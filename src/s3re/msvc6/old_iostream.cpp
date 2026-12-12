@@ -16,6 +16,7 @@
 //   = (x_flags & ~mask) | (f & mask), unlock (LockFlg read again for it);
 //   EAX = the old flags.
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -26,6 +27,13 @@
 #include <vector>
 
 namespace s3re::msvc6 {
+
+namespace old_ios {
+// Our replacements called here (S3RE_CALL, game/call.h; msvc6/host_crt_streambuf.cpp,
+// the host's _mtlock / _mtunlock).
+void __cdecl Host_MtLock(void* lock);
+void __cdecl Host_MtUnlock(void* lock);
+}  // namespace old_ios
 
 namespace {
 
@@ -45,6 +53,8 @@ static_assert(offsetof(Ios, x_lock) == 0x38);
 constexpr std::uintptr_t kMtLock = 0x0061d1b5;    // _mtlock (CRT)
 constexpr std::uintptr_t kMtUnlock = 0x0061d1c0;  // _mtunlock (CRT)
 
+// The callers read EAX after _mtlock / _mtunlock (the host's return void),
+// so they are called with this type where the value is used.
 using MtLockFn = std::uint32_t(__cdecl*)(void* criticalSection);
 
 }  // namespace
@@ -56,7 +66,7 @@ using IosSetfFn = std::uint32_t(__fastcall*)(Ios* self, void* edx, std::uint32_t
 // locks at all) before its flags are changed.
 std::uint32_t __cdecl Ios_Lock(Ios* stream) {
     if (stream->lock_flag < 0) {
-        return reinterpret_cast<MtLockFn>(kMtLock)(stream->x_lock);
+        return S3RE_CALL_AS(kMtLock, old_ios::Host_MtLock, MtLockFn)(stream->x_lock);
     }
     return reinterpret_cast<std::uint32_t>(stream);
 }
@@ -64,7 +74,7 @@ std::uint32_t __cdecl Ios_Lock(Ios* stream) {
 // Purpose: Old iostream: unlocks a stream again.
 std::uint32_t __cdecl Ios_Unlock(Ios* stream) {
     if (stream->lock_flag < 0) {
-        return reinterpret_cast<MtLockFn>(kMtUnlock)(stream->x_lock);
+        return S3RE_CALL_AS(kMtUnlock, old_ios::Host_MtUnlock, MtLockFn)(stream->x_lock);
     }
     return reinterpret_cast<std::uint32_t>(stream);
 }
@@ -73,12 +83,12 @@ std::uint32_t __cdecl Ios_Unlock(Ios* stream) {
 // output for the crash report), returning the previous ones.
 std::uint32_t __fastcall Ios_Setf(Ios* self, void*, std::uint32_t flags, std::uint32_t mask) {
     if (self->lock_flag < 0) {
-        reinterpret_cast<MtLockFn>(kMtLock)(self->x_lock);
+        S3RE_CALL(kMtLock, old_ios::Host_MtLock)(self->x_lock);
     }
     const std::uint32_t old = self->x_flags;
     self->x_flags = (old & ~mask) | (flags & mask);
     if (self->lock_flag < 0) {
-        reinterpret_cast<MtLockFn>(kMtUnlock)(self->x_lock);
+        S3RE_CALL(kMtUnlock, old_ios::Host_MtUnlock)(self->x_lock);
     }
     return old;
 }

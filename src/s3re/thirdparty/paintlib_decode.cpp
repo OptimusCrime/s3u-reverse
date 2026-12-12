@@ -88,7 +88,22 @@
 #include <memory>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+void __cdecl Crt_sprintf();                                                 // msvc6/crt_format.cpp, a naked function
+Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);       // msvc6/host_crt_stdio.cpp
+std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);                       // msvc6/host_crt_stdio.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::thirdparty {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall CFileSource_Construct(void* self, void*);                                          // paintlib2.cpp
+std::int32_t __fastcall CPicDecoder_CalcDestBPP(void* self, void*, std::int32_t srcBpp);            // paintlib.cpp
+void* __fastcall CTextException_Construct(void* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
+PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, void* errorFn,
+                                          void* warnFn);  // png_create_read.cpp
 
 namespace {
 
@@ -184,22 +199,8 @@ constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kFopen = 0x00621543;
 constexpr std::uintptr_t kFclose = 0x00621459;
 
-using CreateReadStructFn = PngStruct*(__cdecl*)(const char* version, void* errorPtr, void* errorFn, void* warnFn);
-using CreateInfoFn = PngInfo*(__cdecl*)(PngStruct* png);
-using SetReadFn = void(__cdecl*)(PngStruct* png, void* io, void* readFn);
-using PngInfoFn = void(__cdecl*)(PngStruct* png, PngInfo* info);
-using GetIhdrFn = std::uint32_t(__cdecl*)(PngStruct* png, PngInfo* info, std::uint32_t* width, std::uint32_t* height,
-                                          std::int32_t* bitDepth, std::int32_t* colorType, std::int32_t* interlace,
-                                          std::int32_t* compression, std::int32_t* filter);
-using GetPlteFn = std::uint32_t(__cdecl*)(PngStruct* png, PngInfo* info, PngColor** palette, std::int32_t* count);
-using PngVoidFn = void(__cdecl*)(PngStruct* png);
-using SetFillerFn = void(__cdecl*)(PngStruct* png, std::uint32_t filler, std::int32_t location);
-using ReadImageFn = void(__cdecl*)(PngStruct* png, std::uint8_t** lines);
-using DestroyReadStructFn = void(__cdecl*)(PngStruct** png, PngInfo** info, PngInfo** endInfo);
-using CalcDestBppFn = std::int32_t(__fastcall*)(PicDecoder* self, void* edx, std::int32_t srcBpp);
 using BitmapCreateFn = void(__fastcall*)(Bitmap* self, void* edx, std::uint32_t width, std::uint32_t height,
                                          std::uint16_t bpp, std::int32_t alpha);
-using SourceConstructFn = DataSource*(__fastcall*)(void* self, void* edx);
 using SourceOpenFn = std::int32_t(__fastcall*)(DataSource* self, void* edx, const char* name);
 using SourceVoidFn = void(__fastcall*)(DataSource* self, void* edx);
 using SourceDeleteFn = void*(__fastcall*)(DataSource* self, void* edx, std::uint32_t flags);
@@ -230,7 +231,7 @@ int NoteTextException(const EXCEPTION_POINTERS* pointers, bool* seen) {
 // --- DoDecode ------------------------------------------------------------------
 
 void CalcDestBpp(PicDecoder* self, std::int32_t srcBpp) {
-    CallAt<CalcDestBppFn>(kCalcDestBpp)(self, nullptr, srcBpp);
+    S3RE_CALL(kCalcDestBpp, CPicDecoder_CalcDestBPP)(self, nullptr, srcBpp);
 }
 
 // The grey ramp of an 8-bit grey image (0x5a4811..0x5a484d).
@@ -251,7 +252,7 @@ void FillGreyPalette(PicDecoder* self, std::int32_t bitDepth) {
 void CopyPalette(PicDecoder* self, PngStruct* png, PngInfo* info) {
     PngColor* palette = nullptr;
     std::int32_t count = 0;
-    CallAt<GetPlteFn>(kPngGetPlte)(png, info, &palette, &count);
+    S3RE_CALL(kPngGetPlte, png_get_PLTE)(png, info, reinterpret_cast<void**>(&palette), &count);
     for (std::int32_t i = 0; i < count; ++i) {
         const PngColor color = palette[i];
         std::uint8_t* const entry =
@@ -266,18 +267,19 @@ void CopyPalette(PicDecoder* self, PngStruct* png, PngInfo* info) {
 // The try block of DoDecode (0x5a46a3..0x5a4919); png and info are the
 // function's locals, which the catch block reads.
 void DecodePng(PicDecoder* self, PngStruct** png, PngInfo** info) {
-    *png = CallAt<CreateReadStructFn>(kPngCreateReadStruct)(game::texts::kPaintlibPngVersion, nullptr,
-                                                        reinterpret_cast<void*>(kPaintlibPngError),
-                                                        reinterpret_cast<void*>(kPaintlibPngWarning));
-    *info = CallAt<CreateInfoFn>(kPngCreateInfoStruct)(*png);
-    CallAt<SetReadFn>(calls::kPngSetReadFn)(*png, self->source, reinterpret_cast<void*>(kPaintlibPngRead));
-    CallAt<PngInfoFn>(kPngReadInfo)(*png, *info);
+    *png = S3RE_CALL(kPngCreateReadStruct, png_create_read_struct)(game::texts::kPaintlibPngVersion, nullptr,
+                                                                   reinterpret_cast<void*>(kPaintlibPngError),
+                                                                   reinterpret_cast<void*>(kPaintlibPngWarning));
+    *info = S3RE_CALL(kPngCreateInfoStruct, png_create_info_struct)(*png);
+    S3RE_CALL(calls::kPngSetReadFn, png_set_read_fn)(*png, self->source, reinterpret_cast<void*>(kPaintlibPngRead));
+    S3RE_CALL(kPngReadInfo, png_read_info)(*png, *info);
     std::uint32_t width;
     std::uint32_t height;
     std::int32_t bitDepth;
     std::int32_t colorType;
     std::int32_t interlace;
-    CallAt<GetIhdrFn>(kPngGetIhdr)(*png, *info, &width, &height, &bitDepth, &colorType, &interlace, nullptr, nullptr);
+    S3RE_CALL(kPngGetIhdr, png_get_IHDR)(*png, *info, &width, &height, &bitDepth, &colorType, &interlace, nullptr,
+                                         nullptr);
 
     bool alpha = false;
     switch (colorType) {
@@ -290,21 +292,21 @@ void DecodePng(PicDecoder* self, PngStruct** png, PngInfo** info) {
                 CalcDestBpp(self, kPaletteBpp);
             } else {
                 CalcDestBpp(self, kTrueColorBpp);
-                CallAt<PngVoidFn>(kPngSetGrayToRgb)(*png);
-                CallAt<PngVoidFn>(kPngSetExpand)(*png);
+                S3RE_CALL(kPngSetGrayToRgb, png_set_gray_to_rgb)(*png);
+                S3RE_CALL(kPngSetExpand, png_set_expand)(*png);
             }
             break;
         case kColorGrayAlpha:
             CalcDestBpp(self, kTrueColorBpp);
-            CallAt<PngVoidFn>(kPngSetGrayToRgb)(*png);
-            CallAt<PngVoidFn>(kPngSetExpand)(*png);
+            S3RE_CALL(kPngSetGrayToRgb, png_set_gray_to_rgb)(*png);
+            S3RE_CALL(kPngSetExpand, png_set_expand)(*png);
             alpha = true;
             break;
         case kColorPalette:
             if (bitDepth != kSixteenBitDepth && self->destBpp != kTrueColorBpp) {
                 CalcDestBpp(self, kPaletteBpp);
             } else {
-                CallAt<PngVoidFn>(kPngSetExpand)(*png);
+                S3RE_CALL(kPngSetExpand, png_set_expand)(*png);
                 CalcDestBpp(self, kTrueColorBpp);
             }
             break;
@@ -317,9 +319,9 @@ void DecodePng(PicDecoder* self, PngStruct** png, PngInfo** info) {
     }
 
     if (self->destBpp == kTrueColorBpp) {
-        CallAt<PngVoidFn>(kPngSetBgr)(*png);
+        S3RE_CALL(kPngSetBgr, png_set_bgr)(*png);
         if (!alpha) {
-            CallAt<SetFillerFn>(kPngSetFiller)(*png, kFillerOpaque, kFillerAfter);
+            S3RE_CALL(kPngSetFiller, png_set_filler)(*png, kFillerOpaque, kFillerAfter);
         }
     }
     Bitmap* const bitmap = static_cast<Bitmap*>(self->bitmap);
@@ -333,14 +335,14 @@ void DecodePng(PicDecoder* self, PngStruct** png, PngInfo** info) {
         CopyPalette(self, *png, *info);
     }
     if (bitDepth == kSixteenBitDepth) {
-        CallAt<PngVoidFn>(kPngSetStrip16)(*png);
+        S3RE_CALL(kPngSetStrip16, png_set_strip_16)(*png);
     }
     if (bitDepth < kByteDepth) {
-        CallAt<PngVoidFn>(kPngSetPacking)(*png);
+        S3RE_CALL(kPngSetPacking, png_set_packing)(*png);
     }
-    CallAt<ReadImageFn>(kPngReadImage)(*png, static_cast<Bitmap*>(self->bitmap)->lines);
-    CallAt<PngInfoFn>(kPngReadEnd)(*png, *info);
-    CallAt<DestroyReadStructFn>(kPngDestroyReadStruct)(png, info, nullptr);
+    S3RE_CALL(kPngReadImage, png_read_image)(*png, static_cast<Bitmap*>(self->bitmap)->lines);
+    S3RE_CALL(kPngReadEnd, png_read_end)(*png, *info);
+    S3RE_CALL(kPngDestroyReadStruct, png_destroy_read_struct)(png, info, nullptr);
 }
 
 // --- MakeBmpFromFile -------------------------------------------------------------
@@ -350,12 +352,14 @@ void Trace(const char* text, std::int32_t minimum) {
     if (g_paintlibTraceLevel < minimum || g_paintlibTraceFile == nullptr) {
         return;
     }
-    void* const file = CallAt<FopenFn>(kFopen)(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
+    void* const file =
+        S3RE_CALL_AS(kFopen, msvc6::HostCrt_Fopen, FopenFn)(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
     if (file == nullptr) {
         return;
     }
-    CallAt<calls::FprintfFn>(calls::kFprintf)(file, text);  // the text as the format, as in the original
-    CallAt<FcloseFn>(kFclose)(file);
+    // The text as the format, as in the original.
+    S3RE_CALL_AS(calls::kFprintf, msvc6::HostCrt_Fprintf, calls::FprintfFn)(file, text);
+    S3RE_CALL_AS(kFclose, msvc6::HostCrt_Fclose, FcloseFn)(file);
 }
 
 // new CFileSource (0x5a4a81..0x5a4aa4): the block is deleted when the
@@ -367,7 +371,7 @@ DataSource* NewFileSource() {
     }
     DataSource* source = nullptr;
     __try {
-        source = CallAt<SourceConstructFn>(kCFileSourceConstruct)(block, nullptr);
+        source = static_cast<DataSource*>(S3RE_CALL(kCFileSourceConstruct, CFileSource_Construct)(block, nullptr));
     } __finally {
         if (_abnormal_termination()) {
             msvc6::GameOperatorDelete(block);
@@ -380,12 +384,13 @@ DataSource* NewFileSource() {
 [[noreturn]] void ThrowOpeningFailed(std::int32_t code, const char* fileName) {
     char opening[kMessageBytes];
     char text[kMessageBytes];
-    CallAt<SprintfFn>(kSprintf)(opening, game::texts::kPaintlibOpeningFailed, fileName);
-    CallAt<SprintfFn>(kSprintf)(text, game::texts::kPaintlibDecoderError, opening);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(opening, game::texts::kPaintlibOpeningFailed, fileName);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, game::texts::kPaintlibDecoderError, opening);
     Trace(text, kErrorTraceLevel);
     TextExceptionObject exception;
-    CallAt<ExceptionConstructFn>(kCTextExceptionConstruct)(&exception, nullptr, code, text);
-    CallAt<ThrowFn>(kCxxThrowException)(&exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
+    S3RE_CALL(kCTextExceptionConstruct, CTextException_Construct)(&exception, nullptr, code, text);
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
+        &exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
     __assume(0);
 }
 
@@ -436,7 +441,7 @@ void __fastcall CPNGDecoder_DoDecode(PicDecoder* self, void* /*edx*/) {
         }
     } __finally {
         if (_abnormal_termination() && exception) {  // the catch block 0x5a4932
-            CallAt<DestroyReadStructFn>(kPngDestroyReadStruct)(&png, &info, nullptr);
+            S3RE_CALL(kPngDestroyReadStruct, png_destroy_read_struct)(&png, &info, nullptr);
         }
     }
 }
@@ -446,7 +451,7 @@ void __fastcall CPNGDecoder_DoDecode(PicDecoder* self, void* /*edx*/) {
 void __fastcall CPicDecoder_MakeBmpFromFile(PicDecoder* self, void* /*edx*/, const char* fileName, void* bitmap,
                                             std::int32_t bppWanted) {
     char message[kMessageBytes];
-    CallAt<SprintfFn>(kSprintf)(message, game::texts::kPaintlibDecodingFile, fileName);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(message, game::texts::kPaintlibDecodingFile, fileName);
     Trace(message, kDecodingTraceLevel);
     DataSource* source = nullptr;
     bool exception = false;

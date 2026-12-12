@@ -37,6 +37,7 @@
 
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "game/call.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -45,6 +46,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::msvc6 {
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_strings.cpp).
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+}  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 
@@ -70,12 +76,6 @@ struct RunningSession {
 };
 static_assert(sizeof(RunningSession) == kElementBytes);
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-using MemmoveFn = void*(__cdecl*)(void*, const void*, std::uint32_t);
-
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -91,15 +91,15 @@ void DestroyName(String* s) {
     if (old != nullptr) {
         const std::uint8_t count = static_cast<std::uint8_t>(old[-1]);
         if (count != 0 && count != kFrozen) {  // shared: split (inlined _Split)
-            reinterpret_cast<Member1>(kStringTidy)(Word(s), nullptr, 1);
-            reinterpret_cast<Member2>(kStringAssignChars)(Word(s), nullptr, Word(old), msvc6::detail::Length(old));
+            S3RE_CALL(kStringTidy, msvc6::String_Tidy)(s, nullptr, 1);
+            S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars)(s, nullptr, old, msvc6::detail::Length(old));
         }
     }
     const std::uint32_t n = s->len < npos ? s->len : npos;  // erase(0, npos)
     if (n > 0) {
-        reinterpret_cast<MemmoveFn>(kMemmove)(s->ptr, s->ptr + n, s->len - n);
+        S3RE_CALL(kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + n, s->len - n);
         const std::uint32_t rest = s->len - n;
-        if (reinterpret_cast<Member2>(kStringGrow)(Word(s), nullptr, rest, 0) & 0xff) {
+        if (S3RE_CALL(kStringGrow, msvc6::String_Grow)(s, nullptr, rest, 0)) {
             s->len = rest;
             s->ptr[rest] = 0;
         }
@@ -141,9 +141,9 @@ void CopyName(String* to, const String* x, std::uint8_t allocator) {
         ++reinterpret_cast<std::uint8_t*>(to->ptr)[-1];
         return;
     }
-    if (reinterpret_cast<Member2>(kStringGrow)(Word(to), nullptr, n, 1) & 0xff) {
+    if (S3RE_CALL(kStringGrow, msvc6::String_Grow)(to, nullptr, n, 1)) {
         std::memcpy(to->ptr, text, n);
-        reinterpret_cast<Member1>(kStringEos)(Word(to), nullptr, n);
+        S3RE_CALL(kStringEos, msvc6::String_Eos)(to, nullptr, n);
     }
 }
 
@@ -170,7 +170,7 @@ std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void*
             to->name.ptr = nullptr;
             to->name.len = 0;
             to->name.res = 0;
-            reinterpret_cast<Member3>(kStringAssignSubstr)(Word(&to->name), nullptr, Word(&from->name), 0, kCopyAll);
+            S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(&to->name, nullptr, &from->name, 0, kCopyAll);
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {

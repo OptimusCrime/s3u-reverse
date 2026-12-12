@@ -13,6 +13,7 @@
 
 #include "msvc6/static_stubs.h"
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -25,14 +26,16 @@
 
 namespace s3re::msvc6 {
 
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_support.cpp).
+std::int32_t __cdecl Crt_atexit(std::uintptr_t function);
+
 std::uint32_t CallThenJump(std::uintptr_t init, std::uintptr_t reg) {
     reinterpret_cast<StubFn>(init)();
     return reinterpret_cast<StubFn>(reg)();
 }
 
 std::uint32_t RegisterAtexit(std::uintptr_t function) {
-    using AtexitFn = std::uint32_t(__cdecl*)(std::uintptr_t function);
-    return reinterpret_cast<AtexitFn>(kAtexit)(function);
+    return static_cast<std::uint32_t>(S3RE_CALL(kAtexit, Crt_atexit)(function));
 }
 
 std::uint32_t JumpWithThis(std::uintptr_t function, std::uintptr_t self) {

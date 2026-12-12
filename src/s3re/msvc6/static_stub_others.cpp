@@ -18,6 +18,7 @@
 // stores. Every line: the stub's address in the hook; the operands are its
 // instructions' (raw-ok: S3.EXE data and code addresses of the stub).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/static_stubs.h"
@@ -33,6 +34,16 @@
 
 namespace s3re::msvc6 {
 
+// Our replacements called here (S3RE_CALL, game/call.h). The eh vector
+// iterators are called with this file's types (addresses as integers, EAX
+// read after the call); ours are void with typed pointers.
+using EhElementFn = void(__fastcall*)(void* self, void* edx);
+void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, EhElementFn ctor,
+                                  EhElementFn dtor);  // msvc6/crt_eh_vector.cpp
+void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count,
+                                EhElementFn dtor);  // msvc6/crt_eh_vector.cpp
+std::uint32_t __cdecl Crt_rand();                   // msvc6/crt_random.cpp
+
 namespace {
 
 constexpr std::uintptr_t kEhVectorConstructor = 0x0061ff7f;  // `eh vector constructor iterator', stdcall
@@ -47,13 +58,13 @@ constexpr std::uint32_t kPlayerCount = 20;  // the per-player arrays below
 std::uint32_t EhVectorConstruct(std::uintptr_t array, std::uint32_t size, std::uint32_t count, std::uintptr_t ctor,
                                 std::uintptr_t dtor) {
     using Fn = std::uint32_t(__stdcall*)(std::uintptr_t, std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t);
-    return reinterpret_cast<Fn>(kEhVectorConstructor)(array, size, count, ctor, dtor);
+    return S3RE_CALL_AS(kEhVectorConstructor, EhVector_Construct, Fn)(array, size, count, ctor, dtor);
 }
 
 // The CRT's eh vector destructor iterator: destroys the objects last first.
 std::uint32_t EhVectorDestroy(std::uintptr_t array, std::uint32_t size, std::uint32_t count, std::uintptr_t dtor) {
     using Fn = std::uint32_t(__stdcall*)(std::uintptr_t, std::uint32_t, std::uint32_t, std::uintptr_t);
-    return reinterpret_cast<Fn>(kEhVectorDestructor)(array, size, count, dtor);
+    return S3RE_CALL_AS(kEhVectorDestructor, EhVector_Destroy, Fn)(array, size, count, dtor);
 }
 
 // Sets bit 0 of a guard byte; returns whether it was clear. Like the
@@ -201,8 +212,7 @@ S3RE_HOOK(0x005a0930, Credits_FontCache_FontCache, VoidStubFn, Original_Credits_
 // Purpose: Seeds the Watcom skip lists' random level bits with the CRT's
 // rand() at program start; returns the value (EAX after the store).
 std::uint32_t __cdecl StaticInit_at_60b9e0() {
-    using RandFn = std::uint32_t(__cdecl*)();
-    const std::uint32_t value = reinterpret_cast<RandFn>(kRand)();
+    const std::uint32_t value = S3RE_CALL(kRand, Crt_rand)();
     game::g_skipListRandomBits = value;
     return value;
 }

@@ -8,6 +8,7 @@
 //              and map lists with it (FillSaveGameList, FillMapList,
 //              ReadSaveSlotInfo).
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -16,6 +17,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
+
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_time.cpp,
+// the host's _Strftime). Its struct tm is this file's CrtTm, so it is
+// called with this file's function type.
+struct Msvc6Tm;
+std::uint32_t __cdecl HostCrt_Strftime(char* buffer, std::uint32_t size, const char* format, const Msvc6Tm* time,
+                                       const void* names);
 
 namespace {
 
@@ -35,7 +43,7 @@ static_assert(sizeof(CrtTm) == 36);
 
 using StrftimeLocaleFn = std::uint32_t(__cdecl*)(char* buffer, std::uint32_t max, const char* format,
                                                   const CrtTm* time, void* timeNames);
-const auto CrtStrftimeWithNames = reinterpret_cast<StrftimeLocaleFn>(0x00620847);  // _Strftime
+const auto CrtStrftimeWithNames = S3RE_CALL_AS(0x00620847, HostCrt_Strftime, StrftimeLocaleFn);  // _Strftime
 
 }  // namespace
 

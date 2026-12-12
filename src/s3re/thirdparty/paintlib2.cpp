@@ -46,6 +46,7 @@
 //     0. If Attach throws, the view and handles are released and the
 //     exception passed on.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -54,6 +55,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "thirdparty/png_calls.h"
 
 #include <windows.h>
 
@@ -63,7 +65,21 @@
 #include <string>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::thirdparty {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint8_t* __fastcall CDataSource_Attach(void* self, void*, const char* name, std::uint8_t* data,
+                                            std::uint32_t size);  // paintlib.cpp
+void __fastcall CDataSource_Destroy(void* self, void*);           // paintlib.cpp
+void __fastcall CPicDecoder_Destroy(void* self, void*);           // paintlib.cpp
+std::uint32_t __fastcall CDataSource_Release(void* self, void*);  // paintlib.cpp
+void* __fastcall CPicDecoder_Construct(void* self, void*);        // paintlib.cpp
+void* __fastcall CDataSource_Construct(void* self, void*);        // paintlib.cpp
 
 namespace {
 
@@ -157,18 +173,11 @@ constexpr std::uint32_t kOpenPathNotFound = 3;
 constexpr std::uint32_t kOpenFailed = 4;
 constexpr std::uint32_t kOpenNoAccess = 5;  // also a mapping failure
 
-using AttachFn = std::uint8_t*(__fastcall*)(void* self, void* edx, const char* name, std::uint8_t* data,
-                                            std::uint32_t size);
-
-void* CallThis(std::uintptr_t function, void* self) {
-    return reinterpret_cast<ThisFn>(function)(self, nullptr);
-}
-
 // The handles and the view released (Close's body, inlined in the
 // destructor).
 void ReleaseFile(FileSource* source) {
     game::g_importUnmapViewOfFile.get()(source->cursor);
-    CallThis(kDataSourceRelease, source);
+    S3RE_CALL(kDataSourceRelease, CDataSource_Release)(source, nullptr);
     game::g_importCloseHandle.get()(source->mapping);
     game::g_importCloseHandle.get()(source->file);
     source->mapping = nullptr;
@@ -225,17 +234,16 @@ void* __fastcall CTextException_CopyConstruct(void* self, void*, const void* oth
 // Purpose: libpng's read function for the PNG decoder: hands libpng the
 // next bytes of the file in memory, and throws when the file ends early.
 void* __cdecl CPNGDecoder_ReadData(void* png, std::uint8_t* data, std::uint32_t length) {
-    using GetIoPtrFn = void*(__cdecl*)(void* png);
-    auto* const source = static_cast<FileSource*>(reinterpret_cast<GetIoPtrFn>(kPngGetIoPtr)(png));
+    auto* const source =
+        static_cast<FileSource*>(S3RE_CALL(kPngGetIoPtr, png_get_io_ptr)(static_cast<PngStruct*>(png)));
     const std::uint8_t* const from = source->data;
     source->data += length;
     if (static_cast<std::int32_t>(source->data - source->cursor) > static_cast<std::int32_t>(source->size)) {
         TextException exception;
-        reinterpret_cast<ExceptionConstructFn>(kTextExceptionConstruct)(&exception, nullptr, kEndOfFileCode,
-                                                                        game::texts::kPaintlibEndOfFile.c_str());
-        using ThrowFn = void(__stdcall*)(void* object, const void* info);
-        reinterpret_cast<ThrowFn>(0x0061f027)(&exception,
-                                              reinterpret_cast<const void*>(game::throw_info::kCTextException));
+        S3RE_CALL(kTextExceptionConstruct, CTextException_Construct)(&exception, nullptr, kEndOfFileCode,
+                                                                     game::texts::kPaintlibEndOfFile.c_str());
+        S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(
+            &exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
     }
     std::memcpy(data, from, length);
     return source;
@@ -243,7 +251,7 @@ void* __cdecl CPNGDecoder_ReadData(void* png, std::uint8_t* data, std::uint32_t 
 
 // Purpose: Constructs the PNG decoder object (the lobby's banner).
 void* __fastcall CPNGDecoder_Construct(void* self, void*) {
-    CallThis(kPicDecoderConstruct, self);
+    S3RE_CALL(kPicDecoderConstruct, CPicDecoder_Construct)(self, nullptr);
     *static_cast<std::uint32_t*>(self) = game::vtables::kCPNGDecoder;
     return self;
 }
@@ -251,12 +259,12 @@ void* __fastcall CPNGDecoder_Construct(void* self, void*) {
 // Purpose: The PNG decoder's destructor.
 std::uint32_t __fastcall CPNGDecoder_Destroy(void* self, void*) {
     *static_cast<std::uint32_t*>(self) = game::vtables::kCPNGDecoder;
-    return reinterpret_cast<ResultFn>(kPicDecoderDestroy)(self, nullptr);
+    return S3RE_CALL_AS(kPicDecoderDestroy, CPicDecoder_Destroy, ResultFn)(self, nullptr);
 }
 
 // Purpose: Destroys the PNG decoder and frees it if asked to.
 void* __fastcall CPNGDecoder_DeletingDestructor(void* self, void*, std::uint32_t flags) {
-    reinterpret_cast<ResultFn>(kPngDecoderDestroy)(self, nullptr);
+    S3RE_CALL(kPngDecoderDestroy, CPNGDecoder_Destroy)(self, nullptr);
     if ((flags & kDeleteSelf) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -265,7 +273,7 @@ void* __fastcall CPNGDecoder_DeletingDestructor(void* self, void*, std::uint32_t
 
 // Purpose: Constructs the decoder's file source (no file open yet).
 void* __fastcall CFileSource_Construct(void* self, void*) {
-    CallThis(kDataSourceConstruct, self);
+    S3RE_CALL(kDataSourceConstruct, CDataSource_Construct)(self, nullptr);
     auto* source = static_cast<FileSource*>(self);
     source->vtable = game::vtables::kCFileSource;
     source->file = nullptr;
@@ -280,12 +288,12 @@ std::uint32_t __fastcall CFileSource_Destroy(void* self, void*) {
     if (source->file != nullptr) {
         ReleaseFile(source);
     }
-    return reinterpret_cast<ResultFn>(kDataSourceDestroy)(self, nullptr);
+    return S3RE_CALL_AS(kDataSourceDestroy, CDataSource_Destroy, ResultFn)(self, nullptr);
 }
 
 // Purpose: Destroys the file source and frees it if asked to.
 void* __fastcall CFileSource_DeletingDestructor(void* self, void*, std::uint32_t flags) {
-    reinterpret_cast<ResultFn>(kFileSourceDestroy)(self, nullptr);
+    S3RE_CALL(kFileSourceDestroy, CFileSource_Destroy)(self, nullptr);
     if ((flags & kDeleteSelf) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -322,7 +330,7 @@ std::uint32_t __fastcall CFileSource_Open(void* self, void*, const char* path) {
         return kOpenNoAccess;
     }
     try {
-        reinterpret_cast<AttachFn>(kDataSourceAttach)(self, nullptr, path, static_cast<std::uint8_t*>(view), size);
+        S3RE_CALL(kDataSourceAttach, CDataSource_Attach)(self, nullptr, path, static_cast<std::uint8_t*>(view), size);
     } catch (...) {
         game::g_importUnmapViewOfFile.get()(view);
         if (source->mapping != nullptr) {

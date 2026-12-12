@@ -156,7 +156,7 @@ std::int32_t PowScaled(double base, double exponent, double scale) {
 }
 
 void* Malloc(PngStruct* png, std::uint32_t size) {
-    return calls::At<calls::PngMallocFn>(calls::kPngMalloc)(png, size);
+    return S3RE_CALL(calls::kPngMalloc, png_malloc)(png, size);
 }
 
 // One 256-byte table: entry i = pow(i / 255, g) * 255 rounded.
@@ -395,7 +395,7 @@ void __cdecl png_init_read_transformations(PngStruct* png) {
     png->background_1 = png->background;
 
     if ((png->transformations & kPngGamma) != 0) {
-        calls::At<PngBuildGammaTableFn>(kBuildGammaTable)(png);
+        S3RE_CALL(kBuildGammaTable, png_build_gamma_table)(png);
         if ((png->transformations & kPngBackground) != 0) {
             if (colorType == kPngColorTypePalette) {
                 GammaBackgroundPalette(png);

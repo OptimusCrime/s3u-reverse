@@ -62,9 +62,11 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
+#include "game/call.h"
 #include "game/vtables.h"
 
 #include "hooks.h"
+#include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
@@ -77,11 +79,11 @@ namespace {
 using msvc6::String;
 
 void* GameNew(std::uint32_t size) {
-    return reinterpret_cast<void*(__cdecl*)(std::uint32_t)>(0x0061efb9)(size);
+    return msvc6::GameOperatorNew(size);
 }
 
 void GameDelete(void* block) {
-    reinterpret_cast<void(__cdecl*)(void*)>(0x0061e4ef)(block);
+    msvc6::GameOperatorDelete(block);
 }
 
 String* Entries(PtrVector* self) {
@@ -205,7 +207,7 @@ std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, s
             return 0;
         }
         const std::uint32_t capacity = self->capacity + grow;
-        if (reinterpret_cast<ResizeFn>(kStringVectorResize)(self, nullptr, capacity) == 0) {
+        if (S3RE_CALL(kStringVectorResize, StringVector_Resize)(self, nullptr, capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {
@@ -243,7 +245,7 @@ std::uint32_t __fastcall StringVector_RemoveAt(PtrVector* self, void* /*edx*/, s
     for (std::int32_t i = index; i < static_cast<std::int32_t>(self->length - 1); ++i) {
         msvc6::String_AssignSubstr(&Entries(self)[i], nullptr, &Entries(self)[i + 1], 0, msvc6::detail::Npos());
     }
-    reinterpret_cast<void(__fastcall*)(String*, void*)>(kStringDestroy)(&Entries(self)[self->length - 1], nullptr);
+    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(&Entries(self)[self->length - 1], nullptr);
     --self->length;
     return static_cast<std::uint32_t>(--self->filled);
 }

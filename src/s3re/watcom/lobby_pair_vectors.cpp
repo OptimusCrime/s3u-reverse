@@ -40,6 +40,8 @@
 //   npos) with _Split, _Tidy(true)). Unwinding (0x64bf81): the copy
 //   DebugLog, the string _Tidy_free.
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -51,6 +53,11 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+namespace s3re::game {
+// Our replacement called here (S3RE_CALL, game/call.h; net/lobby_socket_address.cpp).
+void* __fastcall Lobby_CSocketAddress_Copy(void* self, void* edx, const void* other);
+}  // namespace s3re::game
 
 namespace s3re::watcom {
 
@@ -81,13 +88,11 @@ T* AsPointer(std::uint32_t value) {
 String* Text(std::uint32_t address) { return AsPointer<String>(address); }
 
 void CallDebugLog(std::uint32_t a, std::uint32_t b) {
-    using Fn = void(__cdecl*)(std::uint32_t, std::uint32_t);
-    reinterpret_cast<Fn>(kDebugLog)(a, b);
+    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(reinterpret_cast<const char*>(static_cast<std::uintptr_t>(a)), b);
 }
 
 void CallTidyFree(String* text) {
-    using Fn = void(__fastcall*)(void* self, void* edx);
-    reinterpret_cast<Fn>(kTidyFree)(text, nullptr);
+    S3RE_CALL(kTidyFree, msvc6::String_TidyFree)(text, nullptr);
 }
 
 // The fields of an unbuilt string emptied inline, with an allocator byte.
@@ -177,8 +182,8 @@ void DestroyPair(std::uint32_t element) {
 // A CSocketAddress copied into an unbuilt slot (DebugLog if that throws).
 void CopyAddress(std::uint32_t to, std::uint32_t from, std::uint32_t logArg) {
     __try {
-        using Fn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t other);
-        reinterpret_cast<Fn>(kAddressCopy)(to, nullptr, from);
+        S3RE_CALL(kAddressCopy, game::Lobby_CSocketAddress_Copy)(AsPointer<void>(to), nullptr,
+                                                                 AsPointer<const void>(from));
     } __finally {
         if (AbnormalTermination()) {
             CallDebugLog(logArg, to);

@@ -35,6 +35,7 @@
 // The last three work on the caller's registers and stack, so ours are
 // assembly as well (S3RE_HOOK_NAKED), in the original's instruction order.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -46,11 +47,14 @@
 
 namespace s3re::msvc6 {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uintptr_t __cdecl HostOnexit(std::uintptr_t function);  // host/host_mode.cpp (_onexit, the host's)
+std::int32_t __cdecl Crt_atexit(std::uintptr_t function);    // below
+
 namespace {
 
-using OnexitFn = void*(__cdecl*)(std::uintptr_t function);
-const auto CrtOnexit = reinterpret_cast<OnexitFn>(0x0061e794);  // _onexit
-const auto Atexit = reinterpret_cast<std::int32_t(__cdecl*)(std::uintptr_t)>(0x0061e812);
+const auto CrtOnexit = S3RE_CALL(0x0061e794, HostOnexit);  // _onexit
+const auto Atexit = S3RE_CALL(0x0061e812, Crt_atexit);
 
 // The SEH runtime's routines _longjmp calls (platform), by address.
 const std::uint32_t kGlobalUnwind2 = 0x0061ee7c;    // __global_unwind2(registration)
@@ -88,7 +92,7 @@ S3RE_HOOK_NAKED(0x00621fc0, Crt_longjmp, LongjmpFn, Original_Crt_longjmp, Crt_lo
 // Purpose: Registers a function to run when the program exits (C runtime
 // atexit; the destructors of the game's globals).
 std::int32_t __cdecl Crt_atexit(std::uintptr_t function) {
-    return CrtOnexit(function) != nullptr ? 0 : -1;
+    return CrtOnexit(function) != 0 ? 0 : -1;
 }
 
 // Purpose: The C runtime's registration of a function-local static's

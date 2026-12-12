@@ -25,6 +25,7 @@
 //   0x004a6aa0 <unsigned int, int>   (the map file's chunk sizes, CMapFile::AddChunk)
 //   0x004a6ba0 <unsigned int, void*> (its chunk buffers)
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -62,25 +63,33 @@ using SkipInsertFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, s
 using SkipInsertPairFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint32_t* key,
                                                     const std::uint32_t* value);
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void* edx, std::uint32_t probability,
+                                                        std::uint32_t levels, std::uint32_t allocatorArg);  // below
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInit(void* self, void* edx, std::uint32_t probability,
+                                                    std::uint32_t levels);                        // skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* edx, std::uint32_t key);  // skiplist_ops.cpp
+
 namespace {
 
 constexpr std::uintptr_t kBaseInit = 0x0060bb80;    // WCSkipNonTempBase::base_init
 constexpr std::uintptr_t kBaseInsert = 0x0060bbe0;  // WCSkipNonTempBase::base_insert
 constexpr std::uintptr_t kBaseConstruct = 0x0060b9f0;
 
-using BaseInitFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, std::uint32_t probability,
-                                              std::uint32_t levels);
-using InsertFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t node);
+using InsertFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t node);  // (tests)
 
 SkipNonTempBase* ConstructDerived(SkipNonTempBase* self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                   std::uint32_t vtable) {
-    reinterpret_cast<SkipBaseConstructFn>(kBaseConstruct)(self, nullptr, a, b, c);
+    S3RE_CALL(kBaseConstruct, WCSkipNonTempBase_Construct)(self, nullptr, a, b, c);
     self->vtable = vtable;
     return self;
 }
 
 std::uint32_t InsertValue(std::uint32_t self, std::uint32_t value, std::uint32_t pairSize) {
-    return reinterpret_cast<InsertFn>(kBaseInsert)(self, nullptr, value - pairSize) != 0 ? 1 : 0;
+    return S3RE_CALL(kBaseInsert, WCSkipNonTempBase_BaseInsert)(
+               reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, value - pairSize) != 0
+               ? 1
+               : 0;
 }
 
 std::uint32_t InsertPair(std::uint32_t self, const std::uint32_t* key, const std::uint32_t* value) {
@@ -88,7 +97,11 @@ std::uint32_t InsertPair(std::uint32_t self, const std::uint32_t* key, const std
     // EDX as the original leaves it (the value; base_new_node passes it on
     // to a dictionary allocator).
     void* const edx = reinterpret_cast<void*>(static_cast<std::uintptr_t>(pair[1]));
-    return reinterpret_cast<InsertFn>(kBaseInsert)(self, edx, reinterpret_cast<std::uint32_t>(pair)) != 0 ? 1 : 0;
+    return S3RE_CALL(kBaseInsert, WCSkipNonTempBase_BaseInsert)(
+               reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), edx,
+               reinterpret_cast<std::uint32_t>(pair)) != 0
+               ? 1
+               : 0;
 }
 
 }  // namespace
@@ -103,7 +116,7 @@ SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, v
     self->count = 0;
     self->allocatorArg = allocatorArg;
     self->vtable = vt::kWCSkipNonTempBase;
-    reinterpret_cast<BaseInitFn>(kBaseInit)(self, nullptr, probability, levels);
+    S3RE_CALL(kBaseInit, WCSkipNonTempBase_BaseInit)(self, nullptr, probability, levels);
     return self;
 }
 
@@ -385,11 +398,13 @@ using KeyValueInsertFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* ed
 
 namespace {
 
-using InsertPairFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint32_t* pair);
-
 std::uint32_t InsertKeyValue(std::uint32_t self, const std::uint32_t* key, const std::uint32_t* value) {
     const std::uint32_t pair[2] = {*key, *value};
-    return reinterpret_cast<InsertPairFn>(kBaseInsert)(self, nullptr, pair) != 0 ? 1 : 0;
+    return S3RE_CALL(kBaseInsert, WCSkipNonTempBase_BaseInsert)(
+               reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr,
+               reinterpret_cast<std::uint32_t>(pair)) != 0
+               ? 1
+               : 0;
 }
 
 }  // namespace

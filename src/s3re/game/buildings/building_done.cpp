@@ -52,6 +52,7 @@
 //      = %u - OP2 = %u - OP3 = %u" (pile, +0x10, +0x12, +0x14).
 // Coordinates are computed in 32 bits (word + offset) as in the original.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"
@@ -104,7 +105,6 @@ constexpr std::uint32_t kEventBuildingDone = 1;
 
 // UnblockTile (verified, area_split.cpp) through its S3.EXE address, so that
 // tests can replace its region floods by a recording stub.
-using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 constexpr std::uintptr_t kUnblockTile = 0x0051b770;
 
 std::uint32_t PileAt(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t good, PileKind kind) {
@@ -176,7 +176,7 @@ void FinishMilitaryBuilding(CGameData* world, std::uint32_t buildingId, Building
         x = building.x + static_cast<std::uint32_t>(kGuardTile[kind][race][0]);
         y = building.y + static_cast<std::uint32_t>(kGuardTile[kind][race][1]);
     }
-    reinterpret_cast<TileFn>(kUnblockTile)(world, nullptr, x, y);
+    S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, x, y);
     const std::uint32_t guard = CGameData_CreateSettler(world, nullptr, x, y, Value(kGuardType), building.owner);
     world->settlers[guard].job = SettlerJob::GuardHeal;
     world->settlers[guard].building = static_cast<std::uint16_t>(buildingId);

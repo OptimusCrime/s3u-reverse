@@ -24,6 +24,7 @@
 //   asm_tools continues into SetOwnerOfFreeTile).
 // All tile positions use the original's 32-bit tile arithmetic.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"
@@ -46,6 +47,16 @@
 
 namespace s3re::game {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+// buildings/building_crush.cpp
+std::uint32_t __fastcall CGameData_DestroyBuildingAt(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+// settlers/settler_idle.cpp
+std::uint32_t __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint32_t settlerNumber);
+std::uint32_t __fastcall CGameData_SetOwnerOfFreeTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
+                                                      std::uint32_t owner);  // map/area_split.cpp
+// map/area_split.cpp
+void __fastcall CGameData_SplitAreaAtTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+
 namespace {
 
 using layout::Pile;
@@ -58,13 +69,12 @@ constexpr std::uint8_t kFree = 0xff;         // Tile::owner / Settler::owner of 
 // Callees reached through their S3.EXE addresses (so that the tests can
 // replace them by recording stubs): ResetSettlerToIdle belongs to another
 // work package; SplitAreaAtTile (verified, area_split.cpp) floods regions.
-using SettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
 using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 constexpr std::uintptr_t kResetSettlerToIdle = 0x0050cf50;
 constexpr std::uintptr_t kSplitAreaAtTile = 0x004e5d50;
 
 void ResetSettlerToIdle(CGameData* world, std::uint32_t settler) {
-    reinterpret_cast<SettlerFn>(kResetSettlerToIdle)(world, nullptr, settler);
+    S3RE_CALL(kResetSettlerToIdle, CGameData_ResetSettlerToIdle)(world, nullptr, settler);
 }
 
 Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
@@ -164,7 +174,7 @@ void __fastcall CGameData_ClearTileOwner(CGameData* world, void*, std::uint32_t 
     CGameData_LosePileOnTile(world, nullptr, x, y);
     owner = kFree;
     if (IsLandArea(TileAt(world, x, y).area)) {
-        reinterpret_cast<TileFn>(kSplitAreaAtTile)(world, nullptr, x, y);
+        S3RE_CALL(kSplitAreaAtTile, CGameData_SplitAreaAtTile)(world, nullptr, x, y);
     }
 }
 
@@ -185,8 +195,6 @@ namespace {
 constexpr std::uintptr_t kDestroyBuildingAt = 0x004d97b0;
 constexpr std::uintptr_t kSetOwnerOfFreeTile = 0x0051b5d0;
 constexpr std::uintptr_t kClearTileOwner = 0x0051b640;  // above
-using SetOwnerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
-                                              std::uint32_t owner);
 
 constexpr std::int32_t kScratchRadius = 50;  // the scratch covers (x - 50 .. x + 50, y - 50 .. y + 50)
 constexpr std::int32_t kScratchSide = 2 * kScratchRadius + 1;
@@ -313,7 +321,7 @@ std::uint32_t __fastcall CGameData_RecalculateTerritory(CGameData* world, void*,
                 if (player == kNoPlayer) {
                     continue;
                 }
-                reinterpret_cast<SetOwnerFn>(kSetOwnerOfFreeTile)(world, nullptr, ux, uy, player);
+                S3RE_CALL(kSetOwnerOfFreeTile, CGameData_SetOwnerOfFreeTile)(world, nullptr, ux, uy, player);
                 tile.flags |= layout::kTileOwned;
                 continue;
             }
@@ -327,10 +335,10 @@ std::uint32_t __fastcall CGameData_RecalculateTerritory(CGameData* world, void*,
                 continue;
             }
             if ((tile.flags & layout::kTileBuildingFootprint) != 0) {
-                reinterpret_cast<PositionFn>(kDestroyBuildingAt)(world, nullptr, ux, uy);
+                S3RE_CALL(kDestroyBuildingAt, CGameData_DestroyBuildingAt)(world, nullptr, ux, uy);
             }
-            reinterpret_cast<PositionFn>(kClearTileOwner)(world, nullptr, ux, uy);
-            reinterpret_cast<SetOwnerFn>(kSetOwnerOfFreeTile)(world, nullptr, ux, uy, player);
+            S3RE_CALL(kClearTileOwner, CGameData_ClearTileOwner)(world, nullptr, ux, uy);
+            S3RE_CALL(kSetOwnerOfFreeTile, CGameData_SetOwnerOfFreeTile)(world, nullptr, ux, uy, player);
             tile.flags |= layout::kTileOwned;
         }
     }

@@ -38,6 +38,7 @@
 //   looked at, the original reads an uninitialized local; ours uses
 //   building 0.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"
@@ -63,6 +64,33 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// settlers/settler_records.cpp
+std::uint32_t __fastcall CGameData_ClearSettlerJob(CGameData* world, void*, std::uint32_t settler);
+// settlers/settler_records.cpp
+std::uint32_t __fastcall CGameData_JobAfter01Or37(CGameData* world, void*, std::uint32_t job);
+// buildings/building_tiles.cpp
+std::uint32_t __fastcall CGameData_MoveSettlerToBuildingTileA(CGameData* world, void*, std::uint32_t settler);
+// settlers/settler_idle.cpp
+std::uint32_t __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint32_t settlerNumber);
+std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void*, std::uint32_t settler,
+                                                       std::uint32_t kind);  // logic/logic_helpers.cpp
+// map/map.cpp
+std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+// map/map.cpp
+std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+std::uint32_t __stdcall DirectionFromDelta(std::int32_t dx, std::int32_t dy);  // map/map_directions.cpp
+// environment/map_effect_spawns.cpp
+std::uint32_t __fastcall MapEffects_SpawnProjectile(layout::MapEffectTable* self, void*, std::uint32_t a1,
+                                                    std::uint32_t kind, std::uint32_t b3, std::uint32_t b4,
+                                                    std::uint32_t b5, std::uint32_t b6, std::uint32_t b7,
+                                                    std::uint32_t b8, std::uint32_t b9, std::uint32_t b10);
+// environment/map_effects.cpp
+std::uint32_t __fastcall MapEffects_Spawn_544e70(layout::MapEffectTable* self, void*, std::uint32_t a1,
+                                                 std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
+                                                 std::uint32_t a6, std::uint32_t a7);
+std::uint32_t __fastcall Pathing_FindPath(CGameData* world, void*, std::uint32_t number);  // pathing/pathing.cpp
 
 namespace {
 
@@ -206,25 +234,16 @@ constexpr std::uintptr_t kTileScreenY = 0x00519640;
 constexpr std::uintptr_t kSpawnDeathEffect = 0x00544e70;  // MapEffects::Spawn_544e70
 constexpr std::uintptr_t kSpawnProjectile = 0x00545b90;   // MapEffects::SpawnProjectile
 
-// thiscall on the world (or another object) with dword arguments.
-template <std::uintptr_t Address, typename Self, typename... Args>
-std::uint32_t Call(Self* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(Self*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
-// stdcall helpers (the original passes the world in ECX, unused).
-template <std::uintptr_t Address, typename... Args>
-std::uint32_t CallStd(Args... args) {
-    using Fn = std::uint32_t(__stdcall*)(decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(static_cast<std::uint32_t>(args)...);
-}
+// TileDistance (stdcall) called as a thiscall on the world, as the original
+// does (the world in ECX is unused): S3RE_CALL_AS with this type.
+using TileDistanceThisFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
+                                                      std::uint32_t x1, std::uint32_t y1);
 
 std::uint32_t NeighbourXOf(std::uint32_t x, std::uint32_t direction) {
-    return CallStd<kNeighbourX>(x, direction);
+    return S3RE_CALL(kNeighbourX, NeighbourX)(x, direction);
 }
 std::uint32_t NeighbourYOf(std::uint32_t y, std::uint32_t direction) {
-    return CallStd<kNeighbourY>(y, direction);
+    return S3RE_CALL(kNeighbourY, NeighbourY)(y, direction);
 }
 
 // Settler::path_cache: up to three waypoints (x, y); [4] can instead mark
@@ -416,7 +435,7 @@ std::uint32_t WalkSevenTileUnit(Walk& w) {
         }
     }
     EnsureOnTile(w);
-    const std::uint32_t path = Call<kFindPath>(world, w.n);
+    const std::uint32_t path = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
     if (IsPlainStep(path)) {
         for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
             TileNear(world, at, kSixDx[d], kSixDy[d]).settler = 0;
@@ -532,7 +551,7 @@ std::uint32_t WalkShip(Walk& w) {
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
         savedAreas[d] = TileNear(world, at, kSixDx[d], kSixDy[d]).area;
     }
-    const std::uint32_t first = Call<kFindPath>(world, w.n);
+    const std::uint32_t first = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
         if (CrowdedAhead(world, s, d)) {
             const std::uint32_t nx = NeighbourXOf(s.x, d);
@@ -541,7 +560,7 @@ std::uint32_t WalkShip(Walk& w) {
         }
     }
     EnsureOnTile(w);
-    std::uint32_t path = Call<kFindPath>(world, w.n);
+    std::uint32_t path = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
     {
         const std::uint8_t count = s.ship_walk;
         const std::uint32_t direction = count & kShipWalkDirection;
@@ -603,10 +622,10 @@ std::uint32_t WalkOne(Walk& w) {
                      static_cast<std::uint32_t>(s.job));
         TileAt(world, s.x, s.y).settler = static_cast<std::uint16_t>(w.n);
     }
-    const std::uint32_t path = Call<kFindPath>(world, w.n);
+    const std::uint32_t path = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
     if (path == kPathNoWay) {
         if (!IsShip(TypeOf(s))) {
-            Call<kResetSettlerToIdle>(world, w.n);
+            S3RE_CALL(kResetSettlerToIdle, CGameData_ResetSettlerToIdle)(world, nullptr, w.n);
         }
         return w.again;
     }
@@ -616,11 +635,11 @@ std::uint32_t WalkOne(Walk& w) {
         Tile& next = StepTo(w, d, &nx, &ny);
         // Carriers with goods wear paths three times as fast as other civilians.
         if (s.job == Job::CarrierWalkToBuilding || s.job == Job::CarrierWalkToTargetPile) {
-            Call<kAddTileTraffic>(world, nx, ny);
-            Call<kAddTileTraffic>(world, nx, ny);
-            Call<kAddTileTraffic>(world, nx, ny);
+            S3RE_CALL(kAddTileTraffic, CGameData_AddTileTraffic)(world, nullptr, nx, ny);
+            S3RE_CALL(kAddTileTraffic, CGameData_AddTileTraffic)(world, nullptr, nx, ny);
+            S3RE_CALL(kAddTileTraffic, CGameData_AddTileTraffic)(world, nullptr, nx, ny);
         } else if (ClassOf(s) == SettlerClass::Civilian) {
-            Call<kAddTileTraffic>(world, nx, ny);
+            S3RE_CALL(kAddTileTraffic, CGameData_AddTileTraffic)(world, nullptr, nx, ny);
         }
         s.x = static_cast<std::uint16_t>(nx);
         s.y = static_cast<std::uint16_t>(ny);
@@ -654,17 +673,19 @@ std::uint32_t WalkOne(Walk& w) {
                          static_cast<std::uint32_t>(blocker.owner), static_cast<std::uint32_t>(here.area),
                          static_cast<std::uint32_t>(next.area));
             s.counter = 0;
-            Call<kResetSettlerToIdle>(world, other);
+            S3RE_CALL(kResetSettlerToIdle, CGameData_ResetSettlerToIdle)(world, nullptr, other);
             return w.again;
         }
     }
     Settler& o = SwapPlaces(w, d, nx, ny, next, other);
     // An idle settler pushed aside starts stepping aside (job 1 -> 2, 55 -> 53).
-    if ((Call<kIsSettlerJob01Or37>(world, static_cast<std::uint32_t>(o.job)) & 0xff) != 0) {
+    if ((S3RE_CALL(kIsSettlerJob01Or37, CGameData_IsSettlerJob01Or37)(world, nullptr,
+                                                                      static_cast<std::uint32_t>(o.job)) &
+         0xff) != 0) {
         o.target_x = o.x;
         o.target_y = o.y;
-        o.job = static_cast<SettlerJob>(static_cast<std::uint16_t>(
-            Call<kJobAfter01Or37>(world, static_cast<std::uint32_t>(Value(o.job)))));
+        o.job = static_cast<SettlerJob>(static_cast<std::uint16_t>(S3RE_CALL(kJobAfter01Or37, CGameData_JobAfter01Or37)(
+            world, nullptr, static_cast<std::uint32_t>(Value(o.job)))));
     }
     return w.again;
 }
@@ -698,7 +719,7 @@ bool Guarded(CGameData* world, std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t j = 0; world->offsets[j].distance < 7; ++j) {
         const std::uint32_t qx = static_cast<std::uint32_t>(world->offsets[j].dx) + x;
         const std::uint32_t qy = static_cast<std::uint32_t>(world->offsets[j].dy) + y;
-        if (Call<kIsOnMap>(world, qx, qy) == 0) {
+        if (S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, qx, qy) == 0) {
             continue;
         }
         const std::uint32_t guard = TileAt(world, qx, qy).settler;
@@ -733,7 +754,7 @@ bool SoldierShoot(Walk& w) {
     for (std::uint32_t i = 0; world->offsets[i].distance < 5 && kind == 0; ++i) {
         const std::uint32_t px = static_cast<std::uint32_t>(world->offsets[i].dx) + cx;
         const std::uint32_t py = static_cast<std::uint32_t>(world->offsets[i].dy) + cy;
-        if (Call<kIsOnMap>(world, px, py) == 0) {
+        if (S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, px, py) == 0) {
             continue;
         }
         const Tile& t = TileAt(world, px, py);
@@ -781,7 +802,8 @@ bool SoldierShoot(Walk& w) {
     }
     // Shoot only at targets out of reach on foot.
     const std::uint32_t minimumRange = amazon ? 3 : 10;
-    if (Call<kTileDistance>(world, s.x, s.y, tx, ty) < minimumRange) {
+    if (S3RE_CALL_AS(kTileDistance, TileDistance, TileDistanceThisFn)(world, nullptr, s.x, s.y, tx, ty) <
+        minimumRange) {
         return false;
     }
     if (!amazon) {
@@ -790,7 +812,9 @@ bool SoldierShoot(Walk& w) {
     // The delay before the shot lands, a random share of shots per race
     // (rolls are 0..65535; the order of the Random calls matters).
     std::uint32_t delay = 0;
-    auto roll = [&]() { return static_cast<std::uint32_t>(Call<kRandom>(world) & 0xffff); };
+    auto roll = [&]() {
+        return static_cast<std::uint32_t>(S3RE_CALL(kRandom, CGameData_Random)(world, nullptr) & 0xffff);
+    };
     switch (RaceOf(me)) {
     case Race::Roman: delay = roll() > 32000 ? Scale(roll(), 60) + 60 : 0; break;
     case Race::Egyptian: delay = roll() > 20000 ? Scale(roll(), 80) + 80 : 0; break;
@@ -802,29 +826,28 @@ bool SoldierShoot(Walk& w) {
         // Aim a little off: one of the offsets 36..98 (rings 3..5).
         const std::uint32_t k = Scale(roll(), 63) + 36;
         const layout::MapOffset& off = world->offsets[k];
-        if (Call<kIsOnMap>(world, tx + static_cast<std::uint32_t>(off.dx), ty + static_cast<std::uint32_t>(off.dy)) !=
-            0) {
+        if (S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, tx + static_cast<std::uint32_t>(off.dx),
+                                                   ty + static_cast<std::uint32_t>(off.dy)) != 0) {
             tx += static_cast<std::uint32_t>(world->offsets[k].dx);
             ty += static_cast<std::uint32_t>(world->offsets[k].dy);
         }
     }
     s.counter = static_cast<std::uint16_t>(static_cast<std::uint16_t>(g_raceShotTime[me.race]) - 1u);
     // Bit 15 on top of the direction: unknown, probably "shooting".
-    s.direction = CallStd<kDirectionFromDelta>(tx - s.x, ty - s.y) + 0x8000;
+    s.direction = S3RE_CALL(kDirectionFromDelta, DirectionFromDelta)(tx - s.x, ty - s.y) + 0x8000;
     s.job = Job::Shoot;
     if (amazon) {
         s.arrows = 6;
     }
     const std::uint32_t x = s.x, y = s.y;
-    const std::uint32_t targetScreenY = Call<kTileScreenY>(world, tx, ty);
-    const std::uint32_t targetScreenX = Call<kTileScreenX>(world, tx, ty);
-    const std::uint32_t screenY = Call<kTileScreenY>(world, x, y);
-    const std::uint32_t screenX = Call<kTileScreenX>(world, s.x, s.y);
-    const std::uint32_t projectile =
-        Call<kSpawnProjectile>(&world->map_effects, static_cast<std::uint32_t>(g_gameTick),
-                               static_cast<std::uint32_t>(me.race), screenX, screenY, x, y, targetScreenX,
-                               targetScreenY, tx, ty);
-    Call<kAddTimer>(world, kind, projectile, target, delay, 0u, 0u, 0u, 0u, 0u, 0u);
+    const std::uint32_t targetScreenY = S3RE_CALL(kTileScreenY, CGameData_TileScreenY)(world, nullptr, tx, ty);
+    const std::uint32_t targetScreenX = S3RE_CALL(kTileScreenX, CGameData_TileScreenX)(world, nullptr, tx, ty);
+    const std::uint32_t screenY = S3RE_CALL(kTileScreenY, CGameData_TileScreenY)(world, nullptr, x, y);
+    const std::uint32_t screenX = S3RE_CALL(kTileScreenX, CGameData_TileScreenX)(world, nullptr, s.x, s.y);
+    const std::uint32_t projectile = S3RE_CALL(kSpawnProjectile, MapEffects_SpawnProjectile)(
+        &world->map_effects, nullptr, static_cast<std::uint32_t>(g_gameTick), static_cast<std::uint32_t>(me.race),
+        screenX, screenY, x, y, targetScreenX, targetScreenY, tx, ty);
+    S3RE_CALL(kAddTimer, CGameData_AddTimer)(world, nullptr, kind, projectile, target, delay, 0u, 0u, 0u, 0u, 0u, 0u);
     return true;
 }
 
@@ -901,7 +924,7 @@ bool BoardShip(Walk& w) {
     if (s.next != 0) {
         world->settlers[s.next].prev = s.prev;
     }
-    Call<kRemoveSettlerFromLists>(world, w.n);
+    S3RE_CALL(kRemoveSettlerFromLists, CGameData_RemoveSettlerFromLists)(world, nullptr, w.n);
     ++boat.passengers;
     s.next = boat.next;
     boat.next = static_cast<std::uint16_t>(w.n);
@@ -933,7 +956,7 @@ bool PioneerArrives(Walk& w) {
     const std::uint8_t flags = t.flags;
     if ((flags & kTileNotForPioneers) == 0 && (t.owner == kNoOwner || t.owner != s.owner)) {
         s.job = Job::PioneerWork;
-        Call<kSetSettlerAnimation>(w.world, w.n, kPioneerWorkAnimation);
+        S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(w.world, nullptr, w.n, kPioneerWorkAnimation);
         return true;
     }
     t.flags = static_cast<std::uint8_t>(flags & ~kTileClaimed);
@@ -952,7 +975,7 @@ bool GeologistArrives(Walk& w) {
         TileNear(w.world, at, 0, -1).object == 0 && TileNear(w.world, at, 0, 1).object == 0 &&
         TileNear(w.world, at, -1, -1).object == 0 && TileNear(w.world, at, 1, 1).object == 0) {
         s.job = Job::GeologistWork;
-        Call<kSetSettlerAnimation>(w.world, w.n, kGeologistWorkAnimation);
+        S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(w.world, nullptr, w.n, kGeologistWorkAnimation);
         return true;
     }
     t.flags = static_cast<std::uint8_t>(flags & ~kTileClaimed);
@@ -972,8 +995,9 @@ std::uint32_t ArriveWaiting(Walk& w) {
         w.again = 1;
         handled = true;
     } else if (state == kWalkStateThiefStole && thief) {
-        Call<kSetSettlerTarget>(world, w.n, static_cast<std::uint32_t>(s.path_cache[0]),
-                                static_cast<std::uint32_t>(s.path_cache[1]));
+        S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(world, nullptr, w.n,
+                                                                 static_cast<std::uint32_t>(s.path_cache[0]),
+                                                                 static_cast<std::uint32_t>(s.path_cache[1]));
         s.counter = 0;
         s.job = Job::UnitWalk;
         s.walk_state = kWalkStateThiefBack;
@@ -982,7 +1006,8 @@ std::uint32_t ArriveWaiting(Walk& w) {
         SetJobNow(s, Job::ThiefChoosePile);
         handled = true;
     } else if (state == kWalkStateShoot && s.arrows != 0 && s.path_cache[4] == kNearMark &&
-               Call<kTileDistance>(world, s.x, s.y, s.path_cache[2], s.path_cache[3]) < s.path_cache[5]) {
+               S3RE_CALL_AS(kTileDistance, TileDistance, TileDistanceThisFn)(world, nullptr, s.x, s.y, s.path_cache[2],
+                                                                             s.path_cache[3]) < s.path_cache[5]) {
         handled = SoldierShoot(w);
     } else if (state == kWalkStateBoardShip && CanBoardShip(TypeOf(s))) {
         handled = BoardShip(w);
@@ -1030,7 +1055,7 @@ std::uint32_t ArriveSoldierAtArea(Walk& w) {
     const std::uint32_t area = TileAt(world, x, y).area;
     if (area != 0 && area < layout::kTileAreaWater) {
         if (world->areas[area].player == s.owner) {
-            Call<kClearSettlerJob>(world, w.n);
+            S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, w.n);
             s.counter = 0;
             return w.again;
         }
@@ -1039,10 +1064,11 @@ std::uint32_t ArriveSoldierAtArea(Walk& w) {
             // area * 0x2e0 (left in EDX); only the low byte is used.
             const std::uint32_t raceWord = ((area * 0x2e0u) & 0xffffff00u) | s.race;
             const std::uint32_t colour = g_playerColourIndex[s.owner];
-            const std::uint32_t screenY = Call<kTileScreenY>(world, x, y);
-            const std::uint32_t screenX = Call<kTileScreenX>(world, s.x, s.y);
-            Call<kSpawnDeathEffect>(&world->map_effects, static_cast<std::uint32_t>(g_gameTick), screenX, screenY,
-                                    x, y, colour, raceWord);
+            const std::uint32_t screenY = S3RE_CALL(kTileScreenY, CGameData_TileScreenY)(world, nullptr, x, y);
+            const std::uint32_t screenX = S3RE_CALL(kTileScreenX, CGameData_TileScreenX)(world, nullptr, s.x, s.y);
+            S3RE_CALL(kSpawnDeathEffect, MapEffects_Spawn_544e70)(&world->map_effects, nullptr,
+                                                                  static_cast<std::uint32_t>(g_gameTick), screenX,
+                                                                  screenY, x, y, colour, raceWord);
             s.owner = kNoOwner;  // the record is free again
             TileAt(world, s.x, s.y).settler = 0;
             s.counter = 0;
@@ -1072,9 +1098,9 @@ std::uint32_t ArriveShipLeg(Walk& w, Job stop, Same same) {
 }
 
 std::uint32_t MoveIntoBuilding(Walk& w, Job job, std::uint32_t animation) {
-    Call<kMoveSettlerToBuildingTileA>(w.world, w.n);
+    S3RE_CALL(kMoveSettlerToBuildingTileA, CGameData_MoveSettlerToBuildingTileA)(w.world, nullptr, w.n);
     w.s.job = job;
-    Call<kSetSettlerAnimation>(w.world, w.n, animation);
+    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(w.world, nullptr, w.n, animation);
     return w.again;
 }
 
@@ -1157,7 +1183,8 @@ std::uint32_t __fastcall CGameData_WalkSettler(CGameData* world, void*, std::uin
     s.frame = static_cast<std::uint8_t>((static_cast<std::uint32_t>(s.frame) + s.step_time) % frames);
     if (s.x != s.target_x || s.y != s.target_y) {
         if (s.path_cache[4] != kNearMark ||
-            Call<kTileDistance>(world, s.x, s.y, s.path_cache[2], s.path_cache[3]) >= s.path_cache[5]) {
+            S3RE_CALL_AS(kTileDistance, TileDistance, TileDistanceThisFn)(world, nullptr, s.x, s.y, s.path_cache[2],
+                                                                          s.path_cache[3]) >= s.path_cache[5]) {
             return WalkStep(w);
         }
     }

@@ -59,13 +59,15 @@ Tile& OwnTile(SettlerContext& ctx) { return TileAt(ctx.world, ctx.settler.x, ctx
 
 std::uint32_t HasGoods(SettlerContext& ctx, std::uint32_t slot) {
     // BuildingPileHasGoods returns a bool in AL.
-    return Call<kBuildingPileHasGoods>(ctx.world, ctx.settler.building, slot) & 0xff;
+    return S3RE_CALL(kBuildingPileHasGoods, CGameData_BuildingPileHasGoods)(ctx.world, nullptr, ctx.settler.building,
+                                                                            slot) &
+           0xff;
 }
 
 // Sets the next job, then starts its animation (in this order, as the original).
 JobResult Animate(SettlerContext& ctx, Job next, std::uint32_t animation) {
     ctx.settler.job = next;
-    Call<kSetSettlerAnimation>(ctx.world, ctx.number, animation);
+    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(ctx.world, nullptr, ctx.number, animation);
     return JobResult::Next;
 }
 
@@ -98,18 +100,18 @@ JobResult StartFirstRound(SettlerContext& ctx, Job next) {
 // Takes one unit of an input pile and books it off the player's goods.
 // `good` < 0: the pile's own goods type, read after the take.
 void ConsumeInput(SettlerContext& ctx, std::uint32_t slot, std::int32_t good) {
-    Call<kTakeGoodFromPile>(ctx.world, WorkBuilding(ctx).piles[slot]);
+    S3RE_CALL(kTakeGoodFromPile, CGameData_TakeGoodFromPile)(ctx.world, nullptr, WorkBuilding(ctx).piles[slot]);
     const std::uint32_t goods =
         good >= 0 ? static_cast<std::uint32_t>(good) : PileAt(ctx.world, WorkBuilding(ctx).piles[slot]).good;
-    Call<kSubtractPlayerCounter>(ctx.world, Owner(ctx), goods, 1);
+    S3RE_CALL(kSubtractPlayerCounter, CGameData_SubtractPlayerCounter)(ctx.world, nullptr, Owner(ctx), goods, 1);
 }
 
 // Puts one unit of `good` on the output pile and counts it.
 void ProduceToOutput(SettlerContext& ctx, Good good) {
-    Call<kPileIncAmountComing>(ctx.world, WorkBuilding(ctx).pile_ring);
-    Call<kAddGoodsToPile>(ctx.world, WorkBuilding(ctx).pile_ring);
-    Call<kAddStatistic>(ctx.world, Owner(ctx), Value(good), 1);
-    Call<kAddPlayerCounter>(ctx.world, Owner(ctx), Value(good), 1);
+    S3RE_CALL(kPileIncAmountComing, CGameData_PileIncAmountComing)(ctx.world, nullptr, WorkBuilding(ctx).pile_ring);
+    S3RE_CALL(kAddGoodsToPile, CGameData_AddGoodsToPile)(ctx.world, nullptr, WorkBuilding(ctx).pile_ring);
+    S3RE_CALL(kAddStatistic, CGameData_AddStatistic)(ctx.world, nullptr, Owner(ctx), Value(good), 1);
+    S3RE_CALL(kAddPlayerCounter, CGameData_AddPlayerCounter)(ctx.world, nullptr, Owner(ctx), Value(good), 1);
 }
 
 bool OutputHasRoom(SettlerContext& ctx) {
@@ -133,9 +135,10 @@ bool CanWorkAgain(SettlerContext& ctx, bool twoInputs) {
 
 // Reserves one unit of the first (and second) input.
 void ReserveInputs(SettlerContext& ctx, bool twoInputs) {
-    Call<kPileIncAmountLeaving>(ctx.world, WorkBuilding(ctx).piles[0]);
+    S3RE_CALL(kPileIncAmountLeaving, CGameData_PileIncAmountLeaving)(ctx.world, nullptr, WorkBuilding(ctx).piles[0]);
     if (twoInputs) {
-        Call<kPileIncAmountLeaving>(ctx.world, WorkBuilding(ctx).piles[1]);
+        S3RE_CALL(kPileIncAmountLeaving, CGameData_PileIncAmountLeaving)(ctx.world, nullptr,
+                                                                         WorkBuilding(ctx).piles[1]);
     }
 }
 
@@ -187,11 +190,12 @@ JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, std::uint32_t animation
     const std::uint32_t y = BuildingAt(ctx.world, building).y;
     ConsumeInput(ctx, 0, -1);
     Animate(ctx, next, animation);
-    const std::uint32_t screenY = Call<kTileScreenY>(ctx.world, x, y);
-    const std::uint32_t screenX = Call<kTileScreenX>(ctx.world, x, y);
+    const std::uint32_t screenY = S3RE_CALL(kTileScreenY, CGameData_TileScreenY)(ctx.world, nullptr, x, y);
+    const std::uint32_t screenX = S3RE_CALL(kTileScreenX, CGameData_TileScreenX)(ctx.world, nullptr, x, y);
     const std::uint32_t tick = g_gameTick;
-    Call<kSpawn544630>(&ctx.world->map_effects, tick, BuildingAt(ctx.world, building).race, variant, building, screenX,
-                       screenY, x, y);
+    S3RE_CALL(kSpawn544630, MapEffects_Spawn_544630)(&ctx.world->map_effects, nullptr, tick,
+                                                     BuildingAt(ctx.world, building).race, variant, building, screenX,
+                                                     screenY, x, y);
     return JobResult::Next;
 }
 
@@ -232,7 +236,7 @@ JobResult MineProductDone(SettlerContext& ctx, Good good, Job next, std::uint32_
 // owner * 0x44), job cleared, run again.
 JobResult LeaveHouse(SettlerContext& ctx) {
     AddWrapping(g_playerInfo[Owner(ctx)].stats.houses_left, 1);
-    Call<kClearSettlerJob>(ctx.world, ctx.number);
+    S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(ctx.world, nullptr, ctx.number);
     return JobResult::Again;
 }
 
@@ -256,8 +260,10 @@ JobResult SettlerDies(SettlerContext& ctx) {
         AddWrapping(PlayerAt(ctx.world, owner).civilians_lost, 1);
     }
     if (TypeOf(ctx.settler) == SettlerType::Thief && ctx.settler.slot != 0) {
-        Call<kDropGoodNear>(ctx.world, ctx.settler.slot, 1, ctx.settler.x, ctx.settler.y);
-        Call<kSubtractPlayerCounter>(ctx.world, ctx.settler.owner, ctx.settler.slot, 1);
+        S3RE_CALL(kDropGoodNear, CGameData_DropGoodNear)(ctx.world, nullptr, ctx.settler.slot, 1, ctx.settler.x,
+                                                         ctx.settler.y);
+        S3RE_CALL(kSubtractPlayerCounter, CGameData_SubtractPlayerCounter)(ctx.world, nullptr, ctx.settler.owner,
+                                                                           ctx.settler.slot, 1);
     }
     RemoveSettler(ctx);
     return JobResult::Next;
@@ -292,7 +298,7 @@ JobResult GarrisonSoldierDies(SettlerContext& ctx) {
     }
     Settler& guard = SettlerAt(ctx.world, best);
     if ((&g_settlerTypeClass[0])[guard.art] == 2) {
-        Call<kLeaveBuildingSlot>(ctx.world, best);
+        S3RE_CALL(kLeaveBuildingSlot, CGameData_LeaveBuildingSlot)(ctx.world, nullptr, best);
     }
     guard.x = ctx.settler.x;
     guard.y = ctx.settler.y;
@@ -381,11 +387,12 @@ JobResult ToolsmithTakeIron(SettlerContext& ctx) {
     const std::uint32_t y = BuildingAt(ctx.world, building).y;
     ConsumeInput(ctx, 1, Value(G::Iron));
     Animate(ctx, Job::ToolsmithToolDone, 128);
-    const std::uint32_t screenY = Call<kTileScreenY>(ctx.world, x, y);
-    const std::uint32_t screenX = Call<kTileScreenX>(ctx.world, x, y);
+    const std::uint32_t screenY = S3RE_CALL(kTileScreenY, CGameData_TileScreenY)(ctx.world, nullptr, x, y);
+    const std::uint32_t screenX = S3RE_CALL(kTileScreenX, CGameData_TileScreenX)(ctx.world, nullptr, x, y);
     const std::uint32_t tick = g_gameTick;
-    Call<kSpawn5449f0>(&ctx.world->map_effects, tick, BuildingAt(ctx.world, building).race, 0, building, screenX, screenY,
-                       x, y);
+    S3RE_CALL(kSpawn5449f0, MapEffects_Spawn_5449f0)(&ctx.world->map_effects, nullptr, tick,
+                                                     BuildingAt(ctx.world, building).race, 0, building, screenX,
+                                                     screenY, x, y);
     return JobResult::Next;
 }
 
@@ -432,15 +439,17 @@ JobResult ToolsmithToolDone(SettlerContext& ctx) {
         pick = ToolByShare(area);
         std::uint8_t& made = area.settings3[Value(kTools[pick].good)];
         if (made == 0xff) {
-            Call<kClearAreaGoodsSettings1D2>(ctx.world, areaNumber);
+            S3RE_CALL(kClearAreaGoodsSettings1D2, CGameData_ClearAreaGoodsSettings1D2)(ctx.world, nullptr, areaNumber);
         }
         ++made;
     }
     const ToolSlot& tool = kTools[pick];
-    Call<kPileIncAmountComing>(ctx.world, DoorTileOffsetBy(ctx, tool.dx, tool.dy).object_number);
-    Call<kAddGoodsToPile>(ctx.world, DoorTileOffsetBy(ctx, tool.dx, tool.dy).object_number);
-    Call<kAddStatistic>(ctx.world, Owner(ctx), Value(tool.good), 1);
-    Call<kAddPlayerCounter>(ctx.world, Owner(ctx), Value(tool.good), 1);
+    S3RE_CALL(kPileIncAmountComing, CGameData_PileIncAmountComing)(
+        ctx.world, nullptr, DoorTileOffsetBy(ctx, tool.dx, tool.dy).object_number);
+    S3RE_CALL(kAddGoodsToPile, CGameData_AddGoodsToPile)(ctx.world, nullptr,
+                                                         DoorTileOffsetBy(ctx, tool.dx, tool.dy).object_number);
+    S3RE_CALL(kAddStatistic, CGameData_AddStatistic)(ctx.world, nullptr, Owner(ctx), Value(tool.good), 1);
+    S3RE_CALL(kAddPlayerCounter, CGameData_AddPlayerCounter)(ctx.world, nullptr, Owner(ctx), Value(tool.good), 1);
     // 0x4efa5c: another tool at once?
     if (HasGoods(ctx, 1) == 0 || HasGoods(ctx, 2) == 0) {
         return Animate(ctx, Job::ToolsmithEndRound, 129);
@@ -450,8 +459,8 @@ JobResult ToolsmithToolDone(SettlerContext& ctx) {
         !AnyToolWanted(DoorArea(ctx))) {
         return Animate(ctx, Job::ToolsmithEndRound, 129);
     }
-    Call<kPileIncAmountLeaving>(ctx.world, building.piles[0]);
-    Call<kPileIncAmountLeaving>(ctx.world, WorkBuilding(ctx).piles[1]);
+    S3RE_CALL(kPileIncAmountLeaving, CGameData_PileIncAmountLeaving)(ctx.world, nullptr, building.piles[0]);
+    S3RE_CALL(kPileIncAmountLeaving, CGameData_PileIncAmountLeaving)(ctx.world, nullptr, WorkBuilding(ctx).piles[1]);
     return Animate(ctx, Job::ToolsmithTakeCoalAgain, 130);
 }
 
@@ -486,7 +495,8 @@ JobResult WorkshopPutInput(SettlerContext& ctx, const Workshop& shop) {
     const Good goods[3] = {G::Board, G::Iron, shop.third};
     std::uint32_t slot = 3;
     for (std::uint32_t k = 0; k < 3; ++k) {
-        if (Call<kBuildingPileHasGoods>(ctx.world, number, k + 1) & 0xff) {
+        if (S3RE_CALL(kBuildingPileHasGoods, CGameData_BuildingPileHasGoods)(ctx.world, nullptr, number, k + 1) &
+            0xff) {
             if (building.workshop.wanted[k] != 0) {
                 slot = k;
                 break;
@@ -496,12 +506,13 @@ JobResult WorkshopPutInput(SettlerContext& ctx, const Workshop& shop) {
     if (slot == 3) {
         return Wait(ctx);
     }
-    Call<kPileIncAmountLeaving>(ctx.world, WorkBuilding(ctx).piles[slot]);
-    Call<kTakeGoodFromPile>(ctx.world, building.piles[slot]);
-    Call<kSubtractPlayerCounter>(ctx.world, Owner(ctx), Value(goods[slot]), 1);
+    S3RE_CALL(kPileIncAmountLeaving, CGameData_PileIncAmountLeaving)(ctx.world, nullptr, WorkBuilding(ctx).piles[slot]);
+    S3RE_CALL(kTakeGoodFromPile, CGameData_TakeGoodFromPile)(ctx.world, nullptr, building.piles[slot]);
+    S3RE_CALL(kSubtractPlayerCounter, CGameData_SubtractPlayerCounter)(ctx.world, nullptr, Owner(ctx),
+                                                                       Value(goods[slot]), 1);
     --building.workshop.wanted[slot];
     building.kind_bytes[7] = static_cast<std::uint8_t>(building.kind_bytes[7] - 1);
-    Call<kSetSettlerAnimation>(ctx.world, ctx.number, 275);
+    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(ctx.world, nullptr, ctx.number, 275);
     ctx.settler.job = shop.check;  // after the animation, as the original
     return JobResult::Next;
 }
@@ -517,22 +528,26 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
     if (building.kind_bytes[7] == 0 && building.workshop.state != 0) {
         const std::uint8_t state = building.workshop.state;
         if (state == kStateUnitDone + k) {
-            Call<kReleaseBuildingExtraTiles>(ctx.world, number);
+            S3RE_CALL(kReleaseBuildingExtraTiles, CGameData_ReleaseBuildingExtraTiles)(ctx.world, nullptr, number);
             const std::uint32_t y = building.y + static_cast<std::uint32_t>(g_extraTilesCentre[k][1]);
             const std::uint32_t x = building.x + static_cast<std::uint32_t>(g_extraTilesCentre[k][0]);
-            Call<kCreateSevenTileUnit>(ctx.world, Value(SettlerType::Catapult), Owner(ctx), x, y);
+            S3RE_CALL(kCreateSevenTileUnit, CGameData_CreateSevenTileUnit)(
+                ctx.world, nullptr, Value(SettlerType::Catapult), Owner(ctx), x, y);
             if (k == 0) {
                 GameDebugLog(texts::kCatapultProduction, Owner(ctx));
                 building.workshop.state = 0;
-                Call<kNotifyLocalPlayer>(ctx.world, Owner(ctx), shop.notify, ctx.settler.x, ctx.settler.y);
+                S3RE_CALL(kNotifyLocalPlayer, CGameData_NotifyLocalPlayer)(ctx.world, nullptr, Owner(ctx), shop.notify,
+                                                                           ctx.settler.x, ctx.settler.y);
             } else {
-                Call<kNotifyLocalPlayer>(ctx.world, Owner(ctx), shop.notify, ctx.settler.x, ctx.settler.y);
+                S3RE_CALL(kNotifyLocalPlayer, CGameData_NotifyLocalPlayer)(ctx.world, nullptr, Owner(ctx), shop.notify,
+                                                                           ctx.settler.x, ctx.settler.y);
                 building.workshop.state = 0;
             }
         } else if (state == kStateOrderDone + k) {
-            Call<kReleaseBuildingExtraTiles>(ctx.world, number);
+            S3RE_CALL(kReleaseBuildingExtraTiles, CGameData_ReleaseBuildingExtraTiles)(ctx.world, nullptr, number);
             building.unk36 = static_cast<std::uint8_t>(building.unk36 + kOrderTilesStep);
-            Call<kNotifyLocalPlayer>(ctx.world, Owner(ctx), kNotifyOrderDone, ctx.settler.x, ctx.settler.y);
+            S3RE_CALL(kNotifyLocalPlayer, CGameData_NotifyLocalPlayer)(ctx.world, nullptr, Owner(ctx), kNotifyOrderDone,
+                                                                       ctx.settler.x, ctx.settler.y);
             building.workshop.state = 0;
         }
     }
@@ -577,21 +592,21 @@ JobResult RunMetalJobs(SettlerContext& ctx) {
     case Job::MinerEnterIronMine:
     case Job::MinerEnterGemMine:
     case Job::MinerEnterSulfurMine:  // 0x4eeafd
-        Call<kMinerJobEnter>(ctx.world, ctx.number);
+        S3RE_CALL(kMinerJobEnter, CGameData_MinerJobEnter)(ctx.world, nullptr, ctx.number);
         return JobResult::Next;
     case Job::MinerEatCoalMine:
     case Job::MinerEatGoldMine:
     case Job::MinerEatIronMine:
     case Job::MinerEatGemMine:
     case Job::MinerEatSulfurMine:  // 0x4eeb0a
-        Call<kMinerJobFood>(ctx.world, ctx.number);
+        S3RE_CALL(kMinerJobFood, CGameData_MinerJobFood)(ctx.world, nullptr, ctx.number);
         return JobResult::Next;
     case Job::MinerDigCoalMine:
     case Job::MinerDigGoldMine:
     case Job::MinerDigIronMine:
     case Job::MinerDigGemMine:
     case Job::MinerDigSulfurMine:  // 0x4eeb31
-        Call<kMinerJobDig>(ctx.world, ctx.number);
+        S3RE_CALL(kMinerJobDig, CGameData_MinerJobDig)(ctx.world, nullptr, ctx.number);
         return JobResult::Next;
     case Job::MinerFoundNothingCoalMine:
     case Job::MinerEndRoundCoalMine: return LeaveWorkTile(ctx, Job::MinerEatCoalMine);  // 0x4eeb3e
@@ -618,7 +633,10 @@ JobResult RunMetalJobs(SettlerContext& ctx) {
     case Job::Job396:
     case Job::Job397:
     case Job::Job398:
-    case Job::Job399: Call<kNoOpRet4>(ctx.world, ctx.number); return JobResult::Next;
+    case Job::Job399:
+        S3RE_CALL_AS(kNoOpRet4, NoOp_ret4, std::uint32_t(__fastcall*)(CGameData*, void*, std::uint32_t))(
+            ctx.world, nullptr, ctx.number);
+        return JobResult::Next;
     case Job::LeaveHouse: return LeaveHouse(ctx);
     case Job::SettlerDies: return SettlerDies(ctx);
     case Job::GarrisonSoldierDies: return GarrisonSoldierDies(ctx);

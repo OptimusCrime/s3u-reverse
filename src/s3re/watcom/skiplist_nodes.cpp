@@ -29,6 +29,7 @@
 //     arguments, Spec.debug_log_bare, libs-r13)
 //   0x0060a760 <unsigned int, Lobby::CLMMessageBlock>             pair 0x28, its destructor 0x60b2d0
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "msvc6/game_heap.h"
@@ -39,7 +40,22 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h). The pair
+// destructors take their own types; DestroyNode calls them as
+// PairDestructorFn (S3RE_CALL_AS).
+void __fastcall DestroyStringMember04_459440(void* self, void* edx);  // framework/string_members.cpp
+void __fastcall DestroyStringMember04_49a070(void* self, void* edx);  // framework/string_members.cpp
+void __cdecl Hooked_DebugLog(const char* format, ...);                // debug_log.cpp (naked; folded empty destructor)
+void __cdecl Lobby_DestroyMessageBlockAt4();                          // framework/forwarding_thunks.cpp (naked thunk)
+}  // namespace s3re::game
+
 namespace s3re::watcom {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct VectorBase;
+std::uint32_t __fastcall StringVectorDestructor_459550(VectorBase* self, void* edx);  // string_vector.cpp
+std::uint32_t __fastcall VectorDestructor_473290(VectorBase* self, void* edx);        // bare_vectors.cpp
 
 #pragma pack(push, 1)
 struct StringKeyVal {
@@ -203,12 +219,12 @@ using DeallocatorFn = std::uint32_t(__fastcall*)(std::uint32_t block, std::uint3
 using PairDestructorFn = void(__fastcall*)(std::uint32_t pair, void* edx);
 
 std::uint32_t DestroyNode(std::uint32_t self, std::uint32_t node, std::uint32_t level, std::uint32_t pairSize,
-                          std::uintptr_t pairDestructor) {
+                          PairDestructorFn pairDestructor) {
     if (node == 0) {
         return 0;
     }
     const std::uint32_t pair = node - pairSize;
-    reinterpret_cast<PairDestructorFn>(pairDestructor)(pair, nullptr);
+    pairDestructor(pair, nullptr);
     const auto deallocator = *reinterpret_cast<const DeallocatorFn*>(self + kDeallocator);
     if (deallocator != nullptr) {
         return deallocator(pair, level * 4 + pairSize + 4);
@@ -221,22 +237,26 @@ std::uint32_t DestroyNode(std::uint32_t self, std::uint32_t node, std::uint32_t 
 // Purpose: Frees a node of the menus' string dictionaries, the network's
 // request and sync tables and the lobby's message blocks.
 std::uint32_t __fastcall SkipDestroyNode_499d60(std::uint32_t self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode(self, node, level, 0x14, 0x0049a070);
+    return DestroyNode(self, node, level, 0x14,
+                       S3RE_CALL_AS(0x0049a070, game::DestroyStringMember04_49a070, PairDestructorFn));
 }
 std::uint32_t __fastcall SkipDestroyNode_458ff0(std::uint32_t self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode(self, node, level, 0x14, 0x00459440);
+    return DestroyNode(self, node, level, 0x14,
+                       S3RE_CALL_AS(0x00459440, game::DestroyStringMember04_459440, PairDestructorFn));
 }
 std::uint32_t __fastcall SkipDestroyNode_4591b0(std::uint32_t self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode(self, node, level, 0x20, 0x00459550);
+    return DestroyNode(self, node, level, 0x20,
+                       S3RE_CALL_AS(0x00459550, StringVectorDestructor_459550, PairDestructorFn));
 }
 std::uint32_t __fastcall SkipDestroyNode_472dc0(std::uint32_t self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode(self, node, level, 0x20, 0x00473290);
+    return DestroyNode(self, node, level, 0x20, S3RE_CALL_AS(0x00473290, VectorDestructor_473290, PairDestructorFn));
 }
 std::uint32_t __fastcall SkipDestroyNode_472eb0(std::uint32_t self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode(self, node, level, 0x0c, 0x00428720);
+    return DestroyNode(self, node, level, 0x0c, S3RE_CALL_AS(0x00428720, game::Hooked_DebugLog, PairDestructorFn));
 }
 std::uint32_t __fastcall SkipDestroyNode_60a760(std::uint32_t self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode(self, node, level, 0x28, 0x0060b2d0);
+    return DestroyNode(self, node, level, 0x28,
+                       S3RE_CALL_AS(0x0060b2d0, game::Lobby_DestroyMessageBlockAt4, PairDestructorFn));
 }
 
 S3RE_HOOK(0x00499d60, SkipDestroyNode_499d60, SkipDestroyNodeFn, Original_SkipDestroyNode_499d60,
@@ -343,7 +363,7 @@ bool CompareDestroyNode(test::Context& ctx, const DestroyNodePair& pair, int cas
 
 // Wrong: the other string dictionary's pair destructor.
 std::uint32_t __fastcall WrongDestroyNode(std::uint32_t self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode(self, node, level, 0x14, 0x00459440);
+    return DestroyNode(self, node, level, 0x14, reinterpret_cast<PairDestructorFn>(0x00459440));
 }
 
 }  // namespace

@@ -60,6 +60,7 @@
 //   slot 5 until one is refused. EAX: other when it has no nodes, else the
 //   last slot 5 result (no caller reads it).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -71,6 +72,16 @@
 #include <iterator>
 #include <memory>
 #include <vector>
+
+namespace s3re::game {
+// Our replacement called here (S3RE_CALL, game/call.h; ai/ai_constant_slots.cpp, naked).
+void NoOp();
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_random.cpp).
+std::uint32_t __cdecl Crt_rand();
+}  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 
@@ -138,7 +149,7 @@ Node AsNode(std::uint32_t value) {
 }
 
 void CallNoOp(SkipList* list) {
-    reinterpret_cast<void(__fastcall*)(void*, void*)>(kNoOp)(list, nullptr);
+    S3RE_CALL_AS(kNoOp, game::NoOp, void(__fastcall*)(void*, void*))(list, nullptr);
 }
 
 }  // namespace
@@ -248,12 +259,12 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseInit(void* self, void* /*edx*/, s
 std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* /*edx*/, std::uint32_t key) {
     SkipList* const list = static_cast<SkipList*>(self);
     std::uint32_t update[kMaxLevels];
-    const std::uint32_t found = reinterpret_cast<SkipFindUpdateFn>(0x0060bb10)(list, nullptr, key, update);
+    const std::uint32_t found = S3RE_CALL(0x0060bb10, WCSkipNonTempBase_BaseFindWithUpdate)(list, nullptr, key, update);
     if (list->allowDuplicates == 0 && found != 0) {
         CallNoOp(list);
         return 0;
     }
-    auto nodeLevel = static_cast<std::int32_t>(reinterpret_cast<SkipNoArgFn>(0x0060bca0)(list, nullptr));
+    auto nodeLevel = static_cast<std::int32_t>(S3RE_CALL(0x0060bca0, WCSkipNonTempBase_BaseRandomLevel)(list, nullptr));
     if (nodeLevel > list->level) {
         nodeLevel = list->level + 1;
         list->level = nodeLevel;
@@ -291,7 +302,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRandomLevel(void* self, void* /*e
             // through 2^32 steps).
             const std::uint64_t steps = left == 0 ? (std::uint64_t{1} << 32) : static_cast<std::uint32_t>(left);
             level += static_cast<std::uint32_t>(steps);
-            bits = reinterpret_cast<std::uint32_t(__cdecl*)()>(kCrtRand)();
+            bits = S3RE_CALL(kCrtRand, msvc6::Crt_rand)();
             left = kRandomBitPairs;
             continue;
         }
@@ -302,7 +313,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRandomLevel(void* self, void* /*e
         bits >>= 2;
         left -= 1;
         if (left == 0) {
-            bits = reinterpret_cast<std::uint32_t(__cdecl*)()>(kCrtRand)();
+            bits = S3RE_CALL(kCrtRand, msvc6::Crt_rand)();
             left = kRandomBitPairs;
         }
         if (step != 0) {
@@ -321,7 +332,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRemoveWithUpdate(void* self, void
                                                                 std::int32_t* levelOut) {
     SkipList* const list = static_cast<SkipList*>(self);
     std::uint32_t update[kMaxLevels];
-    const std::uint32_t found = reinterpret_cast<SkipFindUpdateFn>(0x0060bb10)(list, nullptr, key, update);
+    const std::uint32_t found = S3RE_CALL(0x0060bb10, WCSkipNonTempBase_BaseFindWithUpdate)(list, nullptr, key, update);
     if (found == 0) {
         return 0;
     }
@@ -356,7 +367,8 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void* /*edx*/,
     SkipList* const list = static_cast<SkipList*>(self);
     // The original stores the level in its own argument's stack slot.
     std::int32_t level = static_cast<std::int32_t>(key);
-    const std::uint32_t node = reinterpret_cast<SkipRemoveUpdateFn>(0x0060bd00)(list, nullptr, key, &level);
+    const std::uint32_t node =
+        S3RE_CALL(0x0060bd00, WCSkipNonTempBase_BaseRemoveWithUpdate)(list, nullptr, key, &level);
     if (node == 0) {
         return 0;
     }

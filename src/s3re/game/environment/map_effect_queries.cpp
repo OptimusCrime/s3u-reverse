@@ -23,6 +23,7 @@
 //   right, y - 30 < bottom (signed). Only AL is the result (the original
 //   leaves other bytes of EAX; its caller CollectVisible tests AL).
 
+#include "game/call.h"
 #include "game/layout.h"
 #include "game/world.h"
 #include "hooks.h"
@@ -36,6 +37,14 @@
 #include <initializer_list>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall MapEffect_DefaultConstruct(layout::MapEffect* self, void*);  // environment/map_effects.cpp
+// environment/map_effects.cpp
+void __fastcall MapEffect_PositionAt(layout::MapEffect* self, void*, std::int32_t tick, std::int32_t* x,
+                                     std::int32_t* y);
+// environment/map_effects.cpp
+std::int32_t __fastcall MapEffects_CellOfPosition(layout::MapEffectTable* self, void*, std::int32_t x, std::int32_t y);
 
 using layout::MapEffect;
 using layout::MapEffectTable;
@@ -63,9 +72,8 @@ using VisibleFn = bool(__fastcall*)(MapEffect* self, void* edx, std::int32_t tic
 
 // Purpose: Creates the empty map effect table when a world is built.
 MapEffectTable* __fastcall MapEffects_Construct(MapEffectTable* self, void*) {
-    using DefaultFn = void*(__fastcall*)(MapEffect* record, void* edx);
     for (MapEffect& record : self->records) {
-        reinterpret_cast<DefaultFn>(kMapEffectDefaultConstruct)(&record, nullptr);
+        S3RE_CALL(kMapEffectDefaultConstruct, MapEffect_DefaultConstruct)(&record, nullptr);
     }
     self->slots_used = 0;
     self->blocks_x = 0;
@@ -109,8 +117,7 @@ bool __fastcall MapEffect_IsVisibleIn(MapEffect* self, void*, std::int32_t tick,
         return false;
     }
     std::int32_t x = 0, y = 0;
-    using PositionAtFn = void(__fastcall*)(MapEffect*, void*, std::int32_t, std::int32_t*, std::int32_t*);
-    reinterpret_cast<PositionAtFn>(kMapEffectPositionAt)(self, nullptr, tick, &x, &y);
+    S3RE_CALL(kMapEffectPositionAt, MapEffect_PositionAt)(self, nullptr, tick, &x, &y);
     return Plus(x, kVisibleMargin) >= left && Plus(y, kVisibleMargin) >= top && Plus(x, -kVisibleMargin) < right &&
            Plus(y, -kVisibleMargin) < bottom;
 }
@@ -296,10 +303,8 @@ using MakeDrawRecordFn = DrawRecord*(__fastcall*)(MapEffect* self, void* edx, Dr
 DrawRecord* __fastcall MapEffect_MakeDrawRecord(MapEffect* self, void*, DrawRecord* out, std::int32_t tick,
                                                 std::uint32_t brightness) {
     std::int32_t pixelX = 0, pixelY = 0, tileX = 0, tileY = 0;
-    using PositionAtFn = void(__fastcall*)(MapEffect*, void*, std::int32_t, std::int32_t*, std::int32_t*);
-    reinterpret_cast<PositionAtFn>(kMapEffectPositionAt)(self, nullptr, tick, &pixelX, &pixelY);
-    using TileAtFn = std::int32_t(__fastcall*)(MapEffect*, void*, std::uint32_t, std::int32_t*, std::int32_t*);
-    reinterpret_cast<TileAtFn>(kMapEffectTileAt)(self, nullptr, static_cast<std::uint32_t>(tick), &tileX, &tileY);
+    S3RE_CALL(kMapEffectPositionAt, MapEffect_PositionAt)(self, nullptr, tick, &pixelX, &pixelY);
+    S3RE_CALL(kMapEffectTileAt, MapEffect_TileAt)(self, nullptr, static_cast<std::uint32_t>(tick), &tileX, &tileY);
     const std::uint32_t graphic = self->graphic;
     std::int32_t frame = 0;
     if (graphic != kNoGraphic) {
@@ -353,8 +358,7 @@ constexpr std::uint32_t kBrightnessPerFogLevel = 36;
 constexpr std::uint8_t kFogLevelMask = 0x07;
 
 std::int32_t CellOf(MapEffectTable* table, std::int32_t x, std::int32_t y) {
-    using CellFn = std::int32_t(__fastcall*)(MapEffectTable*, void*, std::int32_t, std::int32_t);
-    return reinterpret_cast<CellFn>(kCellOfPosition)(table, nullptr, x, y);
+    return S3RE_CALL(kCellOfPosition, MapEffects_CellOfPosition)(table, nullptr, x, y);
 }
 
 }  // namespace
@@ -387,9 +391,6 @@ std::int32_t __fastcall MapEffects_CollectVisible(MapEffectTable* self, void*, C
     std::int32_t rowFirst = CellOf(self, left, top) - self->blocks_x - 1;
     std::int32_t rowLast = CellOf(self, right - 1, top) + 1 - self->blocks_x;
     const std::int32_t last = CellOf(self, left, bottom - 1) + self->blocks_x;
-    using VisibleFn = bool(__fastcall*)(MapEffect*, void*, std::int32_t, std::int32_t, std::int32_t, std::int32_t,
-                                        std::int32_t);
-    using TileFn = std::int32_t(__fastcall*)(MapEffect*, void*, std::int32_t, std::int32_t*, std::int32_t*);
     for (; rowFirst <= last; rowFirst += self->blocks_x, rowLast += self->blocks_x) {
         for (std::int32_t cell = rowFirst; cell <= rowLast; ++cell) {
             if (cell < 0 || cell >= self->blocks_y * self->blocks_x + 1) {
@@ -397,19 +398,18 @@ std::int32_t __fastcall MapEffects_CollectVisible(MapEffectTable* self, void*, C
             }
             for (std::uint32_t slot = self->cell_heads[cell]; slot != 0;) {
                 MapEffect& effect = self->records[slot];
-                if (reinterpret_cast<VisibleFn>(kIsVisibleIn)(&effect, nullptr, tick, left, top, right, bottom) &&
+                if (S3RE_CALL(kIsVisibleIn, MapEffect_IsVisibleIn)(&effect, nullptr, tick, left, top, right, bottom) &&
                     count < max) {
                     std::int32_t tileX = 0, tileY = 0;
-                    reinterpret_cast<TileFn>(kMapEffectTileAt)(&effect, nullptr, tick, &tileX, &tileY);
+                    S3RE_CALL(kMapEffectTileAt, MapEffect_TileAt)(&effect, nullptr, tick, &tileX, &tileY);
                     const std::int32_t size = world->map_size;
                     std::uint32_t brightness = kOffMapBrightness;
                     if (tileX >= 0 && tileX < size && tileY >= 0 && tileY < size) {
                         brightness = (world->tiles[tileX][tileY].draw_flags & kFogLevelMask) * kBrightnessPerFogLevel;
                     }
                     DrawRecord record;
-                    const DrawRecord* made = reinterpret_cast<MakeDrawRecordFn>(kMakeDrawRecord)(&effect, nullptr,
-                                                                                               &record, tick,
-                                                                                               brightness);
+                    const DrawRecord* made = S3RE_CALL(kMakeDrawRecord, MapEffect_MakeDrawRecord)(
+                        &effect, nullptr, &record, tick, brightness);
                     out[count] = *made;
                     ++count;
                 }

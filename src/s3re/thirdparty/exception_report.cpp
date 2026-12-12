@@ -28,6 +28,7 @@
 //
 // The Windows functions are called through S3.EXE's import slots.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -43,6 +44,11 @@
 #include <cstring>
 #include <string>
 #include <vector>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+char* __cdecl Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
 
@@ -337,8 +343,7 @@ int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data, const char
     // The program's name without its extension; the report goes next to it.
     char* const filePart = const_cast<char*>(Win32_GetFilePart(modulePath, nullptr));
     g_importLstrcpyA.get()(fileName, filePart);
-    using StrrchrFn = char*(__cdecl*)(const char* text, int character);
-    char* const period = reinterpret_cast<StrrchrFn>(kStrrchr)(fileName, kPeriod);
+    char* const period = S3RE_CALL(kStrrchr, msvc6::Crt_strrchr)(fileName, kPeriod);
     if (period != nullptr) {
         *period = 0;
     }

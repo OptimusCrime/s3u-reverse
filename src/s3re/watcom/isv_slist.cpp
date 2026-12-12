@@ -30,6 +30,7 @@
 //   T* const* value) ret 4: an 8-byte link from the list's allocator (+0x10)
 //   or operator new; next = 0, data = *value. EAX = the link (0 if none).
 
+#include "game/call.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
@@ -115,8 +116,7 @@ S3RE_HOOK(0x0060b4b0, WCIsvSListBase_BeforeFind, FindFn, Original_WCIsvSListBase
 
 // Purpose: The link before the one at an index (for unlinking it).
 SLink* __fastcall WCIsvSListBase_BeforeFind(IsvSList* self, void* /*edx*/, std::int32_t index) {
-    using Fn = std::int32_t(__fastcall*)(IsvSList* self, void* edx, std::int32_t index);
-    const std::int32_t steps = reinterpret_cast<Fn>(0x0060b460)(self, nullptr, index);
+    const std::int32_t steps = S3RE_CALL(0x0060b460, WCIsvSListBase_IndexCheck)(self, nullptr, index);
     SLink* link = self->last;
     for (std::int32_t i = 0; i < steps; ++i) {
         link = link->next;
@@ -130,8 +130,7 @@ S3RE_HOOK(0x0060b500, WCIsvSListBase_Get, FindFn, Original_WCIsvSListBase_Get, W
 // get; the game takes threads, surfaces and palettes off their lists with
 // get(0)).
 SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index) {
-    using Fn = SLink*(__fastcall*)(IsvSList* self, void* edx, std::int32_t index);
-    SLink* const before = reinterpret_cast<Fn>(0x0060b4b0)(self, nullptr, index);
+    SLink* const before = S3RE_CALL(0x0060b4b0, WCIsvSListBase_BeforeFind)(self, nullptr, index);
     if (before == nullptr) {
         return nullptr;
     }
@@ -173,8 +172,7 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*
         (*reinterpret_cast<DestroyFn const*>(vtable + kSlotDestroyLink))(self, nullptr, link);
         link = following;
     }
-    using Clear = std::uint32_t(__fastcall*)(IsvSList* self, void* edx);
-    return reinterpret_cast<Clear>(0x0060b550)(self, nullptr);
+    return S3RE_CALL(0x0060b550, WCIsvSListBase_Clear)(self, nullptr);
 }
 
 S3RE_HOOK(0x0060b5f0, WCIsvSListIter_Advance, IterAdvanceFn, Original_WCIsvSListIter_Advance,

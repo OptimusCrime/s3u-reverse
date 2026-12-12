@@ -87,6 +87,7 @@
 //   +0xc, vbtable index +0x10: method(object + 4 + vbtable[index] + adjust,
 //   arg). EAX: the method's.
 
+#include "game/call.h"
 #include "watcom/vector_base.h"
 
 #include "game/ui/member_test_kit.h"
@@ -101,7 +102,45 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h); the lobby records'
+// members in net/lobby_player_records.cpp, lobby_group.cpp,
+// lobby_private_chat.cpp and lobby_client_records.cpp.
+std::uint32_t __fastcall LobbyClient_CPlayer_Copy(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_Copy(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_Assign(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Less(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(void* self, void* edx, std::uint32_t other);
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/deleting_destructors.cpp).
+std::uintptr_t __fastcall ScalarDeletingDestructor_44e320(std::uintptr_t self, void* edx, std::uint32_t flags);
+}  // namespace s3re::msvc6
+
 namespace s3re::watcom {
+
+// Our replacements called here (S3RE_CALL, game/call.h). They take their
+// own types; the helpers below call them with dword types (S3RE_CALL_AS).
+struct PtrVector;
+std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* edx, std::uint32_t n);   // string_vector.cpp
+void __fastcall StringVector_BaseCopy(VectorBase* self, void* edx, const VectorBase* from);  // string_vector.cpp
+std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void* edx,
+                                                         std::uint32_t n);  // running_session_vector.cpp
+std::uint32_t __fastcall LobbyRecord18_Copy(std::uint32_t self, void* edx, std::uint32_t other);  // below
+std::uint32_t __fastcall LobbyPlayerVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall LobbyGroupVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall LobbyPrivateChatVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall LobbyChatMessageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall LobbyPlayerVector_CopyPart(VectorBase* self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall LobbyGroupVector_CopyPart(VectorBase* self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall LobbyPrivateChatVector_CopyPart(VectorBase* self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall LobbyChatMessageVector_CopyPart(VectorBase* self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall LobbyGroupVector_InsertAt(VectorBase* self, void* edx, std::uint32_t indexArg,
+                                                   std::uint32_t value);
 
 namespace {
 
@@ -152,23 +191,28 @@ std::uint32_t& Dword(std::uint32_t address) {
     return *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));
 }
 
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Fn1>(fn)(self, nullptr, a);
+// The callees take their own types; called here with the dword types
+// (S3RE_CALL_AS at each call site).
+std::uint32_t Call1(Fn1 fn, std::uint32_t self, std::uint32_t a) {
+    return fn(self, nullptr, a);
 }
-std::uint32_t Call2(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Fn2>(fn)(self, nullptr, a, b);
+std::uint32_t Call2(Fn2 fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
+    return fn(self, nullptr, a, b);
+}
+Fn1 FunctionAt(std::uint32_t address) {
+    return reinterpret_cast<Fn1>(static_cast<std::uintptr_t>(address));
 }
 
 std::uint32_t Virtual(std::uint32_t object, std::uint32_t slot) {
     return Dword(Dword(object) + 4 * slot);
 }
 std::uint32_t CallVirtual1(std::uint32_t object, std::uint32_t slot, std::uint32_t a) {
-    return Call1(Virtual(object, slot), object, a);
+    return Call1(FunctionAt(Virtual(object, slot)), object, a);
 }
 
 // An element copy constructor at an S3.EXE address (thiscall, one argument).
 struct ByConstructor {
-    std::uintptr_t copy;
+    Fn1 copy;
     void operator()(std::uint32_t to, std::uint32_t from, std::uint32_t /*allocator*/) const {
         Call1(copy, to, from);
     }
@@ -236,7 +280,7 @@ std::uint32_t BareResize(VectorBase* self, std::uint32_t n, std::uint32_t size, 
     return 1;
 }
 
-std::uint32_t Resize(std::uintptr_t bareResize, VectorBase* self, std::uint32_t n) {
+std::uint32_t Resize(Fn1 bareResize, VectorBase* self, std::uint32_t n) {
     const std::uint32_t result = Call1(bareResize, Word(self), n);
     if (result != 0 && self->length > n) {
         self->length = n;
@@ -270,7 +314,7 @@ std::uint32_t CopyPart(VectorBase* self, const VectorBase* from, std::uint32_t s
     return static_cast<std::uint32_t>(self->filled);
 }
 
-std::uint32_t Assign(std::uintptr_t copyPart, VectorBase* self, const VectorBase* from) {
+std::uint32_t Assign(Fn1 copyPart, VectorBase* self, const VectorBase* from) {
     Call1(copyPart, Word(self), Word(from));
     self->grow = from->grow;
     self->length = self->data != 0 ? from->length : 0;
@@ -301,7 +345,7 @@ std::uint32_t FixIndex(VectorBase* self, std::int32_t index, ResizeToOne resizeT
     return 0;
 }
 
-std::uint32_t FixIndexWith(std::uintptr_t bareResize, VectorBase* self, std::int32_t index) {
+std::uint32_t FixIndexWith(Fn1 bareResize, VectorBase* self, std::int32_t index) {
     return FixIndex(self, index, [&] { return Call1(bareResize, Word(self), 1); });
 }
 
@@ -354,15 +398,18 @@ using EquivalentFn = std::uint32_t(__stdcall*)(std::uint32_t a, std::uint32_t b)
 // Purpose: Resizes the block of a vector of lobby players (WCBareVectorBase<
 // LobbyClient::CPlayer>::resize).
 std::uint32_t __fastcall LobbyPlayerVector_BareResize(VectorBase* self, void*, std::uint32_t n) {
-    return BareResize(self, n, kPlayerSize, ByConstructor{kPlayerCopy}, 0);
+    return BareResize(self, n, kPlayerSize,
+                      ByConstructor{S3RE_CALL_AS(kPlayerCopy, game::LobbyClient_CPlayer_Copy, Fn1)}, 0);
 }
 // Purpose: Resizes the block of a vector of lobby groups (chat rooms).
 std::uint32_t __fastcall LobbyGroupVector_BareResize(VectorBase* self, void*, std::uint32_t n) {
-    return BareResize(self, n, kGroupSize, ByConstructor{kGroupCopy}, 0);
+    return BareResize(self, n, kGroupSize, ByConstructor{S3RE_CALL_AS(kGroupCopy, game::LobbyClient_CGroup_Copy, Fn1)},
+                      0);
 }
 // Purpose: Resizes the block of a vector of private chats.
 std::uint32_t __fastcall LobbyPrivateChatVector_BareResize(VectorBase* self, void*, std::uint32_t n) {
-    return BareResize(self, n, kPrivateChatSize, ByConstructor{kPrivateChatCopy}, 0);
+    return BareResize(self, n, kPrivateChatSize,
+                      ByConstructor{S3RE_CALL_AS(kPrivateChatCopy, game::LobbyClient_CPrivateChat_Copy, Fn1)}, 0);
 }
 // Purpose: Resizes the block of a vector of chat messages.
 std::uint32_t __fastcall LobbyChatMessageVector_BareResize(VectorBase* self, void*, std::uint32_t n) {
@@ -373,38 +420,44 @@ std::uint32_t __fastcall LobbyChatMessageVector_BareResize(VectorBase* self, voi
 
 // Purpose: Resizes a vector of strings (the lobby screens' text lists).
 std::uint32_t __fastcall LobbyStringVector_Resize_44e340(VectorBase* self, void*, std::uint32_t n) {
-    return Resize(kStringBareResize, self, n);
+    return Resize(S3RE_CALL_AS(kStringBareResize, StringVector_Resize, Fn1), self, n);
 }
 // Purpose: Resizes a vector of lobby players.
 std::uint32_t __fastcall LobbyPlayerVector_Resize(VectorBase* self, void*, std::uint32_t n) {
-    return Resize(kPlayerVectorResize, self, n);
+    return Resize(S3RE_CALL_AS(kPlayerVectorResize, LobbyPlayerVector_BareResize, Fn1), self, n);
 }
 // Purpose: Resizes a vector of lobby groups.
 std::uint32_t __fastcall LobbyGroupVector_Resize(VectorBase* self, void*, std::uint32_t n) {
-    return Resize(kGroupVectorResize, self, n);
+    return Resize(S3RE_CALL_AS(kGroupVectorResize, LobbyGroupVector_BareResize, Fn1), self, n);
 }
 // Purpose: Resizes a vector of private chats.
 std::uint32_t __fastcall LobbyPrivateChatVector_Resize(VectorBase* self, void*, std::uint32_t n) {
-    return Resize(kPrivateChatVectorResize, self, n);
+    return Resize(S3RE_CALL_AS(kPrivateChatVectorResize, LobbyPrivateChatVector_BareResize, Fn1), self, n);
 }
 // Purpose: Resizes a vector of chat messages.
 std::uint32_t __fastcall LobbyChatMessageVector_Resize(VectorBase* self, void*, std::uint32_t n) {
-    return Resize(kChatVectorResize, self, n);
+    return Resize(S3RE_CALL_AS(kChatVectorResize, LobbyChatMessageVector_BareResize, Fn1), self, n);
 }
 
 // --- copy parts and assignments --------------------------------------------
 
 // Purpose: Copies a vector of lobby players (the copy constructor's part).
 std::uint32_t __fastcall LobbyPlayerVector_CopyPart(VectorBase* self, void*, std::uint32_t from) {
-    return CopyPart(self, AsVector(from), kPlayerSize, ByConstructor{kPlayerCopy}, EmptyCopyResult::FromUnk04);
+    return CopyPart(self, AsVector(from), kPlayerSize,
+                    ByConstructor{S3RE_CALL_AS(kPlayerCopy, game::LobbyClient_CPlayer_Copy, Fn1)},
+                    EmptyCopyResult::FromUnk04);
 }
 // Purpose: Copies a vector of lobby groups.
 std::uint32_t __fastcall LobbyGroupVector_CopyPart(VectorBase* self, void*, std::uint32_t from) {
-    return CopyPart(self, AsVector(from), kGroupSize, ByConstructor{kGroupCopy}, EmptyCopyResult::Capacity);
+    return CopyPart(self, AsVector(from), kGroupSize,
+                    ByConstructor{S3RE_CALL_AS(kGroupCopy, game::LobbyClient_CGroup_Copy, Fn1)},
+                    EmptyCopyResult::Capacity);
 }
 // Purpose: Copies a vector of private chats.
 std::uint32_t __fastcall LobbyPrivateChatVector_CopyPart(VectorBase* self, void*, std::uint32_t from) {
-    return CopyPart(self, AsVector(from), kPrivateChatSize, ByConstructor{kPrivateChatCopy}, EmptyCopyResult::Capacity);
+    return CopyPart(self, AsVector(from), kPrivateChatSize,
+                    ByConstructor{S3RE_CALL_AS(kPrivateChatCopy, game::LobbyClient_CPrivateChat_Copy, Fn1)},
+                    EmptyCopyResult::Capacity);
 }
 // Purpose: Copies a vector of chat messages.
 std::uint32_t __fastcall LobbyChatMessageVector_CopyPart(VectorBase* self, void*, std::uint32_t from) {
@@ -413,23 +466,23 @@ std::uint32_t __fastcall LobbyChatMessageVector_CopyPart(VectorBase* self, void*
 
 // Purpose: Assignment of a vector of strings (the logon dialog's server lists).
 std::uint32_t __fastcall LobbyStringVector_Assign_44cf10(VectorBase* self, void*, std::uint32_t from) {
-    return Assign(kStringCopyPart, self, AsVector(from));
+    return Assign(S3RE_CALL_AS(kStringCopyPart, StringVector_BaseCopy, Fn1), self, AsVector(from));
 }
 // Purpose: Assignment of a vector of lobby players.
 std::uint32_t __fastcall LobbyPlayerVector_Assign(VectorBase* self, void*, std::uint32_t from) {
-    return Assign(0x0044e4e0, self, AsVector(from));
+    return Assign(S3RE_CALL_AS(0x0044e4e0, LobbyPlayerVector_CopyPart, Fn1), self, AsVector(from));
 }
 // Purpose: Assignment of a vector of lobby groups.
 std::uint32_t __fastcall LobbyGroupVector_Assign(VectorBase* self, void*, std::uint32_t from) {
-    return Assign(0x0044e5b0, self, AsVector(from));
+    return Assign(S3RE_CALL_AS(0x0044e5b0, LobbyGroupVector_CopyPart, Fn1), self, AsVector(from));
 }
 // Purpose: Assignment of a vector of private chats.
 std::uint32_t __fastcall LobbyPrivateChatVector_Assign(VectorBase* self, void*, std::uint32_t from) {
-    return Assign(0x0044e680, self, AsVector(from));
+    return Assign(S3RE_CALL_AS(0x0044e680, LobbyPrivateChatVector_CopyPart, Fn1), self, AsVector(from));
 }
 // Purpose: Assignment of a vector of chat messages.
 std::uint32_t __fastcall LobbyChatMessageVector_Assign(VectorBase* self, void*, std::uint32_t from) {
-    return Assign(0x0044e750, self, AsVector(from));
+    return Assign(S3RE_CALL_AS(0x0044e750, LobbyChatMessageVector_CopyPart, Fn1), self, AsVector(from));
 }
 
 // --- index fixes ------------------------------------------------------------
@@ -437,19 +490,23 @@ std::uint32_t __fastcall LobbyChatMessageVector_Assign(VectorBase* self, void*, 
 // Purpose: Makes an index into a vector of lobby players valid (operator[]'s
 // range check).
 std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index) {
-    return FixIndexWith(kPlayerVectorResize, self, static_cast<std::int32_t>(index));
+    return FixIndexWith(S3RE_CALL_AS(kPlayerVectorResize, LobbyPlayerVector_BareResize, Fn1), self,
+                        static_cast<std::int32_t>(index));
 }
 // Purpose: The same for a vector of lobby groups.
 std::uint32_t __fastcall LobbyGroupVector_FixIndex(VectorBase* self, void*, std::uint32_t index) {
-    return FixIndexWith(kGroupVectorResize, self, static_cast<std::int32_t>(index));
+    return FixIndexWith(S3RE_CALL_AS(kGroupVectorResize, LobbyGroupVector_BareResize, Fn1), self,
+                        static_cast<std::int32_t>(index));
 }
 // Purpose: The same for a vector of private chats.
 std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(VectorBase* self, void*, std::uint32_t index) {
-    return FixIndexWith(kPrivateChatVectorResize, self, static_cast<std::int32_t>(index));
+    return FixIndexWith(S3RE_CALL_AS(kPrivateChatVectorResize, LobbyPrivateChatVector_BareResize, Fn1), self,
+                        static_cast<std::int32_t>(index));
 }
 // Purpose: The same for a vector of chat messages.
 std::uint32_t __fastcall LobbyChatMessageVector_FixIndex(VectorBase* self, void*, std::uint32_t index) {
-    return FixIndexWith(kChatVectorResize, self, static_cast<std::int32_t>(index));
+    return FixIndexWith(S3RE_CALL_AS(kChatVectorResize, LobbyChatMessageVector_BareResize, Fn1), self,
+                        static_cast<std::int32_t>(index));
 }
 // Purpose: The same for a vector of 12-byte records (probably the lobby's
 // status messages).
@@ -486,7 +543,8 @@ std::uint32_t __fastcall GameChunkVector_FixIndex(VectorBase* self, void*, std::
 // Purpose: Clamps an index into an ordered vector of the netdialogs code,
 // making room for one element when it is empty.
 std::uint32_t __fastcall NetDialogsVector_FixIndex(VectorBase* self, void*, std::uint32_t index) {
-    return FixIndexWith(kNetDialogsVectorResize, self, static_cast<std::int32_t>(index));
+    return FixIndexWith(S3RE_CALL_AS(kNetDialogsVectorResize, RunningSessionVector_BareResize, Fn1), self,
+                        static_cast<std::int32_t>(index));
 }
 
 // --- insert, find, remove ---------------------------------------------------
@@ -544,7 +602,8 @@ std::uint32_t __fastcall LobbyGroupVector_InsertAt(VectorBase* self, void*, std:
             for (std::int32_t i = 0; i < keep; ++i) {
                 const std::uint32_t to = block + static_cast<std::uint32_t>(i) * kGroupSize;
                 if (to != 0) {
-                    Call1(kGroupCopy, to, self->data + static_cast<std::uint32_t>(i) * kGroupSize);
+                    Call1(S3RE_CALL_AS(kGroupCopy, game::LobbyClient_CGroup_Copy, Fn1), to,
+                          self->data + static_cast<std::uint32_t>(i) * kGroupSize);
                 }
             }
         }
@@ -563,18 +622,19 @@ std::uint32_t __fastcall LobbyGroupVector_InsertAt(VectorBase* self, void*, std:
     if (static_cast<std::uint32_t>(index) == length) {
         const std::uint32_t slot = self->data + static_cast<std::uint32_t>(index) * kGroupSize;
         if (slot != 0) {
-            Call1(kGroupCopy, slot, value);
+            Call1(S3RE_CALL_AS(kGroupCopy, game::LobbyClient_CGroup_Copy, Fn1), slot, value);
         }
     } else {
         const std::uint32_t end = self->data + length * kGroupSize;
         if (end != 0) {
-            Call1(kGroupCopy, end, end - kGroupSize);
+            Call1(S3RE_CALL_AS(kGroupCopy, game::LobbyClient_CGroup_Copy, Fn1), end, end - kGroupSize);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
             const std::uint32_t from = self->data + static_cast<std::uint32_t>(k) * kGroupSize;
-            Call1(kGroupAssign, from + kGroupSize, from);
+            Call1(S3RE_CALL_AS(kGroupAssign, game::LobbyClient_CGroup_Assign, Fn1), from + kGroupSize, from);
         }
-        Call1(kGroupAssign, self->data + static_cast<std::uint32_t>(index) * kGroupSize, value);
+        Call1(S3RE_CALL_AS(kGroupAssign, game::LobbyClient_CGroup_Assign, Fn1),
+              self->data + static_cast<std::uint32_t>(index) * kGroupSize, value);
     }
     self->length += 1;
     self->filled += 1;
@@ -610,7 +670,7 @@ std::uint32_t __fastcall LobbyGroupVector_RemoveAt(VectorBase* self, void*, std:
     }
     for (std::int32_t k = index; k < static_cast<std::int32_t>(self->length - 1); ++k) {
         const std::uint32_t to = self->data + static_cast<std::uint32_t>(k) * kGroupSize;
-        Call1(kGroupAssign, to, to + kGroupSize);
+        Call1(S3RE_CALL_AS(kGroupAssign, game::LobbyClient_CGroup_Assign, Fn1), to, to + kGroupSize);
     }
     CallVirtual1(self->data + (self->length - 1) * kGroupSize, kSlotDestroy, 0);
     self->length -= 1;
@@ -625,16 +685,17 @@ std::uint32_t __fastcall LobbyGroupVector_Find(VectorBase* self, void*, std::uin
     if (self->length != 0 &&
         reinterpret_cast<Fn3>(Virtual(Word(self), kSlotFindWithIndex))(Word(self), nullptr, value, kFindIndex,
                                                                         Word(&index)) != 0) {
-        Call1(kGroupAssign, result, self->data + static_cast<std::uint32_t>(index) * kGroupSize);
+        Call1(S3RE_CALL_AS(kGroupAssign, game::LobbyClient_CGroup_Assign, Fn1), result,
+              self->data + static_cast<std::uint32_t>(index) * kGroupSize);
         return 1;
     }
     std::uint8_t group[kGroupSize];
     const std::uint32_t temporary = Word(group);
-    reinterpret_cast<std::uint32_t(__fastcall*)(std::uint32_t, void*)>(kGroupConstruct)(temporary, nullptr);
+    S3RE_CALL(kGroupConstruct, game::LobbyClient_CGroup_Construct)(group, nullptr);
     __try {
-        Call1(kGroupAssign, result, temporary);
+        Call1(S3RE_CALL_AS(kGroupAssign, game::LobbyClient_CGroup_Assign, Fn1), result, temporary);
     } __finally {
-        reinterpret_cast<std::uint32_t(__fastcall*)(std::uint32_t, void*)>(kGroupDestroy)(temporary, nullptr);
+        S3RE_CALL(kGroupDestroy, game::LobbyClient_CGroup_Destroy)(group, nullptr);
     }
     return 0;
 }
@@ -646,7 +707,8 @@ std::uint32_t __fastcall LobbyGroupVector_Insert(VectorBase* self, void*, std::u
         reinterpret_cast<Fn3>(Virtual(Word(self), kSlotFindWithIndex))(Word(self), nullptr, value, kFindInsert,
                                                                         Word(&index));
     }
-    return Call2(kGroupInsertAt, Word(self), static_cast<std::uint32_t>(index), value);
+    return Call2(S3RE_CALL_AS(kGroupInsertAt, LobbyGroupVector_InsertAt, Fn2), Word(self),
+                 static_cast<std::uint32_t>(index), value);
 }
 
 // --- the 0x18-byte record -----------------------------------------------------
@@ -672,11 +734,13 @@ std::uint32_t __fastcall LobbyRecord18Vector_Last(VectorBase* self, void*, std::
         for (std::int32_t i = 0; i < keep; ++i) {
             const std::uint32_t to = block + static_cast<std::uint32_t>(i) * kRecord18Size;
             if (to != 0) {
-                Call1(kRecord18Copy, to, self->data + static_cast<std::uint32_t>(i) * kRecord18Size);
+                Call1(S3RE_CALL_AS(kRecord18Copy, LobbyRecord18_Copy, Fn1), to,
+                      self->data + static_cast<std::uint32_t>(i) * kRecord18Size);
             }
         }
         for (std::int32_t i = 0; i < self->filled; ++i) {
-            Call1(kRecord18Destroy, self->data + static_cast<std::uint32_t>(i) * kRecord18Size, 0);
+            Call1(S3RE_CALL_AS(kRecord18Destroy, msvc6::ScalarDeletingDestructor_44e320, Fn1),
+                  self->data + static_cast<std::uint32_t>(i) * kRecord18Size, 0);
         }
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->data)));
         self->filled = keep;
@@ -688,8 +752,9 @@ std::uint32_t __fastcall LobbyRecord18Vector_Last(VectorBase* self, void*, std::
     Dword(result) = Dword(element);
     Dword(result + 4) = Dword(element + 4);
     ConstructEmpty(result + 8, result);
-    reinterpret_cast<std::uint32_t(__fastcall*)(std::uint32_t, void*, std::uint32_t, std::uint32_t, std::uint32_t)>(
-        kStringAssignSubstr)(result + 8, nullptr, element + 8, 0, kWholeString);
+    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(
+        reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(result + 8)), nullptr,
+        reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(element + 8)), 0, kWholeString);
     return result;
 }
 
@@ -701,11 +766,11 @@ std::uint32_t __stdcall LobbyDwordEquivalent(std::uint32_t a, std::uint32_t b) {
 }
 // Purpose: Compares two lobby groups (a vector's equivalence function).
 std::uint32_t __stdcall LobbyGroupEquivalent(std::uint32_t a, std::uint32_t b) {
-    return Call1(kGroupEquals, a, b) & 0xff;
+    return Call1(S3RE_CALL_AS(kGroupEquals, game::LobbyClient_CGroup_Less, Fn1), a, b) & 0xff;
 }
 // Purpose: Compares two private chats (a vector's equivalence function).
 std::uint32_t __stdcall LobbyPrivateChatEquivalent(std::uint32_t a, std::uint32_t b) {
-    return Call1(kPrivateChatEquals, a, b) & 0xff;
+    return Call1(S3RE_CALL_AS(kPrivateChatEquals, game::LobbyClient_CStatusMessage_Equal, Fn1), a, b) & 0xff;
 }
 
 // Purpose: Calls a member function bound to an object (a one-argument
@@ -717,7 +782,7 @@ std::uint32_t __fastcall LobbyCFunctor1_Invoke(std::uint32_t self, void*, std::u
     const std::uint32_t vbIndex = Dword(self + 0x10);
     const std::uint32_t vbtable = Dword(object + 4);
     const std::uint32_t target = object + 4 + Dword(vbtable + vbIndex) + static_cast<std::uint32_t>(adjust);
-    return Call1(method, target, argument);
+    return Call1(FunctionAt(method), target, argument);
 }
 
 S3RE_HOOK(0x0044d0d0, LobbyPlayerVector_BareResize, VectorFn1, Original_LobbyPlayerVector_BareResize, LobbyPlayerVector_BareResize);

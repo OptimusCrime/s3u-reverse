@@ -17,6 +17,7 @@
 // fields are never read for string streams and are left uninitialized as
 // in the original.
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -26,6 +27,17 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
+
+// Our replacements called here (S3RE_CALL, game/call.h). Their FILE
+// structs are this file's CrtFile, so they are called with this file's
+// function types.
+struct OutputFile;
+struct InputFile;
+struct Msvc6File;
+std::int32_t __cdecl Crt_Output(OutputFile* stream, const char* format, char* argptr);         // msvc6/crt_output.cpp
+std::int32_t __cdecl Crt_Input(InputFile* stream, const std::uint8_t* format, char* arglist);  // msvc6/crt_input.cpp
+std::int32_t __cdecl HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);  // msvc6/host_crt_stdio.cpp (_flsbuf)
+std::size_t __cdecl Crt_strlen(const char* s);                                  // msvc6/crt_strings.cpp
 
 namespace {
 
@@ -51,13 +63,12 @@ constexpr std::int32_t kIoString = 0x40;
 constexpr std::int32_t kUnlimited = 0x7FFFFFFF;
 
 using OutputFn = std::int32_t(__cdecl*)(CrtFile* stream, const char* format, va_list args);
-const auto CrtOutput = reinterpret_cast<OutputFn>(0x00624cb0);  // _output
+const auto CrtOutput = S3RE_CALL_AS(0x00624cb0, Crt_Output, OutputFn);  // _output
 using InputFn = std::int32_t(__cdecl*)(CrtFile* stream, const char* format, va_list args);
-const auto CrtInput = reinterpret_cast<InputFn>(0x00629011);  // _input
+const auto CrtInput = S3RE_CALL_AS(0x00629011, Crt_Input, InputFn);  // _input
 using FlsbufFn = std::int32_t(__cdecl*)(std::int32_t ch, CrtFile* stream);
-const auto CrtFlsbuf = reinterpret_cast<FlsbufFn>(0x00624b98);  // _flsbuf
-using StrlenFn = std::size_t(__cdecl*)(const char* text);
-const auto CrtStrlen = reinterpret_cast<StrlenFn>(0x00622c50);  // strlen
+const auto CrtFlsbuf = S3RE_CALL_AS(0x00624b98, HostCrt_Flsbuf, FlsbufFn);  // _flsbuf
+const auto CrtStrlen = S3RE_CALL(0x00622c50, Crt_strlen);                   // strlen
 
 }  // namespace
 

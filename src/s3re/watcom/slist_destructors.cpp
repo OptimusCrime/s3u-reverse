@@ -33,6 +33,7 @@
 // (0x00462f70 and 0x005dfe30 were named as constructors; they are these
 // destructors.)
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -42,7 +43,16 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::game {
+// Our replacement called here (S3RE_CALL, game/call.h; framework/framework_small.cpp).
+std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void* edx);
+}  // namespace s3re::game
+
 namespace s3re::watcom {
+
+// Our replacement called here (S3RE_CALL, game/call.h; isv_slist.cpp).
+struct IsvSList;
+std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* edx);
 
 namespace vt = game::vtables;
 
@@ -67,14 +77,14 @@ using ThisFn = std::uint32_t(__fastcall*)(SListObject* self, void* edx);
 
 std::uint32_t DestroyIsvSList(SListObject* self, std::uint32_t isvVtable) {
     self->vtable = isvVtable;
-    return reinterpret_cast<ThisFn>(kIsvListBaseDestroy)(self, nullptr);
+    return S3RE_CALL(kIsvListBaseDestroy, game::WCIsvListBase_Destroy)(self, nullptr);
 }
 
 std::uint32_t DestroyValList(SListObject* self, std::uint32_t valueListVtable, std::uint32_t isvVtable) {
     self->vtable = valueListVtable;
     if (self->last != 0) {
         // (the library's empty error hook 0x59f200: "not empty")
-        reinterpret_cast<ThisFn>(kClearAndDestroy)(self, nullptr);
+        S3RE_CALL(kClearAndDestroy, WCIsvSListBase_ClearAndDestroy)(reinterpret_cast<IsvSList*>(self), nullptr);
     }
     return DestroyIsvSList(self, isvVtable);
 }

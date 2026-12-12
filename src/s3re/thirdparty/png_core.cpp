@@ -82,15 +82,15 @@ bool NeedsCrc(const PngStruct* png) {
 
 // png_crc_read's body (inlined into png_crc_finish).
 void ReadAndChecksum(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
-    calls::At<calls::PngDataFn>(calls::kPngReadData)(png, data, length);
-    calls::At<calls::PngDataFn>(calls::kPngCalculateCrc)(png, data, length);
+    S3RE_CALL(calls::kPngReadData, png_read_data)(png, data, length);
+    S3RE_CALL(calls::kPngCalculateCrc, png_calculate_crc)(png, data, length);
 }
 
 // png_crc_error's body (inlined into png_crc_finish).
 bool CrcMismatch(PngStruct* png) {
     const bool need = NeedsCrc(png);
     std::uint8_t bytes[kCrcBytes];
-    calls::At<calls::PngDataFn>(calls::kPngReadData)(png, bytes, kCrcBytes);
+    S3RE_CALL(calls::kPngReadData, png_read_data)(png, bytes, kCrcBytes);
     return need && BigEndian32(bytes) != png->crc;
 }
 
@@ -180,14 +180,14 @@ std::int32_t __cdecl png_sig_cmp(const std::uint8_t* sig, std::uint32_t start, s
 
 // Purpose: Starts the CRC of a new chunk.
 void __cdecl png_reset_crc(PngStruct* png) {
-    png->crc = calls::At<calls::Crc32Fn>(calls::kCrc32)(0, nullptr, 0);
+    png->crc = S3RE_CALL(calls::kCrc32, zlib_crc32)(0, nullptr, 0);
 }
 
 // Purpose: Adds chunk bytes to the running CRC (unless CRCs are ignored for
 // this kind of chunk).
 void __cdecl png_calculate_crc(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     if (NeedsCrc(png)) {
-        png->crc = calls::At<calls::Crc32Fn>(calls::kCrc32)(png->crc, data, length);
+        png->crc = S3RE_CALL(calls::kCrc32, zlib_crc32)(png->crc, data, length);
     }
 }
 
@@ -199,7 +199,7 @@ void* __cdecl png_get_io_ptr(PngStruct* png) {
 // Purpose: Reads bytes of the PNG file through the installed read callback.
 void __cdecl png_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     if (png->read_data_fn == nullptr) {
-        calls::At<calls::PngMessageFn>(calls::kPngError)(png, game::texts::kPngNullReadFn);
+        S3RE_CALL(calls::kPngError, png_error)(png, game::texts::kPngNullReadFn);
         return;
     }
     reinterpret_cast<calls::PngDataFn>(png->read_data_fn)(png, data, length);
@@ -212,17 +212,18 @@ void __cdecl png_set_read_fn(PngStruct* png, void* io, void* readFn) {
     png->read_data_fn = readFn != nullptr ? readFn : reinterpret_cast<void*>(calls::kPngDefaultReadData);
     if (png->write_data_fn != nullptr) {
         png->write_data_fn = nullptr;
-        calls::At<calls::PngMessageFn>(calls::kPngWarning)(png, game::texts::kPngBothRwFn1);
-        calls::At<calls::PngMessageFn>(calls::kPngWarning)(png, game::texts::kPngBothRwFn2);
+        S3RE_CALL(calls::kPngWarning, png_warning)(png, game::texts::kPngBothRwFn1);
+        S3RE_CALL(calls::kPngWarning, png_warning)(png, game::texts::kPngBothRwFn2);
     }
     png->output_flush_fn = nullptr;
 }
 
 // Purpose: libpng's default read callback, reading from a C FILE.
 void __cdecl png_default_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
-    const std::size_t read = calls::At<calls::FreadFn>(calls::kFread)(data, 1, length, png->io_ptr);
+    const std::size_t read =
+        S3RE_CALL_AS(calls::kFread, msvc6::HostCrt_Fread, calls::FreadFn)(data, 1, length, png->io_ptr);
     if (read != length) {
-        calls::At<calls::PngMessageFn>(calls::kPngError)(png, game::texts::kPngReadError);
+        S3RE_CALL(calls::kPngError, png_error)(png, game::texts::kPngReadError);
     }
 }
 
@@ -257,9 +258,9 @@ std::int32_t __cdecl png_crc_finish(PngStruct* png, std::uint32_t skip) {
     const bool ancillary = (png->chunk_name[0] & kPngChunkAncillary) != 0;
     if ((ancillary && (png->flags & kPngFlagCrcAncillaryNoWarn) == 0) ||
         (!ancillary && (png->flags & kPngFlagCrcCriticalUse) != 0)) {
-        calls::At<calls::PngMessageFn>(calls::kPngChunkWarning)(png, game::texts::kPngCrcError);
+        S3RE_CALL(calls::kPngChunkWarning, png_chunk_warning)(png, game::texts::kPngCrcError);
     } else {
-        calls::At<calls::PngMessageFn>(calls::kPngChunkError)(png, game::texts::kPngCrcError);
+        S3RE_CALL(calls::kPngChunkError, png_chunk_error)(png, game::texts::kPngCrcError);
     }
     return 1;
 }
@@ -343,7 +344,7 @@ std::uint32_t __cdecl png_get_IHDR(PngStruct* png, const PngInfo* info, std::uin
     }
     const std::int32_t bytesPerPixel = (channels * *bitDepth + 7) >> 3;
     if (*width > kMaxRowBytes / static_cast<std::uint32_t>(bytesPerPixel)) {
-        calls::At<calls::PngMessageFn>(calls::kPngWarning)(png, game::texts::kPngWidthTooLarge);
+        S3RE_CALL(calls::kPngWarning, png_warning)(png, game::texts::kPngWidthTooLarge);
     }
     return 1;
 }

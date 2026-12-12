@@ -16,6 +16,7 @@
 
 #include "watcom/vector_base.h"
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -26,9 +27,12 @@
 
 namespace s3re::watcom {
 
+// Our replacement called here (S3RE_CALL, game/call.h; watcom/lobby_record_vectors.cpp).
+std::uint32_t __fastcall LobbyChatMessageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+
 namespace {
 
-constexpr std::uintptr_t kChatResize = 0x0044e980;  // WCValOrderedVector<CChatMessage>::resize (original)
+constexpr std::uintptr_t kChatResize = 0x0044e980;  // WCValOrderedVector<CChatMessage>::resize (ours)
 constexpr std::uint32_t kChatMessageBytes = 0x20;
 
 std::uint32_t ElementAddress(const VectorBase* self, std::uint32_t index) {
@@ -36,8 +40,7 @@ std::uint32_t ElementAddress(const VectorBase* self, std::uint32_t index) {
 }
 
 std::uint32_t Resize(VectorBase* self, std::uint32_t n) {
-    using Fn = std::uint32_t(__fastcall*)(VectorBase*, void*, std::uint32_t);
-    return reinterpret_cast<Fn>(kChatResize)(self, nullptr, n);
+    return S3RE_CALL(kChatResize, LobbyChatMessageVector_BareResize)(self, nullptr, n);
 }
 
 void LengthChanged(VectorBase* self) {

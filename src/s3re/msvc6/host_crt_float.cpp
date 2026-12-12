@@ -54,6 +54,7 @@
 // _matherr, errno, _87except; only libpng's gamma code calls it, which the
 // game never reaches, re/crt_dependencies.md).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "host/host_mode.h"
 #include "log.h"
@@ -68,6 +69,9 @@
 #include <vector>
 
 namespace s3re::msvc6 {
+
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_locale.cpp).
+std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);
 
 namespace {
 
@@ -667,14 +671,13 @@ void DigitsToLd12(const char* digits, std::uint32_t count, std::uint8_t* ld12) {
     SetWord(ld12 + kExponent, exponent);
 }
 
-constexpr std::uint16_t kDigitClass = 4;  // _DIGIT
-using IsCtypeFn = std::int32_t(__cdecl*)(std::int32_t c, std::int32_t mask);
+constexpr std::uint16_t kDigitClass = 4;         // _DIGIT
 constexpr std::uintptr_t kIsCtype = 0x006256cf;  // _isctype (locale; by address as the original)
 
 // isdigit as the CRT's macro: _pctype, or _isctype for multi-byte locales.
 bool IsDigit(std::int32_t c) {
     if (game::g_mbCurMax > 1) {
-        return reinterpret_cast<IsCtypeFn>(kIsCtype)(c, kDigitClass) != 0;
+        return S3RE_CALL(kIsCtype, HostCrt_Isctype)(c, kDigitClass) != 0;
     }
     return (game::g_pctype.get()[c] & kDigitClass) != 0;
 }

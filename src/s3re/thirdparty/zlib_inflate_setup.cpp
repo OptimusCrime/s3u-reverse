@@ -33,10 +33,12 @@
 //   out; inflateEnd and inflateReset inlined.
 // zlib::inflateInit_ (0x005aa480): inflateInit2_ with 15 window bits.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 #include "thirdparty/zlib_state.h"
 
@@ -81,11 +83,6 @@ void Release(ZStream* z, void* block) {
     reinterpret_cast<FreeFn>(z->zfree)(z->opaque, block);
 }
 
-template <typename Fn>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
-
 // The end of inflate_blocks_reset (also inlined into blocks_new and
 // blocks_free): no bits, empty window, a fresh check value.
 void ResetWindow(InflateBlocks* s, ZStream* z) {
@@ -104,7 +101,7 @@ void FreeModeData(InflateBlocks* s, ZStream* z) {
         Release(z, s->blens);
     }
     if (s->mode == kBlocksCodes) {
-        CallAt<CodesFreeFn>(kInflateCodesFree)(s->codes, z);
+        S3RE_CALL(kInflateCodesFree, zlib_inflate_codes_free)(s->codes, z);
     }
 }
 
@@ -115,7 +112,7 @@ std::int32_t EndStream(ZStream* z) {
     }
     auto* state = static_cast<InflateState*>(z->state);
     if (state->blocks != nullptr) {
-        CallAt<BlocksFreeFn>(kInflateBlocksFree)(static_cast<InflateBlocks*>(state->blocks), z);
+        S3RE_CALL(kInflateBlocksFree, zlib_inflate_blocks_free)(static_cast<InflateBlocks*>(state->blocks), z);
     }
     Release(z, z->state);
     z->state = nullptr;
@@ -131,7 +128,7 @@ std::int32_t ResetStream(ZStream* z) {
     z->msg = nullptr;
     auto* state = static_cast<InflateState*>(z->state);
     state->mode = state->nowrap != 0 ? kInflateBlocks : kInflateMethod;
-    CallAt<BlocksResetFn>(kInflateBlocksReset)(static_cast<InflateBlocks*>(state->blocks), z, nullptr);
+    S3RE_CALL(kInflateBlocksReset, zlib_inflate_blocks_reset)(static_cast<InflateBlocks*>(state->blocks), z, nullptr);
     return kZOk;
 }
 
@@ -291,7 +288,7 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
     }
     state->wbits = static_cast<std::uint32_t>(windowBits);
     void* const check = state->nowrap != 0 ? nullptr : reinterpret_cast<void*>(kAdler32);
-    state->blocks = CallAt<BlocksNewFn>(kInflateBlocksNew)(z, check, 1u << windowBits);
+    state->blocks = S3RE_CALL(kInflateBlocksNew, zlib_inflate_blocks_new)(z, check, 1u << windowBits);
     if (static_cast<InflateState*>(z->state)->blocks == nullptr) {
         EndStream(z);
         return kZMemError;
@@ -302,7 +299,7 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
 
 // Purpose: inflateInit with the default 32 KB window.
 std::int32_t __cdecl zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize) {
-    return CallAt<Init2Fn>(kInflateInit2)(z, kDefaultWindowBits, version, streamSize);
+    return S3RE_CALL(kInflateInit2, zlib_inflateInit2_)(z, kDefaultWindowBits, version, streamSize);
 }
 
 // ---------------------------------------------------------------------------

@@ -10,6 +10,7 @@
 //   Then n characters copied one by one from s, length n, the zero. Called
 //   by CLogicThread::ProcessEvents and the game-setup code.
 
+#include "game/call.h"
 #include "hooks.h"
 #include "msvc6/wstring.h"
 #include "test/difftest.h"
@@ -21,28 +22,34 @@
 
 namespace s3re::msvc6 {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall WString_Tidy(WString* self, void* edx, std::uint32_t built);  // msvc6/wstring.cpp
+void __cdecl Std_Xlen();                                                      // msvc6/std_xthrow.cpp
+
 namespace {
 
 constexpr std::uintptr_t kTidy = 0x004286d0;  // std::wstring::_Tidy (ours)
 constexpr std::uintptr_t kCopy = 0x004289e0;  // std::wstring::_Copy (ours)
-constexpr std::uintptr_t kXlen = 0x0061e4fa;  // std::_Xlen
+constexpr std::uintptr_t kXlen = 0x0061e4fa;  // std::_Xlen (ours)
 constexpr std::uint32_t kMaxSize = 0x7ffffffd;
 constexpr std::uint32_t kMinSize = 31;  // _MIN_SIZE: a capacity above it is trimmed
 constexpr std::uint8_t kFrozen = 0xff;
 
-using Thiscall1 = void(__fastcall*)(WString* self, void* edx, std::uint32_t a);
-
 std::uint8_t& Count(std::uint16_t* ptr) { return reinterpret_cast<std::uint8_t*>(ptr)[-1]; }
 
-void Tidy(WString* self) { reinterpret_cast<Thiscall1>(kTidy)(self, nullptr, 1); }
-void Copy(WString* self, std::uint32_t n) { reinterpret_cast<Thiscall1>(kCopy)(self, nullptr, n); }
+void Tidy(WString* self) {
+    S3RE_CALL(kTidy, WString_Tidy)(self, nullptr, 1);
+}
+void Copy(WString* self, std::uint32_t n) {
+    S3RE_CALL(kCopy, WString_Copy)(self, nullptr, n);
+}
 
 }  // namespace
 
 // Purpose: Sets a wide string to n characters from a buffer.
 WString* __fastcall WString_AssignChars(WString* self, void*, const std::uint16_t* s, std::uint32_t n) {
     if (n > kMaxSize) {
-        reinterpret_cast<void(__cdecl*)()>(kXlen)();
+        S3RE_CALL(kXlen, Std_Xlen)();
     }
     std::uint16_t* ptr = self->ptr;
     const bool shared = ptr != nullptr && Count(ptr) != 0 && Count(ptr) != kFrozen;

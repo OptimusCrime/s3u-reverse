@@ -80,6 +80,7 @@
 //   with DropGoodNear in portions of up to 8. (Was "RemoveBuildingStorage",
 //   the CSV's proposal.)
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"
@@ -106,6 +107,26 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// map/area_split.cpp
+std::uint32_t __fastcall CGameData_ReleaseBuildingExtraTiles(CGameData* world, void*, std::uint32_t building);
+// buildings/building_tiles.cpp
+std::uint32_t __fastcall CGameData_RemoveBuildingFromTiles(CGameData* world, void*, std::uint32_t buildingId);
+std::uint32_t __fastcall CGameData_DropGoodNear(CGameData* world, void*, std::uint32_t good, std::uint32_t amount,
+                                                std::uint32_t x, std::uint32_t y);  // economy/pile_goods_moves.cpp
+// map/territory.cpp
+std::uint32_t __fastcall CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+// settlers/settler_idle.cpp
+std::uint32_t __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint32_t settlerNumber);
+// economy/pile_goods_moves.cpp
+std::uint32_t __fastcall CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_t pile);
+// environment/map_effect_spawns.cpp
+std::uint32_t __fastcall MapEffects_RemoveMatching(layout::MapEffectTable* self, void*, std::uint32_t kind,
+                                                   std::uint32_t id, std::uint32_t x, std::uint32_t y);
+std::uint32_t __fastcall MapEffects_Spawn_544f20(layout::MapEffectTable* self, void*, std::uint32_t a1,
+                                                 std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
+                                                 std::uint32_t a5);  // environment/map_effects.cpp
 
 namespace {
 
@@ -167,19 +188,17 @@ void ClearFootprintTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
 // sends the call to our replacement, behind its counting thunk) whose effects
 // the tests replace by recording stubs, and those of other work packages.
 using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-using SettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
-using PileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile);
 constexpr std::uintptr_t kUnblockTile = 0x0051b770;         // CGameData::UnblockTile (area_split.cpp)
 constexpr std::uintptr_t kBlockTile = 0x0051b6f0;           // CGameData::BlockTile (area_split.cpp)
 constexpr std::uintptr_t kResetSettlerToIdle = 0x0050cf50;  // package B
 constexpr std::uintptr_t kTakeGoodFromPile = 0x00505820;    // package B
 
 void ResetSettlerToIdle(CGameData* world, std::uint32_t settler) {
-    reinterpret_cast<SettlerFn>(kResetSettlerToIdle)(world, nullptr, settler);
+    S3RE_CALL(kResetSettlerToIdle, CGameData_ResetSettlerToIdle)(world, nullptr, settler);
 }
 
 void TakeGoodFromPile(CGameData* world, std::uint32_t pile) {
-    reinterpret_cast<PileFn>(kTakeGoodFromPile)(world, nullptr, pile);
+    S3RE_CALL(kTakeGoodFromPile, CGameData_TakeGoodFromPile)(world, nullptr, pile);
 }
 
 constexpr std::uint8_t kFree = 0xff;         // Settler::owner / Building::owner of an unused record
@@ -246,7 +265,7 @@ void __fastcall CGameData_ClearBuildingFootprint(CGameData* world, void*, std::u
         const std::uint32_t tx = x + p[0];
         const std::uint32_t ty = y + p[1];
         ClearFootprintTile(world, tx, ty);
-        reinterpret_cast<TileFn>(kUnblockTile)(world, nullptr, tx, ty);
+        S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, tx, ty);
     }
     // The rest of the footprint and the border.
     ++p;
@@ -282,11 +301,11 @@ void __fastcall CGameData_BlockTileAndMoveSettler(CGameData* world, void*, std::
     if (settler != 0) {
         ResetSettlerToIdle(world, settler);
         tile.settler = 0;
-        reinterpret_cast<TileFn>(kBlockTile)(world, nullptr, x, y);
+        S3RE_CALL(kBlockTile, CGameData_BlockTile)(world, nullptr, x, y);
         tile.object = 0;
         CGameData_PlaceSettlerNear(world, nullptr, settler, x, y);
     } else {
-        reinterpret_cast<TileFn>(kBlockTile)(world, nullptr, x, y);
+        S3RE_CALL(kBlockTile, CGameData_BlockTile)(world, nullptr, x, y);
         tile.object = 0;
     }
 }
@@ -436,8 +455,6 @@ namespace {
 // Callees of RemoveBuildingGoods through their S3.EXE addresses, so that the
 // tests can record them: DropGoodNear (package B) and the three Drop*Pile
 // functions above (verified, own tests).
-using DropGoodFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t good, std::uint32_t amount,
-                                              std::uint32_t x, std::uint32_t y);
 constexpr std::uintptr_t kDropGoodNear = 0x005046b0;
 constexpr std::uintptr_t kDropInputPile = 0x00504a00;
 constexpr std::uintptr_t kDropStoragePile = 0x00504b70;
@@ -450,11 +467,7 @@ constexpr std::uint32_t kInputPiles = 3;   // Building::piles
 constexpr std::uint32_t kStorePiles = 6;   // around a harbour or marketplace
 
 void DropGoodNear(CGameData* world, std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y) {
-    reinterpret_cast<DropGoodFn>(kDropGoodNear)(world, nullptr, good, amount, x, y);
-}
-
-void CallPileFn(CGameData* world, std::uintptr_t address, std::uint32_t pile) {
-    reinterpret_cast<PileFn>(address)(world, nullptr, pile);
+    S3RE_CALL(kDropGoodNear, CGameData_DropGoodNear)(world, nullptr, good, amount, x, y);
 }
 
 // The pile number on the tile `dx`/`dy` from (x, y) (32-bit tile arithmetic).
@@ -502,29 +515,31 @@ void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
     }
     const BuildingType type = TypeOf(b);
     if (HasOutputPile(type)) {
-        CallPileFn(world, kDropOutputPile, b.pile_ring);
+        S3RE_CALL(kDropOutputPile, CGameData_DropOutputPile)(world, nullptr, b.pile_ring);
     }
     // The smiths' and the laboratory's piles around the door (BuildingDone), in the original's order.
     if (type == B::Toolsmith) {
         static constexpr std::int32_t kTools[7][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
         for (const auto& d : kTools) {
-            CallPileFn(world, kDropOutputPile, PileOn(world, b.door_x, b.door_y, d[0], d[1]));
+            S3RE_CALL(kDropOutputPile, CGameData_DropOutputPile)(world, nullptr,
+                                                                 PileOn(world, b.door_x, b.door_y, d[0], d[1]));
         }
     }
     if (type == B::Weaponsmith) {
         static constexpr std::int32_t kWeapons[3][2] = {{0, 0}, {-1, 0}, {1, 0}};
         for (const auto& d : kWeapons) {
-            CallPileFn(world, kDropOutputPile, PileOn(world, b.door_x, b.door_y, d[0], d[1]));
+            S3RE_CALL(kDropOutputPile, CGameData_DropOutputPile)(world, nullptr,
+                                                                 PileOn(world, b.door_x, b.door_y, d[0], d[1]));
         }
     }
     if (type == B::Laboratory) {
-        CallPileFn(world, kDropOutputPile, PileOn(world, b.door_x, b.door_y, 1, 0));
-        CallPileFn(world, kDropOutputPile, PileOn(world, b.door_x, b.door_y, -1, 0));
+        S3RE_CALL(kDropOutputPile, CGameData_DropOutputPile)(world, nullptr, PileOn(world, b.door_x, b.door_y, 1, 0));
+        S3RE_CALL(kDropOutputPile, CGameData_DropOutputPile)(world, nullptr, PileOn(world, b.door_x, b.door_y, -1, 0));
     }
     if (type == B::Storehouse) {
         static constexpr std::int32_t kStores[kStorePiles][2] = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}, {2, 2}, {-2, -2}};
         for (const auto& d : kStores) {
-            CallPileFn(world, kDropStoragePile, PileOn(world, b.x, b.y, d[0], d[1]));
+            S3RE_CALL(kDropStoragePile, CGameData_DropStoragePile)(world, nullptr, PileOn(world, b.x, b.y, d[0], d[1]));
         }
     }
     // The ring of store piles of a marketplace or harbour (S3.EXE tables 0x6594a4, 0x659564, by race).
@@ -535,7 +550,8 @@ void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
         }
         const std::int32_t* offsets = store.second + b.race * (kStorePiles * 2);
         for (std::uint32_t k = 0; k < kStorePiles; ++k) {
-            CallPileFn(world, kDropInputPile, PileOn(world, b.x, b.y, offsets[2 * k], offsets[2 * k + 1]));
+            S3RE_CALL(kDropInputPile, CGameData_DropInputPile)(
+                world, nullptr, PileOn(world, b.x, b.y, offsets[2 * k], offsets[2 * k + 1]));
         }
     }
 }
@@ -628,10 +644,6 @@ constexpr std::uintptr_t kReleaseBuildingExtraTiles = 0x004dda10;
 constexpr std::uintptr_t kSpawnEffect = 0x00544f20;        // MapEffects::Spawn_544f20
 constexpr std::uintptr_t kRemoveMatchingEffects = 0x00545c80;  // MapEffects::RemoveMatching (package B)
 
-using Effects5Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                              std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-using Effects4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                              std::uint32_t a3, std::uint32_t a4);
 using CrushFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
 
 // The events CrushBuilding queues (meaning of the numbers not known beyond their arguments).
@@ -656,10 +668,6 @@ constexpr std::uint32_t kCampaign70Protected[17][2] = {
     {266, 533}, {276, 524}, {293, 512}, {312, 511}, {323, 510}, {342, 515}, {360, 528}, {377, 532}, {404, 555},
     {372, 544}, {365, 586}, {348, 594}, {326, 596}, {305, 591}, {297, 578}, {331, 570}, {429, 542},
 };
-
-void CallBuildingFn(CGameData* world, std::uintptr_t address, std::uint32_t building) {
-    reinterpret_cast<PileFn>(address)(world, nullptr, building);
-}
 
 // Types whose worker in +0x8 is sent away when the finished building goes.
 bool HasWorker(BuildingType type) {
@@ -753,7 +761,7 @@ void __fastcall CGameData_ReleaseSiteWorkers(CGameData* world, void*, std::uint3
             soldier = world->settlers[soldier].next;
         }
         b.garrison = 0;
-        reinterpret_cast<TileFn>(kRecalculateTerritory)(world, nullptr, b.x, b.y);
+        S3RE_CALL(kRecalculateTerritory, CGameData_RecalculateTerritory)(world, nullptr, b.x, b.y);
     }
     // Non-civilians on their way to it.
     ResetSettlersWhere(world, [&](const layout::Settler& s) {
@@ -852,7 +860,8 @@ std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::u
         const std::uint32_t y = b.y;
         const std::uint32_t sy = CGameData_TileScreenY(world, nullptr, x, y);
         const std::uint32_t sx = CGameData_TileScreenX(world, nullptr, x, y);
-        reinterpret_cast<Effects5Fn>(kSpawnEffect)(effects, nullptr, g_gameTick, sx, sy, x, y);
+        S3RE_CALL(kSpawnEffect, MapEffects_Spawn_544f20)(static_cast<layout::MapEffectTable*>(effects), nullptr,
+                                                         g_gameTick, sx, sy, x, y);
     }
     // The war machine workshops, the shipyard and the gong give back their extra tiles (state nibble 0x20
     // and up, extra_tiles set).
@@ -860,25 +869,26 @@ std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::u
         b.buildup == 0) {
         const std::uint8_t state = static_cast<std::uint8_t>(b.workshop.state & 0xf0);
         if (state != 0 && state != 0x10 && b.workshop.extra_tiles != 0xff) {  // noqa-style: production states
-            CallBuildingFn(world, kReleaseBuildingExtraTiles, number);
+            S3RE_CALL(kReleaseBuildingExtraTiles, CGameData_ReleaseBuildingExtraTiles)(world, nullptr, number);
         }
     }
     if (IsOneOf(TypeOf(b), {B::Shipyard, B::Harbour}) && b.dock_direction != kNoDirection) {
-        CallBuildingFn(world, kBlockBuildingLine, number);
+        S3RE_CALL(kBlockBuildingLine, CGameData_BlockBuildingLine)(world, nullptr, number);
     }
     {
         const std::uint32_t sy = CGameData_TileScreenY(world, nullptr, b.x, b.y);
         const std::uint32_t sx = CGameData_TileScreenX(world, nullptr, b.x, b.y);
-        reinterpret_cast<Effects4Fn>(kRemoveMatchingEffects)(effects, nullptr, 0, number, sx, sy);
+        S3RE_CALL(kRemoveMatchingEffects, MapEffects_RemoveMatching)(static_cast<layout::MapEffectTable*>(effects),
+                                                                     nullptr, 0, number, sx, sy);
     }
     GameDebugLog(texts::kCrush1);
-    CallBuildingFn(world, kClearBuildingFootprint, number);
+    S3RE_CALL(kClearBuildingFootprint, CGameData_ClearBuildingFootprint)(world, nullptr, number);
     GameDebugLog(texts::kCrush2);
-    CallBuildingFn(world, kReleaseSiteWorkers, number);
+    S3RE_CALL(kReleaseSiteWorkers, CGameData_ReleaseSiteWorkers)(world, nullptr, number);
     GameDebugLog(texts::kCrush3);
-    CallBuildingFn(world, kRemoveBuildingGoods, number);
+    S3RE_CALL(kRemoveBuildingGoods, CGameData_RemoveBuildingGoods)(world, nullptr, number);
     GameDebugLog(texts::kCrush4);
-    CallBuildingFn(world, kRemoveBuildingFromTiles, number);
+    S3RE_CALL(kRemoveBuildingFromTiles, CGameData_RemoveBuildingFromTiles)(world, nullptr, number);
     GameDebugLog(texts::kCrush5);
     GameDebugLog(texts::kEndOfCrushing);
     return 1;
@@ -923,7 +933,7 @@ std::uint32_t __fastcall CGameData_DestroyBuildingAt(CGameData* world, void*, st
             GameDebugLog(texts::kBuildingNotInRange, x, y);
         }
     }
-    return reinterpret_cast<CrushFn>(kCrushBuilding)(world, nullptr, number);
+    return S3RE_CALL(kCrushBuilding, CGameData_CrushBuilding)(world, nullptr, number);
 }
 
 S3RE_HOOK(0x0050e3b0, CGameData_ReleaseSiteWorkers, BuildingFn, Original_CGameData_ReleaseSiteWorkers,

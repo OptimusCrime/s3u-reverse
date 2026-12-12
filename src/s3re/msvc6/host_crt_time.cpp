@@ -48,9 +48,8 @@
 
 namespace s3re::msvc6 {
 
-namespace {
-
-// The MSVC 6 struct tm (the same as today's).
+// The MSVC 6 struct tm (the same as today's). Outside the anonymous
+// namespace: msvc6/crt_time.cpp calls HostCrt_Strftime (S3RE_CALL).
 struct Msvc6Tm {
     std::int32_t sec;
     std::int32_t min;
@@ -64,6 +63,8 @@ struct Msvc6Tm {
 };
 static_assert(sizeof(Msvc6Tm) == 0x24);
 static_assert(sizeof(std::tm) == sizeof(Msvc6Tm));
+
+namespace {
 
 // __lc_time_data: the names and formats of a locale (0xac bytes).
 struct LcTime {

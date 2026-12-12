@@ -13,6 +13,7 @@
 //              can't keep EAX, so this one is a naked thunk
 //              (S3RE_HOOK_NAKED).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -21,6 +22,10 @@
 #include <cstdint>
 
 namespace s3re::msvc6 {
+
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_heap.cpp,
+// the host's _nh_malloc).
+void* __cdecl HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode);
 
 namespace {
 
@@ -34,7 +39,7 @@ std::uintptr_t g_freeTarget = kFree;
 constexpr std::int32_t kCallNewHandler = 1;
 
 void* NhMalloc(std::uint32_t size, std::int32_t newMode) {
-    return reinterpret_cast<void*(__cdecl*)(std::uint32_t, std::int32_t)>(kNhMalloc)(size, newMode);
+    return S3RE_CALL(kNhMalloc, HostCrt_NhMalloc)(size, newMode);
 }
 
 }  // namespace

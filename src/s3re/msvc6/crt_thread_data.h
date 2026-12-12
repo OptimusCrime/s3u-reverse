@@ -6,6 +6,8 @@
 // _getptd / _beginthreadex 0x62279a). The host's _getptd
 // (msvc6/host_crt_threads.cpp) provides blocks of the same layout.
 
+#include "game/call.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -54,6 +56,10 @@ static_assert(offsetof(ThreadData, translator) == 0x68);
 static_assert(sizeof(ThreadData) == 0x74);
 
 using GetPtdFn = ThreadData*(__cdecl*)();
-inline const auto CrtGetPtd = reinterpret_cast<GetPtdFn>(0x0062293a);  // _getptd
+
+// Our replacement (S3RE_CALL, game/call.h; msvc6/host_crt_threads.cpp, the
+// host's _getptd).
+ThreadData* __cdecl HostCrt_GetPtd();
+inline const auto CrtGetPtd = S3RE_CALL(0x0062293a, HostCrt_GetPtd);  // _getptd
 
 }  // namespace s3re::msvc6

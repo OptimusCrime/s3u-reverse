@@ -124,6 +124,7 @@
 
 #include "watcom/vector_base.h"
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -132,6 +133,13 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct CTeam;
+void __fastcall DirkPlayer_Destruct(void* self, void* edx);      // framework/framework_helpers.cpp
+std::uint32_t __fastcall CTeam_Destroy(CTeam* self, void* edx);  // ui/game_teams.cpp
+}  // namespace s3re::game
 
 namespace s3re::watcom {
 
@@ -153,7 +161,7 @@ constexpr std::uint32_t kPlayerSize = 0xcc;
 
 std::uint32_t DestroyPlayerVector(VectorBase* self) {
     return DestroyVector(self, vt::kWCBareVectorBase_CPlayer, vt::kWCExcept, kPlayerSize, [](std::uint32_t player) {
-        reinterpret_cast<void(__fastcall*)(std::uint32_t, void*)>(kDestroyPlayer)(player, nullptr);
+        S3RE_CALL(kDestroyPlayer, game::DirkPlayer_Destruct)(reinterpret_cast<void*>(player), nullptr);
     });
 }
 
@@ -162,7 +170,7 @@ constexpr std::uint32_t kTeamSize = 0x40;
 
 std::uint32_t DestroyTeamVector(VectorBase* self) {
     return DestroyVector(self, vt::kWCBareVectorBase_CTeam, vt::kWCExcept, kTeamSize, [](std::uint32_t team) {
-        reinterpret_cast<void(__fastcall*)(std::uint32_t, void*)>(kDestroyTeam)(team, nullptr);
+        S3RE_CALL(kDestroyTeam, game::CTeam_Destroy)(reinterpret_cast<game::CTeam*>(team), nullptr);
     });
 }
 

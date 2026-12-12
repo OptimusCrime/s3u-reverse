@@ -31,6 +31,7 @@
 //   0x00629a9e _whiteout(counter, stream): reads characters, counting each,
 //              until one that is not white space (isspace 0x61f84c).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -41,8 +42,16 @@
 
 namespace s3re::msvc6 {
 
-namespace {
+// Our replacements called here (S3RE_CALL, game/call.h; the host's C
+// runtime functions in msvc6/host_crt_*.cpp, isspace in msvc6/crt_misc.cpp).
+struct Msvc6File;
+std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);
+std::int32_t __cdecl Crt_isspace(std::int32_t c);
+std::int32_t __cdecl HostCrt_Filbuf(Msvc6File* file);
+std::int32_t __cdecl HostCrt_UngetcLocked(std::int32_t character, Msvc6File* file);
+std::int32_t __cdecl HostCrt_Mbtowc(wchar_t* wide, const char* text, std::uint32_t count);
 
+// Outside the anonymous namespace: other files call Crt_Input (S3RE_CALL).
 // The CRT's FILE (_iobuf).
 #pragma pack(push, 1)
 struct InputFile {
@@ -58,6 +67,8 @@ struct InputFile {
 #pragma pack(pop)
 static_assert(sizeof(InputFile) == 0x20);
 
+namespace {
+
 constexpr std::int32_t kEof = -1;
 constexpr std::int32_t kDigit = 0x04;       // _DIGIT
 constexpr std::int32_t kSpace = 0x08;       // _SPACE
@@ -72,16 +83,16 @@ constexpr std::size_t kFloatTextSize = 352;
 constexpr std::uint8_t kStringSet[] = " \t-\r]";
 constexpr std::uint8_t kCharSet[] = "]";
 
-using IsCtypeFn = std::int32_t(__cdecl*)(std::int32_t c, std::int32_t mask);
-const auto CrtIsCtype = reinterpret_cast<IsCtypeFn>(0x006256cf);  // _isctype
-using IsSpaceFn = std::int32_t(__cdecl*)(std::int32_t c);
-const auto CrtIsSpace = reinterpret_cast<IsSpaceFn>(0x0061f84c);  // isspace
+const auto CrtIsCtype = S3RE_CALL(0x006256cf, HostCrt_Isctype);  // _isctype
+const auto CrtIsSpace = S3RE_CALL(0x0061f84c, Crt_isspace);      // isspace
+// The host's FILE struct is this file's InputFile, its wchar_t our uint16_t:
+// called with this file's function types.
 using FilbufFn = std::int32_t(__cdecl*)(InputFile* stream);
-const auto CrtFilbuf = reinterpret_cast<FilbufFn>(0x0062839f);  // _filbuf
+const auto CrtFilbuf = S3RE_CALL_AS(0x0062839f, HostCrt_Filbuf, FilbufFn);  // _filbuf
 using UngetcFn = std::int32_t(__cdecl*)(std::int32_t c, InputFile* stream);
-const auto CrtUngetcLocked = reinterpret_cast<UngetcFn>(0x0062c1af);  // _ungetc_lk
+const auto CrtUngetcLocked = S3RE_CALL_AS(0x0062c1af, HostCrt_UngetcLocked, UngetcFn);  // _ungetc_lk
 using MbtowcFn = std::int32_t(__cdecl*)(std::uint16_t* wide, const char* text, std::uint32_t size);
-const auto CrtMbtowc = reinterpret_cast<MbtowcFn>(0x00620677);  // mbtowc
+const auto CrtMbtowc = S3RE_CALL_AS(0x00620677, HostCrt_Mbtowc, MbtowcFn);  // mbtowc
 
 // The class test the CRT's ctype macros expand to.
 std::int32_t CharIs(std::int32_t c, std::int32_t mask) {
@@ -119,10 +130,10 @@ S3RE_HOOK(0x00629011, Crt_Input, InputFn, Original_Crt_Input, Crt_Input);
 namespace {
 
 // The helpers through their S3.EXE addresses, as _input calls them.
-const auto HexToDec = reinterpret_cast<HexToDecFn>(0x00629a36);
-const auto Inc = reinterpret_cast<IncFn>(0x00629a6d);
-const auto UnInc = reinterpret_cast<UnIncFn>(0x00629a87);
-const auto WhiteOut = reinterpret_cast<WhiteOutFn>(0x00629a9e);
+const auto HexToDec = S3RE_CALL(0x00629a36, Crt_InputHexToDec);
+const auto Inc = S3RE_CALL(0x00629a6d, Crt_InputInc);
+const auto UnInc = S3RE_CALL(0x00629a87, Crt_InputUnInc);
+const auto WhiteOut = S3RE_CALL(0x00629a9e, Crt_InputWhiteOut);
 
 }  // namespace
 

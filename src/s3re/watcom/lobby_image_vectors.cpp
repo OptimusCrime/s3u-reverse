@@ -39,6 +39,8 @@
 //   one. EAX = 1. The unwinding (0x64f2bb) only calls DebugLog (a bare
 //   `ret`), so ours has none.
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -74,8 +76,7 @@ T* AsPointer(std::uint32_t value) {
 }
 
 void CallDebugLog(std::uint32_t a, std::uint32_t b) {
-    using Fn = void(__cdecl*)(std::uint32_t, std::uint32_t);
-    reinterpret_cast<Fn>(kDebugLog)(a, b);
+    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(reinterpret_cast<const char*>(static_cast<std::uintptr_t>(a)), b);
 }
 
 // An element copied into raw memory: the two dwords, the string made empty
@@ -107,8 +108,7 @@ void DestroyImageText(String* text) {
         msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            using Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
-            reinterpret_cast<Fn>(kTidyFree)(text, nullptr);
+            S3RE_CALL(kTidyFree, msvc6::String_TidyFree)(text, nullptr);
         }
     }
     msvc6::detail::TidyFreeReturningEax(text);
@@ -221,7 +221,7 @@ std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* /*edx
             return 0;
         }
         const std::uint32_t capacity = self->capacity + self->grow;
-        if (reinterpret_cast<ImageVectorFn>(kImageBareResize)(self, nullptr, capacity) == 0) {
+        if (S3RE_CALL(kImageBareResize, LobbyImageVector_BareResize)(self, nullptr, capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {

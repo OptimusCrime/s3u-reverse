@@ -55,6 +55,11 @@
 #include <string>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp, a naked function
+}  // namespace s3re::msvc6
+
 namespace s3re::thirdparty {
 
 using ChunkHandlerFn = void(__cdecl*)(PngStruct* png, PngInfo* info, std::uint32_t length);
@@ -76,14 +81,7 @@ S3RE_HOOK(0x005b1750, png_set_pCAL, SetPcalFn, Original_png_set_pCAL, png_set_pC
 
 namespace {
 
-using CrcFinishFn = std::int32_t(__cdecl*)(PngStruct* png, std::uint32_t skip);
-using SetChrmFn = void(__cdecl*)(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX,
-                                 double redY, double greenX, double greenY, double blueX, double blueY);
-using SetSrgbFn = void(__cdecl*)(PngStruct* png, PngInfo* info, std::int32_t intent);
-using SetTextFn = void(__cdecl*)(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count);
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-using StreamFn = std::int32_t(__cdecl*)(ZStream* z);
-using InflateFn = std::int32_t(__cdecl*)(ZStream* z, std::int32_t flush);
 
 constexpr std::uintptr_t kPngCrcFinish = 0x005aa930;
 constexpr std::uintptr_t kPngCrcRead = 0x005aa900;
@@ -114,19 +112,19 @@ constexpr double kChrmLimit = 0.8;          // 0x65c5f8 (double)
 constexpr float kChrmBlueLimit = 0.8f;      // 0x65c5f4 (float)
 
 void Error(PngStruct* png, const char* message) {
-    calls::At<calls::PngMessageFn>(calls::kPngError)(png, message);
+    S3RE_CALL(calls::kPngError, png_error)(png, message);
 }
 
 void Warning(PngStruct* png, const char* message) {
-    calls::At<calls::PngMessageFn>(calls::kPngWarning)(png, message);
+    S3RE_CALL(calls::kPngWarning, png_warning)(png, message);
 }
 
 bool CrcFinish(PngStruct* png, std::uint32_t skip) {
-    return calls::At<CrcFinishFn>(kPngCrcFinish)(png, skip) != 0;
+    return S3RE_CALL(kPngCrcFinish, png_crc_finish)(png, skip) != 0;
 }
 
 void CrcRead(PngStruct* png, std::uint8_t* buffer, std::uint32_t length) {
-    calls::At<calls::PngDataFn>(kPngCrcRead)(png, buffer, length);
+    S3RE_CALL(kPngCrcRead, png_crc_read)(png, buffer, length);
 }
 
 void SkipChunk(PngStruct* png, std::uint32_t length, const char* message) {
@@ -181,7 +179,7 @@ void CopyBytes(void* dst, const void* src, std::uint32_t count) {
 // through `slot` before the copy (the order matters when a block aliases).
 void CopyStringTo(PngStruct* png, char** slot, const char* text) {
     const std::uint32_t size = static_cast<std::uint32_t>(std::strlen(text)) + 1;
-    *slot = static_cast<char*>(calls::At<calls::PngMallocFn>(calls::kPngMalloc)(png, size));
+    *slot = static_cast<char*>(S3RE_CALL(calls::kPngMalloc, png_malloc)(png, size));
     CopyBytes(*slot, text, size);
 }
 
@@ -239,7 +237,7 @@ void __cdecl png_handle_cHRM(PngStruct* png, PngInfo* info, std::uint32_t length
         for (int k = 0; k < 8; ++k) {
             if (FarFromSrgb(values[k], k)) {
                 Warning(png, t::kPngChrmWithSrgb);
-                const auto fprintf = calls::At<calls::FprintfFn>(calls::kFprintf);
+                const auto fprintf = S3RE_CALL_AS(calls::kFprintf, msvc6::HostCrt_Fprintf, calls::FprintfFn);
                 fprintf(&game::g_crtStderr, t::kPngChrmPrintWhiteRed, static_cast<double>(whiteX),
                         static_cast<double>(whiteY), static_cast<double>(redX), static_cast<double>(redY));
                 fprintf(&game::g_crtStderr, t::kPngChrmPrintGreenBlue, static_cast<double>(greenX),
@@ -249,7 +247,7 @@ void __cdecl png_handle_cHRM(PngStruct* png, PngInfo* info, std::uint32_t length
         }
         return;
     }
-    calls::At<SetChrmFn>(kPngSetChrm)(png, info, whiteX, whiteY, redX, redY, greenX, greenY, blueX, blueY);
+    S3RE_CALL(kPngSetChrm, png_set_cHRM)(png, info, whiteX, whiteY, redX, redY, greenX, greenY, blueX, blueY);
 }
 
 // Purpose: The image is sRGB: stores the rendering intent with sRGB's gamma
@@ -285,8 +283,8 @@ void __cdecl png_handle_sRGB(PngStruct* png, PngInfo* info, std::uint32_t length
     if ((info->valid & kPngInfoGama) != 0 &&
         Ftol(static_cast<double>(png->gamma) * 100000.0 + 0.5) != kSrgbGammaTimes100000) {
         Warning(png, t::kPngGamaWithSrgb);
-        calls::At<calls::FprintfFn>(calls::kFprintf)(&game::g_crtStderr, t::kPngSrgbPrintGamma,
-                                                     static_cast<double>(png->gamma));
+        S3RE_CALL_AS(calls::kFprintf, msvc6::HostCrt_Fprintf, calls::FprintfFn)(
+            &game::g_crtStderr, t::kPngSrgbPrintGamma, static_cast<double>(png->gamma));
     }
     if ((info->valid & kPngInfoChrm) != 0) {
         for (int k = 0; k < 8; ++k) {
@@ -296,7 +294,7 @@ void __cdecl png_handle_sRGB(PngStruct* png, PngInfo* info, std::uint32_t length
             }
         }
     }
-    calls::At<SetSrgbFn>(kPngSetSrgb)(png, info, intent);
+    S3RE_CALL(kPngSetSrgb, png_set_sRGB_gAMA_and_cHRM)(png, info, intent);
 }
 
 // Purpose: A compressed text chunk (keyword and deflated text), kept
@@ -310,8 +308,8 @@ void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length
     if ((png->mode & kPngHaveIdat) != 0) {
         png->mode |= kPngAfterIdat;
     }
-    const auto malloc = calls::At<calls::PngMallocFn>(calls::kPngMalloc);
-    const auto free = calls::At<calls::PngFreeFn>(calls::kPngFree);
+    const auto malloc = S3RE_CALL(calls::kPngMalloc, png_malloc);
+    const auto free = S3RE_CALL_AS(calls::kPngFree, game::png_free, calls::PngFreeFn);
     char* key = static_cast<char*>(malloc(png, length + 1));
     CrcRead(png, reinterpret_cast<std::uint8_t*>(key), length);
     if (CrcFinish(png, 0)) {
@@ -339,7 +337,7 @@ void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length
         compression = static_cast<std::int8_t>(*text);  // (sign-extended)
         if (compression != kPngTextCompressionZtxt) {
             char message[52];
-            calls::At<SprintfFn>(kSprintf)(message, t::kPngZtxtUnknownType, compression);
+            S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(message, t::kPngZtxtUnknownType, compression);
             Warning(png, message);
             CopyBytes(text, t::kPngZtxtError.c_str(), messageBytes(text) + 1);
         } else {
@@ -353,10 +351,10 @@ void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length
             std::uint32_t textSize = 0;
             char* out = nullptr;
             while (z.avail_in != 0) {
-                const std::int32_t ret = calls::At<InflateFn>(kInflate)(&z, kZPartialFlush);
+                const std::int32_t ret = S3RE_CALL(kInflate, zlib_inflate)(&z, kZPartialFlush);
                 if (ret != kZOk && ret != kZStreamEnd) {
                     Warning(png, z.msg != nullptr ? z.msg : t::kPngZtxtError.c_str());
-                    calls::At<StreamFn>(kInflateReset)(&z);
+                    S3RE_CALL(kInflateReset, zlib_inflateReset)(&z);
                     z.avail_in = 0;
                     if (out == nullptr) {
                         textSize = keySize + kZtxtMessageSize + 1;
@@ -391,7 +389,7 @@ void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length
                 z.next_out = png->zbuf;
                 z.avail_out = png->zbuf_size;
             }
-            calls::At<StreamFn>(kInflateReset)(&z);
+            S3RE_CALL(kInflateReset, zlib_inflateReset)(&z);
             z.avail_in = 0;
             free(png, key);
             key = out;
@@ -403,7 +401,7 @@ void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length
     entry->compression = compression;
     entry->key = key;
     entry->text = text;
-    calls::At<SetTextFn>(kPngSetText)(png, info, entry, 1);
+    S3RE_CALL(kPngSetText, png_set_text)(png, info, entry, 1);
     free(png, entry);
 }
 
@@ -420,8 +418,8 @@ void __cdecl png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length
         SkipChunk(png, length, t::kPngPcalDuplicate);
         return;
     }
-    const auto malloc = calls::At<calls::PngMallocFn>(calls::kPngMalloc);
-    const auto free = calls::At<calls::PngFreeFn>(calls::kPngFree);
+    const auto malloc = S3RE_CALL(calls::kPngMalloc, png_malloc);
+    const auto free = S3RE_CALL_AS(calls::kPngFree, game::png_free, calls::PngFreeFn);
     char* const purpose = static_cast<char*>(malloc(png, length + 1));
     CrcRead(png, reinterpret_cast<std::uint8_t*>(purpose), length);
     if (CrcFinish(png, 0)) {
@@ -474,8 +472,8 @@ void __cdecl png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length
             return;
         }
     }
-    calls::At<SetPcalFn>(kPngSetPcal)(png, info, purpose, static_cast<std::int32_t>(x0),
-                                      static_cast<std::int32_t>(x1), type, nparams, units, params);
+    S3RE_CALL(kPngSetPcal, png_set_pCAL)(png, info, purpose, static_cast<std::int32_t>(x0),
+                                         static_cast<std::int32_t>(x1), type, nparams, units, params);
     free(png, purpose);
     free(png, params);
 }
@@ -493,8 +491,8 @@ void __cdecl png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int
     info->pcal_nparams = static_cast<std::uint8_t>(nparams);
     info->pcal_X1 = x1;
     CopyStringTo(png, &info->pcal_units, units);
-    info->pcal_params = static_cast<char**>(
-        calls::At<calls::PngMallocFn>(calls::kPngMalloc)(png, static_cast<std::uint32_t>(nparams) * 4 + 4));
+    info->pcal_params =
+        static_cast<char**>(S3RE_CALL(calls::kPngMalloc, png_malloc)(png, static_cast<std::uint32_t>(nparams) * 4 + 4));
     info->pcal_params[nparams] = nullptr;
     for (std::int32_t i = 0; i < nparams; ++i) {
         CopyStringTo(png, &info->pcal_params[i], params[i]);

@@ -77,7 +77,7 @@ void* __cdecl png_create_struct(std::int32_t type) {
     } else {
         return nullptr;
     }
-    void* const block = calls::At<calls::MallocFn>(calls::kMalloc)(size);
+    void* const block = S3RE_CALL(calls::kMalloc, msvc6::Crt_Malloc)(size);
     if (block != nullptr) {
         std::memset(block, 0, size);
     }
@@ -87,7 +87,7 @@ void* __cdecl png_create_struct(std::int32_t type) {
 // Purpose: Frees a structure made by png_create_struct.
 void __cdecl png_destroy_struct(void* block) {
     if (block != nullptr) {
-        calls::At<calls::FreeFn>(calls::kFree)(block);
+        S3RE_CALL_AS(calls::kFree, msvc6::HostCrt_Free, calls::FreeFn)(block);
     }
 }
 
@@ -96,9 +96,9 @@ void* __cdecl png_malloc(PngStruct* png, std::uint32_t size) {
     if (png == nullptr || size == 0) {
         return nullptr;
     }
-    void* const block = calls::At<calls::MallocFn>(calls::kMalloc)(size);
+    void* const block = S3RE_CALL(calls::kMalloc, msvc6::Crt_Malloc)(size);
     if (block == nullptr) {
-        calls::At<calls::PngMessageFn>(calls::kPngError)(png, game::texts::kPngOutOfMemory);
+        S3RE_CALL(calls::kPngError, png_error)(png, game::texts::kPngOutOfMemory);
     }
     return block;
 }
@@ -124,7 +124,7 @@ void* __cdecl png_memset_check(PngStruct* /*png*/, void* dst, std::int32_t value
 // Purpose: The allocator libpng hands to zlib: zeroed memory from png_malloc.
 void* __cdecl png_zalloc(PngStruct* png, std::uint32_t items, std::uint32_t size) {
     const std::uint32_t bytes = items * size;
-    auto* const block = static_cast<std::uint8_t*>(calls::At<calls::PngMallocFn>(calls::kPngMalloc)(png, bytes));
+    auto* const block = static_cast<std::uint8_t*>(S3RE_CALL(calls::kPngMalloc, png_malloc)(png, bytes));
     if (bytes > kZallocChunk) {  // two memsets in the original
         std::memset(block, 0, kZallocChunk);
         std::memset(block + kZallocChunk, 0, bytes - kZallocChunk);
@@ -136,7 +136,7 @@ void* __cdecl png_zalloc(PngStruct* png, std::uint32_t items, std::uint32_t size
 
 // Purpose: The deallocator libpng hands to zlib.
 void __cdecl png_zfree(PngStruct* png, void* block) {
-    calls::At<calls::PngFreeFn>(calls::kPngFree)(png, block);
+    S3RE_CALL_AS(calls::kPngFree, game::png_free, calls::PngFreeFn)(png, block);
 }
 
 // Purpose: Allocates the info structure that receives a PNG's header data.
@@ -144,7 +144,7 @@ PngInfo* __cdecl png_create_info_struct(PngStruct* png) {
     if (png == nullptr) {
         return nullptr;
     }
-    auto* const info = static_cast<PngInfo*>(calls::At<calls::PngCreateStructFn>(calls::kPngCreateStruct)(kPngStructInfo));
+    auto* const info = static_cast<PngInfo*>(S3RE_CALL(calls::kPngCreateStruct, png_create_struct)(kPngStructInfo));
     if (info != nullptr) {
         std::memset(info, 0, sizeof(PngInfo));  // png_info_init
     }

@@ -55,12 +55,14 @@
 // thiscall (ECX = world). The handlers' EAX is not used (ExecuteSpell's
 // caller overwrites it).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/spells.h"
 #include "game/enums/job_ids.h"
 #include "game/globals.h"
+#include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
@@ -75,6 +77,25 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// settlers/settler_records.cpp
+std::uint32_t __fastcall CGameData_ClearSettlerJob(CGameData* world, void*, std::uint32_t settler);
+// spells/godly_events.cpp
+std::uint32_t __fastcall CGameData_HasManaForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell);
+// spells/godly_events.cpp
+void __fastcall CGameData_PayForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell);
+std::uint32_t __fastcall CGameData_PlaceSettlerNear(CGameData* world, void*, std::uint32_t settler, std::uint32_t x,
+                                                    std::uint32_t y);  // settlers/settler_queries.cpp
+// map/map.cpp
+std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+// map/map.cpp
+std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+// environment/map_effects.cpp
+void* __fastcall MapEffect_Make_543930(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
+                                       std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+// environment/map_effects.cpp
+std::uint32_t __fastcall MapEffects_Add(layout::MapEffectTable* self, void*, const layout::MapEffect* effect);
 
 namespace {
 
@@ -97,18 +118,6 @@ constexpr std::uintptr_t kAddEffect = 0x005445e0;   // MapEffects::Add
 constexpr std::uintptr_t kIsSpellTarget = 0x0054af60;
 constexpr std::uintptr_t kReleaseSpellTarget = 0x0054b000;
 
-using Fn1 = U(__fastcall*)(CGameData*, void*, U);
-using Fn2 = U(__fastcall*)(CGameData*, void*, U, U);
-using Fn3 = U(__fastcall*)(CGameData*, void*, U, U, U);
-using Fn10 = U(__fastcall*)(CGameData*, void*, U, U, U, U, U, U, U, U, U, U);
-using MakeFn = void*(__fastcall*)(MapEffect* self, void* edx, U, U, U, U, U, U);
-using AddFn = U(__fastcall*)(MapEffectTable* self, void* edx, const MapEffect* effect);
-
-template <typename F>
-F Callee(std::uintptr_t address) {
-    return reinterpret_cast<F>(address);
-}
-
 // Timed event type 3 (UpdateEnvironment): settler flags &= mask when due.
 constexpr U kTimedEventSettlerFlags = 3;
 // Map effects (kind, graphics) of the spells.
@@ -130,11 +139,11 @@ constexpr std::int32_t kSoldierClassFirst = 1;
 constexpr std::int32_t kSoldierClassLast = 9;
 
 bool HasMana(CGameData* world, U player, U spell) {
-    return (Callee<Fn2>(kHasManaForSpell)(world, nullptr, player, spell) & 0xff) != 0;
+    return (S3RE_CALL(kHasManaForSpell, CGameData_HasManaForSpell)(world, nullptr, player, spell) & 0xff) != 0;
 }
 
 void Pay(CGameData* world, U player, U spell) {
-    Callee<Fn2>(kPayForSpell)(world, nullptr, player, spell);
+    S3RE_CALL(kPayForSpell, CGameData_PayForSpell)(world, nullptr, player, spell);
 }
 
 Tile& TileAt(CGameData* world, U x, U y) {
@@ -148,12 +157,12 @@ std::int32_t TeamOf(CGameData* world, U player) {
 // One map effect (Make_543930 + Add) at the screen position of (x, y);
 // TileScreenY is called first, as in the original.
 void SpawnEffect(CGameData* world, U kind, U x, U y, U graphics, U tick) {
-    const U sy = Callee<Fn2>(kTileScreenY)(world, nullptr, x, y);
-    const U sx = Callee<Fn2>(kTileScreenX)(world, nullptr, x, y);
+    const U sy = S3RE_CALL(kTileScreenY, CGameData_TileScreenY)(world, nullptr, x, y);
+    const U sx = S3RE_CALL(kTileScreenX, CGameData_TileScreenX)(world, nullptr, x, y);
     MapEffect effect;
-    Callee<MakeFn>(kMakeEffect)(&effect, reinterpret_cast<void*>(static_cast<std::uintptr_t>(tick)), kind, sx, sy, x,
-                                y, graphics);
-    Callee<AddFn>(kAddEffect)(&world->map_effects, nullptr, &effect);
+    S3RE_CALL(kMakeEffect, MapEffect_Make_543930)(&effect, reinterpret_cast<void*>(static_cast<std::uintptr_t>(tick)),
+                                                  kind, sx, sy, x, y, graphics);
+    S3RE_CALL(kAddEffect, MapEffects_Add)(&world->map_effects, nullptr, &effect);
 }
 
 bool IsSpellTargetType(SettlerType type) {
@@ -304,8 +313,8 @@ U __fastcall CGameData_SpellMarkSoldiers(CGameData* world, void*, U player, std:
         s.flags |= mark.bit;
         done = true;
         const auto ticks = static_cast<U>(g_soldierSpellTicks[mark.ticksIndex]);
-        Callee<Fn10>(kAllocTimedEvent)(world, nullptr, kTimedEventSettlerFlags, ticks, number, ~U{mark.bit}, 0, 0, 0,
-                                       0, 0, 0);
+        S3RE_CALL(kAllocTimedEvent, CGameData_AddTimer)(world, nullptr, kTimedEventSettlerFlags, ticks, number,
+                                                        ~U{mark.bit}, 0, 0, 0, 0, 0, 0);
         ++count;
     }
     if (done) {
@@ -334,7 +343,7 @@ U __fastcall CGameData_SpellConvertSettlers(CGameData* world, void*, U player, U
             continue;
         }
         const U number = world->tiles[tx][ty].settler;
-        if (number == 0 || Callee<Fn1>(kIsSpellTarget)(world, nullptr, number) == 0) {
+        if (number == 0 || S3RE_CALL(kIsSpellTarget, CGameData_IsSpellTarget)(world, nullptr, number) == 0) {
             continue;
         }
         Settler& s = world->settlers[number];
@@ -342,7 +351,7 @@ U __fastcall CGameData_SpellConvertSettlers(CGameData* world, void*, U player, U
         if (caster.team == TeamOf(world, s.owner)) {
             continue;
         }
-        Callee<Fn1>(kReleaseSpellTarget)(world, nullptr, number);
+        S3RE_CALL(kReleaseSpellTarget, CGameData_ReleaseSpellTarget)(world, nullptr, number);
         s.owner = static_cast<std::uint8_t>(player);
         if (g_campaignMission == kCampaignConvertMission && RaceOf(s) == Race::Amazon) {
             // mission_state (+0x134, read by CheckGameEnd 0x511c50), 32-bit wrapping add.
@@ -350,7 +359,7 @@ U __fastcall CGameData_SpellConvertSettlers(CGameData* world, void*, U player, U
             caster.mission_state = static_cast<std::int32_t>(static_cast<U>(caster.mission_state) + added);
         }
         s.race = static_cast<std::uint8_t>(caster.race);
-        Callee<Fn1>(kClearSettlerJob)(world, nullptr, number);
+        S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, number);
         done = true;
         SpawnEffect(world, kEffectKindSettler, tx, ty, kEffectSettlerGraphics, g_gameTick);
         ++count;
@@ -368,17 +377,17 @@ namespace {
 // effect, with an effect where it leaves and one where it arrives.
 template <typename Destination>
 void MoveSpellTarget(CGameData* world, U number, Destination destination) {
-    Callee<Fn1>(kReleaseSpellTarget)(world, nullptr, number);
+    S3RE_CALL(kReleaseSpellTarget, CGameData_ReleaseSpellTarget)(world, nullptr, number);
     Settler& s = world->settlers[number];
     TileAt(world, s.x, s.y).settler = 0;
     SpawnEffect(world, kEffectKindSettler, s.x, s.y, kEffectSettlerGraphics, g_gameTick);
     U toX = 0;
     U toY = 0;
     destination(toX, toY);
-    Callee<Fn3>(kPlaceSettlerNear)(world, nullptr, number, toX, toY);
+    S3RE_CALL(kPlaceSettlerNear, CGameData_PlaceSettlerNear)(world, nullptr, number, toX, toY);
     TileAt(world, s.x, s.y).settler = static_cast<std::uint16_t>(number);
     SpawnEffect(world, kEffectKindSettler, s.x, s.y, kEffectSettlerGraphics, g_gameTick + kArrivalDelay);
-    Callee<Fn1>(kClearSettlerJob)(world, nullptr, number);
+    S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, number);
 }
 
 }  // namespace
@@ -404,7 +413,7 @@ U __fastcall CGameData_SpellTeleportEnemies(CGameData* world, void*, U player, U
             continue;
         }
         const U number = world->tiles[tx][ty].settler;
-        if (number == 0 || Callee<Fn1>(kIsSpellTarget)(world, nullptr, number) == 0) {
+        if (number == 0 || S3RE_CALL(kIsSpellTarget, CGameData_IsSpellTarget)(world, nullptr, number) == 0) {
             continue;
         }
         if (TeamOf(world, centre.owner) == TeamOf(world, world->settlers[number].owner)) {
@@ -443,7 +452,7 @@ U __fastcall CGameData_SpellGatherUnits(CGameData* world, void*, U player, U x, 
             continue;
         }
         const U number = world->tiles[tx][ty].settler;
-        if (number == 0 || Callee<Fn1>(kIsSpellTarget)(world, nullptr, number) == 0) {
+        if (number == 0 || S3RE_CALL(kIsSpellTarget, CGameData_IsSpellTarget)(world, nullptr, number) == 0) {
             continue;
         }
         const Settler& centre = world->settlers[centreSettler];
@@ -483,7 +492,7 @@ U __fastcall CGameData_SpellDisarmBowmen(CGameData* world, void*, U player, U x,
             continue;
         }
         const U number = world->tiles[tx][ty].settler;
-        if (number == 0 || Callee<Fn1>(kIsSpellTarget)(world, nullptr, number) == 0) {
+        if (number == 0 || S3RE_CALL(kIsSpellTarget, CGameData_IsSpellTarget)(world, nullptr, number) == 0) {
             continue;
         }
         Settler& s = world->settlers[number];
@@ -494,9 +503,9 @@ U __fastcall CGameData_SpellDisarmBowmen(CGameData* world, void*, U player, U x,
         if (TeamOf(world, player) == TeamOf(world, s.owner)) {
             continue;
         }
-        Callee<Fn1>(kReleaseSpellTarget)(world, nullptr, number);
+        S3RE_CALL(kReleaseSpellTarget, CGameData_ReleaseSpellTarget)(world, nullptr, number);
         s.art = Value(SettlerType::Pioneer);
-        Callee<Fn1>(kClearSettlerJob)(world, nullptr, number);
+        S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, number);
         ++count;
         done = true;
         SpawnEffect(world, kEffectKindChange, tx, ty, kEffectChangeGraphics, g_gameTick);

@@ -16,10 +16,12 @@
 // with the game's throw info, so the game's catch handlers see the same
 // object; they never return.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
@@ -30,6 +32,13 @@
 #include <vector>
 
 namespace s3re::msvc6 {
+
+// Our replacements called here (S3RE_CALL, game/call.h; msvc6/exception_classes.cpp,
+// msvc6/crt_support.cpp).
+void* __fastcall Exception_FromText(void* self, void* edx, const char* const* what);
+void* __fastcall Exception_Copy(void* self, void* edx, const void* x);
+void __fastcall Exception_Destroy(void* self, void* edx);
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
 
 namespace {
 
@@ -48,13 +57,11 @@ void SetVtable(void* self, std::uint32_t vtable) {
 }
 
 void ExceptionCopy(void* self, const void* x) {
-    using Fn = void*(__fastcall*)(void*, void*, const void*);  // thiscall
-    reinterpret_cast<Fn>(0x00621600)(self, nullptr, x);
+    S3RE_CALL(0x00621600, Exception_Copy)(self, nullptr, x);
 }
 
 void ExceptionDestroy(void* self) {
-    using Fn = void(__fastcall*)(void*, void*);  // thiscall
-    reinterpret_cast<Fn>(0x0062164a)(self, nullptr);
+    S3RE_CALL(0x0062164a, Exception_Destroy)(self, nullptr);
 }
 
 // The copy constructors: exception's copy, then the message (shared when
@@ -72,15 +79,13 @@ void* CopyError(void* self, const void* x, std::uint32_t vtable) {
 // exception::exception(const char* const& what) 0x6215c3: a heap copy of
 // the text, "free it" flag set.
 void ExceptionFromText(void* self, const char* const* what) {
-    using Fn = void*(__fastcall*)(void*, void*, const char* const*);  // thiscall
-    reinterpret_cast<Fn>(0x006215c3)(self, nullptr, what);
+    S3RE_CALL(0x006215c3, Exception_FromText)(self, nullptr, what);
 }
 
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 
 [[noreturn]] void ThrowByValue(void* object, std::uintptr_t throwInfo) {
-    using ThrowFn = void(__stdcall*)(void* object, const void* info);
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(object, reinterpret_cast<const void*>(throwInfo));
+    S3RE_CALL(kCxxThrowException, Crt_CxxThrowException)(object, reinterpret_cast<const void*>(throwInfo));
     __assume(false);  // _CxxThrowException never returns
 }
 
@@ -207,7 +212,7 @@ S3RE_HOOK(0x005597c0, LogicError_DeletingDestructor, DeletingDestructorFn,
 void* __fastcall LogicError_DeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
     LogicError_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
-        reinterpret_cast<void(__cdecl*)(void*)>(0x0061e4ef)(self);
+        GameOperatorDelete(self);
     }
     return self;
 }

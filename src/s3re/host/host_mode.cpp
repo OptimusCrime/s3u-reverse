@@ -468,6 +468,11 @@ std::mutex g_onexitLock;
 std::vector<std::uintptr_t> g_onexit;
 bool g_exiting = false;
 
+}  // namespace
+
+// Outside the anonymous namespace: msvc6/crt_support.cpp calls it (S3RE_CALL).
+namespace s3re::msvc6 {
+
 // _onexit 0x61e794: appends to the table doexit runs backwards; returns
 // the function, or null when the table can't grow.
 std::uintptr_t __cdecl HostOnexit(std::uintptr_t function) {
@@ -475,6 +480,12 @@ std::uintptr_t __cdecl HostOnexit(std::uintptr_t function) {
     g_onexit.push_back(function);
     return function;
 }
+
+}  // namespace s3re::msvc6
+
+namespace {
+
+using s3re::msvc6::HostOnexit;
 
 // exit 0x61f097 (doexit(code, 0, 0)): the _onexit table backwards, the
 // pre-terminators and terminators, then ExitProcess.

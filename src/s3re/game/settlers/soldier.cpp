@@ -60,6 +60,7 @@
 //   the soldier count it left in its loop variable (no effect).
 // thiscall (ECX = world).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"
@@ -82,6 +83,12 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// map/territory.cpp
+void __fastcall CGameData_ClearTileOwner(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+// map/territory.cpp
+std::uint32_t __fastcall CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 
 std::uint32_t __fastcall GetMemberByte189(void* self, void* edx);
 std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
@@ -119,11 +126,9 @@ using layout::Tile;
 using Job = SettlerJob;
 using S = SettlerType;
 
-// Package C's functions, called through their S3.EXE addresses (Detours
-// sends the calls to C's replacements once they are hooked).
-using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-const TileFn kClearTileOwner = reinterpret_cast<TileFn>(0x0051b640);
-const TileFn kRecalculateTerritory = reinterpret_cast<TileFn>(0x00519a90);
+// Package C's functions, called through S3RE_CALL.
+constexpr std::uintptr_t kClearTileOwner = 0x0051b640;
+constexpr std::uintptr_t kRecalculateTerritory = 0x00519a90;
 
 // The building layout lists' end markers (table 0x6aa170).
 constexpr std::uint32_t kLayoutEnd1 = 0x80000000u, kLayoutEnd2 = 0x80000001u, kLayoutSkip = 0x80000002u,
@@ -513,7 +518,7 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     auto reown = [&](const std::uint32_t* pair) {
         // The original reads the building's position again for each call.
         const std::uint32_t x = world->buildings[tower].x + pair[0], y = world->buildings[tower].y + pair[1];
-        kClearTileOwner(world, nullptr, x, y);
+        S3RE_CALL(kClearTileOwner, CGameData_ClearTileOwner)(world, nullptr, x, y);
         CGameData_SetOwnerOfFreeTile(world, nullptr, world->buildings[tower].x + pair[0],
                                      world->buildings[tower].y + pair[1], s.owner);
     };
@@ -559,7 +564,8 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     s.counter = 0;
     s.building = static_cast<std::uint16_t>(tower);
     s.next = 0;
-    kRecalculateTerritory(world, nullptr, world->buildings[tower].x, world->buildings[tower].y);
+    S3RE_CALL(kRecalculateTerritory, CGameData_RecalculateTerritory)(world, nullptr, world->buildings[tower].x,
+                                                                     world->buildings[tower].y);
     victim.job = Job::SettlerDies;
     CGameData_SetSettlerAnimation(world, nullptr, victimNumber, kDyingAnimation);
 }
