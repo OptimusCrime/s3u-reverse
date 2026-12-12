@@ -144,6 +144,13 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - `s3re_image.dat` now in `%LOCALAPPDATA%\s3re\` (`S3RE_IMAGE_DATA`
   overrides; an existing file next to the host still wins for
   development builds); written under a temporary name and renamed.
+- Stage 3 step 1 ("calls") started: `S3RE_CALL` (game/call.h), preset
+  `x86-direct`, `tools/call_lint.py`; pilot replays identical in the host
+  (direct build). Round d1..d5 (worktrees wt-d1..wt-d5, branches
+  wip/calls-d1..d5; ui / net / framework+sound / ai+graphics+logic /
+  libraries+simulation) started 13:50, to hand back by 16:15; then merge,
+  build both presets, `--test`, replays with `--build x86-direct/Release
+  --host`, measure with `standalone_deps.py --build x86-direct/Release`.
 
 ### 2026-12-11 (73): standalone exe, stages 1 and 2
 
