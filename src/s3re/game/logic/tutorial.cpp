@@ -31,6 +31,7 @@
 //   original's order, short-circuited like the original). Other steps do
 //   nothing.
 
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
 #include "game/enums/settler_types.h"
@@ -38,6 +39,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
+#include "game/replacements.h"
 #include "game/tables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -54,6 +56,27 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CLogicThread_ClearMessages(CLogicThread* self, void*);  // logic/logic_thread_members.cpp
+void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+void __fastcall CGameData_StartTutorialWait(CGameData* world, void*);  // logic/ui_state.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+std::uint32_t __fastcall CGameData_CountBuildings(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
+std::uint32_t __fastcall CGameData_CountBuildingsWithFlag21Clear(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
+std::uint32_t __fastcall CGameData_TutorialWaitDone(CGameData* world, void*);  // logic/ui_state.cpp
+std::uint32_t __fastcall CGameData_ScreenCenterTileY(CGameData* world, void*);  // logic/ui_state.cpp
+std::uint32_t __fastcall CGameData_ScreenCenterTileX(CGameData* world, void*);  // logic/ui_state.cpp
+std::uint32_t __fastcall CGameData_IsUiSelectionMode(CGameData* world, void*, std::uint32_t mode);  // logic/ui_state.cpp
+std::uint32_t __fastcall CGameData_IsUiSelectionParam1(CGameData* world, void*, std::uint32_t value);  // logic/ui_state.cpp
+std::uint32_t __fastcall CGameData_IsUiSelectionParam2(CGameData* world, void*, std::uint32_t value);  // logic/ui_state.cpp
+std::uint32_t __fastcall CGameData_CountBuildingsWithWord8(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
+std::uint32_t __fastcall CGameData_CountSettlers(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
+std::uint32_t __fastcall CGameData_CountSettlersWithJob(CGameData* world, void*, std::uint32_t player, std::uint32_t job);  // world/counting.cpp
+std::uint32_t __fastcall CGameData_IsUiSelectionMode4Field298Is2(CGameData* world, void*);  // logic/ui_state.cpp
+std::uint32_t __fastcall CGameData_IsUiField298(CGameData* world, void*, std::uint32_t value);  // logic/ui_state.cpp
+std::uint32_t __fastcall CGameData_IsGameOutcome1(CGameData*, void*, std::uint32_t);  // logic/ui_state.cpp
 
 namespace {
 
@@ -77,7 +100,6 @@ constexpr std::int32_t kKindLastLine = 252;   // its last line
 constexpr std::int32_t kKindFollowLine = 255;  // the second to fourth line of a text
 
 using ThreadFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
-using ShowMessageFn = void(__fastcall*)(CLogicThread* self, void* edx, WString text, std::int32_t kind);
 using AdvanceFn = void(__fastcall*)(CLogicThread* self, void* edx);
 using ShowTutorialTextFn = void(__fastcall*)(CLogicThread* self, void* edx, const WString* text, std::int32_t kind);
 
@@ -150,10 +172,10 @@ std::uint32_t Ask(CGameData* world, std::uintptr_t address, std::uint32_t a, std
 }
 
 std::uint32_t Buildings(CGameData* world, BuildingType type) {
-    return Ask(world, kCountBuildings, kTutorialPlayer, static_cast<std::uint32_t>(type));
+    return Ask(world, CallAddress(S3RE_CALL(kCountBuildings, CGameData_CountBuildings)), kTutorialPlayer, static_cast<std::uint32_t>(type));
 }
 std::uint32_t BuildingsFlag21Clear(CGameData* world, BuildingType type) {
-    return Ask(world, kCountBuildingsFlag21Clear, kTutorialPlayer, static_cast<std::uint32_t>(type));
+    return Ask(world, CallAddress(S3RE_CALL(kCountBuildingsFlag21Clear, CGameData_CountBuildingsWithFlag21Clear)), kTutorialPlayer, static_cast<std::uint32_t>(type));
 }
 // Medium, small and large residences (in that order, as the original).
 std::uint32_t Residences(CGameData* world) {
@@ -163,7 +185,7 @@ std::uint32_t Residences(CGameData* world) {
     return count;
 }
 bool WaitDone(CGameData* world) {
-    return Ask(world, kTutorialWaitDone) != 0;
+    return Ask(world, CallAddress(S3RE_CALL(kTutorialWaitDone, CGameData_TutorialWaitDone))) != 0;
 }
 
 // Whether the goal of tutorial step `step` is reached (the checks of
@@ -177,19 +199,19 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
             return WaitDone(world);
         case 22: {
             // The camera moved at least 30 tiles away from the start.
-            const std::uint32_t y = Ask(world, kScreenCenterTileY);
-            const std::uint32_t x = Ask(self->world, kScreenCenterTileX);
+            const std::uint32_t y = Ask(world, CallAddress(S3RE_CALL(kScreenCenterTileY, CGameData_ScreenCenterTileY)));
+            const std::uint32_t x = Ask(self->world, CallAddress(S3RE_CALL(kScreenCenterTileX, CGameData_ScreenCenterTileX)));
             const auto& player = world->players[kTutorialPlayer];
-            return reinterpret_cast<World4Fn>(kTileDistance)(world, nullptr, static_cast<std::uint32_t>(player.start_x),
+            return S3RE_CALL_AS(kTileDistance, TileDistance, World4Fn)(world, nullptr, static_cast<std::uint32_t>(player.start_x),
                                                              static_cast<std::uint32_t>(player.start_y), x, y) >=
                    kCameraMovedTiles;
         }
         case 40:
-            return Ask(world, kIsUiSelectionMode, 1) != 0;
+            return Ask(world, CallAddress(S3RE_CALL(kIsUiSelectionMode, CGameData_IsUiSelectionMode)), 1) != 0;
         case 50:
-            return Ask(world, kIsUiSelectionParam1, 1) != 0;
+            return Ask(world, CallAddress(S3RE_CALL(kIsUiSelectionParam1, CGameData_IsUiSelectionParam1)), 1) != 0;
         case 55:
-            return Ask(world, kIsUiSelectionParam1, 1) != 0 && Ask(self->world, kIsUiSelectionParam2, 1) != 0;
+            return Ask(world, CallAddress(S3RE_CALL(kIsUiSelectionParam1, CGameData_IsUiSelectionParam1)), 1) != 0 && Ask(self->world, CallAddress(S3RE_CALL(kIsUiSelectionParam2, CGameData_IsUiSelectionParam2)), 1) != 0;
         case 60:
             return Buildings(world, BuildingType::Woodcutter) != 0;
         case 70:
@@ -205,14 +227,14 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
         case 130:
             return Buildings(world, BuildingType::Forester) != 0;
         case 135:
-            return Ask(world, kCountBuildingsWord8, kTutorialPlayer,
+            return Ask(world, CallAddress(S3RE_CALL(kCountBuildingsWord8, CGameData_CountBuildingsWithWord8)), kTutorialPlayer,
                        static_cast<std::uint32_t>(BuildingType::SmallTower)) >= 4;
         case 140:
             return Buildings(world, BuildingType::Woodcutter) >= 2;
         case 160:
-            return Ask(world, kCountSettlers, kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Geologist)) >= 3;
+            return Ask(world, CallAddress(S3RE_CALL(kCountSettlers, CGameData_CountSettlers)), kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Geologist)) >= 3;
         case 190:
-            return Ask(world, kCountSettlersWithJob, kTutorialPlayer,
+            return Ask(world, CallAddress(S3RE_CALL(kCountSettlersWithJob, CGameData_CountSettlersWithJob)), kTutorialPlayer,
                        static_cast<std::uint32_t>(SettlerJob::GeologistWork)) != 0;
         case 220:
             return Buildings(world, BuildingType::CoalMine) != 0 && Buildings(self->world, BuildingType::IronMine) != 0;
@@ -235,9 +257,9 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
         case 350:
             return BuildingsFlag21Clear(world, BuildingType::Waterworks) != 0;
         case 355:
-            return Ask(world, kIsUiMode4Field298Is2) != 0;
+            return Ask(world, CallAddress(S3RE_CALL(kIsUiMode4Field298Is2, CGameData_IsUiSelectionMode4Field298Is2))) != 0;
         case 390:
-            return Ask(world, kIsUiSelectionMode, 4) != 0 && Ask(self->world, kIsUiField298, 1) != 0;
+            return Ask(world, CallAddress(S3RE_CALL(kIsUiSelectionMode, CGameData_IsUiSelectionMode)), 4) != 0 && Ask(self->world, CallAddress(S3RE_CALL(kIsUiField298, CGameData_IsUiField298)), 1) != 0;
         case 400:
             return Buildings(world, BuildingType::Farm) != 0 && Buildings(self->world, BuildingType::Mill) != 0 &&
                    Buildings(self->world, BuildingType::Bakery) != 0;
@@ -246,11 +268,11 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
         case 505:
             return Residences(world) >= 3;
         case 520:
-            return Ask(world, kCountSettlers, kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Thief)) >= 1;
+            return Ask(world, CallAddress(S3RE_CALL(kCountSettlers, CGameData_CountSettlers)), kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Thief)) >= 1;
         case 570:
             return world->players[kTutorialPlayer].soldier_strength >= kStrengthGoal;
         case 590:
-            return Ask(world, kIsGameOutcome1, 0) != 0;
+            return Ask(world, CallAddress(S3RE_CALL(kIsGameOutcome1, CGameData_IsGameOutcome1)), 0) != 0;
         default:
             return false;
     }
@@ -263,7 +285,7 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
 void __fastcall CLogicThread_UpdateTutorial(CLogicThread* self, void* /*edx*/) {
     const std::int32_t step = self->world->tutorial_step;
     if (step == 0 || TutorialGoalReached(self, step)) {
-        reinterpret_cast<AdvanceFn>(kAdvanceTutorialStep)(self, nullptr);
+        S3RE_CALL(kAdvanceTutorialStep, CLogicThread_AdvanceTutorialStep)(self, nullptr);
     }
 }
 
@@ -271,7 +293,7 @@ void __fastcall CLogicThread_UpdateTutorial(CLogicThread* self, void* /*edx*/) {
 // most 75 characters at spaces, the first four lines shown.
 void __fastcall CLogicThread_ShowTutorialText(CLogicThread* self, void* /*edx*/, const WString* text,
                                               std::int32_t kind) {
-    reinterpret_cast<ThreadFn>(kClearMessages)(self, nullptr);
+    S3RE_CALL(kClearMessages, CLogicThread_ClearMessages)(self, nullptr);
     std::uint32_t length = text->len;
     std::int32_t line = 0;
     for (std::uint32_t pos = 0; pos < length; ++line) {
@@ -292,10 +314,8 @@ void __fastcall CLogicThread_ShowTutorialText(CLogicThread* self, void* /*edx*/,
             }
             WString part;
             const std::uint8_t allocator = 0;
-            using SubstrFn = WString*(__fastcall*)(WString*, void*, const WString*, std::uint32_t, std::uint32_t,
-                                                   const std::uint8_t*);
-            reinterpret_cast<SubstrFn>(kSubstrConstruct)(&part, nullptr, text, pos, end - pos, &allocator);
-            reinterpret_cast<ShowMessageFn>(kShowMessage)(self, nullptr, part, lineKind);
+            S3RE_CALL(kSubstrConstruct, msvc6::WString_SubstrConstruct)(&part, nullptr, text, pos, end - pos, &allocator);
+            S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, part, lineKind);
         }
         length = text->len;
         pos = end;
@@ -311,9 +331,9 @@ void __fastcall CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* /*edx
     }
     const TutorialStep& entry = g_tutorialSteps[index];
     world->tutorial_step = entry.next;
-    reinterpret_cast<ThreadFn>(kStartTutorialWait)(reinterpret_cast<CLogicThread*>(self->world), nullptr);
+    S3RE_CALL_AS(kStartTutorialWait, CGameData_StartTutorialWait, ThreadFn)(reinterpret_cast<CLogicThread*>(self->world), nullptr);
     using TextFn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t language);
-    const char* textChars = reinterpret_cast<TextFn>(kTextAddress)(g_gfxData.get(), nullptr, entry.text,
+    const char* textChars = S3RE_CALL_AS(kTextAddress, CGraphicsData_TextAddress, TextFn)(g_gfxData.get(), nullptr, entry.text,
                                                                    kCurrentLanguage);
     String narrow;
     framework::MakeEmpty(&narrow, 0);
@@ -321,9 +341,8 @@ void __fastcall CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* /*edx
         framework::AssignThroughAssigns(&narrow, textChars, 0);
     }
     WString wide;
-    using WidenFn = WString*(__fastcall*)(WString* out, const String* text);
-    const WString* widened = reinterpret_cast<WidenFn>(kWiden)(&wide, &narrow);
-    reinterpret_cast<ShowTutorialTextFn>(kShowTutorialText)(self, nullptr, widened, entry.kind);
+    const WString* widened = S3RE_CALL(kWiden, NarrowToWideString)(&wide, &narrow);
+    S3RE_CALL(kShowTutorialText, CLogicThread_ShowTutorialText)(self, nullptr, widened, entry.kind);
     DestroyWide(&wide);
     framework::EraseAndFree(&narrow);
 }

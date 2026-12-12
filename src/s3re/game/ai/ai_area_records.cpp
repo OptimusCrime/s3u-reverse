@@ -60,6 +60,7 @@
 //              counts as 0x80000000, the dec / js test). EAX: left over.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/texts.h"
@@ -75,9 +76,25 @@
 #include <iterator>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, void (__fastcall*)(void*,void*), void (__fastcall*)(void*,void*));  // msvc6/crt_eh_vector.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+ai::SiteTree* __fastcall AI_SiteTree_CopyConstruct(ai::SiteTree* self, void*, const ai::SiteTree* other);  // ai/ai_site_tree.cpp
+void __fastcall AI_SiteTree_Destruct(ai::SiteTree* self, void*);  // ai/ai_site_tree.cpp
+std::uint32_t __fastcall AI_CEvaLand_ResetGrid(void* self, void*);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_CEvaLand_EvaluateAllCells(void* self, void*);  // ai/ai_evaland_cells.cpp
+std::uint32_t __fastcall AI_CEvaLand_SumAllCells(void* self, void*);  // ai/ai_census.cpp
+ai::SiteTree* __fastcall AI_SiteTree_Construct(ai::SiteTree* self, void*, const std::uint8_t* pred, const std::uint8_t* alloc);  // ai/ai_site_tree.cpp
+ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
+std::uint32_t __cdecl AI_CEvaLand_Release();  // ai/ai_evaland.cpp
 
 namespace {
 
@@ -107,8 +124,7 @@ constexpr std::uint32_t kGridLine = 141;
 using ThisFn = void(__fastcall*)(void* self, void* edx);
 
 void ThrowOutOfMemory(const GameText& text, std::uint32_t line) {
-    using Fn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-    reinterpret_cast<Fn>(kThrowOutOfMemory)(text.c_str(), texts::kEvaLandSourceFile.c_str(), line);
+    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(text.c_str(), texts::kEvaLandSourceFile.c_str(), line);
 }
 
 // The fields the copy constructor copies (0x55a460..0x55a511).
@@ -204,7 +220,7 @@ std::uint32_t __fastcall AI_AreaList_Destruct(AiList* self, void* /*edx*/) {
         AiAreaNode* const next = node->next;
         node->prev->next = node->next;
         node->next->prev = node->prev;
-        reinterpret_cast<AreaDestructFn>(kAreaDestruct)(&node->value, nullptr);
+        S3RE_CALL(kAreaDestruct, AI_CEvaLand_Area_Destruct)(&node->value, nullptr);
         msvc6::GameOperatorDelete(node);
         --self->count;
         node = next;
@@ -227,9 +243,8 @@ std::uint32_t* __fastcall BuildingTypeBits_Construct(std::uint32_t* self, void* 
 // copy of the record it built to the player's list).
 AiArea* __fastcall AI_CEvaLand_Area_Copy(AiArea* self, void* /*edx*/, const AiArea* other) {
     CopyAreaFields(*self, *other);
-    using CopyFn = SiteTree*(__fastcall*)(SiteTree* self, void* edx, const SiteTree* other);
     for (std::size_t k = 0; k < std::size(self->site_trees); ++k) {
-        reinterpret_cast<CopyFn>(kSiteTreeCopyConstruct)(&self->site_trees[k], nullptr, &other->site_trees[k]);
+        S3RE_CALL(kSiteTreeCopyConstruct, AI_SiteTree_CopyConstruct)(&self->site_trees[k], nullptr, &other->site_trees[k]);
     }
     return self;
 }
@@ -237,14 +252,14 @@ AiArea* __fastcall AI_CEvaLand_Area_Copy(AiArea* self, void* /*edx*/, const AiAr
 // Purpose: Destroys an area record (its 39 site trees).
 void __fastcall AI_CEvaLand_Area_Destruct(AiArea* self, void* /*edx*/) {
     for (std::size_t k = std::size(self->site_trees); k-- > 0;) {
-        reinterpret_cast<ThisFn>(kSiteTreeDestruct)(&self->site_trees[k], nullptr);
+        S3RE_CALL(kSiteTreeDestruct, AI_SiteTree_Destruct)(&self->site_trees[k], nullptr);
     }
 }
 
 // Purpose: Copy-constructs an area record in a new list node.
 void __fastcall AI_AreaList_Construct(AiArea* place, const AiArea* value) {
     if (place != nullptr) {
-        reinterpret_cast<AreaCopyFn>(kAreaCopy)(place, nullptr, value);
+        S3RE_CALL(kAreaCopy, AI_CEvaLand_Area_Copy)(place, nullptr, value);
     }
 }
 
@@ -258,7 +273,7 @@ AiAreaNode** __fastcall AI_AreaList_insert(AiList* self, void* /*edx*/, AiAreaNo
     node->prev = prev != nullptr ? prev : node;
     where->prev = node;
     node->prev->next = node;
-    reinterpret_cast<AreaConstructFn>(kAreaConstruct)(&node->value, value);
+    S3RE_CALL(kAreaConstruct, AI_AreaList_Construct)(&node->value, value);
     ++self->count;
     *out = node;
     return out;
@@ -277,7 +292,7 @@ std::uint32_t __fastcall AI_CEvaLand_RemoveArea(AiLandEvaluation* self, void* /*
         }
         node->prev->next = node->next;
         node->next->prev = node->prev;
-        reinterpret_cast<AreaDestructFn>(kAreaDestruct)(&node->value, nullptr);
+        S3RE_CALL(kAreaDestruct, AI_CEvaLand_Area_Destruct)(&node->value, nullptr);
         msvc6::GameOperatorDelete(node);
         --list.count;
         self->areas_changed[index] = 1;
@@ -296,7 +311,7 @@ AiLandEvaluation* __cdecl AI_CEvaLand_Acquire() {
     void* memory = msvc6::GameOperatorNew(sizeof(AiLandEvaluation));
     AiLandEvaluation* instance = nullptr;
     if (memory != nullptr) {
-        instance = reinterpret_cast<EvaLandConstructFn>(kEvaLandConstruct)(static_cast<AiLandEvaluation*>(memory),
+        instance = S3RE_CALL(kEvaLandConstruct, AI_CEvaLand_Construct)(static_cast<AiLandEvaluation*>(memory),
                                                                             nullptr);
     }
     g_aiEvaLand = instance;
@@ -311,11 +326,11 @@ AiLandEvaluation* __cdecl AI_CEvaLand_Acquire() {
 AiLandEvaluation* __fastcall AI_CEvaLand_Construct(AiLandEvaluation* self, void* /*edx*/) {
     using EhVectorFn = void(__stdcall*)(void* array, std::uint32_t size, std::uint32_t count, std::uintptr_t ctor,
                                         std::uintptr_t dtor);
-    reinterpret_cast<EhVectorFn>(kEhVectorConstructor)(self->lists, sizeof(AiList),
+    S3RE_CALL_AS(kEhVectorConstructor, msvc6::EhVector_Construct, EhVectorFn)(self->lists, sizeof(AiList),
                                                        sizeof(self->lists) / sizeof(AiList), kListConstruct,
                                                        kListDestruct);
-    reinterpret_cast<EvaLandInitFn>(kResetGrid)(self, nullptr);
-    reinterpret_cast<EvaLandInitFn>(kEvaLandInit)(self, nullptr);
+    S3RE_CALL(kResetGrid, AI_CEvaLand_ResetGrid)(self, nullptr);
+    S3RE_CALL(kEvaLandInit, AI_CEvaLand_Init)(self, nullptr);
     return self;
 }
 
@@ -335,7 +350,7 @@ void __fastcall AI_CEvaLand_Init(AiLandEvaluation* self, void* /*edx*/) {
     if (cells != nullptr) {
         for (std::int32_t k = 0; k < count; ++k) {
             AiGridCell& cell = cells[k];
-            reinterpret_cast<VectorConstructorFn>(kVectorConstructor)(
+            S3RE_CALL(kVectorConstructor, VectorConstructorIterator)(
                 cell.building_types, sizeof(cell.building_types[0]),
                 static_cast<std::int32_t>(std::size(cell.building_types)), kBitsetConstruct);
         }
@@ -346,8 +361,8 @@ void __fastcall AI_CEvaLand_Init(AiLandEvaluation* self, void* /*edx*/) {
     }
     std::memset(self->cells, 0, self->cell_count * sizeof(AiGridCell));
     std::memset(self->areas_changed, 0, sizeof(self->areas_changed));
-    reinterpret_cast<EvaLandInitFn>(kEvaluateAllCells)(self, nullptr);
-    reinterpret_cast<EvaLandInitFn>(kSumAllCells)(self, nullptr);
+    S3RE_CALL(kEvaluateAllCells, AI_CEvaLand_EvaluateAllCells)(self, nullptr);
+    S3RE_CALL(kSumAllCells, AI_CEvaLand_SumAllCells)(self, nullptr);
     g_aiLandEvaluation = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
@@ -396,14 +411,12 @@ constexpr std::uintptr_t kRelease = 0x00553dc0;  // AI_CEvaLand_Release
 
 void ConstructSiteTree(SiteTree* tree) {
     const std::uint8_t bytes[2] = {0, 0};
-    using Fn = SiteTree*(__fastcall*)(SiteTree*, void*, const std::uint8_t*, const std::uint8_t*);
-    reinterpret_cast<Fn>(kSiteTreeConstruct)(tree, nullptr, &bytes[0], &bytes[1]);
+    S3RE_CALL(kSiteTreeConstruct, AI_SiteTree_Construct)(tree, nullptr, &bytes[0], &bytes[1]);
 }
 
 void InsertSite(SiteTree* tree, const SiteValue& value) {
     SiteTreeInsertResult result;
-    using Fn = SiteTreeInsertResult*(__fastcall*)(SiteTree*, void*, SiteTreeInsertResult*, const SiteValue*);
-    reinterpret_cast<Fn>(kSiteTreeInsert)(tree, nullptr, &result, &value);
+    S3RE_CALL(kSiteTreeInsert, AI_SiteTree_insert)(tree, nullptr, &result, &value);
 }
 
 // A record with random fields and trees (sometimes empty ones).
@@ -686,7 +699,7 @@ EvaLandOutcome RunAcquire(AcquireFn acquire, std::uint32_t refs, AiLandEvaluatio
             out.cells.assign(cells, cells + land->cell_count * sizeof(AiGridCell));
         }
         g_aiEvaLandRefCount = 1;
-        reinterpret_cast<std::uint32_t(__cdecl*)()>(kRelease)();
+        S3RE_CALL_AS(kRelease, AI_CEvaLand_Release, std::uint32_t(__cdecl*)())();
     }
     return out;
 }

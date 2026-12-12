@@ -25,6 +25,7 @@
 //     pages 3, 4, 5: no buttons.
 // None of these buttons sets a tooltip on the hover event.
 
+#include "game/call.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/enums/commands.h"
@@ -33,6 +34,16 @@
 #include "game/texts.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+}  // namespace s3re::game
 
 namespace s3re::game::events {
 
@@ -104,12 +115,11 @@ void ShowTextMessage(Run& run, std::uint32_t textId) {
     char* buffer = run.frame->text;
     const std::uint32_t format = CallOn<callee::kTextAddress>(g_gfxData.get(), textId, kAnyTextVariant);
     using SprintfFn = int(__cdecl*)(char*, std::uint32_t);
-    reinterpret_cast<SprintfFn>(kSprintf)(buffer, format);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, format);
     String text;
     CallOn<kStringFromCstr>(&text, U(buffer), kWholeString);
     WString wide;
-    using WidenFn = WString*(__fastcall*)(WString* out, const String* text);
-    reinterpret_cast<WidenFn>(kNarrowToWide)(&wide, &text);
+    S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, &text);
     ShowWideMessage(run, wide);
     CallOn<kStringDestroy>(&text);
 }
@@ -119,8 +129,6 @@ void ShowTextMessage(Run& run, std::uint32_t textId) {
 // between them), "-------------" and "" for a slot without a valid save.
 void ReadSaveSlotCaptions(Run& run) {
     CLogicThread* thread = run.thread;
-    using ConcatCstrFn = String*(__fastcall*)(String* self, const String* left, const char* right);
-    using ConcatStringFn = String*(__fastcall*)(String* self, const String* left, const String* right);
     for (std::int32_t slot = 0; slot < kSaveSlots; ++slot) {
         String second;  // [F+0x1b0] (constructed in the original's order)
         String third;   // [F+0x1a0]
@@ -133,10 +141,10 @@ void ReadSaveSlotCaptions(Run& run) {
         if (valid != 0) {
             CallOn<kStringAssignSubstr>(SlotCaption(thread, slot, 0), U(&label), 0, g_stringNpos.get());
             String withSeparator;  // [F+0x260]
-            const String* joined = reinterpret_cast<ConcatCstrFn>(kStringConcatCstr)(
+            const String* joined = S3RE_CALL(kStringConcatCstr, msvc6::String_ConcatChars)(
                 &withSeparator, &third, texts::kSaveSlotSeparator.c_str());
             String line;  // [F+0x2c0]
-            const String* full = reinterpret_cast<ConcatStringFn>(kStringConcatString)(&line, joined, &second);
+            const String* full = S3RE_CALL(kStringConcatString, msvc6::String_ConcatString)(&line, joined, &second);
             CallOn<kStringAssignSubstr>(SlotCaption(thread, slot, 1), U(full), 0, g_stringNpos.get());
             CallOn<kStringDestroy>(&line);
             CallOn<kStringDestroy>(&withSeparator);

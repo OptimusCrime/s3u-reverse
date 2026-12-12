@@ -41,6 +41,7 @@
 //              ExecuteAtHandler(child)'s EAX.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/races.h"
 #include "game/globals.h"
@@ -61,6 +62,16 @@ namespace s3re::game {
 
 using namespace ai;
 using B = BuildingType;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiPlayerData* data);  // ai/ai_site_queries.cpp
+std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t typeArg);  // ai/ai_map_queries.cpp
+std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);  // ai/ai_building_orders.cpp
+std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_building_orders.cpp
+std::uint32_t __fastcall BLACK_BOARD_NOTE_FindChildOfType(void* self, void*, std::uint32_t type);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(void* self, void*);  // ai/ai_computer_player.cpp
 
 namespace {
 
@@ -114,7 +125,7 @@ std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std:
     }
     const std::uint32_t player = g_aiPlayerNumber;  // a word (dword) copy, passed by address
     using BasicFn = std::uint32_t(__fastcall*)(const std::uint32_t* player, std::uint32_t edx, AiPlayerData* data);
-    if (reinterpret_cast<BasicFn>(kCheckBasicEconomy)(&player, edx, data) != 0) {
+    if (S3RE_CALL_AS(kCheckBasicEconomy, AI_CheckBasicEconomy, BasicFn)(&player, edx, data) != 0) {
         return 1;
     }
     const CGameData* world = g_aiWorld;
@@ -142,44 +153,38 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequ
     const std::uint32_t x = static_cast<std::uint16_t>(self->spiral.x);
     const std::uint32_t y = static_cast<std::uint16_t>(self->spiral.y);
     using OwnerFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y);
-    if (static_cast<std::uint16_t>(reinterpret_cast<OwnerFn>(kTileOwner)(&x, &y)) != g_aiPlayerNumber) {
+    if (static_cast<std::uint16_t>(S3RE_CALL_AS(kTileOwner, AI_TileOwner, OwnerFn)(&x, &y)) != g_aiPlayerNumber) {
         return 0;
     }
     const std::uint16_t type = self->request.building_type;
-    using KindFn = std::uint32_t(__fastcall*)(std::uint32_t type);
-    if (static_cast<std::uint8_t>(reinterpret_cast<KindFn>(kSiteKindOf)(type)) == kMilitarySite) {
-        using NoTowerFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y, std::uint32_t player);
-        if (reinterpret_cast<NoTowerFn>(kNoSmallTowerNear)(x, y, g_aiPlayerNumber) == 0) {
+    if (static_cast<std::uint8_t>(S3RE_CALL(kSiteKindOf, AI_SiteKindOf)(type)) == kMilitarySite) {
+        if (S3RE_CALL(kNoSmallTowerNear, AI_NoSmallTowerNear)(x, y, g_aiPlayerNumber) == 0) {
             return 0;
         }
     }
-    using AreaFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y);
-    const std::uint32_t area = reinterpret_cast<AreaFn>(kAreaAlongRow)(x, y);
-    if (reinterpret_cast<IsAllowedFn>(kIsAllowed)(type, area) == 0) {
+    const std::uint32_t area = S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(x, y);
+    if (S3RE_CALL(kIsAllowed, AI_IsAllowedBeforeBasicEconomy)(type, area) == 0) {
         return 0;
     }
     const auto typeByte = static_cast<std::uint8_t>(type);
-    using OrderFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y, const void* type,
-                                               const void* player);
-    return reinterpret_cast<OrderFn>(kOrderPlaceBuilding)(&x, &y, &typeByte, &g_aiPlayerNumber.get());
+    return S3RE_CALL(kOrderPlaceBuilding, AI_OrderPlaceBuilding)(&x, &y, &typeByte, &g_aiPlayerNumber.get());
 }
 
 // Purpose: The ground request agent's part of carrying out a request:
 // place the building.
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(void* /*self*/, void* /*edx*/, BlackBoardNote* note) {
-    return reinterpret_cast<PlaceFn>(kPlaceBuilding)(reinterpret_cast<HouseGroundRequestNote*>(note), nullptr);
+    return S3RE_CALL(kPlaceBuilding, HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding)(reinterpret_cast<HouseGroundRequestNote*>(note), nullptr);
 }
 
 namespace {
 
 BlackBoardNote* ChildOfType(BlackBoardNote* note, std::uint32_t type) {
     using Fn = BlackBoardNote*(__fastcall*)(BlackBoardNote* note, void* edx, std::uint32_t type);
-    return reinterpret_cast<Fn>(kFindChildOfType)(note, nullptr, type);
+    return S3RE_CALL_AS(kFindChildOfType, BLACK_BOARD_NOTE_FindChildOfType, Fn)(note, nullptr, type);
 }
 
 std::uint32_t ExecuteAtHandler(BlackBoardNote* note) {
-    using Fn = std::uint32_t(__fastcall*)(BlackBoardNote* note, void* edx);
-    return reinterpret_cast<Fn>(kExecuteAtHandler)(note, nullptr);
+    return S3RE_CALL(kExecuteAtHandler, BLACK_BOARD_NOTE_ExecuteAtHandler)(note, nullptr);
 }
 
 constexpr std::uint32_t kGroundRequestNote = 1;  // the child types the agents pass the request on to

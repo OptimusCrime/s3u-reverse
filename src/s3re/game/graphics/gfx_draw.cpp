@@ -49,6 +49,7 @@
 //   BlitShadow_Unclipped (0x5fd120), _ClipRight (0x5fd310), _ClipLeft
 //   (0x5fd570).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/graphics/gfx_test_sprites.h"
@@ -61,6 +62,20 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall Point16_Add(void* self, void*, std::uint32_t out, std::uint32_t otherAddress);  // graphics/gfx_images.cpp
+void __fastcall SelectBrightnessSpans(std::uint32_t brightness);  // graphics/gfx_spans.cpp
+void __fastcall ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom);  // graphics/gfx_rle.cpp
+void __fastcall ColorIndexedSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rows, std::uint32_t* rle, std::uint32_t* dst);  // graphics/gfx_rle.cpp
+void __fastcall ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom);  // graphics/gfx_rle.cpp
+void __fastcall ShadowSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, std::uint32_t* rle, std::uint32_t* dst);  // graphics/gfx_rle.cpp
+std::uint32_t __fastcall GfxDword_PointAt4(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_SpriteRleData16(void* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_PointAt0(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_GuiRleData(void* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_SpriteRleData(void* self, void*);  // graphics/gfx_images.cpp
 
 namespace {
 
@@ -105,19 +120,12 @@ constexpr std::uint32_t kShadowPhaseWrap = 31;
 using Getter0Fn = std::uint32_t(__fastcall*)(const void* self, void* edx);
 using Getter1Fn = std::uint32_t(__fastcall*)(const void* self, void* edx, std::uint32_t a);
 using Getter2Fn = std::uint32_t(__fastcall*)(const void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using SelectFn = void(__fastcall*)(std::uint32_t brightness);
 using Blit16Fn = void(__fastcall*)(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
                                    std::uint32_t size, std::uint32_t rle, ClipRect clip);
 using ColorBlitFn = void(__fastcall*)(std::uint32_t rle, std::uint32_t palette, SurfaceDesc desc, std::uint32_t pos,
                                       std::uint32_t size, ClipRect clip);
 using ShadowBlitFn = void(__fastcall*)(std::int32_t hidden, std::uint32_t rle, SurfaceDesc desc, std::uint32_t pos,
                                        std::uint32_t size, ClipRect clip, std::uint32_t origin);
-using ClipFn = void(__fastcall*)(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
-                                 std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-using SkipRows8Fn = void(__fastcall*)(const SurfaceDesc* desc, std::int32_t rows, std::uint32_t* rle,
-                                      std::uint32_t* dst);
-using SkipRowsFn = void(__fastcall*)(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB,
-                                     std::uint32_t* rle, std::uint32_t* dst);
 using ShadowSpanFn = void(__fastcall*)(std::uint32_t* dstCell, std::uint32_t dstEnd, std::uint32_t* phaseCell,
                                        std::uint32_t parity);
 
@@ -142,13 +150,13 @@ struct GfxDword {
 // Point16::Point16 (0x5fdab0) into a local.
 std::uint32_t MakePoint(std::uint32_t x, std::uint32_t y) {
     std::uint32_t point;
-    reinterpret_cast<Getter2Fn>(kPoint16Construct)(&point, nullptr, x, y);
+    S3RE_CALL(kPoint16Construct, Point16_Construct)(&point, nullptr, x, y);
     return point;
 }
 
 // Point16::Add (0x5fdb00): *out = *self + *other.
 void AddPoints(const std::uint32_t* self, std::uint32_t* out, const std::uint32_t* other) {
-    reinterpret_cast<Getter2Fn>(kPoint16Add)(self, nullptr, reinterpret_cast<std::uint32_t>(out),
+    S3RE_CALL_AS(kPoint16Add, Point16_Add, Getter2Fn)(self, nullptr, reinterpret_cast<std::uint32_t>(out),
                                               reinterpret_cast<std::uint32_t>(other));
 }
 
@@ -220,13 +228,13 @@ S3RE_HOOK(0x005fadb0, GfxDword_DrawSprite, DrawSpriteFn, Original_GfxDword_DrawS
 // under construction rising from the ground).
 void __fastcall GfxDword_DrawSprite(const void* self, void* /*edx*/, const SurfaceDesc* desc, const std::uint32_t* pos,
                                     const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction) {
-    reinterpret_cast<SelectFn>(kSelectBrightnessSpans)(brightness);
+    S3RE_CALL(kSelectBrightnessSpans, SelectBrightnessSpans)(brightness);
     const std::uint32_t image = static_cast<const GfxDword*>(self)->image;
     std::uint32_t offset = *reinterpret_cast<const std::uint32_t*>(image + 8);
     std::uint32_t position;
     AddPoints(pos, &position, &offset);
     std::uint32_t sizeCell;
-    std::uint32_t size = CallGetter1(kPointAt4, self, &sizeCell);
+    std::uint32_t size = CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &sizeCell);
     const std::int32_t height = PointY(size);
     std::int32_t visible;
     std::int32_t hidden;
@@ -257,7 +265,7 @@ void __fastcall GfxDword_DrawSprite(const void* self, void* /*edx*/, const Surfa
         blitter = (brightness & ~7u) == kFullBrightness ? kBlitRle16FullBright : kBlitRle16Shaded;
     }
     const ClipRect clipCopy = *clip;
-    const std::uint32_t rle = CallGetter0(kSpriteRleData16, self);
+    const std::uint32_t rle = CallGetter0(CallAddress(S3RE_CALL(kSpriteRleData16, GfxDword_SpriteRleData16)), self);
     reinterpret_cast<Blit16Fn>(blitter)(visible, hidden, *desc, position, size, rle, clipCopy);
 }
 
@@ -269,19 +277,19 @@ void __fastcall GfxDword_DrawGuiImage(const void* self, void* /*edx*/, const Sur
                                       ClipRect clip, std::uint32_t brightness) {
     MakePoint(0, 0);
     std::uint32_t offset;
-    CallGetter1(kPointAt4, self, &offset);
+    CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &offset);
     AddPoints(&pos, &offset, &offset);
     const std::uint32_t position = offset;
-    reinterpret_cast<SelectFn>(kSelectBrightnessSpans)(brightness);
+    S3RE_CALL(kSelectBrightnessSpans, SelectBrightnessSpans)(brightness);
     const std::int32_t x = PointX(position);
     const std::int32_t y = PointY(position);
     std::uint32_t cell;
-    if (x >= clip.right || x + PointX(CallGetter1(kPointAt0, self, &cell)) < clip.left || y >= clip.bottom ||
-        y + PointY(CallGetter1(kPointAt0, self, &cell)) < clip.top) {
+    if (x >= clip.right || x + PointX(CallGetter1(CallAddress(S3RE_CALL(kPointAt0, GfxDword_PointAt0)), self, &cell)) < clip.left || y >= clip.bottom ||
+        y + PointY(CallGetter1(CallAddress(S3RE_CALL(kPointAt0, GfxDword_PointAt0)), self, &cell)) < clip.top) {
         return;
     }
     std::uintptr_t blitter;
-    const std::int32_t width = PointX(CallGetter1(kPointAt0, self, &cell));
+    const std::int32_t width = PointX(CallGetter1(CallAddress(S3RE_CALL(kPointAt0, GfxDword_PointAt0)), self, &cell));
     if (x < clip.left) {
         blitter = x + width < clip.right ? kBlitRle16ClipLeft : kBlitRle16ClipBoth;
     } else if (x + width >= clip.right) {
@@ -290,9 +298,9 @@ void __fastcall GfxDword_DrawGuiImage(const void* self, void* /*edx*/, const Sur
         blitter = (brightness & ~7u) == kFullBrightness ? kBlitRle16FullBright : kBlitRle16Shaded;
     }
     const ClipRect clipCopy = clip;
-    const std::uint32_t rle = CallGetter0(kGuiRleData, self);
-    const std::int32_t visible = PointY(CallGetter1(kPointAt0, self, &cell)) + kDissolveRows;
-    const std::uint32_t size = CallGetter1(kPointAt0, self, &cell);
+    const std::uint32_t rle = CallGetter0(CallAddress(S3RE_CALL(kGuiRleData, GfxDword_GuiRleData)), self);
+    const std::int32_t visible = PointY(CallGetter1(CallAddress(S3RE_CALL(kPointAt0, GfxDword_PointAt0)), self, &cell)) + kDissolveRows;
+    const std::uint32_t size = CallGetter1(CallAddress(S3RE_CALL(kPointAt0, GfxDword_PointAt0)), self, &cell);
     reinterpret_cast<Blit16Fn>(blitter)(visible, 0, *desc, position, size, rle, clipCopy);
 }
 
@@ -311,21 +319,21 @@ void __fastcall GfxDword_DrawColorIndexed(const void* self, void* /*edx*/, const
     const std::int32_t x = PointX(position);
     const std::int32_t y = PointY(position);
     std::uint32_t cell;
-    if (x >= clip->right || PointX(CallGetter1(kPointAt4, self, &cell)) + x < clip->left || y >= clip->bottom ||
-        PointY(CallGetter1(kPointAt4, self, &cell)) + y < clip->top) {
+    if (x >= clip->right || PointX(CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &cell)) + x < clip->left || y >= clip->bottom ||
+        PointY(CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &cell)) + y < clip->top) {
         return;
     }
     std::uintptr_t blitter;
     if (x < clip->left) {
         blitter = kBlitColorClipLeft;
-    } else if (PointX(CallGetter1(kPointAt4, self, &cell)) + x >= clip->right) {
+    } else if (PointX(CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &cell)) + x >= clip->right) {
         blitter = kBlitColorClipRight;
     } else {
         blitter = kBlitColorUnclipped;
     }
     const ClipRect clipCopy = *clip;
-    const std::uint32_t rle = CallGetter0(kSpriteRleData, self);
-    const std::uint32_t size = CallGetter1(kPointAt4, self, &cell);
+    const std::uint32_t rle = CallGetter0(CallAddress(S3RE_CALL(kSpriteRleData, GfxDword_SpriteRleData)), self);
+    const std::uint32_t size = CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &cell);
     reinterpret_cast<ColorBlitFn>(blitter)(rle, palette, *desc, position, size, clipCopy);
 }
 
@@ -343,7 +351,7 @@ void __fastcall GfxDword_DrawShadow(const void* self, void* /*edx*/, const Surfa
     std::uint32_t position;
     AddPoints(pos, &position, &offset);
     std::uint32_t sizeCell;
-    std::uint32_t size = CallGetter1(kPointAt4, self, &sizeCell);
+    std::uint32_t size = CallGetter1(CallAddress(S3RE_CALL(kPointAt4, GfxDword_PointAt4)), self, &sizeCell);
     std::int32_t hidden = 0;
     if (fraction != kWholeSprite && fraction != 0) {
         const std::uint32_t kept = (static_cast<std::uint32_t>(static_cast<std::int32_t>(PointY(size))) * fraction) >> 16;
@@ -369,7 +377,7 @@ void __fastcall GfxDword_DrawShadow(const void* self, void* /*edx*/, const Surfa
         blitter = kBlitShadowUnclipped;
     }
     const ClipRect clipCopy = *clip;
-    const std::uint32_t rle = CallGetter0(kSpriteRleData, self);
+    const std::uint32_t rle = CallGetter0(CallAddress(S3RE_CALL(kSpriteRleData, GfxDword_SpriteRleData)), self);
     reinterpret_cast<ShadowBlitFn>(blitter)(hidden, rle, *desc, position, size, clipCopy, origin);
 }
 
@@ -386,9 +394,9 @@ void BlitColorIndexed(std::uint32_t rle, std::uint32_t palette, const SurfaceDes
     std::uint32_t dstRow = SpriteRowStart(desc, pos);
     std::int32_t skipTop;
     std::int32_t rows;
-    reinterpret_cast<ClipFn>(kColorIndexedVerticalClip)(&skipTop, &rows, pos, size, clip.left, clip.top, clip.right,
+    S3RE_CALL(kColorIndexedVerticalClip, ColorIndexedVerticalClip)(&skipTop, &rows, pos, size, clip.left, clip.top, clip.right,
                                                         clip.bottom);
-    reinterpret_cast<SkipRows8Fn>(kColorIndexedSkipRows)(&desc, skipTop, &rle, &dstRow);
+    S3RE_CALL(kColorIndexedSkipRows, ColorIndexedSkipRows)(&desc, skipTop, &rle, &dstRow);
     const std::int32_t x = PointX(pos);
     const std::uint32_t edgeOffset = static_cast<std::uint32_t>((side == Clip::Left ? clip.left : clip.right) - x) * 2;
     const auto copy = [palette, &rle](std::uint32_t& dst, std::uint32_t pixels) {
@@ -498,9 +506,9 @@ void BlitShadow(std::int32_t hidden, std::uint32_t rle, const SurfaceDesc& desc,
     std::uint32_t dstRow = SpriteRowStart(desc, pos);
     std::int32_t skipTop;
     std::int32_t rows;
-    reinterpret_cast<ClipFn>(kShadowVerticalClip)(&skipTop, &rows, pos, size, clip.left, clip.top, clip.right,
+    S3RE_CALL(kShadowVerticalClip, ShadowVerticalClip)(&skipTop, &rows, pos, size, clip.left, clip.top, clip.right,
                                                   clip.bottom);
-    reinterpret_cast<SkipRowsFn>(kShadowSkipRows)(&desc, skipTop, hidden, &rle, &dstRow);
+    S3RE_CALL(kShadowSkipRows, ShadowSkipRows)(&desc, skipTop, hidden, &rle, &dstRow);
     const std::int32_t rowPhase = PositiveMod32(PointY(origin));
     const std::uint32_t startPhase = static_cast<std::uint32_t>(PositiveMod32(PointX(origin)));
     std::int32_t parity = (rowPhase + skipTop) % 32;

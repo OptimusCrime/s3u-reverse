@@ -36,10 +36,12 @@
 //              original (ours 0); the callees use only the low words.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
+#include "game/replacements.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -55,6 +57,14 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kPlayers;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
+void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
+std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
+std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -80,8 +90,7 @@ constexpr std::uintptr_t kRecordBestCandidate = 0x0058ec50;  // AI::RecordBestCa
 constexpr std::uintptr_t kCheckNextGridCell = 0x005868a0;  // T_SAFETY_AGENT::CheckNextGridCell
 
 std::uint32_t Random() {
-    using Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-    return reinterpret_cast<Fn>(kRandom)(g_aiWorld, nullptr);
+    return S3RE_CALL_AS(kRandom, CGameData_Random, std::uint32_t(__fastcall*)(CGameData* world, void* edx))(g_aiWorld, nullptr);
 }
 
 void* LandEvaluation() { return reinterpret_cast<void*>(g_aiLandEvaluation.get()); }
@@ -167,7 +176,7 @@ std::uint32_t __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, voi
     }
     using OwnerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y);
     const auto owner = static_cast<std::uint16_t>(
-        reinterpret_cast<OwnerFn>(kCellCentreOwner)(LandEvaluation(), nullptr, self->cell_x, self->cell_y));
+        S3RE_CALL_AS(kCellCentreOwner, AI_CellCentreOwner, OwnerFn)(LandEvaluation(), nullptr, self->cell_x, self->cell_y));
     const std::uint8_t player = g_aiPlayerNumber;
     if (owner != player) {
         return 0;
@@ -176,7 +185,7 @@ std::uint32_t __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, voi
     std::uint32_t centreY = 0;
     using CentreFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y,
                                                 std::uint32_t* outX, std::uint32_t* outY);
-    reinterpret_cast<CentreFn>(kTileCentre)(LandEvaluation(), nullptr, self->cell_x, self->cell_y, &centreX, &centreY);
+    S3RE_CALL_AS(kTileCentre, AI_TileCentre_554880, CentreFn)(LandEvaluation(), nullptr, self->cell_x, self->cell_y, &centreX, &centreY);
     const std::uint16_t race = static_cast<std::uint16_t>(g_aiWorld.get()->players[g_aiPlayerNumber].race);
     const auto left = static_cast<std::int16_t>(self->cell_x - kAround);
     const auto top = static_cast<std::int16_t>(self->cell_y - kAround);
@@ -189,7 +198,7 @@ std::uint32_t __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, voi
                 continue;
             }
             using CellFn = const AiGridCell*(__fastcall*)(void* self, void* edx, std::int32_t x, std::int32_t y);
-            const AiGridCell* cell = reinterpret_cast<CellFn>(kGridCell)(LandEvaluation(), nullptr, x, y);
+            const AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, CellFn)(LandEvaluation(), nullptr, x, y);
             const std::uint8_t p = g_aiPlayerNumber;
             AddCellDanger(cell->building_types[p][0], cell->building_types[p][1], race, sum);
         }
@@ -206,21 +215,15 @@ std::uint32_t __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, voi
     }
     const std::uint32_t type = Value(castle ? BuildingType::Castle : BuildingType::LargeTower);
     const std::uint32_t distance = castle ? kCastleDistance : kLargeTowerDistance;
-    using CountFn = std::uint32_t(__fastcall*)(std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                               std::uint32_t distance, std::uint32_t player);
     const auto nearby = static_cast<std::uint16_t>(
-        reinterpret_cast<CountFn>(kCountBuildingsNear)(type, centreX, centreY, distance, g_aiPlayerNumber));
+        S3RE_CALL(kCountBuildingsNear, AI_CountBuildingsNear)(type, centreX, centreY, distance, g_aiPlayerNumber));
     if (nearby >= kEnoughProtection) {
         return 0;
     }
-    using NoteFn = std::uint32_t(__fastcall*)(std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                              std::uint32_t distance);
-    if (reinterpret_cast<NoteFn>(kHasSiteNoteNear)(type, centreX, centreY, distance) != 0) {
+    if (S3RE_CALL(kHasSiteNoteNear, AI_HasSiteNoteNear)(type, centreX, centreY, distance) != 0) {
         return 0;
     }
-    using RecordFn = std::uint32_t(__fastcall*)(std::uint32_t index, std::uint32_t score, std::uint32_t a,
-                                                std::uint32_t b);
-    return reinterpret_cast<RecordFn>(kRecordBestCandidate)(type, kSafetyPriority, centreX, centreY);
+    return S3RE_CALL(kRecordBestCandidate, AI_RecordBestCandidate)(type, kSafetyPriority, centreX, centreY);
 }
 
 // Purpose: The safety agent's turn: every few turns it checks a number of
@@ -231,7 +234,7 @@ std::uint32_t __fastcall T_SAFETY_AGENT_Run(SafetyAgent* self, void* /*edx*/) {
     }
     self->run_count = 0;
     for (std::uint16_t k = 0; k < g_aiPlayerSetup.get()->safety_cells_per_check; ++k) {
-        reinterpret_cast<SafetyFn>(kCheckNextGridCell)(self, nullptr);
+        S3RE_CALL(kCheckNextGridCell, T_SAFETY_AGENT_CheckNextGridCell)(self, nullptr);
     }
     return 0;
 }

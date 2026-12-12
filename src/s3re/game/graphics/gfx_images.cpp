@@ -72,6 +72,7 @@
 //   Add (0x5fdb00) (out, other*), ret 8: *out = (x + other.x, y + other.y),
 //     the same way; EAX = out.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/raw.h"
@@ -85,6 +86,12 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall SequenceFrame_SequenceFrame(void* self, void* edx, std::uint32_t gfx, std::uint32_t record);  // below
+void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
+void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
 
 namespace {
 
@@ -205,14 +212,14 @@ std::uint32_t Call(std::uintptr_t address, void* self, A... args) {
 // GfxDword::Construct (0x5fc540) on a temporary: the value it stores.
 std::uint32_t Construct(std::uint32_t value) {
     GfxDword temporary;
-    Call<Getter1Fn>(kGfxDwordConstruct, &temporary, value);
+    Call<Getter1Fn>(CallAddress(S3RE_CALL(kGfxDwordConstruct, GfxDword_Construct)), &temporary, value);
     return temporary.image;
 }
 
 // Point16::Point16 (0x5fdab0) on a temporary.
 std::uint32_t MakePoint16(std::uint32_t x, std::uint32_t y) {
     std::uint32_t temporary;
-    Call<Getter2Fn>(kPoint16Construct, &temporary, x, y);
+    Call<Getter2Fn>(CallAddress(S3RE_CALL(kPoint16Construct, Point16_Construct)), &temporary, x, y);
     return temporary;
 }
 
@@ -297,8 +304,8 @@ S3RE_HOOK(0x005f64a0, GfxDword_GuiRleData, Getter0Fn, Original_GfxDword_GuiRleDa
 
 // Purpose: where a GUI image's RLE rows start.
 std::uint32_t __fastcall GfxDword_GuiRleData(void* self, void* /*edx*/) {
-    const std::uint32_t extra = Call<Getter0Fn>(kGuiExtraBytes, self);
-    return RoundUpToEven(extra + Call<Getter0Fn>(kGuiExtraCount, self));
+    const std::uint32_t extra = Call<Getter0Fn>(CallAddress(S3RE_CALL(kGuiExtraBytes, GfxDword_GuiExtraBytes)), self);
+    return RoundUpToEven(extra + Call<Getter0Fn>(CallAddress(S3RE_CALL(kGuiExtraCount, GfxDword_GuiExtraCount)), self));
 }
 
 S3RE_HOOK(0x005fc550, GfxDword_TextureExtraBytes, Getter0Fn, Original_GfxDword_TextureExtraBytes,
@@ -323,7 +330,7 @@ S3RE_HOOK(0x005fc570, GfxDword_TextureExtraByte, Getter1Fn, Original_GfxDword_Te
 // Purpose: one extra byte of a landscape texture (the landscape code reads
 // them one by one, probably colour or blending information).
 std::uint32_t __fastcall GfxDword_TextureExtraByte(void* self, void* /*edx*/, std::uint32_t index) {
-    const std::uint32_t extra = Call<Getter0Fn>(kTextureExtraBytes, self);
+    const std::uint32_t extra = Call<Getter0Fn>(CallAddress(S3RE_CALL(kTextureExtraBytes, GfxDword_TextureExtraBytes)), self);
     // AL is the byte; the rest of EAX is left from the pointer, as the original.
     return (extra & 0xffffff00u) | *TypedAt<std::uint8_t>(extra + index);
 }
@@ -333,8 +340,8 @@ S3RE_HOOK(0x005fc580, GfxDword_TextureRleData, Getter0Fn, Original_GfxDword_Text
 
 // Purpose: where a landscape texture's RLE rows start.
 std::uint32_t __fastcall GfxDword_TextureRleData(void* self, void* /*edx*/) {
-    const std::uint32_t extra = Call<Getter0Fn>(kTextureExtraBytes, self);
-    return RoundUpToEven(extra + Call<Getter0Fn>(kTextureExtraCount, self));
+    const std::uint32_t extra = Call<Getter0Fn>(CallAddress(S3RE_CALL(kTextureExtraBytes, GfxDword_TextureExtraBytes)), self);
+    return RoundUpToEven(extra + Call<Getter0Fn>(CallAddress(S3RE_CALL(kTextureExtraCount, GfxDword_TextureExtraCount)), self));
 }
 
 S3RE_HOOK(0x005fc5a0, GfxDword_ListImage, Getter2Fn, Original_GfxDword_ListImage, GfxDword_ListImage);
@@ -406,8 +413,8 @@ S3RE_HOOK(0x005fcda0, GfxDword_SpriteRleData, Getter0Fn, Original_GfxDword_Sprit
 
 // Purpose: where a colour-indexed or shadow sprite's RLE rows start.
 std::uint32_t __fastcall GfxDword_SpriteRleData(void* self, void* /*edx*/) {
-    const std::uint32_t extra = Call<Getter0Fn>(kSpriteExtraBytes, self);
-    return RoundUpToEven(extra + Call<Getter0Fn>(kSpriteExtraCount, self));
+    const std::uint32_t extra = Call<Getter0Fn>(CallAddress(S3RE_CALL(kSpriteExtraBytes, GfxDword_SpriteExtraBytes)), self);
+    return RoundUpToEven(extra + Call<Getter0Fn>(CallAddress(S3RE_CALL(kSpriteExtraCount, GfxDword_SpriteExtraCount)), self));
 }
 
 // ---------------------------------------------------------------------------
@@ -558,7 +565,7 @@ std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(void* self, void* /*edx*
     const std::uint32_t record = sequence + kSequenceRecordsOffset + frame * sizeof(SequenceRecord);
     SequenceFrame temporary;
     const auto* const built = reinterpret_cast<const SequenceFrame*>(
-        Call<Getter2Fn>(kSequenceFrameConstruct, &temporary, reinterpret_cast<std::uint32_t>(self), record));
+        Call<Getter2Fn>(CallAddress(S3RE_CALL(kSequenceFrameConstruct, SequenceFrame_SequenceFrame)), &temporary, reinterpret_cast<std::uint32_t>(self), record));
     std::memcpy(reinterpret_cast<void*>(out), built, sizeof(SequenceFrame));
     return out;
 }
@@ -583,10 +590,10 @@ namespace {
 
 // The part both constructors share (0x5fd7d0, 0x5fd823..0x5fd83c).
 void ClearSequenceFrame(SequenceFrame* frame) {
-    Call<Getter2Fn>(kPoint16Construct, frame, 0, 0);
+    Call<Getter2Fn>(CallAddress(S3RE_CALL(kPoint16Construct, Point16_Construct)), frame, 0, 0);
     frame->body = 0;
-    Call<Getter1Fn>(kGfxDwordConstruct, &frame->colorIndexed, 0);
-    Call<Getter1Fn>(kGfxDwordConstruct, &frame->shadow, 0);
+    Call<Getter1Fn>(CallAddress(S3RE_CALL(kGfxDwordConstruct, GfxDword_Construct)), &frame->colorIndexed, 0);
+    Call<Getter1Fn>(CallAddress(S3RE_CALL(kGfxDwordConstruct, GfxDword_Construct)), &frame->shadow, 0);
 }
 
 }  // namespace
@@ -616,7 +623,7 @@ std::uint32_t __fastcall SequenceFrame_SequenceFrame(void* self, void* /*edx*/, 
         const std::uint32_t index = record->frame;
         GfxDword list;
         const auto* const listRef = reinterpret_cast<const GfxDword*>(
-            Call<Getter2Fn>(kAnimationPointer, graphics, reinterpret_cast<std::uint32_t>(&list), record->bodyId));
+            Call<Getter2Fn>(CallAddress(S3RE_CALL(kAnimationPointer, CGraphicsData_AnimationPointer)), graphics, reinterpret_cast<std::uint32_t>(&list), record->bodyId));
         const ImageList* const images = TypedAt<ImageList>(listRef->image);
         // Inlined ListImageChecked (the index is a zero-extended word, never negative).
         const std::uint32_t chosen = index < images->count ? index : 0;
@@ -625,19 +632,19 @@ std::uint32_t __fastcall SequenceFrame_SequenceFrame(void* self, void* /*edx*/, 
     if (record->colorIndexedId != kNoImage) {
         GfxDword list;
         GfxDword image;
-        const auto listRef = Call<Getter2Fn>(kColorIndexedAnimationPointer, graphics,
+        const auto listRef = Call<Getter2Fn>(CallAddress(S3RE_CALL(kColorIndexedAnimationPointer, CGraphicsData_ColorIndexedAnimationPointer)), graphics,
                                              reinterpret_cast<std::uint32_t>(&list), record->colorIndexedId);
         const auto* const result = reinterpret_cast<const GfxDword*>(Call<Getter2Fn>(
-            kListImage, reinterpret_cast<void*>(listRef), reinterpret_cast<std::uint32_t>(&image), record->frame));
+            CallAddress(S3RE_CALL(kListImage, GfxDword_ListImage)), reinterpret_cast<void*>(listRef), reinterpret_cast<std::uint32_t>(&image), record->frame));
         frame->colorIndexed = result->image;
     }
     if (record->shadowId != kNoImage) {
         GfxDword list;
         GfxDword image;
-        const auto listRef = Call<Getter2Fn>(kShadowAnimationPointer, graphics, reinterpret_cast<std::uint32_t>(&list),
+        const auto listRef = Call<Getter2Fn>(CallAddress(S3RE_CALL(kShadowAnimationPointer, CGraphicsData_ShadowAnimationPointer)), graphics, reinterpret_cast<std::uint32_t>(&list),
                                              record->shadowId);
         const auto* const result = reinterpret_cast<const GfxDword*>(
-            Call<Getter2Fn>(kListImageChecked, reinterpret_cast<void*>(listRef),
+            Call<Getter2Fn>(CallAddress(S3RE_CALL(kListImageChecked, GfxDword_ListImageChecked)), reinterpret_cast<void*>(listRef),
                             reinterpret_cast<std::uint32_t>(&image), record->shadowFrame));
         frame->shadow = result->image;
     }

@@ -26,8 +26,10 @@
 // CLogicThread::scalar_deleting_destructor (0x0053c7a0): (flags) ret 4:
 //   ~CLogicThread, with bit 0 operator delete(self - 4); EAX = self - 4.
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -37,7 +39,30 @@
 #include <initializer_list>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, void (__fastcall*)(void*,void*));  // msvc6/crt_eh_vector.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Types of the declarations below.
+struct IsvSList;
+struct SLink;
+}  // namespace s3re::watcom
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);  // watcom/isv_slist.cpp
+std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);  // watcom/isv_slist.cpp
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl NoOp();  // ai/ai_constant_slots.cpp
+std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);  // framework/framework_small.cpp
+void __fastcall Win32_CObject_Destroy(void* self, void*);  // framework/win32_classes.cpp
+std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 
@@ -93,12 +118,12 @@ std::uint32_t CallVirtual(std::uint32_t address, std::uint32_t slot, Args... arg
 
 void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t destructor) {
     using Fn = void(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uintptr_t);
-    reinterpret_cast<Fn>(kVectorDestructorIterator)(first, size, count, destructor);
+    S3RE_CALL_AS(kVectorDestructorIterator, msvc6::EhVector_Destroy, Fn)(first, size, count, destructor);
 }
 
 void GameDelete(std::uint32_t address) {
     using Fn = void(__cdecl*)(std::uint32_t);
-    reinterpret_cast<Fn>(kOperatorDelete)(address);
+    S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, Fn)(address);
 }
 
 // The chat input's std::wstring, destroyed as the original inlines it.
@@ -124,7 +149,7 @@ void DestroyWaitableBag(void* self) {
     Dword(self, kWaitableBag) = vtables::kCWin32WaitableBag;
     Dword(self, kWaitableBag + 4) = vtables::kWaitablePtrSList;
     while (Dword(self, kWaitableBag + 4 + 8) != 0) {
-        const std::uint32_t link = CallThis(kListGet, list, 0);
+        const std::uint32_t link = CallThis(CallAddress(S3RE_CALL(kListGet, watcom::WCIsvSListBase_Get)), list, 0);
         if (link == 0) {
             continue;
         }
@@ -134,16 +159,16 @@ void DestroyWaitableBag(void* self) {
             CallVirtual(waitable + 4, 0, 1);
         }
     }
-    CallThis(kListClearAndDestroy, list);
+    CallThis(CallAddress(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)), list);
     const std::uint32_t base = bag != 0 ? list : 0;  // (the compiler's null-checked adjustment)
     *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(base)) = vtables::kWaitableValListBase;
     if (*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(base + 8)) != 0) {
-        CallThis(kNoOp, base);
-        CallThis(kListClearAndDestroy, base);
+        CallThis(CallAddress(S3RE_CALL(kNoOp, NoOp)), base);
+        CallThis(CallAddress(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)), base);
     }
     *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(base)) = vtables::kWaitableIsvSListBase;
-    CallThis(kIsvListBaseDestroy, base);
-    CallThis(kObjectDestroy, bag);
+    CallThis(CallAddress(S3RE_CALL(kIsvListBaseDestroy, WCIsvListBase_Destroy)), base);
+    CallThis(CallAddress(S3RE_CALL(kObjectDestroy, Win32_CObject_Destroy)), bag);
 }
 
 }  // namespace
@@ -167,13 +192,13 @@ std::uint32_t __fastcall CLogicThread_Destroy(void* self, void*) {
     DestroyChatText(self);
     DestroyWaitableBag(self);
     DestroyArray(At(self, kStatusTexts), kStringBytes, kStatusStrings, kStringDestroy);
-    return CallThis(kGameThreadDestroy, AddressOf(self));
+    return CallThis(CallAddress(S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)), AddressOf(self));
 }
 
 // Purpose: The logic thread's deleting destructor (delete through the
 // vtable).
 std::uint32_t __fastcall CLogicThread_DeletingDestroy(void* self, void*, std::uint32_t flags) {
-    CallThis(kLogicThreadDestroy, AddressOf(self));
+    CallThis(CallAddress(S3RE_CALL(kLogicThreadDestroy, CLogicThread_Destroy)), AddressOf(self));
     const std::uint32_t object = AddressOf(self) - 4;
     if ((flags & 1) != 0) {
         GameDelete(object);

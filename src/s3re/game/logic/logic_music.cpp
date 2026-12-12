@@ -20,6 +20,7 @@
 //   track). The playlist is not range-checked: a fixed playlist above 3
 //   reads past the tables, as in the original. EAX not used.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
@@ -35,6 +36,17 @@
 #include <vector>
 
 namespace s3re::game {
+// Types of the declarations below.
+struct GameConfig;
+}  // namespace s3re::game
+
+namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall GameConfig_Byte5E(const GameConfig* self, void*);  // framework/game_config_fields.cpp
+std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t from, std::uint32_t to);  // framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_Stop(void* self, void*);  // framework/win32_cdaudio.cpp
+void __fastcall CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*);  // below
 
 namespace {
 
@@ -83,23 +95,19 @@ std::int32_t ReadAt(std::uintptr_t table, std::uint32_t index) {
 }
 
 bool MusicEnabled() {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*);
-    return (reinterpret_cast<Fn>(kMusicEnabled)(&g_config.get(), nullptr) & 0xff) != 0;
+    return (S3RE_CALL(kMusicEnabled, GameConfig_Byte5E)(&g_config.get(), nullptr) & 0xff) != 0;
 }
 
 void CdPlay(std::int32_t from, std::int32_t to) {
-    using Fn = std::uint32_t(__fastcall*)(void*, void*, std::int32_t, std::int32_t);
-    reinterpret_cast<Fn>(kCdPlay)(&g_cdAudio.get(), nullptr, from, to);
+    S3RE_CALL(kCdPlay, Win32_CCDAudio_Play)(&g_cdAudio.get(), nullptr, from, to);
 }
 
 void CdStop() {
-    using Fn = std::uint32_t(__fastcall*)(void*, void*);
-    reinterpret_cast<Fn>(kCdStop)(&g_cdAudio.get(), nullptr);
+    S3RE_CALL(kCdStop, Win32_CCDAudio_Stop)(&g_cdAudio.get(), nullptr);
 }
 
 void CallPlayNextMusicTrack(CLogicThread* thread) {
-    using Fn = void(__fastcall*)(CLogicThread*, void*);
-    reinterpret_cast<Fn>(kPlayNextMusicTrack)(thread, nullptr);
+    S3RE_CALL(kPlayNextMusicTrack, CLogicThread_PlayNextMusicTrack)(thread, nullptr);
 }
 
 }  // namespace

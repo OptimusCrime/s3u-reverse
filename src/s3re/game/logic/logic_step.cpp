@@ -70,12 +70,17 @@
 // freed); their allocator bytes are uninitialized stack bytes in the
 // original and never copied, ours are 0.
 
+#include "game/call.h"
+#include "game/logic/message_queue.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/layout.h"
+#include "game/logic/commands/execute_commands_test.h"
 #include "game/logic/logic_step.h"
 #include "game/logic/logic_thread_layout.h"
+#include "game/replacements.h"
+#include "game/settlers/jobs/settler_jobs_test.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
@@ -91,7 +96,39 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::replay {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const std::uint32_t* dwords, std::int32_t count,
+                                         std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
+                                                                // MessageQueue::Push, recorder and replay)
+}  // namespace s3re::replay
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
+std::uint32_t __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force);  // logic/prepare_draw_data.cpp
+msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+void __fastcall CGameData_UpdateMinimapSlice(CGameData* world, void*, std::uint32_t slice);  // map/minimap.cpp
+std::uint32_t __fastcall CGameData_BuildMinimap(CGameData* world, void*);  // map/minimap.cpp
+std::uint32_t __fastcall CGameData_UpdateAllBorderFlags(CGameData* world, void*);  // map/map_terrain.cpp
+void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*);  // environment/environment.cpp
+std::uint32_t __fastcall CGameData_UpdateEconomy(CGameData* world, void*);  // economy/update_economy.cpp
+void __fastcall CComputerPlayer_Step(ai::ComputerPlayer* self, void*);  // ai/ai_computer_player_step.cpp
+std::uint8_t __fastcall CLogicThread_CheckGameEnd(CLogicThread* self, void*);  // logic/game_end_check.cpp
+void __fastcall CLogicThread_UpdateTutorial(CLogicThread* self, void*);  // logic/tutorial.cpp
+std::uint32_t __fastcall CGameData_FinishInitialising(CGameData* world, void*);  // world/finish_initialising.cpp
+void __cdecl NoOp();  // ai/ai_constant_slots.cpp
+void __fastcall CLogicThread_ProcessEvents(CLogicThread* self, void*);  // logic/events/process_events.cpp
+void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void*);  // logic/logic_thread_calls.cpp
+std::uint32_t __fastcall CLogicThread_AgeMessages(CLogicThread* self, void*);  // logic/logic_thread_members.cpp
 
 namespace {
 
@@ -170,9 +207,7 @@ constexpr std::uintptr_t kCheckGameEnd = 0x00511c50;        // CLogicThread::Che
 constexpr std::uintptr_t kAgeMessages = 0x0051e680;         // CLogicThread::AgeMessages
 
 using WorldFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-using WorldArgFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t value);
 using ThreadFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using ThreadArgFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t value);
 using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout);
 using PushFn = void(__fastcall*)(MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
                                  std::uint32_t signal);
@@ -184,8 +219,7 @@ using StepFn = void(__fastcall*)(CLogicThread* self, void* edx);
 void* g_lastSignalled = nullptr;
 
 std::uint32_t WaitTime(std::uint32_t kind) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t kind);
-    return reinterpret_cast<Fn>(kWaitTime)(kind);
+    return S3RE_CALL(kWaitTime, App_WaitTime)(kind);
 }
 
 // Slot 0 of a Win32 waitable: Wait(timeout, throw on timeout).
@@ -204,7 +238,7 @@ std::uint32_t CallThread(void* self, std::uintptr_t address) {
 }
 
 void PrepareDrawData(CLogicThread* self, bool requested) {
-    reinterpret_cast<ThreadArgFn>(kPrepareDrawData)(self, nullptr, requested ? 1 : 0);
+    S3RE_CALL(kPrepareDrawData, CLogicThread_PrepareDrawData)(self, nullptr, requested ? 1 : 0);
 }
 
 // PrepareDrawData between the update phases, unless the game's own
@@ -217,7 +251,7 @@ void PrepareDrawDataUnlessFastForward(CLogicThread* self) {
 
 // A message of `dwords` dwords to the network thread (signalled).
 void PushToNet(CLogicThread* self, const std::uint8_t* bytes, std::int32_t dwords) {
-    reinterpret_cast<PushFn>(kPush)(self->toNet, nullptr, bytes, dwords, kSignal);
+    S3RE_CALL_AS(kPush, replay::Hooked_MessageQueue_Push, PushFn)(self->toNet, nullptr, bytes, dwords, kSignal);
 }
 
 // The message 0x21 `command` of two dwords with the local player in byte 4.
@@ -236,23 +270,21 @@ void ShowText(CLogicThread* self, const char* text) {
     framework::AssignThroughAssigns(&narrow, text, 0);
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
     WString wide;
-    using WidenFn = WString*(__fastcall*)(WString* out, const String* text);
-    reinterpret_cast<WidenFn>(kWiden)(&wide, &narrow);
-    using ShowFn = void(__fastcall*)(CLogicThread*, void*, WString, std::uint32_t);
-    reinterpret_cast<ShowFn>(kShowMessage)(self, nullptr, wide, colour);
+    S3RE_CALL(kWiden, NarrowToWideString)(&wide, &narrow);
+    S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, wide, colour);
     framework::EraseAndFree(&narrow);
 }
 
 // 1. The first step of a built game: the minimap and the camera.
 void FirstStepOfGame(CLogicThread* self) {
     WaitOn(g_graphicsDataLock.get(), kWaitGraphicsLock);
-    CallWorld(self->world, kBuildMinimap);
+    CallWorld(self->world, CallAddress(S3RE_CALL(kBuildMinimap, CGameData_BuildMinimap)));
     self->world->redraw = 0;
     self->world->camera_drawn_x = kCameraNotDrawn;
     self->world->camera_drawn_y = kCameraNotDrawn;
     self->world->minimap_ready = 1;
     self->world->refresh_ui = 1;
-    CallWorld(self->world, kClampCamera);
+    CallWorld(self->world, CallAddress(S3RE_CALL(kClampCamera, CGameData_ClampCamera)));
     g_logicStartState = 0;
 }
 
@@ -331,10 +363,10 @@ void RemindToSave(CLogicThread* self) {
     g_global7deb50 = g_global7deb50 + 1;
     const std::int32_t minutes = g_global7deb50 * kSaveReminderMinutes;
     using TextFn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t language);
-    const char* format = reinterpret_cast<TextFn>(kTextAddress)(g_gfxData.get(), nullptr, kTextSaveReminder,
+    const char* format = S3RE_CALL_AS(kTextAddress, CGraphicsData_TextAddress, TextFn)(g_gfxData.get(), nullptr, kTextSaveReminder,
                                                                 kCurrentLanguage);
     char text[kTextBytes];
-    reinterpret_cast<SprintfFn>(kSprintf)(text, format, minutes);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, format, minutes);
     ShowText(self, text);
 }
 
@@ -353,9 +385,9 @@ void CheckObjectiveTime(CLogicThread* self) {
         }
         self->world->minimap_ready = 1;
         for (std::uint32_t slice = 0; slice < kMinimapSlices; ++slice) {
-            reinterpret_cast<WorldArgFn>(kUpdateMinimapSlice)(self->world, nullptr, slice);
+            S3RE_CALL(kUpdateMinimapSlice, CGameData_UpdateMinimapSlice)(self->world, nullptr, slice);
         }
-        CallWorld(self->world, kUpdateAllBorderFlags);
+        CallWorld(self->world, CallAddress(S3RE_CALL(kUpdateAllBorderFlags, CGameData_UpdateAllBorderFlags)));
         return;
     }
     const std::uint32_t warningTick = (static_cast<std::uint32_t>(world->objective_timeout) * kMsPerMinute -
@@ -365,7 +397,7 @@ void CheckObjectiveTime(CLogicThread* self) {
         return;
     }
     char text[kTextBytes];
-    reinterpret_cast<SprintfFn>(kSprintf)(text, texts::kGameEndsInMinutes.c_str(), world->end_warning_minutes);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, texts::kGameEndsInMinutes.c_str(), world->end_warning_minutes);
     ShowText(self, text);
 }
 
@@ -391,18 +423,18 @@ void UpdateWorld(CLogicThread* self) {
     if (g_simulationPaused != 0) {
         return;
     }
-    CallWorld(self->world, kUpdateEnvironment);
+    CallWorld(self->world, CallAddress(S3RE_CALL(kUpdateEnvironment, CGameData_UpdateEnvironment)));
     PrepareDrawDataUnlessFastForward(self);
-    CallWorld(self->world, kUpdateEconomy);
+    CallWorld(self->world, CallAddress(S3RE_CALL(kUpdateEconomy, CGameData_UpdateEconomy)));
     PrepareDrawDataUnlessFastForward(self);
-    CallWorld(self->world, kUpdateSettlers);
+    CallWorld(self->world, CallAddress(S3RE_CALL(kUpdateSettlers, CGameData_UpdateSettlers)));
     PrepareDrawDataUnlessFastForward(self);
     if (g_simulationPaused != 0) {
         return;
     }
     for (const std::uint32_t player : self->computer_players) {
         if (player != 0) {
-            CallThread(reinterpret_cast<void*>(player), kComputerPlayerStep);
+            CallThread(reinterpret_cast<void*>(player), CallAddress(S3RE_CALL(kComputerPlayerStep, CComputerPlayer_Step)));
         }
     }
 }
@@ -412,7 +444,7 @@ void CheckGameEnd(CLogicThread* self) {
     if (g_gameOutcome != kOutcomeOpen || g_worldUpdateDisabled != 0) {
         return;
     }
-    const std::int32_t outcome = static_cast<std::int8_t>(CallThread(self, kCheckGameEnd));
+    const std::int32_t outcome = static_cast<std::int8_t>(CallThread(self, CallAddress(S3RE_CALL(kCheckGameEnd, CLogicThread_CheckGameEnd))));
     g_gameOutcome = outcome;
     if (outcome == kOutcomeLost) {
         PushPlayerMessage(self, kCommandLost);
@@ -425,7 +457,7 @@ void CheckGameEnd(CLogicThread* self) {
 // the step's commands weren't all there yet.
 void RunTick(CLogicThread* self) {
     self->world->command_attempts += kCommandAttemptStep;
-    if (CallThread(self, kExecuteCommands) != kCommandsDone) {
+    if (CallThread(self, CallAddress(S3RE_CALL(kExecuteCommands, CLogicThread_ExecuteCommands))) != kCommandsDone) {
         return;
     }
     if (g_gameOutcome == kOutcomeWon) {
@@ -442,7 +474,7 @@ void RunTick(CLogicThread* self) {
     EndMapReveal(self);
     UpdateWorld(self);
     if (g_campaignMission == kMissionTutorial) {
-        CallThread(self, kUpdateTutorial);
+        CallThread(self, CallAddress(S3RE_CALL(kUpdateTutorial, CLogicThread_UpdateTutorial)));
     }
     CheckGameEnd(self);
 }
@@ -458,12 +490,12 @@ void __fastcall CLogicThread_Step_Impl(CLogicThread* self, void* /*edx*/) {
         FirstStepOfGame(self);
     }
     if (self->start_state == kStartFinishInitialising) {
-        CallWorld(self->world, kFinishInitialising);
+        CallWorld(self->world, CallAddress(S3RE_CALL(kFinishInitialising, CGameData_FinishInitialising)));
         self->start_state = 0;
         self->mouse_x = 1;
         self->mouse_y = 1;
     } else if (self->start_state == kStartNoOp) {
-        CallWorld(self->world, kNoOp);
+        CallWorld(self->world, CallAddress(S3RE_CALL(kNoOp, NoOp)));
         self->start_state = kStartAfterNoOp;
     }
     if (self->start_state != 0) {
@@ -472,8 +504,8 @@ void __fastcall CLogicThread_Step_Impl(CLogicThread* self, void* /*edx*/) {
     self->previous_step_time = self->step_time;
     self->step_time = g_importTimeGetTime.get()();
     WaitForTick(self);
-    CallThread(self, kProcessEvents);
-    CallThread(self, kUpdateLobby);
+    CallThread(self, CallAddress(S3RE_CALL(kProcessEvents, CLogicThread_ProcessEvents)));
+    CallThread(self, CallAddress(S3RE_CALL(kUpdateLobby, CLogicThread_UpdateLobby)));
     if (g_worldUpdateDisabled != 0) {
         ShowWorldStopped(self);
     }
@@ -485,7 +517,7 @@ void __fastcall CLogicThread_Step_Impl(CLogicThread* self, void* /*edx*/) {
         RunTick(self);
         g_gameTick = self->tick;
     }
-    CallThread(self, kAgeMessages);
+    CallThread(self, CallAddress(S3RE_CALL(kAgeMessages, CLogicThread_AgeMessages)));
     if (g_stepCountdown == 0) {
         PrepareDrawData(self, g_lastSignalled == self->draw_request_event);
     }

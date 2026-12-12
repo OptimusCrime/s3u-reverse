@@ -23,6 +23,8 @@
 //           changed) gets MoveUnitsMode2 (0x0e) to its own average position.
 // Commands are sent only while g_gameOutcome != 0, as in the original.
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/enums/commands.h"
@@ -167,8 +169,7 @@ void SpellButtons(Run& run) {
             Feedback(run, kFeedbackSpell);
             run.world()->ui_2d29c = spell + 1;
             RefreshUi(run);
-            using LogFn = void(__cdecl*)(const char*, std::int32_t);
-            reinterpret_cast<LogFn>(kDebugLog)(texts::kSpellChosenLog, run.world()->ui_2d29c);
+            S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(texts::kSpellChosenLog, run.world()->ui_2d29c);
         } else {
             const std::int32_t race = player.race;
             if (race >= 0 && race < kRaces) {

@@ -15,6 +15,7 @@
 //   caller 0x550f30 tail-jumps here).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -22,6 +23,11 @@
 
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, void (__fastcall*)(void*,void*));  // msvc6/crt_eh_vector.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -53,7 +59,7 @@ std::uint32_t __fastcall AI_CEvaLand_Destroy(void* self, void* /*edx*/) {
     using EhVectorDestructorFn = void(__stdcall*)(void* array, std::uint32_t size, std::uint32_t count,
                                                   std::uintptr_t destructor);
     auto* evaluation = static_cast<AiLandEvaluation*>(self);
-    reinterpret_cast<EhVectorDestructorFn>(kEhVectorDestructor)(evaluation->lists, sizeof(AiList),
+    S3RE_CALL_AS(kEhVectorDestructor, msvc6::EhVector_Destroy, EhVectorDestructorFn)(evaluation->lists, sizeof(AiList),
                                                                  sizeof(evaluation->lists) / sizeof(AiList),
                                                                  kListDestructor);
     return 0;

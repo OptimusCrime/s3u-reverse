@@ -98,6 +98,7 @@
 //              stages 0..2). Priority 0: all three get 0, without a draw.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"
@@ -121,6 +122,11 @@ namespace s3re::game {
 
 using namespace ai;
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+
 namespace {
 
 using B = BuildingType;
@@ -137,23 +143,20 @@ constexpr std::size_t kStages = 4;               // population stages 0..3
 
 // Asks for a building type with a priority (the agent doesn't choose a place).
 void Request(B type, std::uint32_t priority) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-    reinterpret_cast<Fn>(kRecordBestCandidate)(Value(type), priority, kAnyPlace, kAnyPlace);
+    S3RE_CALL(kRecordBestCandidate, AI_RecordBestCandidate)(Value(type), priority, kAnyPlace, kAnyPlace);
 }
 
 // The computer player's finished buildings of a type in the agent's area
 // (AX of AI_CountBuildings).
 std::uint16_t FinishedInArea(const Agent& agent, B type) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t player, std::uint32_t type, std::uint32_t area);
     return static_cast<std::uint16_t>(
-        reinterpret_cast<Fn>(kCountBuildings)(g_aiPlayerNumber, Value(type), agent.area));
+        S3RE_CALL(kCountBuildings, AI_CountBuildings)(g_aiPlayerNumber, Value(type), agent.area));
 }
 
 // Units of a goods type on the piles of the agent's area.
 std::uint32_t GoodsInArea(const Agent& agent, Good good) {
-    using Fn = std::uint32_t(__fastcall*)(const std::uint8_t* goods, const std::uint16_t* area);
     const std::uint8_t goods = Value(good);
-    return reinterpret_cast<Fn>(kAreaGoodsAmount)(&goods, &agent.area);
+    return S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&goods, &agent.area);
 }
 
 std::uint16_t PopulationStage(std::uint16_t population) {

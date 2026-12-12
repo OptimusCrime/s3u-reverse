@@ -46,6 +46,7 @@
 // Known difference: CreateDrawer's unwind runs as a __finally (during the
 // unwinding, as the original's).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
@@ -67,6 +68,25 @@
 #include <vector>
 
 namespace s3re::game {
+// Types of the declarations below.
+struct DrawDataView;
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
+void* __fastcall CDrawer_Construct(CDrawer* self, void*, void* thread, void* directDraw, std::uint32_t lobby);  // graphics/drawer_lifetime.cpp
+void* __fastcall DirectX_CGameDrawThread_Construct(void* self, void*);  // framework/directx_draw_thread.cpp
+void __fastcall DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
+std::uint32_t __fastcall DirectX_CGameDrawThread_OnExit(void* self, void*);  // framework/directx_draw_thread.cpp
+std::uint32_t __fastcall CDrawThread_SignalFrameDone(void* self, void*);  // graphics/draw_thread.cpp
+std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void*, DrawDataView* data, std::uint32_t fullRedraw);  // graphics/frame_drawer.cpp
 
 namespace {
 
@@ -120,7 +140,6 @@ static_assert(sizeof(DrawThread) == 0x71);
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
-using WaitTimeFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
 using DrawerConstructFn = void*(__fastcall*)(void* self, void* edx, void* thread, std::uint32_t arg,
                                              std::uint32_t lobby);
 using DrawFrameFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* data, std::uint32_t fullRedraw);
@@ -141,7 +160,7 @@ int TimeoutFilter(const EXCEPTION_RECORD* record, void** caught) {
 // 0x42c7a0..0x42c7cc, FetchDrawData's try block: true when it ended normally.
 bool FetchGuarded(DrawThread* thread, std::uint32_t* result, void** caught) {
     __try {
-        const std::uint32_t timeout = reinterpret_cast<WaitTimeFn>(kWaitTime)(kDrawDataWaitKind);
+        const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kDrawDataWaitKind);
         void* const producer = thread->producer;
         reinterpret_cast<WaitFn>((*static_cast<void* const* const*>(producer))[0])(producer, nullptr, timeout, 1);
         const std::int32_t previous = g_importInterlockedExchange.get()(
@@ -162,7 +181,7 @@ void* ConstructDrawer(void* block, DrawThread* thread) {
     bool constructed = false;
     void* drawer = nullptr;
     __try {
-        drawer = reinterpret_cast<DrawerConstructFn>(kDrawerConstruct)(block, nullptr, thread, thread->drawer_arg,
+        drawer = S3RE_CALL_AS(kDrawerConstruct, CDrawer_Construct, DrawerConstructFn)(block, nullptr, thread, thread->drawer_arg,
                                                                        lobby);
         constructed = true;
     } __finally {
@@ -200,7 +219,7 @@ S3RE_HOOK(0x0042c780, CDrawThread_FetchDrawData, ThreadFn, Original_CDrawThread_
 
 // Purpose: constructor of the in-game draw thread.
 void* __fastcall CDrawThread_Construct(void* self, void* /*edx*/) {
-    reinterpret_cast<MemberFn>(kGameDrawThreadConstruct)(self, nullptr);
+    S3RE_CALL(kGameDrawThreadConstruct, DirectX_CGameDrawThread_Construct)(self, nullptr);
     DrawThread* const thread = AsThread(self);
     thread->vtable = reinterpret_cast<void* const*>(kDrawThreadVtable);
     thread->drawer_arg = 0;
@@ -238,11 +257,11 @@ std::uint32_t __fastcall CDrawThread_OnExit(void* self, void* /*edx*/) {
     DrawThread* const thread = AsThread(self);
     void* const data = thread->draw_data;
     if (data != nullptr) {
-        reinterpret_cast<MemberFn>(kDrawDataDestroy)(data, nullptr);
+        S3RE_CALL_AS(kDrawDataDestroy, DrawData_Destroy, MemberFn)(data, nullptr);
         msvc6::GameOperatorDelete(data);
     }
     thread->draw_data = nullptr;
-    return reinterpret_cast<MemberFn>(kGameDrawThreadOnExit)(self, nullptr);
+    return S3RE_CALL(kGameDrawThreadOnExit, DirectX_CGameDrawThread_OnExit)(self, nullptr);
 }
 
 // Purpose: creates the thread's drawer (the in-game CDrawer).
@@ -265,14 +284,14 @@ std::uint32_t __fastcall CDrawThread_Draw(void* self, void* /*edx*/, std::uint32
         reinterpret_cast<MemberFn>(thread->vtable[kSlotOnStart])(self, nullptr);
     }
     if (thread->no_drawer != 0) {
-        reinterpret_cast<MemberFn>(kFetchDrawData)(self, nullptr);
-        reinterpret_cast<MemberFn>(kSignalFrameDone)(self, nullptr);
+        S3RE_CALL(kFetchDrawData, CDrawThread_FetchDrawData)(self, nullptr);
+        S3RE_CALL(kSignalFrameDone, CDrawThread_SignalFrameDone)(self, nullptr);
         g_importSleep.get()(kNoDrawerSleep);
         return 0;
     }
-    reinterpret_cast<MemberFn>(kFetchDrawData)(self, nullptr);
+    S3RE_CALL(kFetchDrawData, CDrawThread_FetchDrawData)(self, nullptr);
     if (thread->draw_data != nullptr) {
-        return reinterpret_cast<DrawFrameFn>(kDrawFrame)(thread->drawer, nullptr, thread->draw_data, fullRedraw);
+        return S3RE_CALL_AS(kDrawFrame, CDrawer_DrawFrame, DrawFrameFn)(thread->drawer, nullptr, thread->draw_data, fullRedraw);
     }
     LogNoDrawData();
     return 0;
@@ -331,7 +350,7 @@ void MaybeThrow() {
     }
     void* object = g_script->thrownObject;
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&object, g_script->throwInfo);
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&object, g_script->throwInfo);
 }
 
 std::uint32_t __fastcall FakeOnStart(void* self, void*) {

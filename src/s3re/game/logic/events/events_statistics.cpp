@@ -25,6 +25,8 @@
 // Every button acts on a real click and sets its tooltip on the hover event
 // (the page 4 goods only act).
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/enums/commands.h"
@@ -327,8 +329,7 @@ void GoodsMap(Run& run) {
         Ui2d2a4(run, kTransportChoice) =
             static_cast<std::int32_t>(CallThread<callee::kGoodsPriorityPosition>(thread, AreaNumber(thread), good));
         if (i == 0) {  // 0x52b1ee: only the first good logs
-            using LogFn = void(__cdecl*)(const char*, ...);
-            reinterpret_cast<LogFn>(kDebugLog)(texts::kGoodsPriorityLog.c_str(),
+            S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(texts::kGoodsPriorityLog.c_str(),
                                                static_cast<std::uint32_t>(Ui2d2a4(run, kTransportChoice)),
                                                static_cast<std::uint32_t>(thread->area_high),
                                                static_cast<std::uint32_t>(thread->area_low));

@@ -52,6 +52,10 @@
 // ThrowIfDDFailed, replaces the first one, as from the original's catch
 // block), then the same exception goes on (b2-part4; was an SEH filter).
 
+#include "game/call.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/framework/directx_draw.h"
+#include "game/framework/directx_drawer.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/tables.h"
@@ -70,6 +74,16 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Point16_Negate(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
+std::uint32_t __fastcall CMouseSurface_SetHotspot(void* self, void*, std::int32_t x, std::int32_t y);  // graphics/mouse_surface.cpp
+std::uint32_t __fastcall CMouseSurface_Clear(void* self, void*);  // graphics/mouse_surface.cpp
+void __fastcall CGraphicsData_Close(void* self, void*);  // graphics/gfx_files.cpp
+std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh, std::uint32_t);  // graphics/drawer_display_mode.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -134,11 +148,8 @@ static_assert(sizeof(SurfaceDesc) == 0x6c);
 static_assert(offsetof(MouseSurfaceView, interface) == 8);
 
 using AnimationPointerFn = std::uint32_t*(__fastcall*)(void* graphics, void* edx, std::uint32_t* out, std::uint32_t id);
-using SetHotspotFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t x, std::int32_t y);
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t argument);
-using SurfaceLockFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* rect, SurfaceDesc* desc,
-                                                 std::uint32_t flags);
 using NegateFn = std::uint32_t*(__fastcall*)(const std::uint32_t* point, void* edx, std::uint32_t* out);
 using DrawSpriteFn = void(__fastcall*)(const std::uint32_t* image, void* edx, const SurfaceDesc* desc,
                                        const std::uint32_t* pos, const ClipRect* clip, std::uint32_t brightness,
@@ -146,8 +157,6 @@ using DrawSpriteFn = void(__fastcall*)(const std::uint32_t* image, void* edx, co
 using CheckResultFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t hr, const char* where);
 using UnlockFn = std::uint32_t(__stdcall*)(void* self, void* rect);
 using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
-using SetDisplayModeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t width, std::uint32_t height,
-                                                    std::uint32_t bpp, std::uint32_t refresh, std::uint32_t flags);
 
 // IDirectDrawSurface::Unlock of the surface's pixels, checked as
 // "CSurface::DDUnlock"; repeated once when the surface was lost.
@@ -172,8 +181,8 @@ void DrawCursorImage(void* mouseSurface, const std::uint32_t* image, const Surfa
     std::uint32_t negated = 0;
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; }
         [&] {
-            const std::uint32_t* position = reinterpret_cast<NegateFn>(kNegate)(&offset, nullptr, &negated);
-            reinterpret_cast<DrawSpriteFn>(kDrawSprite)(image, nullptr, desc, position, &clip, kFullBrightness,
+            const std::uint32_t* position = S3RE_CALL_AS(kNegate, Point16_Negate, NegateFn)(&offset, nullptr, &negated);
+            S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, DrawSpriteFn)(image, nullptr, desc, position, &clip, kFullBrightness,
                                                         kWholeSprite);
         },
         [&] { UnlockChecked(mouseSurface, desc->surface); });
@@ -183,16 +192,16 @@ void DrawCursorImage(void* mouseSurface, const std::uint32_t* image, const Surfa
 std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
     std::uint32_t slot = static_cast<std::uint32_t>(id);  // (the original passes the argument's stack slot)
     const auto* const list = reinterpret_cast<const ImageList*>(static_cast<std::uintptr_t>(
-        *reinterpret_cast<AnimationPointerFn>(kAnimationPointer)(self->graphics, nullptr, &slot, kCursorAnimation)));
+        *S3RE_CALL_AS(kAnimationPointer, CGraphicsData_AnimationPointer, AnimationPointerFn)(self->graphics, nullptr, &slot, kCursorAnimation)));
     const std::uint32_t frameOffset = (id >= 0 && id < list->count) ? list->offsets[id] : list->offsets[0];
     const std::uint32_t image = reinterpret_cast<std::uint32_t>(list) + frameOffset;  // a GfxDword
     const std::uint32_t offset = reinterpret_cast<const ImageHeader*>(image)->offset;
     const auto x = static_cast<std::int16_t>(offset & 0xffff);
     const auto y = static_cast<std::int16_t>(offset >> 16);
-    reinterpret_cast<SetHotspotFn>(kSetHotspot)(self->mouse_surface, nullptr, -x, -y);
-    reinterpret_cast<MemberFn>(kClearMouseSurface)(self->mouse_surface, nullptr);
+    S3RE_CALL(kSetHotspot, CMouseSurface_SetHotspot)(self->mouse_surface, nullptr, -x, -y);
+    S3RE_CALL(kClearMouseSurface, CMouseSurface_Clear)(self->mouse_surface, nullptr);
     SurfaceDesc desc;
-    reinterpret_cast<SurfaceLockFn>(kSurfaceLock)(self->mouse_surface, nullptr, nullptr, &desc, 0);
+    S3RE_CALL(kSurfaceLock, DirectX_CSurface_Lock)(self->mouse_surface, nullptr, nullptr, &desc, 0);
     DrawCursorImage(self->mouse_surface, &image, &desc);
     return UnlockChecked(self->mouse_surface, desc.surface);
 }
@@ -251,13 +260,13 @@ std::uint32_t __fastcall CDrawer_SetMouseCursor(CDrawer* self, void* /*edx*/, st
 // Purpose: after the surfaces were lost (e.g. the game was switched away
 // from), restores them and draws the current cursor again.
 std::uint32_t __fastcall CDrawer_RestoreSurfaces(CDrawer* self, void* /*edx*/) {
-    reinterpret_cast<MemberFn>(kGameDrawerRestoreSurfaces)(self, nullptr);
+    S3RE_CALL(kGameDrawerRestoreSurfaces, DirectX_CGameDrawer_RestoreSurfaces)(self, nullptr);
     const std::int32_t cursor = self->cursor_id;
     if (cursor == kNoCursor) {
         return static_cast<std::uint32_t>(cursor);
     }
     self->cursor_id = kNoCursor;
-    return reinterpret_cast<Member1Fn>(kSetMouseCursor)(self, nullptr, static_cast<std::uint32_t>(cursor));
+    return S3RE_CALL(kSetMouseCursor, CDrawer_SetMouseCursor)(self, nullptr, static_cast<std::uint32_t>(cursor));
 }
 
 // Purpose: releases the drawing surfaces (before a display mode change or
@@ -269,7 +278,7 @@ std::uint32_t __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* /*edx*/, s
         reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[0])(object, nullptr, 1);
     }
     self->text_surface = nullptr;
-    std::uint32_t result = reinterpret_cast<Member1Fn>(kGameDrawerReleaseSurfaces)(self, nullptr, keepGraphics);
+    std::uint32_t result = S3RE_CALL(kGameDrawerReleaseSurfaces, DirectX_CGameDrawer_ReleaseSurfaces)(self, nullptr, keepGraphics);
     self->surface_5f6cc = nullptr;
     self->draw_surface = nullptr;
     self->back_surface = nullptr;
@@ -281,7 +290,7 @@ std::uint32_t __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* /*edx*/, s
     }
     void* const lock = g_graphicsDataLock.get();
     reinterpret_cast<WaitFn>((*static_cast<void* const* const*>(lock))[0])(lock, nullptr, kGraphicsLockTimeout, 1);
-    result = reinterpret_cast<MemberFn>(kGraphicsClose)(self->graphics, nullptr);
+    result = S3RE_CALL_AS(kGraphicsClose, CGraphicsData_Close, MemberFn)(self->graphics, nullptr);
     g_gfxData = nullptr;
     return result;
 }
@@ -294,7 +303,7 @@ std::uint32_t __fastcall CDrawer_CreateSurfaces(CDrawer* self, void* /*edx*/, st
 
 // Purpose: switches to the display mode of the game's settings.
 std::uint32_t __fastcall CDrawer_SetConfiguredDisplayMode(CDrawer* self, void* /*edx*/) {
-    return reinterpret_cast<SetDisplayModeFn>(kSetDisplayMode)(
+    return S3RE_CALL(kSetDisplayMode, CDrawer_SetDisplayMode)(
         self, nullptr, static_cast<std::uint32_t>(g_displayWidth.get()),
         static_cast<std::uint32_t>(g_displayHeight.get()), static_cast<std::uint32_t>(g_displayBitsPerPixel.get()),
         0, 0);
@@ -500,8 +509,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
                                Word(a[1]), static_cast<std::uint32_t>(clip->left), static_cast<std::uint32_t>(clip->top),
                                static_cast<std::uint32_t>(clip->right), static_cast<std::uint32_t>(clip->bottom)});
             if (script.throwInDraw) {
-                using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-                reinterpret_cast<ThrowFn>(kThrowOutOfMemory)("cursor", "drawer_surfaces.cpp", 7);
+                S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("cursor", "drawer_surfaces.cpp", 7);
             }
             return 0u;
         });

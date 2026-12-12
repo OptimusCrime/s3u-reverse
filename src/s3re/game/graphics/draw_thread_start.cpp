@@ -29,6 +29,7 @@
 // original, and a rethrow raises the saved exception again
 // (msvc6::Rethrow; b2-part4, was done in the filter before).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -47,7 +48,17 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall CDrawThread_SignalFrameDone(void* self, void*);  // graphics/draw_thread.cpp
+std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // framework/win32_exception_copies.cpp
 
 namespace {
 
@@ -94,9 +105,9 @@ Fn Slot(void* object, std::uint32_t slot) {
 // The try block (0x42c3ba..0x42c3fa).
 void Start(DrawThreadStart* self) {
     reinterpret_cast<MemberFn>(self->no_drawer != 0 ? kGameThreadOnStart : kGameDrawThreadOnStart)(self, nullptr);
-    reinterpret_cast<PostFn>(kPostThreadMessage)(reinterpret_cast<std::uintptr_t>(g_app.get()) + kAppMessageThread,
+    S3RE_CALL_AS(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage, PostFn)(reinterpret_cast<std::uintptr_t>(g_app.get()) + kAppMessageThread,
                                                  nullptr, kMessageThreadStarted, self->start_wparam, 0);
-    reinterpret_cast<MemberFn>(kSignalFrameDone)(self, nullptr);
+    S3RE_CALL(kSignalFrameDone, CDrawThread_SignalFrameDone)(self, nullptr);
     GameDebugLog(texts::kDrawInitDone);
     self->initialized = 1;
 }
@@ -153,7 +164,7 @@ int StartFilter(const EXCEPTION_POINTERS* info, Catch* out, msvc6::SavedExceptio
         return EXCEPTION_EXECUTE_HANDLER;
     case Handled::kDirectDraw:
         LogDescription(out->object);
-        return reinterpret_cast<MemberFn>(kExceptionCode)(out->object, nullptr) == kDDErrNoExclusiveMode
+        return S3RE_CALL(kExceptionCode, GetMemberDword18)(out->object, nullptr) == kDDErrNoExclusiveMode
                    ? EXCEPTION_EXECUTE_HANDLER
                    : EXCEPTION_CONTINUE_SEARCH;
     case Handled::kWin32:
@@ -175,7 +186,7 @@ void HandleStartException(const Catch& caught, msvc6::SavedException* saved) {
     case Handled::kDirectDraw:
         if (saved->saved) {
             LogDescription(caught.object);
-            if (reinterpret_cast<MemberFn>(kExceptionCode)(caught.object, nullptr) != kDDErrNoExclusiveMode) {
+            if (S3RE_CALL(kExceptionCode, GetMemberDword18)(caught.object, nullptr) != kDDErrNoExclusiveMode) {
                 msvc6::Rethrow(saved);
             }
         }
@@ -271,10 +282,10 @@ void MaybeThrow(std::uint32_t at) {
                                             throw_info::kCHResultPointer};
     if (g_script->kind == 3) {
         static int value = 7;
-        reinterpret_cast<ThrowFn>(kCxxThrowException)(&value, kIntThrowInfo);
+        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&value, kIntThrowInfo);
     }
     void* object = &g_script->fake;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&object, kInfos[g_script->kind]);
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&object, kInfos[g_script->kind]);
 }
 
 // The throw inside a frame that unwinds (a marker in the log): the catch

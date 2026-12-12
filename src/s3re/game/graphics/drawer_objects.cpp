@@ -27,6 +27,7 @@
 //   The second call site passes only 4 arguments; the fifth (y) is then
 //   whatever its caller's stack holds there (ours reads the same slot).
 
+#include "game/call.h"
 #include "game/global_access.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/tables.h"
@@ -40,6 +41,15 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_ListImageChecked(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite);  // graphics/drawer_queues.cpp
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
+std::uint32_t __fastcall CDrawer_QueueSprite(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);  // graphics/drawer_queues.cpp
 
 namespace {
 
@@ -73,13 +83,7 @@ constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;
 constexpr std::uintptr_t kQueueShadow = 0x004d7c90;
 constexpr std::uintptr_t kQueueSprite = 0x004d7e10;
 
-using Entry204Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t i);
 using OutGetterFn = std::uint32_t*(__fastcall*)(void* self, void* edx, std::uint32_t* out, std::uint32_t id);
-using ConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t value);
-using QueueShadowFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t row, std::uint32_t x,
-                                                 std::uint32_t y, std::uint32_t sprite);
-using QueueSpriteFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t row, std::uint32_t x,
-                                                 std::uint32_t y, std::uint32_t sprite, std::uint32_t param);
 
 std::uint32_t AnimationId(std::uint32_t index) {
     return (&g_cellObjectAnimations[0])[index];  // 32-bit index, as the original
@@ -100,7 +104,7 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t
                                         std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     std::uint32_t locals[4];
     for (std::uint32_t& local : locals) {
-        reinterpret_cast<ConstructFn>(kGfxDwordConstruct)(&local, nullptr, 0);
+        S3RE_CALL(kGfxDwordConstruct, GfxDword_Construct)(&local, nullptr, 0);
     }
     const auto& cell = *reinterpret_cast<const DrawCellObject*>(
         data + kCellGridOffset + (column * kCellGridRows + row) * sizeof(DrawCellObject));
@@ -119,19 +123,19 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t
 
     // The shadow.
     std::uint32_t slot = 0;
-    const std::uint32_t k = reinterpret_cast<Entry204Fn>(kEntry204)(self, nullptr, owner);
-    std::uint32_t* animation = reinterpret_cast<OutGetterFn>(kShadowAnimationPointer)(
+    const std::uint32_t k = S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner);
+    std::uint32_t* animation = S3RE_CALL_AS(kShadowAnimationPointer, CGraphicsData_ShadowAnimationPointer, OutGetterFn)(
         self->graphics, nullptr, &slot, AnimationId(typeBase + k));
     locals[2] = *animation;  // (the original's GfxDword local at [esp+0xc])
     const std::uint32_t shadow =
-        *reinterpret_cast<OutGetterFn>(kListImageChecked)(&locals[2], nullptr, &slot, static_cast<std::uint32_t>(frame));
+        *S3RE_CALL_AS(kListImageChecked, GfxDword_ListImageChecked, OutGetterFn)(&locals[2], nullptr, &slot, static_cast<std::uint32_t>(frame));
     locals[3] = shadow;
-    reinterpret_cast<QueueShadowFn>(kQueueShadow)(self, nullptr, 2 * row, x, screenY, shadow);
+    S3RE_CALL(kQueueShadow, CDrawer_QueueShadow)(self, nullptr, 2 * row, x, screenY, shadow);
 
     // The sprite (the frame's image inlined).
     std::uint32_t spriteSlot = owner;
-    const std::uint32_t k2 = reinterpret_cast<Entry204Fn>(kEntry204)(self, nullptr, owner);
-    const std::uint32_t sequence = *reinterpret_cast<OutGetterFn>(kAnimationPointer)(
+    const std::uint32_t k2 = S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner);
+    const std::uint32_t sequence = *S3RE_CALL_AS(kAnimationPointer, CGraphicsData_AnimationPointer, OutGetterFn)(
         self->graphics, nullptr, &spriteSlot, AnimationId(typeBase + kSpriteAnimations + k2));
     const auto* bytes = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(sequence));
     std::uint32_t offset;
@@ -140,7 +144,7 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t
     } else {
         std::memcpy(&offset, bytes + 8, sizeof(offset));
     }
-    reinterpret_cast<QueueSpriteFn>(kQueueSprite)(self, nullptr, 2 * row - 1, x, screenY, offset + sequence, param);
+    S3RE_CALL(kQueueSprite, CDrawer_QueueSprite)(self, nullptr, 2 * row - 1, x, screenY, offset + sequence, param);
 }
 
 // ---------------------------------------------------------------------------

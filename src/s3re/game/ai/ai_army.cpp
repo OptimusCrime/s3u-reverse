@@ -38,6 +38,7 @@
 //              slot is skipped. EAX = the vector's end.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/job_ids.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -49,6 +50,11 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -165,8 +171,7 @@ std::uint32_t __fastcall AI_Army_PruneHunters(AiGroupOrders* self, void* /*edx*/
         }
         const std::uint32_t hunter = entry->hunter;
         if (hunter >= kOrderBits) {
-            using XranFn = void(__fastcall*)(void* self, void* edx);
-            reinterpret_cast<XranFn>(kBitsetXran)(self->settlers_with_orders, nullptr);
+            S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran_596570)(self->settlers_with_orders, nullptr);
         }
         self->settlers_with_orders[hunter >> 3] &= static_cast<std::uint8_t>(~(1u << (hunter & 7)));
         // The vector's erase(entry): the rest moves down one place.

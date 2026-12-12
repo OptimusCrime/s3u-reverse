@@ -18,6 +18,7 @@
 //              (0x50e750); EAX = its result.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"
 #include "game/enums/races.h"
@@ -36,6 +37,11 @@ namespace s3re::game {
 
 using namespace ai;
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall CGameData_CountAreaSettlersOfClass0(CGameData* world, void*, std::uint32_t area);  // world/counting.cpp
+std::uint32_t __fastcall AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_map_queries.cpp
+
 namespace {
 
 using B = BuildingType;
@@ -50,9 +56,8 @@ constexpr std::uintptr_t kAreaPopulation = 0x0059dcc0;             // AI::AreaPo
 constexpr std::uint8_t kCarrierType = 0;  // SettlerType 0: carriers
 
 std::uint16_t GoodsInArea(const Agent& agent, Good good) {
-    using Fn = std::uint32_t(__fastcall*)(const std::uint8_t* goods, const std::uint16_t* area);
     const std::uint8_t goods = Value(good);
-    return static_cast<std::uint16_t>(reinterpret_cast<Fn>(kAreaGoodsAmount)(&goods, &agent.area));
+    return static_cast<std::uint16_t>(S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&goods, &agent.area));
 }
 
 // The node's buildings of a type (g_aiPlayerData is re-read each time, as
@@ -76,23 +81,20 @@ S3RE_HOOK(0x0059dcc0, AI_AreaPopulation, AreaPopulationFn, Original_AI_AreaPopul
 // Purpose: How many civilians the player has in an economy area (the
 // economy agent's population, and the land evaluation's).
 std::uint32_t __fastcall AI_AreaPopulation(const std::uint16_t* area) {
-    using Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t area);
-    return reinterpret_cast<Fn>(kCountAreaSettlersOfClass0)(g_aiWorld, nullptr, *area);
+    return S3RE_CALL(kCountAreaSettlersOfClass0, CGameData_CountAreaSettlersOfClass0)(g_aiWorld, nullptr, *area);
 }
 
 // Purpose: Before the economy agent decides what to build, it notes the
 // area's population, carriers, goods in stock and buildings per type.
 std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* /*edx*/) {
-    using CountFn = std::uint32_t(__fastcall*)(const std::uint8_t* type, const std::uint16_t* area);
-    using PopulationFn = std::uint32_t(__fastcall*)(const std::uint16_t* area);
     const std::uint8_t carrier = kCarrierType;
-    agent->carriers = static_cast<std::uint16_t>(reinterpret_cast<CountFn>(kCountAreaSettlersOfType)(&carrier, &agent->area));
+    agent->carriers = static_cast<std::uint16_t>(S3RE_CALL(kCountAreaSettlersOfType, AI_CountAreaSettlersOfType)(&carrier, &agent->area));
     const AiAgentData& census = g_aiCensus;
     if (census.settlers_counted != 0) {
         // The census's settlers of the player (the low word).
         agent->population = static_cast<std::uint16_t>(census.all_settlers[g_aiPlayerNumber]);
     } else {
-        agent->population = static_cast<std::uint16_t>(reinterpret_cast<PopulationFn>(kAreaPopulation)(&agent->area));
+        agent->population = static_cast<std::uint16_t>(S3RE_CALL(kAreaPopulation, AI_AreaPopulation)(&agent->area));
     }
     agent->logs = GoodsInArea(*agent, Good::Log);
     agent->boards = GoodsInArea(*agent, Good::Board);

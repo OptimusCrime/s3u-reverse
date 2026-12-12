@@ -103,6 +103,8 @@
 //              bytes: player, group, x, y.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
+#include "game/logic/logic_thread_layout.h"
 #include "game/enums/commands.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -117,10 +119,23 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::replay {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const std::uint32_t* dwords, std::int32_t count,
+                                         std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
+                                                                // MessageQueue::Push, recorder and replay)
+}  // namespace s3re::replay
+
 namespace s3re::game {
 
 using namespace ai;
 using layout::kMapRowTiles;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);  // ui/game_settings_load.cpp
+std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::int32_t __fastcall AI_CountEnemyBowmenOnTerritoryNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 
 namespace {
 
@@ -157,14 +172,13 @@ void PutWord(std::uint8_t* at, std::uint32_t value) {
 }
 
 std::uint32_t IsHost() {
-    using Fn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-    return reinterpret_cast<Fn>(kIsHost)(&g_gameSettings.get(), nullptr);
+    return S3RE_CALL(kIsHost, GameSettings_IsHost)(&g_gameSettings.get(), nullptr);
 }
 
 std::uint32_t Push(std::uint32_t queue, const std::uint8_t* message) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint8_t* dwords,
                                           std::uint32_t count, std::uint32_t signal);
-    return reinterpret_cast<Fn>(kPush)(queue, nullptr, message, message[kSizeByte] >> 2, 1);
+    return S3RE_CALL_AS(kPush, replay::Hooked_MessageQueue_Push, Fn)(queue, nullptr, message, message[kSizeByte] >> 2, 1);
 }
 
 // Sends a finished message on the current computer player's queue (if this
@@ -282,8 +296,8 @@ std::uint32_t __fastcall AI_SendSetWorkArea(const void* building, const void* pl
     std::uint32_t y = Word(yPtr);
     const std::uint32_t number = Word(building);
     using AreaFn = std::uint32_t(__fastcall*)(const void* a, const void* b);
-    const auto buildingArea = static_cast<std::uint16_t>(reinterpret_cast<AreaFn>(kBuildingArea)(&number, nullptr));
-    const auto tileArea = static_cast<std::uint16_t>(reinterpret_cast<AreaFn>(kAreaAt)(xPtr, yPtr));
+    const auto buildingArea = static_cast<std::uint16_t>(S3RE_CALL_AS(kBuildingArea, AI_BuildingArea, AreaFn)(&number, nullptr));
+    const auto tileArea = static_cast<std::uint16_t>(S3RE_CALL_AS(kAreaAt, AI_AreaAt, AreaFn)(xPtr, yPtr));
     if (tileArea != buildingArea) {
         // 0x58e26f..0x58e2f7: the nearest tile of the building's area.
         const CGameData* world = g_aiWorld;
@@ -517,7 +531,7 @@ std::uint32_t __fastcall AI_SendMoveGroup(AiCommandSender* self, void* /*edx*/, 
         using CountFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t x, std::uint32_t y,
                                                   std::uint32_t distance, std::uint32_t player);
         const auto search = reinterpret_cast<std::uintptr_t>(&g_aiEnemySearch.get());
-        const std::int32_t bowmen = reinterpret_cast<CountFn>(kCountEnemyBowmen)(search, nullptr, first.x, first.y,
+        const std::int32_t bowmen = S3RE_CALL_AS(kCountEnemyBowmen, AI_CountEnemyBowmenOnTerritoryNear, CountFn)(search, nullptr, first.x, first.y,
                                                                                   kGuardDistance, player);
         if (bowmen > 0) {
             return static_cast<std::uint32_t>(bowmen);

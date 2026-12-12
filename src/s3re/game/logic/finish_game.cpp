@@ -14,6 +14,7 @@
 //   Last it posts message 0x801 to the application thread
 //   (Win32::CMessagedThread::PostThreadMessage 0x60f480 on g_app + 0xc).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -31,6 +32,9 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -78,8 +82,7 @@ void RankPlayers(const CGameData* world) {
 }
 
 void PostToApp(std::uint32_t message) {
-    using Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
-    reinterpret_cast<Fn>(kPostThreadMessage)(g_app.get() + kAppThreadOffset, nullptr, message, 0, 0);
+    S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)(g_app.get() + kAppThreadOffset, nullptr, message, 0, 0);
 }
 
 }  // namespace

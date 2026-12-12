@@ -15,6 +15,7 @@
 // 0 down), the current value read once per share.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/tables.h"
@@ -33,6 +34,9 @@
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
 
 namespace {
 
@@ -87,8 +91,7 @@ void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* /*
         std::uint8_t up = steps > 0 ? 1 : 0;
         for (std::int32_t n = std::abs(steps); n > 0; --n) {
             std::uint8_t kind = static_cast<std::uint8_t>(k + 1);
-            using SendFn = std::uint32_t(__fastcall*)(const void*, const void*, const void*, const void*);
-            reinterpret_cast<SendFn>(kSendChangeToolSettings)(&g_aiPlayerNumber.get(), &self->area, &kind, &up);
+            S3RE_CALL(kSendChangeToolSettings, AI_SendChangeToolSettings)(&g_aiPlayerNumber.get(), &self->area, &kind, &up);
         }
     }
 }

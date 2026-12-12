@@ -25,6 +25,7 @@
 // original. The pixel colours come from Render::PackColour 0x4c7b00 (the
 // colours are packed once, in the original's order: dark, light, white).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -35,11 +36,12 @@
 
 namespace s3re::game {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall Render_PutPixel16(void* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
+
 namespace {
 
-using PackColourFn = std::uint32_t(__stdcall*)(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
-using PutPixelFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                              std::uint32_t colour);
 constexpr std::uintptr_t kPackColour = 0x004c7b00;  // Render::PackColour (verified)
 constexpr std::uintptr_t kPutPixel = 0x004c7ac0;    // Render::PutPixel16 (verified)
 
@@ -50,11 +52,11 @@ constexpr std::uint32_t kGradientStart = 40;  // 0x28
 constexpr std::uint32_t kGradientRange = 180;  // 0xb4 added per column, divided by the width
 
 std::uint32_t PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3) {
-    return reinterpret_cast<PackColourFn>(kPackColour)(c1, c2, c3);
+    return S3RE_CALL(kPackColour, Render_PackColour)(c1, c2, c3);
 }
 
 void PutPixel(void* target, std::uint32_t x, std::uint32_t y, std::uint32_t colour) {
-    reinterpret_cast<PutPixelFn>(kPutPixel)(target, nullptr, x, y, colour);
+    S3RE_CALL(kPutPixel, Render_PutPixel16)(target, nullptr, x, y, colour);
 }
 
 void DrawColumn(void* target, std::uint32_t x, std::uint32_t top, std::uint32_t bottom, std::uint32_t colour) {

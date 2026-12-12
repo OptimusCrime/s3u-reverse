@@ -36,6 +36,7 @@
 //              index. Caller AI::RandomPointNearSettler... 0x595050.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -53,6 +54,14 @@ namespace s3re::game {
 using namespace ai;
 using layout::kMapRowTiles;
 using layout::kPlayers;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind);  // below
+void __fastcall AI_WrappedPos_Step(ai::WrappedPos* self, void*, std::uint32_t direction);  // ai/ai_wrapped_pos.cpp
+std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+ai::WrappedPos* __fastcall AI_WrappedPos_ConstructXywh(ai::WrappedPos* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // ai/ai_wrapped_pos.cpp
+void* __fastcall AI_CEvaLand_GridCellOfTile(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_small_helpers.cpp
 
 namespace {
 
@@ -75,16 +84,13 @@ constexpr std::uint8_t kRiceLandFrom = 10;
 constexpr std::int32_t kSparseOffsets = 20000;
 constexpr std::int32_t kSparseGrowth = 32;
 
-using CoordFn = std::uint32_t(__fastcall*)(const std::uint16_t* x, const std::uint16_t* y);
 
 std::uint32_t AmountOfKindAt(std::uint32_t x, std::uint32_t y, std::uint32_t kind) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
-    return reinterpret_cast<Fn>(kResourceAmountOfKindAt)(x, y, kind);
+    return S3RE_CALL(kResourceAmountOfKindAt, AI_ResourceAmountOfKindAt)(x, y, kind);
 }
 
 void Step(WrappedPos* position, std::uint32_t direction) {
-    using Fn = void(__fastcall*)(WrappedPos* self, void* edx, std::uint32_t direction);
-    reinterpret_cast<Fn>(kWrappedPosStep)(position, nullptr, direction);
+    S3RE_CALL(kWrappedPosStep, AI_WrappedPos_Step)(position, nullptr, direction);
 }
 
 }  // namespace
@@ -113,20 +119,18 @@ S3RE_HOOK(0x0058a250, AI_NextSparseMapOffset, SparseOffsetFn, Original_AI_NextSp
 std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind) {
     const auto x = static_cast<std::uint16_t>(xArg);
     const auto y = static_cast<std::uint16_t>(yArg);
-    const std::uint32_t found = reinterpret_cast<CoordFn>(kResourceKindAt)(&x, &y);
+    const std::uint32_t found = S3RE_CALL(kResourceKindAt, AI_ResourceKindAt)(&x, &y);
     if (static_cast<std::uint16_t>(found) != static_cast<std::uint16_t>(kind)) {
         return found & 0xffff0000u;  // AX cleared, the rest is the query's
     }
-    return reinterpret_cast<CoordFn>(kResourceAmountAt)(&x, &y);
+    return S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt)(&x, &y);
 }
 
 // Purpose: How much of a resource lies in the ground on and around a tile
 // (two rings), for the computer players' choice of a mine site.
 std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind) {
-    using ConstructFn = WrappedPos*(__fastcall*)(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                                 std::uint32_t width, std::uint32_t height);
     WrappedPos position;
-    reinterpret_cast<ConstructFn>(kWrappedPosConstruct)(&position, nullptr, x, y, g_aiMapSizeX, g_aiMapSizeY);
+    S3RE_CALL(kWrappedPosConstruct, AI_WrappedPos_ConstructXywh)(&position, nullptr, x, y, g_aiMapSizeX, g_aiMapSizeY);
     std::uint32_t last = AmountOfKindAt(x, y, kind);
     std::uint32_t total = last;
     for (std::uint16_t ring = 1; ring <= kRings; ++ring) {
@@ -148,7 +152,7 @@ std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y,
 // the computer player keeps it free of a woodcutter (probably).
 std::uint32_t __fastcall AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y) {
     using CellFn = const AiGridCell*(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t x, std::uint32_t y);
-    const AiGridCell* cell = reinterpret_cast<CellFn>(kGridCellOfTile)(g_aiLandEvaluation, nullptr, *x, *y);
+    const AiGridCell* cell = S3RE_CALL_AS(kGridCellOfTile, AI_CEvaLand_GridCellOfTile, CellFn)(g_aiLandEvaluation, nullptr, *x, *y);
     if (cell->grain_land_around > kGrainLandAbove) {
         return 1;
     }

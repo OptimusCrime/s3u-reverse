@@ -24,6 +24,7 @@
 //              set; ExecuteCommands' PromoteSoldiers handler reads them).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -42,6 +43,10 @@ namespace s3re::game {
 
 using namespace ai;
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
+std::uint32_t __fastcall AI_SendPromoteSoldiers(const void* player, const void* kind);  // ai/ai_commands.cpp
+
 namespace {
 
 constexpr std::uintptr_t kSendDestroyBuilding = 0x0058e5c0;  // AI::SendDestroyBuilding (fastcall pointers)
@@ -57,8 +62,7 @@ constexpr std::uint8_t kPromotionKinds[] = {0x81, 0x82, 0x83};
 enum class ResidenceSize { Small = 1, Medium = 2, Large = 3 };
 
 void DestroyBuilding(std::uint32_t building) {
-    using Fn = std::uint32_t(__fastcall*)(const void* building, const void* player);
-    reinterpret_cast<Fn>(kSendDestroyBuilding)(&building, &g_aiPlayerNumber.get());
+    S3RE_CALL(kSendDestroyBuilding, AI_SendDestroyBuilding)(&building, &g_aiPlayerNumber.get());
 }
 
 }  // namespace
@@ -134,8 +138,7 @@ void __fastcall T_ECONOMY_AGENT_PromoteSoldiers(EconomyAgent* self, void* /*edx*
     computer->steps = 0;
     g_aiPlayer.get()->promotions += 1;
     for (const std::uint8_t kind : kPromotionKinds) {
-        using Fn = std::uint32_t(__fastcall*)(const void* player, const void* kind);
-        reinterpret_cast<Fn>(kSendPromoteSoldiers)(&g_aiPlayerNumber.get(), &kind);
+        S3RE_CALL(kSendPromoteSoldiers, AI_SendPromoteSoldiers)(&g_aiPlayerNumber.get(), &kind);
     }
 }
 

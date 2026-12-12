@@ -84,6 +84,7 @@
 // 16 own soldiers' damage * 3/4, 17 the strong hit.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"
 #include "game/globals.h"
@@ -102,6 +103,10 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kMapRowTiles;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_SendCastSpell(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
+std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 
 namespace {
 
@@ -137,9 +142,6 @@ constexpr std::int32_t kNoMinimum = 0;              // CastBattleSpells passes m
 enum class Slot : std::uint32_t { First = 0, Second = 1, Third = 2 };
 enum class Side { Own, Enemy };
 
-using SendCastSpellFn = std::uint32_t(__fastcall*)(AiCommandSender* self, void* edx, std::uint32_t player,
-                                                   std::uint32_t mage, std::uint32_t slot, std::uint32_t x,
-                                                   std::uint32_t y);
 using IsOnMapFn = bool(__fastcall*)(std::int32_t v);
 using RandomFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
 
@@ -160,7 +162,7 @@ bool IsBowman(std::uint8_t type) {
 }
 
 void CastAt(std::uint32_t player, std::uint32_t mage, Slot slot, std::uint32_t x, std::uint32_t y) {
-    reinterpret_cast<SendCastSpellFn>(kSendCastSpell)(&g_aiCommandSender.get(), nullptr, player, mage, Value(slot),
+    S3RE_CALL(kSendCastSpell, AI_SendCastSpell)(&g_aiCommandSender.get(), nullptr, player, mage, Value(slot),
                                                       x, y);
 }
 
@@ -426,7 +428,7 @@ void CastWithMage(void* self, std::uint32_t player, std::uint32_t mage) {
     if (bits == 0) {
         return;
     }
-    const std::int32_t enemies = reinterpret_cast<EnemyCountFn>(kCountEnemySoldiersNear)(
+    const std::int32_t enemies = S3RE_CALL(kCountEnemySoldiersNear, AI_CountEnemySoldiersNear)(
         &g_aiEnemySearch.get(), nullptr, x, y, kEnemySearchDistance, player);
     const auto random = reinterpret_cast<RandomFn>(kRandom);
     for (std::size_t i = 0; i < raceOptions.count; ++i) {

@@ -38,6 +38,7 @@
 //     same through 0x565590 (shared by all four subclasses' vtables).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -83,6 +84,11 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_Construct(void* self, void* edx);
 void __fastcall BLACK_BOARD_NOTE_Destroy(void* self, void* edx);
 void* __fastcall BLACK_BOARD_NOTE_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 void* __fastcall RequestNote_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall BLACK_BOARD_NOTE_Init(void* self, void*, std::uint32_t type);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall AI_WrappedPos_SetSize(ai::WrappedPos* self, void*, std::uint32_t width, std::uint32_t height);  // ai/ai_wrapped_pos.cpp
+std::uint32_t __fastcall AI_WrappedPos_SetPosition(ai::WrappedPos* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_wrapped_pos.cpp
 
 namespace {
 
@@ -206,7 +212,6 @@ constexpr std::uintptr_t kSiteKindOf = 0x0058ed70;       // AI_SiteKindOf (fastc
 constexpr std::uint8_t kMilitarySite = 3;                // AI_SiteKindOf's kind for military buildings
 constexpr std::uint16_t kNoValue = 0xffff;
 
-using NoteInitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t type);
 using PairFn = std::uint32_t(__fastcall*)(WrappedPos* self, void* edx, std::uint32_t a, std::uint32_t b);
 using SiteKindFn = std::uint32_t(__fastcall*)(std::uint32_t type);
 
@@ -223,7 +228,7 @@ S3RE_HOOK(0x00575d60, HOUSE_GROUND_REQUEST_NOTE_Init, GroundInitFn, Original_HOU
 // may go, and whether the building needs a military site.
 void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(void* self, void* /*edx*/, std::uint32_t buildingType,
                                                std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
-    reinterpret_cast<NoteInitFn>(kNoteInit)(self, nullptr, Value(NoteType::HouseGroundRequest));
+    S3RE_CALL(kNoteInit, BLACK_BOARD_NOTE_Init)(self, nullptr, Value(NoteType::HouseGroundRequest));
     auto* note = static_cast<HouseGroundRequestNote*>(self);
     note->request.building_type = static_cast<std::uint16_t>(buildingType);
     note->request.x = static_cast<std::uint16_t>(x);
@@ -231,8 +236,8 @@ void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(void* self, void* /*edx*/, std::u
     note->request.value22 = kNoValue;
     note->request.state = kNoValue;
     note->request.reports = kNoValue;
-    reinterpret_cast<PairFn>(kSetSize)(&note->spiral, nullptr, g_aiMapSizeX, g_aiMapSizeY);
-    reinterpret_cast<PairFn>(kSetPosition)(&note->spiral, nullptr, note->request.x, note->request.y);
+    S3RE_CALL(kSetSize, AI_WrappedPos_SetSize)(&note->spiral, nullptr, g_aiMapSizeX, g_aiMapSizeY);
+    S3RE_CALL(kSetPosition, AI_WrappedPos_SetPosition)(&note->spiral, nullptr, note->request.x, note->request.y);
     note->max_radius = static_cast<std::uint16_t>(radius);
     note->spiral_ring = 0;
     note->found = 0;

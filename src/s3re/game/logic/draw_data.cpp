@@ -22,6 +22,7 @@
 //   arrays, also used by the lobby, the CD prompt, ProcessEvents and
 //   CGraphicsData::Open.
 
+#include "game/call.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -33,6 +34,10 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // below
+void* __fastcall LogicRecord24_Construct(void* self, void*);  // graphics/graphics_helpers.cpp
 
 namespace {
 
@@ -69,12 +74,11 @@ static_assert(offsetof(DrawData, effect_records) == 0xc690c);
 static_assert(sizeof(DrawData) == 0xc7720);
 
 using StringEmptyFn = msvc6::String*(__fastcall*)(msvc6::String* self, void* edx);
-using RecordConstructFn = void*(__fastcall*)(void* self, void* edx);
 constexpr std::uintptr_t kStringEmpty = 0x00523540;     // std::string::string_empty (ours)
 constexpr std::uintptr_t kRecordConstruct = 0x005437b0;  // LogicRecord24::LogicRecord24 (verified)
 
 void ConstructEmpty(msvc6::String* s) {
-    reinterpret_cast<StringEmptyFn>(kStringEmpty)(s, nullptr);
+    S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(s, nullptr);
 }
 
 }  // namespace
@@ -111,7 +115,7 @@ DrawData* __fastcall DrawData_Construct(DrawData* self, void* /*edx*/) {
         ConstructEmpty(&line.text);
     }
     for (auto& record : self->effect_records) {
-        reinterpret_cast<RecordConstructFn>(kRecordConstruct)(record, nullptr);
+        S3RE_CALL(kRecordConstruct, LogicRecord24_Construct)(record, nullptr);
     }
     self->unk2ec = 0;
     return self;

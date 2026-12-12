@@ -84,6 +84,7 @@
 //     the low word; EAX = it, or 0.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -163,6 +164,10 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(void* self, void* edx
 // ai_evaland.cpp, win32_classes.cpp
 std::uint32_t __cdecl AI_CEvaLand_Release();
 void __fastcall Win32_CObject_Destroy(void* self, void* edx);
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
+std::uint32_t __fastcall AI_TakeBestCandidate(std::uint32_t typeArg);  // ai/ai_map_queries.cpp
 
 namespace {
 
@@ -796,7 +801,7 @@ void __fastcall CComputerPlayer_StartBestBuilding(void* self, void* /*edx*/) {
     // The original's upper half of this dword is the caller's EAX; 0x59dbb0
     // compares only the low word.
     const std::uint32_t area = player->area & 0xffff;
-    const auto sites = reinterpret_cast<CountSitesFn>(kCountSitesInArea)(&playerNumber, &area);
+    const auto sites = S3RE_CALL_AS(kCountSitesInArea, AI_CountSitesInArea, CountSitesFn)(&playerNumber, &area);
     if (static_cast<std::uint16_t>(sites) >= kMaxConstructionSites) {
         return;
     }
@@ -822,7 +827,7 @@ void __fastcall CComputerPlayer_StartBestBuilding(void* self, void* /*edx*/) {
     if (data->short_of_wood != 0 && !HelpsAgainstWoodShortage(bestType)) {
         return;
     }
-    reinterpret_cast<CommitCandidateFn>(kCommitCandidate)(bestType);
+    S3RE_CALL(kCommitCandidate, AI_TakeBestCandidate)(bestType);
 }
 
 // ---------------------------------------------------------------- note callbacks

@@ -79,10 +79,14 @@
 //   CFileNotFound; a full heap), the original's exception frame frees the
 //   local strings, ours leak them (only on the way to a fatal error).
 
+#include "game/call.h"
+#include "watcom/vector_base.h"
+#include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -97,7 +101,37 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);  // msvc6/string.cpp
+std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text);  // msvc6/string_search.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);  // watcom/string_vector.cpp
+VectorBase* __fastcall VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // watcom/string_vector.cpp
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+void* __fastcall Win32_CFileNotFound_Construct(void* self, void*, const char* name, std::uint32_t mostDerived);  // framework/win32_describe.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void __fastcall CGraphicsData_Close(void* self, void*);  // graphics/gfx_files.cpp
+std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);  // ui/ui_list_vectors.cpp
+std::uint32_t __fastcall IsPathOnRemovableDrive(void*, void*, const msvc6::String* path, std::uint32_t otherwise);  // graphics/gfx_files.cpp
+std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t size);  // framework/win32_detach.cpp
+void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr, const msvc6::String* location);  // framework/win32_throwers.cpp
+msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // logic/draw_data.cpp
+std::uint32_t __fastcall Win32_CFile_Open(void* self, void*, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
+std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
+std::uint32_t __fastcall Win32_CFileMapping_Create(void* self, void*, void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);  // framework/win32_mapping.cpp
+std::uint32_t __fastcall Win32_CFileMapping_MapView(void* self, void*, std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);  // framework/win32_mapping.cpp
+void __fastcall SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c, std::uint32_t method);  // graphics/gfx_spans.cpp
 
 // win32_classes.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void* edx);
@@ -243,7 +277,7 @@ void ThrowWin32Error(const char* expression, std::uint32_t line, std::uint32_t a
     String message{};
     message.allocator = static_cast<std::uint8_t>(allocator);
     const std::uint32_t error = g_importGetLastError.get()();
-    CallAt<ThrowWin32ErrorFn>(kThrowWin32Error)(expression, texts::kGraphicsDataFile, line, error, &message);
+    CallAt<ThrowWin32ErrorFn>(CallAddress(S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)))(expression, texts::kGraphicsDataFile, line, error, &message);
 }
 
 // ---------------------------------------------------------------------------
@@ -284,9 +318,9 @@ void ThrowFileNotFound(const char* name) {
     void* const object = msvc6::GameOperatorNew(kFileNotFoundSize);
     void* thrown = nullptr;
     if (object != nullptr) {
-        thrown = CallAt<CFileNotFoundConstructFn>(kCFileNotFoundConstruct)(object, nullptr, name, 1);
+        thrown = CallAt<CFileNotFoundConstructFn>(CallAddress(S3RE_CALL(kCFileNotFoundConstruct, Win32_CFileNotFound_Construct)))(object, nullptr, name, 1);
     }
-    CallAt<CxxThrowExceptionFn>(kCxxThrowException)(&thrown, throw_info::kCFileNotFoundPointer);
+    CallAt<CxxThrowExceptionFn>(CallAddress(S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)))(&thrown, throw_info::kCFileNotFoundPointer);
 }
 
 // ---------------------------------------------------------------------------
@@ -350,7 +384,7 @@ void GroupFileName(String* file, const String* group, const String* format) {
 }
 
 void AppendFolder(StringVector* folders, const String* folder) {
-    CallAt<InsertAtFn>(kStringVectorInsertAt)(folders, nullptr, folders->length, folder);
+    CallAt<InsertAtFn>(CallAddress(S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)))(folders, nullptr, folders->length, folder);
 }
 
 }  // namespace
@@ -392,7 +426,7 @@ void* __fastcall CGraphicsData_Construct(void* self, void* /*edx*/) {
         }
         gfx->mappings[group] = reinterpret_cast<std::uint32_t>(mapping);
         if (mapping == nullptr) {
-            CallAt<ThrowAtFn>(kThrowOutOfMemory)(texts::kLpMapping, texts::kGraphicsDataFile, kLineNewMapping);
+            CallAt<ThrowAtFn>(CallAddress(S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)))(texts::kLpMapping, texts::kGraphicsDataFile, kLineNewMapping);
         }
         gfx->views[group] = 0;
     }
@@ -407,7 +441,7 @@ void __fastcall CGraphicsData_Destroy(void* self, void* /*edx*/) {
     CGraphicsData* const gfx = static_cast<CGraphicsData*>(self);
     gfx->vtable = vtables::kCGraphicsData;
     if (gfx->views[0] != 0) {
-        CallAt<MemberFn>(kGfxClose)(self, nullptr);
+        CallAt<MemberFn>(CallAddress(S3RE_CALL(kGfxClose, CGraphicsData_Close)))(self, nullptr);
     }
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
         void* const mapping = reinterpret_cast<void*>(gfx->mappings[group]);
@@ -452,7 +486,7 @@ String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* /*self*/, voi
     std::uint32_t index = 0;
     do {
         RestoreSavedDirectoryGuarded(saved);
-        const std::uint32_t at = CallAt<IndexFn>(kStringVectorIndex)(list, nullptr, index);
+        const std::uint32_t at = CallAt<IndexFn>(CallAddress(S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)))(list, nullptr, index);
         const char* const folder = CStr(&list->data[at]);
         if (g_importSetCurrentDirectoryA.get()(folder) != 0) {
             WIN32_FIND_DATAA data;
@@ -475,7 +509,7 @@ String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* /*self*/, voi
         ++index;
     } while (index < list->length && CallAt<CompareTextFn>(kStringCompareText)(&found, nullptr, texts::kEmpty) == 0);
     g_importSetCurrentDirectoryA.get()(saved);
-    if (CallAt<CompareTextFn>(kStringCompareText)(&found, nullptr, texts::kEmpty) == 0) {
+    if (CallAt<CompareTextFn>(CallAddress(S3RE_CALL(kStringCompareText, msvc6::String_CompareText)))(&found, nullptr, texts::kEmpty) == 0) {
         ThrowFileNotFound(CStr(file));
     }
     String withSlash;
@@ -493,7 +527,7 @@ S3RE_HOOK(0x005fa7c0, CGraphicsData_DetachFromMedium, GfxDetachFn, Original_CGra
 // all mapped files into memory so the CD can be taken out.
 std::uint32_t __fastcall CGraphicsData_DetachFromMedium(void* self, void* /*edx*/, std::uint32_t otherwise) {
     CGraphicsData* const gfx = static_cast<CGraphicsData*>(self);
-    const std::uint32_t removable = CallAt<RemovableFn>(kIsPathOnRemovableDrive)(self, nullptr, &gfx->name, otherwise);
+    const std::uint32_t removable = CallAt<RemovableFn>(CallAddress(S3RE_CALL(kIsPathOnRemovableDrive, IsPathOnRemovableDrive)))(self, nullptr, &gfx->name, otherwise);
     if ((removable & 0xff) == 0) {
         return removable;
     }
@@ -502,11 +536,11 @@ std::uint32_t __fastcall CGraphicsData_DetachFromMedium(void* self, void* /*edx*
         if (gfx->views[group] == 0) {
             continue;
         }
-        const std::int32_t result = CallAt<DetachMemoryFn>(kDetachMemory)(gfx->views[group], gfx->fileSizes[group]);
+        const std::int32_t result = CallAt<DetachMemoryFn>(CallAddress(S3RE_CALL(kDetachMemory, Win32_DetachMemory)))(gfx->views[group], gfx->fileSizes[group]);
         if (result < 0) {
             String message{};
             message.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uint32_t>(&gfx->views[group]));
-            CallAt<ThrowHResultFn>(kThrowHResult)(texts::kErrorCheck, texts::kGraphicsDataFile, kLineDetach,
+            CallAt<ThrowHResultFn>(CallAddress(S3RE_CALL(kThrowHResult, Win32_ThrowHResult)))(texts::kErrorCheck, texts::kGraphicsDataFile, kLineDetach,
                                               static_cast<std::uint32_t>(result), &message);
         }
     }
@@ -538,12 +572,12 @@ void __fastcall CGraphicsData_Open(void* self, void* /*edx*/, const void* format
     }
     std::memset(&names[62], 0, sizeof(String) * (gfx::kGroups - 62));
     for (std::size_t group = 62; group < gfx::kGroups; ++group) {
-        CallAt<MemberFn>(kStringDefault)(&names[group], nullptr);
+        CallAt<MemberFn>(CallAddress(S3RE_CALL(kStringDefault, String_EmptyHighByteAllocator)))(&names[group], nullptr);
     }
     String formatName;
-    CallAt<MemberFn>(kStringDefault)(&formatName, nullptr);
+    CallAt<MemberFn>(CallAddress(S3RE_CALL(kStringDefault, String_EmptyHighByteAllocator)))(&formatName, nullptr);
     StringVector folders;
-    CallAt<VectorConstructFn>(kStringVectorConstruct)(&folders, nullptr, kFolderVectorCapacity, kFolderVectorGrowth);
+    CallAt<VectorConstructFn>(CallAddress(S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_5fda00)))(&folders, nullptr, kFolderVectorCapacity, kFolderVectorGrowth);
 
     // The installed content: groups left out by groupSet and g_config.
     constexpr std::size_t kGroupExtra = 60;
@@ -570,10 +604,10 @@ void __fastcall CGraphicsData_Open(void* self, void* /*edx*/, const void* format
     msvc6::String_AssignSubstr(&formatName, nullptr, &hex, 0, Npos());
     msvc6::String_Destroy(&hex, nullptr);
     HexString(&hex, masks[1], digits[1]);
-    CallAt<AppendFn>(kStringAppendSubstr)(&formatName, nullptr, &hex, 0, Npos());
+    CallAt<AppendFn>(CallAddress(S3RE_CALL(kStringAppendSubstr, msvc6::String_AppendSubstr)))(&formatName, nullptr, &hex, 0, Npos());
     msvc6::String_Destroy(&hex, nullptr);
     HexString(&hex, masks[2], digits[2]);
-    CallAt<AppendFn>(kStringAppendSubstr)(&formatName, nullptr, &hex, 0, Npos());
+    CallAt<AppendFn>(CallAddress(S3RE_CALL(kStringAppendSubstr, msvc6::String_AppendSubstr)))(&formatName, nullptr, &hex, 0, Npos());
     msvc6::String_Destroy(&hex, nullptr);
 
     // The file to search for: first a "??" pattern, then group 0's file
@@ -611,7 +645,7 @@ void __fastcall CGraphicsData_Open(void* self, void* /*edx*/, const void* format
     }
     {
         String found;
-        CallAt<FindDirectoryFn>(kFindDirectory)(self, nullptr, &found, &folders, &file);
+        CallAt<FindDirectoryFn>(CallAddress(S3RE_CALL(kFindDirectory, CGraphicsData_FindDirectoryContainingFile)))(self, nullptr, &found, &folders, &file);
         msvc6::String_AssignSubstr(&gfx->name, nullptr, &found, 0, Npos());
         msvc6::String_Destroy(&found, nullptr);
     }
@@ -620,7 +654,7 @@ void __fastcall CGraphicsData_Open(void* self, void* /*edx*/, const void* format
     if (detachMode == kDetachAlways) {
         detach = true;
     } else if (detachMode == kDetachIfRemovable) {
-        detach = (CallAt<RemovableFn>(kIsPathOnRemovableDrive)(self, nullptr, &gfx->name, 0) & 0xff) != 0;
+        detach = (CallAt<RemovableFn>(CallAddress(S3RE_CALL(kIsPathOnRemovableDrive, IsPathOnRemovableDrive)))(self, nullptr, &gfx->name, 0) & 0xff) != 0;
     }
     if (detach) {
         GameDebugLog(texts::kGfxPreparingDetach);
@@ -628,7 +662,7 @@ void __fastcall CGraphicsData_Open(void* self, void* /*edx*/, const void* format
 
     // Map every group.
     for (std::int32_t group = 0; group < static_cast<std::int32_t>(gfx::kGroups); ++group) {
-        if (!CallAt<NotEqualTextFn>(kStringNotEqualText)(&names[group], texts::kEmpty)) {
+        if (!CallAt<NotEqualTextFn>(CallAddress(S3RE_CALL(kStringNotEqualText, msvc6::String_NotEqualText)))(&names[group], texts::kEmpty)) {
             continue;
         }
         void* const block = msvc6::GameOperatorNew(kCFileSize);
@@ -637,24 +671,24 @@ void __fastcall CGraphicsData_Open(void* self, void* /*edx*/, const void* format
             fileObject = CallAt<void*(__fastcall*)(void*, void*)>(kCFileConstruct)(block, nullptr);
         }
         if (fileObject == nullptr) {
-            CallAt<ThrowAtFn>(kThrowOutOfMemory)(texts::kLpFile, texts::kGraphicsDataFile, kLineNewFile);
+            CallAt<ThrowAtFn>(CallAddress(S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)))(texts::kLpFile, texts::kGraphicsDataFile, kLineNewFile);
         }
         GroupFileName(&file, &names[group], &formatName);
         String path;
         msvc6::String_ConcatString(&path, &gfx->name, &file);
-        CallAt<FileOpenFn>(kCFileOpen)(fileObject, nullptr, CStr(&path), GENERIC_READ, FILE_SHARE_READ, nullptr,
+        CallAt<FileOpenFn>(CallAddress(S3RE_CALL(kCFileOpen, Win32_CFile_Open)))(fileObject, nullptr, CStr(&path), GENERIC_READ, FILE_SHARE_READ, nullptr,
                                    OPEN_EXISTING, kFileFlags, nullptr);
         msvc6::String_Destroy(&path, nullptr);
-        gfx->fileSizes[group] = CallAt<FileGetSizeFn>(kCFileGetSize)(fileObject, nullptr, nullptr);
-        CallAt<MappingCreateFn>(kMappingCreate)(reinterpret_cast<void*>(gfx->mappings[group]), nullptr, fileObject,
+        gfx->fileSizes[group] = CallAt<FileGetSizeFn>(CallAddress(S3RE_CALL(kCFileGetSize, Win32_CFile_GetSize)))(fileObject, nullptr, nullptr);
+        CallAt<MappingCreateFn>(CallAddress(S3RE_CALL(kMappingCreate, Win32_CFileMapping_Create)))(reinterpret_cast<void*>(gfx->mappings[group]), nullptr, fileObject,
                                             nullptr, detach ? PAGE_WRITECOPY : PAGE_READONLY, 0, 0, nullptr);
-        const std::uint32_t view = CallAt<MappingMapViewFn>(kMappingMapView)(
+        const std::uint32_t view = CallAt<MappingMapViewFn>(CallAddress(S3RE_CALL(kMappingMapView, Win32_CFileMapping_MapView)))(
             reinterpret_cast<void*>(gfx->mappings[group]), nullptr, detach ? FILE_MAP_COPY : FILE_MAP_READ, 0, 0, 0);
         gfx->views[group] = view;
         const auto* const header = reinterpret_cast<const GfxFileHeader*>(view);
         if (header->magic == kBadHeaderMagic) {
             GameDebugLog(texts::kWrongGfxFile, group);
-            CallAt<ThrowAtFn>(kThrowAssertmentFailed)(texts::kGfxHeaderAssert, texts::kGraphicsDataFile, kLineBadHeader);
+            CallAt<ThrowAtFn>(CallAddress(S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)))(texts::kGfxHeaderAssert, texts::kGraphicsDataFile, kLineBadHeader);
         }
         // The tables, in the original's order (each adds the view read again).
         gfx->textTables[group] = reinterpret_cast<const gfx::TextTable*>(header->textTable + gfx->views[group]);
@@ -704,14 +738,14 @@ void __fastcall CGraphicsData_Open(void* self, void* /*edx*/, const void* format
         g_shadeMasks->shadow[0] = 0x3def3def;
         g_shadeMasks->shadow[1] = 0x3def3def;
     } else {
-        CallAt<ThrowAtFn>(kThrowAssertmentFailed)(texts::kGfxPixelFormatAssert, texts::kGraphicsDataFile,
+        CallAt<ThrowAtFn>(CallAddress(S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)))(texts::kGfxPixelFormatAssert, texts::kGraphicsDataFile,
                                               kLinePixelFormat);
     }
-    CallAt<SetShadowSpanFn>(kSetShadowSpan)(g_shadeMasks->pixel[0], g_shadeMasks->pair[0], g_shadeMasks->shadow[0],
+    CallAt<SetShadowSpanFn>(CallAddress(S3RE_CALL(kSetShadowSpan, SetShadowSpan)))(g_shadeMasks->pixel[0], g_shadeMasks->pair[0], g_shadeMasks->shadow[0],
                                         g_shadeMasks->shadow[1], 0);
 
     // The locals' destructors, in the original's order.
-    CallAt<MemberFn>(kStringVectorDestroy)(&folders, nullptr);
+    CallAt<MemberFn>(CallAddress(S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)))(&folders, nullptr);
     msvc6::String_Destroy(&formatName, nullptr);
     for (std::size_t group = gfx::kGroups; group-- > 0;) {
         msvc6::String_Destroy(&names[group], nullptr);

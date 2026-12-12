@@ -9,6 +9,7 @@
 //              the kind). EAX = the agent; 0 for a kind above 10.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -21,6 +22,9 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -69,8 +73,7 @@ void* __fastcall AI_CreateAgent(std::uint32_t kind) {
         *static_cast<std::uint32_t*>(agent) = agentClass.vtable;
         reinterpret_cast<void(__fastcall*)(void*, void*)>(agentClass.constructor)(agent, nullptr);
     } else {
-        using Fn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-        reinterpret_cast<Fn>(kThrowOutOfMemory)(texts::kAgentPtr.c_str(), texts::kCompGlobsSourceFile.c_str(),
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kAgentPtr.c_str(), texts::kCompGlobsSourceFile.c_str(),
                                                agentClass.line);
     }
     return agent;

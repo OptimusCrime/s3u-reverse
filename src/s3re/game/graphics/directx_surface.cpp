@@ -38,6 +38,7 @@
 // the constructor's own frames are unwound; ours does the same with a
 // __finally around the constructor call.
 
+#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/raw.h"
@@ -57,7 +58,16 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall DirectX_CDirectDrawException_Construct(void* self, void*, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
+void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void*, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
 
 namespace {
 
@@ -127,8 +137,7 @@ void ThrowGameException(std::uintptr_t ctor, std::uintptr_t throwInfo, std::int3
     if (exception != nullptr) {
         exception = ConstructGameException(ctor, exception, hr, where);
     }
-    using ThrowFn = void(__stdcall*)(void* object, const void* info);
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&exception, reinterpret_cast<const void*>(throwInfo));
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&exception, reinterpret_cast<const void*>(throwInfo));
 }
 
 }  // namespace
@@ -141,7 +150,7 @@ S3RE_HOOK(0x00405d10, DirectX_ThrowIfDDFailed, ThrowIfFailedFn, Original_DirectX
 // framework catches it and reports the error.
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where) {
     if (hr < 0) {
-        ThrowGameException(kDirectDrawExceptionCtor, throw_info::kDirectDrawException, hr, where);
+        ThrowGameException(CallAddress(S3RE_CALL(kDirectDrawExceptionCtor, DirectX_CDirectDrawException_Construct)), throw_info::kDirectDrawException, hr, where);
     }
     return 0;
 }
@@ -154,7 +163,7 @@ S3RE_HOOK(0x005bb890, DirectX_ThrowIfDPFailed, ThrowIfFailedFn, Original_DirectX
 // result other than 0 counts as failed.
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where) {
     if (hr != 0) {
-        ThrowGameException(kDirectPlayExceptionCtor, throw_info::kDirectPlayException, hr, where);
+        ThrowGameException(CallAddress(S3RE_CALL(kDirectPlayExceptionCtor, DirectX_CDirectPlayException_Construct)), throw_info::kDirectPlayException, hr, where);
     }
     return 0;
 }

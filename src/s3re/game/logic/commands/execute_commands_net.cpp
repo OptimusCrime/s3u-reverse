@@ -12,17 +12,56 @@
 // is a leftover of 0x60b840's own frame (or of our frame for the texts
 // built by 0x53ba60); 0x51e440 doesn't keep it, so it doesn't matter.
 
+#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
+#include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/wstring.h"
 #include "game/enums/buildings.h"
 #include "game/enums/commands.h"
 
 #include <cstring>
+
+namespace s3re::game {
+// Types of the declarations below.
+struct DirkPlayer;
+struct GameSettings;
+}  // namespace s3re::game
+
+namespace s3re::game::ai {
+// Types of the declarations below.
+struct ComputerPlayer;
+}  // namespace s3re::game::ai
+
+namespace s3re::msvc6 {
+// Types of the declarations below.
+struct WString;
+}  // namespace s3re::msvc6
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void*, std::uint32_t result);  // net/lobby_group.cpp
+ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, std::uint32_t world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void __fastcall CGameData_DumpTableToFile(CGameData* world, void*, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);  // logic/sync_dump.cpp
+void __cdecl GetApp();  // framework/framework_constant_slots.cpp
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
+const char* __fastcall String_CStr(const String* self, void*);  // msvc6/string_search.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game::commands {
 
@@ -105,32 +144,31 @@ Building& BuildingAt(CGameData* world, std::uint32_t n) {
 // The text `id` of the graphics data.
 const char* GfxText(std::uint32_t id) {
     using Fn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t variant);
-    return reinterpret_cast<Fn>(kTextAddress)(g_gfxData.get(), nullptr, id, kCurrentLanguage);
+    return S3RE_CALL_AS(kTextAddress, game::CGraphicsData_TextAddress, Fn)(g_gfxData.get(), nullptr, id, kCurrentLanguage);
 }
 
 template <typename... Args>
 void Format(char* buffer, const char* format, Args... args) {
     using Fn = int(__cdecl*)(char*, const char*, ...);
-    reinterpret_cast<Fn>(kSprintf)(buffer, format, args...);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, Fn)(buffer, format, args...);
 }
 
 void ShowWide(Run& run, const WideString& text, std::uint32_t colour) {
     using Fn = void(__fastcall*)(CLogicThread*, void*, WideString, std::uint32_t);
-    reinterpret_cast<Fn>(kShowMessage)(run.thread, nullptr, text, colour);
+    S3RE_CALL_AS(kShowMessage, game::CLogicThread_ShowMessage, Fn)(run.thread, nullptr, text, colour);
 }
 
 // Shows the narrow text in `buffer` (std::string, widened) in `colour`.
 void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
     String text;
     using FromCharsFn = String*(__fastcall*)(String*, void*, const char*, std::uint32_t);
-    reinterpret_cast<FromCharsFn>(kStringFromChars)(&text, nullptr, buffer, kWholeString);
+    S3RE_CALL_AS(kStringFromChars, msvc6::String_FromChars, FromCharsFn)(&text, nullptr, buffer, kWholeString);
     const std::uint32_t colour = ColourOf(colourPlayer);
     WideString wide;
     using WidenFn = WideString*(__fastcall*)(WideString*, const String*);
-    reinterpret_cast<WidenFn>(kWiden)(&wide, &text);
+    S3RE_CALL_AS(kWiden, game::NarrowToWideString, WidenFn)(&wide, &text);
     ShowWide(run, wide, colour);
-    using DestroyFn = void(__fastcall*)(String*, void*);
-    reinterpret_cast<DestroyFn>(kStringDestroy)(&text, nullptr);
+    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(&text, nullptr);
 }
 
 // Shows the text `id` of the graphics data (formatted without arguments).
@@ -143,16 +181,14 @@ void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
 // Shows the text `id` formatted with the player's name (from the game setup / lobby).
 void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint32_t colourPlayer) {
     using SetupFn = void*(__fastcall*)(void*, void*, std::uint32_t);
-    void* setup = reinterpret_cast<SetupFn>(kPlayerSetup)(&g_gameSettings, nullptr, player);
+    void* setup = S3RE_CALL_AS(kPlayerSetup, game::GameSettings_PlayerSetup, SetupFn)(&g_gameSettings, nullptr, player);
     String name;
     using NameFn = String*(__fastcall*)(void*, void*, String*);
-    String* got = reinterpret_cast<NameFn>(kPlayerName)(setup, nullptr, &name);
-    using CStrFn = const char*(__fastcall*)(String*, void*);
-    const char* nameText = reinterpret_cast<CStrFn>(kCStr)(got, nullptr);
+    String* got = S3RE_CALL_AS(kPlayerName, game::LobbyClient_CGroup_GetText, NameFn)(setup, nullptr, &name);
+    const char* nameText = S3RE_CALL(kCStr, msvc6::String_CStr)(got, nullptr);
     char buffer[2048];
     Format(buffer, GfxText(id), nameText);
-    using DestroyFn = void(__fastcall*)(String*, void*);
-    reinterpret_cast<DestroyFn>(kStringDestroy)(&name, nullptr);
+    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(&name, nullptr);
     ShowBuffer(run, buffer, colourPlayer);
 }
 
@@ -162,7 +198,7 @@ void ShowWideText(Run& run, const void* text, std::uint32_t colourPlayer) {
     const std::uint8_t allocator = 0;  // the original passes an unrelated frame byte; not kept by 0x51e440
     WideString wide;
     using Fn = WideString*(__fastcall*)(WideString*, void*, const void*, const std::uint8_t*);
-    reinterpret_cast<Fn>(kWideFromText)(&wide, nullptr, text, &allocator);
+    S3RE_CALL_AS(kWideFromText, msvc6::WString_FromWcs, Fn)(&wide, nullptr, text, &allocator);
     ShowWide(run, wide, colour);
 }
 
@@ -213,20 +249,19 @@ void HandOverToComputer(Run& run, std::uint32_t player, std::uint32_t upperBits,
         return;
     }
     using NewFn = void*(__cdecl*)(std::uint32_t);
-    void* block = reinterpret_cast<NewFn>(kOperatorNew)(kComputerPlayerBytes);
+    void* block = S3RE_CALL_AS(kOperatorNew, msvc6::Crt_OperatorNew, NewFn)(kComputerPlayerBytes);
     std::uint32_t computer = 0;
     if (block != nullptr) {
         world = run.world();
         const std::uint32_t firstComputer = world->flag15394b0 == 0 ? 1 : 0;
         using CtorFn = std::uint32_t(__fastcall*)(void*, void*, CGameData*, MessageQueue*, std::uint32_t, std::uint32_t);
-        computer = reinterpret_cast<CtorFn>(kNewComputerPlayer)(block, nullptr, world, run.thread->toNet, player,
+        computer = S3RE_CALL_AS(kNewComputerPlayer, game::CComputerPlayer_Construct, CtorFn)(block, nullptr, world, run.thread->toNet, player,
                                                                 (upperBits & ~0xffu) | firstComputer);
     }
     run.thread->computer_players[player] = computer;
     GameDebugLog(texts::kNewComputer, player, g_gameTick.get());
     if (run.thread->computer_players[player] == 0) {
-        using AssertFn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-        reinterpret_cast<AssertFn>(kThrowOutOfMemory)(texts::kComputerAssert, texts::kLogicHandleNetFile, assertLine);
+        S3RE_CALL(kThrowOutOfMemory, game::Win32_ThrowOutOfMemory)(texts::kComputerAssert, texts::kLogicHandleNetFile, assertLine);
     }
     run.world()->flag15394b0 = 1;
 }
@@ -310,7 +345,7 @@ void ReportDesync(Run& run, std::uint32_t kind) {
     default: start = world->buildings; end = world->buildings + world->building_high_water + 1; break;
     }
     using DumpFn = void(__fastcall*)(CGameData*, void*, const void*, const void*, std::uint32_t);
-    reinterpret_cast<DumpFn>(kSyncDump)(world, nullptr, start, end, kind);
+    S3RE_CALL_AS(kSyncDump, game::CGameData_DumpTableToFile, DumpFn)(world, nullptr, start, end, kind);
 }
 
 }  // namespace
@@ -510,9 +545,8 @@ void NetPlayerLost(Run& run) {
 void NetFilmEnd(Run&) {
     GameDebugLog(texts::kMessageFilmEnd);
     using GetAppFn = std::uint8_t*(__cdecl*)();
-    std::uint8_t* app = reinterpret_cast<GetAppFn>(kGetApp)();
-    using PostFn = void(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
-    reinterpret_cast<PostFn>(kPostAppMessage)(app + 0xc, nullptr, kQuitMessage, 0, 0);
+    std::uint8_t* app = S3RE_CALL_AS(kGetApp, game::GetApp, GetAppFn)();
+    S3RE_CALL(kPostAppMessage, game::Win32_CMessagedThread_PostThreadMessage)(app + 0xc, nullptr, kQuitMessage, 0, 0);
 }
 
 // 5 (0x53b483): kill the player with network id byte 1: 0xff for it.
@@ -580,6 +614,7 @@ void NetLagReport(Run& run) {
 // ---------------------------------------------------------------------------
 
 #include "game/logic/commands/execute_commands_test.h"
+#include "msvc6/wstring.h"
 
 #include <cstdarg>
 #include <cstdio>

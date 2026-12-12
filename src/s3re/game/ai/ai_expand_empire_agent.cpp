@@ -61,11 +61,13 @@
 // ours pass the values.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
+#include "game/replacements.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/world.h"
@@ -83,6 +85,26 @@
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg);  // ai/ai_map_queries.cpp
+std::uint32_t __fastcall AI_WrappedPos_Advance(ai::WrappedPos* self, void*, std::uint32_t direction, std::uint32_t countArg);  // ai/ai_wrapped_pos.cpp
+std::uint32_t __fastcall AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction);  // ai/ai_map_queries.cpp
+std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Init(void* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t __fastcall CComputerPlayer_AddNote(void* self, void*, std::uint32_t noteAddress, std::uint32_t parent, std::uint32_t requesterAddress);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
+void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_TerritoryRadius(const std::uint16_t* type);  // ai/ai_map_queries.cpp
+ai::WrappedPos* __fastcall AI_WrappedPos_ConstructXywh(ai::WrappedPos* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // ai/ai_wrapped_pos.cpp
+std::uint32_t __fastcall AI_WrappedPos_SetPosition(ai::WrappedPos* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_wrapped_pos.cpp
+std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_evaland_cells.cpp
+std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_evaland_cells.cpp
 
 namespace {
 
@@ -153,11 +175,11 @@ std::uint32_t SiteCount(const AiPlayerData* data, SiteKind kind) {
 }
 
 std::uint32_t AreaAlongRow(std::uint32_t x, std::uint32_t y) {
-    return reinterpret_cast<std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t)>(kAreaAlongRow)(x, y);
+    return S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(x, y);
 }
 
 std::uint32_t WalkRegionAlongRow(std::uint32_t x, std::uint32_t y) {
-    return reinterpret_cast<std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t)>(kWalkRegionAlongRow)(x, y);
+    return S3RE_CALL(kWalkRegionAlongRow, AI_WalkRegionAlongRow)(x, y);
 }
 
 using PointerQueryFn = std::uint32_t(__fastcall*)(const std::uint16_t* x, const std::uint16_t* y);
@@ -167,20 +189,17 @@ std::uint32_t PointerQuery(std::uintptr_t function, std::uint16_t x, std::uint16
 }
 
 std::uint32_t Advance(WrappedPos* pos, std::uint32_t direction, std::uint32_t count) {
-    using Fn = std::uint32_t(__fastcall*)(WrappedPos*, void*, std::uint32_t, std::uint32_t);
-    return reinterpret_cast<Fn>(kWrappedPosAdvance)(pos, nullptr, direction, count);
+    return S3RE_CALL(kWrappedPosAdvance, AI_WrappedPos_Advance)(pos, nullptr, direction, count);
 }
 
 std::uint16_t AreaInDirection(const WrappedPos& pos, std::uint16_t direction) {
     const auto x = static_cast<std::uint16_t>(pos.x);
     const auto y = static_cast<std::uint16_t>(pos.y);
-    using Fn = std::uint32_t(__fastcall*)(const std::uint16_t*, const std::uint16_t*, const std::uint16_t*);
-    return static_cast<std::uint16_t>(reinterpret_cast<Fn>(kAreaInDirection)(&x, &y, &direction));
+    return static_cast<std::uint16_t>(S3RE_CALL(kAreaInDirection, AI_AreaInDirection)(&x, &y, &direction));
 }
 
 std::uint32_t Random() {
-    using Fn = std::uint32_t(__fastcall*)(CGameData*, void*);
-    return reinterpret_cast<Fn>(kRandom)(g_aiWorld, nullptr);
+    return S3RE_CALL_AS(kRandom, CGameData_Random, std::uint32_t(__fastcall*)(CGameData*, void*))(g_aiWorld, nullptr);
 }
 
 // The tile owner is another player's (not free, not ours) and
@@ -190,7 +209,7 @@ bool BlockedByOtherOwner(std::uint16_t owner, std::uint16_t x, std::uint16_t y) 
     if (owner == kNoOwner || owner == g_aiPlayerNumber) {
         return false;
     }
-    return PointerQuery(kFewUnownedTilesNear, x, y) != 0;
+    return PointerQuery(CallAddress(S3RE_CALL(kFewUnownedTilesNear, AI_FewUnownedTilesNear)), x, y) != 0;
 }
 
 // The candidate position: another area, the same walk region, and
@@ -209,12 +228,12 @@ bool IsExpansionSite(const WrappedPos& pos, std::uint16_t direction, std::uint16
         return false;
     }
     if (checkOwner) {
-        const auto owner = static_cast<std::uint16_t>(PointerQuery(kTileOwner, x, y));
+        const auto owner = static_cast<std::uint16_t>(PointerQuery(CallAddress(S3RE_CALL(kTileOwner, AI_TileOwner)), x, y));
         if (BlockedByOtherOwner(owner, x, y)) {
             return false;
         }
     }
-    return PointerQuery(kHasForeignCellAround, x, y) != 0;
+    return PointerQuery(CallAddress(S3RE_CALL(kHasForeignCellAround, AI_HasForeignCellAround)), x, y) != 0;
 }
 
 // What the resource search looks for (0x56cfc7..0x56d19d): the kinds of
@@ -337,14 +356,13 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
             if (static_cast<std::uint16_t>(WalkRegionAlongRow(tileX, tileY)) != region) {
                 continue;
             }
-            using OwnerFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t);
             const auto owner = static_cast<std::uint16_t>(
-                reinterpret_cast<OwnerFn>(kCellCentreOwner)(static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
+                S3RE_CALL(kCellCentreOwner, AI_CellCentreOwner)(static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
             if (BlockedByOtherOwner(owner, static_cast<std::uint16_t>(tileX), static_cast<std::uint16_t>(tileY))) {
                 continue;
             }
             using CellFn = const AiGridCell*(__fastcall*)(AiLandEvaluation*, void*, std::uint32_t, std::uint32_t);
-            const AiGridCell* cell = reinterpret_cast<CellFn>(kGridCell)(land, nullptr, static_cast<std::uint32_t>(cx),
+            const AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, CellFn)(land, nullptr, static_cast<std::uint32_t>(cx),
                                                                          static_cast<std::uint32_t>(cy));
             if (const GameText* found = ResourceFound(*cell, wanted, race)) {
                 GameDebugLog(*found);
@@ -361,23 +379,19 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
 std::uint16_t OrderSmallTower(const WrappedPos& pos) {
     const auto x = static_cast<std::uint16_t>(pos.x);
     const auto y = static_cast<std::uint16_t>(pos.y);
-    using NearFn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-    if (reinterpret_cast<NearFn>(kHasSiteNoteNear)(Value(BuildingType::SmallTower), x, y, kTowerNoteDistance) != 0) {
+    if (S3RE_CALL(kHasSiteNoteNear, AI_HasSiteNoteNear)(Value(BuildingType::SmallTower), x, y, kTowerNoteDistance) != 0) {
         return kBuildOrdered;
     }
     void* note = msvc6::GameOperatorNew(kNoteBytes);
     if (note != nullptr) {
         *static_cast<std::uint32_t*>(note) = vtables::kDoBuildHouseNote;
-        using InitFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-        reinterpret_cast<InitFn>(kDoBuildHouseNoteInit)(note, nullptr, Value(BuildingType::SmallTower), x, y,
+        S3RE_CALL(kDoBuildHouseNoteInit, T_DO_BUILD_HOUSE_NOTE_Init)(note, nullptr, Value(BuildingType::SmallTower), x, y,
                                                         kTowerNoteValue);
     } else {
-        using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kNotePtr.c_str(), texts::kCompGExpandSourceFile.c_str(),
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNotePtr.c_str(), texts::kCompGExpandSourceFile.c_str(),
                                                      kNoteLine);
     }
-    using AddFn = std::uint32_t(__fastcall*)(ComputerPlayer*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
-    reinterpret_cast<AddFn>(kAddNote)(g_aiPlayer, nullptr, reinterpret_cast<std::uint32_t>(note), kRootNote,
+    S3RE_CALL(kAddNote, CComputerPlayer_AddNote)(g_aiPlayer, nullptr, reinterpret_cast<std::uint32_t>(note), kRootNote,
                                       kNoRequester);
     return kBuildOrdered;
 }
@@ -407,18 +421,17 @@ std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self,
         return reinterpret_cast<std::uint32_t>(data);  // (EAX is not used)
     }
     tower.score = 0;
-    using NextFn = std::uint32_t(__fastcall*)(std::uint32_t start, std::uint32_t player);
     const std::uint32_t id =
-        reinterpret_cast<NextFn>(kNextGarrisonedMilitaryBuilding)(self->military_cursor, g_aiPlayerNumber) & 0xffff;
+        S3RE_CALL(kNextGarrisonedMilitaryBuilding, AI_NextGarrisonedMilitaryBuilding)(self->military_cursor, g_aiPlayerNumber) & 0xffff;
     self->military_cursor = id;
     if (id == kNone) {
         return id;
     }
     using BuildingFn = const layout::Building*(__fastcall*)(std::uint32_t id);
-    const layout::Building* building = reinterpret_cast<BuildingFn>(kBuildingIfUsed)(id);
+    const layout::Building* building = S3RE_CALL_AS(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0, BuildingFn)(id);
     const std::uint16_t type = building->art;
-    const std::uint32_t radius = reinterpret_cast<std::uint32_t(__fastcall*)(const std::uint16_t*)>(kTerritoryRadius)(&type);
-    return reinterpret_cast<ExpandOrdersFn>(kMakeBuildOrders)(self, nullptr, building->x, building->y, radius);
+    const std::uint32_t radius = S3RE_CALL(kTerritoryRadius, AI_TerritoryRadius)(&type);
+    return S3RE_CALL(kMakeBuildOrders, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders)(self, nullptr, building->x, building->y, radius);
 }
 
 // Purpose: The expand agent's decision where to put a small tower beyond a
@@ -435,17 +448,14 @@ std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpire
     }
     const auto region = static_cast<std::uint8_t>(WalkRegionAlongRow(x, y));
     WrappedPos pos;  // (the constructor sets every field)
-    using ConstructFn = WrappedPos*(__fastcall*)(WrappedPos*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                  std::uint32_t);
-    reinterpret_cast<ConstructFn>(kWrappedPosConstruct)(&pos, nullptr, x, y, g_aiMapSizeX, g_aiMapSizeY);
+    S3RE_CALL(kWrappedPosConstruct, AI_WrappedPos_ConstructXywh)(&pos, nullptr, x, y, g_aiMapSizeX, g_aiMapSizeY);
     const std::uint32_t steps = radius + kExtraSteps;
     GameDebugLog(texts::kExpandStart);
     AiPlayerData* data = g_aiPlayerData;
     if (data->steps_since_expansion > kLongNotExpanded) {
         // 0x56ce1c..0x56cf19: every direction from the building.
         for (std::uint32_t direction = 0; direction < kDirections; ++direction) {
-            using SetFn = std::uint32_t(__fastcall*)(WrappedPos*, void*, std::uint32_t, std::uint32_t);
-            reinterpret_cast<SetFn>(kWrappedPosSetPosition)(&pos, nullptr, x, y);
+            S3RE_CALL(kWrappedPosSetPosition, AI_WrappedPos_SetPosition)(&pos, nullptr, x, y);
             if (Advance(&pos, direction, steps) != 0 && IsExpansionSite(pos, kNoStepping, area, region, true)) {
                 GameDebugLog(texts::kExpandLongNotExpanded);
                 return OrderSmallTower(pos);

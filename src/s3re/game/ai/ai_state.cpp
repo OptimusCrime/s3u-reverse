@@ -36,6 +36,7 @@
 //   0x00551220 AI::SaveGlobals(CMapFile*) stdcall: SaveState; EAX its.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "hooks.h"
@@ -48,9 +49,24 @@
 #include <memory>
 #include <vector>
 
+namespace s3re::game::fileformats {
+// Types of the declarations below.
+struct CMapFile;
+}  // namespace s3re::game::fileformats
+
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __cdecl AI_CEvaLand_ResetGlobals();  // ai/ai_helpers.cpp
+std::uint32_t __cdecl AI_CountPlayersTakingPart();  // ai/ai_agents.cpp
+std::uint8_t* __fastcall CMapFile_GetChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex);  // fileformats/map_file.cpp
+std::uint32_t __fastcall CMapFile_ReleaseChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex);  // fileformats/map_file.cpp
+ai::AiGroupOrders* __fastcall AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
+std::uint32_t __fastcall AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
+std::uint32_t __fastcall AI_ResetAgentData(void* self, void*);  // ai/ai_helpers.cpp
+void __fastcall AI_InitBattleSpellSlots(ai::AiCommandSender* self, void*);  // ai/ai_battle_spells.cpp
 
 namespace {
 
@@ -102,9 +118,9 @@ std::uint32_t __fastcall CComputerPlayer_InitAiGlobals(void* self, void* /*edx*/
     g_aiPlayer = nullptr;
     g_aiMapSizeY = size;
     g_aiLandEvaluation = 0;
-    reinterpret_cast<GlobalFn>(kResetEvaLandGlobals)();
+    S3RE_CALL_AS(kResetEvaLandGlobals, AI_CEvaLand_ResetGlobals, GlobalFn)();
     g_aiMarkBuildingTypesPending = 1;
-    const std::uint32_t players = reinterpret_cast<GlobalFn>(kCountPlayersTakingPart)();
+    const std::uint32_t players = S3RE_CALL_AS(kCountPlayersTakingPart, AI_CountPlayersTakingPart, GlobalFn)();
     g_aiPlayersTakingPart = players;
     g_aiUnk7e340c = 0;
     return players;
@@ -126,12 +142,12 @@ namespace {
 
 const std::uint8_t* GetChunk(void* file, std::uint32_t type) {
     using Fn = const std::uint8_t*(__fastcall*)(void* file, void* edx, std::uint32_t type, std::uint32_t subIndex);
-    return reinterpret_cast<Fn>(kGetChunk)(file, nullptr, type, 0);
+    return S3RE_CALL_AS(kGetChunk, CMapFile_GetChunk, Fn)(file, nullptr, type, 0);
 }
 
 void ReleaseChunk(void* file, std::uint32_t type) {
     using Fn = std::uint32_t(__fastcall*)(void* file, void* edx, std::uint32_t type, std::uint32_t subIndex);
-    reinterpret_cast<Fn>(kReleaseChunk)(file, nullptr, type, 0);
+    S3RE_CALL_AS(kReleaseChunk, CMapFile_ReleaseChunk, Fn)(file, nullptr, type, 0);
 }
 
 // Copies a chunk's data into a global and releases the chunk.
@@ -167,10 +183,10 @@ std::uint32_t __fastcall AI_LoadState(void* file, void* /*edx*/) {
     std::uint32_t eax = 0x100;  // (the loop counter's leftover, see the header)
     if (chunk == nullptr) {
         g_aiSkipMilitaryReset = 0;
-        reinterpret_cast<ThisFn>(kArmyReset)(&g_aiGroupOrders.get(), nullptr);
-        reinterpret_cast<ThisFn>(kArmyStateReset)(&g_aiArmyState.get(), nullptr);
-        reinterpret_cast<ThisFn>(kResetAgentData)(&g_aiCensus.get(), nullptr);
-        reinterpret_cast<ThisFn>(kInitBattleSpellSlots)(&g_aiCommandSender.get(), nullptr);
+        S3RE_CALL(kArmyReset, AI_Army_Reset)(&g_aiGroupOrders.get(), nullptr);
+        S3RE_CALL(kArmyStateReset, AI_ArmyState_Reset)(&g_aiArmyState.get(), nullptr);
+        S3RE_CALL(kResetAgentData, AI_ResetAgentData)(&g_aiCensus.get(), nullptr);
+        S3RE_CALL(kInitBattleSpellSlots, AI_InitBattleSpellSlots)(&g_aiCommandSender.get(), nullptr);
         eax = g_aiCatapultVectors[layout::kPlayers - 1].end & 0xffffff00u;
         EmptyMilitaryVectors();
     } else {
@@ -191,13 +207,13 @@ std::uint32_t __fastcall AI_LoadState(void* file, void* /*edx*/) {
 // Purpose: Loads the computer players' global state at a game's start
 // (wrapper).
 std::uint32_t __stdcall AI_LoadGlobals(void* file) {
-    return reinterpret_cast<ThisFn>(kLoadState)(file, nullptr);
+    return S3RE_CALL(kLoadState, AI_LoadState)(file, nullptr);
 }
 
 // Purpose: Saves the computer players' global state into a savegame
 // (wrapper).
 std::uint32_t __stdcall AI_SaveGlobals(void* file) {
-    return reinterpret_cast<ThisFn>(kSaveState)(file, nullptr);
+    return S3RE_CALL(kSaveState, AI_SaveState)(file, nullptr);
 }
 
 // ---------------------------------------------------------------------------

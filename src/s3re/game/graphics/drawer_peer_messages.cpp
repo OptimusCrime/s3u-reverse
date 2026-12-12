@@ -37,6 +37,7 @@
 // throws for DirectDraw failures) unwinds through the original's frame,
 // which destroys the message and the live temporaries; ours leaks them.
 
+#include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
@@ -47,6 +48,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
@@ -54,6 +56,25 @@
 #include <vector>
 
 namespace s3re::game {
+// Types of the declarations below.
+struct DirkPlayer;
+}  // namespace s3re::game
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall VectorDestructor_42f8c0(VectorBase* self, void*);  // watcom/bare_vectors.cpp
+}  // namespace s3re::watcom
+
+namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CDrawer_ShowTextScreen(void* self, void*, void* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
+watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings* self, void*, watcom::VectorBase* result);  // ui/game_settings_ids.cpp
+DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);  // ui/game_settings_players.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void*, std::uint32_t result);  // net/lobby_group.cpp
+std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void*);  // ui/game_settings_load.cpp
+std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 
 namespace {
 
@@ -82,23 +103,21 @@ constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;  // the literal -1 of the co
 constexpr std::uint32_t kPlayerPause = 250;          // ms between the player names
 constexpr std::uint32_t kLobbyPause = 1000;
 
-using ThisFn = std::uint32_t(__fastcall*)(const void* self, void* edx);
 using ThisArgFn = std::uint32_t(__fastcall*)(const void* self, void* edx, std::uint32_t arg);
 using TextAddressFn = const char*(__fastcall*)(void* self, void* edx, std::uint32_t id, std::int32_t variant);
-using ShowTextScreenFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, void* surface, String text);
 
 GameSettings* Settings() {
     return &g_gameSettings;
 }
 
 const char* Text(void* graphics, std::uint32_t id) {
-    return reinterpret_cast<TextAddressFn>(kTextAddress)(graphics, nullptr, id, kAnyVariant);
+    return S3RE_CALL_AS(kTextAddress, CGraphicsData_TextAddress, TextAddressFn)(graphics, nullptr, id, kAnyVariant);
 }
 
 // A screen: a copy of the message (string(message, 0, -1) with `make`),
 // shown and destroyed by ShowTextScreen.
 void Show(CDrawer* self, void* surface, const String& copy) {
-    reinterpret_cast<ShowTextScreenFn>(kShowTextScreen)(self, nullptr, surface, copy);
+    S3RE_CALL(kShowTextScreen, CDrawer_ShowTextScreen)(self, nullptr, surface, copy);
 }
 
 void ShowCopy(CDrawer* self, void* surface, const String* message) {
@@ -123,12 +142,12 @@ void TextLine(String* line, const char* text) {
 // original stores first.
 void DestroyIds(VectorBase* ids) {
     ids->vtable = vtables::kWCValSortedVector_int;
-    reinterpret_cast<ThisFn>(kIntVectorDestroy)(ids, nullptr);
+    S3RE_CALL(kIntVectorDestroy, watcom::VectorDestructor_42f8c0)(ids, nullptr);
 }
 
 bool HasPlayer(std::uint32_t index) {
     VectorBase ids;
-    reinterpret_cast<ThisArgFn>(kSortedPlayerIds)(Settings(), nullptr, reinterpret_cast<std::uintptr_t>(&ids));
+    S3RE_CALL_AS(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1, ThisArgFn)(Settings(), nullptr, reinterpret_cast<std::uintptr_t>(&ids));
     const bool more = index < ids.length;
     DestroyIds(&ids);
     return more;
@@ -137,12 +156,12 @@ bool HasPlayer(std::uint32_t index) {
 // 0x42e04d..0x42e119: message += the name of player `index` + "\n".
 void AppendPlayerName(String* message, std::uint32_t index) {
     VectorBase ids;
-    reinterpret_cast<ThisArgFn>(kSortedPlayerIds)(Settings(), nullptr, reinterpret_cast<std::uintptr_t>(&ids));
-    const std::uint32_t at = reinterpret_cast<ThisArgFn>(kVectorIndex)(&ids, nullptr, index);
+    S3RE_CALL_AS(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1, ThisArgFn)(Settings(), nullptr, reinterpret_cast<std::uintptr_t>(&ids));
+    const std::uint32_t at = S3RE_CALL_AS(kVectorIndex, watcom::PtrVector_Index, ThisArgFn)(&ids, nullptr, index);
     const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data + at * 4));
-    const std::uint32_t setup = reinterpret_cast<ThisArgFn>(kPlayerSetupById)(Settings(), nullptr, id);
+    const std::uint32_t setup = S3RE_CALL_AS(kPlayerSetupById, GameSettings_PlayerSetupById, ThisArgFn)(Settings(), nullptr, id);
     String name;
-    reinterpret_cast<ThisArgFn>(kPlayerName)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr,
+    S3RE_CALL(kPlayerName, LobbyClient_CGroup_GetText)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr,
                                              reinterpret_cast<std::uintptr_t>(&name));
     String line;
     msvc6::String_ConcatChars(&line, &name, texts::kNewline.c_str());
@@ -167,7 +186,7 @@ void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/,
     const std::uint8_t allocator = 0;
     String message;
     msvc6::String_Default(&message, nullptr, &allocator);
-    if ((reinterpret_cast<ThisFn>(kIsMultiplayer)(Settings(), nullptr) & 0xff) != 0) {
+    if ((S3RE_CALL(kIsMultiplayer, GameSettings_IsMultiplayer)(Settings(), nullptr) & 0xff) != 0) {
         // 1. The heading, then one line per player.
         String line;
         TextLine(&line, Text(graphics, kTextInitiating));
@@ -185,7 +204,7 @@ void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/,
     }
     if (self->lobby != 0) {
         // 2. The lobby's closing message.
-        if ((reinterpret_cast<ThisFn>(kOption2A)(Settings(), nullptr) & 0xff) != 0) {
+        if ((S3RE_CALL_AS(kOption2A, GameSettings_Option2A, std::uint32_t(__fastcall*)(const void* self, void* edx))(Settings(), nullptr) & 0xff) != 0) {
             g_importSleep.get()(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyReady);
             String line;

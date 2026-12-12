@@ -34,6 +34,7 @@
 // so EAX of NoteReported is not used (the emulator specs leave it out).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -53,6 +54,16 @@
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(void* self, void* edx, std::uint32_t note);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(void* self, void*, std::uint32_t bits);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(void* self, void*, std::uint32_t result, std::uint32_t value);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(void* self, void* edx, std::uint32_t note);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(void* self, void*);  // ai/ai_ground_request.cpp
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(void* self, void*);  // ai/ai_ground_request.cpp
 
 namespace {
 
@@ -84,17 +95,15 @@ constexpr std::uint32_t kAnyPlace = 0xffffffff;
 
 void ActivateNote(BlackBoardNote* note) {
     using Fn = std::uint32_t(__fastcall*)(ComputerPlayer* player, void* edx, BlackBoardNote* note);
-    reinterpret_cast<Fn>(kActivateNoteOf)(g_aiPlayer, nullptr, note);
+    S3RE_CALL_AS(kActivateNoteOf, CComputerPlayer_ActivateNoteOf, Fn)(g_aiPlayer, nullptr, note);
 }
 
 void SetFlags(BlackBoardNote* note, std::uint32_t bits) {
-    using Fn = std::uint32_t(__fastcall*)(BlackBoardNote* note, void* edx, std::uint32_t bits);
-    reinterpret_cast<Fn>(kSetFlags)(note, nullptr, bits);
+    S3RE_CALL(kSetFlags, BLACK_BOARD_NOTE_SetFlags)(note, nullptr, bits);
 }
 
 std::uint32_t Report(BlackBoardNote* note, std::uint32_t result, std::uint32_t value) {
-    using Fn = std::uint32_t(__fastcall*)(BlackBoardNote* note, void* edx, std::uint32_t result, std::uint32_t value);
-    return reinterpret_cast<Fn>(kReportToRequester)(note, nullptr, result, value);
+    return S3RE_CALL(kReportToRequester, BLACK_BOARD_NOTE_ReportToRequester)(note, nullptr, result, value);
 }
 
 std::uint32_t CallNote(std::uintptr_t function, HouseGroundRequestNote* note) {
@@ -181,11 +190,11 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(void* /*self*/, v
             const std::uint32_t x = static_cast<std::uint16_t>(note->spiral.x);
             const std::uint32_t y = static_cast<std::uint16_t>(note->spiral.y);
             using OwnerFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y);
-            if (static_cast<std::uint16_t>(reinterpret_cast<OwnerFn>(kTileOwner)(&x, &y)) == g_aiPlayerNumber &&
-                CallNote(kCheckAndImproveSite, note) != 0) {
+            if (static_cast<std::uint16_t>(S3RE_CALL_AS(kTileOwner, AI_TileOwner, OwnerFn)(&x, &y)) == g_aiPlayerNumber &&
+                CallNote(CallAddress(S3RE_CALL(kCheckAndImproveSite, HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite)), note) != 0) {
                 note->found = 1;
                 using NoteFn = std::uint32_t(__fastcall*)(ComputerPlayer* player, void* edx, void* note);
-                reinterpret_cast<NoteFn>(kDeactivateNoteOf)(g_aiPlayer, nullptr, note);
+                S3RE_CALL_AS(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf, NoteFn)(g_aiPlayer, nullptr, note);
                 SetFlags(&note->request.base, kNoteFlagReported);
                 const std::uint32_t site = (static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.y)) << 16) +
                                            static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.x));
@@ -195,7 +204,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(void* /*self*/, v
         } else {
             note->skip_check = 0;
         }
-        if (CallNote(kNextSpiralPosition, note) == 0) {
+        if (CallNote(CallAddress(S3RE_CALL(kNextSpiralPosition, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition)), note) == 0) {
             SetFlags(&note->request.base, kNoteFlagReported);
             Report(&note->request.base, 0, 0);
             return kSucceeded;  // (AX 100 either way: the handler is done with the note)
@@ -214,8 +223,7 @@ std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, vo
         return static_cast<std::uint32_t>(limit);
     }
     self->runs = 0;
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-    return reinterpret_cast<Fn>(kRecordBestCandidate)(Value(BuildingType::SmallTower), kSmallTowerPriority, kAnyPlace,
+    return S3RE_CALL(kRecordBestCandidate, AI_RecordBestCandidate)(Value(BuildingType::SmallTower), kSmallTowerPriority, kAnyPlace,
                                                       kAnyPlace);
 }
 

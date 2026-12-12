@@ -31,6 +31,7 @@
 //              GetBuilding's end flag (1).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/commands.h"
 #include "game/enums/goods.h"
@@ -52,6 +53,16 @@ namespace s3re::game {
 
 using namespace ai;
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_commands.cpp
+std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
+std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
+std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+ai::AiPlayerData** __fastcall AI_FindNode(ai::AiPlayerData** out, std::uint32_t player, std::uint32_t area);  // ai/ai_player_nodes.cpp
+void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
+
 namespace {
 
 // Callees, called through their S3.EXE addresses.
@@ -64,13 +75,9 @@ constexpr std::uintptr_t kAreaGoodsAmount = 0x0059dc10;         // AI::AreaGoods
 constexpr std::uintptr_t kFindNode = 0x00573be0;                // AI::FindNode (fastcall)
 constexpr std::uintptr_t kGetBuilding = 0x0058e170;             // AI::GetBuilding (fastcall)
 
-using SendFn = std::uint32_t(__fastcall*)(const void* a, const void* b, const void* c, const void* d);
-using Send3Fn = std::uint32_t(__fastcall*)(const void* a, const void* b, const void* c);
 using HasBuildingNearFn = std::uint32_t(__fastcall*)(std::uint32_t type, std::uint32_t x, std::uint32_t y,
                                                      std::uint32_t distance, std::uint32_t player);
 using BuildingAreaFn = std::uint32_t(__fastcall*)(const void* building);
-using AreaGoodsAmountFn = std::uint32_t(__fastcall*)(const std::uint8_t* goods, const std::uint16_t* area);
-using FindNodeFn = AiPlayerData**(__fastcall*)(AiPlayerData** out, std::uint32_t player, std::uint32_t area);
 using GetBuildingFn = layout::Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
 
 constexpr std::uint32_t kSmallTowerDistance = 16;  // NoSmallTowerNear
@@ -98,14 +105,14 @@ S3RE_HOOK(0x0059c0f0, AI_SetForestersWorking, ForestersFn, Original_AI_SetForest
 // Purpose: Sends the command that places a computer player's building site
 // (the last step of a ground request).
 std::uint32_t __fastcall AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player) {
-    reinterpret_cast<SendFn>(kSendPlaceBuilding)(x, y, type, player);
+    S3RE_CALL(kSendPlaceBuilding, AI_SendPlaceBuilding)(x, y, type, player);
     return 1;
 }
 
 // Purpose: Whether a place is at least 16 away from all of the computer
 // player's small towers (probably so that new towers spread out).
 std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
-    const std::uint32_t found = reinterpret_cast<HasBuildingNearFn>(kHasBuildingNear)(
+    const std::uint32_t found = S3RE_CALL(kHasBuildingNear, AI_HasBuildingNear)(
         Value(BuildingType::SmallTower), x, y, kSmallTowerDistance, player);
     return found == 0 ? 1 : 0;
 }
@@ -115,12 +122,12 @@ std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, s
 std::uint32_t __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building) {
     const CGameData* world = g_aiWorld;
     const std::uint8_t owner = world->buildings[*building].owner;
-    const std::uint32_t area = reinterpret_cast<BuildingAreaFn>(kBuildingArea)(building);
+    const std::uint32_t area = S3RE_CALL(kBuildingArea, AI_BuildingArea)(building);
     constexpr Good kTools[] = {Good::Shovel, Good::Hammer,     Good::Axe,   Good::Pickaxe,
                                Good::Saw,    Good::FishingRod, Good::Scythe};
     for (const Good tool : kTools) {
         const std::uint8_t goods = Value(tool);
-        reinterpret_cast<Send3Fn>(kSendClearGoodsSetting)(&goods, &owner, &area);
+        S3RE_CALL(kSendClearGoodsSetting, AI_SendClearGoodsSetting)(&goods, &owner, &area);
     }
     return 1;
 }
@@ -132,9 +139,9 @@ std::uint32_t __fastcall AI_SetForestersWorking(const std::uint16_t* area, const
     const CGameData* world = g_aiWorld;
     const auto race = static_cast<std::uint16_t>(world->players[*player].race);
     const std::uint8_t logs = Value(Good::Log);
-    const std::uint32_t amount = reinterpret_cast<AreaGoodsAmountFn>(kAreaGoodsAmount)(&logs, area);
+    const std::uint32_t amount = S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&logs, area);
     AiPlayerData* node = nullptr;
-    const AiPlayerData* found = *reinterpret_cast<FindNodeFn>(kFindNode)(&node, *player, *area);
+    const AiPlayerData* found = *S3RE_CALL(kFindNode, AI_FindNode)(&node, *player, *area);
     if (found == nullptr) {
         return 0;
     }
@@ -142,21 +149,21 @@ std::uint32_t __fastcall AI_SetForestersWorking(const std::uint16_t* area, const
         amount / kLogsPerWoodcutter < found->building_counts[Value(BuildingType::Woodcutter)] ? 1 : 0;
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0;) {
-        const layout::Building* building = reinterpret_cast<GetBuildingFn>(kGetBuilding)(id, &end);
+        const layout::Building* building = S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, GetBuildingFn)(id, &end);
         const std::uint32_t buildingId = id++;
         if (building == nullptr || building->buildup != 0 || TypeOf(*building) != BuildingType::Forester) {
             continue;
         }
-        if (static_cast<std::uint16_t>(reinterpret_cast<BuildingAreaFn>(kBuildingArea)(&buildingId)) != *area) {
+        if (static_cast<std::uint16_t>(S3RE_CALL_AS(kBuildingArea, AI_BuildingArea, BuildingAreaFn)(&buildingId)) != *area) {
             continue;
         }
         const auto owner = static_cast<std::uint8_t>(*player);
         if (race == Value(Race::Amazon) &&
-            reinterpret_cast<HasBuildingNearFn>(kHasBuildingNear)(Value(BuildingType::Apiary), building->x, building->y,
+            S3RE_CALL(kHasBuildingNear, AI_HasBuildingNear)(Value(BuildingType::Apiary), building->x, building->y,
                                                                   kApiaryDistance, owner) != 0) {
             continue;
         }
-        reinterpret_cast<Send3Fn>(kSendSetBuildingWorking)(&owner, &buildingId, &working);
+        S3RE_CALL(kSendSetBuildingWorking, AI_SendSetBuildingWorking)(&owner, &buildingId, &working);
     }
     return end;
 }

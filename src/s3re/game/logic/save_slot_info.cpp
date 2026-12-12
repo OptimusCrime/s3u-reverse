@@ -23,6 +23,7 @@
 // MSVC 6 members and temporaries as the original; their allocator bytes
 // (uninitialized stack bytes in the original) are 0 in ours.
 
+#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/map_file_test_support.h"
 #include "game/fileformats/savegame_chunks.h"
@@ -44,7 +45,21 @@
 #include <string>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+fileformats::CMapFile* __fastcall CMapFile_Construct(fileformats::CMapFile* self, void*, std::uint32_t rethrow);  // fileformats/map_file_io.cpp
+void __fastcall CMapFile_Open(fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);  // fileformats/map_file_io.cpp
+std::uint8_t* __fastcall CMapFile_GetChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex);  // fileformats/map_file.cpp
+void __fastcall CMapFile_Close(fileformats::CMapFile* self, void*);  // fileformats/map_file_io.cpp
+void __fastcall CMapFile_Destruct(fileformats::CMapFile* self, void*);  // fileformats/map_file_io.cpp
+void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const std::uint8_t* chunk);  // fileformats/map_file_io.cpp
 
 namespace {
 
@@ -55,10 +70,6 @@ using framework::CallEraseAndFree;
 using framework::MakeEmpty;
 using msvc6::String;
 
-using MapFileConstructFn = CMapFile*(__fastcall*)(CMapFile* self, void* edx, std::uint32_t rethrow);
-using MapFileOpenFn = void(__fastcall*)(CMapFile* self, void* edx, const String* path, std::uint32_t mode);
-using MapFileVoidFn = void(__fastcall*)(CMapFile* self, void* edx);
-using GetChunkFn = std::uint8_t*(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
 using TextAddressFn = const char*(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t variant);
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 using LocaltimeFn = void*(__cdecl*)(const std::uint32_t* time);
@@ -99,7 +110,7 @@ constexpr Campaign kCampaigns[] = {
 };
 
 const char* GameText(std::uint32_t id) {
-    return reinterpret_cast<TextAddressFn>(kTextAddress)(g_gfxData.get(), nullptr, id, kCurrentLanguage);
+    return S3RE_CALL_AS(kTextAddress, CGraphicsData_TextAddress, TextAddressFn)(g_gfxData.get(), nullptr, id, kCurrentLanguage);
 }
 
 // target = string(text) through one constructed temporary (0x407a50,
@@ -158,7 +169,7 @@ void ReadLabel(char* buffer, const SaveHeaderChunk* header, String* label) {
     for (const Campaign& campaign : kCampaigns) {
         if (mission < campaign.end) {  // (signed: a negative mission counts as the first campaign's)
             const char* name = GameText(campaign.text);
-            reinterpret_cast<SprintfFn>(kSprintf)(buffer, texts::kMissionLabelFormat.c_str(),
+            S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kMissionLabelFormat.c_str(),
                                                   mission - campaign.first + 1, name);
             break;
         }
@@ -194,14 +205,14 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
         CallEraseAndFree(&withPrefix);
     }
     CMapFile file;
-    reinterpret_cast<MapFileConstructFn>(kMapFileConstruct)(&file, nullptr, 0);
+    S3RE_CALL(kMapFileConstruct, CMapFile_Construct)(&file, nullptr, 0);
     std::uint8_t valid = 0;
 
     // 0x50b70a..0x50b8b7: the slot's file name; open it.
     char buffer[kTextBuffer];
     String name;
     MakeEmpty(&name, allocator);
-    reinterpret_cast<SprintfFn>(kSprintf)(buffer, texts::kSlotSaveName.c_str(), slot);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kSlotSaveName.c_str(), slot);
     {
         String text;  // assign(text, n) 0x4021c0, then name.assign(text, 0, npos), _Tidy(true)
         MakeEmpty(&text, allocator);
@@ -212,7 +223,7 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
     {
         String path;
         msvc6::String_ConcatString(&path, &folder, &name);
-        reinterpret_cast<MapFileOpenFn>(kMapFileOpen)(&file, nullptr, &path, kOpenForReading);
+        S3RE_CALL(kMapFileOpen, CMapFile_Open)(&file, nullptr, &path, kOpenForReading);
         CallEraseAndFree(&path);
     }
     {
@@ -226,7 +237,7 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
 
     // 0x50b8bc..0x50bf25: chunk 0.
     const auto* header =
-        reinterpret_cast<const SaveHeaderChunk*>(reinterpret_cast<GetChunkFn>(kGetChunk)(&file, nullptr, 0, 0));
+        reinterpret_cast<const SaveHeaderChunk*>(S3RE_CALL(kGetChunk, CMapFile_GetChunk)(&file, nullptr, 0, 0));
     if (header != nullptr && header->version >= kOldestLoadableVersion && header->version <= g_versionNumber) {
         valid = 1;
         ReadDate(buffer, header, date);
@@ -234,9 +245,9 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
         ReadLabel(buffer, header, label);
     }
 
-    reinterpret_cast<MapFileVoidFn>(kMapFileClose)(&file, nullptr);
+    S3RE_CALL(kMapFileClose, CMapFile_Close)(&file, nullptr);
     CallEraseAndFree(&name);
-    reinterpret_cast<MapFileVoidFn>(kMapFileDestruct)(&file, nullptr);
+    S3RE_CALL(kMapFileDestruct, CMapFile_Destruct)(&file, nullptr);
     msvc6::String_Destroy(&folder, nullptr);
     return valid;
 }
@@ -342,7 +353,7 @@ void WriteHeaderOnly(const std::string& path, std::int32_t version, std::int32_t
     std::strncpy(header.map_name, mapName, sizeof(header.map_name) - 1);
     CMapFile* file = mapfile_test::OpenMapFile(path, fileformats::kOpenWrite);
     using WriteChunkFn = void(__fastcall*)(CMapFile*, void*, std::uint32_t, std::uint32_t, const void*);
-    reinterpret_cast<WriteChunkFn>(0x004a6540)(file, nullptr, 0, 0, &header);
+    S3RE_CALL_AS(0x004a6540, CMapFile_WriteChunk, WriteChunkFn)(file, nullptr, 0, 0, &header);
     mapfile_test::DeleteMapFile(file);
 }
 

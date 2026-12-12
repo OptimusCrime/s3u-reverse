@@ -56,6 +56,7 @@
 // callees read words; checked, CEvaLand::RefillAreaSiteList included).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -73,9 +74,34 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Bitset_Xran(const void*, void*);  // msvc6/exceptions.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall AI_SiteTree_iterator_Dec(ai::SiteTreeNode** self, void*);  // ai/ai_site_tree.cpp
+ai::SiteTreeNode** __fastcall AI_SiteTree_erase(ai::SiteTree* self, void*, ai::SiteTreeNode** out, ai::SiteTreeNode* where);  // ai/ai_site_tree.cpp
+ai::SiteTreeNode** __fastcall AI_SiteTree_iterator_PostDecrement(ai::SiteTreeNode** self, void*, ai::SiteTreeNode** out, std::uint32_t);  // ai/ai_site_tree.cpp
+ai::SiteTreeNode** __fastcall AI_SiteTree_EraseIterator(ai::SiteTree* self, void*, ai::SiteTreeNode** out, ai::SiteTreeNode* where);  // ai/ai_site_tree.cpp
+void __fastcall AI_CEvaLand_RefillAreaSiteList(ai::AiLandEvaluation* self, void*, std::uint32_t player, std::uint32_t area, std::uint32_t type);  // ai/ai_area_site_lists.cpp
+std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);  // ai/ai_site_queries.cpp
+std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
+std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
+std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);  // below
+std::uint32_t __fastcall BLACK_BOARD_NOTE_Construct(void* self, void*);  // ai/ai_request_notes.cpp
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Init(void* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Construct(void* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t __fastcall CComputerPlayer_AddNote(void* self, void*, std::uint32_t noteAddress, std::uint32_t parent, std::uint32_t requesterAddress);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
+std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
+void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
+void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -248,12 +274,10 @@ AiArea& CurrentArea() { return reinterpret_cast<AiAreaNode*>(g_aiPlayerData.get(
 // erased from it.
 Site TakeLastSite(SiteTree* tree) {
     SiteTreeNode* it = tree->head;
-    using DecFn = void(__fastcall*)(SiteTreeNode**, void*);
-    reinterpret_cast<DecFn>(kTreeDec)(&it, nullptr);
+    S3RE_CALL(kTreeDec, AI_SiteTree_iterator_Dec)(&it, nullptr);
     const Site site{it->value.x, it->value.y};
     SiteTreeNode* next = nullptr;
-    using EraseFn = SiteTreeNode**(__fastcall*)(SiteTree*, void*, SiteTreeNode**, SiteTreeNode*);
-    reinterpret_cast<EraseFn>(kTreeErase)(tree, nullptr, &next, it);
+    S3RE_CALL(kTreeErase, AI_SiteTree_erase)(tree, nullptr, &next, it);
     return site;
 }
 
@@ -262,12 +286,10 @@ Site TakeLastSite(SiteTree* tree) {
 Site TakeLastSiteWrapped(SiteTree* tree) {
     SiteTreeNode* it = tree->head;  // end() 0x580220
     SiteTreeNode* before = nullptr;
-    using PostDecFn = SiteTreeNode**(__fastcall*)(SiteTreeNode**, void*, SiteTreeNode**, std::uint32_t);
-    reinterpret_cast<PostDecFn>(kTreePostDecrement)(&it, nullptr, &before, 0);
+    S3RE_CALL(kTreePostDecrement, AI_SiteTree_iterator_PostDecrement)(&it, nullptr, &before, 0);
     const Site site{it->value.x, it->value.y};  // *it 0x580260
     SiteTreeNode* next = nullptr;
-    using EraseFn = SiteTreeNode**(__fastcall*)(SiteTree*, void*, SiteTreeNode**, SiteTreeNode*);
-    reinterpret_cast<EraseFn>(kTreeEraseIterator)(tree, nullptr, &next, it);
+    S3RE_CALL(kTreeEraseIterator, AI_SiteTree_EraseIterator)(tree, nullptr, &next, it);
     return site;
 }
 
@@ -279,8 +301,7 @@ std::uint32_t PlayerWord(const ComputerPlayer* player) {
 
 void RefillSiteList(std::uint32_t type) {
     const ComputerPlayer* player = g_aiPlayer;
-    using RefillFn = void(__fastcall*)(AiLandEvaluation*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
-    reinterpret_cast<RefillFn>(kRefillAreaSiteList)(reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get()),
+    S3RE_CALL(kRefillAreaSiteList, AI_CEvaLand_RefillAreaSiteList)(reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get()),
                                                     nullptr, PlayerWord(player), player->area & 0xffff, type);
 }
 
@@ -291,23 +312,17 @@ bool Passes(const SiteCheck& check, Site site) {
     case Check::NoOrderInArea: {
         const std::uint16_t type = check.type;
         const auto area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
-        using Fn = std::uint32_t(__fastcall*)(const std::uint16_t*, const std::uint16_t*);
-        return reinterpret_cast<Fn>(kHasSiteNoteInArea)(&type, &area) == 0;
+        return S3RE_CALL(kHasSiteNoteInArea, AI_HasSiteNoteInArea)(&type, &area) == 0;
     }
     case Check::NoOrderNear: {
-        using Fn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-        return reinterpret_cast<Fn>(kHasSiteNoteNear)(check.type, site.x, site.y, check.distance) == 0;
+        return S3RE_CALL(kHasSiteNoteNear, AI_HasSiteNoteNear)(check.type, site.x, site.y, check.distance) == 0;
     }
     case Check::NoBuildingNear: {
-        using Fn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                              std::uint32_t);
-        return reinterpret_cast<Fn>(kHasBuildingNear)(check.type, site.x, site.y, check.distance,
+        return S3RE_CALL(kHasBuildingNear, AI_HasBuildingNear)(check.type, site.x, site.y, check.distance,
                                                       g_aiPlayerNumber) == 0;
     }
     case Check::NoTypeInCells: {
-        using Fn = std::uint32_t(__fastcall*)(AiLandEvaluation*, void*, std::uint32_t, std::uint32_t,
-                                              std::uint32_t, std::uint32_t);
-        return reinterpret_cast<Fn>(kHasBuildingTypeNear)(
+        return S3RE_CALL(kHasBuildingTypeNear, AI_CEvaLand_HasBuildingTypeNear)(
                    reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get()), nullptr, site.x, site.y,
                    check.type, check.distance) == 0;
     }
@@ -334,31 +349,27 @@ void OrderBuilding(const BuildOrderRule& rule, std::uint32_t type, SiteFn siteAf
     void* note = msvc6::GameOperatorNew(kNoteBytes);
     if (note != nullptr) {
         const Site site = siteAfterNew();
-        using InitFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                  std::uint32_t);
         switch (rule.making) {
         case NoteMaking::BaseAndInit:
-            reinterpret_cast<void*(__fastcall*)(void*, void*)>(kBlackBoardNoteConstruct)(note, nullptr);
+            S3RE_CALL(kBlackBoardNoteConstruct, BLACK_BOARD_NOTE_Construct)(note, nullptr);
             [[fallthrough]];
         case NoteMaking::Init:
             *static_cast<std::uint32_t*>(note) = vtables::kDoBuildHouseNote;
-            reinterpret_cast<InitFn>(kDoBuildHouseNoteInit)(note, nullptr, type, site.x, site.y, rule.value);
+            S3RE_CALL(kDoBuildHouseNoteInit, T_DO_BUILD_HOUSE_NOTE_Init)(note, nullptr, type, site.x, site.y, rule.value);
             break;
         case NoteMaking::Constructor: {
             using ConstructFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
                                                    std::uint32_t);
-            note = reinterpret_cast<ConstructFn>(kDoBuildHouseNoteConstruct)(note, nullptr, type, site.x, site.y,
+            note = S3RE_CALL_AS(kDoBuildHouseNoteConstruct, T_DO_BUILD_HOUSE_NOTE_Construct, ConstructFn)(note, nullptr, type, site.x, site.y,
                                                                              rule.value);
             break;
         }
         }
     } else {
-        using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kNotePtr.c_str(), texts::kMapWorkerSourceFile.c_str(),
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNotePtr.c_str(), texts::kMapWorkerSourceFile.c_str(),
                                                      rule.line);
     }
-    using AddFn = std::uint32_t(__fastcall*)(ComputerPlayer*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
-    reinterpret_cast<AddFn>(kAddNote)(g_aiPlayer, nullptr, reinterpret_cast<std::uint32_t>(note), kRootNote,
+    S3RE_CALL(kAddNote, CComputerPlayer_AddNote)(g_aiPlayer, nullptr, reinterpret_cast<std::uint32_t>(note), kRootNote,
                                       kNoRequester);
 }
 
@@ -381,8 +392,7 @@ void OrderFromTree(const BuildOrderRule& rule, std::uint32_t type) {
 }
 
 bool IsAllowed(const BuildOrderRule& rule) {
-    using AllowedFn = std::uint32_t(__fastcall*)(std::uint32_t type, std::uint32_t edx);
-    return reinterpret_cast<AllowedFn>(kIsAllowedBeforeBasicEconomy)(rule.allowed_type, g_aiPlayer.get()->area) != 0;
+    return S3RE_CALL(kIsAllowedBeforeBasicEconomy, AI_IsAllowedBeforeBasicEconomy)(rule.allowed_type, g_aiPlayer.get()->area) != 0;
 }
 
 // 0x57da85 / 0x57db41: the large tower and the castle, at the taken
@@ -410,12 +420,11 @@ void OrderAtMilitary(const BuildOrderRule& rule, MapWorkerAgent* self) {
     if (!PassesAll(rule, Site{0, 0})) {
         return;
     }
-    using NextFn = std::uint32_t(__fastcall*)(std::uint32_t start, std::uint32_t player);
     const std::uint32_t id =
-        reinterpret_cast<NextFn>(kNextGarrisonedMilitaryBuilding)(self->residence_cursor, g_aiPlayerNumber);
+        S3RE_CALL(kNextGarrisonedMilitaryBuilding, AI_NextGarrisonedMilitaryBuilding)(self->residence_cursor, g_aiPlayerNumber);
     self->residence_cursor = static_cast<std::uint16_t>(id);
     using BuildingFn = const layout::Building*(__fastcall*)(std::uint32_t id);
-    const layout::Building* building = reinterpret_cast<BuildingFn>(kBuildingIfUsed)(id);
+    const layout::Building* building = S3RE_CALL_AS(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0, BuildingFn)(id);
     if (building == nullptr) {
         return;
     }
@@ -465,10 +474,10 @@ bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY,
         return false;
     }
     using CellFn = AiGridCell*(__fastcall*)(AiLandEvaluation*, void*, std::int32_t, std::int32_t);
-    AiGridCell* cell = reinterpret_cast<CellFn>(kGridCell)(land, nullptr, cellX, cellY);
+    AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, CellFn)(land, nullptr, cellX, cellY);
     std::uint32_t* bits = cell->building_types[g_aiPlayerNumber];
     if (type >= kBuildingTypeCount) {
-        reinterpret_cast<void(__fastcall*)(std::uint32_t*, void*)>(kBitsetXran)(bits, nullptr);
+        S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran)(bits, nullptr);
     }
     return (bits[type >> 5] & (1u << (type & 31))) != 0;
 }
@@ -568,7 +577,7 @@ std::uint32_t __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* /*ed
         }
         const std::uint16_t x = taken.a;
         const std::uint16_t y = taken.b;
-        reinterpret_cast<MapWorkerOrdersFn>(kMakeBuildOrders)(self, nullptr, type, &x, &y);
+        S3RE_CALL(kMakeBuildOrders, T_MAP_WORKER_AGENT_MakeBuildOrders)(self, nullptr, type, &x, &y);
         // (g_aiPlayerData is read again for each store, 0x57ce40..0x57ce6b)
         g_aiPlayerData.get()->best[kOrderedCandidates + type].score = 0;
         g_aiPlayerData.get()->best[kOrderedCandidates + type].a = kNoPlace;

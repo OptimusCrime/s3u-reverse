@@ -95,6 +95,7 @@
 // nothing) and compute the byte columns with unsigned shifts, as the
 // original.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
@@ -107,7 +108,34 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::game::gfx {
+// Types of the declarations below.
+struct ClipRect;
+struct SurfaceDesc;
+}  // namespace s3re::game::gfx
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __cdecl Crt_wcslen(const wchar_t* text);  // msvc6/crt_misc.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);  // framework/game_config_fields.cpp
+std::uint32_t __fastcall CDrawer_DrawGlyphRow(CDrawer* self, void*, std::uint32_t column, std::uint32_t row, std::uint32_t bits);  // graphics/drawer_queues.cpp
+void __fastcall CDrawer_ClearTextRect(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // below
+void __fastcall CDrawer_BlitTextRect(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // below
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CSoundData_GetSetNumber(const void* self, void*);  // sound/sound_data.cpp
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
+void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
+void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
+void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_ListImage(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
+void __fastcall GfxDword_DrawColorIndexed(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
 
 namespace {
 
@@ -171,24 +199,10 @@ constexpr std::uint32_t kCaptionFlags = 0x4a;            // single line, vertica
 constexpr std::size_t kHundredthsBuffer = 12;
 constexpr float kHundredth = 0.01f;                      // 0x658ad8
 
-using GetPitchFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using LockFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using UnlockFn = void(__fastcall*)(void* self, void* edx);
-using GlyphRowFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t column, std::uint32_t row,
-                                              std::uint32_t bits);
-using RectFn = void(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width,
-                                 std::uint32_t height);
 using TextAddressFn = const char*(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t language);
-using DrawTextFn = TextRect*(__fastcall*)(void* self, void* edx, TextRect* result, std::int32_t font,
-                                          const TextRect* rect, std::uint32_t flags, const String* text);
 using DrawTextFFn = TextRect*(__cdecl*)(void* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                         std::uint32_t flags, const char* format, ...);
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-using AddFontFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t font, const String* face,
-                                             std::int32_t height, std::uint32_t bold, std::uint32_t italic);
-using SetNumberFn = std::uint32_t(__fastcall*)(const void* self, void* edx);
-using DrawWideTextFn = TextRect*(__fastcall*)(void* self, void* edx, TextRect* result, std::int32_t font,
-                                              const TextRect* rect, std::uint32_t flags, const msvc6::WString* text);
 
 std::uint8_t* At(std::uint32_t address) {
     return reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(address));
@@ -203,17 +217,17 @@ struct LockedSurface {
 
 LockedSurface LockTextSurface(CDrawer* drawer) {
     LockedSurface locked;
-    locked.pitch = reinterpret_cast<GetPitchFn>(kGetPitch)(drawer->text_surface, nullptr);
-    locked.bits = reinterpret_cast<LockFn>(kLock)(drawer->text_surface, nullptr);
+    locked.pitch = S3RE_CALL(kGetPitch, GetMemberDword8C)(drawer->text_surface, nullptr);
+    locked.bits = S3RE_CALL(kLock, CTextSurface_Lock)(drawer->text_surface, nullptr);
     return locked;
 }
 
 void UnlockTextSurface(CDrawer* drawer) {
-    reinterpret_cast<UnlockFn>(kUnlock)(drawer->text_surface, nullptr);
+    S3RE_CALL(kUnlock, CTextSurface_Unlock)(drawer->text_surface, nullptr);
 }
 
 void GlyphRow(CDrawer* drawer, std::uint32_t column, std::uint32_t row, std::uint32_t bits) {
-    reinterpret_cast<GlyphRowFn>(kDrawGlyphRow)(drawer, nullptr, column, row, bits);
+    S3RE_CALL(kDrawGlyphRow, CDrawer_DrawGlyphRow)(drawer, nullptr, column, row, bits);
 }
 
 // The panel rect at +0x5f684.
@@ -234,7 +248,7 @@ void SetPanelRect(CDrawer* drawer, std::uint32_t left, std::uint32_t top, std::u
 void ClearPanelRect(CDrawer* drawer) {
     const auto left = static_cast<std::uint32_t>(drawer->panel_text_left);
     const auto top = static_cast<std::uint32_t>(drawer->panel_text_top);
-    reinterpret_cast<RectFn>(kClearTextRect)(drawer, nullptr, left, top,
+    S3RE_CALL(kClearTextRect, CDrawer_ClearTextRect)(drawer, nullptr, left, top,
                                              static_cast<std::uint32_t>(drawer->panel_text_right) - left,
                                              static_cast<std::uint32_t>(drawer->panel_text_bottom) - top);
 }
@@ -242,13 +256,13 @@ void ClearPanelRect(CDrawer* drawer) {
 void BlitPanelRect(CDrawer* drawer) {
     const auto top = static_cast<std::uint32_t>(drawer->panel_text_top);
     const auto left = static_cast<std::uint32_t>(drawer->panel_text_left);
-    reinterpret_cast<RectFn>(kBlitTextRect)(drawer, nullptr, left, top,
+    S3RE_CALL(kBlitTextRect, CDrawer_BlitTextRect)(drawer, nullptr, left, top,
                                             static_cast<std::uint32_t>(drawer->panel_text_right) - left,
                                             static_cast<std::uint32_t>(drawer->panel_text_bottom) - top);
 }
 
 const char* GameText(CDrawer* drawer, std::uint32_t id) {
-    return reinterpret_cast<TextAddressFn>(kTextAddress)(drawer->graphics, nullptr, id, kAnyLanguage);
+    return S3RE_CALL_AS(kTextAddress, CGraphicsData_TextAddress, TextAddressFn)(drawer->graphics, nullptr, id, kAnyLanguage);
 }
 
 DrawTextFFn DrawTextF() {
@@ -352,7 +366,7 @@ void AddPanelFont(CDrawer* drawer, std::int32_t font, const char* text, std::int
         msvc6::String_Tidy(&face, nullptr, 0);
     }
     AssignThroughConstructors(&face, text);
-    reinterpret_cast<AddFontFn>(kAddFont)(drawer->text_surface, nullptr, font, &face, height, 0, 0);
+    S3RE_CALL(kAddFont, CTextSurface_AddFont)(drawer->text_surface, nullptr, font, &face, height, 0, 0);
     msvc6::String_Erase(&face, nullptr, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&face, nullptr, 1);
 }
@@ -378,7 +392,7 @@ S3RE_HOOK(0x004c6f60, CDrawer_InitPanelFonts, InitPanelFontsFn, Original_CDrawer
 // Purpose: creates the fonts of the panel texts for the current cell size
 // (so they scale with the display mode) and sets the panel area.
 void __fastcall CDrawer_InitPanelFonts(CDrawer* self, void* /*edx*/) {
-    const std::uint32_t soundSet = reinterpret_cast<SetNumberFn>(kSoundSetNumber)(self->sound, nullptr);
+    const std::uint32_t soundSet = S3RE_CALL(kSoundSetNumber, CSoundData_GetSetNumber)(self->sound, nullptr);
     if (soundSet != kSoundSetSansSerif) {
         AddPanelFont(self, static_cast<std::int32_t>(kFont0), texts::kTimesNewRoman,
                      static_cast<std::int32_t>(5 * CellSize()), false);
@@ -392,7 +406,7 @@ void __fastcall CDrawer_InitPanelFonts(CDrawer* self, void* /*edx*/) {
                      static_cast<std::int32_t>(4 * CellSize()), true);
         String face{};
         msvc6::String_FromChars(&face, nullptr, texts::kSmallFonts, 0xFFFFFFFFu);
-        reinterpret_cast<AddFontFn>(kAddFont)(self->text_surface, nullptr, kSmallFont, &face, kSmallFontHeight, 0, 0);
+        S3RE_CALL(kAddFont, CTextSurface_AddFont)(self->text_surface, nullptr, kSmallFont, &face, kSmallFontHeight, 0, 0);
         msvc6::String_Destroy(&face, nullptr);
     }
     self->panel_top = static_cast<std::int32_t>(OriginY() + 24 * CellSize());
@@ -430,12 +444,12 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void* /*edx*/, const D
                               static_cast<std::int32_t>(header(2) * cell),
                               static_cast<std::int32_t>(header(3) * cell + bottomEdge)};
     if (data->message_header.shown != 0) {
-        reinterpret_cast<RectFn>(kClearTextRect)(
+        S3RE_CALL(kClearTextRect, CDrawer_ClearTextRect)(
             self, nullptr, static_cast<std::uint32_t>(headerRect.left), static_cast<std::uint32_t>(headerRect.top),
             static_cast<std::uint32_t>(headerRect.right - headerRect.left),
             static_cast<std::uint32_t>(headerRect.bottom - headerRect.top));
         TextRect drawn;
-        reinterpret_cast<DrawWideTextFn>(kDrawWideText)(self->text_surface, nullptr, &drawn, 0, &headerRect, kOneLine,
+        S3RE_CALL(kDrawWideText, CTextSurface_DrawWideText)(self->text_surface, nullptr, &drawn, 0, &headerRect, kOneLine,
                                                         &data->message_header.text);
         cell = CellSize();
     }
@@ -449,12 +463,12 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void* /*edx*/, const D
                             static_cast<std::int32_t>(static_cast<std::uint32_t>(g_displayHeight.get()) + (line(1) - up) * cell),
                             static_cast<std::int32_t>(line(2) * cell),
                             static_cast<std::int32_t>((line(3) - up) * cell + static_cast<std::uint32_t>(g_displayHeight.get()))};
-        reinterpret_cast<RectFn>(kClearTextRect)(self, nullptr, static_cast<std::uint32_t>(rect.left),
+        S3RE_CALL(kClearTextRect, CDrawer_ClearTextRect)(self, nullptr, static_cast<std::uint32_t>(rect.left),
                                                  static_cast<std::uint32_t>(rect.top), (line(2) - line(0)) * cell,
                                                  kMessageLineCells * cell);
         if (message.unk10 != 0) {
             TextRect drawn;
-            reinterpret_cast<DrawWideTextFn>(kDrawWideText)(self->text_surface, nullptr, &drawn, 0, &rect, kOneLine,
+            S3RE_CALL(kDrawWideText, CTextSurface_DrawWideText)(self->text_surface, nullptr, &drawn, 0, &rect, kOneLine,
                                                             &message.text);
         }
         cell = CellSize();
@@ -468,11 +482,8 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void* /*edx*/, const D
 namespace {
 
 using PointerFn = std::uint32_t*(__fastcall*)(void* self, void* edx, std::uint32_t* out, std::uint32_t id);
-using PaletteFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t any);
-using ConstructDwordFn = void*(__fastcall*)(std::uint32_t* self, void* edx, std::uint32_t value);
 using ListImageFn = std::uint32_t*(__fastcall*)(std::uint32_t* self, void* edx, std::uint32_t* out,
                                                 std::uint32_t index);
-using Point16Fn = std::uint32_t*(__fastcall*)(std::uint32_t* self, void* edx, std::uint32_t x, std::uint32_t y);
 using DrawSpriteFn = std::uint32_t(__fastcall*)(std::uint32_t* self, void* edx, void* desc, const std::uint32_t* pos,
                                                 const TextRect* clip, std::uint32_t brightness,
                                                 std::uint32_t fraction);
@@ -486,7 +497,7 @@ void* Descriptor(CDrawer* drawer) {
 
 // basic_string<unsigned short>::compare(const E*) != 0, as inlined.
 bool DiffersFrom(const msvc6::WString& text, const std::uint16_t* other) {
-    const std::uint32_t otherLength = reinterpret_cast<WcslenFn>(kWcslen)(other);
+    const std::uint32_t otherLength = S3RE_CALL_AS(kWcslen, msvc6::Crt_wcslen, WcslenFn)(other);
     std::uint32_t common = text.len < otherLength ? text.len : otherLength;
     const std::uint16_t* a = text.ptr;
     const std::uint16_t* b = other;
@@ -503,12 +514,12 @@ bool DiffersFrom(const msvc6::WString& text, const std::uint16_t* other) {
 void DrawIconSprite(CDrawer* drawer, std::uint32_t animation, std::uint32_t x, std::uint32_t y, const TextRect* clip) {
     std::uint32_t out = 0;
     const std::uint32_t list =
-        *reinterpret_cast<PointerFn>(kAnimationPointer)(drawer->graphics, nullptr, &out, animation);
+        *S3RE_CALL_AS(kAnimationPointer, CGraphicsData_AnimationPointer, PointerFn)(drawer->graphics, nullptr, &out, animation);
     std::uint32_t image = list + *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(list) +
                                                                           kFirstImageOffset);
     std::uint32_t position = 0;
-    reinterpret_cast<Point16Fn>(kPoint16Construct)(&position, nullptr, x, y);
-    reinterpret_cast<DrawSpriteFn>(kDrawSprite)(&image, nullptr, Descriptor(drawer), &position, clip,
+    S3RE_CALL(kPoint16Construct, Point16_Construct)(&position, nullptr, x, y);
+    S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, DrawSpriteFn)(&image, nullptr, Descriptor(drawer), &position, clip,
                                                 kFullBrightness, kWholeSprite);
 }
 
@@ -535,12 +546,12 @@ void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void* /*edx*/, const Dra
     const TextRect clip{0, 0, static_cast<std::int32_t>(width), static_cast<std::int32_t>(bottomEdge())};
     std::uint32_t colourList = 0;
     std::uint32_t colourImage = 0;
-    reinterpret_cast<ConstructDwordFn>(kGfxDwordConstruct)(&colourList, nullptr, 0);
-    reinterpret_cast<ConstructDwordFn>(kGfxDwordConstruct)(&colourImage, nullptr, 0);
+    S3RE_CALL(kGfxDwordConstruct, GfxDword_Construct)(&colourList, nullptr, 0);
+    S3RE_CALL(kGfxDwordConstruct, GfxDword_Construct)(&colourImage, nullptr, 0);
 
     const DrawMessageHeader& head = data->message_header;
     if (head.shown != 0 || DiffersFrom(head.text, g_setupWideText.get())) {
-        reinterpret_cast<RectFn>(kBlitTextRect)(self, nullptr, headerLeft, headerTop, headerRight - headerLeft,
+        S3RE_CALL(kBlitTextRect, CDrawer_BlitTextRect)(self, nullptr, headerLeft, headerTop, headerRight - headerLeft,
                                                 headerBottom - headerTop);
         DrawIconSprite(self, head.unk10 != 0 ? kHeaderIconSet : kHeaderIconUnset, (header(0) - 2) * CellSize(),
                        (header(1) + 3) * CellSize() + bottomEdge(), &clip);
@@ -557,17 +568,17 @@ void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void* /*edx*/, const Dra
             const auto iconY = [&] { return (line(1) - up + 3) * CellSize() + bottomEdge(); };
             if (kind < kColourIconKinds) {
                 std::uint32_t out = 0;
-                colourList = *reinterpret_cast<PointerFn>(kColourAnimationPointer)(self->graphics, nullptr, &out,
+                colourList = *S3RE_CALL_AS(kColourAnimationPointer, CGraphicsData_ColorIndexedAnimationPointer, PointerFn)(self->graphics, nullptr, &out,
                                                                                     kLineColourIcons);
                 std::uint32_t imageOut = 0;
-                colourImage = *reinterpret_cast<ListImageFn>(kListImage)(&colourList, nullptr, &imageOut, 0);
-                const std::uint32_t palette = reinterpret_cast<PaletteFn>(kPalettePointer)(
+                colourImage = *S3RE_CALL_AS(kListImage, GfxDword_ListImage, ListImageFn)(&colourList, nullptr, &imageOut, 0);
+                const std::uint32_t palette = S3RE_CALL(kPalettePointer, CGraphicsData_PalettePointer)(
                     self->graphics, nullptr, message.unk14 + kIconPalettes, kAnyPalette);
                 const std::uint32_t y = iconY();
                 const std::uint32_t x = iconX();
                 std::uint32_t position = 0;
-                reinterpret_cast<Point16Fn>(kPoint16Construct)(&position, nullptr, x, y);
-                reinterpret_cast<DrawColourFn>(kDrawColorIndexed)(&colourImage, nullptr, Descriptor(self), &position,
+                S3RE_CALL(kPoint16Construct, Point16_Construct)(&position, nullptr, x, y);
+                S3RE_CALL_AS(kDrawColorIndexed, GfxDword_DrawColorIndexed, DrawColourFn)(&colourImage, nullptr, Descriptor(self), &position,
                                                                   &clip, palette);
             } else if (message.unk14 == kKindFd || message.unk14 == kKindFe || message.unk14 == kKindFc) {
                 const std::uint32_t animation = message.unk14 == kKindFd   ? kIconSpriteFd
@@ -575,19 +586,19 @@ void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void* /*edx*/, const Dra
                                                                            : kIconSpriteFc;
                 std::uint32_t out = 0;
                 const std::uint32_t list =
-                    *reinterpret_cast<PointerFn>(kAnimationPointer)(self->graphics, nullptr, &out, animation);
+                    *S3RE_CALL_AS(kAnimationPointer, CGraphicsData_AnimationPointer, PointerFn)(self->graphics, nullptr, &out, animation);
                 std::uint32_t image = list + *reinterpret_cast<const std::uint32_t*>(
                                                  static_cast<std::uintptr_t>(list) + kFirstImageOffset);
                 const std::uint32_t y = iconY();
                 const std::uint32_t x = iconX() + (message.unk14 == kKindFc ? 8u : 0u);
                 std::uint32_t position = 0;
-                reinterpret_cast<Point16Fn>(kPoint16Construct)(&position, nullptr, x, y);
-                reinterpret_cast<DrawSpriteFn>(kDrawSprite)(&image, nullptr, Descriptor(self), &position, &clip,
+                S3RE_CALL(kPoint16Construct, Point16_Construct)(&position, nullptr, x, y);
+                S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, DrawSpriteFn)(&image, nullptr, Descriptor(self), &position, &clip,
                                                             kFullBrightness, kWholeSprite);
             }
         }
         const std::uint32_t c = CellSize();
-        reinterpret_cast<RectFn>(kBlitTextRect)(self, nullptr, line(0) * c, (line(1) - up) * c + bottomEdge(),
+        S3RE_CALL(kBlitTextRect, CDrawer_BlitTextRect)(self, nullptr, line(0) * c, (line(1) - up) * c + bottomEdge(),
                                                 (line(2) - line(0)) * c, kMessageLineCells * c);
     }
 }
@@ -852,7 +863,7 @@ void __fastcall CDrawer_PanelString(CDrawer* self, void* /*edx*/, std::int32_t r
                  top + 4 * Cells(lines));
     ClearPanelRect(self);
     TextRect drawn;
-    reinterpret_cast<DrawTextFn>(kDrawText)(self->text_surface, nullptr, &drawn, kFont1, PanelRect(self), kPlain,
+    S3RE_CALL(kDrawText, CTextSurface_DrawText)(self->text_surface, nullptr, &drawn, kFont1, PanelRect(self), kPlain,
                                             &text);
     BlitPanelRect(self);
     DestroyString(&text);
@@ -869,7 +880,7 @@ void __fastcall CDrawer_PanelCaption(CDrawer* self, void* /*edx*/, std::int32_t 
         AssignThroughTemporaries(&caption, text);
     }
     TextRect drawn;
-    reinterpret_cast<DrawTextFn>(kDrawText)(self->text_surface, nullptr, &drawn, kFont1, PanelRect(self),
+    S3RE_CALL(kDrawText, CTextSurface_DrawText)(self->text_surface, nullptr, &drawn, kFont1, PanelRect(self),
                                             kCaptionFlags, &caption);
     DestroyString(&caption);
     BlitPanelRect(self);

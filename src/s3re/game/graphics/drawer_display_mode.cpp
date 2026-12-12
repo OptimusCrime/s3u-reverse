@@ -30,7 +30,10 @@
 //   upper bytes of EAX are the caller's / a callee's in the original (the
 //   caller tests AL); ours are 0.
 
+#include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/directx_draw.h"
+#include "game/framework/directx_drawer.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
@@ -141,8 +144,7 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
         CallSlot(self, kSlotReleaseSurfaces, 1);
     }
     SurfaceDesc current;
-    using GetModeFn = std::uint32_t(__fastcall*)(CDrawer*, void*, SurfaceDesc*);
-    reinterpret_cast<GetModeFn>(kDDGetDisplayMode)(self, nullptr, &current);
+    S3RE_CALL(kDDGetDisplayMode, DirectX_CDirectDraw_DDGetDisplayMode)(self, nullptr, &current);
     GameDebugLog(texts::kOldDisplayMode, current.width, current.height, current.bit_count);
     std::uint32_t result;
     if (current.width == width && current.height == height && current.bit_count == bpp &&
@@ -156,8 +158,7 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
     if (hadSurfaces) {
         result = CallSlot(self, kSlotCreateSurfaces, 1);
         if (g_drawThread.get() != nullptr) {
-            using RedrawFn = std::uint32_t(__fastcall*)(void*, void*);
-            result = reinterpret_cast<RedrawFn>(kRequestFullRedraw)(g_drawThread.get(), nullptr);
+            result = S3RE_CALL(kRequestFullRedraw, DirectX_CGameDrawThread_RequestFullRedraw)(g_drawThread.get(), nullptr);
         }
     }
     return result;
@@ -174,7 +175,7 @@ std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const D
     for (const ModeLayout& layout : kModeLayouts) {
         if (options->display_mode == layout.mode && g_displayMode != layout.mode) {
             ApplyModeLayout(layout);
-            reinterpret_cast<SetDisplayModeFn>(kSetDisplayMode)(self, nullptr, static_cast<std::uint32_t>(layout.width),
+            S3RE_CALL(kSetDisplayMode, CDrawer_SetDisplayMode)(self, nullptr, static_cast<std::uint32_t>(layout.width),
                                                                 static_cast<std::uint32_t>(layout.height),
                                                                 kBitsPerPixel, 0, 0);
             g_logicStartState = kRedoFirstStep;

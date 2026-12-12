@@ -18,6 +18,7 @@
 //   else AL = the low byte of `otherwise`; the rest of EAX is the drive
 //   type's (0 for every type Windows returns).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
@@ -36,6 +37,9 @@
 
 namespace s3re::game {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CFileMapping_UnmapView(void* self, void*, std::uint32_t view);  // framework/win32_mapping.cpp
+
 namespace {
 
 using gfx::CGraphicsData;
@@ -47,7 +51,6 @@ constexpr std::uint32_t kMappingCloseSlot = 1;
 constexpr std::uint32_t kDriveRemovable = 2;  // DRIVE_REMOVABLE
 constexpr std::uint32_t kDriveCdrom = 5;      // DRIVE_CDROM
 
-using UnmapViewFn = void(__fastcall*)(void* mapping, void* edx, std::uint32_t view);
 using VirtualFn = void(__fastcall*)(void* self, void* edx);
 
 }  // namespace
@@ -70,7 +73,7 @@ void __fastcall CGraphicsData_Close(void* self, void* /*edx*/) {
         for (std::size_t group = 0; group < gfx::kGroups; ++group) {
             if (gfx->views[group] != 0) {
                 void* const mapping = reinterpret_cast<void*>(gfx->mappings[group]);
-                reinterpret_cast<UnmapViewFn>(kUnmapView)(mapping, nullptr, gfx->views[group]);
+                S3RE_CALL(kUnmapView, Win32_CFileMapping_UnmapView)(mapping, nullptr, gfx->views[group]);
                 // Read again: the mapping pointer after the call, as the original.
                 void* const again = reinterpret_cast<void*>(gfx->mappings[group]);
                 const auto* const vtable = *static_cast<const std::uint32_t* const*>(again);
