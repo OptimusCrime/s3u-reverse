@@ -49,7 +49,10 @@ ticks), a savegame, a random map (`check_replay.py` / `check_save.py` /
 menus and a menu-started game run. **Next:** stage 3 (our own classes and
 calls: direct calls instead of original addresses, our vtables and
 globals; measure with `tools/standalone_deps.py`); a lobby game in the
-host (LAN works); the plan's open questions are still for the user. Coverage leftovers in the game code are
+host (LAN works). **User decisions 2026-12-12** (`docs/standalone_plan.md`
+"Decisions"): lobby game in the host first, then stage 3; `_INMM.dll`
+replaced by our own winmm/CD-music playback in stage 3; vtables
+mechanical first; `s3re_image.dat` moves to `%LOCALAPPDATA%\s3re\`. Coverage leftovers in the game code are
 small (DrawValueBar, PanelCaption, ReleaseBuildingExtraTiles, the
 byte-10 flood fill, the ship-sunk effect; `python tools/whole_game.py
 summary` lists all).
@@ -71,8 +74,7 @@ reimplementation coverage may run ahead of verification
 order (CLAUDE.md "Floating point"); uninitialized stack data may be
 replaced by a fixed value under documented conditions, the scene kit
 (`test/scene.h`) is the test heap (2026-12-04,
-`docs/reimplementation_notes.md`). The user asked (2026-12-07) how far a
-standalone exe is; a plan in `docs/` was offered, no answer yet.
+`docs/reimplementation_notes.md`).
 Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Open questions and loose ends

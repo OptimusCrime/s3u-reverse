@@ -217,14 +217,23 @@ savegame layouts are 32-bit and byte-compatible with the original) become
 assembly goes, and the x87 code (CLAUDE.md "Floating point") runs as SSE2
 doubles (same results at 53-bit precision; the traces confirm it).
 
-## Open questions for the user
+## Decisions (user, 2026-12-12)
 
-- Stage 1 keeps 32-bit fixed addresses; fine as the first standalone
-  build? (It is the quickest way to a game that runs without S3.EXE's
-  code; stage 3 removes the addresses.)
-- Data file vs. reading the installed S3.EXE at every start (stage 2):
-  the user request says a separate file; is reading the install's
-  S3.EXE acceptable meanwhile?
-- `_INMM.dll` is GOG's CD-audio emulation, shipped with the user's
-  install. Load it from the install (stage 1), or replace it with plain
-  `winmm` calls plus our own music playback later?
+The plan's earlier open questions were settled by doing: stage 1 kept
+32-bit fixed addresses, and stage 2 reads a data file instead of S3.EXE.
+Decided on 2026-12-12:
+
+- **`_INMM.dll`:** replace it now, in stage 3: plain `winmm` calls plus
+  our own CD-music playback, so the standalone build needs nothing from
+  the install but data files (GFX, SND, MUSIC, maps). Its behaviour (the
+  MCI commands the game sends, the tracks it plays) must be checked
+  against the original with GOG's DLL.
+- **Order:** first a lobby game in the host (`check_multiplayer.py
+  --lobby --standalone`), then stage 3 in parallel agent rounds by
+  folder, calls and compiler stubs first.
+- **Vtables (stage 3 step 3):** mechanical first, our own vtable tables
+  in the original's slot order; real C++ classes later, class by class,
+  where they make the code clearer.
+- **`s3re_image.dat`:** in the user profile (`%LOCALAPPDATA%\s3re\`,
+  the matching folder on macOS later), so any install location works;
+  next to the exe stays as a fallback for development.
