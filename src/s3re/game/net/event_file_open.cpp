@@ -28,14 +28,17 @@
 //   Finally +0x68 = mode. EAX: not read by the callers (CNetThread::OnStart
 //   0x46a710); ours returns the mode.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
+#include "game/replacements.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -43,6 +46,34 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6::old_ios {
+void __fastcall Host_Fstream_Open(void* self, void*, const char* name, std::int32_t mode,
+                                  std::int32_t prot);  // msvc6/host_crt_iostream.cpp
+void __cdecl Host_MtLock(void* lock);                  // msvc6/host_crt_streambuf.cpp
+void __cdecl Host_MtUnlock(void* lock);                // msvc6/host_crt_streambuf.cpp
+::s3re::msvc6::old_ios::Istream* __fastcall Host_Istream_Read(::s3re::msvc6::old_ios::Istream* self, void*,
+                                                              char* out,
+                                                              std::int32_t count);  // msvc6/host_crt_iostream.cpp
+std::int32_t __fastcall Host_Istream_Tellg(::s3re::msvc6::old_ios::Istream* self,
+                                           void*);  // msvc6/host_crt_iostream.cpp
+::s3re::msvc6::old_ios::Istream* __fastcall Host_Istream_SeekgOff(
+    ::s3re::msvc6::old_ios::Istream* self, void*, std::int32_t offset,
+    std::int32_t direction);  // msvc6/host_crt_iostream.cpp
+::s3re::msvc6::old_ios::Istream* __fastcall Host_Istream_SeekgPos(
+    ::s3re::msvc6::old_ios::Istream* self, void*, std::int32_t position);  // msvc6/host_crt_iostream.cpp
+void __fastcall Host_Fstream_Close(void* self, void*);                     // msvc6/host_crt_iostream.cpp
+::s3re::msvc6::old_ios::Ostream* __fastcall Host_Ostream_Write(::s3re::msvc6::old_ios::Ostream* self, void*,
+                                                               const char* data,
+                                                               std::int32_t count);  // msvc6/host_crt_iostream.cpp
+}  // namespace s3re::msvc6::old_ios
+namespace s3re::game {
+void* __fastcall Win32_CFileNotFound_Construct(void* self, void*, const char* name,
+                                               std::uint32_t mostDerived);  // game/framework/win32_describe.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -105,22 +136,6 @@ static_assert(offsetof(Ios, state) == 0x08);
 static_assert(offsetof(Ios, lock_flag) == 0x34);
 #pragma pack(pop)
 
-using OpenFn = std::uint32_t(__fastcall*)(void* self, void* edx, const char* name, std::uint32_t mode,
-                                          std::int32_t prot);
-using StreamIoFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* buffer, std::uint32_t n);
-using StreamFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using SeekDirFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t offset, std::uint32_t dir);
-using SeekFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t position);
-using MtLockFn = std::uint32_t(__cdecl*)(void* criticalSection);
-using ConcatFn = msvc6::String*(__fastcall*)(msvc6::String* self, const msvc6::String* left,
-                                             const msvc6::String* right);
-using FileNotFoundFn = void*(__fastcall*)(void* self, void* edx, const char* name, std::uint32_t kind);
-using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
-
-template <typename F>
-F Fn(std::uintptr_t address) {
-    return reinterpret_cast<F>(address);
-}
 
 void* IstreamOf(EventFile* file) {
     return &file->istream_vbtable;
@@ -137,25 +152,26 @@ bool Failed(EventFile* file) {
 }
 
 void Open(EventFile* file, const char* name, std::uint32_t mode) {
-    Fn<OpenFn>(kFstreamOpen)(IstreamOf(file), nullptr, name, mode, g_filebufOpenprot.get());
+    S3RE_CALL(kFstreamOpen, msvc6::old_ios::Host_Fstream_Open)(IstreamOf(file), nullptr, name, mode,
+                                                               g_filebufOpenprot.get());
 }
 
 // 0x49db75..0x49dba2: ios::clear(0), inlined.
 void ClearState(EventFile* file) {
     Ios* const ios = IosOf(file);
     if (ios->lock_flag < 0) {
-        Fn<MtLockFn>(kMtLock)(ios->lock);
+        S3RE_CALL(kMtLock, msvc6::old_ios::Host_MtLock)(ios->lock);
     }
     ios->state = 0;
     if (ios->lock_flag < 0) {
-        Fn<MtLockFn>(kMtUnlock)(ios->lock);
+        S3RE_CALL(kMtUnlock, msvc6::old_ios::Host_MtUnlock)(ios->lock);
     }
 }
 
 // 0x49dba2..0x49dc45: open(g_gameFolder + path), the temporary erased and freed.
 void OpenInGameFolder(EventFile* file, const msvc6::String* path) {
     msvc6::String joined;
-    Fn<ConcatFn>(kConcatString)(&joined, &g_gameFolder.get(), path);
+    S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&joined, &g_gameFolder.get(), path);
     framework::UndoOnUnwind([&] { Open(file, msvc6::detail::CStr(&joined), kOpenRead); },
                             [&] { msvc6::String_Destroy(&joined, nullptr); });
     framework::UndoOnUnwind([&] { msvc6::detail::Erase(&joined, 0, msvc6::detail::Npos()); },
@@ -166,8 +182,8 @@ void OpenInGameFolder(EventFile* file, const msvc6::String* path) {
 // 0x49dc56..0x49dca0: throw new Win32::CFileNotFound(path, 1).
 [[noreturn]] void ThrowFileNotFound(const msvc6::String* path) {
     void* const thrown = framework::ConstructThrownObject(kFileNotFoundBytes, [&](void* block) {
-        return Fn<FileNotFoundFn>(kCFileNotFoundConstruct)(block, nullptr, msvc6::detail::CStr(path),
-                                                            kFileNotFoundKind);
+        return S3RE_CALL(kCFileNotFoundConstruct, Win32_CFileNotFound_Construct)(
+            block, nullptr, msvc6::detail::CStr(path), kFileNotFoundKind);
     });
     framework::ThrowPointer(thrown, throw_info::kCFileNotFoundPointer);
 }
@@ -175,21 +191,32 @@ void OpenInGameFolder(EventFile* file, const msvc6::String* path) {
 // 0x49dca5..0x49dd31: the header, then the rest of the file into a buffer.
 void ReadWholeFile(EventFile* file) {
     void* const stream = IstreamOf(file);
-    Fn<StreamIoFn>(kIstreamRead)(stream, nullptr, file->header, kHeaderBytes);
-    const std::uint32_t start = Fn<StreamFn>(kIstreamTellg)(stream, nullptr);
-    Fn<SeekDirFn>(kIstreamSeekgDir)(stream, nullptr, 0, kSeekEnd);
-    file->size = static_cast<std::int32_t>(Fn<StreamFn>(kIstreamTellg)(stream, nullptr) - kHeaderBytes);
-    Fn<SeekFn>(kIstreamSeekg)(stream, nullptr, start);
+    S3RE_CALL(kIstreamRead, msvc6::old_ios::Host_Istream_Read)(reinterpret_cast<msvc6::old_ios::Istream*>(stream),
+                                                               nullptr, reinterpret_cast<char*>(file->header),
+                                                               kHeaderBytes);
+    const std::uint32_t start =
+        static_cast<std::uint32_t>(S3RE_CALL(kIstreamTellg, msvc6::old_ios::Host_Istream_Tellg)(
+            reinterpret_cast<msvc6::old_ios::Istream*>(stream), nullptr));
+    S3RE_CALL(kIstreamSeekgDir, msvc6::old_ios::Host_Istream_SeekgOff)(
+        reinterpret_cast<msvc6::old_ios::Istream*>(stream), nullptr, 0, kSeekEnd);
+    file->size = static_cast<std::int32_t>(
+        static_cast<std::uint32_t>(S3RE_CALL(kIstreamTellg, msvc6::old_ios::Host_Istream_Tellg)(
+            reinterpret_cast<msvc6::old_ios::Istream*>(stream), nullptr)) -
+        kHeaderBytes);
+    S3RE_CALL(kIstreamSeekg, msvc6::old_ios::Host_Istream_SeekgPos)(
+        reinterpret_cast<msvc6::old_ios::Istream*>(stream), nullptr, start);
     file->buffer = static_cast<std::uint32_t>(
         reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(file->size))));
     if (file->buffer == 0) {
-        Fn<ThrowFn>(kThrowOutOfMemory)(texts::kFilebufText.c_str(), texts::kNetHelpSourceFile.c_str(),
-                                       kOutOfMemoryLine);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kFilebufText.c_str(),
+                                                             texts::kNetHelpSourceFile.c_str(), kOutOfMemoryLine);
     }
-    Fn<StreamIoFn>(kIstreamRead)(stream, nullptr, reinterpret_cast<const void*>(file->buffer),
-                                 static_cast<std::uint32_t>(file->size));
+    S3RE_CALL(kIstreamRead, msvc6::old_ios::Host_Istream_Read)(
+        reinterpret_cast<msvc6::old_ios::Istream*>(stream), nullptr,
+        reinterpret_cast<char*>(static_cast<std::uintptr_t>(file->buffer)),
+        static_cast<std::uint32_t>(file->size));
     GameDebugLog(texts::kEventFileSizesLog, file->istream_gcount, file->size);
-    Fn<StreamFn>(kFstreamClose)(stream, nullptr);
+    S3RE_CALL(kFstreamClose, msvc6::old_ios::Host_Fstream_Close)(stream, nullptr);
     file->position = 0;
 }
 
@@ -212,10 +239,12 @@ std::uint32_t __fastcall CEventFile_Open(std::uintptr_t self, void*, const msvc6
         ReadWholeFile(file);
     } else if (mode == kWriteMode) {
         Open(file, msvc6::detail::CStr(path), kOpenWrite);
-        Fn<StreamIoFn>(kOstreamWrite)(file->ostream, nullptr, file->header, kHeaderBytes);
+        S3RE_CALL(kOstreamWrite, msvc6::old_ios::Host_Ostream_Write)(
+            reinterpret_cast<msvc6::old_ios::Ostream*>(file->ostream), nullptr,
+            reinterpret_cast<const char*>(file->header), kHeaderBytes);
     } else {
-        Fn<ThrowFn>(kThrowAssertmentFailed)(texts::kWrongEventFileMode.c_str(), texts::kNetHelpSourceFile.c_str(),
-                                            kWrongModeLine);
+        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+            texts::kWrongEventFileMode.c_str(), texts::kNetHelpSourceFile.c_str(), kWrongModeLine);
     }
     file->mode = mode;
     return mode;
