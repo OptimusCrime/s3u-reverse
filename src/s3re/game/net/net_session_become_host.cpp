@@ -18,18 +18,40 @@
 // The inlined operator[] paths for an index outside 0 .. length - 1 are
 // left out (unreachable, as in net_thread_min_step.cpp).
 
+#include "game/call.h"
+#include "game/framework/directx_drawer.h"
 #include "game/globals.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
+                                               std::uint32_t b);  // game/framework/framework_small.cpp
+watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
+    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
+std::uint32_t __fastcall GameSettings_LocalPlayerId(::s3re::game::GameSettings* self,
+                                                    void*);  // game/ui/game_settings_access.cpp
+std::uint32_t __fastcall GameSettings_DestroyPlayer(
+    ::s3re::game::GameSettings* self, void*, std::uint32_t id,
+    std::uint32_t flag);  // game/ui/game_settings_player_update.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -61,9 +83,6 @@ struct SessionView {
 static_assert(offsetof(SessionView, closed) == 0x100);
 static_assert(offsetof(SessionView, became_host) == 0x101);
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -83,33 +102,43 @@ S3RE_HOOK(0x00470b40, CNetSession_BecomeHost, BecomeHostFn, Original_CNetSession
 std::uint32_t __fastcall CNetSession_BecomeHost(std::uintptr_t self, void*, std::uint32_t) {
     auto* const session = reinterpret_cast<SessionView*>(self);
     VectorBase ids;
-    reinterpret_cast<Member2>(kIntVectorConstruct)(Word(&ids), nullptr, kIdsCapacity, kIdsGrow);
+    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     if (session->closed != 0 && session->became_host == 0) {
         session->unk0fc = 0;
-        reinterpret_cast<Member1>(kSetIsHost)(Settings(), nullptr, kSetIsHostArgument);
+        S3RE_CALL(kSetIsHost, SetMemberByte7CToOne)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Settings())), nullptr, kSetIsHostArgument);
         VectorBase fetched;  // filled by the callee
-        const std::uint32_t from = reinterpret_cast<Member1>(kSortedPlayerIds)(Settings(), nullptr, Word(&fetched));
+        const std::uint32_t from = Word(S3RE_CALL(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1)(
+            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr,
+            reinterpret_cast<watcom::VectorBase*>(&fetched)));
         if (Word(&ids) != from) {
-            if (reinterpret_cast<Member1>(kIntVectorResize)(Word(&ids), nullptr, 0) != 0 && ids.length != 0) {
+            if (S3RE_CALL(kIntVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
+                                                                      nullptr, 0) != 0 &&
+                ids.length != 0) {
                 ids.length = 0;
             }
-            reinterpret_cast<Member1>(kIntVectorAssign)(Word(&ids), nullptr, from);
+            S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
+                reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
+                reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
         }
         fetched.vtable = vtables::kWCVectorBase_int;
-        reinterpret_cast<Member0>(kIntVectorDestroy)(Word(&fetched), nullptr);
+        S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&fetched, nullptr);
         for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const std::uint32_t local = reinterpret_cast<Member0>(kLocalPlayerId)(Settings(), nullptr);
+            const std::uint32_t local = S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId)(
+                reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr);
             const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data));
             if (data[i] == local) {
                 continue;
             }
-            reinterpret_cast<Member2>(kDestroyPlayer)(Settings(), nullptr, data[i], kMarkGone);
+            S3RE_CALL(kDestroyPlayer, GameSettings_DestroyPlayer)(
+                reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, data[i],
+                kMarkGone);
         }
     }
     session->became_host = 1;
     ids.vtable = vtables::kWCVectorBase_int;
-    return reinterpret_cast<Member0>(kIntVectorDestroy)(Word(&ids), nullptr);
+    return S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&ids, nullptr);
 }
 
 // ---------------------------------------------------------------------------

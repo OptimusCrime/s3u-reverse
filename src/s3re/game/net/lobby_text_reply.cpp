@@ -37,6 +37,8 @@
 // main path the text local (0x401b60, 0x401d20 while it is destroyed) and
 // the list local (~WCValOrderedVector<String> 0x409d50).
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -47,6 +49,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -55,6 +58,78 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+std::uint32_t __fastcall StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
+                                             std::uint32_t n);  // watcom/string_vector.cpp
+void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
+                                      const ::s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_409d50(::s3re::watcom::VectorBase* self,
+                                                       void*);  // watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_414770(::s3re::watcom::VectorBase* self,
+                                                       void*);  // watcom/string_vector.cpp
+std::uint32_t __fastcall LobbyGroupVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t indexArg,
+                                                   std::uint32_t value);  // watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyGroupVector_Resize(::s3re::watcom::VectorBase* self, void*,
+                                                 std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                                   std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+void __fastcall VectorAssignFull_5df650(void* self, void*, std::uint32_t other);  // watcom/lobby_containers.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(::s3re::watcom::VectorBase* self,
+                                                        void*);  // watcom/element_vectors.cpp
+std::uint32_t __fastcall StringVectorDestructor_44cf50(::s3re::watcom::VectorBase* self,
+                                                       void*);  // watcom/string_vector.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+::s3re::watcom::VectorBase* __fastcall Lobby_CLMTextList_GetTextList(
+    void* self, void*, ::s3re::watcom::VectorBase* result);             // game/net/lobby_message_readers.cpp
+std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);     // game/net/lobby_socket_address.cpp
+void NoOp();                                                            // game/ai/ai_constant_slots.cpp
+std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
+void __fastcall LobbyClient_CGroup_SetBlock84(void* self, void*,
+                                              std::uint32_t source);           // game/net/lobby_client_records.cpp
+void* __fastcall Lobby_ReadGamePlayerStatus(void* self, void*, void* result);  // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);        // game/net/lobby_group.cpp
+void __fastcall DestroyStringMember14_450ae0(void* self, void*);               // game/framework/string_members.cpp
+void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);               // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void*, std::uint32_t id, std::uint32_t unk28,
+                                                          std::uint32_t name, std::uint32_t text,
+                                                          std::uint32_t unk2c, std::uint32_t entry,
+                                                          std::uint32_t data,
+                                                          std::uint32_t size);  // game/net/lobby_group.cpp
+void __fastcall Lobby_ThrowSyncError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
+                                     std::int32_t line);  // game/framework/win32_exceptions.cpp
+void* __fastcall Lobby_CGroupEntry_Copy(void* self, void*,
+                                        const void* other);            // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_ReadMessageDword12(void* self, void*);  // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_ReadMessageDword8(void* self, void*);   // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_ReadMessageDword4(void* self, void*);   // game/net/lobby_socket_address.cpp
+void __fastcall Lobby_SetSessionFields(void* selfPtr, void*, std::uint32_t flags, const ::s3re::msvc6::String* a,
+                                       const ::s3re::msvc6::String* b, std::uint32_t, std::uint32_t d,
+                                       std::uint32_t e, const void* record, const void* bytes,
+                                       std::uint32_t count);  // game/net/lobby_session_set_fields.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_SetSettings78(void* self, void*, std::uint32_t a, std::uint32_t b,
+                                                          std::uint32_t c);  // game/net/lobby_client_records.cpp
+void __fastcall Lobby_HideGroup(void* self, void*, const void* group);       // game/net/lobby_hide_group.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ec0(void* self, void*,
+                                                            std::uint32_t index);  // game/net/protocol_players.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(void* self, void*);   // game/net/protocol_players.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(void* self, void*,
+                                                            std::uint32_t index);  // game/net/protocol_players.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(void* self, void*,
+                                                             std::uint32_t index);  // game/net/protocol_index.cpp
+void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void*,
+                                             void* result);  // game/net/lobby_message_fields.cpp
+std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+                                                              std::int32_t index);  // game/ui/ui_list_vectors.cpp
+std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
+    void* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
+    std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(
+    ::s3re::game::lobby::LobbySession* self, void*, std::uint32_t message);    // game/net/lobby_chat_log.cpp
+std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -138,10 +213,6 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::
 using Fn8 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                        std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
                                        std::uint32_t g, std::uint32_t h);
-std::uint32_t Call8(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                    std::uint32_t d, std::uint32_t e, std::uint32_t f, std::uint32_t g, std::uint32_t h) {
-    return reinterpret_cast<Fn8>(fn)(self, nullptr, a, b, c, d, e, f, g, h);
-}
 
 // The assertion's frame: the two strings and their temporaries.
 struct AssertFrame {
@@ -169,29 +240,35 @@ enum AssertStage : int {
 void UnwindAssert(int stage, AssertFrame* frame) {
     switch (stage) {
     case kFileSecondBuilt:
-        Call(kStringTidyFree, Address(&frame->fileSecond));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->fileSecond),
+                                                           nullptr);
         [[fallthrough]];
     case kFileFirstBuilt:
-        Call(kStringTidyFree, Address(&frame->fileFirst));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->fileFirst),
+                                                           nullptr);
         [[fallthrough]];
     case kFileBuilt:
-        Call(kStringTidyFree, Address(&frame->file));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->file),
+                                                           nullptr);
         return;
     case kTextSecondBuilt:
-        Call(kStringTidyFree, Address(&frame->textSecond));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->textSecond),
+                                                           nullptr);
         [[fallthrough]];
     case kTextFirstBuilt:
-        Call(kStringTidyFree, Address(&frame->textFirst));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->textFirst),
+                                                           nullptr);
         [[fallthrough]];
     case kTextBuilt:
-        Call(kStringTidyFree, Address(&frame->text));
-        Call(kStringDestroy, Address(&frame->file));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->text),
+                                                           nullptr);
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->file), nullptr);
         return;
     case kThrowing:
-        Call(kStringDestroy, Address(&frame->text));
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text), nullptr);
         [[fallthrough]];
     case kFileDone:
-        Call(kStringDestroy, Address(&frame->file));
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->file), nullptr);
         return;
     default:
         return;
@@ -216,10 +293,11 @@ struct AssertSite {
 // constructor (0x407880; the original passes an uninitialized frame byte).
 void StartString(msvc6::String* string, std::uint8_t allocator, bool byDefault) {
     if (byDefault) {
-        Call(0x00407880, Address(string), Address(&allocator));
+        S3RE_CALL(0x00407880, msvc6::String_Default)(reinterpret_cast<msvc6::String*>(string), nullptr,
+                                                     reinterpret_cast<const std::uint8_t*>(&allocator));
     } else {
         string->allocator = allocator;
-        Call(kStringTidy, Address(string), 0);
+        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(string), nullptr, 0);
     }
 }
 
@@ -233,20 +311,28 @@ void AssignThroughTemporaries(msvc6::String* target, msvc6::String* first, msvc6
     // the original (never copied anywhere observable).
     std::uint8_t temporaryAllocator = 0;
     if (fromText) {
-        Call(kStringFromText, Address(first), Address(text), Address(&temporaryAllocator));
+        S3RE_CALL(kStringFromText, msvc6::String_FromText)(
+            reinterpret_cast<msvc6::String*>(first), nullptr, reinterpret_cast<const char*>(text),
+            reinterpret_cast<const std::uint8_t*>(&temporaryAllocator));
     } else {
         first->allocator = allocator;
-        Call(kStringTidy, Address(first), 0);
-        Call(kStringAssignText, Address(first), Address(text), static_cast<std::uint32_t>(std::strlen(text)));
+        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(first), nullptr, 0);
+        S3RE_CALL(kStringAssignText, msvc6::String_AssignChars)(reinterpret_cast<msvc6::String*>(first), nullptr,
+                                                                reinterpret_cast<const char*>(text),
+                                                                static_cast<std::uint32_t>(std::strlen(text)));
     }
     *stage = firstStage;
-    Call(kStringSubstr, Address(second), Address(first), 0, npos, Address(&temporaryAllocator));
+    S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr)(reinterpret_cast<msvc6::String*>(second), nullptr,
+                                                       reinterpret_cast<const msvc6::String*>(first), 0, npos,
+                                                       reinterpret_cast<const std::uint8_t*>(&temporaryAllocator));
     *stage = secondStage;
-    Call(kStringAssignSubstr, Address(target), Address(second), 0, npos);
+    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(reinterpret_cast<msvc6::String*>(target), nullptr,
+                                                               reinterpret_cast<const msvc6::String*>(second), 0,
+                                                               npos);
     *stage = firstStage;
-    Call(kStringTidy, Address(second), 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(second), nullptr, 1);
     *stage = doneStage;
-    Call(kStringTidy, Address(first), 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(first), nullptr, 1);
 }
 
 void BuildAssertStrings(AssertFrame* frame, const AssertSite& site, std::uint8_t allocator, volatile int* stage) {
@@ -289,13 +375,16 @@ void AssertFromServer(std::uint8_t allocator) {
 // The received text into the session's text string.
 void TakeText(LobbySession* session, std::uint32_t message) {
     msvc6::String local;
-    const std::uint32_t text = Call(kGetText, message, Address(&local));
+    const std::uint32_t text = reinterpret_cast<Fn1>(kGetText)(message, nullptr, Address(&local));
     volatile bool destroying = false;
     __try {
-        Call(kStringAssignSubstr, Address(&session->text), text, 0, msvc6::detail::Npos());
+        S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(
+            reinterpret_cast<msvc6::String*>(&session->text), nullptr,
+            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), 0, msvc6::detail::Npos());
         destroying = true;
-        Call(kStringErase, Address(&local), 0, msvc6::detail::Npos());
-        Call(kStringTidy, Address(&local), 1);
+        S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&local), nullptr, 0,
+                                                     msvc6::detail::Npos());
+        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&local), nullptr, 1);
     } __finally {
         if (AbnormalTermination()) {
             Call(destroying ? kStringTidyFree : kStringDestroy, Address(&local));
@@ -308,10 +397,14 @@ void AssignStrings(watcom::VectorBase* target, const watcom::VectorBase* source)
     if (target == source) {
         return;
     }
-    if (Call(kStringVectorResize, Address(target), 0) != 0 && target->length > 0) {
+    if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(target),
+                                                                    nullptr, 0) != 0 &&
+        target->length > 0) {
         target->length = 0;
     }
-    Call(kStringVectorBaseCopy, Address(target), Address(source));
+    S3RE_CALL(kStringVectorBaseCopy, watcom::StringVector_BaseCopy)(
+        reinterpret_cast<watcom::VectorBase*>(target), nullptr,
+        reinterpret_cast<const watcom::VectorBase*>(source));
     target->grow = source->grow;
     target->length = target->data != 0 ? source->length : 0;
 }
@@ -320,16 +413,19 @@ void AssignStrings(watcom::VectorBase* target, const watcom::VectorBase* source)
 // destructor's.
 std::uint32_t TakeArguments(LobbySession* session, std::uint32_t message) {
     watcom::VectorBase local;
-    const std::uint32_t list = Call(kGetTextList, message, Address(&local));
+    const std::uint32_t list = Address(S3RE_CALL(kGetTextList, Lobby_CLMTextList_GetTextList)(
+        AsPointer(message), nullptr, reinterpret_cast<watcom::VectorBase*>(&local)));
     __try {
         AssignStrings(VectorOf(session->textArguments), static_cast<const watcom::VectorBase*>(AsPointer(list)));
     } __finally {
         if (AbnormalTermination()) {
-            Call(kStringVectorDestroy, Address(&local));
+            S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(
+                reinterpret_cast<watcom::VectorBase*>(&local), nullptr);
         }
     }
     local.vtable = vtables::kWCVectorBase_String;
-    return Call(kStringBareDestroy, Address(&local));
+    return S3RE_CALL(kStringBareDestroy, watcom::StringVectorDestructor_414770)(
+        reinterpret_cast<watcom::VectorBase*>(&local), nullptr);
 }
 
 }  // namespace
@@ -347,7 +443,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* 
     if (sender != session->connectionArg) {
         AssertFromServer(static_cast<std::uint8_t>(sender));
     }
-    const std::uint32_t id = Call(kReadMessageDword, message);
+    const std::uint32_t id = S3RE_CALL(kReadMessageDword, Lobby_ReadMessageDword)(AsPointer(message), nullptr);
     if (id != session->textId) {
         return id;
     }
@@ -405,7 +501,8 @@ std::uint32_t __fastcall LobbyClient_CGroup_AddVisibleGroup(void* self, void* /*
     if (groups->length > 0) {
         Find(groups, group, kFindInsert, &position);
     }
-    return Call(kGroupInsertAt, Address(groups), position, group);
+    return S3RE_CALL(kGroupInsertAt, watcom::LobbyGroupVector_InsertAt)(
+        reinterpret_cast<watcom::VectorBase*>(groups), nullptr, position, group);
 }
 
 // CLobbySession::vf31_sub48 (0x005d96b0) (sender, message) ret 8 on the
@@ -443,12 +540,13 @@ std::uint32_t GroupIndex(watcom::VectorBase* groups, std::int32_t i) {
     }
     if (length != 0) {
         const std::uint32_t index = i < 0 ? 0 : static_cast<std::uint32_t>(last);
-        Call(kErrorHook, Address(groups));
+        S3RE_CALL_AS(kErrorHook, NoOp, Fn0)(Address(groups), nullptr);
         return index;
     }
-    Call(kErrorHook, Address(groups));
-    Call(kErrorHook, Address(groups));
-    if (groups->capacity == 0 && Call(kGroupResize, Address(groups), 1) == 0) {
+    S3RE_CALL_AS(kErrorHook, NoOp, Fn0)(Address(groups), nullptr);
+    S3RE_CALL_AS(kErrorHook, NoOp, Fn0)(Address(groups), nullptr);
+    if (groups->capacity == 0 && S3RE_CALL(kGroupResize, watcom::LobbyGroupVector_Resize)(
+                                     reinterpret_cast<watcom::VectorBase*>(groups), nullptr, 1) == 0) {
         return 0;
     }
     const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(groups->vtable));
@@ -484,10 +582,13 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* 
     }
     for (std::uint32_t i = 0; i < groups->length; ++i) {
         const std::uint32_t group = GroupAt(groups, static_cast<std::int32_t>(i));
-        if ((Call(kGroupFlags, group) & kGroupPublishedFlag) != 0) {
+        if ((S3RE_CALL(kGroupFlags, GetMemberDword2C)(group, nullptr) & kGroupPublishedFlag) != 0) {
             const std::uint32_t target = GroupAt(groups, static_cast<std::int32_t>(i));
             std::uint8_t status[kStatusBytes];
-            Call(kGroupSetBlock84, target, Call(kReadPlayerStatus, message, Address(status)));
+            S3RE_CALL(kGroupSetBlock84, LobbyClient_CGroup_SetBlock84)(
+                AsPointer(target), nullptr,
+                Address(S3RE_CALL(kReadPlayerStatus, Lobby_ReadGamePlayerStatus)(AsPointer(message), nullptr,
+                                                                                 status)));
         }
     }
     return Address(self);
@@ -568,37 +669,44 @@ enum FindStage : int {
 void UnwindFind(int stage, FindFrame* frame) {
     switch (stage) {
     case kFirstBBuilt:
-        Call(kStringTidyFree, Address(&frame->firstB));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->firstB),
+                                                           nullptr);
         [[fallthrough]];
     case kFirstABuilt:
-        Call(kStringTidyFree, Address(&frame->firstA));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->firstA),
+                                                           nullptr);
         [[fallthrough]];
     case kFirstBuilt:
     case kErasingFirst:
-        Call(kStringTidyFree, Address(&frame->first));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->first),
+                                                           nullptr);
         return;
     case kGroupBuilt:
-        Call(kGroupDestroy, Address(frame->group));
+        S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(frame->group, nullptr);
         [[fallthrough]];
     case kEntryBuilt:
-        Call(kEntryDestroy, Address(frame->entry));
+        S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(frame->entry, nullptr);
         [[fallthrough]];
     case kSecondDone:
-        Call(kStringDestroy, Address(&frame->second));
-        Call(kStringDestroy, Address(&frame->first));
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->second),
+                                                         nullptr);
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->first), nullptr);
         return;
     case kSecondBBuilt:
-        Call(kStringTidyFree, Address(&frame->secondB));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->secondB),
+                                                           nullptr);
         [[fallthrough]];
     case kSecondABuilt:
-        Call(kStringTidyFree, Address(&frame->secondA));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->secondA),
+                                                           nullptr);
         [[fallthrough]];
     case kSecondBuilt:
     case kErasingSecond:
-        Call(kStringTidyFree, Address(&frame->second));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->second),
+                                                           nullptr);
         [[fallthrough]];
     case kFirstDone:
-        Call(kStringDestroy, Address(&frame->first));
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->first), nullptr);
         return;
     default:
         return;
@@ -611,28 +719,32 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t messa
     const char* const empty = texts::kEmpty.c_str();
     if (firstByTidy) {  // vf21: _Tidy(false) (its allocator byte an uninitialized frame byte)
         frame->first.allocator = allocator;
-        Call(kStringTidy, Address(&frame->first), 0);
+        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&frame->first), nullptr, 0);
     } else {
-        Call(kStringDefault, Address(&frame->first), Address(&allocator));
+        S3RE_CALL(kStringDefault, msvc6::String_Default)(reinterpret_cast<msvc6::String*>(&frame->first), nullptr,
+                                                         reinterpret_cast<const std::uint8_t*>(&allocator));
     }
     *stage = kFirstBuilt;
     AssignThroughTemporaries(&frame->first, &frame->firstA, &frame->firstB, empty, 0, true, kFirstABuilt,
                              kFirstBBuilt, kFirstBuilt, stage);
     *stage = kFirstDone;
-    Call(kStringDefault, Address(&frame->second), Address(&allocator));
+    S3RE_CALL(kStringDefault, msvc6::String_Default)(reinterpret_cast<msvc6::String*>(&frame->second), nullptr,
+                                                     reinterpret_cast<const std::uint8_t*>(&allocator));
     *stage = kSecondBuilt;
     AssignThroughTemporaries(&frame->second, &frame->secondA, &frame->secondB, empty, 0, true, kSecondABuilt,
                              kSecondBBuilt, kSecondBuilt, stage);
     *stage = kSecondDone;
-    const std::uint32_t entry = Call(kEntryConstruct, Address(frame->entry));
+    const std::uint32_t entry =
+        Address(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(frame->entry, nullptr));
     *stage = kEntryBuilt;
     const std::uint32_t id = Call(readId, message);
-    Call8(kGroupConstruct, Address(frame->group), id, 0, Address(&frame->second), Address(&frame->first), 0, entry,
-          0, 0);
+    S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_ConstructFull)(
+        frame->group, nullptr, id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
     *stage = kGroupBuilt;
     watcom::VectorBase* groups = VectorOf(session->groups11c);
     if (parent >= 0) {  // vf36 / vf37: among the visible groups of the parent group
-        const std::uint32_t at = Call(kGroupIndexCheck, Address(groups), static_cast<std::uint32_t>(parent));
+        const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
+            reinterpret_cast<watcom::VectorBase*>(groups), nullptr, static_cast<std::uint32_t>(parent));
         groups = &static_cast<GroupVisibleFields*>(AsPointer(groups->data + at * kGroupBytes))->visibleGroups;
     }
     std::uint32_t found = 0;
@@ -643,17 +755,20 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t messa
         }
     }
     *stage = kEntryBuilt;
-    Call(kGroupDestroy, Address(frame->group));
+    S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(frame->group, nullptr);
     *stage = kSecondDone;
-    Call(kStringDestroy, Address(frame->entry + kEntryHostOffset));
+    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
+        reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset), nullptr);
     *stage = kErasingSecond;
-    Call(kStringErase, Address(&frame->second), 0, msvc6::detail::Npos());
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&frame->second), nullptr, 0,
+                                                 msvc6::detail::Npos());
     *stage = kFirstDone;
-    Call(kStringTidy, Address(&frame->second), 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&frame->second), nullptr, 1);
     *stage = kErasingFirst;
-    Call(kStringErase, Address(&frame->first), 0, msvc6::detail::Npos());
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&frame->first), nullptr, 0,
+                                                 msvc6::detail::Npos());
     *stage = kFindNone;
-    Call(kStringTidy, Address(&frame->first), 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&frame->first), nullptr, 1);
 }
 
 // The index of the group with the message's id (read by ReadMessageDword) in the session's groups
@@ -679,18 +794,22 @@ void AssertGroupFound(std::int32_t line) {
     msvc6::String text;
     volatile int stage = kFindNone;
     __try {
-        Call(kStringFromCString, Address(&file), Address(texts::kLobbyClientSourceFile.c_str()), kAllChars);
+        S3RE_CALL(kStringFromCString, msvc6::String_FromChars)(
+            reinterpret_cast<msvc6::String*>(&file), nullptr,
+            reinterpret_cast<const char*>(texts::kLobbyClientSourceFile.c_str()), kAllChars);
         stage = 0;
-        Call(kStringFromCString, Address(&text), Address(texts::kIndexFound.c_str()), kAllChars);
+        S3RE_CALL(kStringFromCString, msvc6::String_FromChars)(
+            reinterpret_cast<msvc6::String*>(&text), nullptr,
+            reinterpret_cast<const char*>(texts::kIndexFound.c_str()), kAllChars);
         stage = 1;
-        reinterpret_cast<ThrowFn>(kThrowSyncError)(&text, &file, line);
+        S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError)(&text, &file, line);
     } __finally {
         if (AbnormalTermination()) {
             if (stage >= 1) {
-                Call(kStringDestroy, Address(&text));
+                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&text), nullptr);
             }
             if (stage >= 0) {
-                Call(kStringDestroy, Address(&file));
+                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&file), nullptr);
             }
         }
     }
@@ -715,7 +834,8 @@ std::uint32_t AssignGroupList(watcom::VectorBase* groups, std::uint32_t index, s
     watcom::VectorBase list;
     const std::uint32_t read = Call(handler.readList, message, Address(&list));
     __try {
-        const std::uint32_t at = Call(kGroupIndexCheck, Address(groups), index);
+        const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
+            reinterpret_cast<watcom::VectorBase*>(groups), nullptr, index);
         Call(handler.assign, groups->data + at * kGroupBytes, read);
     } __finally {
         if (AbnormalTermination()) {
@@ -849,25 +969,28 @@ enum UpdateStage : int {
 void UnwindUpdate(int stage, UpdateFrame* frame, const UpdateReaders& readers) {
     switch (stage) {
     case kErasingText1:
-        Call(kStringTidyFree, Address(&frame->text1));
-        Call(kStringDestroy, Address(&frame->text2));
-        Call(kStringDestroy, Address(&frame->text3));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->text1),
+                                                           nullptr);
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text2), nullptr);
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text3), nullptr);
         break;
     case kErasingText2:
-        Call(kStringTidyFree, Address(&frame->text2));
-        Call(kStringDestroy, Address(&frame->text3));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->text2),
+                                                           nullptr);
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text3), nullptr);
         break;
     case kErasingText3:
-        Call(kStringTidyFree, Address(&frame->text3));
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&frame->text3),
+                                                           nullptr);
         break;
     case kText1Built:
-        Call(kStringDestroy, Address(&frame->text1));
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text1), nullptr);
         [[fallthrough]];
     case kText2Built:
-        Call(kStringDestroy, Address(&frame->text2));
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text2), nullptr);
         [[fallthrough]];
     case kText3Built:
-        Call(kStringDestroy, Address(&frame->text3));
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text3), nullptr);
         break;
     case kCopyBuilt:
     case kGotBuilt:
@@ -876,7 +999,7 @@ void UnwindUpdate(int stage, UpdateFrame* frame, const UpdateReaders& readers) {
         return;
     }
     if (stage != kGotBuilt && readers.copyGroup) {
-        Call(kEntryDestroy, Address(frame->entry));
+        S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(frame->entry, nullptr);
     }
     Call(readers.gotDestroy, Address(frame->got));
 }
@@ -888,7 +1011,7 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, watcom::VectorBase* groups, std
     *stage = kGotBuilt;
     std::uint32_t group = got;
     if (readers.copyGroup) {
-        Call(kEntryCopy, Address(frame->entry), got);
+        S3RE_CALL(kEntryCopy, Lobby_CGroupEntry_Copy)(frame->entry, nullptr, AsPointer(got));
         group = Address(frame->entry);
         *stage = kCopyBuilt;
     }
@@ -898,41 +1021,47 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, watcom::VectorBase* groups, std
     *stage = kText2Built;
     const std::uint32_t text1 = Call(readers.getText1, message, Address(&frame->text1));
     *stage = kText1Built;
-    const std::uint32_t at = Call(kGroupIndexCheck, Address(groups), parent);
+    const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
+        reinterpret_cast<watcom::VectorBase*>(groups), nullptr, parent);
     auto* const visible =
         &static_cast<GroupVisibleFields*>(AsPointer(groups->data + at * kGroupBytes))->visibleGroups;
-    const std::uint32_t atVisible = Call(kGroupIndexCheck, Address(visible), found);
+    const std::uint32_t atVisible = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
+        reinterpret_cast<watcom::VectorBase*>(visible), nullptr, found);
     const std::uint32_t target = visible->data + atVisible * kGroupBytes;
     // The message's fields, pushed as they are read: the update's arguments.
     const std::uint32_t count = Call(readers.getCount, message);
     const std::uint32_t field = Call(readers.getField, message);
-    const std::uint32_t d12 = Call(kReadDword12, message);
-    const std::uint32_t d8 = Call(kReadDword8, message);
-    const std::uint32_t d4 = Call(kReadDword4, message);
-    using UpdateFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t, std::uint32_t,
-                                                std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                std::uint32_t, std::uint32_t, std::uint32_t);
-    reinterpret_cast<UpdateFn>(kGroupUpdate)(target, nullptr, d4, text1, text2, text3, d8, d12,
-                                             group, field, count);
+    const std::uint32_t d12 = S3RE_CALL(kReadDword12, Lobby_ReadMessageDword12)(AsPointer(message), nullptr);
+    const std::uint32_t d8 = S3RE_CALL(kReadDword8, Lobby_ReadMessageDword8)(AsPointer(message), nullptr);
+    const std::uint32_t d4 = S3RE_CALL(kReadDword4, Lobby_ReadMessageDword4)(AsPointer(message), nullptr);
+    S3RE_CALL(kGroupUpdate, Lobby_SetSessionFields)(
+        AsPointer(target), nullptr, d4, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text1)),
+        reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text2)), text3, d8, d12,
+        AsPointer(group), AsPointer(field), count);
     const std::uint32_t npos = msvc6::detail::Npos();
     *stage = kErasingText1;
-    Call(kStringErase, Address(&frame->text1), 0, npos);
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&frame->text1), nullptr, 0,
+                                                 npos);
     *stage = kText2Built;
-    Call(kStringTidy, Address(&frame->text1), 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&frame->text1), nullptr, 1);
     *stage = kErasingText2;
-    Call(kStringErase, Address(&frame->text2), 0, npos);
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&frame->text2), nullptr, 0,
+                                                 npos);
     *stage = kText3Built;
-    Call(kStringTidy, Address(&frame->text2), 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&frame->text2), nullptr, 1);
     *stage = kErasingText3;
-    Call(kStringErase, Address(&frame->text3), 0, npos);
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&frame->text3), nullptr, 0,
+                                                 npos);
     *stage = readers.copyGroup ? kCopyBuilt : kGotBuilt;
-    Call(kStringTidy, Address(&frame->text3), 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&frame->text3), nullptr, 1);
     if (readers.copyGroup) {
         *stage = kGotBuilt;
-        Call(kStringDestroy, Address(frame->entry + kEntryHostOffset));
+        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
+            reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset), nullptr);
     }
     *stage = kUpdateNone;
-    Call(kStringDestroy, Address(frame->got + kEntryHostOffset));
+    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
+        reinterpret_cast<msvc6::String*>(frame->got + kEntryHostOffset), nullptr);
 }
 
 void UpdateVisibleGroup(watcom::VectorBase* groups, std::uint32_t parent, std::uint32_t found,
@@ -1041,15 +1170,17 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf21_sub48(void* self, void* 
         if (found == kNotFound) {
             continue;
         }
-        const std::uint32_t at = Call(kGroupIndexCheck, Address(groups), i);
+        const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
+            reinterpret_cast<watcom::VectorBase*>(groups), nullptr, i);
         auto* const visible =
             &static_cast<GroupVisibleFields*>(AsPointer(groups->data + at * kGroupBytes))->visibleGroups;
-        const std::uint32_t atVisible = Call(kGroupIndexCheck, Address(visible), found);
+        const std::uint32_t atVisible = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
+            reinterpret_cast<watcom::VectorBase*>(visible), nullptr, found);
         const std::uint32_t target = visible->data + atVisible * kGroupBytes;
-        const std::uint32_t d12 = Call(kReadDword12, message);
-        const std::uint32_t d8 = Call(kReadDword8, message);
-        const std::uint32_t d4 = Call(kReadDword4, message);
-        Call(kGroupSetSettings, target, d4, d8, d12);
+        const std::uint32_t d12 = S3RE_CALL(kReadDword12, Lobby_ReadMessageDword12)(AsPointer(message), nullptr);
+        const std::uint32_t d8 = S3RE_CALL(kReadDword8, Lobby_ReadMessageDword8)(AsPointer(message), nullptr);
+        const std::uint32_t d4 = S3RE_CALL(kReadDword4, Lobby_ReadMessageDword4)(AsPointer(message), nullptr);
+        S3RE_CALL(kGroupSetSettings, LobbyClient_CGroup_SetSettings78)(AsPointer(target), nullptr, d4, d8, d12);
     }
     return Address(self);
 }
@@ -1088,13 +1219,16 @@ void AssertWithCStringCondition(const char* condition, std::uintptr_t thrower, s
     volatile int stage = kNone;
     __try {
         std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
-        Call(kStringDefault, Address(&frame.file), Address(&allocator));
+        S3RE_CALL(kStringDefault, msvc6::String_Default)(reinterpret_cast<msvc6::String*>(&frame.file), nullptr,
+                                                         reinterpret_cast<const std::uint8_t*>(&allocator));
         stage = kFileBuilt;
         AssignThroughTemporaries(&frame.file, &frame.fileFirst, &frame.fileSecond,
                                  texts::kLobbyClientSourceFile.c_str(), 0, true, kFileFirstBuilt, kFileSecondBuilt,
                                  kFileBuilt, &stage);
         stage = kFileDone;
-        Call(kStringFromCString, Address(&frame.text), Address(condition), kAllChars);
+        S3RE_CALL(kStringFromCString, msvc6::String_FromChars)(reinterpret_cast<msvc6::String*>(&frame.text),
+                                                               nullptr, reinterpret_cast<const char*>(condition),
+                                                               kAllChars);
         stage = kThrowing;
         reinterpret_cast<ThrowFn>(thrower)(&frame.text, &frame.file, line);
     } __finally {
@@ -1116,26 +1250,33 @@ enum RemoveStage : int { kRemoveNone = -1, kRemoveFirst = 28, kRemoveSecond = 29
 void RemoveFromParentSteps(RemoveFrame* frame, watcom::VectorBase* groups, std::uint32_t index,
                            std::uint32_t message, volatile int* stage) {
     const char* const empty = texts::kEmpty.c_str();
-    Call(kStringFromCString, Address(&frame->first), Address(empty), kAllChars);
+    S3RE_CALL(kStringFromCString, msvc6::String_FromChars)(
+        reinterpret_cast<msvc6::String*>(&frame->first), nullptr, reinterpret_cast<const char*>(empty), kAllChars);
     *stage = kRemoveFirst;
-    Call(kStringFromCString, Address(&frame->second), Address(empty), kAllChars);
+    S3RE_CALL(kStringFromCString, msvc6::String_FromChars)(reinterpret_cast<msvc6::String*>(&frame->second),
+                                                           nullptr, reinterpret_cast<const char*>(empty),
+                                                           kAllChars);
     *stage = kRemoveSecond;
-    const std::uint32_t entry = Call(kEntryConstruct, Address(frame->entry));
+    const std::uint32_t entry =
+        Address(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(frame->entry, nullptr));
     *stage = kRemoveEntry;
-    const std::uint32_t id = Call(kRemoveChildId, message);
-    Call8(kGroupConstruct, Address(frame->group), id, 0, Address(&frame->second), Address(&frame->first), 0, entry,
-          0, 0);
+    const std::uint32_t id = reinterpret_cast<Fn0>(kRemoveChildId)(message, nullptr);
+    S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_ConstructFull)(
+        frame->group, nullptr, id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
     *stage = kRemoveGroup;
-    const std::uint32_t at = Call(kGroupIndexCheck, Address(groups), index);
-    Call(kGroupRemoveVisible, groups->data + at * kGroupBytes, Address(frame->group));
+    const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
+        reinterpret_cast<watcom::VectorBase*>(groups), nullptr, index);
+    S3RE_CALL(kGroupRemoveVisible, Lobby_HideGroup)(AsPointer(groups->data + at * kGroupBytes), nullptr,
+                                                    frame->group);
     *stage = kRemoveEntry;
-    Call(kGroupDestroy, Address(frame->group));
+    S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(frame->group, nullptr);
     *stage = kRemoveSecond;
-    Call(kStringDestroy, Address(frame->entry + kEntryHostOffset));
+    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
+        reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset), nullptr);
     *stage = kRemoveFirst;
-    Call(kStringDestroy, Address(&frame->second));
+    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->second), nullptr);
     *stage = kRemoveNone;
-    Call(kStringDestroy, Address(&frame->first));
+    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->first), nullptr);
 }
 
 void RemoveFromParent(watcom::VectorBase* groups, std::uint32_t index, std::uint32_t message) {
@@ -1147,16 +1288,18 @@ void RemoveFromParent(watcom::VectorBase* groups, std::uint32_t index, std::uint
         if (AbnormalTermination()) {
             switch (stage) {
             case kRemoveGroup:
-                Call(kGroupDestroy, Address(frame.group));
+                S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(frame.group, nullptr);
                 [[fallthrough]];
             case kRemoveEntry:
-                Call(kEntryDestroy, Address(frame.entry));
+                S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(frame.entry, nullptr);
                 [[fallthrough]];
             case kRemoveSecond:
-                Call(kStringDestroy, Address(&frame.second));
+                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame.second),
+                                                                 nullptr);
                 [[fallthrough]];
             case kRemoveFirst:
-                Call(kStringDestroy, Address(&frame.first));
+                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame.first),
+                                                                 nullptr);
                 break;
             default:
                 break;
@@ -1187,10 +1330,10 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf27_sub48(void* self, void* 
         AssertWithCStringCondition(texts::kIndexFound.c_str(), kThrowSyncError, kRemoveParentFoundLine);
     }
     RemoveFromParent(VectorOf(session->groups11c), index, message);
-    const std::uint32_t child = Call(kRemoveChildId, message);
-    const std::uint32_t parent = Call(kRemoveParentId, message);
+    const std::uint32_t child = reinterpret_cast<Fn0>(kRemoveChildId)(message, nullptr);
+    const std::uint32_t parent = reinterpret_cast<Fn0>(kRemoveParentId)(message, nullptr);
     using DebugLogFn = void(__cdecl*)(const char* format, ...);
-    reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kLogRemoveGroupFromGroup.c_str(), parent, child);
+    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kLogRemoveGroupFromGroup.c_str(), parent, child);
     return parent;  // DebugLog is a bare ret: EAX is still GetDword4's
 }
 
@@ -1226,15 +1369,18 @@ constexpr std::uintptr_t kProtocolUpdatePlayer = 0x00608ea0;  // Lobby::CLobbyPr
 
 void TakeServers(LobbySession* session, std::uint32_t message) {
     watcom::VectorBase local;
-    const std::uint32_t servers = Call(kGetServers, message, Address(&local));
+    const std::uint32_t servers = reinterpret_cast<Fn1>(kGetServers)(message, nullptr, Address(&local));
     __try {
-        Call(kServersAssign, Address(VectorOf(session->serverData)), servers);
+        S3RE_CALL(kServersAssign, watcom::VectorAssignFull_5df650)(VectorOf(session->serverData), nullptr,
+                                                                   servers);
     } __finally {
         if (AbnormalTermination()) {
-            Call(kServersDestroy, Address(&local));
+            S3RE_CALL(kServersDestroy, watcom::ElementVectorDestructor_5dd9c0)(
+                reinterpret_cast<watcom::VectorBase*>(&local), nullptr);
         }
     }
-    Call(kServersDestroy, Address(&local));
+    S3RE_CALL(kServersDestroy, watcom::ElementVectorDestructor_5dd9c0)(
+        reinterpret_cast<watcom::VectorBase*>(&local), nullptr);
 }
 
 }  // namespace
@@ -1262,14 +1408,19 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf22_sub48(void* self, void* 
     if (session->answerReceived != 0) {
         AssertWithCStringCondition(texts::kNotAnswerReceived.c_str(), kThrowDataError, kAnswerReceivedLine);
     }
-    Call(kProtocolUpdateSender, session->connection, sender);
+    S3RE_CALL(kProtocolUpdateSender, Lobby_CLobbyProtocol_Update_608ec0)(AsPointer(session->connection), nullptr,
+                                                                         sender);
     session->answerReceived = 1;
     TakeServers(session, message);
-    std::uint32_t count = Call(kPlayerCount, session->connection);
+    std::uint32_t count =
+        S3RE_CALL(kPlayerCount, Lobby_CLobbyProtocol_GetPlayerCount)(AsPointer(session->connection), nullptr);
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(count); ++i) {
-        Call(kProtocolUpdatePlayer, session->connection,
-             Call(kPlayerKeyAt, session->connection, static_cast<std::uint32_t>(i)));
-        count = Call(kPlayerCount, session->connection);
+        S3RE_CALL(kProtocolUpdatePlayer, Lobby_CLobbyProtocol_Update_608ea0)(
+            AsPointer(session->connection), nullptr,
+            S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt)(AsPointer(session->connection), nullptr,
+                                                                         static_cast<std::uint32_t>(i)));
+        count =
+            S3RE_CALL(kPlayerCount, Lobby_CLobbyProtocol_GetPlayerCount)(AsPointer(session->connection), nullptr);
     }
     session->connectionArg = 0;
     return count;
@@ -1330,18 +1481,21 @@ void AssertBothCStrings(const char* condition, std::uintptr_t thrower, std::int3
     msvc6::String text;
     volatile int stage = kFindNone;
     __try {
-        Call(kStringFromCString, Address(&file), Address(texts::kLobbyClientSourceFile.c_str()), kAllChars);
+        S3RE_CALL(kStringFromCString, msvc6::String_FromChars)(
+            reinterpret_cast<msvc6::String*>(&file), nullptr,
+            reinterpret_cast<const char*>(texts::kLobbyClientSourceFile.c_str()), kAllChars);
         stage = 0;
-        Call(kStringFromCString, Address(&text), Address(condition), kAllChars);
+        S3RE_CALL(kStringFromCString, msvc6::String_FromChars)(
+            reinterpret_cast<msvc6::String*>(&text), nullptr, reinterpret_cast<const char*>(condition), kAllChars);
         stage = 1;
         reinterpret_cast<ThrowFn>(thrower)(&text, &file, line);
     } __finally {
         if (AbnormalTermination()) {
             if (stage >= 1) {
-                Call(kStringDestroy, Address(&text));
+                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&text), nullptr);
             }
             if (stage >= 0) {
-                Call(kStringDestroy, Address(&file));
+                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&file), nullptr);
             }
         }
     }
@@ -1378,21 +1532,28 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf29_sub48(void* self, void* 
     if (session->answerReceived != 0) {
         AssertBothCStrings(texts::kNotAnswerReceived.c_str(), kThrowDataError, kLogonAnsweredLine);
     }
-    Call(kProtocolUpdateSender, session->connection, sender);
+    S3RE_CALL(kProtocolUpdateSender, Lobby_CLobbyProtocol_Update_608ec0)(AsPointer(session->connection), nullptr,
+                                                                         sender);
     session->answerReceived = 1;
     session->answerCode = kLogonAnswerState;
-    session->patchDword = Call(kAnswerDword4, message);
+    session->patchDword = reinterpret_cast<Fn0>(kAnswerDword4)(message, nullptr);
     TakeList(VectorOf(session->patchFiles), message, kList84);
     TakeList(VectorOf(session->patchVersions), message, kListA0);
     TakeList(VectorOf(session->patchIds), message, kListBc);
     session->connectionArg = sender;
-    std::uint32_t count = Call(kPlayerCount, session->connection);
+    std::uint32_t count =
+        S3RE_CALL(kPlayerCount, Lobby_CLobbyProtocol_GetPlayerCount)(AsPointer(session->connection), nullptr);
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(count); ++i) {
         const std::uint32_t at = static_cast<std::uint32_t>(i);
-        if (session->patchDword != 0 || Call(kPlayerKeyAt, session->connection, at) != sender) {
-            Call(kProtocolUpdatePlayer, session->connection, Call(kPlayerKeyAt, session->connection, at));
+        if (session->patchDword != 0 || S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt)(
+                                            AsPointer(session->connection), nullptr, at) != sender) {
+            S3RE_CALL(kProtocolUpdatePlayer, Lobby_CLobbyProtocol_Update_608ea0)(
+                AsPointer(session->connection), nullptr,
+                S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt)(AsPointer(session->connection),
+                                                                             nullptr, at));
         }
-        count = Call(kPlayerCount, session->connection);
+        count =
+            S3RE_CALL(kPlayerCount, Lobby_CLobbyProtocol_GetPlayerCount)(AsPointer(session->connection), nullptr);
     }
     return count;
 }
@@ -1427,11 +1588,12 @@ constexpr std::uint32_t kStringBytes = 16;
 
 std::uint32_t TextsLength(std::uint32_t message) {
     watcom::VectorBase local;
-    const auto* const texts = static_cast<const watcom::VectorBase*>(AsPointer(Call(kChatGetTexts, message,
-                                                                                   Address(&local))));
+    const auto* const texts = static_cast<const watcom::VectorBase*>(AsPointer(
+        Address(S3RE_CALL(kChatGetTexts, Lobby_CLMMessage35_GetTexts)(AsPointer(message), nullptr, &local))));
     const std::uint32_t length = texts->length;
     local.vtable = vtables::kWCOrderedVectorBase_String;
-    g_textsLengthEax = Call(kOrderedBaseDestroy, Address(&local));
+    g_textsLengthEax = S3RE_CALL(kOrderedBaseDestroy, watcom::StringVectorDestructor_44cf50)(
+        reinterpret_cast<watcom::VectorBase*>(&local), nullptr);
     return length;
 }
 
@@ -1440,53 +1602,64 @@ void HandOutChat(LobbySession* session, std::uint32_t message, std::uint32_t i) 
     std::uint8_t chat[0x20];
     volatile int stage = -1;
     __try {
-        const std::uint32_t list = Call(kChatGetTexts, message, Address(&texts));
+        const std::uint32_t list =
+            Address(S3RE_CALL(kChatGetTexts, Lobby_CLMMessage35_GetTexts)(AsPointer(message), nullptr, &texts));
         stage = 10;
         const auto* const v = static_cast<const watcom::VectorBase*>(AsPointer(list));
-        const std::uint32_t at = Call(kStringIndexCheck, list, i);
+        const std::uint32_t at = S3RE_CALL(kStringIndexCheck, WCValOrderedVector_String_IndexCheck)(
+            reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(list)), nullptr, i);
         const std::uint32_t text = v->data + at * kStringBytes;
-        const std::uint32_t id = Call(kReadMessageDword, message);
-        const std::uint32_t made = Call(kChatConstruct, Address(chat), id, 0, text, 0);
+        const std::uint32_t id = S3RE_CALL(kReadMessageDword, Lobby_ReadMessageDword)(AsPointer(message), nullptr);
+        const std::uint32_t made = S3RE_CALL(kChatConstruct, LobbyClient_CChatMessage_ConstructFull)(
+            chat, nullptr, id, 0, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), 0);
         stage = 11;
-        Call(kSessionTakeChat, Address(session), made);
+        S3RE_CALL(kSessionTakeChat, LobbyClient_CLobbySession_AddChatMessage)(
+            reinterpret_cast<lobby::LobbySession*>(session), nullptr, made);
         stage = 10;
-        Call(kChatDestroy, Address(chat));
+        S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy)(chat, nullptr);
         stage = -1;
     } __finally {
         if (AbnormalTermination()) {
             if (stage == 11) {
-                Call(kChatDestroy, Address(chat));
+                S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy)(chat, nullptr);
             }
             if (stage >= 10) {
-                Call(kStringVectorDestroy, Address(&texts));
+                S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(
+                    reinterpret_cast<watcom::VectorBase*>(&texts), nullptr);
             }
         }
     }
     texts.vtable = vtables::kWCVectorBase_String;
-    Call(kStringBareDestroy, Address(&texts));
+    S3RE_CALL(kStringBareDestroy, watcom::StringVectorDestructor_414770)(
+        reinterpret_cast<watcom::VectorBase*>(&texts), nullptr);
 }
 
 void LogChat(std::uint32_t message, std::uint32_t i) {
     watcom::VectorBase texts;
     volatile int stage = -1;
     __try {
-        const std::uint32_t list = Call(kChatGetTexts, message, Address(&texts));
+        const std::uint32_t list =
+            Address(S3RE_CALL(kChatGetTexts, Lobby_CLMMessage35_GetTexts)(AsPointer(message), nullptr, &texts));
         stage = 12;
         const auto* const v = static_cast<const watcom::VectorBase*>(AsPointer(list));
-        const std::uint32_t at = Call(kStringIndexCheck, list, i);
+        const std::uint32_t at = S3RE_CALL(kStringIndexCheck, WCValOrderedVector_String_IndexCheck)(
+            reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(list)), nullptr, i);
         const char* text = static_cast<const msvc6::String*>(AsPointer(v->data + at * kStringBytes))->ptr;
         if (text == nullptr) {
             text = g_stringNullBuffer.get();  // "" (0x6553a0)
         }
         using DebugLogFn = void(__cdecl*)(const char* format, ...);
-        reinterpret_cast<DebugLogFn>(0x00428720)(texts::kLogChatResponse.c_str(), text);
+        S3RE_CALL_AS(0x00428720, Hooked_DebugLog, DebugLogFn)(texts::kLogChatResponse.c_str(), text);
         // The local's destruction, inlined.
         texts.vtable = vtables::kWCBareVectorBase_String;
         stage = 13;
         if (texts.data != 0) {
-            Call(kErrorHook, Address(&texts));
+            S3RE_CALL_AS(kErrorHook, NoOp, Fn0)(Address(&texts), nullptr);
             for (std::int32_t k = 0; k < texts.filled; ++k) {
-                Call(kStringDestroy, texts.data + static_cast<std::uint32_t>(k) * kStringBytes);
+                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
+                    reinterpret_cast<msvc6::String*>(
+                        static_cast<std::uintptr_t>(texts.data + static_cast<std::uint32_t>(k) * kStringBytes)),
+                    nullptr);
             }
             msvc6::GameOperatorDelete(AsPointer(texts.data));
         }

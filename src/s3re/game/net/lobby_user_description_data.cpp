@@ -21,6 +21,8 @@
 // original (0 in ours); they are stack objects, and ThrowDataError builds
 // its own copies (reimplementation_notes.md, uninitialized stack data).
 
+#include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -34,6 +36,17 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
+                                     std::int32_t line);               // game/framework/win32_exceptions.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void*);  // game/net/protocol_messages.cpp
+::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
+    void* self, void*);  // game/net/protocol_messages.cpp
+std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void*,
+                                                     std::uint32_t index);  // game/net/protocol_messages.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -61,19 +74,15 @@ constexpr std::uintptr_t kFromSubstr = 0x004078a0;      // string(x, pos, n, all
 constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;  // Lobby::ThrowDataError(text, file; line)
 
 using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using TextFn = String*(__fastcall*)(void* self, void* edx, String* result);
-using FromSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                          std::uint32_t n, const std::uint8_t* allocator);
-using ThrowFn = void(__fastcall*)(const String* text, const String* file, std::int32_t line);
 
 std::uint32_t TextLength(void* self, std::uintptr_t getter, String* temp) {
     return reinterpret_cast<TextFn>(getter)(self, nullptr, temp)->len;
 }
 
 void EraseAll(String* s) {
-    reinterpret_cast<Fn2>(kStringErase)(s, nullptr, 0, msvc6::detail::Npos());
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(s), nullptr, 0,
+                                                 msvc6::detail::Npos());
 }
 
 // One string of the failed check: target = string(string(text)).
@@ -85,8 +94,8 @@ void BuildCheckString(String* target, const char* text) {
     msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
     const std::uint8_t copyAllocator = 0;
     String copy{};
-    const String* made = reinterpret_cast<FromSubstrFn>(kFromSubstr)(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu,
-                                                                      &copyAllocator);
+    const String* made = S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&copy, nullptr, &fromText, 0,
+                                                                          0xFFFFFFFFu, &copyAllocator);
     msvc6::String_AssignSubstr(target, nullptr, made, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&fromText, nullptr, 1);
@@ -98,7 +107,7 @@ void FailCheck(std::int32_t line) {
     BuildCheckString(&file, texts::kLobbyFile.c_str());
     BuildCheckString(&expression, texts::kUserDescriptionFits.c_str());
     __try {
-        reinterpret_cast<ThrowFn>(kThrowDataError)(&expression, &file, line);
+        S3RE_CALL(kThrowDataError, Lobby_ThrowDataError)(&expression, &file, line);
     } __finally {
         msvc6::String_Destroy(&expression, nullptr);
         msvc6::String_Destroy(&file, nullptr);
@@ -122,16 +131,17 @@ std::uint32_t GetUserDescriptionData(void* self, const Layout& layout) {
         msvc6::detail::Release(first.ptr);
     }
     const std::uint32_t needed = reinterpret_cast<Fn0>(layout.size)(self, nullptr) + pos;
-    if (static_cast<std::int32_t>(reinterpret_cast<Fn0>(kGetSize)(self, nullptr)) <
+    if (static_cast<std::int32_t>(S3RE_CALL(kGetSize, Lobby_CLMGeneric_GetSize)(self, nullptr)) <
         static_cast<std::int32_t>(needed)) {
         FailCheck(layout.line);
     }
     if (reinterpret_cast<Fn0>(layout.size)(self, nullptr) == 0) {
         return 0;
     }
-    void* const data =
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(reinterpret_cast<Fn0>(kGetData)(self, nullptr)));
-    return reinterpret_cast<Fn1>(kCheckedAt)(data, nullptr, pos);
+    void* const data = reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(self, nullptr)))));
+    return static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kCheckedAt, Lobby_MemoryBlock_CheckedAt)(data, nullptr, pos)));
 }
 
 }  // namespace

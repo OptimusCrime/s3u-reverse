@@ -17,6 +17,7 @@
 // constructor flags) and the message handler 0x5c4520 (a loop with a
 // catch (...) and a 64 KB frame buffer): docs/todo/evidence.md.
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -24,6 +25,15 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Win32_CMessagedThread_OnStart(void* self, void*);  // game/framework/win32_app_start.cpp
+std::uint32_t __fastcall Win32_CThread_SetPriority(
+    void* self, void*, std::uint32_t priority);  // game/framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(void* self,
+                                                         void*);  // game/framework/win32_timer_queue.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -64,10 +74,10 @@ S3RE_HOOK(0x005c44f0, LobbyClient_CHelperThread_OnStart, HelperThreadFn, Origina
 // Purpose: start-up of the lobby client's worker thread: the messaged
 // thread's start-up, then a high thread priority.
 std::uint32_t __fastcall LobbyClient_CHelperThread_OnStart(void* self, void* /*edx*/) {
-    reinterpret_cast<ThisFn>(kMessagedThreadOnStart)(At(self, -static_cast<std::int32_t>(kMessagedThreadPart)),
-                                                     nullptr);
-    return reinterpret_cast<ThisArgFn>(kThreadSetPriority)(VirtualBase(self, kThreadBase), nullptr,
-                                                           kHelperPriority);
+    S3RE_CALL(kMessagedThreadOnStart, Win32_CMessagedThread_OnStart)(
+        At(self, -static_cast<std::int32_t>(kMessagedThreadPart)), nullptr);
+    return S3RE_CALL(kThreadSetPriority, Win32_CThread_SetPriority)(VirtualBase(self, kThreadBase), nullptr,
+                                                                    kHelperPriority);
 }
 
 S3RE_HOOK(0x005c4510, LobbyClient_CHelperThread_Main, HelperThreadFn, Original_LobbyClient_CHelperThread_Main,
@@ -75,7 +85,7 @@ S3RE_HOOK(0x005c4510, LobbyClient_CHelperThread_Main, HelperThreadFn, Original_L
 
 // Purpose: the worker thread's body: the message loop of its queue.
 std::uint32_t __fastcall LobbyClient_CHelperThread_Main(void* self, void* /*edx*/) {
-    return reinterpret_cast<ThisFn>(kRunWithIdle)(VirtualBase(self, kMessageQueueBase), nullptr);
+    return S3RE_CALL(kRunWithIdle, Win32_CMessageQueue_RunWithIdle)(VirtualBase(self, kMessageQueueBase), nullptr);
 }
 
 // ---------------------------------------------------------------------------

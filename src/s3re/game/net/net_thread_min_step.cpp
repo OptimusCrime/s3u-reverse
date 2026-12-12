@@ -16,19 +16,35 @@
 // empty vector's resize(1) 0x437fe0, the clamp) are left out: the loop
 // index is always inside (length below 0x80000000).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);  // game/framework/framework_small.cpp
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
+                                               std::uint32_t b);  // game/framework/framework_small.cpp
+watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
+    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -47,9 +63,6 @@ constexpr std::uint32_t kIdsCapacity = 10;
 constexpr std::uint32_t kIdsGrow = 5;
 constexpr std::uint32_t kNoStep = 0xFFFFFFFFu;
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -57,7 +70,7 @@ std::uint32_t Word(const void* p) {
 
 void DestroyIds(VectorBase* ids) {
     ids->vtable = vtables::kWCVectorBase_int;
-    reinterpret_cast<Member0>(kIntVectorDestroy)(Word(ids), nullptr);
+    S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(ids, nullptr);
 }
 
 }  // namespace
@@ -72,21 +85,28 @@ S3RE_HOOK(0x0046dc60, CNetThread_MinActivePlayerStep, MinStepFn, Original_CNetTh
 // lockstep's limit for how far the game may run).
 std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) {
     VectorBase ids;
-    reinterpret_cast<Member2>(kIntVectorConstruct)(Word(&ids), nullptr, kIdsCapacity, kIdsGrow);
+    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     VectorBase fetched;  // filled by the callee
-    const std::uint32_t from = reinterpret_cast<Member1>(kSortedPlayerIds)(
-        static_cast<std::uint32_t>(g_gameSettings.address()), nullptr, Word(&fetched));
+    const std::uint32_t from = Word(S3RE_CALL(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1)(
+        reinterpret_cast<GameSettings*>(
+            static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))),
+        nullptr, reinterpret_cast<watcom::VectorBase*>(&fetched)));
     if (Word(&ids) != from) {
-        if (reinterpret_cast<Member1>(kIntVectorResize)(Word(&ids), nullptr, 0) != 0 && ids.length != 0) {
+        if (S3RE_CALL(kIntVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
+                                                                  nullptr, 0) != 0 &&
+            ids.length != 0) {
             ids.length = 0;
         }
-        reinterpret_cast<Member1>(kIntVectorAssign)(Word(&ids), nullptr, from);
+        S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
+            reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
+            reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
     }
     DestroyIds(&fetched);
     std::uint32_t lowest = kNoStep;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
-        const std::uint32_t at = reinterpret_cast<Member1>(kIndexCheck)(Word(&ids), nullptr, i);
+        const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+            reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, i);
         const auto* const data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data));
         if (self->player_active[data[at]] == 0) {
             continue;

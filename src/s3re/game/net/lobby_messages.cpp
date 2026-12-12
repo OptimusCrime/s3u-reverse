@@ -53,6 +53,7 @@
 // (~CLMGeneric 0x602190) on the way out (ours in a __finally, after the
 // inner frames, as the original's unwind action).
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -65,6 +66,22 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_CLMGeneric_Write(void* self, void*, const void* p,
+                                                std::uint32_t n);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void*,
+                                                     std::uint32_t value);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(
+    void* self, void*, const ::s3re::msvc6::String* s);  // game/net/protocol_messages.cpp
+void* __fastcall Lobby_CSocketAddress_CopySockAddr(void* self, void*,
+                                                   void* result);  // game/net/lobby_socket_address.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall GamePlayerStatusIndex(::s3re::watcom::VectorBase* self, void*,
+                                               std::int32_t index);  // watcom/vector_insert.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -135,23 +152,22 @@ struct GroupRecord {
 static_assert(sizeof(GroupRecord) == 0x48);
 
 void AppendField(void* self, const void* bytes, std::uint32_t size) {
-    reinterpret_cast<void(__fastcall*)(void*, void*, const void*, std::uint32_t)>(kAppendField)(self, nullptr, bytes,
-                                                                                               size);
+    S3RE_CALL(kAppendField, Lobby_CLMGeneric_Write)(self, nullptr, bytes, size);
 }
 
 void AppendDword(void* self, std::uint32_t value) {
-    reinterpret_cast<void(__fastcall*)(void*, void*, std::uint32_t)>(kAppendDword)(self, nullptr, value);
+    S3RE_CALL(kAppendDword, Lobby_CLMGeneric_WriteDword)(self, nullptr, value);
 }
 
 void AppendString(void* self, const String* text) {
-    reinterpret_cast<void(__fastcall*)(void*, void*, const String*)>(kAppendString)(self, nullptr, text);
+    S3RE_CALL(kAppendString, Lobby_CLMGeneric_WriteString)(self, nullptr, text);
 }
 
 // The sockaddr of a CSocketAddress (resolved first), copied once more.
 void AppendSockAddr(void* self, const void* address) {
     std::uint8_t resolved[16];
-    const auto* p = reinterpret_cast<const std::uint8_t*(__fastcall*)(const void*, void*, void*)>(kCopySockAddr)(
-        address, nullptr, resolved);
+    const auto* p = static_cast<const std::uint8_t*>(S3RE_CALL(kCopySockAddr, Lobby_CSocketAddress_CopySockAddr)(
+        const_cast<void*>(address), nullptr, resolved));
     std::uint8_t copy[16];
     std::memcpy(copy, p, sizeof(copy));
     AppendField(self, copy, sizeof(copy));
@@ -363,7 +379,7 @@ const GamePlayerStatus& PlayerAt(const VectorBase* players, std::uint32_t index)
 
 std::uint32_t CalledIndex(VectorBase* players, std::uint32_t i) {
     using Fn = std::uint32_t(__fastcall*)(VectorBase*, void*, std::uint32_t);
-    return reinterpret_cast<Fn>(kPlayerStatusIndex)(players, nullptr, i);
+    return S3RE_CALL(kPlayerStatusIndex, watcom::GamePlayerStatusIndex)(players, nullptr, i);
 }
 
 std::uint32_t InlinedIndex(VectorBase* players, std::uint32_t i, std::uintptr_t resize) {

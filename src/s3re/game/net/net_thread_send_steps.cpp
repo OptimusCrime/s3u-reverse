@@ -28,19 +28,52 @@
 // original (ours 0); 0x46b5d0 reads it as a bool (byte test at 0x46b61e),
 // so they are never used. Masked in the test (docs/todo/known-differences.md).
 
+#include "game/call.h"
 #include "game/globals.h"
+#include "game/net/net_thread_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
+                                               std::uint32_t b);  // game/framework/framework_small.cpp
+std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(std::uint32_t self,
+                                                        void*);  // game/net/net_thread_overdue.cpp
+std::uint32_t __fastcall CNetThread_FillPingInfo(std::uintptr_t self, void*,
+                                                 std::uint32_t messageAddress);  // game/net/net_thread_step.cpp
+std::uint32_t __fastcall CNetThread_PostStatus(std::uintptr_t self, void*,
+                                               std::uint32_t message);  // game/net/net_small.cpp
+std::uint32_t __fastcall CNetThread_BundleNetDataClient(std::uint32_t self, void*, std::uint32_t,
+                                                        std::uint32_t);  // game/net/net_thread_bundle_client.cpp
+std::uint32_t __fastcall CNetThread_MinActivePlayerStep(::s3re::game::net::NetThread* self,
+                                                        void*);  // game/net/net_thread_min_step.cpp
+std::uint32_t __fastcall CNetThread_OnNetExecuteTo(
+    ::s3re::game::net::NetThread* self, void*, const std::uint8_t* message);  // game/net/net_thread_execute_to.cpp
+watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
+    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
+std::uint32_t __fastcall CNetThread_BundleNetDataServer(
+    std::uint32_t self, void*, std::uint32_t id, const std::uint8_t* message, std::uint32_t withStatus,
+    const std::uint8_t* status);  // game/net/net_thread_bundle_server.cpp
+void NoOp();                      // game/ai/ai_constant_slots.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -93,18 +126,9 @@ static_assert(offsetof(NetThreadStepsView, queue_mode) == 0x30c);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
-    return reinterpret_cast<Member0>(fn)(self, nullptr);
-}
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
 }
 std::uint32_t At(const watcom::VectorBase& v, std::uint32_t index) {
     return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v.data))[index];
@@ -115,7 +139,8 @@ std::uint32_t Deref(std::uint32_t address) {
 
 // The first pending entry's dword +6, through IndexCheck.
 std::uint32_t FirstPendingValue(NetThreadStepsView* thread) {
-    const std::uint32_t index = Call1(kIndexCheck, Word(&thread->pending), 0);
+    const std::uint32_t index = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+        reinterpret_cast<watcom::PtrVector*>(&thread->pending), nullptr, 0);
     const std::uint32_t record = Deref(At(thread->pending, index));
     return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(record + 6));
 }
@@ -135,63 +160,78 @@ S3RE_HOOK(0x0046b270, CNetThread_SendStepMessages, SendStepMessagesFn, Original_
 std::uint32_t __fastcall CNetThread_SendStepMessages(std::uint32_t self, void*) {
     auto* const thread = reinterpret_cast<NetThreadStepsView*>(static_cast<std::uintptr_t>(self));
     watcom::VectorBase ids{};
-    reinterpret_cast<Member2>(kIntVectorConstruct)(Word(&ids), nullptr, kLocalCapacity, kLocalGrow);
+    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kLocalCapacity, kLocalGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     StepMessage message{{0x11, 0, 8, 1}, 0, 0};
     alignas(4) std::uint8_t status[0x58];
     std::memset(status, 0, sizeof(status));  // filled by FillPingInfo when used
 
     if (thread->host == 0) {
-        if ((Call0(kCheckOverdue, self) & 0xff) != 0) {
-            Call1(kFillPingInfo, self, Word(status));
-            Call1(kPostStatus, self, Word(status));
+        if ((S3RE_CALL(kCheckOverdue, CNetThread_CheckPlayersOverdue)(self, nullptr) & 0xff) != 0) {
+            S3RE_CALL(kFillPingInfo, CNetThread_FillPingInfo)(self, nullptr, Word(status));
+            S3RE_CALL(kPostStatus, CNetThread_PostStatus)(self, nullptr, Word(status));
         }
-        reinterpret_cast<Member2>(kSendClient)(self, nullptr, 0, Word(status));
+        S3RE_CALL(kSendClient, CNetThread_BundleNetDataClient)(self, nullptr, 0, Word(status));
     } else {
         // 0x46b2db: the step the others may run to.
         const std::uint32_t limit = thread->limit;
-        if (limit > Call0(kStepBase, self) + thread->ahead) {
+        if (limit > S3RE_CALL(kStepBase, CNetThread_MinActivePlayerStep)(
+                        reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr) +
+                        thread->ahead) {
             message.value = limit;
         } else {
-            message.value = Call0(kStepBase, self) + thread->ahead;
+            message.value = S3RE_CALL(kStepBase, CNetThread_MinActivePlayerStep)(
+                                reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr) +
+                            thread->ahead;
         }
         if (thread->pending.length != 0 && message.value >= FirstPendingValue(thread) - 1) {
             message.value = FirstPendingValue(thread) - 1;
         }
         bool overdue = false;
-        if ((Call0(kCheckOverdue, self) & 0xff) != 0) {
-            Call1(kFillPingInfo, self, Word(status));
+        if ((S3RE_CALL(kCheckOverdue, CNetThread_CheckPlayersOverdue)(self, nullptr) & 0xff) != 0) {
+            S3RE_CALL(kFillPingInfo, CNetThread_FillPingInfo)(self, nullptr, Word(status));
             overdue = true;
             message.flag = 1;
         }
         if (thread->queue_mode == 0) {
-            Call1(kSendMessage46d370, self, Word(&message));
+            S3RE_CALL(kSendMessage46d370, CNetThread_OnNetExecuteTo)(
+                reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr,
+                reinterpret_cast<const std::uint8_t*>(&message));
         }
         if (overdue) {
-            Call1(kPostStatus, self, Word(status));
+            S3RE_CALL(kPostStatus, CNetThread_PostStatus)(self, nullptr, Word(status));
         }
         // 0x46b393: the players.
         watcom::VectorBase found;
-        const std::uint32_t result = Call1(kSortedIds, g_gameSettings.address(), Word(&found));
+        const std::uint32_t result = Word(S3RE_CALL(kSortedIds, GameSettings_SortedPlayerIdsOfType1)(
+            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())), nullptr,
+            reinterpret_cast<watcom::VectorBase*>(&found)));
         if (result != Word(&ids)) {
-            Call1(kResizeClamp, Word(&ids), 0);
-            Call1(kDwordVectorAssign, Word(&ids), result);
+            S3RE_CALL(kResizeClamp, watcom::PtrVector_ResizeClampLength)(
+                reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, 0);
+            S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
+                reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
+                reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(result)));
         }
         found.vtable = vtables::kWCVectorBase_int;
-        Call0(kIntVectorDestroy, Word(&found));
+        S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&found, nullptr);
         const std::uint32_t flag = message.flag;
         for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const std::uint32_t id = At(ids, Call1(kIndexCheck, Word(&ids), i));
+            const std::uint32_t id = At(ids, S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+                                                 reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, i));
             if (thread->active[id] == 0) {
                 continue;
             }
-            if (thread->left[At(ids, Call1(kIndexCheck, Word(&ids), i))] != 0) {
+            if (thread->left[At(ids, S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+                                         reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, i))] != 0) {
                 continue;
             }
             if (At(ids, i) == thread->slot) {
                 continue;
             }
-            reinterpret_cast<Member4>(kSendToPlayer)(self, nullptr, At(ids, i), Word(&message), flag, Word(status));
+            S3RE_CALL(kSendToPlayer, CNetThread_BundleNetDataServer)(
+                self, nullptr, At(ids, i), reinterpret_cast<const std::uint8_t*>(&message), flag,
+                reinterpret_cast<const std::uint8_t*>(status));
         }
     }
     // 0x46b586: the local vector's inlined destructor.
@@ -199,7 +239,7 @@ std::uint32_t __fastcall CNetThread_SendStepMessages(std::uint32_t self, void*) 
     if (ids.data == 0) {
         return 0;
     }
-    Call0(kEmptyHook, Word(&ids));
+    S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Word(&ids), nullptr);
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
 }
 

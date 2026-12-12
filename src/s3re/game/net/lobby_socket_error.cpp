@@ -40,6 +40,7 @@
 //   copied to the address (+8) and the host name set to "" (0x413d70). EAX:
 //   none (callers ignore it).
 
+#include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -55,6 +56,18 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void __fastcall Win32_CObject_Destroy(void* self, void*);                  // game/framework/win32_classes.cpp
+std::uint32_t __fastcall Lobby_Winsock_gethostbyname(std::uint32_t name);  // game/net/lobby_winsock.cpp
+std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError();                   // game/net/lobby_winsock.cpp
+}  // namespace s3re::game
+namespace s3re::msvc6 {
+char* __cdecl Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // msvc6/crt_convert.cpp
+char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // msvc6/crt_convert.cpp
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);        // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
 std::int32_t __fastcall String_CompareChars(const String* self, void* edx, std::uint32_t pos, std::uint32_t n0,
@@ -155,7 +168,7 @@ void* __fastcall Lobby_CSocketError_Construct(void* self, void* /*edx*/, const S
     AsError(self)->vtable = vtables::kCSocketError;
     // The description is made and thrown away (a removed log call).
     String description;
-    reinterpret_cast<DescribeFn>(kDescribe)(self, nullptr, &description);
+    S3RE_CALL(kDescribe, Lobby_CSocketError_Describe)(self, nullptr, &description);
     framework::EraseAndFree(&description);
     return self;
 }
@@ -163,7 +176,8 @@ void* __fastcall Lobby_CSocketError_Construct(void* self, void* /*edx*/, const S
 // Purpose: Destructor of the lobby's WinSock exception.
 std::uint32_t __fastcall Lobby_CSocketError_Destroy(void* self, void* /*edx*/) {
     framework::EraseAndFree(&AsError(self)->message);
-    return reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*)>(kObjectDestroy)(self, nullptr);
+    return S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, std::uint32_t(__fastcall*)(void*, void*))(self,
+                                                                                                         nullptr);
 }
 
 // Purpose: The deleting destructor of the lobby's WinSock exception.
@@ -186,8 +200,8 @@ String* __fastcall Lobby_CSocketError_Describe(void* self, void* /*edx*/, String
     framework::MakeEmpty(&head, allocator);
     framework::AssignThroughConstructors(&head, texts::kWinsockError.c_str(), &allocator);
     char digits[16];
-    const char* number = reinterpret_cast<char*(__cdecl*)(std::uint32_t, char*, std::int32_t)>(kUltoa)(
-        static_cast<std::uint32_t>(AsError(self)->code), digits, kDecimal);
+    const char* number =
+        S3RE_CALL(kUltoa, msvc6::Crt_ultoa)(static_cast<std::uint32_t>(AsError(self)->code), digits, kDecimal);
     String withCode, withAt, whole;
     msvc6::String_ConcatChars(&withCode, &head, number);
     msvc6::String_ConcatString(&withAt, &withCode, &at);
@@ -214,8 +228,7 @@ void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, 
     msvc6::String_ConcatChars(&withFile, &message, texts::kCommaFile.c_str());
     msvc6::String_ConcatChars2(&withName, &withFile, file);
     msvc6::String_ConcatChars(&withLine, &withName, texts::kCommaLine.c_str());
-    const char* number =
-        reinterpret_cast<char*(__cdecl*)(std::int32_t, char*, std::int32_t)>(kItoa)(line, digits, kDecimal);
+    const char* number = S3RE_CALL(kItoa, msvc6::Crt_itoa)(line, digits, kDecimal);
     msvc6::String_ConcatChars(&whole, &withLine, number);
     msvc6::String_AssignSubstr(&message, nullptr, &whole, 0, g_stringNpos.get());
     for (String* s : {&whole, &withLine, &withName, &withFile}) {
@@ -223,8 +236,8 @@ void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, 
     }
     void* error = msvc6::GameOperatorNew(kSocketErrorBytes);
     void* thrown = error != nullptr ? Lobby_CSocketError_Construct(error, nullptr, &message, code, 1) : nullptr;
-    using CxxThrowFn = void(__stdcall*)(void* object, const void* info);
-    reinterpret_cast<CxxThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCSocketError));
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
+        &thrown, reinterpret_cast<const void*>(throw_info::kCSocketError));
     __assume(0);  // _CxxThrowException never returns
 }
 
@@ -239,11 +252,13 @@ void __fastcall Lobby_CSocketAddress_Resolve(void* self, void* /*edx*/) {
         return;  // equal to "" (inlined compare): nothing to resolve
     }
     const char* name = address->host.ptr != nullptr ? address->host.ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
-    const auto* host = reinterpret_cast<const HostEnt*(__fastcall*)(const char*)>(kGetHostByName)(name);
+    const auto* host = reinterpret_cast<const HostEnt*>(
+        static_cast<std::uintptr_t>(S3RE_CALL(kGetHostByName, Lobby_Winsock_gethostbyname)(
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(name)))));
     if (host == nullptr) {
-        const auto error = reinterpret_cast<std::int32_t(__stdcall*)()>(kWSAGetLastError)();
-        reinterpret_cast<ThrowFn>(kThrowSocketError)(texts::kHostNotNull.c_str(), texts::kLobbyFile.c_str(),
-                                                    kLineResolve, error);
+        const auto error = static_cast<std::int32_t>(S3RE_CALL(kWSAGetLastError, Lobby_Winsock_WSAGetLastError)());
+        S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(texts::kHostNotNull.c_str(),
+                                                             texts::kLobbyFile.c_str(), kLineResolve, error);
     }
     std::memcpy(address->address, host->addresses[0], static_cast<std::size_t>(host->length));
     msvc6::String_AssignTextOrEmpty(&address->host, nullptr, texts::kEmpty.c_str());

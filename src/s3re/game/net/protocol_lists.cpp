@@ -30,14 +30,33 @@
 //   assigned to the one before (0x606ae0), then the last one is destroyed
 //   through its vtable slot 0 (flag 0). EAX = the new +0x10.
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyMessageVector_CopyPart(
+    ::s3re::watcom::VectorBase* self, void*,
+    const ::s3re::watcom::VectorBase* from);  // watcom/protocol_vectors.cpp
+std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                       std::uint32_t n);  // watcom/protocol_vectors.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
+                                                    std::uint32_t key);  // watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
+                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+void* __fastcall Lobby_CPlayerIndex_Assign(void* selfPtr, void*,
+                                           const void* otherPtr);  // game/net/protocol_player_index_copy.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -84,12 +103,8 @@ constexpr std::uintptr_t kBaseFind = 0x0060bab0;
 constexpr std::uintptr_t kBaseInsert = 0x0060bbe0;
 constexpr std::uintptr_t kPlayerIndexAssign = 0x00606ae0;
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a) {
-    return reinterpret_cast<This1Fn>(address)(self, nullptr, a);
-}
 
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -105,7 +120,8 @@ RemovalVector* Vector(void* self) {
 
 // 0x60a350's body (also the end of 0x60a2f0).
 std::uint32_t CopyMessages(void* self, const void* other) {
-    Call(kMessageVectorCopy_60b0c0, self, Address(other));
+    S3RE_CALL(kMessageVectorCopy_60b0c0, watcom::LobbyMessageVector_CopyPart)(
+        reinterpret_cast<watcom::VectorBase*>(self), nullptr, reinterpret_cast<const watcom::VectorBase*>(other));
     const MessageVector* const from = static_cast<const MessageVector*>(other);
     Messages(self)->unk18 = from->unk18;
     const std::uint32_t elements = Messages(self)->elements;
@@ -129,7 +145,9 @@ std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(void* self, void* /*e
     if (Address(self) == other) {
         return 0;  // EAX: the caller's leftover in the original (no caller reads it)
     }
-    if (Call(kMessageVectorResize_60a1d0, self, 0) != 0 && Messages(self)->length > 0) {
+    if (S3RE_CALL(kMessageVectorResize_60a1d0, watcom::LobbyMessageVector_BareResize)(
+            reinterpret_cast<watcom::VectorBase*>(self), nullptr, 0) != 0 &&
+        Messages(self)->length > 0) {
         Messages(self)->length = 0;
     }
     return CopyMessages(self, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(other)));
@@ -151,9 +169,11 @@ S3RE_HOOK(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0, This1Fn, Original_Lobby_Dic
 std::uint32_t __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* /*edx*/, std::uint32_t key) {
     ProtocolDict* const dict = static_cast<ProtocolDict*>(self);
     dict->lookupKey = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(key));
-    std::uint32_t node = Call(kBaseFind, self, Address(&dict->lookupKey));
+    std::uint32_t node =
+        S3RE_CALL(kBaseFind, watcom::WCSkipNonTempBase_BaseFind)(self, nullptr, Address(&dict->lookupKey));
     if (node == 0) {
-        node = Call(kBaseInsert, self, Address(&dict->lookupKey));
+        node =
+            S3RE_CALL(kBaseInsert, watcom::WCSkipNonTempBase_BaseInsert)(self, nullptr, Address(&dict->lookupKey));
         if (node == 0) {
             return 0;
         }
@@ -185,7 +205,7 @@ std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(void* self, voi
     RemovalVector* const vector = Vector(self);
     for (auto i = static_cast<std::int32_t>(index); i < vector->count - 1; ++i) {
         std::uint8_t* const element = vector->data + static_cast<std::uint32_t>(i) * kPlayerIndexBytes;
-        Call(kPlayerIndexAssign, element, Address(element + kPlayerIndexBytes));
+        S3RE_CALL(kPlayerIndexAssign, Lobby_CPlayerIndex_Assign)(element, nullptr, element + kPlayerIndexBytes);
     }
     void* last = vector->data + static_cast<std::uint32_t>(vector->count - 1) * kPlayerIndexBytes;
     const std::uint32_t destroy = **static_cast<std::uint32_t**>(last);

@@ -45,17 +45,24 @@
 // original logs in the handler after the inner frames are unwound and
 // rethrows; DebugLog is silent in the release build).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/game_heap.h"
 #include "test/difftest.h"
 
 #include <windows.h>
 
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void Crt_OperatorDelete();  // msvc6/crt_heap.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -88,11 +95,11 @@ const CLMGeneric* Generic(const void* self) {
 }
 
 void* GameNew(std::uint32_t size) {
-    return reinterpret_cast<void*(__cdecl*)(std::uint32_t)>(0x0061efb9)(size);
+    return S3RE_CALL(0x0061efb9, msvc6::Crt_OperatorNew)(size);
 }
 
 void GameDelete(void* block) {
-    reinterpret_cast<void(__cdecl*)(void*)>(0x0061e4ef)(block);
+    S3RE_CALL_AS(0x0061e4ef, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(block);
 }
 
 int LogAndPass(const GameText& text) {

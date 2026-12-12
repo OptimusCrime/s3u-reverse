@@ -24,6 +24,7 @@
 // not unwound the same way (the key's constructor runs in an EH state that
 // frees the block; ours leaks it). Out of memory only.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
@@ -37,6 +38,17 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall CRequestType_ConstructKey(std::uintptr_t self, void*, std::uint32_t a,
+                                                   std::uint32_t b);  // game/net/net_help_types.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+std::uint32_t __fastcall Net_PtrVectorRemoveAt(std::uintptr_t self, void*,
+                                               std::int32_t index);    // game/net/net_small.cpp
+std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -72,10 +84,8 @@ static_assert(offsetof(ExecuteView, requests) == 0x17c);
 static_assert(offsetof(ExecuteView, executes) == 0x1b4);
 
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -91,12 +101,12 @@ void DeleteObject(std::uint32_t object) {
 // 0x46d482..0x46d56c: the local player's request for this entry dropped.
 void DropRequest(ExecuteView* view, const ExecuteEntry* entry) {
     const std::uint32_t block = Word(msvc6::GameOperatorNew(kRequestBytes));
-    const std::uint32_t key =
-        block == 0 ? 0
-                   : reinterpret_cast<Member2>(kRequestConstruct)(block, nullptr, Bytes(entry->data)[4], Bytes(entry->data)[5]);
+    const std::uint32_t key = block == 0 ? 0
+                                         : S3RE_CALL(kRequestConstruct, CRequestType_ConstructKey)(
+                                               block, nullptr, Bytes(entry->data)[4], Bytes(entry->data)[5]);
     if (key == 0) {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kReq.c_str(), texts::kNetCppFile.c_str(), kLineRequest);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kReq.c_str(), texts::kNetCppFile.c_str(),
+                                                             kLineRequest);
     }
     bool dropped = false;
     VectorBase* const requests = &view->requests;
@@ -163,10 +173,11 @@ std::uint32_t __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const
             DropRequest(view, entry);
         }
         if (executes->length != 0) {
-            reinterpret_cast<Member1>(kRemoveAt)(Word(executes), nullptr, i);
+            S3RE_CALL(kRemoveAt, Net_PtrVectorRemoveAt)(Word(executes), nullptr, i);
         }
         if (entryAddress != 0) {
-            reinterpret_cast<Member0>(kFreeEntry)(entryAddress, nullptr);
+            S3RE_CALL(kFreeEntry, Net_DeletePointee_49d980)(
+                reinterpret_cast<void*>(static_cast<std::uintptr_t>(entryAddress)), nullptr);
             msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(entryAddress)));
         }
     }

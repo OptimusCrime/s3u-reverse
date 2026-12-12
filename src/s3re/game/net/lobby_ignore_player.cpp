@@ -34,6 +34,7 @@
 // texts (operator+ and the CChatMessage copy keep them), so they are read
 // from the mirrored frame.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
@@ -42,19 +43,52 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "test/stack_fill.h"
+#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(void* self, void*);  // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_GetName(void* self, void*,
+                                                     std::uint32_t result);  // game/net/lobby_player_records.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // game/framework/folded_getters.cpp
+std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
+    void* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
+    std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(
+    ::s3re::game::lobby::LobbySession* self, void*, std::uint32_t message);    // game/net/lobby_chat_log.cpp
+std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                                    std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                            std::uint32_t value);  // watcom/vector_insert.cpp
+}  // namespace s3re::watcom
+namespace s3re::game::ui {
+msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*,
+                                            msvc6::String* result);  // game/ui/lobby_manager_members.cpp
+}  // namespace s3re::game::ui
+namespace s3re::msvc6 {
+std::int32_t __fastcall String_CompareString(const ::s3re::msvc6::String* self, void*,
+                                             const ::s3re::msvc6::String* other);  // msvc6/string_search.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 namespace {
+
+// _Tidy(bool) as these callers use it: they keep its EAX.
+using TidyEaxFn = std::uint32_t(__fastcall*)(msvc6::String* self, void* edx, std::uint32_t built);
 
 using namespace lobby_handlers;
 
@@ -98,20 +132,18 @@ constexpr std::size_t kPlayerNameAt = 0x80;
 constexpr std::size_t kNoLongerChatAt = 0x90;    // also the "not found" chat line
 constexpr std::size_t kIgnoringChatAt = 0xb0;
 
-using ConcatTextStringFn = std::uint32_t(__fastcall*)(String* result, const char* left, const String* right);
-using ConcatStringTextFn = std::uint32_t(__fastcall*)(String* result, std::uint32_t left, const char* right);
 
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(kStringTidyFree);
-    Call(kStringErase, s, 0, Npos());
+    Call(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0, Npos());
     c.Pop();
-    Call(kStringTidy, s, 1);
+    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), s, 1);
 }
 
 char CharAt(String* s, std::uint32_t pos) {
-    return *static_cast<const char*>(Pointer(Call(kStringIndex, s, pos)));
+    return *static_cast<const char*>(Pointer(Call(S3RE_CALL(kStringIndex, msvc6::String_At), s, pos)));
 }
 
 // 0x5c86ad..0x5c87ab: leading, then trailing spaces dropped one at a time.
@@ -119,15 +151,15 @@ void TrimSpaces(Cleanups& c, std::uint8_t* frame, String* copy) {
     String* const part = FrameAt<String>(frame, kPartAt);
     const std::uint32_t allocator = Address(frame + kPartAllocatorAt);
     while (CharAt(copy, 0) == kSpace) {
-        Call(kStringSubstr, part, Address(copy), 1, kAllChars, allocator);
+        Call(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), part, Address(copy), 1, kAllChars, allocator);
         c.Push(kStringDestroy, part);
-        Call(kStringAssignSubstr, copy, Address(part), 0, Npos());
+        Call(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr), copy, Address(part), 0, Npos());
         EraseAndFree(c, part);
     }
     while (CharAt(copy, copy->len - 1) == kSpace) {
-        Call(kStringSubstr, part, Address(copy), 0, copy->len - 1, allocator);
+        Call(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), part, Address(copy), 0, copy->len - 1, allocator);
         c.Push(kStringDestroy, part);
-        Call(kStringAssignSubstr, copy, Address(part), 0, Npos());
+        Call(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr), copy, Address(part), 0, Npos());
         EraseAndFree(c, part);
     }
 }
@@ -136,13 +168,15 @@ VectorBase* IgnoredOf(LobbySession* session) { return reinterpret_cast<VectorBas
 
 // Player `j` of group `i` (both index checks, data re-read after them).
 std::uint32_t PlayerAt(LobbySession* session, std::uint32_t i, std::uint32_t j) {
-    auto* const players = static_cast<VectorBase*>(Pointer(Call(kGroupPlayers, GroupAt(session, i))));
-    const std::uint32_t at = Call(kPlayersIndexCheck, players, j);
+    auto* const players = static_cast<VectorBase*>(
+        Pointer(Call(S3RE_CALL(kGroupPlayers, LobbyClient_CGroup_GetVector9c), GroupAt(session, i))));
+    const std::uint32_t at = Call(S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex), players, j);
     return players->data + at * kPlayerBytes;
 }
 
 VectorBase* PlayersOf(LobbySession* session, std::uint32_t i) {
-    return static_cast<VectorBase*>(Pointer(Call(kGroupPlayers, GroupAt(session, i))));
+    return static_cast<VectorBase*>(
+        Pointer(Call(S3RE_CALL(kGroupPlayers, LobbyClient_CGroup_GetVector9c), GroupAt(session, i))));
 }
 
 std::uint32_t FindIn(VectorBase* list, const std::uint32_t* id, std::uint32_t mode, std::uint32_t* index) {
@@ -155,15 +189,19 @@ std::uint32_t FindIn(VectorBase* list, const std::uint32_t* id, std::uint32_t mo
 bool NameMatches(Cleanups& c, std::uint8_t* frame, LobbySession* session, String* copy, std::uint32_t i,
                  std::uint32_t j) {
     String* const upperCopy = FrameAt<String>(frame, kUpperCopyAt);
-    const std::uint32_t upperCopyMade = Call(kToUpperCopy, copy, Address(upperCopy));
+    const std::uint32_t upperCopyMade =
+        Call(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy), copy, Address(upperCopy));
     c.Push(kStringDestroy, upperCopy);
     String* const name = FrameAt<String>(frame, kPlayerNameAt);
-    const std::uint32_t nameMade = Call(kPlayerGetName, PlayerAt(session, i, j), Address(name));
+    const std::uint32_t nameMade =
+        Call(S3RE_CALL(kPlayerGetName, LobbyClient_CPlayer_GetName), PlayerAt(session, i, j), Address(name));
     c.Push(kStringDestroy, name);
     String* const upperName = FrameAt<String>(frame, kPartAt);
-    const std::uint32_t upperNameMade = Call(kToUpperCopy, nameMade, Address(upperName));
+    const std::uint32_t upperNameMade =
+        Call(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy), nameMade, Address(upperName));
     c.Push(kStringDestroy, upperName);
-    const bool same = Call(kCompareString, upperNameMade, upperCopyMade) == 0;
+    const bool same =
+        Call(S3RE_CALL(kCompareString, msvc6::String_CompareString), upperNameMade, upperCopyMade) == 0;
     EraseAndFree(c, upperName);
     EraseAndFree(c, name);
     EraseAndFree(c, upperCopy);
@@ -176,21 +214,25 @@ bool NameMatches(Cleanups& c, std::uint8_t* frame, LobbySession* session, String
 void AddLine(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32_t group, const char* prefix,
              String* copy, std::size_t textAt, const char* suffix, std::size_t suffixTextAt, std::size_t chatAt) {
     String* const text = FrameAt<String>(frame, textAt);
-    std::uint32_t made = reinterpret_cast<ConcatTextStringFn>(kConcatTextString)(text, prefix, copy);
+    std::uint32_t made = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+        S3RE_CALL(kConcatTextString, msvc6::String_ConcatCharsLeft)(text, prefix, copy)));
     c.Push(kStringDestroy, text);
     String* whole = text;
     if (suffix != nullptr) {
         whole = FrameAt<String>(frame, suffixTextAt);
-        made = reinterpret_cast<ConcatStringTextFn>(kConcatStringText)(whole, made, suffix);
+        made = static_cast<std::uint32_t>(
+            reinterpret_cast<std::uintptr_t>(S3RE_CALL(kConcatStringText, msvc6::String_ConcatChars)(
+                whole, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(made)), suffix)));
         c.Push(kStringDestroy, whole);
     }
     std::uint8_t* const chat = frame + chatAt;
-    const std::uint32_t own = Call(kGetId, session->ownPlayer);
-    const std::uint32_t chatMade = Call(kChatConstruct, chat, Call(kGetId, group), own, made, 0);
+    const std::uint32_t own = Call(S3RE_CALL(kGetId, Folded_GetMember4), session->ownPlayer);
+    const std::uint32_t chatMade = Call(S3RE_CALL(kChatConstruct, LobbyClient_CChatMessage_ConstructFull), chat,
+                                        Call(S3RE_CALL(kGetId, Folded_GetMember4), group), own, made, 0);
     c.Push(kChatDestroy, chat);
-    Call(kAddChatMessage, session, chatMade);
+    Call(S3RE_CALL(kAddChatMessage, LobbyClient_CLobbySession_AddChatMessage), session, chatMade);
     c.Pop();
-    Call(kChatDestroy, chat);
+    Call(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), chat);
     if (suffix != nullptr) {
         EraseAndFree(c, whole);
     }
@@ -203,18 +245,18 @@ void Ignore(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32
     VectorBase* const ignored = IgnoredOf(session);
     auto* const index = FrameAt<std::uint32_t>(frame, kIndexAt);
     auto* const findId = FrameAt<std::uint32_t>(frame, kIgnoreFindIdAt);
-    *findId = Call(kGetId, PlayerAt(session, i, j));
+    *findId = Call(S3RE_CALL(kGetId, Folded_GetMember4), PlayerAt(session, i, j));
     *index = 0;
     if (ignored->length != 0 && FindIn(ignored, findId, kFindExact, index) != 0) {
         return;  // already ignored
     }
     auto* const insertId = FrameAt<std::uint32_t>(frame, kInsertIdAt);
-    *insertId = Call(kGetId, PlayerAt(session, i, j));
+    *insertId = Call(S3RE_CALL(kGetId, Folded_GetMember4), PlayerAt(session, i, j));
     *index = 0;
     if (ignored->length != 0) {
         FindIn(ignored, insertId, kFindInsertAt, index);
     }
-    Call(kIdsInsertAt, ignored, *index, Address(insertId));
+    Call(S3RE_CALL(kIdsInsertAt, watcom::WordVectorInsertAt), ignored, *index, Address(insertId));
     AddLine(c, frame, session, group, texts::kIgnoringAllFrom.c_str(), copy, kIgnoringTextAt, nullptr, 0,
             kIgnoringChatAt);
 }
@@ -225,13 +267,13 @@ void Unignore(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint
     VectorBase* const ignored = IgnoredOf(session);
     auto* const index = FrameAt<std::uint32_t>(frame, kIndexAt);
     auto* const findId = FrameAt<std::uint32_t>(frame, kFindIdAt);
-    *findId = Call(kGetId, PlayerAt(session, i, j));
+    *findId = Call(S3RE_CALL(kGetId, Folded_GetMember4), PlayerAt(session, i, j));
     *index = 0;
     if (ignored->length == 0 || FindIn(ignored, findId, kFindExact, index) == 0) {
         return;  // not ignored
     }
     auto* const removeId = FrameAt<std::uint32_t>(frame, kRemoveIdAt);
-    *removeId = Call(kGetId, PlayerAt(session, i, j));
+    *removeId = Call(S3RE_CALL(kGetId, Folded_GetMember4), PlayerAt(session, i, j));
     *index = 0;
     if (ignored->length != 0 && FindIn(ignored, removeId, kFindToRemove, index) != 0) {
         // removeAt inlined (signed index compares).
@@ -271,10 +313,10 @@ std::uint32_t __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* fram
     Cleanups c;
     std::uint32_t eax = 0;
     Guarded(c, [&] {
-        Call(kStringDefault, copy, Address(frame + kCopyAllocatorAt));
+        Call(S3RE_CALL(kStringDefault, msvc6::String_Default), copy, Address(frame + kCopyAllocatorAt));
         c.Push(kStringDestroy, copy);
         GameDebugLog(texts::kLogIgnoringPlayer, CStr(*name));
-        Call(kStringAssignSubstr, copy, Address(name), 0, Npos());
+        Call(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr), copy, Address(name), 0, Npos());
         TrimSpaces(c, frame, copy);
         const std::uint32_t flag = args[2] & 0xFF;
         GameDebugLog(texts::kLogIgnoringPlayerFlag, CStr(*copy), flag);
@@ -289,8 +331,8 @@ std::uint32_t __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* fram
                 if (NameMatches(c, frame, session, copy, i, j)) {
                     const char* const text = CStr(*copy);
                     const std::uint32_t player = PlayerAt(session, i, j);
-                    GameDebugLog(texts::kLogIgnoringPlayerId, Call(kGetId, player), text,
-                                 *FrameAt<std::uint32_t>(frame, kFlagAt));
+                    GameDebugLog(texts::kLogIgnoringPlayerId, Call(S3RE_CALL(kGetId, Folded_GetMember4), player),
+                                 text, *FrameAt<std::uint32_t>(frame, kFlagAt));
                     if ((args[2] & 0xFF) != 0) {
                         Ignore(c, frame, session, group, copy, i, j);
                     } else {
@@ -306,9 +348,9 @@ std::uint32_t __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* fram
                     texts::kNotFound.c_str(), kNoLongerTextAt, kNoLongerChatAt);
         }
         c.Retarget(kStringTidyFree);
-        Call(kStringErase, copy, 0, Npos());
+        Call(S3RE_CALL(kStringErase, msvc6::String_Erase), copy, 0, Npos());
         c.Pop();
-        eax = Call(kStringTidy, copy, 1);
+        eax = Call(S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, TidyEaxFn), copy, 1);
     });
     return eax;
 }

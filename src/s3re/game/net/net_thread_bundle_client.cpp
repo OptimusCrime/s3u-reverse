@@ -19,17 +19,26 @@
 //   +0x98's slot 4 (+0xa0, 0, &packet, count * 4). With +0x88:
 //   DebugLog(0x69cb2c, +0x1d4[+0x9c], count * 4). EAX: unused.
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <tuple>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
+                                          std::int32_t dwords);  // game/net/net_small.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -72,8 +81,6 @@ static_assert(offsetof(NetThreadClientView, resend) == 0x1b4);
 static_assert(offsetof(NetThreadClientView, steps) == 0x1d4);
 static_assert(offsetof(NetThreadClientView, queue_mode) == 0x30c);
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d);
 using LogFn = void(__cdecl*)(std::uint32_t, ...);
@@ -92,7 +99,8 @@ std::uint32_t ElementAt(const watcom::VectorBase& v, std::uint32_t index) {
 }
 // outgoing[index]'s record, through IndexCheck.
 std::uint32_t OutgoingRecord(NetThreadClientView* thread, std::uint32_t index) {
-    const std::uint32_t at = reinterpret_cast<Member1>(kIndexCheck)(Word(&thread->outgoing), nullptr, index);
+    const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+        reinterpret_cast<watcom::PtrVector*>(&thread->outgoing), nullptr, index);
     return Dword(ElementAt(thread->outgoing, at) + 4);
 }
 
@@ -136,7 +144,8 @@ std::uint32_t __fastcall CNetThread_BundleNetDataClient(std::uint32_t self, void
         count += Bytes(OutgoingRecord(thread, index))[2] >> 2;
     }
     if (thread->log != 0 && index < thread->outgoing.length) {
-        reinterpret_cast<LogFn>(kDebugLog)(texts::kNetUnsentAnnounces.address(), thread->outgoing.length - index);
+        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(texts::kNetUnsentAnnounces.address(),
+                                                        thread->outgoing.length - index);
     }
     // 0x46baab: the packets to repeat, all of them.
     for (std::uint32_t i = 0; i < thread->resend.length; ++i) {
@@ -147,7 +156,7 @@ std::uint32_t __fastcall CNetThread_BundleNetDataClient(std::uint32_t self, void
         count += Bytes(Dword(ElementAt(thread->resend, i)))[2] >> 2;
     }
     // 0x46bcc0: checksum and send.
-    packet[0] = reinterpret_cast<Member2>(kCrc32)(self, nullptr, Word(bytes + 4), count - 1);
+    packet[0] = S3RE_CALL(kCrc32, CNetThread_Crc32)(self, nullptr, Word(bytes + 4), count - 1);
     const std::uint32_t size = count * 4;
     thread->bytes_sent += size;
     for (int i = 0; i < kSendTimes; ++i) {
@@ -155,7 +164,8 @@ std::uint32_t __fastcall CNetThread_BundleNetDataClient(std::uint32_t self, void
         reinterpret_cast<Member4>(send)(thread->sender, nullptr, thread->host_player, 0, Word(packet), size);
     }
     if (thread->log != 0) {
-        reinterpret_cast<LogFn>(kDebugLog)(texts::kNetBundleClientLog.address(), thread->steps[thread->slot], size);
+        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(texts::kNetBundleClientLog.address(),
+                                                        thread->steps[thread->slot], size);
     }
     return 0;
 }

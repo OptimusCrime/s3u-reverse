@@ -47,9 +47,13 @@
 //   - 6 and others: left in the buffer as they are.
 //   EAX: left over; CGameThread::Main ignores it.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
+#include "game/logic/logic_thread_layout.h"
+#include "game/logic/message_queue.h"
 #include "game/texts.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -59,6 +63,22 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+std::uint32_t __fastcall CEventFile_WriteEvent(std::uintptr_t self, void*,
+                                               std::uint32_t packet);       // game/net/net_player_setup.cpp
+std::uint32_t __fastcall CEventFile_ReadEvent(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
+std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
+std::uint32_t __fastcall CEventFile_Open(std::uintptr_t self, void*, const msvc6::String* path,
+                                         std::uint32_t mode);  // game/net/event_file_open.cpp
+msvc6::String* __fastcall GameSettings_String18(::s3re::game::GameSettings* self,
+                                                void*);        // game/ui/game_settings_access.cpp
+std::uint32_t __fastcall GetMemberDword70(void* self, void*);  // game/framework/folded_getters.cpp
+std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);     // game/framework/wait_times.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -126,11 +146,7 @@ static_assert(offsetof(BounceThread, execute_step) == 0x6c);
 static_assert(offsetof(BounceThread, messages) == 0x74);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -138,24 +154,13 @@ std::uint32_t Word(const void* p) {
 std::uint8_t* Bytes(std::uint32_t address) {
     return reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(address));
 }
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
-    return reinterpret_cast<Member0>(fn)(self, nullptr);
-}
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
-}
-std::uint32_t Call2(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(fn)(self, nullptr, a, b);
-}
-std::uint32_t Call3(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<Member3>(fn)(self, nullptr, a, b, c);
-}
 
 // The next dword of the logic -> net queue (its address; the queue is
 // re-read each time, as in the original).
 std::uint32_t PopDword(const BounceThread* thread) {
     return *reinterpret_cast<const std::uint32_t*>(
-        static_cast<std::uintptr_t>(Call0(kQueuePop, thread->to_net_queue)));
+        static_cast<std::uintptr_t>(Word(S3RE_CALL(kQueuePop, MessageQueue_Pop)(
+            reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->to_net_queue)), nullptr))));
 }
 void Append(BounceThread* thread, std::uint32_t value) {
     thread->messages[thread->count] = value;
@@ -178,8 +183,8 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
         thread->command_at = thread->count;
         thread->event = Word(msvc6::GameOperatorNew(message[2] + kEventSizeExtra));
         if (thread->event == 0) {
-            reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpEvent.c_str(), texts::kNetCppFile.c_str(),
-                                                         kEventLine);
+            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEvent.c_str(),
+                                                                 texts::kNetCppFile.c_str(), kEventLine);
         }
         std::uint8_t* const event = Bytes(thread->event);
         event[0] = kEventType;
@@ -205,7 +210,7 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
         CopyBytes(Bytes(thread->event + kEventHeaderBytes),
                   reinterpret_cast<const std::uint8_t*>(&thread->messages[thread->command_at]),
                   static_cast<std::uint32_t>(message[2]) - 4);
-        Call1(kEventFileWriteEvent, thread->event_file, thread->event);
+        S3RE_CALL(kEventFileWriteEvent, CEventFile_WriteEvent)(thread->event_file, nullptr, thread->event);
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event)));
         thread->event = 0;
     }
@@ -233,7 +238,7 @@ void ReplayEvents(BounceThread* thread, std::uint32_t replayEnd) {
                   static_cast<std::uint32_t>(event[2]) - 4);
         thread->count += static_cast<std::uint32_t>(event[2] >> 2);
         msvc6::GameOperatorDelete(event);
-        thread->event = Call0(kEventFileReadEvent, thread->event_file);
+        thread->event = S3RE_CALL(kEventFileReadEvent, CEventFile_ReadEvent)(thread->event_file, nullptr);
     }
     if (thread->last_step == thread->execute_step + kStepAhead) {
         Append(thread, replayEnd);
@@ -247,7 +252,9 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
     thread->count -= 1;  // the step message itself is replaced
     Append(thread, acknowledge);
     Append(thread, thread->execute_step + kAckStepAhead);
-    Call3(kQueuePush, thread->from_net_queue, Word(thread->messages), thread->count, kPushFlag);
+    S3RE_CALL(kQueuePush, MessageQueue_Push)(
+        reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)), nullptr,
+        reinterpret_cast<const std::uint32_t*>(thread->messages), thread->count, kPushFlag);
     thread->count = 0;
     if (thread->playing != 0) {
         ReplayEvents(thread, replayEnd);
@@ -270,7 +277,7 @@ S3RE_HOOK(0x0046f6f0, CNetBounceThread_Step, StepFn, Original_CNetBounceThread_S
 // Purpose: Builds the single-player network thread and opens the event file
 // of the -record / -play options.
 std::uint32_t __fastcall CNetBounceThread_Construct(std::uint32_t self, void*) {
-    Call0(kNetThreadBaseConstruct, self);
+    reinterpret_cast<Member0>(kNetThreadBaseConstruct)(self, nullptr);
     BounceThread* const thread = reinterpret_cast<BounceThread*>(static_cast<std::uintptr_t>(self));
     thread->event_file = 0;
     thread->netmon = g_optionNetMon.get();
@@ -287,19 +294,30 @@ std::uint32_t __fastcall CNetBounceThread_Construct(std::uint32_t self, void*) {
     thread->playing = g_optionPlay.get();
     if (thread->recording != 0 || thread->playing != 0) {
         const std::uint32_t block = Word(msvc6::GameOperatorNew(kEventFileBytes));
-        thread->event_file = block != 0 ? Call0(kEventFileConstruct, block) : 0;
+        thread->event_file = block != 0 ? S3RE_CALL(kEventFileConstruct, CEventFile_Construct)(block, nullptr) : 0;
         if (thread->event_file == 0) {
-            reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpEventFile.c_str(), texts::kNetCppFile.c_str(),
-                                                         kEventFileLine);
+            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile.c_str(),
+                                                                 texts::kNetCppFile.c_str(), kEventFileLine);
         }
     }
     const std::uint32_t settings = g_gameSettings.address();
     if (thread->recording != 0) {
-        Call2(kEventFileOpen, thread->event_file, Call0(kSettingsString18, settings), kOpenWrite);
+        S3RE_CALL(kEventFileOpen, CEventFile_Open)(
+            thread->event_file, nullptr,
+            reinterpret_cast<const msvc6::String*>(
+                static_cast<std::uintptr_t>(Word(S3RE_CALL(kSettingsString18, GameSettings_String18)(
+                    reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr)))),
+            kOpenWrite);
     } else if (thread->playing != 0) {
-        Call2(kEventFileOpen, thread->event_file, Call0(kSettingsString18, settings), kOpenRead);
-        thread->last_step = Call0(kEventFileHeaderValue, thread->event_file);
-        thread->event = Call0(kEventFileReadEvent, thread->event_file);
+        S3RE_CALL(kEventFileOpen, CEventFile_Open)(
+            thread->event_file, nullptr,
+            reinterpret_cast<const msvc6::String*>(
+                static_cast<std::uintptr_t>(Word(S3RE_CALL(kSettingsString18, GameSettings_String18)(
+                    reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr)))),
+            kOpenRead);
+        thread->last_step = S3RE_CALL(kEventFileHeaderValue, GetMemberDword70)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event_file)), nullptr);
+        thread->event = S3RE_CALL(kEventFileReadEvent, CEventFile_ReadEvent)(thread->event_file, nullptr);
     }
     return self;
 }
@@ -314,7 +332,7 @@ std::uint32_t __fastcall CNetBounceThread_Step(std::uint32_t self, void*) {
     const std::uint32_t replayEnd = kReplayEnd;
     const std::uint32_t queue = thread->to_net_queue;
     const std::uint32_t wait = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(queue));
-    const std::uint32_t timeout = Call0(kWaitTime, kWaitKindNet);
+    const std::uint32_t timeout = S3RE_CALL_AS(kWaitTime, App_WaitTime, Member0)(kWaitKindNet, nullptr);
     reinterpret_cast<Member2>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(wait)))(
         thread->to_net_queue, nullptr, timeout, 0);
     while (QueueCount(thread) != 0) {

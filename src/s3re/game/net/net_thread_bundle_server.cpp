@@ -21,16 +21,32 @@
 //   +0x1d4[+0x9c], count * 4, byte +0x30c). (Inlined bounds checks with
 //   unreachable fallbacks, as in CheckPlayersOverdue.) EAX: unused.
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(std::uintptr_t self, void*,
+                                                         std::uint32_t player);  // game/net/net_help_types.cpp
+std::uint32_t __fastcall NetPendingPacket_CountResend(std::uintptr_t self, void*,
+                                                      std::uint32_t player);  // game/net/net_help_types.cpp
+std::uint32_t __fastcall NetPendingPacket_Resends(std::uintptr_t self, void*,
+                                                  std::uint32_t player);  // game/net/net_help_types.cpp
+std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
+                                          std::int32_t dwords);  // game/net/net_small.cpp
+std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);         // game/net/net_small.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -73,7 +89,6 @@ static_assert(offsetof(NetThreadBundleView, steps) == 0x1d4);
 static_assert(offsetof(NetThreadBundleView, queue_mode) == 0x30c);
 
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d);
 using LogFn = void(__cdecl*)(std::uint32_t, ...);
@@ -81,16 +96,14 @@ using LogFn = void(__cdecl*)(std::uint32_t, ...);
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
-}
 std::uint8_t* Bytes(std::uint32_t address) {
     return reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(address));
 }
 
 // pending[index] through IndexCheck: the NetPendingPacket*.
 std::uint32_t Pending(NetThreadBundleView* thread, std::uint32_t index) {
-    const std::uint32_t at = Call1(kIndexCheck, Word(&thread->pending), index);
+    const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+        reinterpret_cast<watcom::PtrVector*>(&thread->pending), nullptr, index);
     return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(thread->pending.data))[at];
 }
 // A packet's record (its first dword).
@@ -141,36 +154,40 @@ std::uint32_t __fastcall CNetThread_BundleNetDataServer(std::uint32_t self, void
             if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
                 break;
             }
-            if ((Call1(kIsAcknowledged, Pending(thread, index), id) & 0xff) != 0) {
+            if ((S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(Pending(thread, index), nullptr, id) &
+                 0xff) != 0) {
                 continue;
             }
-            Call1(kCountResend, Pending(thread, index), id);
+            S3RE_CALL(kCountResend, NetPendingPacket_CountResend)(Pending(thread, index), nullptr, id);
             const std::uint32_t first = Pending(thread, index);
             Pending(thread, index);  // (the second access's IndexCheck)
-            const std::uint32_t resends = Call1(kResends, first, id);
+            const std::uint32_t resends = S3RE_CALL(kResends, NetPendingPacket_Resends)(first, nullptr, id);
             Bytes(Record(PendingDirect(thread, index)))[3] = static_cast<std::uint8_t>(resends);
             const std::uint8_t* const record = Bytes(Record(PendingDirect(thread, index)));
             std::memcpy(bytes + 4 * count, record, record[2]);
             count += Bytes(Record(PendingDirect(thread, index)))[2] >> 2;
         }
         if (thread->log != 0 && index < thread->pending.length) {
-            reinterpret_cast<LogFn>(kDebugLog)(texts::kNetUnsentAnnounces.address(), thread->pending.length - index);
+            S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(texts::kNetUnsentAnnounces.address(),
+                                                            thread->pending.length - index);
         }
     }
     // 0x46b8a0: checksum and send.
-    packet[0] = reinterpret_cast<Member2>(kCrc32)(self, nullptr, Word(bytes + 4), count - 1);
+    packet[0] = S3RE_CALL(kCrc32, CNetThread_Crc32)(self, nullptr, Word(bytes + 4), count - 1);
     const std::uint32_t size = count * 4;
     thread->bytes_sent += size;
     for (int i = 0; i < kSendTimes; ++i) {
         const std::uint32_t sender = thread->sender;
         const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(sender));
-        const std::uint32_t player = Call1(kNetPlayerOfId, thread->net_session, id);
+        const std::uint32_t player =
+            S3RE_CALL_AS(kNetPlayerOfId, NetPlayerOfId, Member1)(thread->net_session, nullptr, id);
         const std::uint32_t send = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable + 4 * kSendSlot));
         reinterpret_cast<Member4>(send)(thread->sender, nullptr, player, 0, Word(packet), size);
     }
     if (thread->log != 0) {
-        reinterpret_cast<LogFn>(kDebugLog)(texts::kNetBundleServerLog.address(), thread->steps[thread->slot], size,
-                                           static_cast<std::uint32_t>(thread->queue_mode));
+        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(texts::kNetBundleServerLog.address(),
+                                                        thread->steps[thread->slot], size,
+                                                        static_cast<std::uint32_t>(thread->queue_mode));
     }
     return 0;
 }

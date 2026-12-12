@@ -72,6 +72,8 @@
 // The code after the noreturn ThrowDataError (the check strings' cleanup)
 // is dead.
 
+#include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -88,6 +90,27 @@
 #include <cstring>
 #include <iterator>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void*);  // game/net/protocol_messages.cpp
+::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
+    void* self, void*);  // game/net/protocol_messages.cpp
+std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void*,
+                                                     std::uint32_t index);  // game/net/protocol_messages.cpp
+void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(
+    void* self, void*, const void* sockaddr);  // game/net/lobby_socket_address.cpp
+::s3re::msvc6::String* __fastcall Lobby_CLMGeneric_ReadString(
+    void* self, void*, ::s3re::msvc6::String* result, std::int32_t* offset);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void*,
+                                                    std::int32_t* offset);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Read(void* self, void*, void* out, std::uint32_t n,
+                                               std::int32_t* offset);          // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_ReadMessageDword8(void* self, void*);           // game/net/lobby_socket_address.cpp
+void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
+void* __fastcall Lobby_CSocketAddress_Copy(void* self, void*,
+                                           const void* other);  // game/net/lobby_socket_address.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -117,13 +140,12 @@ struct SizeCheck {
 };
 
 std::uint32_t MessageSize(void* message) {
-    return reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*)>(kGetSize)(message, nullptr);
+    return S3RE_CALL(kGetSize, Lobby_CLMGeneric_GetSize)(message, nullptr);
 }
 
 const std::uint8_t* FieldAt(void* message, std::uint32_t offset) {
-    void* data = reinterpret_cast<void*(__fastcall*)(void*, void*)>(kGetData)(message, nullptr);
-    return reinterpret_cast<const std::uint8_t*(__fastcall*)(void*, void*, std::uint32_t)>(kCheckedAt)(data, nullptr,
-                                                                                                    offset);
+    void* data = reinterpret_cast<void*>(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(message, nullptr));
+    return S3RE_CALL(kCheckedAt, Lobby_MemoryBlock_CheckedAt)(data, nullptr, offset);
 }
 
 void AssertSize(void* message, const SizeCheck& check) {
@@ -188,7 +210,7 @@ void* AddressField(void* self, void* result, const SizeCheck& check, std::uint32
     AssertSize(self, check);
     std::uint8_t sockaddr[16];
     std::memcpy(sockaddr, FieldAt(self, offset), sizeof(sockaddr));
-    reinterpret_cast<void*(__fastcall*)(void*, void*, const void*)>(kAddressFromSockAddr)(result, nullptr, sockaddr);
+    S3RE_CALL(kAddressFromSockAddr, Lobby_CSocketAddress_ConstructFromSockAddr)(result, nullptr, sockaddr);
     // The original passes its own local: the host name's allocator byte is
     // the low byte of that address.
     static_cast<SocketAddress*>(result)->host.allocator =
@@ -198,8 +220,7 @@ void* AddressField(void* self, void* result, const SizeCheck& check, std::uint32
 
 String* ReadText(void* self, String* result, std::int32_t cursor) {
     String text;
-    reinterpret_cast<String*(__fastcall*)(void*, void*, String*, std::int32_t*)>(kReadString)(self, nullptr, &text,
-                                                                                            &cursor);
+    S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(self, nullptr, &text, &cursor);
     CopyToResult(result, &text);
     msvc6::String_Destroy(&text, nullptr);
     return result;
@@ -442,17 +463,15 @@ struct GroupRecord {
 static_assert(sizeof(GroupRecord) == 0x48);
 
 std::uint32_t ReadDword(void* self, std::int32_t* cursor) {
-    return reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, std::int32_t*)>(kReadDword)(self, nullptr,
-                                                                                               cursor);
+    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(self, nullptr, cursor);
 }
 
 void ReadBytes(void* self, void* out, std::uint32_t n, std::int32_t* cursor) {
-    reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, void*, std::uint32_t, std::int32_t*)>(kRead)(
-        self, nullptr, out, n, cursor);
+    S3RE_CALL(kRead, Lobby_CLMGeneric_Read)(self, nullptr, out, n, cursor);
 }
 
 std::uint32_t Flags(void* self) {
-    return reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*)>(kReadFlags)(self, nullptr);
+    return S3RE_CALL(kReadFlags, Lobby_ReadMessageDword8)(self, nullptr);
 }
 
 // The sum of the texts' lengths (getters at S3.EXE addresses, called in
@@ -512,10 +531,8 @@ void* GroupRecordField(void* self, void* result, const std::uintptr_t (&getters)
         std::uint8_t sockaddr[16];
         ReadBytes(self, sockaddr, sizeof(sockaddr), &cursor);
         SocketAddress address;
-        reinterpret_cast<void*(__fastcall*)(void*, void*, const void*)>(kAddressFromSockAddr)(&address, nullptr,
-                                                                                            sockaddr);
-        reinterpret_cast<void*(__fastcall*)(void*, void*, const void*)>(kAddressAssign)(&local.address, nullptr,
-                                                                                      &address);
+        S3RE_CALL(kAddressFromSockAddr, Lobby_CSocketAddress_ConstructFromSockAddr)(&address, nullptr, sockaddr);
+        S3RE_CALL(kAddressAssign, LobbyRecord_Assign_5ed590)(&local.address, nullptr, &address);
         msvc6::String_Erase(&address.host, nullptr, 0, g_stringNpos.get());
         msvc6::String_Tidy(&address.host, nullptr, 1);
         ReadBytes(self, local.guid, sizeof(local.guid), &cursor);
@@ -528,7 +545,7 @@ void* GroupRecordField(void* self, void* result, const std::uintptr_t (&getters)
         }
     }
     auto* out = static_cast<GroupRecord*>(result);
-    reinterpret_cast<void*(__fastcall*)(void*, void*, const void*)>(kAddressCopy)(out, nullptr, &local.address);
+    S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy)(out, nullptr, &local.address);
     out->address.host.allocator = static_cast<std::uint8_t>(
         returnAddressSlot - (record == Record::kInfo ? kInfoBelowReturn : kEntryBelowReturn));
     std::memcpy(out->guid, local.guid, sizeof(out->guid));

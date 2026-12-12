@@ -18,6 +18,7 @@
 //   operator=: the same as assign(x, 0, npos)). length and filled grow by
 //   one. EAX = 1.
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -29,6 +30,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void NoOp();  // game/ai/ai_constant_slots.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                           std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -52,14 +62,14 @@ struct ChatVector {  // WCValOrderedVector<CChatMessage>
 static_assert(sizeof(ChatMessage) == 0x20);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 
 ChatMessage* Entries(const watcom::VectorBase& v) {
     return reinterpret_cast<ChatMessage*>(static_cast<std::uintptr_t>(v.data));
 }
 
 void EmptyHook(watcom::VectorBase& v) {
-    reinterpret_cast<Member0>(kEmptyHook)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&v)), nullptr);
+    S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&v)),
+                                            nullptr);
 }
 
 // The copy constructor as the vector code inlines it.
@@ -108,8 +118,10 @@ std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, vo
             return 0;
         }
         const std::uint32_t capacity = self->capacity + self->grow;
-        if (reinterpret_cast<Member1>(kBareResize)(
-                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)), nullptr, capacity) == 0) {
+        if (S3RE_CALL(kBareResize, watcom::LobbyChatMessageVector_BareResize)(
+                reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(
+                    static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)))),
+                nullptr, capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {

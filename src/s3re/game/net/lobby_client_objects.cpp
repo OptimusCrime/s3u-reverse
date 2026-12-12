@@ -38,6 +38,7 @@
 //   lobbyclient.cpp, 2730). Then its SetVector60 (0x5c5040) with +8. EAX:
 //   SetVector60's (no caller reads it).
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -47,10 +48,36 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void* __fastcall Lobby_CSocketAddress_Construct(void* self, void*, std::uint32_t address,
+                                                std::uint32_t port);  // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void*,
+                                                    std::uint32_t id);  // game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall LobbyClient_CHelperThread_Destroy(void* self,
+                                                           void*);  // game/net/lobby_helper_thread_lifetime.cpp
+std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self,
+                                                                    void*);  // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(
+    void* self, void* edx, std::uint32_t key, std::uint32_t value);  // game/net/protocol_lifetime.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);     // game/framework/win32_locks.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyPlayerVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
+                                                    std::uint32_t value);  // watcom/lobby_vector_members.cpp
+void __fastcall LobbyClient_CLobbySession_SetVector60(void* self, void*,
+                                                      std::uint32_t other);  // watcom/lobby_containers.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -60,7 +87,6 @@ using lobby::Player;
 
 using Obj0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Obj1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Obj2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
@@ -122,7 +148,7 @@ std::uint32_t BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocat
     EmptyString(player->name, allocator);
     EmptyString(player->text1c, allocator);
     __try {
-        reinterpret_cast<Obj2Fn>(kAddressConstruct)(player->address, nullptr, 0, 0);
+        S3RE_CALL(kAddressConstruct, Lobby_CSocketAddress_Construct)(player->address, nullptr, 0, 0);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::String_Destroy(&player->text1c, nullptr);
@@ -159,7 +185,7 @@ S3RE_HOOK(0x005e16f0, Lobby_CLMGetLobbyServerList_Construct, Obj0Fn, Original_Lo
 // Purpose: constructor of the lobby message that asks for the list of
 // lobby servers.
 std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(void* self, void* /*edx*/) {
-    reinterpret_cast<Obj1Fn>(kCLMGenericConstruct)(self, nullptr, kGetLobbyServerListId);
+    S3RE_CALL(kCLMGenericConstruct, Lobby_CLMGeneric_Construct)(self, nullptr, kGetLobbyServerListId);
     At(self, 0) = vtables::kCLMGetLobbyServerList;
     return Word(self);
 }
@@ -172,9 +198,9 @@ S3RE_HOOK(0x005e1690, LobbyClient_CHelperThread_DeletingDestructor, Obj1Fn,
 std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self, void* /*edx*/,
                                                                      std::uint32_t flags) {
     std::uint8_t* const object = Bytes(self) - kHelperThreadBase;
-    reinterpret_cast<Obj0Fn>(kHelperThreadDestroy)(self, nullptr);
+    S3RE_CALL(kHelperThreadDestroy, LobbyClient_CHelperThread_Destroy)(self, nullptr);
     reinterpret_cast<Obj0Fn>(kMember44Destroy)(object + kHelperThreadMember44, nullptr);
-    reinterpret_cast<Obj0Fn>(kThreadDestroy)(self, nullptr);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(self, nullptr);
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(object);
     }
@@ -189,18 +215,19 @@ S3RE_HOOK(0x005cba60, LobbyClient_CLobbySession_SendLocked, Obj1Fn, Original_Lob
 std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(void* self, void* /*edx*/, std::uint32_t message) {
     LobbySession* const session = static_cast<LobbySession*>(self);
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    reinterpret_cast<Obj1Fn>(kLockConstruct)(&lock, nullptr, session->lock);
+    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(&lock, nullptr, Pointer(session->lock));
     __try {
-        if (static_cast<std::uint8_t>(reinterpret_cast<Obj0Fn>(kIsConnectionLost)(self, nullptr)) == 0) {
-            reinterpret_cast<Obj2Fn>(kConnectionSend)(Pointer(session->connection), nullptr, session->connectionArg,
-                                                      message);
+        if (static_cast<std::uint8_t>(
+                S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost)(self, nullptr)) == 0) {
+            S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_AdjustPlayerTimeout)(
+                Pointer(session->connection), nullptr, session->connectionArg, message);
         }
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<Obj0Fn>(kLockDestroy)(&lock, nullptr);
+            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
         }
     }
-    return reinterpret_cast<Obj0Fn>(kLockDestroy)(&lock, nullptr);
+    return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
 }
 
 S3RE_HOOK(0x005d9e20, LobbyClient_CPlayer_Construct, Obj0Fn, Original_LobbyClient_CPlayer_Construct,
@@ -232,7 +259,8 @@ std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(void* self, void* /*e
         reinterpret_cast<FindFn>(VirtualSlot(vector, kSlotFindWithIndex))(vector, nullptr, value, kFindInsertPoint,
                                                                          &index);
     }
-    return reinterpret_cast<Obj2Fn>(kVectorInsertAt)(vector, nullptr, static_cast<std::uint32_t>(index), value);
+    return S3RE_CALL(kVectorInsertAt, watcom::LobbyPlayerVector_InsertAt)(
+        reinterpret_cast<watcom::VectorBase*>(vector), nullptr, static_cast<std::uint32_t>(index), value);
 }
 
 S3RE_HOOK(0x005dc460, LobbyClient_CChatMessage_Equal, Obj1Fn, Original_LobbyClient_CChatMessage_Equal,
@@ -270,12 +298,11 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(void* self, void* /
     client->loggedIn = 0;
     client->session = Word(NewSession());
     if (client->session == 0) {
-        using Fn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-        reinterpret_cast<Fn>(kThrowOutOfMemory)(texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(),
-                                               kNewSessionLine);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+            texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
     }
-    return reinterpret_cast<Obj1Fn>(kSessionSetVector60)(Pointer(client->session), nullptr,
-                                                         Word(client->vector08));
+    return S3RE_CALL_AS(kSessionSetVector60, watcom::LobbyClient_CLobbySession_SetVector60, Obj1Fn)(
+        Pointer(client->session), nullptr, Word(client->vector08));
 }
 
 // ---------------------------------------------------------------------------

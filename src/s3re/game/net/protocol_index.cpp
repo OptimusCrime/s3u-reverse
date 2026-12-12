@@ -57,18 +57,53 @@
 //   to itself (0x600e80), the local and the argument destroyed (0x602190).
 //   EAX: the last destructor's.
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
+                                                      std::uint32_t a);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
+std::uint32_t __fastcall Lobby_CPlayerIndex_Open(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                                 std::uint32_t c);  // game/net/protocol_lifetime.cpp
+std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                                   std::uint32_t c, std::uint32_t accept,
+                                                   std::uint32_t value);  // game/net/protocol_lifetime.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(void* self, void*,
+                                                    std::uint32_t other);   // game/framework/framework_small.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
+    void* self, void*, std::uint32_t key, std::uint32_t messageId);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(void* self, void*,
+                                                      const void* other);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_MemoryBlock_Copy(void* self, void*,
+                                                const void* other);  // game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall Lobby_MemoryBlock_Assign(void* self, void*,
+                                                  std::uint32_t other);  // game/framework/framework_small.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);    // game/net/lobby_memory_block.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                           std::uint32_t n);  // watcom/protocol_vectors.cpp
+std::uint32_t __fastcall LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self, void*,
+                                                         std::int32_t index,
+                                                         std::uint32_t value);  // watcom/protocol_vectors.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
+                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
@@ -168,8 +203,6 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::
     return reinterpret_cast<Fn3>(fn)(self, nullptr, a, b, c);
 }
 
-using Fn5 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                       std::uint32_t c, std::uint32_t d, std::uint32_t e);
 
 std::uint32_t ScalarDelete(void* self, std::uint32_t flags, std::uintptr_t destroy) {
     Call(destroy, Address(self));
@@ -194,13 +227,13 @@ PlayerIndexEntry* EntryAt(const watcom::VectorBase* index, std::uint32_t at);
 // checked; an empty index first gets an entry).
 PlayerIndexEntry* FindEntry(watcom::VectorBase* players, std::uint32_t key) {
     PlayerIndexEntry probe;
-    Call(kPlayerIndexConstruct, Address(&probe), key);
+    S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&probe, nullptr, key);
     std::int32_t at = 0;
     std::int32_t position = -1;
     if (players->length != 0 && FindIndex(players, &probe, 1, &at) != 0) {
         position = at;
     }
-    Call(kPlayerIndexDestroy, Address(&probe));
+    S3RE_CALL(kPlayerIndexDestroy, Lobby_CPlayerIndex_Destroy)(&probe, nullptr);
     const std::uint32_t checked = watcom::CheckedIndex(
         players, position, [&] { return watcom::LobbyPlayerIndexVector_BareResize(players, nullptr, 1); });
     return EntryAt(players, checked);
@@ -281,10 +314,10 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(void* sel
 std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void* /*edx*/, std::uint32_t key) {
     watcom::VectorBase* const index = &static_cast<LobbyProtocolIndex*>(self)->index;
     PlayerIndexEntry probe;
-    Call(kPlayerIndexConstruct, Address(&probe), key);
+    S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&probe, nullptr, key);
     std::int32_t at = 0;  // (the original reuses the argument's stack slot)
     const bool found = index->length != 0 && FindIndex(index, &probe, 0, &at) != 0;
-    Call(kPlayerIndexDestroy, Address(&probe));
+    S3RE_CALL(kPlayerIndexDestroy, Lobby_CPlayerIndex_Destroy)(&probe, nullptr);
     return found ? 1 : 0;
 }
 
@@ -292,8 +325,10 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void* /*edx*
 // index (positions outside are clamped).
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(void* self, void* /*edx*/, std::uint32_t index) {
     watcom::VectorBase* const players = &static_cast<LobbyProtocolIndex*>(self)->index;
-    const std::uint32_t at = watcom::CheckedIndex(players, static_cast<std::int32_t>(index),
-                                                  [&] { return Call(kPlayerIndexResize, Address(players), 1); });
+    const std::uint32_t at = watcom::CheckedIndex(players, static_cast<std::int32_t>(index), [&] {
+        return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
+            reinterpret_cast<watcom::VectorBase*>(players), nullptr, 1);
+    });
     return EntryAt(players, at)->key;
 }
 
@@ -308,11 +343,12 @@ namespace {
 // The entry of a key, added to the index first when it is new.
 PlayerIndexEntry* AddOrFindEntry(void* self, std::uint32_t key) {
     watcom::VectorBase* const players = &static_cast<LobbyProtocolIndex*>(self)->index;
-    if ((Call(kHasPlayer, Address(self), key) & 0xFF) == 0) {
+    if ((S3RE_CALL(kHasPlayer, Lobby_CLobbyProtocol_HasPlayer)(self, nullptr, key) & 0xFF) == 0) {
         PlayerIndexEntry entry;
-        Call(kPlayerIndexConstruct, Address(&entry), key);
-        Call(kPlayerIndexInsertAt, Address(players), players->length, Address(&entry));
-        Call(kPlayerIndexDestroy, Address(&entry));
+        S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&entry, nullptr, key);
+        S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
+            reinterpret_cast<watcom::VectorBase*>(players), nullptr, players->length, Address(&entry));
+        S3RE_CALL(kPlayerIndexDestroy, Lobby_CPlayerIndex_Destroy)(&entry, nullptr);
     }
     return FindEntry(players, key);
 }
@@ -324,7 +360,8 @@ PlayerIndexEntry* AddOrFindEntry(void* self, std::uint32_t key) {
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void* /*edx*/, std::uint32_t key) {
     const LobbyProtocolIndex* const lobby = static_cast<LobbyProtocolIndex*>(self);
     PlayerIndexEntry* const entry = AddOrFindEntry(self, key);
-    return Call(kPlayerIndexOpen, Address(entry), lobby->openArgs[0], lobby->openArgs[1], lobby->openArgs[2]);
+    return S3RE_CALL(kPlayerIndexOpen, Lobby_CPlayerIndex_Open)(entry, nullptr, lobby->openArgs[0],
+                                                                lobby->openArgs[1], lobby->openArgs[2]);
 }
 
 // Purpose: Answers the connection request of the player with this key
@@ -332,8 +369,8 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void* /*edx
 std::uint32_t __fastcall Lobby_CLobbyProtocol_AnswerPlayer(void* self, void* /*edx*/, std::uint32_t key) {
     const LobbyProtocolIndex* const lobby = static_cast<LobbyProtocolIndex*>(self);
     PlayerIndexEntry* const entry = AddOrFindEntry(self, key);
-    return reinterpret_cast<Fn5>(kPlayerIndexAnswer)(Address(entry), nullptr, lobby->openArgs[0], lobby->openArgs[1],
-                                                     lobby->openArgs[2], kAnswerArg4, kAnswerArg5);
+    return S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(
+        entry, nullptr, lobby->openArgs[0], lobby->openArgs[1], lobby->openArgs[2], kAnswerArg4, kAnswerArg5);
 }
 
 // Purpose: Takes an acknowledgement up to `value`: the ids below it leave
@@ -346,8 +383,10 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(void* self, void*
     watcom::VectorBase* const pending = &player->pending;
     std::uint32_t result = pending->length;
     while (result != 0) {
-        const std::uint32_t first =
-            watcom::CheckedIndex(pending, 0, [&] { return Call(kPtrVectorResize, Address(pending), 1); });
+        const std::uint32_t first = watcom::CheckedIndex(pending, 0, [&] {
+            return S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
+                reinterpret_cast<watcom::PtrVector*>(pending), nullptr, 1);
+        });
         const auto* ids = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(pending->data));
         if (ids[first] >= value) {
             result = value;
@@ -376,9 +415,10 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* /*edx*/
                                                        std::uint32_t value) {
     MessageBlockElement element;
     element.key = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(key));
-    Call(kMessageBlockCopy, Address(element.block), value);
-    const std::uint32_t inserted = Call(kSkipListInsert, Address(self), Address(&element));
-    Call(kMessageBlockDestroy, Address(element.block));
+    S3RE_CALL(kMessageBlockCopy, Lobby_CLMMessageBlock_Copy)(element.block, nullptr, value);
+    const std::uint32_t inserted =
+        S3RE_CALL(kSkipListInsert, watcom::WCSkipNonTempBase_BaseInsert)(self, nullptr, Address(&element));
+    S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(element.block, nullptr);
     return inserted != 0 ? 1 : 0;
 }
 
@@ -388,11 +428,13 @@ std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* /*ed
     const std::uint32_t node = static_cast<const std::uint32_t*>(self)[3];  // +0xc the current node
     if (node == 0) {
         std::uint8_t empty[0x24];
-        Call(kMessageBlockConstruct, Address(empty), 0, 0);
-        Call(kMessageBlockCopy, result, Address(empty));
-        Call(kMessageBlockDestroy, Address(empty));
+        S3RE_CALL(kMessageBlockConstruct, Lobby_CLMMessageBlock_Construct)(empty, nullptr, 0, 0);
+        S3RE_CALL(kMessageBlockCopy, Lobby_CLMMessageBlock_Copy)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(result)), nullptr, Address(empty));
+        S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(empty, nullptr);
     } else {
-        Call(kMessageBlockCopy, result, node - kNodeValueOffset);
+        S3RE_CALL(kMessageBlockCopy, Lobby_CLMMessageBlock_Copy)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(result)), nullptr, node - kNodeValueOffset);
     }
     return result;
 }
@@ -401,20 +443,24 @@ std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* /*ed
 // both (a compiler leftover; nothing is kept).
 std::uint32_t __fastcall Lobby_AssignTemporaryMessageBlock(void* /*self*/, void* /*edx*/, MessageBlockValue value) {
     std::uint8_t copy[0x24];
-    Call(kMessageBlockCopy, Address(copy), Address(&value));
-    Call(kMessageBlockAssign, Address(copy), Address(copy));
-    Call(kMessageBlockDestroy, Address(copy));
-    return Call(kMessageBlockDestroy, Address(&value));
+    S3RE_CALL(kMessageBlockCopy, Lobby_CLMMessageBlock_Copy)(copy, nullptr, Address(&value));
+    S3RE_CALL(kMessageBlockAssign, Lobby_CLMMessageBlock_Assign)(copy, nullptr, copy);
+    S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(copy, nullptr);
+    return S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(&value, nullptr);
 }
 
 // Purpose: The same for a by-value lobby message (CLMGeneric).
 std::uint32_t __fastcall Lobby_AssignTemporaryGeneric(void* /*self*/, void* /*edx*/, GenericValue value) {
     std::uint32_t copy[5];
-    Call(kMemoryBlockCopy, Address(copy) + kGenericBlockOffset, Address(&value) + kGenericBlockOffset);
+    S3RE_CALL(kMemoryBlockCopy, Lobby_MemoryBlock_Copy)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(copy) + kGenericBlockOffset)), nullptr,
+        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Address(&value) + kGenericBlockOffset)));
     copy[0] = vtables::kCLMGeneric;
-    Call(kMemoryBlockAssign, Address(copy) + kGenericBlockOffset, Address(copy) + kGenericBlockOffset);
-    Call(kGenericDestroy, Address(copy));
-    return Call(kGenericDestroy, Address(&value));
+    S3RE_CALL(kMemoryBlockAssign, Lobby_MemoryBlock_Assign)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(copy) + kGenericBlockOffset)), nullptr,
+        Address(copy) + kGenericBlockOffset);
+    S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(copy, nullptr);
+    return S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&value, nullptr);
 }
 
 // ---------------------------------------------------------------------------

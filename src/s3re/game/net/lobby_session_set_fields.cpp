@@ -15,6 +15,7 @@
 //         count) (0x6011c0).
 // EAX: callers ignore it.
 
+#include "game/call.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -25,6 +26,14 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
+std::uint32_t __fastcall Lobby_FreeBlock_601250(void* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(void* self, void*, const void* p,
+                                                       std::uint32_t n);  // game/net/lobby_memory_block.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -67,17 +76,14 @@ static_assert(offsetof(SessionFields, recordTail2) == 0x64);
 static_assert(offsetof(SessionFields, e) == 0x7c);
 static_assert(offsetof(SessionFields, block) == 0xf0);
 
-using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // std::string::assign(x, 0, npos) as inlined here.
 void AssignString(String* self, const String* x) {
     const std::uint32_t npos = msvc6::detail::Npos();
     const std::uint32_t n = x->len < npos ? x->len : npos;
     if (self == x) {
-        reinterpret_cast<Fn2>(kStringErase)(self, nullptr, n, npos);
-        reinterpret_cast<Fn2>(kStringErase)(self, nullptr, 0, 0);
+        S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(self), nullptr, n, npos);
+        S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(self), nullptr, 0, 0);
         return;
     }
     if (n != 0 && n == x->len) {
@@ -125,17 +131,21 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void* /*edx*/, std::uint32
         self->e = e;
     }
     if ((flags & kFlagRecord) != 0) {
-        reinterpret_cast<Fn1>(kRecordAssign)(self->record, nullptr,
-                                             static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(record)));
+        S3RE_CALL(kRecordAssign, LobbyRecord_Assign_5ed590)(
+            self->record, nullptr,
+            reinterpret_cast<const void*>(static_cast<std::uintptr_t>(
+                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(record)))));
         const auto* source = static_cast<const std::uint8_t*>(record);
         std::memcpy(self->recordTail1, source + 0x24, sizeof(self->recordTail1));
         std::memcpy(self->recordTail2, source + 0x34, sizeof(self->recordTail2));
     }
     if ((flags & kFlagBytes) != 0) {
-        reinterpret_cast<Fn0>(kFreeBlock)(self->block, nullptr);
-        reinterpret_cast<Fn2>(kAppendBytes)(self->block, nullptr,
-                                            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(bytes)),
-                                            count);
+        S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(self->block, nullptr);
+        S3RE_CALL(kAppendBytes, Lobby_MemoryBlock_AppendBytes)(
+            self->block, nullptr,
+            reinterpret_cast<const void*>(
+                static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(bytes)))),
+            count);
     }
 }
 

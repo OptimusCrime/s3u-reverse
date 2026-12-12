@@ -37,11 +37,13 @@
 // destroys the temporary, the image and the local vector, and a result
 // whose construction had begun; ours does the same in __finally blocks.
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <intrin.h>
@@ -50,6 +52,31 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void*,
+                                                    std::int32_t* offset);  // game/net/protocol_messages.cpp
+::s3re::msvc6::String* __fastcall Lobby_CLMGeneric_ReadString(
+    void* self, void*, ::s3re::msvc6::String* result, std::int32_t* offset);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);  // game/framework/framework_helpers.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+::s3re::watcom::VectorBase* __fastcall VectorConstructor_5ddf10(::s3re::watcom::VectorBase* self, void*,
+                                                                std::uint32_t capacity,
+                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall LobbyImageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                                   std::uint32_t value);  // watcom/lobby_image_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5de5e0(::s3re::watcom::VectorBase* self,
+                                                        void*);  // watcom/element_vectors.cpp
+::s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(::s3re::watcom::VectorBase* self, void*,
+                                                                std::uint32_t capacity,
+                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
+                                               const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_414770(::s3re::watcom::VectorBase* self,
+                                                       void*);  // watcom/string_vector.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -85,7 +112,6 @@ struct ImageDescription {  // Lobby::CImageDescription (0x18 bytes)
 #pragma pack(pop)
 static_assert(sizeof(ImageDescription) == 0x18);
 
-using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
@@ -94,17 +120,20 @@ std::uint32_t Word(const void* p) {
 }
 
 std::uint32_t ReadDword(void* message, std::uint32_t* cursor) {
-    return reinterpret_cast<Fn1>(kReadDword)(message, nullptr, Word(cursor));
+    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(message, nullptr,
+                                                             reinterpret_cast<std::int32_t*>(cursor));
 }
 
 String* ReadString(void* message, String* result, std::uint32_t* cursor) {
-    return reinterpret_cast<String*>(static_cast<std::uintptr_t>(
-        reinterpret_cast<Fn2>(kReadString)(message, nullptr, Word(result), Word(cursor))));
+    return reinterpret_cast<String*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(
+        kReadString, Lobby_CLMGeneric_ReadString)(message, nullptr, reinterpret_cast<msvc6::String*>(result),
+                                                  reinterpret_cast<std::int32_t*>(cursor)))));
 }
 
 // erase(0, npos) out of line, then _Tidy(true) inlined.
 void DestroyWithCall(String* s) {
-    reinterpret_cast<Fn2>(kStringErase)(s, nullptr, 0, msvc6::detail::Npos());
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(s), nullptr, 0,
+                                                 msvc6::detail::Npos());
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
@@ -156,11 +185,12 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(void* self, void* /*edx*/
     bool tempLive = false;
     bool resultBegun = false;
     bool done = false;
-    reinterpret_cast<Fn2>(kImageVectorConstruct)(&list, nullptr, kListCapacity, kListGrow);
+    S3RE_CALL(kImageVectorConstruct, watcom::VectorConstructor_5ddf10)(
+        reinterpret_cast<watcom::VectorBase*>(&list), nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValOrderedVector_CImageDescription;
     __try {
         std::uint32_t cursor = kFirstField;
-        reinterpret_cast<Fn0>(kImageInit)(&image, nullptr);
+        S3RE_CALL(kImageInit, Lobby_Init_5ebfb0)(&image, nullptr);
         __try {
             const auto count = static_cast<std::int32_t>(ReadDword(self, &cursor));
             for (std::int32_t i = count; i > 0; --i) {
@@ -171,7 +201,8 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(void* self, void* /*edx*/
                 msvc6::String_AssignSubstr(&image.text, nullptr, read, 0, msvc6::detail::Npos());
                 tempLive = false;
                 DestroyWithCall(&temp);
-                reinterpret_cast<Fn2>(kImageVectorInsertAt)(&list, nullptr, list.length, Word(&image));
+                S3RE_CALL(kImageVectorInsertAt, watcom::LobbyImageVector_InsertAt)(
+                    reinterpret_cast<watcom::VectorBase*>(&list), nullptr, list.length, Word(&image));
             }
             resultBegun = true;
             CopyResult(result, &list, kImageVectorConstruct, vtables::kWCValOrderedVector_CImageDescription,
@@ -185,14 +216,16 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(void* self, void* /*edx*/
                     msvc6::String_Destroy(&temp, nullptr);
                 }
                 if (resultBegun) {
-                    reinterpret_cast<Fn0>(kImageVectorDestroy)(result, nullptr);
+                    S3RE_CALL(kImageVectorDestroy, watcom::ElementVectorDestructor_5de5e0)(
+                        reinterpret_cast<watcom::VectorBase*>(result), nullptr);
                 }
             }
             DestroyWithCall(&image.text);
         }
     } __finally {
         list.vtable = vtables::kWCVectorBase_CImageDescription;
-        reinterpret_cast<Fn0>(kImageVectorDestroy)(&list, nullptr);
+        S3RE_CALL(kImageVectorDestroy, watcom::ElementVectorDestructor_5de5e0)(
+            reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
     }
     return result;
 }
@@ -205,7 +238,8 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(void* self, void* /*edx*/, 
     bool tempLive = false;
     bool resultBegun = false;
     bool done = false;
-    reinterpret_cast<Fn2>(kStringVectorConstruct)(&list, nullptr, kListCapacity, kListGrow);
+    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(
+        reinterpret_cast<watcom::VectorBase*>(&list), nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValOrderedVector_String;
     __try {
         std::uint32_t cursor = kFirstField;
@@ -219,7 +253,9 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(void* self, void* /*edx*/, 
         for (std::int32_t i = count; i > 0; --i) {
             tempLive = true;
             const String* read = ReadString(self, &temp, &cursor);
-            reinterpret_cast<Fn2>(kStringVectorInsertAt)(&list, nullptr, list.length, Word(read));
+            S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
+                reinterpret_cast<watcom::PtrVector*>(&list), nullptr, list.length,
+                reinterpret_cast<const msvc6::String*>(read));
             tempLive = false;
             DestroyInline(&temp);
         }
@@ -233,11 +269,13 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(void* self, void* /*edx*/, 
                 msvc6::String_Destroy(&temp, nullptr);
             }
             if (resultBegun) {
-                reinterpret_cast<Fn0>(kStringVectorDestroy)(result, nullptr);
+                S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(
+                    reinterpret_cast<watcom::VectorBase*>(result), nullptr);
             }
         }
         list.vtable = vtables::kWCVectorBase_String;
-        reinterpret_cast<Fn0>(kStringVectorDestroy)(&list, nullptr);
+        S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(
+            reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
     }
     return result;
 }

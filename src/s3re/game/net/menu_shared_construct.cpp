@@ -29,6 +29,7 @@
 // The EH states only unwind on an exception (out of memory); ours has no
 // unwinding (known difference, as the other constructors).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
@@ -41,6 +42,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -106,8 +113,7 @@ std::uint32_t NewEvent() {
 
 void CheckAndCreate(std::uint32_t event, const char* name, std::int32_t line) {
     if (event == 0) {
-        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(name, texts::kMenuSharedSourceFile.c_str(), line);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name, texts::kMenuSharedSourceFile.c_str(), line);
     }
     CallThis(kEventCreate, event, 0u, 0u, 0u, 0u);
 }

@@ -39,6 +39,7 @@
 // throws, the original's frame destroys the locals; ours leaks their
 // blocks (fatal paths only).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -48,11 +49,44 @@
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+struct SkipListIterBase;
+std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                            std::uint32_t value);  // watcom/vector_insert.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
+                                                    std::uint32_t key);  // watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
+                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
+SkipListIterBase* __fastcall SkipListIterConstructor_472780(
+    SkipListIterBase* self, void*, std::uint32_t dictionary);                    // watcom/list_iterators.cpp
+std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void*);             // watcom/skiplist_ops.cpp
+::s3re::watcom::VectorBase* __fastcall VectorConstructor_472700(::s3re::watcom::VectorBase* self, void*,
+                                                                std::uint32_t capacity,
+                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall Record8Vector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t index);  // watcom/record8_vector.cpp
+std::uint32_t __fastcall VectorDestructor_473060(::s3re::watcom::VectorBase* self,
+                                                 void*);  // watcom/bare_vectors.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+std::uint32_t __fastcall Net_IsvListFirst0c(std::uintptr_t self, void*);        // game/net/net_small.cpp
+std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
+std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void*, std::uint32_t a,
+                                                   std::uint32_t b);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*,
+                                                           std::uint32_t index);  // game/net/protocol_lists.cpp
+std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(
+    void* self, void*, std::uint32_t id);  // game/framework/directx_netsession_game.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -126,13 +160,6 @@ using SetPlayerFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, Se
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Member0>(fn)(self, nullptr); }
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
-}
-std::uint32_t Call2(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(fn)(self, nullptr, a, b);
-}
 std::uint32_t Find(std::uint32_t object, std::uint32_t value, std::uint32_t mode, std::uint32_t* pos) {
     const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object));
     const std::uint32_t fn = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable))[kFindSlot];
@@ -146,37 +173,43 @@ void InsertSorted(VectorBase* vector, std::uint32_t value) {
     if (vector->length != 0) {
         Find(Word(vector), value, kModeInsert, &pos);
     }
-    Call2(kInsertAt, Word(vector), pos, value);
+    S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(vector), nullptr, pos,
+                                                     value);
 }
 
 // The sync dictionary: true when `key` is there (the key goes through +0x9a0).
 bool SyncHas(SessionView* session, std::uint32_t key) {
     session->sync_key = key;
-    return Call1(kListFind, Word(session->sync_list), Word(&session->sync_key)) != 0;
+    return S3RE_CALL(kListFind, watcom::WCSkipNonTempBase_BaseFind)(session->sync_list, nullptr,
+                                                                    Word(&session->sync_key)) != 0;
 }
 
 void AddSync(SessionView* session, std::uint32_t id, std::uint32_t flags, std::uint32_t time) {
     SyncInfo info{id, flags, time};
-    Call1(kListInsert, Word(session->sync_list), Word(&info));
+    S3RE_CALL(kListInsert, watcom::WCSkipNonTempBase_BaseInsert)(session->sync_list, nullptr, Word(&info));
 }
 
 // 0x471a8d..0x471b39: the old entries logged, the dictionary cleared.
 void ClearSyncList(SessionView* session) {
     std::uint32_t iterator[5] = {};
-    Call1(kIterConstruct, Word(iterator), Word(session->sync_list));
+    S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_472780)(
+        reinterpret_cast<watcom::SkipListIterBase*>(iterator), nullptr, Word(session->sync_list));
     iterator[0] = kIterVtable;
-    while (Call0(kIterIncrement, Word(iterator)) != 0) {
+    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
+               reinterpret_cast<watcom::SkipListIterBase*>(iterator), nullptr) != 0) {
         std::uint32_t flags = 0;
         if (iterator[3] != 0) {
-            flags = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(Call0(kIterElement, Word(iterator))))[1];
+            flags = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
+                S3RE_CALL(kIterElement, Net_IsvListFirst0c)(Word(iterator), nullptr)))[1];
         }
         std::uint32_t key = 0;
         if (iterator[3] != 0) {
-            key = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(Call0(kIterElement, Word(iterator))));
+            key = *reinterpret_cast<const std::uint32_t*>(
+                static_cast<std::uintptr_t>(S3RE_CALL(kIterElement, Net_IsvListFirst0c)(Word(iterator), nullptr)));
         }
         GameDebugLog(texts::kNetClearingSyncEntry, key, flags);
     }
-    Call0(kListClear, Word(session->sync_list));
+    S3RE_CALL(kListClear, watcom::WCSkipNonTempBase_Clear)(session->sync_list, nullptr);
     iterator[0] = kIterBaseVtable;  // (stored at the end in the original; the local is not read again)
 }
 
@@ -194,33 +227,38 @@ S3RE_HOOK(0x00471a60, CNetSession_SyncPlayerList, SyncPlayerListFn, Original_CNe
 std::uint32_t __fastcall CNetSession_SyncPlayerList(std::uintptr_t self, void*, std::uint32_t records) {
     auto* const session = reinterpret_cast<SessionView*>(self);
     VectorBase gone, seen;
-    Call2(kSortedConstruct, Word(&gone), kCapacity, kGrow);
+    S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472700)(reinterpret_cast<watcom::VectorBase*>(&gone),
+                                                                  nullptr, kCapacity, kGrow);
     gone.vtable = kSortedVtable;
-    Call2(kSortedConstruct, Word(&seen), kCapacity, kGrow);
+    S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472700)(reinterpret_cast<watcom::VectorBase*>(&seen),
+                                                                  nullptr, kCapacity, kGrow);
     seen.vtable = kSortedVtable;
     ClearSyncList(session);
     for (std::uint32_t i = 0; i < session->players.length; ++i) {
-        const std::uint32_t at = Call1(kFixIndex, Word(&session->players), i);
+        const std::uint32_t at = S3RE_CALL(kFixIndex, watcom::Record8Vector_FixIndex)(
+            reinterpret_cast<watcom::VectorBase*>(&session->players), nullptr, i);
         InsertSorted(&gone, session->players.data + at * 8);
     }
     std::uint32_t id = 0;  // the stale local (see the header)
     // The count is read again before each record.
-    for (std::int32_t n = 0; n < static_cast<std::int32_t>(Call0(kSettingsCount, Settings())); ++n) {
+    for (std::int32_t n = 0;
+         n < static_cast<std::int32_t>(S3RE_CALL(kSettingsCount, DirkPlayer_RequestedRace)(Settings(), nullptr));
+         ++n) {
         const std::uint32_t entry = records + static_cast<std::uint32_t>(n) * kRecordBytes + 4;
         id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(entry));
         std::uint32_t player = 0;
         if (id != 0) {
             InsertSorted(&seen, Word(&id));
             std::uint32_t pair[2];
-            Call2(kSetPair, Word(pair), id, 0);
+            S3RE_CALL(kSetPair, NetSession_SetPair_5bd200)(pair, nullptr, id, 0);
             std::uint32_t pos = 0;
             const bool known = session->players.length != 0 && Find(Word(&session->players), Word(pair), kModeAny, &pos) != 0;
             if (known) {
                 pos = 0;
                 if (gone.length != 0 && Find(Word(&gone), Word(&id), kModeExact, &pos) != 0) {
-                    Call1(kRemoveAt, Word(&gone), pos);
+                    S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(&gone, nullptr, pos);
                 }
-                player = Call1(kGetPlayer, Word(session), id);
+                player = S3RE_CALL(kGetPlayer, DirectX_CGameNetSession_GetPlayer)(session, nullptr, id);
             } else if (!SyncHas(session, id)) {
                 GameDebugLog(texts::kNetAddingAddSync, id);
                 AddSync(session, id, kSyncAdd, g_importTimeGetTime.get()());
@@ -236,16 +274,21 @@ std::uint32_t __fastcall CNetSession_SyncPlayerList(std::uintptr_t self, void*, 
             continue;
         }
         const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(gone.data));
-        GameDebugLog(texts::kNetAddingDelSync, data[Call1(kIndexCheck, Word(&gone), i)]);
+        GameDebugLog(texts::kNetAddingDelSync,
+                     data[static_cast<std::uint32_t>(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+                         reinterpret_cast<watcom::PtrVector*>(&gone), nullptr, i))]);
         const std::uint32_t time = g_importTimeGetTime.get()();
-        const std::uint32_t at = Call1(kIndexCheck, Word(&gone), i);
+        const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+            reinterpret_cast<watcom::PtrVector*>(&gone), nullptr, i);
         data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(gone.data));
         AddSync(session, data[at], kSyncDelete, time);
     }
     seen.vtable = kSortedDestroyVtable;
-    Call0(kSortedDestroy, Word(&seen));
+    S3RE_CALL(kSortedDestroy, watcom::VectorDestructor_473060)(reinterpret_cast<watcom::VectorBase*>(&seen),
+                                                               nullptr);
     gone.vtable = kSortedDestroyVtable;
-    return Call0(kSortedDestroy, Word(&gone));
+    return S3RE_CALL(kSortedDestroy, watcom::VectorDestructor_473060)(reinterpret_cast<watcom::VectorBase*>(&gone),
+                                                                      nullptr);
 }
 
 // ---------------------------------------------------------------------------

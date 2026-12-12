@@ -54,6 +54,7 @@
 //   EH states: the new blocks of CRequestType / CStatusMessage / the pair
 //   are deleted when their constructors throw (as ours).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
@@ -71,6 +72,12 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -156,7 +163,7 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, Args... args) {
 
 [[noreturn]] void ThrowOutOfMemory(const GameText& what, std::uint32_t line) {
     using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
-    reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(what.c_str(), texts::kNetCppFile.c_str(), line);
+    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(what.c_str(), texts::kNetCppFile.c_str(), line);
     __assume(0);
 }
 

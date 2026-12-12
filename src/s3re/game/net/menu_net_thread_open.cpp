@@ -39,6 +39,7 @@
 // never-written frame byte (ours 0; no behaviour); other exceptions than
 // CDirectPlayException* don't unwind.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
@@ -59,6 +60,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const ::s3re::game::MenuSharedData* self,
+                                                             void*);  // game/net/menu_shared_data.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -165,7 +172,6 @@ using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::u
                                            std::uint32_t c);
 using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d);
-using FastString = std::uint32_t(__fastcall*)(std::uint32_t result, std::uint32_t left, std::uint32_t right);
 using ErrorTextFn = std::uint32_t(__fastcall*)(std::uint32_t result, std::uint32_t code);
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
@@ -182,7 +188,11 @@ std::uint32_t Call3(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std:
 MenuSharedData* Shared(const MenuNetThreadOpenView* thread) {
     return reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
 }
-bool Superseded(const MenuNetThreadOpenView* thread) { return (Call0(kIsSuperseded, thread->shared) & 0xff) != 0; }
+bool Superseded(const MenuNetThreadOpenView* thread) {
+    return (S3RE_CALL(kIsSuperseded, CMenuSharedData_IsRequestSuperseded)(
+                reinterpret_cast<const MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr) &
+            0xff) != 0;
+}
 
 void MakeString(String* s, std::uint8_t allocator) {
     *s = String{};

@@ -18,6 +18,7 @@
 //     (signed compare with length - 1), length and filled - 1), its data
 //     freed (0x49d870) and the packet deleted (operator delete).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
@@ -31,6 +32,19 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(std::uintptr_t self, void*,
+                                                         std::uint32_t player);  // game/net/net_help_types.cpp
+std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);           // game/net/net_help_types.cpp
+std::uint32_t __fastcall CNetThread_OnPingTimeReceived(::s3re::game::net::NetThread* self, void*,
+                                                       std::uint32_t player,
+                                                       std::uint32_t ping);  // game/net/net_thread_ping.cpp
+std::uint32_t __fastcall NetPendingPacket_Acknowledge(std::uintptr_t self, void*,
+                                                      std::uint32_t player);     // game/net/net_help_types.cpp
+std::uint32_t __fastcall NetPendingPacket_FreeData(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -62,9 +76,6 @@ static_assert(offsetof(AckView, acknowledges) == 0x70);
 static_assert(offsetof(AckView, unmatched) == 0x7c);
 static_assert(offsetof(AckView, pending) == 0x198);
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
@@ -128,15 +139,16 @@ std::uint32_t __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, con
     if (packet == 0) {
         return ++view->unmatched;
     }
-    if ((reinterpret_cast<Member1>(kIsAcknowledged)(packet, nullptr, player) & 0xff) == 0) {
-        const std::uint32_t sent = reinterpret_cast<Member0>(kSendTime)(packet, nullptr);
-        reinterpret_cast<Member2>(kPingReceived)(Word(self), nullptr, player, self->now - sent);
+    if ((S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(packet, nullptr, player) & 0xff) == 0) {
+        const std::uint32_t sent = S3RE_CALL(kSendTime, GetMemberDword2C)(packet, nullptr);
+        S3RE_CALL(kPingReceived, CNetThread_OnPingTimeReceived)(reinterpret_cast<net::NetThread*>(self), nullptr,
+                                                                player, self->now - sent);
     }
-    if ((reinterpret_cast<Member1>(kAcknowledge)(packet, nullptr, player) & 0xff) == 0) {
+    if ((S3RE_CALL(kAcknowledge, NetPendingPacket_Acknowledge)(packet, nullptr, player) & 0xff) == 0) {
         return 0;
     }
     RemovePending(&view->pending, packet);
-    reinterpret_cast<Member0>(kFreeData)(packet, nullptr);
+    S3RE_CALL(kFreeData, NetPendingPacket_FreeData)(packet, nullptr);
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(packet)));
 }
 

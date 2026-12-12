@@ -27,6 +27,7 @@
 // known-differences.md); the original's unwinding destroys them (FuncInfo
 // 0x68cf88). The library's empty error-hook call (0x59f200) is left out.
 
+#include "game/call.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -34,6 +35,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -42,6 +44,25 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
+                                                    std::uint32_t key);  // watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
+                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                            std::uint32_t value);  // watcom/vector_insert.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*,
+                                                           std::uint32_t index);  // game/net/protocol_lists.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(void* self, void* edx);    // game/net/protocol_lifetime.cpp
+std::uint32_t __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void*,
+                                                       std::uint32_t key);  // game/net/protocol_lists.cpp
+std::uint32_t __fastcall Lobby_RemoveKey_609c10(void* self, void*,
+                                                std::uint32_t key);  // game/net/protocol_players.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -101,9 +122,6 @@ constexpr std::int32_t kLineContains = 1291;
 constexpr std::uint32_t kBlockBeforeNode = 0x24;      // the CLMMessageBlock value before a +0x20 node
 constexpr std::uint32_t kCountBeforeNode = 4;         // the dword value before a +0xc0 node
 
-using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
@@ -116,7 +134,7 @@ void* Ptr(std::uint32_t p) {
 
 std::uint32_t Find(SkipDict* dict, std::uint32_t key) {
     dict->key = key;
-    return reinterpret_cast<Fn1>(kBaseFind)(dict, nullptr, Word(&dict->key));
+    return S3RE_CALL(kBaseFind, watcom::WCSkipNonTempBase_BaseFind)(dict, nullptr, Word(&dict->key));
 }
 
 // The dictionary's operator[]: the node of key (inserted when missing; 0
@@ -126,7 +144,7 @@ std::uint32_t FindOrInsertNode(SkipDict* dict, std::uint32_t key) {
     if (node != 0) {
         return node;
     }
-    return reinterpret_cast<Fn1>(kBaseInsert)(dict, nullptr, Word(&dict->key));
+    return S3RE_CALL(kBaseInsert, watcom::WCSkipNonTempBase_BaseInsert)(dict, nullptr, Word(&dict->key));
 }
 
 std::uint32_t ValueBefore(std::uint32_t node, std::uint32_t offset) {
@@ -144,11 +162,15 @@ bool RecordAcknowledged(PlayerAckFields* p, std::uint32_t* msgid) {
     if (*msgid == p->acknowledged + 1) {
         p->acknowledged = *msgid;
         while (ids->length != 0) {
-            const std::uint32_t first = reinterpret_cast<Fn1>(kIndexCheck)(ids, nullptr, 0);
+            const std::uint32_t first = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+                reinterpret_cast<watcom::PtrVector*>(ids), nullptr, 0);
             if (static_cast<const std::uint32_t*>(Ptr(ids->data))[first] != p->acknowledged + 1) {
                 break;
             }
-            reinterpret_cast<Fn1>(kRemoveAt)(ids, nullptr, reinterpret_cast<Fn1>(kIndexCheck)(ids, nullptr, 0));
+            S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(
+                ids, nullptr,
+                S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(reinterpret_cast<watcom::PtrVector*>(ids), nullptr,
+                                                                0));
             p->acknowledged += 1;
         }
         return true;
@@ -164,7 +186,8 @@ bool RecordAcknowledged(PlayerAckFields* p, std::uint32_t* msgid) {
     if (ids->length != 0) {
         FindInVector(ids, msgid, kFindInsertPosition, &index);
     }
-    reinterpret_cast<Fn2>(kInsertAt)(ids, nullptr, index, Word(msgid));
+    S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(ids), nullptr, index,
+                                                     Word(msgid));
     return true;
 }
 
@@ -189,18 +212,18 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(void* self, v
     const std::uint32_t* const sends =
         static_cast<const std::uint32_t*>(Ptr(ValueBefore(FindOrInsertNode(&p->sends, msgid), kCountBeforeNode)));
     void* const block = Ptr(ValueBefore(FindOrInsertNode(&p->unacknowledged, msgid), kBlockBeforeNode));
-    p->ackedBytes += reinterpret_cast<Fn0>(kBlockSize)(block, nullptr) * *sends;
+    p->ackedBytes += S3RE_CALL(kBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr) * *sends;
     p->ackedSends += *static_cast<const std::uint32_t*>(
         Ptr(ValueBefore(FindOrInsertNode(&p->sends, msgid), kCountBeforeNode)));
     p->ackedBlocks += 1;
-    const auto* most = static_cast<const std::int32_t*>(Ptr(reinterpret_cast<Fn1>(kFindOrInsert)(&p->sends, nullptr,
-                                                                                                   Word(&msgid))));
+    const auto* most = static_cast<const std::int32_t*>(
+        Ptr(S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, Word(&msgid))));
     if (p->maxSends < *most) {
         p->maxSends = *static_cast<const std::int32_t*>(
-            Ptr(reinterpret_cast<Fn1>(kFindOrInsert)(&p->sends, nullptr, Word(&msgid))));
+            Ptr(S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, Word(&msgid))));
     }
-    reinterpret_cast<Fn1>(kRemoveKey)(&p->sends, nullptr, Word(&msgid));
-    return reinterpret_cast<Fn1>(kRemoveKey)(&p->unacknowledged, nullptr, Word(&msgid));
+    S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sends, nullptr, Word(&msgid));
+    return S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->unacknowledged, nullptr, Word(&msgid));
 }
 
 S3RE_HOOK(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge, ReceivedAcknowledgeFn,

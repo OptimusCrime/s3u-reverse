@@ -34,11 +34,14 @@
 // the new CPlayer's string by CPlayer_full (no behavioural effect: the
 // allocator is empty).
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/tables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -47,6 +50,22 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_ReadMessageDword4(void* self, void*);  // game/net/lobby_socket_address.cpp
+void* __fastcall Lobby_CSocketAddress_Copy(void* self, void*,
+                                           const void* other);       // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);  // game/net/lobby_socket_address.cpp
+}  // namespace s3re::game
+namespace s3re::game {
+std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
+    void* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
+    const msvc6::String* text, lobby::SocketAddressRecord address,
+    std::uint32_t unk50);  // game/net/lobby_player_records.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -95,9 +114,9 @@ void AssertNoPlayer(std::int32_t line) {
 // result does it (the entry first retargeted to _Tidy(true)).
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(kStringTidyFree);
-    Call(kStringErase, s, 0, Npos());
+    Call(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0, Npos());
     c.Pop();
-    Call(kStringTidy, s, 1);
+    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), s, 1);
 }
 
 void LogClanLogon(Cleanups& c, std::uint32_t message) {
@@ -105,9 +124,9 @@ void LogClanLogon(Cleanups& c, std::uint32_t message) {
     const auto* const read = static_cast<const String*>(Pointer(Call(kMessage36Text, message, Address(&text))));
     c.Push(kStringDestroy, &text);
     const char* const chars = read->ptr != nullptr ? read->ptr : g_stringNullBuffer.get();
-    const std::uint32_t id = Call(kReadDword4, message);
+    const std::uint32_t id = Call(S3RE_CALL(kReadDword4, Lobby_ReadMessageDword4), message);
     using DebugLogFn = void(__cdecl*)(const char* format, ...);
-    reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kLogClanLogon.c_str(), id, chars);
+    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kLogClanLogon.c_str(), id, chars);
     EraseAndFree(c, &text);
 }
 
@@ -140,27 +159,29 @@ std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, std::uint32_t me
                 c.Pop();
                 flags = kFirstString;
                 c.PushIf(kStringDestroy, Address(&second), &flags, kFirstString);
-                Call(kStringFromChars, &first, Address(texts::kEmpty.c_str()), 0xFFFFFFFFu);
+                Call(S3RE_CALL(kStringFromChars, msvc6::String_FromChars), &first, Address(texts::kEmpty.c_str()),
+                     0xFFFFFFFFu);
                 flags = kFirstString | kSecondString;
                 c.PushIf(kStringDestroy, Address(&first), &flags, kSecondString);
-                Call(kAddressCopy, &address, sessionAddress);
+                Call(S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy), &address, sessionAddress);
                 const std::uint32_t id = Call(kMessage14Id, message);
-                made = reinterpret_cast<PlayerFullFn>(kPlayerFull)(block, nullptr, id, 0, Address(&first),
-                                                                   Address(&second), address, 0);
+                made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
+                    block, nullptr, id, 0, Address(&first), Address(&second), address, 0);
             } else {
-                Call(kStringFromChars, &first, Address(texts::kEmpty.c_str()), 0xFFFFFFFFu);
+                Call(S3RE_CALL(kStringFromChars, msvc6::String_FromChars), &first, Address(texts::kEmpty.c_str()),
+                     0xFFFFFFFFu);
                 flags = kFirstString;
                 c.PushIf(kStringDestroy, Address(&first), &flags, kFirstString);
-                Call(kAddressCopy, &address, sessionAddress);
+                Call(S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy), &address, sessionAddress);
                 c.Push(kAddressDestroy, &address);
                 const std::uint32_t text = Call(kMessage36Text, message, Address(&second));
                 c.Pop();
                 flags = kFirstString | kSecondString;
                 c.PushIf(kStringDestroy, Address(&second), &flags, kSecondString);
-                const std::uint32_t count = Call(kReadDword4, message);
-                const std::uint32_t id = Call(kReadDword, message);
-                made = reinterpret_cast<PlayerFullFn>(kPlayerFull)(block, nullptr, id, count, Address(&first), text,
-                                                                   address, 0);
+                const std::uint32_t count = Call(S3RE_CALL(kReadDword4, Lobby_ReadMessageDword4), message);
+                const std::uint32_t id = Call(S3RE_CALL(kReadDword, Lobby_ReadMessageDword), message);
+                made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
+                    block, nullptr, id, count, Address(&first), text, address, 0);
             }
         }
         c.PopTo(base);
@@ -168,10 +189,10 @@ std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, std::uint32_t me
         if (h.kind == Kind::Message14) {
             if ((flags & kSecondString) != 0) {
                 flags = flags & ~kSecondString;
-                Call(kStringDestroy, &first);
+                Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &first);
             }
             if ((flags & kFirstString) != 0) {
-                Call(kStringDestroy, &second);
+                Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &second);
             }
         } else {
             if ((flags & kSecondString) != 0) {
@@ -180,13 +201,12 @@ std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, std::uint32_t me
                 EraseAndFree(c, &second);
             }
             if ((flags & kFirstString) != 0) {
-                Call(kStringDestroy, &first);
+                Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &first);
             }
         }
         if (session->ownPlayer == 0) {
-            using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
-            reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpPlayer.c_str(),
-                                                         texts::kLobbyClientSourceFile.c_str(), h.outOfMemoryLine);
+            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+                texts::kLpPlayer.c_str(), texts::kLobbyClientSourceFile.c_str(), h.outOfMemoryLine);
         }
         result = session->ownPlayer;
     });

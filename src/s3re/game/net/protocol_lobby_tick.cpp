@@ -16,7 +16,9 @@
 //   RemoveAt(the clamped i) 0x60b220 (i stays).
 // The library's empty error-hook calls (0x59f200) are left out.
 
+#include "game/call.h"
 #include "game/globals.h"
+#include "game/net/protocol_player.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -27,6 +29,24 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(void* self, void*,
+                                                               std::uint32_t x);  // game/net/protocol_players.cpp
+std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(::s3re::game::lobby_protocol::PlayerState* p, void*,
+                                                      std::uint32_t now);  // game/net/protocol_player_update.cpp
+std::uint32_t __fastcall Lobby_CPlayerProtocol_IsClosedOrIdle(void* self, void*);  // game/net/protocol_players.cpp
+std::uint32_t __fastcall Lobby_CPlayerProtocol_CloseKind(void* self, void*);       // game/net/protocol_players.cpp
+std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(
+    void* self, void*, std::uint32_t index);  // game/net/protocol_lists.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyPlayerIndexVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+                                                           std::int32_t index);  // watcom/protocol_vectors.cpp
+std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                           std::uint32_t n);  // watcom/protocol_vectors.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -58,8 +78,6 @@ constexpr std::uintptr_t kResizeNoClamp = 0x0060b280;  // Lobby_PlayerIndexVecto
 constexpr std::uintptr_t kResizeOne = 0x0060a820;      // bare_resize
 constexpr std::uint32_t kSlotPlayerClosed = 5;         // the listener's +0x14: (key, 1, kind)
 
-using Fn0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Fn3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                        std::uint32_t c);
 
@@ -77,7 +95,9 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
     if (v->length != 0) {
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
-    if (v->capacity == 0 && reinterpret_cast<Fn1>(kResizeNoClamp)(Address(v), nullptr, 1) == 0) {
+    if (v->capacity == 0 &&
+        S3RE_CALL(kResizeNoClamp, Lobby_PlayerIndexVector_Resize_60b280)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(v))), nullptr, 1) == 0) {
         return 0;
     }
     using LengthChangedFn = void(__fastcall*)(VectorBase* vector, void* edx, std::uint32_t value);
@@ -104,16 +124,23 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_UpdatePlayers(void* selfPtr, void*
     const std::uint32_t now = timeGetTimeImport();
     std::uint32_t i = 0;
     while (i < players->length) {
-        const std::uint32_t at = reinterpret_cast<Fn1>(kIndexCheck)(Address(players), nullptr, i);
-        reinterpret_cast<Fn1>(kUpdatePlayer)(Entry(players, at).protocol, nullptr, now);
+        const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::LobbyPlayerIndexVector_IndexCheck)(
+            reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(Address(players))), nullptr, i);
+        S3RE_CALL(kUpdatePlayer, Lobby_CPlayerProtocol_Update)(
+            reinterpret_cast<lobby_protocol::PlayerState*>(
+                static_cast<std::uintptr_t>(Entry(players, at).protocol)),
+            nullptr, now);
         const std::uint32_t idle = IndexNoClamp(players, static_cast<std::int32_t>(i));
-        if ((reinterpret_cast<Fn0>(kIsClosedOrIdle)(Entry(players, idle).protocol, nullptr) & 0xFF) == 0) {
+        if ((S3RE_CALL(kIsClosedOrIdle, Lobby_CPlayerProtocol_IsClosedOrIdle)(
+                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(Entry(players, idle).protocol)), nullptr) &
+             0xFF) == 0) {
             ++i;
             continue;
         }
         const std::uint32_t p = IndexNoClamp(players, static_cast<std::int32_t>(i));
         const std::uint32_t q = watcom::CheckedIndex(players, static_cast<std::int32_t>(i), [players] {
-            return reinterpret_cast<Fn1>(kResizeOne)(Address(players), nullptr, 1);
+            return S3RE_CALL(kResizeOne, watcom::LobbyPlayerIndexVector_BareResize)(
+                reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(Address(players))), nullptr, 1);
         });
         const IndexEntry* const closed =
             reinterpret_cast<const IndexEntry*>(static_cast<std::uintptr_t>(players->data)) + q;
@@ -121,13 +148,16 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_UpdatePlayers(void* selfPtr, void*
         const auto* vtable = reinterpret_cast<const Fn3*>(static_cast<std::uintptr_t>(
             *reinterpret_cast<const std::uint32_t*>(listener)));
         const Fn3 notify = vtable[kSlotPlayerClosed];
-        const std::uint32_t kind = reinterpret_cast<Fn0>(kCloseKind)(Entry(players, p).protocol, nullptr);
+        const std::uint32_t kind = S3RE_CALL(kCloseKind, Lobby_CPlayerProtocol_CloseKind)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Entry(players, p).protocol)), nullptr);
         notify(listener, nullptr, closed->key, 1, kind);
         if (players->length != 0) {
             const auto last = static_cast<std::int32_t>(players->length - 1);
             const auto index = static_cast<std::int32_t>(i);
             const std::int32_t clamped = index < 0 ? 0 : (index > last ? last : index);
-            reinterpret_cast<Fn1>(kRemoveAt)(Address(players), nullptr, static_cast<std::uint32_t>(clamped));
+            S3RE_CALL(kRemoveAt, Lobby_PlayerIndexVector_RemoveAt_60b220)(
+                reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(players))), nullptr,
+                static_cast<std::uint32_t>(clamped));
         }
     }
     return 0;

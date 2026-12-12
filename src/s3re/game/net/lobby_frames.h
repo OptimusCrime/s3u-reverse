@@ -35,6 +35,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
 
 namespace s3re::game::lobby_frames {
 
@@ -52,6 +53,42 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, Args... args) {
 }
 template <class... Args>
 std::uint32_t Call(std::uintptr_t fn, const void* self, Args... args) {
+    return Call(fn, Address(self), args...);
+}
+
+// The same through one of our replacements, named at the call site with
+// S3RE_CALL (game/call.h; standalone stage 3): the arguments become dwords
+// as above, then the replacement's parameter types; EAX comes back as a
+// dword (a replacement declared void gives nothing back, so a caller that
+// uses EAX does not compile).
+template <class T>
+T FromDword(std::uint32_t value) {
+    if constexpr (std::is_pointer_v<T>) {
+        return reinterpret_cast<T>(static_cast<std::uintptr_t>(value));
+    } else {
+        return static_cast<T>(value);
+    }
+}
+template <class R>
+std::uint32_t ToDword(R value) {
+    if constexpr (std::is_pointer_v<R>) {
+        return Address(value);
+    } else {
+        return static_cast<std::uint32_t>(value);
+    }
+}
+template <class R, class Self, class... Params, class... Args>
+auto Call(R(__fastcall* fn)(Self, void*, Params...), std::uint32_t self, Args... args) {
+    static_assert(sizeof...(Params) == sizeof...(Args), "the replacement's argument count");
+    if constexpr (std::is_void_v<R>) {
+        fn(FromDword<Self>(self), nullptr, FromDword<Params>(static_cast<std::uint32_t>(args))...);
+    } else {
+        static_assert(sizeof(R) == sizeof(std::uint32_t), "EAX: the replacement returns a dword");
+        return ToDword(fn(FromDword<Self>(self), nullptr, FromDword<Params>(static_cast<std::uint32_t>(args))...));
+    }
+}
+template <class R, class Self, class... Params, class... Args>
+auto Call(R(__fastcall* fn)(Self, void*, Params...), const void* self, Args... args) {
     return Call(fn, Address(self), args...);
 }
 

@@ -43,6 +43,7 @@
 //   GetVirtualBaseMember4 (0x005c9e10): EAX = the dword at +4 of the first
 //     virtual base (vbtable at +0, its entry 1).
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -50,6 +51,12 @@
 
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
+                                           const void* other);  // game/framework/misc_helpers.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -312,8 +319,8 @@ S3RE_HOOK(0x005dc780, LobbyClient_CPrivateChat_Equal, Get1Fn, Original_LobbyClie
 // Purpose: two private chats are the same when they are with the same
 // player.
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(void* self, void* /*edx*/, std::uint32_t other) {
-    return reinterpret_cast<Get1Fn>(kEqualField4)(&As<PrivateChat>(self)->partner, nullptr,
-                                                  Word(&AsPointer<PrivateChat>(other)->partner));
+    return S3RE_CALL(kEqualField4, Lobby_EqualField4)(&As<PrivateChat>(self)->partner, nullptr,
+                                                      &AsPointer<PrivateChat>(other)->partner);
 }
 
 // ---------------------------------------------------------------------------

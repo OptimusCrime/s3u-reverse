@@ -22,6 +22,7 @@
 //   "CNetThread: Initialisierung abgeschlossen". EAX: PostThreadMessage's
 //   (DebugLog keeps EAX in the original).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -33,6 +34,19 @@
 
 #include <cstddef>
 #include <cstdint>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void* __fastcall DirectX_CGameThread_Construct(void* self, void*);  // game/framework/win32_thread_members.cpp
+std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self,
+                                                     void*);  // game/framework/win32_thread_destructors.cpp
+std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void*);  // game/framework/directx_com_start.cpp
+std::uint32_t __fastcall Win32_CThread_SetPriority(
+    void* self, void*, std::uint32_t priority);  // game/framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
+    void* self, void*, std::uint32_t message, std::uint32_t wParam,
+    std::uint32_t lParam);  // game/framework/win32_synchronize.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -64,10 +78,6 @@ struct NetThreadBase {
 static_assert(offsetof(NetThreadBase, session) == 0x44);
 static_assert(offsetof(NetThreadBase, game_counter) == 0x50);
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 
 std::uintptr_t Address(const void* p) {
     return reinterpret_cast<std::uintptr_t>(p);
@@ -86,7 +96,8 @@ NetThreadBase* FromHandlePart(std::uintptr_t part) {
 
 // Purpose: Builds the common part of the in-game network threads.
 NetThreadBase* __fastcall CNetThreadBase_Construct(NetThreadBase* self, void*) {
-    reinterpret_cast<Member0>(kGameThreadConstruct)(Address(self), nullptr);
+    S3RE_CALL(kGameThreadConstruct, DirectX_CGameThread_Construct)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(self))), nullptr);
     SetVtables(self);
     return self;
 }
@@ -94,12 +105,13 @@ NetThreadBase* __fastcall CNetThreadBase_Construct(NetThreadBase* self, void*) {
 // Purpose: Tears down the common part of the in-game network threads.
 std::uint32_t __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*) {
     SetVtables(FromHandlePart(part));
-    return reinterpret_cast<Member0>(kGameThreadDestroy)(part, nullptr);
+    return S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(part)), nullptr);
 }
 
 // Purpose: Destroys a network thread and frees it if asked to.
 NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags) {
-    reinterpret_cast<Member0>(kDestroyThunk)(part, nullptr);
+    S3RE_CALL(kDestroyThunk, CNetThreadBase_Destroy)(part, nullptr);
     NetThreadBase* self = FromHandlePart(part);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -121,10 +133,13 @@ void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, std::u
 // Purpose: The network thread's start-up: raises its priority and tells the
 // application's message thread that it runs.
 std::uint32_t __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
-    reinterpret_cast<Member0>(kGameThreadOnStart)(Address(self), nullptr);
-    reinterpret_cast<Member1>(kSetPriority)(Address(self), nullptr, kNetThreadPriority);
-    const std::uint32_t result = reinterpret_cast<Member3>(kPostThreadMessage)(
-        Address(g_app.get()) + kAppMessageThread, nullptr, kMessageThreadStarted, self->game_counter, 0);
+    S3RE_CALL(kGameThreadOnStart, DirectX_CGameThread_OnStart)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(self))), nullptr);
+    S3RE_CALL(kSetPriority, Win32_CThread_SetPriority)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(self))), nullptr, kNetThreadPriority);
+    const std::uint32_t result = S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(g_app.get()) + kAppMessageThread)), nullptr,
+        kMessageThreadStarted, self->game_counter, 0);
     GameDebugLog(texts::kNetThreadInitDone);
     return result;
 }

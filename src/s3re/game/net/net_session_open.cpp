@@ -20,8 +20,10 @@
 //   (CRunningSession::GetInstance 0x5bb200) and Open(desc, DPOPEN_JOIN).
 //   EAX: Open's.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -30,6 +32,20 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall DirectX_CDirectPlay_DPGetCaps(void* self, void*, std::uint32_t a,
+                                                       std::uint32_t b);  // game/framework/directx_play.cpp
+std::uint32_t __fastcall GameSettings_HumanPlayerCount(::s3re::game::GameSettings* self,
+                                                       void*);  // game/ui/game_settings_counts.cpp
+std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const ::s3re::game::GameSettings* self,
+                                                       void*);  // game/ui/game_settings_access.cpp
+std::uint32_t __fastcall DirectX_CGameNetSession_Open(
+    void* self, void*, std::uint32_t desc, std::uint32_t flags);  // game/framework/directx_netsession_game.cpp
+const void* __fastcall DirectX_CRunningSession_GetInstance(void* self,
+                                                           void*);  // game/framework/directx_netsession.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -88,12 +104,6 @@ using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::u
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
-    return reinterpret_cast<Member0>(fn)(self, nullptr);
-}
-std::uint32_t Call2(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(fn)(self, nullptr, a, b);
-}
 
 // c_str() of a std::string: its buffer, or the static empty string.
 std::uint32_t TextOf(const msvc6::String* text) {
@@ -118,18 +128,26 @@ std::uint32_t __fastcall CNetSession_OpenGame(std::uint32_t self, void*, std::ui
                                               std::uint32_t isPrivate) {
     DpCaps caps{};
     caps.size = kCapsBytes;
-    Call2(kGetCaps, self, Word(&caps), kGetCapsFlags);
+    S3RE_CALL(kGetCaps, DirectX_CDirectPlay_DPGetCaps)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)),
+                                                       nullptr, Word(&caps), kGetCapsFlags);
     DpSessionDesc2 desc{};
     desc.size = kDescBytes;
     desc.flags = kSessionMigrateHost | kSessionKeepAlive;
     std::memcpy(desc.application, &g_applicationGuid.get(), sizeof(desc.application));
-    desc.max_players = Call0(kHumanPlayerCount, g_gameSettings.address());
+    desc.max_players = S3RE_CALL(kHumanPlayerCount, GameSettings_HumanPlayerCount)(
+        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())), nullptr);
     desc.name = TextOf(name);
     desc.password = TextOf(password);
     desc.user[0] = g_buildInfo.get()[0];
     desc.user[1] = g_buildInfo.get()[1];
     desc.user[2] = static_cast<std::uint32_t>(g_versionNumber.get());
-    desc.user[3] = (Call0(kRandomRaceAmazons, g_gameSettings.address()) & 0xff) != 0 ? 1 : 0;
+    desc.user[3] =
+        (static_cast<std::uint32_t>(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons)(
+             reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())),
+             nullptr)) &
+         0xff) != 0
+            ? 1
+            : 0;
     const auto* const netSession = reinterpret_cast<const NetSessionView*>(static_cast<std::uintptr_t>(self));
     if (netSession->version >= kProtocolVersion && (caps.flags & kCapsGuaranteedSupported) == 0) {
         desc.flags |= kSessionDirectPlayProtocol;
@@ -138,12 +156,15 @@ std::uint32_t __fastcall CNetSession_OpenGame(std::uint32_t self, void*, std::ui
         desc.flags |= kSessionPrivate;
     }
     if (session == 0) {
-        return Call2(kOpen, self, Word(&desc), kOpenCreate);
+        return S3RE_CALL(kOpen, DirectX_CGameNetSession_Open)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, Word(&desc), kOpenCreate);
     }
-    const auto* const instance =
-        reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(Call0(kGetInstance, session)));
+    const auto* const instance = reinterpret_cast<const std::uint32_t*>(
+        static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetInstance, DirectX_CRunningSession_GetInstance)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(session)), nullptr))));
     std::memcpy(desc.instance, instance, sizeof(desc.instance));
-    return Call2(kOpen, self, Word(&desc), kOpenJoin);
+    return S3RE_CALL(kOpen, DirectX_CGameNetSession_Open)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, Word(&desc), kOpenJoin);
 }
 
 // ---------------------------------------------------------------------------

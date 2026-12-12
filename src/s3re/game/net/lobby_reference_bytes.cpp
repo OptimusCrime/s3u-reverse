@@ -10,12 +10,25 @@
 // version, names) are made up for the test; the serial and password are
 // placeholders, not real ones.
 
+#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
+    void* self, void*, std::uint32_t key, std::uint32_t messageId);         // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(
+    void* self, void*, const void* message);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(
+    void* self, void*, std::uint32_t id);  // game/net/protocol_messages.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -49,17 +62,22 @@ using Block = framework::CLMMessageBlock;
 
 struct Message {
     Generic object{};
-    ~Message() { reinterpret_cast<Fn0>(kGenericDestroy)(&object, nullptr); }
+    ~Message() { S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&object, nullptr); }
 };
 
 struct BlockObject {
     Block object{};
     explicit BlockObject(std::uint32_t messageId) {
-        reinterpret_cast<Fn2>(kBlockConstruct)(&object, nullptr, 0, messageId);
+        S3RE_CALL(kBlockConstruct, Lobby_CLMMessageBlock_Construct)(&object, nullptr, 0, messageId);
     }
-    ~BlockObject() { reinterpret_cast<Fn0>(kBlockDestroy)(&object, nullptr); }
-    void Append(Message& m) { reinterpret_cast<Fn1>(kBlockAppendMessage)(&object, nullptr, Addr(&m.object)); }
-    void AppendId(std::uint32_t id) { reinterpret_cast<Fn1>(kBlockAppendMessageId)(&object, nullptr, id); }
+    ~BlockObject() { S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy)(&object, nullptr); }
+    void Append(Message& m) {
+        S3RE_CALL(kBlockAppendMessage, Lobby_CLMMessageBlock_AppendMessage)(
+            &object, nullptr, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Addr(&m.object))));
+    }
+    void AppendId(std::uint32_t id) {
+        S3RE_CALL(kBlockAppendMessageId, Lobby_CLMMessageBlock_AppendMessageId)(&object, nullptr, id);
+    }
     static std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 };
 

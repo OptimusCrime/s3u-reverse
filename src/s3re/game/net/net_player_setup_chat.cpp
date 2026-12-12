@@ -45,6 +45,8 @@
 //   without a network player the SEH chain head read at entry, not attached
 //   that value with its low byte replaced by the flag byte (0).
 
+#include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
@@ -61,6 +63,42 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __fastcall WString_Tidy(::s3re::msvc6::WString* self, void*, std::uint32_t built);  // msvc6/wstring.cpp
+void __cdecl Std_Xlen();                                                                 // msvc6/std_xthrow.cpp
+std::size_t __cdecl Crt_wcslen(const wchar_t* text);                                     // msvc6/crt_misc.cpp
+::s3re::msvc6::WString* __fastcall WString_AssignChars(::s3re::msvc6::WString* self, void*, const std::uint16_t* s,
+                                                       std::uint32_t n);  // msvc6/wstring_assign_chars.cpp
+}  // namespace s3re::msvc6
+namespace s3re::watcom {
+struct UShortVectorBase;
+UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void*,
+                                                               std::uint32_t n);  // watcom/ushort_vector.cpp
+std::uint32_t __fastcall UShortVector_CopyPart(
+    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+std::uint32_t __fastcall UShortVectorBareResize(::s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t n);  // watcom/vector_insert.cpp
+std::uint32_t __fastcall UShortVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                              std::uint32_t value);  // watcom/vector_insert.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // game/sound/sound_data.cpp
+std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(void* self,
+                                                              void*);  // game/framework/directx_play.cpp
+std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std::uint32_t flag, std::uint32_t v1,
+                                                 std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
+                                                 std::uint32_t v5, std::uint32_t clanPack,
+                                                 std::uint32_t text);  // game/net/net_help_types.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void*);  // game/net/protocol_messages.cpp
+::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
+    void* self, void*);                                         // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
+std::uint32_t __fastcall DirectX_CPlayer_SetPlayerData(void* self, void*, std::uint32_t data, std::uint32_t size,
+                                                       std::uint32_t flags);  // game/framework/directx_play.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);         // game/net/lobby_memory_block.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -99,29 +137,15 @@ using Fn1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint3
 using Fn2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Fn3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                        std::uint32_t c);
-using Fn8 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                       std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
-                                       std::uint32_t g, std::uint32_t h);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
-    return reinterpret_cast<Fn0>(fn)(self, nullptr);
-}
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Fn1>(fn)(self, nullptr, a);
-}
-std::uint32_t Call2(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Fn2>(fn)(self, nullptr, a, b);
-}
-std::uint32_t Call3(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<Fn3>(fn)(self, nullptr, a, b, c);
-}
 
 // assign(x, pos, n) on a 16-bit string.
 void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
-    Call3(kWStringAssign, Word(self), Word(x), pos, n);
+    S3RE_CALL(kWStringAssign, msvc6::WString_AssignSubstr)(reinterpret_cast<msvc6::WString*>(self), nullptr,
+                                                           reinterpret_cast<const msvc6::WString*>(x), pos, n);
 }
 // The inlined assign(const wstring&): assign(x, 0, npos).
 void AssignWhole(WString* self, const WString* x) {
@@ -136,7 +160,7 @@ void InitEmpty(WString* s, std::uint8_t allocator) {
 }
 // The inlined destructor: _Tidy(true) (one reference less, or freed).
 void Release(WString* s) {
-    Call1(kWStringTidy, Word(s), 1);
+    S3RE_CALL(kWStringTidy, msvc6::WString_Tidy)(reinterpret_cast<msvc6::WString*>(s), nullptr, 1);
 }
 
 DirkPlayer* Setup(std::uintptr_t self) {
@@ -149,7 +173,8 @@ VectorBase* Keys(DirkPlayer* setup) {
 // A key vector constructed empty (WCValOrderedVector<ushort>() inlined):
 // the bare base with no room, length and grow step 0, the vtable.
 void ConstructKeys(VectorBase* v) {
-    Call1(kKeysConstruct, Word(v), 0);
+    S3RE_CALL(kKeysConstruct, watcom::WCBareVectorBase_UShort_Construct)(
+        reinterpret_cast<watcom::UShortVectorBase*>(v), nullptr, 0);
     v->length = 0;
     v->grow = 0;
     v->vtable = vtables::kWCValOrderedVector_ushort;
@@ -157,7 +182,8 @@ void ConstructKeys(VectorBase* v) {
 // The inlined copy: the copy part, then grow step and length (0 without a
 // block).
 void CopyKeys(VectorBase* to, const VectorBase* from) {
-    Call1(kKeysCopyPart, Word(to), Word(from));
+    S3RE_CALL(kKeysCopyPart, watcom::UShortVector_CopyPart)(reinterpret_cast<watcom::VectorBase*>(to), nullptr,
+                                                            reinterpret_cast<const watcom::VectorBase*>(from));
     to->grow = from->grow;
     to->length = to->data != 0 ? from->length : 0;
 }
@@ -202,10 +228,12 @@ WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uin
     InitEmpty(&local, left->allocator);
     Assign(&local, left, 0, g_wstringNpos.get());
     if (0xFFFFFFFFu - local.len <= 1) {
-        reinterpret_cast<void(__cdecl*)()>(kXlen)();
+        S3RE_CALL(kXlen, msvc6::Std_Xlen)();
     }
     const std::uint32_t length = local.len + 1;
-    if (Call2(kWStringGrow, Word(&local), length, 0) & 0xff) {
+    if (static_cast<std::uint32_t>(S3RE_CALL(kWStringGrow, msvc6::WString_Grow)(
+            reinterpret_cast<msvc6::WString*>(&local), nullptr, length, 0)) &
+        0xff) {
         local.ptr[local.len] = static_cast<std::uint16_t>(ch);
         local.len = length;
         local.ptr[length] = 0;
@@ -236,33 +264,40 @@ std::uint32_t __fastcall DirkPlayer_TypeChatKey(std::uintptr_t self, void*, std:
     const std::uint32_t keyAddress = Word(&ch);
     if (key == kKeyClear) {
         const std::uint16_t* const text = g_setupWideText.get();
-        const std::uint32_t length = reinterpret_cast<std::uint32_t(__cdecl*)(const std::uint16_t*)>(kWcslen)(text);
-        Call2(kWStringAssignChars, Word(&line), Word(text), length);
-        if (Call0(kIsAttached, Word(setup)) & 0xff) {
-            Call1(kKeysBareResize, Word(keys), 0);
+        const std::uint32_t length = static_cast<std::uint32_t>(
+            S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(reinterpret_cast<const wchar_t*>(text)));
+        S3RE_CALL(kWStringAssignChars, msvc6::WString_AssignChars)(
+            reinterpret_cast<msvc6::WString*>(&line), nullptr, reinterpret_cast<const std::uint16_t*>(text),
+            length);
+        if (S3RE_CALL(kIsAttached, CSoundData_IsEnabled)(setup, nullptr) & 0xff) {
+            S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(reinterpret_cast<watcom::VectorBase*>(keys),
+                                                                       nullptr, 0);
             keys->length = 0;
-            Call2(kKeysInsertAt, Word(keys), 0, keyAddress);
+            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(keys),
+                                                                   nullptr, 0, keyAddress);
         }
     } else if (key == kKeyBackspace) {
         const std::uint32_t length = line.len;
         if (length > 0) {
             WString shorter;
             shorter.allocator = localAllocator;
-            Call1(kWStringTidy, Word(&shorter), 0);
+            S3RE_CALL(kWStringTidy, msvc6::WString_Tidy)(reinterpret_cast<msvc6::WString*>(&shorter), nullptr, 0);
             Assign(&shorter, &line, 0, length - 1);
             AssignWhole(&line, &shorter);
             Release(&shorter);
         }
-        if (Call0(kIsAttached, Word(setup)) & 0xff) {
-            Call2(kKeysInsertAt, Word(keys), keys->length, keyAddress);
+        if (S3RE_CALL(kIsAttached, CSoundData_IsEnabled)(setup, nullptr) & 0xff) {
+            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(keys),
+                                                                   nullptr, keys->length, keyAddress);
         }
     } else {
         WString longer;
-        reinterpret_cast<PlusCharFn>(kPlusChar)(&longer, &line, ch);
+        S3RE_CALL(kPlusChar, WString_PlusChar)(&longer, &line, ch);
         AssignWhole(&line, &longer);
         Release(&longer);
-        if (Call0(kIsAttached, Word(setup)) & 0xff) {
-            Call2(kKeysInsertAt, Word(keys), keys->length, keyAddress);
+        if (S3RE_CALL(kIsAttached, CSoundData_IsEnabled)(setup, nullptr) & 0xff) {
+            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(keys),
+                                                                   nullptr, keys->length, keyAddress);
         }
     }
     // 0x49f88c: the last 100 characters at most.
@@ -284,7 +319,8 @@ VectorBase* __fastcall DirkPlayer_TakeTypedKeys(std::uintptr_t self, void*, Vect
     VectorBase local;
     ConstructKeys(&local);
     CopyKeys(&local, keys);
-    Call1(kKeysBareResize, Word(keys), 0);
+    S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(reinterpret_cast<watcom::VectorBase*>(keys),
+                                                               nullptr, 0);
     keys->length = 0;
     ConstructKeys(result);
     CopyKeys(result, &local);
@@ -306,17 +342,20 @@ std::uint32_t __fastcall DirkPlayer_SendSetup(std::uintptr_t self, void*) {
     if (setup->attach_flag == 0) {
         return entryChain & 0xffffff00u;
     }
-    const std::uint32_t version = Call0(kDirectPlayVersion, setup->net_player);
+    const std::uint32_t version = S3RE_CALL(kDirectPlayVersion, DirectX_CPlayer_GetDirectPlayVersion)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup->net_player)), nullptr);
     alignas(4) std::uint8_t message[kCLMGenericBytes];
     const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
-    reinterpret_cast<Fn8>(kPlayerdataConstruct)(Word(message), nullptr, flag, setup->value58, setup->race6c,
-                                                setup->party70, setup->request74, version, setup->clan,
-                                                Word(&setup->textBC));
-    const std::uint32_t size = Call0(kGenericGetSize, Word(message));
-    const std::uint32_t block = Call0(kGenericGetData, Word(message));
-    const std::uint32_t data = Call0(kGetMember4, block);
-    Call3(kSetPlayerData, setup->net_player, data, size, 0);
-    return Call0(kGenericDestroy, Word(message));
+    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(Word(message), nullptr, flag, setup->value58,
+                                                             setup->race6c, setup->party70, setup->request74,
+                                                             version, setup->clan, Word(&setup->textBC));
+    const std::uint32_t size = S3RE_CALL(kGenericGetSize, Lobby_CLMGeneric_GetSize)(message, nullptr);
+    const std::uint32_t block = Word(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(message, nullptr));
+    const std::uint32_t data = S3RE_CALL(kGetMember4, Folded_GetMember4)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)), nullptr);
+    S3RE_CALL(kSetPlayerData, DirectX_CPlayer_SetPlayerData)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup->net_player)), nullptr, data, size, 0);
+    return S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
 }
 
 // ---------------------------------------------------------------------------

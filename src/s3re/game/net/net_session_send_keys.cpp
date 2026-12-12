@@ -29,6 +29,7 @@
 // most 1022 and sends the same size. The typed keys of one menu tick are
 // a handful.
 
+#include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -39,6 +40,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*,
+                                                   std::uint32_t capacity);  // game/framework/framework_small.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -91,8 +98,7 @@ S3RE_HOOK(0x00471ed0, CNetSession_SendTypedKeys, SendTypedKeysFn, Original_CNetS
 // (its chat line) to the other players as a message of type 0x1b.
 std::uint32_t __fastcall CNetSession_SendTypedKeys(std::uintptr_t self, void*, const VectorBase* keys) {
     KeysMessage message{};
-    using ConstructFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t capacity);
-    reinterpret_cast<ConstructFn>(kIntVectorConstruct)(&message.recipients, nullptr, kRecipientsCapacity);
+    S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&message.recipients, nullptr, kRecipientsCapacity);
     message.recipients.grow = kRecipientsGrow;
     message.recipients.length = 0;
     message.recipients.vtable = vtables::kWCValSortedVector_int;

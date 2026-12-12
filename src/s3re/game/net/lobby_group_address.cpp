@@ -9,6 +9,7 @@
 //   (0x64b8a7): the local's _Tidy_free 0x401d20 when the copy throws.
 // Its only caller is CMenuSharedData::RequestJoinLobbyGame (0x467e00).
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -20,6 +21,12 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
+    void* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
+}  // namespace s3re::game
 
 namespace s3re::game::lobby {
 
@@ -45,8 +52,7 @@ void CopyText(String* result, String* local) {
         msvc6::String_AssignSubstr(result, nullptr, local, 0, kLiteralNpos);
     } __finally {
         if (AbnormalTermination()) {
-            using Fn = void(__fastcall*)(String* self, void* edx);
-            reinterpret_cast<Fn>(kTidyFree)(local, nullptr);
+            S3RE_CALL(kTidyFree, msvc6::String_TidyFree)(local, nullptr);
         }
     }
 }
@@ -57,8 +63,7 @@ void CopyText(String* result, String* local) {
 // probably for joining its game.
 String* __fastcall LobbyClient_CGroup_GetAddressText(Group* self, void* /*edx*/, String* result) {
     String local;
-    using TextFn = String*(__fastcall*)(void* address, void* edx, String* out, std::uint32_t withPort);
-    reinterpret_cast<TextFn>(kAddressText)(self->record30, nullptr, &local, 0);
+    S3RE_CALL(kAddressText, Lobby_CSocketAddress_GetText)(self->record30, nullptr, &local, 0);
     CopyText(result, &local);
     msvc6::detail::Erase(&local, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&local);

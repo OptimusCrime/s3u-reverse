@@ -21,19 +21,37 @@
 // empty vector's resize(1) 0x437fe0, the clamp) are left out: the loop
 // index is always inside.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
+                                               std::uint32_t b);  // game/framework/framework_small.cpp
+watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
+    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
+std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
+                                          std::int32_t dwords);  // game/net/net_small.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -60,9 +78,7 @@ constexpr std::uint32_t kSendSlot = 4;      // DirectX::CLocalPlayer: send
 constexpr std::uint32_t kSendToAll = 0;
 constexpr std::uint32_t kSendGuaranteed = 1;
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using SendFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t to, std::uint32_t flags,
                                           std::uint32_t data, std::uint32_t size);
 
@@ -88,22 +104,29 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
     header[0] = kMessageCorrectExecuteTo;
     header[2] = kMessageBytes;
     VectorBase ids;
-    reinterpret_cast<Member2>(kIntVectorConstruct)(Word(&ids), nullptr, kIdsCapacity, kIdsGrow);
+    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     VectorBase fetched;  // filled by the callee
-    const std::uint32_t from = reinterpret_cast<Member1>(kSortedPlayerIds)(
-        static_cast<std::uint32_t>(g_gameSettings.address()), nullptr, Word(&fetched));
+    const std::uint32_t from = Word(S3RE_CALL(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1)(
+        reinterpret_cast<GameSettings*>(
+            static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))),
+        nullptr, reinterpret_cast<watcom::VectorBase*>(&fetched)));
     if (Word(&ids) != from) {
-        if (reinterpret_cast<Member1>(kIntVectorResize)(Word(&ids), nullptr, 0) != 0 && ids.length != 0) {
+        if (S3RE_CALL(kIntVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
+                                                                  nullptr, 0) != 0 &&
+            ids.length != 0) {
             ids.length = 0;
         }
-        reinterpret_cast<Member1>(kIntVectorAssign)(Word(&ids), nullptr, from);
+        S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
+            reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
+            reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
     }
     fetched.vtable = vtables::kWCVectorBase_int;
-    reinterpret_cast<Member0>(kIntVectorDestroy)(Word(&fetched), nullptr);
+    S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&fetched, nullptr);
     std::uint32_t step = 0;
     for (std::uint32_t i = 0; i < ids.length && allReported; ++i) {
-        const std::uint32_t at = reinterpret_cast<Member1>(kIndexCheck)(Word(&ids), nullptr, i);
+        const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+            reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, i);
         const auto* const data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data));
         if (self->max_execute_received[data[at]] == 0) {
             allReported = false;
@@ -117,14 +140,14 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
         message[1] = step;
         reinterpret_cast<Member1>(kCorrectExecuteTo)(Word(self), nullptr, Word(message));
         std::uint32_t packet[1 + kMessageDwords] = {0, message[0], message[1]};
-        packet[0] = reinterpret_cast<Member2>(kCrc32)(Word(self), nullptr, Word(&packet[1]), kMessageDwords);
+        packet[0] = S3RE_CALL(kCrc32, CNetThread_Crc32)(Word(self), nullptr, Word(&packet[1]), kMessageDwords);
         const std::uint32_t player = self->local_player;
         const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(player));
         const std::uint32_t send = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable))[kSendSlot];
         reinterpret_cast<SendFn>(send)(player, nullptr, kSendToAll, kSendGuaranteed, Word(packet), kPacketBytes);
     }
     ids.vtable = vtables::kWCVectorBase_int;
-    return reinterpret_cast<Member0>(kIntVectorDestroy)(Word(&ids), nullptr);
+    return S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&ids, nullptr);
 }
 
 // ---------------------------------------------------------------------------

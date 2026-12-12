@@ -30,21 +30,44 @@
 //   freed, vtable 0x655438), the ids (vtable 0x655a5c, its block freed).
 //   EAX: operator delete's for the ids' block, 0 without one.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
+                                               std::uint32_t b);  // game/framework/framework_small.cpp
+watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
+    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
+std::uint32_t __fastcall CNetThread_SetTimesFromPing(::s3re::game::net::NetThread* self,
+                                                     void*);  // game/net/net_thread_timing.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+::s3re::watcom::VectorBase* __fastcall VectorConstructor_472920(::s3re::watcom::VectorBase* self, void*,
+                                                                std::uint32_t capacity,
+                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                            std::uint32_t value);  // watcom/vector_insert.cpp
+std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -90,9 +113,6 @@ static_assert(offsetof(PingView, next) == 0x420);
 static_assert(offsetof(PingView, ring) == 0x470);
 static_assert(offsetof(PingView, count) == 0xdd0);
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
@@ -101,7 +121,8 @@ std::uint32_t Word(const void* p) {
 }
 std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)); }
 std::uint32_t At(VectorBase* vector, std::uint32_t i) {
-    const std::uint32_t at = reinterpret_cast<Member1>(kIndexCheck)(Word(vector), nullptr, i);
+    const std::uint32_t at =
+        S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(reinterpret_cast<watcom::PtrVector*>(vector), nullptr, i);
     return Words(vector->data)[at];
 }
 void FreeBlock(VectorBase* vector) {
@@ -126,11 +147,12 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
                                                        std::uint32_t ping) {
     auto* const view = reinterpret_cast<PingView*>(self);
     VectorBase ids;
-    reinterpret_cast<Member2>(kIntVectorConstruct)(Word(&ids), nullptr, kCapacity, kGrow);
+    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kCapacity, kGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     bool allMeasured = true;
     VectorBase sorted;
-    reinterpret_cast<Member2>(kSortedConstruct)(Word(&sorted), nullptr, kCapacity, kGrow);
+    S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472920)(reinterpret_cast<watcom::VectorBase*>(&sorted),
+                                                                  nullptr, kCapacity, kGrow);
     sorted.vtable = vtables::kWCValSortedVector_ulong;
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetPingTimeReceived, player, ping);
@@ -153,7 +175,8 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
             reinterpret_cast<Member3>(Words(sorted.vtable)[kFindSlot])(Word(&sorted), nullptr, Word(&view->ring[player][k]),
                                                                        kModeInsert, Word(&slot));
         }
-        reinterpret_cast<Member2>(kInsertAt)(Word(&sorted), nullptr, slot, Word(&view->ring[player][k]));
+        S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(&sorted), nullptr,
+                                                         slot, Word(&view->ring[player][k]));
     }
     // 0x46ede2..0x46ee7d: the average.
     view->average[player] = 0;
@@ -171,16 +194,22 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
     // 0x46ee76..0x46f043: the worst average.
     self->ping = 0;
     VectorBase fetched;  // filled by the callee
-    const std::uint32_t from = reinterpret_cast<Member1>(kSortedPlayerIds)(
-        static_cast<std::uint32_t>(g_gameSettings.address()), nullptr, Word(&fetched));
+    const std::uint32_t from = Word(S3RE_CALL(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1)(
+        reinterpret_cast<GameSettings*>(
+            static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))),
+        nullptr, reinterpret_cast<watcom::VectorBase*>(&fetched)));
     if (Word(&ids) != from) {
-        if (reinterpret_cast<Member1>(kIntVectorResize)(Word(&ids), nullptr, 0) != 0 && ids.length != 0) {
+        if (S3RE_CALL(kIntVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
+                                                                  nullptr, 0) != 0 &&
+            ids.length != 0) {
             ids.length = 0;
         }
-        reinterpret_cast<Member1>(kIntVectorAssign)(Word(&ids), nullptr, from);
+        S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
+            reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
+            reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
     }
     fetched.vtable = vtables::kWCVectorBase_int;
-    reinterpret_cast<Member0>(kIntVectorDestroy)(Word(&fetched), nullptr);
+    S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&fetched, nullptr);
     std::uint32_t worst = slot;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         if (view->average[At(&ids, i)] > self->ping) {
@@ -192,7 +221,8 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
         }
     }
     if (allMeasured) {
-        reinterpret_cast<Member0>(kSetTimesFromPing)(Word(self), nullptr);
+        S3RE_CALL(kSetTimesFromPing, CNetThread_SetTimesFromPing)(reinterpret_cast<net::NetThread*>(self),
+                                                                  nullptr);
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetTimingsAdapted, worst, self->ping, static_cast<std::uint32_t>(self->ping_steps22c),
                          static_cast<std::uint32_t>(self->ping_steps228), static_cast<std::uint32_t>(self->transfer_min),

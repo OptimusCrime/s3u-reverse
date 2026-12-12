@@ -20,6 +20,7 @@
 // the result's copy) destroys the local; state 0 destroys the result once
 // it was built (the flag at [esp+14]).
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -33,6 +34,21 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void NoOp();                                                                // game/ai/ai_constant_slots.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(void* self,
+                                                                   void*);  // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Assign(void* self, void*,
+                                                    std::uint32_t other);  // game/net/lobby_player_records.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(void* self,
+                                                             void*);  // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Copy(void* self, void*,
+                                                  std::uint32_t other);   // game/net/lobby_player_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);  // game/net/lobby_player_records.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -73,7 +89,7 @@ std::uint32_t PrivateChatAt(watcom::VectorBase* chats, std::uint32_t i) {
     std::int32_t index = static_cast<std::int32_t>(i);
     if (index < 0 || index > last) {
         index = index < 0 ? 0 : last;
-        Call(kErrorHook, Address(chats));
+        S3RE_CALL_AS(kErrorHook, NoOp, Fn0)(Address(chats), nullptr);
     }
     return chats->data + static_cast<std::uint32_t>(index) * kPrivateChatBytes;
 }
@@ -92,32 +108,36 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(void* s
     std::uint8_t local[kPlayerBytes];
     volatile int stage = -1;
     volatile bool resultBuilt = false;
-    Call(kPlayerConstruct, Address(local));
+    S3RE_CALL(kPlayerConstruct, LobbyClient_CPlayer_Construct)(local, nullptr);
     __try {
         stage = 1;
         std::uint32_t i = 0;
         while (i < chats->length) {
-            const std::uint32_t chatId = Call(kChatId, PrivateChatAt(chats, i));
+            const std::uint32_t chatId = S3RE_CALL(kChatId, LobbyClient_CPrivateChat_GetUnk178Address)(
+                AsPointer(PrivateChatAt(chats, i)), nullptr);
             if (*static_cast<const std::uint32_t*>(AsPointer(chatId)) == id) {
                 break;
             }
             ++i;
         }
         if (i < chats->length) {
-            Call(kPlayerAssign, Address(local), Call(kChatPartner, PrivateChatAt(chats, i)));
+            S3RE_CALL(kPlayerAssign, LobbyClient_CPlayer_Assign)(
+                local, nullptr,
+                S3RE_CALL(kChatPartner, LobbyClient_CPrivateChat_GetPartner)(AsPointer(PrivateChatAt(chats, i)),
+                                                                             nullptr));
         }
-        Call(kPlayerCopy, result, Address(local));
+        S3RE_CALL(kPlayerCopy, LobbyClient_CPlayer_Copy)(AsPointer(result), nullptr, Address(local));
         resultBuilt = true;
         stage = 0;
-        Call(kPlayerDestroy, Address(local));
+        S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(local, nullptr);
         stage = -1;
     } __finally {
         if (AbnormalTermination()) {
             if (stage == 1) {
-                Call(kPlayerDestroy, Address(local));
+                S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(local, nullptr);
             }
             if (resultBuilt) {
-                Call(kPlayerDestroy, result);
+                S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(AsPointer(result), nullptr);
             }
         }
     }

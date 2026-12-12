@@ -26,20 +26,42 @@
 //   runs the out-of-line destructors of the members not destroyed yet when
 //   one of these calls throws; ours does the same (kUnwind, a __finally).
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/vector_base.h"
 
 #include <windows.h>
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
+    void* self, void*, std::uint32_t message, std::uint32_t wParam,
+    std::uint32_t lParam);  // game/framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Destroy(void* self,
+                                                        void*);      // game/framework/win32_thread_destructors.cpp
+std::int32_t __fastcall Lobby_CUDPSession_Close(void* self, void*);  // game/net/lobby_udp_session.cpp
+std::uint32_t __fastcall Lobby_CUDPSession_Destroy(void* self, void*);  // game/net/lobby_udp_session.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                     std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+}  // namespace s3re::watcom
+namespace s3re::msvc6::old_ios {
+void __fastcall Host_Ofstream_Dtor(void* self, void*);                    // msvc6/host_crt_iostream.cpp
+void __fastcall Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self, void*);  // msvc6/host_crt_iostream.cpp
+}  // namespace s3re::msvc6::old_ios
 
 namespace s3re::game {
 
@@ -48,8 +70,6 @@ using lobby::LobbySession;
 using Session0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Session2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Session3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                              std::uint32_t c);
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_StopHelperThread(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(void* self, void* edx);
@@ -84,9 +104,6 @@ void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
 std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Session0Fn>(fn)(self, nullptr); }
-std::uint32_t Call1(std::uintptr_t fn, void* self, std::uint32_t a) {
-    return reinterpret_cast<Session1Fn>(fn)(self, nullptr, a);
-}
 
 std::uint32_t VirtualSlot(void* object, std::uint32_t slot) {
     return static_cast<std::uint32_t>((*static_cast<const std::uintptr_t* const*>(object))[slot]);
@@ -114,7 +131,7 @@ int CatchCHResult(const EXCEPTION_POINTERS* info, void** caught) {
 
 // The quit message and the wait for the thread's end.
 void QuitAndWait(void* thread) {
-    reinterpret_cast<Session3Fn>(kPostThreadMessage)(thread, nullptr, kWmQuit, 0, 0);
+    S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)(thread, nullptr, kWmQuit, 0, 0);
     std::uint8_t* const base = ThreadBase(thread);
     reinterpret_cast<Session2Fn>(VirtualSlot(base, 0))(base, nullptr, kStopWaitMilliseconds, 1);
 }
@@ -204,8 +221,9 @@ void DestroyMember(std::uint8_t* object, const Member& member, volatile std::int
 // *state.
 void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
     LobbySession* const session = reinterpret_cast<LobbySession*>(object);
-    Call0(kStopHelperThread, object);
-    Call1(kGroupsClear, object + kGroups, 0);
+    S3RE_CALL(kStopHelperThread, LobbyClient_CLobbySession_StopHelperThread)(object, nullptr);
+    S3RE_CALL(kGroupsClear, watcom::LobbyGroupVector_BareResize)(
+        reinterpret_cast<watcom::VectorBase*>(object + kGroups), nullptr, 0);
     At(object, kGroups + kGroupsCountOffset) = 0;
     if (session->connection != 0) {
         DeleteVirtually(Pointer(session->connection));
@@ -213,24 +231,26 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
     void* const section = Pointer(session->lock);
     session->connection = 0;
     if (section != nullptr) {
-        Call0(kSectionDestroy, section);
+        S3RE_CALL(kSectionDestroy, Win32_CCriticalSection_Destroy)(section, nullptr);
         msvc6::GameOperatorDelete(section);
     }
     session->lock = 0;
-    Call0(kSession5ee520, object);
+    S3RE_CALL(kSession5ee520, Lobby_CUDPSession_Close)(object, nullptr);
     for (const Member& member : kMembersBeforeStream) {
         DestroyMember(object, member, state);
     }
     *state = kStateStream;
-    Call0(kStreamDestroy, object + kStream1e0);
-    Call0(kIosDestroy, object + kStream1e0);
+    S3RE_CALL(kStreamDestroy, msvc6::old_ios::Host_Ofstream_Dtor)(object + kStream1e0, nullptr);
+    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(
+        reinterpret_cast<msvc6::old_ios::Ios*>(object + kStream1e0), nullptr);
     for (const Member& member : kMembersBeforeText) {
         DestroyMember(object, member, state);
     }
     *state = kStateTextErase;
-    reinterpret_cast<Session2Fn>(kStringErase)(object + kText1a8, nullptr, 0, msvc6::detail::Npos());
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(object + kText1a8), nullptr, 0,
+                                                 msvc6::detail::Npos());
     *state = kStateTextTidy;
-    Call1(kStringTidy, object + kText1a8, 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(object + kText1a8), nullptr, 1);
     for (const Member& member : kMembersAfterText) {
         DestroyMember(object, member, state);
     }
@@ -283,7 +303,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(void* self, void* /*e
             Unwind(object, state);
         }
     }
-    return Call0(kUdpSessionDestroy, object);
+    return S3RE_CALL(kUdpSessionDestroy, Lobby_CUDPSession_Destroy)(object, nullptr);
 }
 
 // ---------------------------------------------------------------------------
