@@ -27,6 +27,7 @@
 //   and the terminating zero), then the local's destructor inlined. Void:
 //   every caller overwrites EAX (asm_tools eax-use: 14 of 14).
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
@@ -39,7 +40,23 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/wstring.cpp
+WString* __fastcall WString_AssignSubstr(WString* self, void*, const WString* x, std::uint32_t pos, std::uint32_t n);
+bool __fastcall WString_Grow(WString* self, void*, std::uint32_t n, std::uint32_t trim);
+std::int32_t __fastcall WString_CompareChars(const WString* self, void*, std::uint32_t pos, std::uint32_t n0,
+                                             const std::uint16_t* s, std::uint32_t count);
+void __fastcall WString_Tidy(WString* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/framework_small.cpp
+std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
+// ui/ui_edit_text.cpp
+std::int32_t __fastcall CEditControl_ScrollToCursor(std::uintptr_t self, void*);
 
 namespace {
 
@@ -72,7 +89,7 @@ std::uint16_t* CharsOf(const WString& s) {
 }
 
 void AssignSubstr(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
-    reinterpret_cast<msvc6::WStringAssignSubstrFn>(kAssignSubstr)(self, nullptr, x, pos, n);
+    S3RE_CALL(kAssignSubstr, msvc6::WString_AssignSubstr)(self, nullptr, x, pos, n);
 }
 
 // The local's ~wstring, inlined.
@@ -103,17 +120,15 @@ void AssignFromLocal(WString& text, WString& local) {
         count = g_wstringNpos;
     }
     if (count > 0 && count == local.len && CountByte(CharsOf(local)) < kMaxShared) {
-        reinterpret_cast<void(__fastcall*)(WString*, void*, std::uint32_t)>(kTidy)(&text, nullptr, 1);
+        S3RE_CALL(kTidy, msvc6::WString_Tidy)(&text, nullptr, 1);
         text.ptr = CharsOf(local);
         text.len = local.len;
         text.res = local.res;
         ++CountByte(text.ptr);
         return;
     }
-    if (reinterpret_cast<msvc6::WStringGrowFn>(kGrow)(&text, nullptr, count, 1)) {
-        using CopyWordsFn = std::uint32_t(__fastcall*)(std::uint16_t* to, const std::uint16_t* from,
-                                                      std::uint32_t count);
-        reinterpret_cast<CopyWordsFn>(kCopyWords)(text.ptr, CharsOf(local), count);
+    if (S3RE_CALL(kGrow, msvc6::WString_Grow)(&text, nullptr, count, 1)) {
+        S3RE_CALL(kCopyWords, UI_CopyWords_418fb0)(text.ptr, CharsOf(local), count);
         text.len = count;
         text.ptr[count] = 0;
     }
@@ -125,10 +140,8 @@ void AssignFromLocal(WString& text, WString& local) {
 // puts the cursor at the end.
 std::uint32_t __fastcall CEditControl_SetTextW(std::uintptr_t self, void*, const WString* text) {
     WString& current = Field<WString>(self, kText);
-    using CompareFn = std::int32_t(__fastcall*)(const WString*, void*, std::uint32_t, std::uint32_t,
-                                                const std::uint16_t*, std::uint32_t);
-    if (reinterpret_cast<CompareFn>(kCompareChars)(&current, nullptr, 0, current.len, CharsOf(*text), text->len) ==
-        0) {
+    if (S3RE_CALL(kCompareChars, msvc6::WString_CompareChars)(&current, nullptr, 0, current.len, CharsOf(*text),
+                                                              text->len) == 0) {
         return 0;
     }
     AssignSubstr(&current, text, 0, g_wstringNpos);
@@ -141,7 +154,7 @@ std::uint32_t __fastcall CEditControl_SetTextW(std::uintptr_t self, void*, const
     }
     Field<std::uint32_t>(self, kCursor) = current.len;
     Field<std::uint32_t>(self, kFirstVisible) = 0;
-    reinterpret_cast<Thiscall0>(kScrollToCursor)(self, nullptr);
+    S3RE_CALL(kScrollToCursor, CEditControl_ScrollToCursor)(self, nullptr);
     const std::uintptr_t element = ElementOf(self);
     return Slot<Thiscall0>(element, kInvalidateSlot)(element, nullptr);
 }

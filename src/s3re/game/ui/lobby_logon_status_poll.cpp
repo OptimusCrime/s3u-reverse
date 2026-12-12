@@ -49,6 +49,7 @@
 // when a callee inside a try block throws is not mirrored (the locals of
 // the whole function and the serial number string around SetTexts are).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -68,6 +69,23 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/wait_times.cpp
+std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);
+// net/lobby_client.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(void* self, void*, std::uint32_t a0, std::uint32_t a1,
+                                                                std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
+                                                                std::uint32_t a5, std::uint32_t a6);
+// net/lobby_server_names.cpp
+watcom::VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void*, watcom::VectorBase* result,
+                                                               std::uint32_t);
+// ui/ui_list_vectors.cpp
+std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+}  // namespace s3re::game
 
 namespace s3re::game::ui {
 
@@ -243,8 +261,8 @@ void SetStatusText(std::uintptr_t self, std::uint32_t id) {
     const char* text = Text(self, id);
     String argument;
     AssignTextViaTemporaries(&argument, text);
-    using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, String);
-    reinterpret_cast<SetTextFn>(callee::kStaticSetText)(self + poll::kStatusText, nullptr, argument);
+    S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + poll::kStatusText), nullptr,
+                                                           argument);
 }
 
 void Close(std::uintptr_t self) { CallThis(callee::kClose, self, poll::kCloseCommand); }
@@ -291,8 +309,7 @@ void CheckTimeout(std::uintptr_t self) {
         return;
     }
     const std::uint32_t elapsed = g_importTimeGetTime.get()() - Field<std::uint32_t>(self, poll::kStartTime);
-    using WaitTimeFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
-    if (elapsed <= reinterpret_cast<WaitTimeFn>(callee::kWaitTime)(poll::kWaitKind)) {
+    if (elapsed <= S3RE_CALL(callee::kWaitTime, App_WaitTime)(poll::kWaitKind)) {
         return;
     }
     ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
@@ -328,7 +345,7 @@ void LogOn(std::uintptr_t self, Locals* locals) {
     const std::uint32_t dword28 = CallThis(callee::kDword28, static_cast<std::uintptr_t>(g_config.address()));
     using LoginFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::int32_t, std::uint32_t, std::uint32_t,
                                                VectorBase*, VectorBase*, VectorBase*, std::uint32_t*);
-    const std::uint32_t ok = reinterpret_cast<LoginFn>(callee::kLogin)(
+    const std::uint32_t ok = S3RE_CALL_AS(callee::kLogin, LobbyClient_CLobbyClient_GetPatchInfos, LoginFn)(
         Client(self), nullptr, g_versionNumber.get(), g_gfxGroupSet.get(), dword28, &locals->servers, &locals->files,
         &locals->ids, &download);
     if ((ok & 0xff) == 0) {
@@ -389,9 +406,9 @@ void SetTextsWithSerial(std::uintptr_t self, String* serial, const String* seria
 // 0x43b49c..0x43b5f2: the try block of state 2.
 void ListServers(std::uintptr_t self) {
     VectorBase names;
-    using GetNamesFn = VectorBase*(__fastcall*)(std::uintptr_t, void*, VectorBase*, std::uint32_t);
-    VectorBase* result =
-        reinterpret_cast<GetNamesFn>(callee::kGetServerNames)(Client(self), nullptr, &names, poll::kServerListWait);
+    VectorBase* result = S3RE_CALL(callee::kGetServerNames, LobbyClient_GetLobbyServerNames)(
+        reinterpret_cast<void*>(Client(self)), nullptr, reinterpret_cast<watcom::VectorBase*>(&names),
+        poll::kServerListWait);
     const std::uintptr_t servers = self + poll::kServers;
     if (servers != reinterpret_cast<std::uintptr_t>(result)) {
         CallThis(callee::kStringsResize, servers, 0u);
@@ -431,8 +448,8 @@ void TryListServers(std::uintptr_t self) {
 // 0x43b700..0x43be7d: state 3, connecting to the first server.
 void Connect(std::uintptr_t self) {
     auto* servers = &Field<VectorBase>(self, poll::kServers);
-    using IndexCheckFn = std::uint32_t(__fastcall*)(VectorBase*, void*, std::int32_t);
-    const std::uint32_t index = reinterpret_cast<IndexCheckFn>(callee::kIndexCheck)(servers, nullptr, 0);
+    const std::uint32_t index = S3RE_CALL(callee::kIndexCheck, WCValOrderedVector_String_IndexCheck)(
+        reinterpret_cast<watcom::VectorBase*>(servers), nullptr, 0);
     const std::uint32_t server = servers->data + index * poll::kServerSize;
     const std::uint8_t newPlayer = Field<std::uint8_t>(self, poll::kNewPlayer);
     const std::uint32_t result = CallThis(callee::kConnect, Client(self), server, newPlayer,

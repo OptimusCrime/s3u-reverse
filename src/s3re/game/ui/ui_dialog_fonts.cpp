@@ -9,6 +9,7 @@
 //   messages' allocator byte is an uninitialized stack byte. EAX =
 //   tmAscent + tmDescent + tmExternalLeading.
 
+#include "game/call.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "hooks.h"
 
@@ -18,6 +19,10 @@
 
 namespace s3re::game {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/screen_element.cpp
+std::uint32_t __cdecl Dialog_Surface();
+
 namespace {
 
 using namespace ui::gdi;
@@ -26,9 +31,7 @@ constexpr std::uint32_t kLineHeightFont = 2;  // the list box font (iFontTypeLis
 constexpr std::uint32_t kLineSelectListBoxFont = 0x25e;
 constexpr std::uint32_t kLineTextMetrics = 0x260;
 
-Surface* DialogSurface() {
-    return reinterpret_cast<DialogSurfaceFn>(kDialogSurface)();
-}
+Surface* DialogSurface() { return reinterpret_cast<Surface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()); }
 
 }  // namespace
 

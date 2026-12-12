@@ -39,6 +39,7 @@
 // address (ours 0; never read); the EH unwinding (funcinfo 0x634a99,
 // states 0..0x1f) of a throwing callee is not mirrored.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_scene_stubs.h"
@@ -54,6 +55,16 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+// ui/ui_text_control_constructors.cpp
+std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+                                                 std::uint32_t mostDerived);
+}  // namespace s3re::game
 
 namespace s3re::game::ui {
 
@@ -187,8 +198,8 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void
     const std::uint32_t image = CallThis(cgd::kGuiImage, graphics, Address(&background), cgd::kBackground);
     Rect local{};
     const Rect dialogRect = Scaled(self, &local, 50, 40, 150, 90);
-    reinterpret_cast<DialogFn>(cgd::kDialogConstruct)(self, nullptr, dialogRect,
-                                                      *reinterpret_cast<const std::uint32_t*>(image), 0);
+    S3RE_CALL_AS(cgd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, dialogRect,
+                                                                     *reinterpret_cast<const std::uint32_t*>(image), 0);
     Field<std::uint32_t>(self, cgd::kOwner) = owner;
     Field<std::uint32_t>(self, cgd::kGraphics) = static_cast<std::uint32_t>(graphics);
 
@@ -199,7 +210,8 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void
                  cgd::kAllChars);
         const std::int32_t top = 45 + 8 * k;
         const Rect rect = Scaled(self, &local, 87, top, 145, top + 6);
-        reinterpret_cast<EditFn>(cgd::kEditConstruct)(self + cgd::kEdits[k], nullptr, rect, text, 1);
+        S3RE_CALL_AS(cgd::kEditConstruct, CEditControl_Construct, EditFn)(self + cgd::kEdits[k], nullptr, rect, text,
+                                                                          1);
     }
     // 0x43db92..0x43e013: the captions. Their strings' allocator byte is
     // the low byte of the mostDerived argument's slot, which by then holds

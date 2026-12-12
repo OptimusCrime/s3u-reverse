@@ -39,6 +39,7 @@
 // new returns null); ours destroys the live strings like the original's
 // states (~string 0x401b60).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "hooks.h"
@@ -51,7 +52,38 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/crt_strings.cpp
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+// msvc6/string.cpp
+String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+bool __fastcall String_Grow(String* self, void*, std::uint32_t n, std::uint32_t trim);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Eos(String* self, void*, std::uint32_t n);
+void __fastcall String_Split(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/game_config_fields.cpp
+std::uint32_t __fastcall GameConfig_Byte39(const GameConfig* self, void*);
+std::uint32_t __fastcall GameConfig_HasDirectPlay(const GameConfig* self, void*);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/main_menu_serial.cpp
+std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -96,22 +128,13 @@ struct MainMenuNetwork {
 static_assert(offsetof(MainMenuNetwork, drawThread) == 0xc0);
 
 using FlagFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using TextFn = const char*(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t id, std::uint32_t race);
-using ShowFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const String* text, std::uint32_t mode);
-using PostFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t command, std::uint32_t arg);
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
-using VoidThisFn = std::uint32_t(__fastcall*)(String* self, void* edx);
-using AssignCharsFn = String*(__fastcall*)(String* self, void* edx, const char* text, std::uint32_t n);
-using FromSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                          std::uint32_t n, const std::uint8_t* allocator);
-using AssignSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                            std::uint32_t n);
 using GrowFn = std::uint8_t(__fastcall*)(String* self, void* edx, std::uint32_t n, std::uint32_t trim);
-using EosFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t n);
-using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::size_t n);
 using DeleteFn = std::uint32_t(__cdecl*)(void* block);
 
-std::uint32_t Tidy(String* s, std::uint32_t built) { return reinterpret_cast<TidyFn>(kTidy)(s, nullptr, built); }
+std::uint32_t Tidy(String* s, std::uint32_t built) {
+    return S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, built);
+}
 
 // An empty string (its allocator byte an uninitialized frame byte in the original).
 void MakeEmpty(String* s) {
@@ -127,8 +150,8 @@ void FillMessage(String* message, const char* text, CopyKind kind) {
     String first;
     MakeEmpty(&first);
     __try {
-        reinterpret_cast<AssignCharsFn>(kAssignChars)(&first, nullptr, text,
-                                                      static_cast<std::uint32_t>(std::strlen(text)));
+        S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&first, nullptr, text,
+                                                           static_cast<std::uint32_t>(std::strlen(text)));
         String second;
         const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
         if (kind == CopyKind::kAssign) {
@@ -136,20 +159,20 @@ void FillMessage(String* message, const char* text, CopyKind kind) {
         }
         __try {
             if (kind == CopyKind::kAssign) {
-                reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(&second, nullptr, &first, 0, kWhole);
+                S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&second, nullptr, &first, 0, kWhole);
             } else {
-                reinterpret_cast<FromSubstrFn>(kFromSubstr)(&second, nullptr, &first, 0, kWhole, &allocator);
+                S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&second, nullptr, &first, 0, kWhole, &allocator);
             }
-            reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(message, nullptr, &second, 0, g_stringNpos.get());
+            S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(message, nullptr, &second, 0, g_stringNpos.get());
         } __finally {
             if (AbnormalTermination()) {
-                reinterpret_cast<VoidThisFn>(kDestroy)(&second, nullptr);
+                S3RE_CALL(kDestroy, msvc6::String_Destroy)(&second, nullptr);
             }
         }
         Tidy(&second, 1);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<VoidThisFn>(kDestroy)(&first, nullptr);
+            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&first, nullptr);
         }
     }
     Tidy(&first, 1);  // OnLanButton's inline release does the same
@@ -162,14 +185,14 @@ enum class EraseKind { kAllInline, kCalls };
 // message.erase(0, npos), inlined (0x475fcf..0x476059, 0x476203..0x47625c).
 void EraseMessage(String* message, EraseKind kind) {
     if (kind == EraseKind::kCalls) {
-        reinterpret_cast<VoidThisFn>(kSplit)(message, nullptr);
+        S3RE_CALL(kSplit, msvc6::String_Split)(message, nullptr);
     } else if (message->ptr != nullptr) {
         char* const old = message->ptr;
         const auto count = static_cast<std::uint8_t>(old[-1]);
         if (count != kSharedCount && count != kFrozenCount) {
             Tidy(message, 1);
-            reinterpret_cast<AssignCharsFn>(kAssignChars)(message, nullptr, old,
-                                                          static_cast<std::uint32_t>(std::strlen(old)));
+            S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(message, nullptr, old,
+                                                               static_cast<std::uint32_t>(std::strlen(old)));
         }
     }
     const std::uint32_t npos = g_stringNpos.get();
@@ -177,11 +200,11 @@ void EraseMessage(String* message, EraseKind kind) {
     if (n == 0) {
         return;
     }
-    reinterpret_cast<MemmoveFn>(kMemmove)(message->ptr, message->ptr + n, message->len - n);
+    S3RE_CALL(kMemmove, msvc6::Crt_memmove)(message->ptr, message->ptr + n, message->len - n);
     const std::uint32_t length = message->len - n;
-    if (reinterpret_cast<GrowFn>(kGrow)(message, nullptr, length, 0) != 0) {
+    if (S3RE_CALL_AS(kGrow, msvc6::String_Grow, GrowFn)(message, nullptr, length, 0) != 0) {
         if (kind == EraseKind::kCalls) {
-            reinterpret_cast<EosFn>(kEos)(message, nullptr, length);
+            S3RE_CALL(kEos, msvc6::String_Eos)(message, nullptr, length);
         } else {
             message->len = length;
             message->ptr[length] = 0;
@@ -191,17 +214,19 @@ void EraseMessage(String* message, EraseKind kind) {
 
 // The text in a message box; `message` is left erased.
 void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId, CopyKind kind, EraseKind erase) {
-    const char* text = reinterpret_cast<TextFn>(kTextAddress)(menu->graphicsData, nullptr, textId, kAnyRace);
+    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
+        reinterpret_cast<void*>(menu->graphicsData), nullptr, textId, kAnyRace));
     MakeEmpty(message);
     __try {
         if (text != nullptr) {
             FillMessage(message, text, kind);
         }
-        reinterpret_cast<ShowFn>(kShowMessageBox)(menu->drawThread, nullptr, message, kMessageBoxOk);
+        S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(
+            menu->drawThread, nullptr, reinterpret_cast<std::uint32_t>(message), kMessageBoxOk);
         EraseMessage(message, erase);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<VoidThisFn>(kDestroy)(message, nullptr);
+            S3RE_CALL(kDestroy, msvc6::String_Destroy)(message, nullptr);
         }
     }
 }
@@ -209,15 +234,16 @@ void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId
 // With DirectPlay: the serial number check, then the menu's command.
 std::uint32_t StartNetwork(std::uintptr_t self, std::uint32_t command) {
     const auto* menu = reinterpret_cast<const MainMenuNetwork*>(self);
-    const std::uint32_t serial = reinterpret_cast<FlagFn>(kCheckSerialNumber)(self, nullptr);
+    const std::uint32_t serial = S3RE_CALL(kCheckSerialNumber, MainMenu_CheckSerialNumber)(self, nullptr);
     if ((serial & 0xff) == 0) {
         return serial;
     }
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    return reinterpret_cast<PostFn>(kPostCommand)(element, nullptr, command, 0);
+    return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(element, nullptr, command, 0);
 }
 
-bool ConfigFlag(std::uintptr_t getter) {
+template <typename F>
+bool ConfigFlag(F getter) {
     return (reinterpret_cast<FlagFn>(getter)(reinterpret_cast<std::uintptr_t>(&g_config.get()), nullptr) & 0xff) != 0;
 }
 
@@ -228,7 +254,7 @@ std::uint32_t ReleaseMessage(String* message) {
     }
     auto* count = reinterpret_cast<std::uint8_t*>(message->ptr) - 1;
     if (*count == kSharedCount || *count == kFrozenCount) {
-        return reinterpret_cast<DeleteFn>(kOperatorDelete)(count);
+        return S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(count);
     }
     *count = static_cast<std::uint8_t>(*count - 1);
     return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message->ptr)) & 0xFFFFFF00u) | *count;
@@ -240,7 +266,7 @@ std::uint32_t ReleaseMessage(String* message) {
 // DirectPlay is installed and the serial number is accepted, otherwise
 // says (probably) that DirectPlay is missing.
 std::uint32_t __fastcall MainMenu_OnLanButton(std::uintptr_t self, void* /*edx*/, std::uint32_t /*sender*/) {
-    if (ConfigFlag(kHasDirectPlay)) {
+    if (ConfigFlag(S3RE_CALL(kHasDirectPlay, GameConfig_HasDirectPlay))) {
         return StartNetwork(self, kCommandLan);
     }
     String message;
@@ -254,9 +280,9 @@ std::uint32_t __fastcall MainMenu_OnLanButton(std::uintptr_t self, void* /*edx*/
 std::uint32_t __fastcall MainMenu_OnInternetButton(std::uintptr_t self, void* /*edx*/, std::uint32_t /*sender*/) {
     const auto* menu = reinterpret_cast<const MainMenuNetwork*>(self);
     String message;
-    if (!ConfigFlag(kInternetAllowed)) {
+    if (!ConfigFlag(S3RE_CALL(kInternetAllowed, GameConfig_Byte39))) {
         ShowText(menu, &message, kTextNoInternet, CopyKind::kConstructor, EraseKind::kCalls);
-    } else if (ConfigFlag(kHasDirectPlay)) {
+    } else if (ConfigFlag(S3RE_CALL(kHasDirectPlay, GameConfig_HasDirectPlay))) {
         return StartNetwork(self, kCommandInternet);
     } else {
         ShowText(menu, &message, kTextNoDirectPlay, CopyKind::kAssign, EraseKind::kCalls);

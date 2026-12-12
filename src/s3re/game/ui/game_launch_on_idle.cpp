@@ -59,6 +59,9 @@
 // the other locals leak when a callee throws (the PulseEvent and start
 // goods failures throw on purpose and end the game).
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -75,7 +78,74 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_manager_members.cpp
+std::uint32_t __fastcall CLobbyManager_CanStartGame(std::uintptr_t self, void*);
+std::uint32_t __fastcall CLobbyManager_CanToggleGameFlag(std::uintptr_t self, void*);
+}  // namespace s3re::game::ui
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+// msvc6/string.cpp
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
+String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
+String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// debug_log.cpp
+void __cdecl Hooked_DebugLog(const char*, ...);
+// framework/directx_input.cpp
+msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// framework/win32_throwers.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// ui/game_launch_lobby_check.cpp
+std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t self, void*);
+// ui/game_launch_player_list.cpp
+std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self, void*);
+// ui/game_settings.cpp
+msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result);
+std::uint32_t __fastcall GameSettings_NgoTimeout(const GameSettings* self, void*);
+std::uint32_t __fastcall GameSettings_RandomMapSize(const GameSettings* self, void*);
+std::uint32_t __fastcall GameSettings_RandomMapSymmetry(const GameSettings* self, void*);
+std::uint32_t __fastcall GameSettings_StartGoods(const GameSettings* self, void*);
+// ui/game_settings_access.cpp
+std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const GameSettings* self, void*);
+// ui/game_settings_load.cpp
+std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);
+// ui/menu_dialog_members.cpp
+std::uint32_t __fastcall GameLaunchDialog_OnCancel(std::uintptr_t self, void*, std::uint32_t);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
 
 namespace {
 
@@ -187,34 +257,30 @@ constexpr std::uint32_t kTextOtherObjective = 0x9013e;  // raw-ok: a text id
 constexpr std::size_t kLabelBufferSize = 2048;  // the original's frame buffer (esp+0x168) is about as large
 constexpr std::size_t kNumberBufferSize = 112;
 
-using ConcatCharsFn = String*(__fastcall*)(String* result, const String* left, const char* right);
-using ConcatStringFn = String*(__fastcall*)(String* result, const String* left, const String* right);
-using ConcatCharsLeftFn = String*(__fastcall*)(String* result, const char* left, const String* right);
-using ErrorTextFn = String*(__fastcall*)(String* result, std::uint32_t code);
-using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, String argument);
-using ThrowWin32Fn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                       std::uint32_t code, const String* location);
-using ThrowAssertFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 
 std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.address()); }
 std::uint32_t Shared(std::uintptr_t self) { return Field(self, kSharedData); }
 bool SettingSet(std::uintptr_t getter) { return (CallThis(getter, Settings()) & 0xff) != 0; }
 
 const char* TextOf(std::uintptr_t self, std::uint32_t id) {
-    return reinterpret_cast<const char*>(CallThis(kTextAddress, Field(self, kGraphics), id, kAnyVariant));
+    return reinterpret_cast<const char*>(
+        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphics), id, kAnyVariant));
 }
 
-void Lock(std::uintptr_t self, void* lock) { CallThis(kLockConstruct, lock, CallThis(kGetLock, Shared(self))); }
+void Lock(std::uintptr_t self, void* lock) {
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Shared(self)));
+}
 
 void EraseAndFree(String* s) {
-    CallThis(kStringErase, s, 0u, msvc6::detail::Npos());
-    CallThis(kStringTidy, s, 1u);
+    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0u, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), s, 1u);
 }
 
 // The same with erase(0, npos) inlined, as the last objective branch does.
 void EraseInlineAndFree(String* s) {
     msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    CallThis(kStringTidy, s, 1u);
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), s, 1u);
 }
 
 // The inlined string(const char*) idiom: `out` emptied with `allocator`,
@@ -222,24 +288,24 @@ void EraseInlineAndFree(String* s) {
 // 0x4078a0, assign 0x401d60, both temporaries freed.
 void AssignText(String* out, std::uint8_t allocator, const char* text) {
     out->allocator = allocator;
-    CallThis(kStringTidy, out, 0u);
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), out, 0u);
     if (text == nullptr) {
         return;
     }
     const std::uint8_t frameByte = 0;
     String whole{};
     String part{};
-    CallThis(kStringFromText, &whole, text, &frameByte);
-    CallThis(kStringSubstr, &part, &whole, 0u, kAll, &frameByte);
-    CallThis(kAssignSubstr, out, &part, 0u, msvc6::detail::Npos());
-    CallThis(kStringTidy, &part, 1u);
-    CallThis(kStringTidy, &whole, 1u);
+    CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &whole, text, &frameByte);
+    CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), &part, &whole, 0u, kAll, &frameByte);
+    CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), out, &part, 0u, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &part, 1u);
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &whole, 1u);
 }
 
 // CStaticText::SetText on the embedded text control; the callee owns (and
 // destroys) the by-value argument.
 void SetLabel(std::uintptr_t self, std::size_t control, const String& argument) {
-    reinterpret_cast<SetTextFn>(kStaticSetText)(self + control, nullptr, argument);
+    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + control), nullptr, argument);
 }
 
 // How a label's argument is built from the joined text.
@@ -248,11 +314,11 @@ enum class Build { kSubstrConstructor, kTidyAssign };
 void BuildArgument(String* argument, const String* text, Build build) {
     if (build == Build::kSubstrConstructor) {
         const std::uint8_t frameByte = 0;
-        CallThis(kStringSubstr, argument, text, 0u, kAll, &frameByte);
+        CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), argument, text, 0u, kAll, &frameByte);
     } else {
         argument->allocator = 0;
-        CallThis(kStringTidy, argument, 0u);
-        CallThis(kAssignSubstr, argument, text, 0u, kAll);
+        CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), argument, 0u);
+        CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), argument, text, 0u, kAll);
     }
 }
 
@@ -267,15 +333,20 @@ struct NetStatus {
 // The host of a lobby game sees the game flag toggle and the start button
 // only while the lobby manager allows them.
 void ShowHostButtons(std::uintptr_t self) {
-    if ((CallThis(kIsHost, Settings()) & 0xff) == 0 || Byte(Shared(self), kSharedLobbyGame) == 0) {
+    if ((CallThis(S3RE_CALL(kIsHost, GameSettings_IsHost), Settings()) & 0xff) == 0 ||
+        Byte(Shared(self), kSharedLobbyGame) == 0) {
         return;
     }
     const std::uintptr_t toggle = ElementOf(self, kToggleControl);
-    const std::uint32_t canToggle = CallThis(kCanToggleGameFlag, Field(Shared(self), kSharedLobbyManager)) & 0xff;
-    CallThis(kShowChild, self + kGroup, canToggle, toggle);
+    const std::uint32_t canToggle = CallThis(S3RE_CALL(kCanToggleGameFlag, game::ui::CLobbyManager_CanToggleGameFlag),
+                                             Field(Shared(self), kSharedLobbyManager)) &
+                                    0xff;
+    CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self + kGroup, canToggle, toggle);
     const std::uintptr_t start = ElementOf(self, kStartControl);
-    const std::uint32_t canStart = CallThis(kCanStartGame, Field(Shared(self), kSharedLobbyManager)) & 0xff;
-    CallThis(kShowChild, self + kGroup, canStart, start);
+    const std::uint32_t canStart = CallThis(S3RE_CALL(kCanStartGame, game::ui::CLobbyManager_CanStartGame),
+                                            Field(Shared(self), kSharedLobbyManager)) &
+                                   0xff;
+    CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self + kGroup, canStart, start);
 }
 
 NetStatus ShowNetStatus(std::uintptr_t self) {
@@ -294,10 +365,10 @@ NetStatus ShowNetStatus(std::uintptr_t self) {
         SetLabel(self, kStatusText, argument);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
-            CallThis(kLockDestroy, lock);
+            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
         }
     }
-    CallThis(kLockDestroy, lock);
+    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
     return status;
 }
 
@@ -323,7 +394,7 @@ void ShowTextMessage(std::uintptr_t self, std::uint32_t id) {
     const char* text = TextOf(self, id);
     String box{};
     AssignText(&box, 0, text);
-    CallThis(kShowMessageBox, Field(self, kDrawThread), &box, kButtonsOk);
+    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), &box, kButtonsOk);
     EraseAndFree(&box);
 }
 
@@ -331,13 +402,13 @@ void ShowTextMessage(std::uintptr_t self, std::uint32_t id) {
 void ShowDirectPlayError(std::uintptr_t self, std::uint32_t code, String* message) {
     String name{};
     String joined{};
-    const String* text = reinterpret_cast<ErrorTextFn>(kErrorCodeToString)(&name, code);
-    const String* full =
-        reinterpret_cast<ConcatCharsLeftFn>(kConcatCharsLeft)(&joined, texts::kDirectPlayErrorPrefix.c_str(), text);
-    CallThis(kAssignSubstr, message, full, 0u, msvc6::detail::Npos());
+    const String* text = S3RE_CALL(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString)(&name, code);
+    const String* full = S3RE_CALL(kConcatCharsLeft, msvc6::String_ConcatCharsLeft)(
+        &joined, texts::kDirectPlayErrorPrefix.c_str(), text);
+    CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), message, full, 0u, msvc6::detail::Npos());
     EraseAndFree(&joined);
     EraseAndFree(&name);
-    CallThis(kShowMessageBox, Field(self, kDrawThread), message, kButtonsOk);
+    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), message, kButtonsOk);
 }
 
 void ReportError(std::uintptr_t self, std::uint32_t code, String* message) {
@@ -360,33 +431,33 @@ void AcknowledgeError(std::uintptr_t self) {
     Lock(self, lock);
     __try {
         Byte(Shared(self), kSharedErrorFlag) = 0;
-        CallCdecl(kDebugLog, texts::kDlgErrorLog.c_str(), Field(Shared(self), kSharedNetState),
-                  Field(Shared(self), kSharedRequestedState));
+        CallCdecl(S3RE_CALL(kDebugLog, Hooked_DebugLog), texts::kDlgErrorLog.c_str(),
+                  Field(Shared(self), kSharedNetState), Field(Shared(self), kSharedRequestedState));
         Field(Shared(self), kSharedNetState) = Field(Shared(self), kSharedRequestedState);
         if (Int(Shared(self), kSharedRequestedState) < kStateSetup) {
-            CallThis(kOnCancel, self, ElementOf(self, 0));
+            CallThis(S3RE_CALL(kOnCancel, GameLaunchDialog_OnCancel), self, ElementOf(self, 0));
         }
         const std::uint32_t object = Field(Shared(self), kSharedEvent);
         String location{};
         bool built = false;
         if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Field(object, kEventHandle)))) ==
             0) {
-            CallThis(kStringFromCstr, &location, texts::kEmpty.c_str(), kAll);
+            CallThis(S3RE_CALL(kStringFromCstr, msvc6::String_FromChars), &location, texts::kEmpty.c_str(), kAll);
             built = true;
             const std::uint32_t lastError = g_importGetLastError.get()();
-            reinterpret_cast<ThrowWin32Fn>(kThrowWin32Error)(texts::kVerifyPulseEvent.c_str(),
-                                                             texts::kSynchronizeIpp.c_str(), kPulseEventLine, lastError,
-                                                             &location);
+            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(),
+                                                               texts::kSynchronizeIpp.c_str(), kPulseEventLine,
+                                                               lastError, &location);
         }
         if (built) {
-            CallThis(kStringDestroy, &location);
+            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &location);
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 54
-            CallThis(kLockDestroy, lock);
+            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
         }
     }
-    CallThis(kLockDestroy, lock);
+    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
 }
 
 // --- 0x48ed37: the labels -----------------------------------------------
@@ -394,14 +465,16 @@ void AcknowledgeError(std::uintptr_t self) {
 // 0x48edc2: "<map text> <name>_<size>_<symmetry>".
 void ShowRandomMapLabel(std::uintptr_t self) {
     String map{};
-    const auto* name = reinterpret_cast<const String*>(CallThis(kMapName, Settings(), &map));
+    const auto* name =
+        reinterpret_cast<const String*>(CallThis(S3RE_CALL(kMapName, GameSettings_MapName), Settings(), &map));
     const char* chars = name->ptr != nullptr ? name->ptr : &g_stringNullBuffer.get()[0];
-    const std::uint32_t symmetry = CallThis(kRandomMapSymmetry, Settings());
+    const std::uint32_t symmetry = CallThis(S3RE_CALL(kRandomMapSymmetry, GameSettings_RandomMapSymmetry), Settings());
     const char* symmetryText = TextOf(self, (&g_randomMapSymmetryTexts.get()[0])[symmetry]);
-    const std::uint32_t size = CallThis(kRandomMapSize, Settings());
+    const std::uint32_t size = CallThis(S3RE_CALL(kRandomMapSize, GameSettings_RandomMapSize), Settings());
     const char* title = TextOf(self, kTextMap);
     char buffer[kLabelBufferSize];
-    CallCdecl(kSprintf, buffer, texts::kRandomMapLabelFormat.c_str(), title, chars, size, symmetryText);
+    CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kRandomMapLabelFormat.c_str(), title, chars, size,
+              symmetryText);
     EraseAndFree(&map);
     String argument{};
     AssignText(&argument, 0, buffer);
@@ -415,10 +488,11 @@ void ShowNamedMapLabel(std::uintptr_t self) {
     String spaced{};
     String joined{};
     String argument{};
-    const auto* name = reinterpret_cast<const String*>(CallThis(kMapName, Settings(), &map));
-    CallThis(kStringFromCstr, &title, TextOf(self, kTextMap), kAll);
-    const String* left = reinterpret_cast<ConcatCharsFn>(kConcatChars)(&spaced, &title, texts::kSpace.c_str());
-    const String* text = reinterpret_cast<ConcatStringFn>(kConcatString)(&joined, left, name);
+    const auto* name =
+        reinterpret_cast<const String*>(CallThis(S3RE_CALL(kMapName, GameSettings_MapName), Settings(), &map));
+    CallThis(S3RE_CALL(kStringFromCstr, msvc6::String_FromChars), &title, TextOf(self, kTextMap), kAll);
+    const String* left = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &title, texts::kSpace.c_str());
+    const String* text = S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&joined, left, name);
     BuildArgument(&argument, text, Build::kSubstrConstructor);
     SetLabel(self, kMapLabel, argument);
     EraseAndFree(&joined);
@@ -429,8 +503,10 @@ void ShowNamedMapLabel(std::uintptr_t self) {
 
 void ShowMapLabel(std::uintptr_t self) {
     String map{};
-    const auto* name = reinterpret_cast<const String*>(CallThis(kMapName, Settings(), &map));
-    const bool random = CallThis(kCompareText, name, texts::kRandomMapPath.c_str()) == 0;
+    const auto* name =
+        reinterpret_cast<const String*>(CallThis(S3RE_CALL(kMapName, GameSettings_MapName), Settings(), &map));
+    const bool random =
+        CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), name, texts::kRandomMapPath.c_str()) == 0;
     EraseAndFree(&map);
     if (random) {
         ShowRandomMapLabel(self);
@@ -447,10 +523,10 @@ void ShowTitledLabel(std::uintptr_t self, std::size_t control, std::uint32_t tit
     String spaced{};
     String joined{};
     String argument{};
-    CallThis(kStringFromCstr, &title, TextOf(self, titleId), kAll);
-    const String* left = reinterpret_cast<ConcatCharsFn>(kConcatChars)(&spaced, &title, texts::kSpace.c_str());
+    CallThis(S3RE_CALL(kStringFromCstr, msvc6::String_FromChars), &title, TextOf(self, titleId), kAll);
+    const String* left = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &title, texts::kSpace.c_str());
     const char* value = TextOf(self, valueId);
-    const String* text = reinterpret_cast<ConcatCharsFn>(kConcatChars2)(&joined, left, value);
+    const String* text = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&joined, left, value);
     BuildArgument(&argument, text, build);
     SetLabel(self, control, argument);
     if (eraseInline) {
@@ -466,10 +542,10 @@ void ShowTitledLabel(std::uintptr_t self, std::size_t control, std::uint32_t tit
 
 // 0x48f02a: the start goods.
 void ShowGoodsLabel(std::uintptr_t self) {
-    const std::uint32_t goods = CallThis(kStartGoods, Settings());
+    const std::uint32_t goods = CallThis(S3RE_CALL(kStartGoods, GameSettings_StartGoods), Settings());
     if (goods >= sizeof(kGoodsTexts) / sizeof(kGoodsTexts[0])) {
-        reinterpret_cast<ThrowAssertFn>(kThrowAssertmentFailed)(texts::kInvalidResourceType.c_str(),
-                                                                texts::kNetdialogsFile.c_str(), kInvalidGoodsLine);
+        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+            texts::kInvalidResourceType.c_str(), texts::kNetdialogsFile.c_str(), kInvalidGoodsLine);
         return;
     }
     ShowTitledLabel(self, kGoodsLabel, kTextGoods, kGoodsTexts[goods], Build::kSubstrConstructor, false);
@@ -478,7 +554,8 @@ void ShowGoodsLabel(std::uintptr_t self) {
 // 0x48f6be: "<objective> <goods objective> (<minutes> min)".
 void ShowTimedObjectiveLabel(std::uintptr_t self) {
     char minutes[kNumberBufferSize];
-    CallCdecl(kSprintf, minutes, texts::kIntFormat.c_str(), CallThis(kNgoTimeout, Settings()));
+    CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), minutes, texts::kIntFormat.c_str(),
+              CallThis(S3RE_CALL(kNgoTimeout, GameSettings_NgoTimeout), Settings()));
     String title{};
     String spaced{};
     String joined{};
@@ -486,13 +563,13 @@ void ShowTimedObjectiveLabel(std::uintptr_t self) {
     String counted{};
     String closed{};
     String argument{};
-    CallThis(kStringFromCstr, &title, TextOf(self, kTextObjective), kAll);
-    const String* a = reinterpret_cast<ConcatCharsFn>(kConcatChars)(&spaced, &title, texts::kSpace.c_str());
+    CallThis(S3RE_CALL(kStringFromCstr, msvc6::String_FromChars), &title, TextOf(self, kTextObjective), kAll);
+    const String* a = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &title, texts::kSpace.c_str());
     const char* value = TextOf(self, kTextGoodsObjective);
-    const String* b = reinterpret_cast<ConcatCharsFn>(kConcatChars2)(&joined, a, value);
-    const String* c = reinterpret_cast<ConcatCharsFn>(kConcatChars)(&opened, b, texts::kOpenParenthesis.c_str());
-    const String* d = reinterpret_cast<ConcatCharsFn>(kConcatChars)(&counted, c, minutes);
-    const String* e = reinterpret_cast<ConcatCharsFn>(kConcatChars)(&closed, d, texts::kMinutesClose.c_str());
+    const String* b = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&joined, a, value);
+    const String* c = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&opened, b, texts::kOpenParenthesis.c_str());
+    const String* d = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&counted, c, minutes);
+    const String* e = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&closed, d, texts::kMinutesClose.c_str());
     BuildArgument(&argument, e, Build::kTidyAssign);
     SetLabel(self, kObjectiveLabel, argument);
     EraseAndFree(&closed);
@@ -531,10 +608,11 @@ S3RE_HOOK(0x0048e180, CGameLaunchDialog_OnIdle, OnIdleFn, Original_CGameLaunchDi
 std::uint32_t __fastcall CGameLaunchDialog_OnIdle(std::uintptr_t self, void*, std::uint32_t) {
     String message{};
     message.allocator = 0;
-    CallThis(kStringTidy, &message, 0u);
-    CallThis(kCheckLobbyConnection, self);
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 0u);
+    CallThis(S3RE_CALL(kCheckLobbyConnection, CGameLaunchDialog_CheckLobbyConnection), self);
     const std::uintptr_t amazons = ElementOf(self, kAmazonsControl);
-    CallThis(kShowChild, self + kGroup, CallThis(kRandomRaceAmazons, Settings()) & 0xff, amazons);
+    CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self + kGroup,
+             CallThis(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons), Settings()) & 0xff, amazons);
 
     bool refresh = true;
     if (Byte(self, kLocalGame) == 0) {
@@ -551,11 +629,11 @@ std::uint32_t __fastcall CGameLaunchDialog_OnIdle(std::uintptr_t self, void*, st
         ShowMapLabel(self);
         ShowGoodsLabel(self);
         ShowObjectiveLabel(self);
-        CallThis(kUpdatePlayerList, self);
+        CallThis(S3RE_CALL(kUpdatePlayerList, CGameLaunchDialog_UpdatePlayerList), self);
     }
 
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
-    return CallThis(kStringTidy, &message, 1u);
+    return CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 1u);
 }
 
 // ---------------------------------------------------------------------------

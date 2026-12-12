@@ -36,6 +36,7 @@
 // 0x6346c3, states 0..0xc) of a throwing member constructor is not
 // mirrored.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -48,6 +49,16 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+// ui/ui_text_control_constructors.cpp
+std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+                                                 std::uint32_t mostDerived);
+}  // namespace s3re::game
 
 namespace s3re::game::ui {
 
@@ -152,8 +163,8 @@ std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, voi
     const std::uint32_t image = CallThis(cpd::kGuiImage, graphics, Address(&background), cpd::kBackground);
     Rect local{};
     const Rect dialogRect = Scaled(self, &local, 50, 40, 150, 90);
-    reinterpret_cast<DialogFn>(cpd::kDialogConstruct)(self, nullptr, dialogRect,
-                                                      *reinterpret_cast<const std::uint32_t*>(image), 0);
+    S3RE_CALL_AS(cpd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, dialogRect,
+                                                                     *reinterpret_cast<const std::uint32_t*>(image), 0);
     Field<std::uint32_t>(self, cpd::kOwner) = owner;
     Field<std::uint32_t>(self, cpd::kGraphics) = static_cast<std::uint32_t>(graphics);
 
@@ -165,7 +176,8 @@ std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, voi
         CallThis(cpd::kStringFromCString, Address(&text), static_cast<std::uint32_t>(texts::kEmpty.address()),
                  cpd::kAllChars);
         const Rect rect = Scaled(self, &local, 87, kEditTops[k], 145, kEditTops[k] + 6);
-        reinterpret_cast<EditFn>(cpd::kEditConstruct)(self + cpd::kEdits[k], nullptr, rect, text, 1);
+        S3RE_CALL_AS(cpd::kEditConstruct, CEditControl_Construct, EditFn)(self + cpd::kEdits[k], nullptr, rect, text,
+                                                                          1);
     }
     // 0x43c161..0x43c1e0: the captions.
     for (int k = 0; k < 3; ++k) {

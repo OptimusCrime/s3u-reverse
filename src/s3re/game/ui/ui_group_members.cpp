@@ -62,6 +62,7 @@
 //   (the vbptr re-read) the element's SetFocus (slot 0xc) with this-0x64
 //   (probably the dialog's default control). EAX = SetFocus's.
 
+#include "game/call.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -75,7 +76,28 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct IsvSList;
+// watcom/isv_slist.cpp
+std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+// watcom/string_vector.cpp
+std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_SetParent(void* self, void*, std::uint32_t parent);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CListBox_UpdateLayout(std::uintptr_t self, void*);
 
 namespace {
 
@@ -176,11 +198,12 @@ namespace {
 void DestroyWatcomList(std::uintptr_t list, std::uint32_t derivedVtable, std::uint32_t baseVtable) {
     Field<std::uint32_t>(list, 0) = derivedVtable;
     if (Field<std::uint32_t>(list, 8) != 0) {
-        reinterpret_cast<Thiscall0>(kNoOp)(list, nullptr);
-        reinterpret_cast<Thiscall0>(kClearAndDestroy)(list, nullptr);
+        S3RE_CALL_AS(kNoOp, NoOp, Thiscall0)(list, nullptr);
+        S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(reinterpret_cast<watcom::IsvSList*>(list),
+                                                                            nullptr);
     }
     Field<std::uint32_t>(list, 0) = baseVtable;
-    reinterpret_cast<Thiscall0>(kIsvListDestroy)(list, nullptr);
+    S3RE_CALL(kIsvListDestroy, WCIsvListBase_Destroy)(reinterpret_cast<void*>(list), nullptr);
 }
 
 }  // namespace
@@ -197,8 +220,8 @@ std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/
 
     auto& children = Field<watcom::PtrVector>(self, -0x74);
     while (children.length != 0) {
-        const std::uint32_t index =
-            reinterpret_cast<watcom::IndexFn>(kIndexCheck)(&children, nullptr, 0);
+        const std::uint32_t index = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+            reinterpret_cast<watcom::PtrVector*>(&children), nullptr, 0);
         const std::uint32_t child = children.data[index];
         reinterpret_cast<Thiscall1>(VirtualAt(group, ui::group_slot::kRemoveChild))(group, nullptr, child);
     }
@@ -212,7 +235,7 @@ std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/
     children.vtable = vtables::kWCBareVectorBase_CScreenElementP;
     std::uint32_t eax = 0;
     if (children.data != nullptr) {
-        reinterpret_cast<Thiscall0>(kNoOp)(vector, nullptr);
+        S3RE_CALL_AS(kNoOp, NoOp, Thiscall0)(vector, nullptr);
         eax = msvc6::GameOperatorDelete(children.data);
     }
     children.vtable = vtables::kWCExcept;
@@ -268,14 +291,15 @@ std::uint32_t __fastcall CListBox_UpdateLayout(std::uintptr_t self, void* /*edx*
 // Purpose: Removes all items of a list box.
 std::uint32_t __fastcall CListBox_Clear(std::uintptr_t self, void* /*edx*/) {
     Field<std::int32_t>(self, 0x418) = -1;  // no selection
-    reinterpret_cast<Thiscall1>(kStringVectorResize)(self + 0x420, nullptr, 0);
+    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(self + 0x420),
+                                                                nullptr, 0);
     Field<std::uint32_t>(self, 0x434) = 0;
     if (Field<std::uint8_t>(self, 0x3f0) == 0) {
         Field<std::uint32_t>(self, 0x40c) = Field<std::uint32_t>(self, 0x434);
     }
     reinterpret_cast<Thiscall3>(kScrollSetRange)(self + 0xc0, nullptr, 0, Field<std::uint32_t>(self, 0x40c),
                                                  Field<std::uint32_t>(self, 0x414));
-    return reinterpret_cast<Thiscall0>(kUpdateLayout)(self, nullptr);
+    return S3RE_CALL(kUpdateLayout, CListBox_UpdateLayout)(self, nullptr);
 }
 
 // Purpose: Reacts to a list box's new size: how many lines fit, then the
@@ -287,7 +311,7 @@ std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* /*edx*/, 
     Field<std::int32_t>(box, 0x408) = rect->bottom - kResizedMargin;
     const auto height = static_cast<std::int32_t>(Field<std::uint32_t>(box, 0x408) - Field<std::uint32_t>(box, 0x400) - 1);
     Field<std::int32_t>(box, 0x414) = height / Field<std::int32_t>(box, 0x3f4);
-    return reinterpret_cast<Thiscall0>(kUpdateLayout)(box, nullptr);
+    return S3RE_CALL(kUpdateLayout, CListBox_UpdateLayout)(box, nullptr);
 }
 
 // Purpose: Default constructor of a list view column record (no index).
@@ -362,7 +386,8 @@ std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* /*
 // Purpose: Attaches a dialog to its parent, then gives the focus to its
 // default control (probably).
 std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* /*edx*/, std::uint32_t parent) {
-    reinterpret_cast<Thiscall1>(kElementSetParent)(ElementThrough(self - 0xc0), nullptr, parent);
+    S3RE_CALL(kElementSetParent, CScreenElement_SetParent)(reinterpret_cast<void*>(ElementThrough(self - 0xc0)),
+                                                           nullptr, parent);
     const std::uintptr_t element = ElementThrough(self - 0xc0);
     return reinterpret_cast<Thiscall1>(VirtualAt(element, ui::element_slot::kSetFocus))(
         element, nullptr, Field<std::uint32_t>(self, -0x64));

@@ -36,6 +36,10 @@
 // CGameSetupDialog::TeamRow (0x00488ab0; (team) ret 4): returns its argument
 //   (the team list's row of a team: the identity).
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/ui/credits_text.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -44,7 +48,50 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_manager_start_game.cpp
+std::uint32_t __fastcall CLobbyManager_StartGame(std::uintptr_t self, void*, std::uint32_t mask);
+}  // namespace s3re::game::ui
+
+namespace s3re::game::credits {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/credits_view.cpp
+void __fastcall Credits_CreditsView_Draw(CreditsView* self, void*);
+}  // namespace s3re::game::credits
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/game_config.cpp
+std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);
+// framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t from, std::uint32_t to);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// net/menu_shared_data.cpp
+void __fastcall CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*);
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// ui/game_settings_access.cpp
+std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
+// ui/game_settings_counts.cpp
+std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*);
+// ui/game_settings_lifetime.cpp
+void __fastcall GameSettings_Reset(GameSettings* self, void*);
+// ui/game_setup_choose_map.cpp
+std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(std::uintptr_t self, void*, std::uintptr_t sender);
+// ui/game_setup_read_controls.cpp
+std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*);
+// ui/game_setup_type_options.cpp
+std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t self, void*);
+// ui/game_setup_update_controls.cpp
+std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_Draw(void* self, void*, std::uint32_t surface, const RECT* rectA,
+                                           const RECT* rectB);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -121,16 +168,20 @@ T* As(std::uintptr_t self) {
     return reinterpret_cast<T*>(self);
 }
 
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
+template <typename F>
+std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
+template <typename F>
+std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
 }
-std::uint32_t Call2(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
+template <typename F>
+std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
 }
-std::uint32_t Call3(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+template <typename F>
+std::uint32_t Call3(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     return reinterpret_cast<Member3>(function)(self, nullptr, a, b, c);
 }
 
@@ -158,8 +209,10 @@ std::uint32_t CallSlot0(std::uintptr_t object, int slot) {
 std::uint32_t __fastcall CreditsDialog_OnMessage20(std::uintptr_t, void*, std::uint32_t, std::uint32_t,
                                                    std::uint32_t, std::uint32_t, std::uint32_t) {
     const std::uint32_t track =
-        static_cast<std::uint8_t>(Call0(kGfxGroup61, g_config.address())) == 0 ? kCreditsTrack : kCreditsTrackGroup61;
-    const std::uint32_t played = Call2(kCDAudioPlay, g_cdAudio.address(), track, track);
+        static_cast<std::uint8_t>(Call0(S3RE_CALL(kGfxGroup61, GameConfig_GfxGroup61), g_config.address())) == 0
+            ? kCreditsTrack
+            : kCreditsTrackGroup61;
+    const std::uint32_t played = Call2(S3RE_CALL(kCDAudioPlay, Win32_CCDAudio_Play), g_cdAudio.address(), track, track);
     return (played & 0xffffff00u) | 1;
 }
 
@@ -167,8 +220,8 @@ std::uint32_t __fastcall CreditsDialog_OnMessage20(std::uintptr_t, void*, std::u
 // drawn again.
 std::uint32_t __fastcall CreditsDialog_Draw(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
                                             std::uint32_t c) {
-    Call3(kScreenGroupDraw, self - kCreditsGroupPart, a, b, c);
-    Call0(kCreditsViewDraw, self - kCreditsViewPart);
+    Call3(S3RE_CALL(kScreenGroupDraw, CScreenGroup_Draw), self - kCreditsGroupPart, a, b, c);
+    Call0(S3RE_CALL(kCreditsViewDraw, game::credits::Credits_CreditsView_Draw), self - kCreditsViewPart);
     return CallSlot0(VirtualBase(self - kCreditsVbptrPart), kInvalidateSlot);
 }
 
@@ -177,29 +230,33 @@ std::uint32_t __fastcall CreditsDialog_Draw(std::uintptr_t self, void*, std::uin
 std::uint32_t __fastcall GameLaunchDialog_OnCancel(std::uintptr_t self, void*, std::uint32_t) {
     const GameLaunchDialogFields* const dialog = As<GameLaunchDialogFields>(self);
     if (dialog->lobby_game == 0) {
-        Call0(kRequestLeaveSession, dialog->shared_data);
+        Call0(S3RE_CALL(kRequestLeaveSession, CMenuSharedData_RequestLeaveSession), dialog->shared_data);
     } else {
-        Call0(kSettingsReset, g_gameSettings.address());
+        Call0(S3RE_CALL(kSettingsReset, GameSettings_Reset), g_gameSettings.address());
     }
-    return Call2(kPostCommand, VirtualBase(self + 4), kResultBack, 0);
+    return Call2(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), VirtualBase(self + 4), kResultBack, 0);
 }
 
 // Purpose: The launch screen's "Warp" button: the host tells the lobby
 // manager the game's team layout (probably to advertise the game).
 std::uint32_t __fastcall GameLaunchDialog_OnWarp(std::uintptr_t self, void*, std::uint32_t) {
-    const std::uint32_t hosts = Call0(kFirstSetupHasParty, g_gameSettings.address());
+    const std::uint32_t hosts =
+        Call0(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), g_gameSettings.address());
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return hosts;
     }
     const std::uint32_t sharedData = As<GameLaunchDialogFields>(self)->shared_data;
     std::uint32_t lock = 0;  // the local Win32::CLock (one pointer)
-    Call1(kLockConstruct, Address(&lock), Call0(kGetLock, sharedData));
+    Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), Address(&lock),
+          Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), sharedData));
     std::uint32_t result = 0;
     __try {
-        const std::uint32_t kind = Call0(kTeamLayoutKind, g_gameSettings.address());
-        Call1(kLobbySetGameType, As<MenuSharedDataFields>(sharedData)->lobby_manager, kind);
+        const std::uint32_t kind =
+            Call0(S3RE_CALL(kTeamLayoutKind, GameSettings_TeamLayoutKind), g_gameSettings.address());
+        Call1(S3RE_CALL(kLobbySetGameType, game::ui::CLobbyManager_StartGame),
+              As<MenuSharedDataFields>(sharedData)->lobby_manager, kind);
     } __finally {
-        result = Call0(kLockDestroy, Address(&lock));
+        result = Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Address(&lock));
     }
     return result;
 }
@@ -211,7 +268,7 @@ std::uint32_t __fastcall GameSetupDialog_OnParentChanged(std::uintptr_t self, vo
     }
     const std::uintptr_t dialog = self - kSetupSlot26Part;
     const std::uintptr_t sender = dialog == 0 ? 0 : VirtualBase(dialog + 4);
-    return Call1(kOnChooseMap, dialog, static_cast<std::uint32_t>(sender));
+    return Call1(S3RE_CALL(kOnChooseMap, CGameSetupDialog_OnChooseMap), dialog, static_cast<std::uint32_t>(sender));
 }
 
 // Purpose: The team list changed: reads the controls and refreshes the
@@ -222,9 +279,9 @@ std::uint32_t __fastcall GameSetupDialog_OnTeamListChanged(std::uintptr_t self, 
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original
     }
-    Call0(kReadControls, self);
-    Call0(kUpdateGameTypeOptions, self);
-    return Call0(kUpdateControls, self);
+    Call0(S3RE_CALL(kReadControls, CGameSetupDialog_ReadControls), self);
+    Call0(S3RE_CALL(kUpdateGameTypeOptions, CGameSetupDialog_UpdateGameTypeOptions), self);
+    return Call0(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
 }
 
 // Purpose: The team list's row of a team (the identity).

@@ -7,11 +7,25 @@
 // vector with one of two resize functions, and when that fails uses index 0
 // without the "length changed" call.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "watcom/ptr_vector.h"
 
 #include <cstdint>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+}  // namespace s3re::game
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t __fastcall PtrVector_ResizeClampLength(PtrVector* self, void*, std::uint32_t n);
+}  // namespace s3re::watcom
 
 namespace s3re::game::ui::setup {
 
@@ -31,18 +45,18 @@ inline std::uint32_t InlineIndex(watcom::PtrVector* v, std::int32_t index, Grow 
         return static_cast<std::uint32_t>(index);
     }
     if (v->length != 0) {
-        CallThis(kVectorError, v);
+        CallThis(S3RE_CALL(kVectorError, NoOp), v);
         return index < 0 ? 0 : static_cast<std::uint32_t>(last);
     }
-    CallThis(kVectorError, v);
-    CallThis(kVectorError, v);
+    CallThis(S3RE_CALL(kVectorError, NoOp), v);
+    CallThis(S3RE_CALL(kVectorError, NoOp), v);
     if (v->capacity == 0) {
         if (grow == Grow::kResizeClamp) {
-            if (CallThis(kResizeClamp, v, 1u) == 0) {
+            if (CallThis(S3RE_CALL(kResizeClamp, watcom::PtrVector_ResizeClampLength), v, 1u) == 0) {
                 return 0;
             }
         } else {
-            if (CallThis(kResize, v, 1u) == 0) {
+            if (CallThis(S3RE_CALL(kResize, watcom::PtrVector_Resize), v, 1u) == 0) {
                 return 0;
             }
             if (v->length > 1) {

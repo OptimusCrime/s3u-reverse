@@ -19,6 +19,7 @@
 //   allocator; docs/reimplementation_notes.md, "Uninitialized stack data in
 //   general").
 
+#include "game/call.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -29,7 +30,21 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 
@@ -38,10 +53,7 @@ using TextAddressFn = const char*(__fastcall*)(std::uintptr_t graphics, void* ed
                                                std::int32_t variant);
 using ShowMessageBoxFn = std::uint32_t(__fastcall*)(std::uintptr_t thread, void* edx, const String* text,
                                                     std::uint32_t flag);
-using AssignSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                            std::uint32_t n);
 using AssignCharsFn = String*(__fastcall*)(String* self, void* edx, const char* s, std::uint32_t n);
-using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
 
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress (ours)
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox (ours)
@@ -64,7 +76,7 @@ struct LobbyMessageOwner {
 static_assert(offsetof(LobbyMessageOwner, graphics) == 0xc4);
 static_assert(offsetof(LobbyMessageOwner, drawThread) == 0xc8);
 
-void Tidy(String* s, bool built) { reinterpret_cast<TidyFn>(kTidy)(s, nullptr, built ? 1 : 0); }
+void Tidy(String* s, bool built) { S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, built ? 1 : 0); }
 
 void Empty(String* s) {
     s->allocator = kAllocator;
@@ -77,22 +89,23 @@ void Empty(String* s) {
 // (text 0x90159) through the menu thread.
 std::uint32_t __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std::uint32_t) {
     auto* owner = reinterpret_cast<LobbyMessageOwner*>(self);
-    const char* text = reinterpret_cast<TextAddressFn>(kTextAddress)(owner->graphics, nullptr, kMessageText,
-                                                                     kAllVariants);
+    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
+        reinterpret_cast<void*>(owner->graphics), nullptr, kMessageText, static_cast<std::uint32_t>(kAllVariants)));
     String message;
     Empty(&message);
     if (text != nullptr) {
         String first;
         Empty(&first);
-        reinterpret_cast<AssignCharsFn>(kAssignChars)(&first, nullptr, text, msvc6::detail::Length(text));
+        S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&first, nullptr, text, msvc6::detail::Length(text));
         String second;
         Empty(&second);
-        reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(&second, nullptr, &first, 0, kAll);
-        reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(&message, nullptr, &second, 0, msvc6::detail::Npos());
+        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&second, nullptr, &first, 0, kAll);
+        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&message, nullptr, &second, 0, msvc6::detail::Npos());
         Tidy(&second, true);
         msvc6::detail::TidyFreeReturningEax(&first);
     }
-    reinterpret_cast<ShowMessageBoxFn>(kShowMessageBox)(owner->drawThread, nullptr, &message, kShowFlag);
+    S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(owner->drawThread, nullptr,
+                                                              reinterpret_cast<std::uint32_t>(&message), kShowFlag);
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
     return msvc6::detail::TidyFreeReturningEax(&message);
 }

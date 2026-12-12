@@ -49,6 +49,11 @@
 // string by 0x409a50 (63) around its narrowed copy (64, 65); the empty
 // string _Tidy_free'd during its final erase (66).
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/ui/game_settings_layout.h"
+#include "msvc6/wstring.h"
+#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -65,7 +70,87 @@
 #include <cstring>
 #include <excpt.h>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/string.cpp
+String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
+                                            const char* s, std::uint32_t count);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void __fastcall String_TidyFree(String* self, void*);
+// msvc6/wstring.cpp
+void __fastcall WString_Destroy(WString* self, void* edx);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/framework_helpers.cpp
+void __fastcall DirkPlayer_Destruct(void* self, void*);
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*, std::uint32_t capacity);
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+// framework/wide_strings.cpp
+msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// net/lobby_group.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void*, std::uint32_t result);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// net/net_player_setup.cpp
+std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);
+// net/net_player_setup_chat.cpp
+msvc6::WString* __fastcall DirkPlayer_ChatLine(std::uintptr_t self, void*, msvc6::WString* result);
+// ui/game_settings_access.cpp
+std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
+std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);
+std::uint32_t __fastcall GameSettings_TeamCount(GameSettings* self, void*);
+std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void*);
+// ui/game_settings_load.cpp
+std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);
+// ui/game_settings_players.cpp
+DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);
+DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
+// ui/ui_dialog_fonts.cpp
+std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CImageButton_SetImages(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t normal,
+                                                std::uint32_t pressed, std::uint32_t hover);
+std::uint32_t __fastcall CListView_GetCell(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
+std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*);
+std::uint32_t __fastcall CListView_RemoveAllLines(std::uintptr_t self, void*);
+std::uint32_t __fastcall CStaticFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t frame);
+// ui/ui_list_selection.cpp
+std::uint32_t __fastcall CListView_GetCellEdit(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
+std::uint32_t __fastcall CListView_GetCellImageButton(std::uintptr_t self, void*, std::uint32_t line,
+                                                      std::uint32_t column);
+std::uint32_t __fastcall CListView_GetCellStaticFrame(std::uintptr_t self, void*, std::uint32_t line,
+                                                      std::uint32_t column);
+// ui/ui_list_view_lines.cpp
+std::uint32_t __fastcall CListView_AddLine(std::uintptr_t self, void*, std::uint32_t height, std::uint32_t flag);
+// ui/ui_list_view_setters.cpp
+void __fastcall CListView_SetCellImage(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
+                                       std::uint32_t image);
+void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
+                                      const msvc6::String* text);
 
 namespace {
 
@@ -182,7 +267,8 @@ void ReleaseNarrowInline(String* s) {
         if (count != 0 && count != 0xff) {
             --count;
         } else {
-            CallCdecl(kOperatorDelete, reinterpret_cast<std::uint8_t*>(s->ptr) - 1);
+            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete),
+                      reinterpret_cast<std::uint8_t*>(s->ptr) - 1);
         }
     }
     s->ptr = nullptr;
@@ -196,7 +282,8 @@ void ReleaseWideInline(String* s) {
         if (count != 0 && count != 0xff) {
             --count;
         } else {
-            CallCdecl(kOperatorDelete, reinterpret_cast<std::uint8_t*>(s->ptr) - 2);
+            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete),
+                      reinterpret_cast<std::uint8_t*>(s->ptr) - 2);
         }
     }
     s->ptr = nullptr;
@@ -204,8 +291,8 @@ void ReleaseWideInline(String* s) {
     s->res = 0;
 }
 
-void TidyFree(String* s) { CallThis(kStringTidyFree, s); }
-void Destroy(String* s) { CallThis(kStringDestroy, s); }
+void TidyFree(String* s) { CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s); }
+void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
 
 // cell = string(string(text)): the whole text by _Tidy(false) + assign(ptr,
 // n), its copy by string(x, 0, -1), assigned (states 5 and 6: the copy and
@@ -214,25 +301,25 @@ void BuildText(String* cell, const char* text) {
     const std::uint8_t allocator = 0;
     String whole;
     whole.allocator = allocator;
-    CallThis(kStringTidy, &whole, 0u);
-    CallThis(kAssignChars, &whole, text, msvc6::detail::Length(text));
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &whole, 0u);
+    CallThis(S3RE_CALL(kAssignChars, msvc6::String_AssignChars), &whole, text, msvc6::detail::Length(text));
     __try {
         String part;
-        CallThis(kStringSubstr, &part, &whole, 0u, kAll, &allocator);
+        CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), &part, &whole, 0u, kAll, &allocator);
         __try {
-            CallThis(kAssignSubstr, cell, &part, 0u, msvc6::detail::Npos());
+            CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), cell, &part, 0u, msvc6::detail::Npos());
         } __finally {
             if (AbnormalTermination()) {
                 TidyFree(&part);
             }
         }
-        CallThis(kStringTidy, &part, 1u);
+        CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &part, 1u);
     } __finally {
         if (AbnormalTermination()) {
             TidyFree(&whole);
         }
     }
-    CallThis(kStringTidy, &whole, 1u);
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &whole, 1u);
 }
 
 // `call` with `s` alive: on unwinding ~string (the "set" states, e.g. 7) or
@@ -257,21 +344,25 @@ void WithString(String* s, bool built, F&& call) {
 void SetText(std::uintptr_t self, std::uint32_t row, std::uint32_t column, const char* text, bool freeInline) {
     String cell;
     cell.allocator = 0;
-    CallThis(kStringTidy, &cell, 0u);
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &cell, 0u);
     if (text != nullptr) {
         WithString(&cell, false, [&] { BuildText(&cell, text); });
     }
-    WithString(&cell, true, [&] { CallThis(kSetCellText, self + kPlayerList, row, column, &cell); });
-    WithString(&cell, false, [&] { CallThis(kStringErase, &cell, 0u, msvc6::detail::Npos()); });
+    WithString(&cell, true, [&] {
+        CallThis(S3RE_CALL(kSetCellText, CListView_SetCellText), self + kPlayerList, row, column, &cell);
+    });
+    WithString(&cell, false,
+               [&] { CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &cell, 0u, msvc6::detail::Npos()); });
     if (freeInline) {
         ReleaseNarrowInline(&cell);
     } else {
-        CallThis(kStringTidy, &cell, 1u);
+        CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &cell, 1u);
     }
 }
 
 const char* GameText(std::uintptr_t self, std::uint32_t id) {
-    return reinterpret_cast<const char*>(CallThis(kTextAddress, Field(self, kGraphics), id, kAnyRace));
+    return reinterpret_cast<const char*>(
+        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphics), id, kAnyRace));
 }
 
 // The original asks for the kind again before each comparison (0x48fd26,
@@ -282,23 +373,31 @@ void SetNameCell(std::uintptr_t self, Locals& l, std::uint32_t row) {
             SetText(self, row, kName, GameText(self, kTextPlayer), false);
             return;
         }
-        const auto* name = reinterpret_cast<String*>(CallThis(kGroupGetText, l.player, &l.temp));
+        const auto* name = reinterpret_cast<String*>(
+            CallThis(S3RE_CALL(kGroupGetText, LobbyClient_CGroup_GetText), l.player, &l.temp));
         const char* emptyText = texts::kEmpty.c_str();
         bool unnamed = false;
         WithString(&l.temp, true, [&] {  // state 9
-            unnamed = CallThis(kCompare, name, 0u, name->len, emptyText, msvc6::detail::Length(emptyText)) == 0;
+            unnamed = CallThis(S3RE_CALL(kCompare, msvc6::String_CompareChars), name, 0u, name->len, emptyText,
+                               msvc6::detail::Length(emptyText)) == 0;
         });
-        WithString(&l.temp, false, [&] { CallThis(kStringErase, &l.temp, 0u, msvc6::detail::Npos()); });  // 10
-        CallThis(kStringTidy, &l.temp, 1u);
+        WithString(&l.temp, false, [&] {
+            CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &l.temp, 0u, msvc6::detail::Npos());
+        });  // 10
+        CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &l.temp, 1u);
         if (unnamed) {
             SetText(self, row, kName, texts::kDPlaySync.c_str(), false);
         } else {
-            const std::uint32_t shown = CallThis(kGroupGetText, l.player, &l.temp);
+            const std::uint32_t shown =
+                CallThis(S3RE_CALL(kGroupGetText, LobbyClient_CGroup_GetText), l.player, &l.temp);
             WithString(&l.temp, true, [&] {  // state 16
-                CallThis(kSetCellText, self + kPlayerList, row, static_cast<std::uint32_t>(kName), shown);
+                CallThis(S3RE_CALL(kSetCellText, CListView_SetCellText), self + kPlayerList, row,
+                         static_cast<std::uint32_t>(kName), shown);
             });
-            WithString(&l.temp, false, [&] { CallThis(kStringErase, &l.temp, 0u, msvc6::detail::Npos()); });  // 17
-            CallThis(kStringTidy, &l.temp, 1u);
+            WithString(&l.temp, false, [&] {
+                CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &l.temp, 0u, msvc6::detail::Npos());
+            });  // 17
+            CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &l.temp, 1u);
         }
     } else if (Of(l, kKind) == kComputer) {
         SetText(self, row, kName, GameText(self, kTextComputer), false);
@@ -323,10 +422,10 @@ void SetRaceCell(std::uintptr_t self, Locals& l, std::uint32_t row) {
 }
 
 void SetFunctors(std::uintptr_t self, std::uint32_t row, std::uint32_t column) {
-    Field(CallThis(kCellImageButton, self + kPlayerList, row, column), kButtonFunctorA) =
-        static_cast<std::uint32_t>(self + kFunctorA);
-    Field(CallThis(kCellImageButton, self + kPlayerList, row, column), kButtonFunctorB) =
-        static_cast<std::uint32_t>(self + kFunctorB);
+    Field(CallThis(S3RE_CALL(kCellImageButton, CListView_GetCellImageButton), self + kPlayerList, row, column),
+          kButtonFunctorA) = static_cast<std::uint32_t>(self + kFunctorA);
+    Field(CallThis(S3RE_CALL(kCellImageButton, CListView_GetCellImageButton), self + kPlayerList, row, column),
+          kButtonFunctorB) = static_cast<std::uint32_t>(self + kFunctorB);
 }
 
 void SetOtherCells(std::uintptr_t self, Locals& l, std::uint32_t row) {
@@ -339,8 +438,10 @@ void SetOtherCells(std::uintptr_t self, Locals& l, std::uint32_t row) {
         colour = Of(l, kTeam);
     }
     if (colour != kNone) {
-        const std::uint32_t button = CallThis(kCellImageButton, list, row, static_cast<std::uint32_t>(kColourColumn));
-        CallThis(kSetImages, button, kColourImages, colour * 2, colour * 2 + 1, kNone);
+        const std::uint32_t button = CallThis(S3RE_CALL(kCellImageButton, CListView_GetCellImageButton), list, row,
+                                              static_cast<std::uint32_t>(kColourColumn));
+        CallThis(S3RE_CALL(kSetImages, CImageButton_SetImages), button, kColourImages, colour * 2, colour * 2 + 1,
+                 kNone);
     }
     SetFunctors(self, row, kColourColumn);
 
@@ -353,79 +454,96 @@ void SetOtherCells(std::uintptr_t self, Locals& l, std::uint32_t row) {
         value = (Of(l, kValue58) & 1) != 0 ? 2u : 1u;
         frame = kStateFrame;
     }
-    CallThis(kSetFrame, CallThis(kCellStaticFrame, list, row, static_cast<std::uint32_t>(kPing)), frame, value);
+    CallThis(S3RE_CALL(kSetFrame, CStaticFrame_SetFrame),
+             CallThis(S3RE_CALL(kCellStaticFrame, CListView_GetCellStaticFrame), list, row,
+                      static_cast<std::uint32_t>(kPing)),
+             frame, value);
 
-    const std::uint32_t wide = CallThis(kChatLine, l.player, &l.wide);
+    const std::uint32_t wide = CallThis(S3RE_CALL(kChatLine, DirkPlayer_ChatLine), l.player, &l.wide);
     __try {  // state 63: the wide string destroyed (0x409a50) on unwinding
-        using NarrowFn = String*(__fastcall*)(String* result, std::uint32_t wide);
-        String* narrow = reinterpret_cast<NarrowFn>(kWideToNarrow)(&l.temp, wide);
+        String* narrow =
+            S3RE_CALL(kWideToNarrow, WideToNarrowString)(&l.temp, reinterpret_cast<const msvc6::WString*>(wide));
         WithString(&l.temp, true, [&] {  // state 64
-            CallThis(kSetCellText, list, row, static_cast<std::uint32_t>(kChat), narrow);
+            CallThis(S3RE_CALL(kSetCellText, CListView_SetCellText), list, row, static_cast<std::uint32_t>(kChat),
+                     narrow);
         });
         WithString(&l.temp, false, [&] { msvc6::detail::Erase(&l.temp, 0, msvc6::detail::Npos()); });  // 65
-        CallThis(kStringTidy, &l.temp, 1u);
+        CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &l.temp, 1u);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kWideDestroy, &l.wide);
+            CallThis(S3RE_CALL(kWideDestroy, msvc6::WString_Destroy), &l.wide);
         }
     }
     ReleaseWideInline(&l.wide);
 
-    const std::uint32_t edit = CallThis(kCellEdit, list, row, static_cast<std::uint32_t>(kChat));
+    const std::uint32_t edit =
+        CallThis(S3RE_CALL(kCellEdit, CListView_GetCellEdit), list, row, static_cast<std::uint32_t>(kChat));
     CallVirtual(ElementAt(edit + 4), 6, 1u);
-    Byte(CallThis(kCellEdit, list, row, static_cast<std::uint32_t>(kChat)), kEditFlag48) = 1;
-    const std::uint32_t local = CallThis(kLocalPlayerId, Settings());
+    Byte(CallThis(S3RE_CALL(kCellEdit, CListView_GetCellEdit), list, row, static_cast<std::uint32_t>(kChat)),
+         kEditFlag48) = 1;
+    const std::uint32_t local = CallThis(S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId), Settings());
     if (Of(l, kPlayerId) == local) {
-        Byte(CallThis(kCellEdit, list, row, static_cast<std::uint32_t>(kChat)), kEditFlag44) = 0;
-        CallVirtual(CallThis(kCellEdit, list, row, static_cast<std::uint32_t>(kChat)), 0, 1u);
+        Byte(CallThis(S3RE_CALL(kCellEdit, CListView_GetCellEdit), list, row, static_cast<std::uint32_t>(kChat)),
+             kEditFlag44) = 0;
+        CallVirtual(CallThis(S3RE_CALL(kCellEdit, CListView_GetCellEdit), list, row, static_cast<std::uint32_t>(kChat)),
+                    0, 1u);
         if (Byte(self, kFlagCd) == 0) {
-            CallVirtual(CallThis(kCell, list, row, static_cast<std::uint32_t>(kChat)), 3, 0u);
+            CallVirtual(CallThis(S3RE_CALL(kCell, CListView_GetCell), list, row, static_cast<std::uint32_t>(kChat)), 3,
+                        0u);
         }
     } else {
-        CallVirtual(CallThis(kCellEdit, list, row, static_cast<std::uint32_t>(kChat)), 0, 0u);
+        CallVirtual(CallThis(S3RE_CALL(kCellEdit, CListView_GetCellEdit), list, row, static_cast<std::uint32_t>(kChat)),
+                    0, 0u);
     }
 
     if (Byte(self, kNoLocalRows) != 0) {
         return;
     }
-    CallThis(kSetCellImage, list, row, static_cast<std::uint32_t>(kReady),
+    CallThis(S3RE_CALL(kSetCellImage, CListView_SetCellImage), list, row, static_cast<std::uint32_t>(kReady),
              (Of(l, kFlag54) & 0xff) != 0 ? kReadyImage : kNotReadyImage);
     SetFunctors(self, row, kReady);
-    if ((CallThis(kIsHost, Settings()) & 0xff) == 0) {
+    if ((CallThis(S3RE_CALL(kIsHost, GameSettings_IsHost), Settings()) & 0xff) == 0) {
         return;
     }
-    CallThis(kSetCellImage, list, row, static_cast<std::uint32_t>(kKick), Of(l, kKind) == kHuman ? kHumanImage : kOtherImage);
+    CallThis(S3RE_CALL(kSetCellImage, CListView_SetCellImage), list, row, static_cast<std::uint32_t>(kKick),
+             Of(l, kKind) == kHuman ? kHumanImage : kOtherImage);
     SetFunctors(self, row, kKick);
-    if ((CallThis(kIsSavegame, Settings()) & 0xff) != 0) {
+    if ((CallThis(S3RE_CALL(kIsSavegame, GameSettings_IsSavegame), Settings()) & 0xff) != 0) {
         return;
     }
-    CallThis(kSetCellImage, list, row, static_cast<std::uint32_t>(kSlot), Of(l, kKind) == kClosed ? kClosedImage : kOpenImage);
+    CallThis(S3RE_CALL(kSetCellImage, CListView_SetCellImage), list, row, static_cast<std::uint32_t>(kSlot),
+             Of(l, kKind) == kClosed ? kClosedImage : kOpenImage);
     SetFunctors(self, row, kSlot);
 }
 
 void RebuildRows(std::uintptr_t self, Locals& l) {
     const std::uintptr_t list = self + kPlayerList;
     const std::int32_t wanted =
-        static_cast<std::int32_t>(CallThis(kTeamCount, Settings()) + CallThis(kSetupCount, Settings()) - 1);
-    if (static_cast<std::int32_t>(CallThis(kLineCount, list)) == wanted) {
+        static_cast<std::int32_t>(CallThis(S3RE_CALL(kTeamCount, GameSettings_TeamCount), Settings()) +
+                                  CallThis(S3RE_CALL(kSetupCount, DirkPlayer_RequestedRace), Settings()) - 1);
+    if (static_cast<std::int32_t>(CallThis(S3RE_CALL(kLineCount, CListView_GetLineCount), list)) == wanted) {
         return;
     }
-    CallThis(kRemoveAllLines, list);
+    CallThis(S3RE_CALL(kRemoveAllLines, CListView_RemoveAllLines), list);
     std::uint32_t team = 0;
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(CallThis(kSetupCount, Settings())); ++i) {
-        CallThis(kPlayerAssign, l.player, CallThis(kPlayerSetup, Settings(), i));
+    for (std::int32_t i = 0;
+         i < static_cast<std::int32_t>(CallThis(S3RE_CALL(kSetupCount, DirkPlayer_RequestedRace), Settings())); ++i) {
+        CallThis(S3RE_CALL(kPlayerAssign, DirkPlayer_Assign), l.player,
+                 CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), Settings(), i));
         if (Of(l, kTeam) != kNone && Of(l, kTeam) != team) {
-            CallThis(kAddLine, list, kSeparatorHeight, 1u);
+            CallThis(S3RE_CALL(kAddLine, CListView_AddLine), list, kSeparatorHeight, 1u);
             ++team;
         }
         const std::uintptr_t element = ElementAt(self + 4);
-        std::int32_t height = static_cast<std::int32_t>(CallThis(kLineHeight, element, 1u));
+        std::int32_t height =
+            static_cast<std::int32_t>(CallThis(S3RE_CALL(kLineHeight, Dialog_GetLineHeight), element, 1u));
         if (height < kMinLineHeight) {
             height = kMinLineHeight;
         } else {
-            height = static_cast<std::int32_t>(CallThis(kLineHeight, ElementAt(self + 4), 1u));
+            height = static_cast<std::int32_t>(
+                CallThis(S3RE_CALL(kLineHeight, Dialog_GetLineHeight), ElementAt(self + 4), 1u));
         }
-        CallThis(kAddLine, list, height, 0u);
+        CallThis(S3RE_CALL(kAddLine, CListView_AddLine), list, height, 0u);
     }
 }
 
@@ -433,8 +551,11 @@ void Fill(std::uintptr_t self, Locals& l) {
     RebuildRows(self, l);
     std::uint32_t row = 0;
     std::uint32_t team = 0;
-    for (std::int32_t slot = 0; slot < static_cast<std::int32_t>(CallThis(kSetupCount, Settings())); ++slot) {
-        CallThis(kPlayerAssign, l.player, CallThis(kPlayerSetup, Settings(), slot));
+    for (std::int32_t slot = 0;
+         slot < static_cast<std::int32_t>(CallThis(S3RE_CALL(kSetupCount, DirkPlayer_RequestedRace), Settings()));
+         ++slot) {
+        CallThis(S3RE_CALL(kPlayerAssign, DirkPlayer_Assign), l.player,
+                 CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), Settings(), slot));
         if (Of(l, kTeam) != kNone && Of(l, kTeam) != team) {
             ++team;
             ++row;
@@ -464,44 +585,48 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self,
     std::uint32_t result = 0;
     int constructed = 0;
     __try {
-        CallThis(kIntVectorConstruct, l.vector, 10u);
+        CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare), l.vector, 10u);
         l.vector[kVectorGrow / 4] = 5;
         l.vector[kVectorCount / 4] = 0;
         l.vector[0] = vtables::kWCValSortedVector_int;
         constructed = 1;
-        CallThis(kPlayerConstruct, l.player);
+        CallThis(S3RE_CALL(kPlayerConstruct, DirkPlayer_Construct), l.player);
         constructed = 2;
         l.empty.allocator = 0;
-        CallThis(kStringTidy, &l.empty, 0u);
+        CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &l.empty, 0u);
         constructed = 3;
-        CallThis(kLockConstruct, l.lock, CallThis(kGetLock, Field(self, kSharedData)));
+        CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), l.lock,
+                 CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)));
         constructed = 4;
-        if ((CallThis(kHasParty, Settings()) & 0xff) != 0) {
+        if ((CallThis(S3RE_CALL(kHasParty, GameSettings_FirstSetupHasParty), Settings()) & 0xff) != 0) {
             Fill(self, l);
         }
         constructed = 3;
-        CallThis(kLockDestroy, l.lock);
+        CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), l.lock);
         constructed = 2;  // state 66: the string by its erase's own unwinding, then the player and the vector
-        WithString(&l.empty, false, [&] { CallThis(kStringErase, &l.empty, 0u, msvc6::detail::Npos()); });
+        WithString(&l.empty, false, [&] {
+            CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &l.empty, 0u, msvc6::detail::Npos());
+        });
         ReleaseNarrowInline(&l.empty);
         constructed = 1;
-        CallThis(kPlayerDestroy, l.player);
+        CallThis(S3RE_CALL(kPlayerDestroy, DirkPlayer_Destruct), l.player);
         constructed = 0;
         l.vector[0] = vtables::kWCVectorBase_int;
-        result = CallThis(kIntVectorDestroy, l.vector);
+        result = CallThis(S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy), l.vector);
     } __finally {
         if (_abnormal_termination()) {
             if (constructed >= 4) {
-                CallThis(kLockDestroy, l.lock);
+                CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), l.lock);
             }
             if (constructed >= 3) {
                 Destroy(&l.empty);  // state 2
             }
             if (constructed >= 2) {
-                CallThis(kPlayerDestroy, l.player);
+                CallThis(S3RE_CALL(kPlayerDestroy, DirkPlayer_Destruct), l.player);
             }
             if (constructed >= 1) {
-                CallThis(kIntVectorUnwind, l.vector);  // state 0: the twin destructor, the vtable as it is
+                CallThis(S3RE_CALL(kIntVectorUnwind, watcom::VectorDestructor_4143b0),
+                         l.vector);  // state 0: the twin destructor, the vtable as it is
             }
         }
     }

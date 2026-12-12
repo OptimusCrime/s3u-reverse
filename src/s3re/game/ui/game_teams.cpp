@@ -30,6 +30,7 @@
 //   -> AL = (+0x10 == other's +0x10); the rest of EAX is this +0x10. The
 //   one caller (0x437539) masks AL.
 
+#include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -44,6 +45,10 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/framework_helpers.cpp
+void __fastcall DirkPlayer_Destruct(void* self, void*);
 
 namespace {
 
@@ -93,10 +98,9 @@ Team* __fastcall CTeam_ConstructId(Team* self, void*, std::int32_t id) {
 // Purpose: Destructor of a team: destroys its player setups and frees both
 // lists.
 std::uint32_t __fastcall CTeam_Destroy(Team* self, void*) {
-    watcom::DestroyVector(&self->players, vtables::kWCBareVectorBase_CPlayer, vtables::kWCExcept,
-                          sizeof(DirkPlayer), [](std::uint32_t player) {
-                              reinterpret_cast<void(__fastcall*)(std::uint32_t, void*)>(kDestroyPlayer)(player,
-                                                                                                    nullptr);
+    watcom::DestroyVector(&self->players, vtables::kWCBareVectorBase_CPlayer, vtables::kWCExcept, sizeof(DirkPlayer),
+                          [](std::uint32_t player) {
+                              S3RE_CALL(kDestroyPlayer, DirkPlayer_Destruct)(reinterpret_cast<void*>(player), nullptr);
                           });
     return watcom::DestroyVector(&self->player_ids, vtables::kWCBareVectorBase_int, vtables::kWCExcept, 0,
                                  [](std::uint32_t) {});

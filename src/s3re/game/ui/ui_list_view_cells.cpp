@@ -49,6 +49,8 @@
 //   dynamic_cast to CStaticText gets CStaticText::SetColor 0x41ca30(colour)
 //   (no null check). EAX not used by its 8 callers.
 
+#include "game/call.h"
+#include "watcom/vector_base.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
@@ -61,7 +63,41 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_rtti.cpp
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
+                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*, std::uint32_t key);
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*, std::uint32_t key);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_SetRect(void* self, void*, const RECT* rect);
+// ui/ui_control_members.cpp
+std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CColumn_SetTooltipTextId(std::uintptr_t self, void*, std::uint32_t textId);
+std::uint32_t __fastcall CStaticText_SetColor(std::uintptr_t self, void*, std::uint32_t colour);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
+// ui/ui_list_items.cpp
+std::uint32_t __fastcall CProgressBar_SetProgress(std::uintptr_t self, void*, std::uint32_t maximum,
+                                                  std::uint32_t value);
+// ui/ui_list_vectors.cpp
+std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(watcom::VectorBase* self, void*, std::uint32_t n);
 
 namespace {
 
@@ -140,7 +176,8 @@ std::uint32_t ColumnIndex(std::uintptr_t columns, std::int32_t index) {
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
     if (Field<std::uint32_t>(columns, 0x0c) == 0) {
-        if (reinterpret_cast<Thiscall1>(kColumnBareResize)(columns, nullptr, 1) == 0) {
+        if (S3RE_CALL(kColumnBareResize, WCBareVectorBase_CColumn_resize)(
+                reinterpret_cast<watcom::VectorBase*>(columns), nullptr, 1) == 0) {
             return 0;
         }
         if (length > 1) {
@@ -164,9 +201,11 @@ std::uint32_t LookUpCell(std::uintptr_t self, std::uint32_t key) {
     std::uint32_t& searchKey = Field<std::uint32_t>(cells, off::kCellsSearchKey);
     searchKey = key;
     const auto keyAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&searchKey));
-    std::uint32_t found = reinterpret_cast<Thiscall1>(kSkipFind)(cells, nullptr, keyAddress);
+    std::uint32_t found =
+        S3RE_CALL(kSkipFind, watcom::WCSkipNonTempBase_BaseFind)(reinterpret_cast<void*>(cells), nullptr, keyAddress);
     if (found == 0) {
-        found = reinterpret_cast<Thiscall1>(kSkipInsert)(cells, nullptr, keyAddress);
+        found = S3RE_CALL(kSkipInsert, watcom::WCSkipNonTempBase_BaseInsert)(reinterpret_cast<void*>(cells), nullptr,
+                                                                             keyAddress);
         if (found == 0) {
             return *reinterpret_cast<volatile std::uint32_t*>(found);  // reads address 0, as the original
         }
@@ -175,10 +214,11 @@ std::uint32_t LookUpCell(std::uintptr_t self, std::uint32_t key) {
 }
 
 std::uint32_t CellAs(std::uintptr_t self, std::uint32_t key, std::uintptr_t type) {
-    using DynamicCastFn = std::uint32_t(__cdecl*)(std::uint32_t object, std::int32_t vfDelta, std::uintptr_t source,
-                                                  std::uintptr_t target, std::int32_t isReference);
     const std::uint32_t cell = LookUpCell(self, key);
-    return reinterpret_cast<DynamicCastFn>(kDynamicCast)(cell, 0, type_descriptor::kCScreenElement, type, 0);
+    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
+        reinterpret_cast<void*>(cell), 0,
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type), 0));
 }
 
 }  // namespace
@@ -210,17 +250,18 @@ void __fastcall CListView_SetCellProgress(std::uintptr_t self, void*, std::uint3
         return;
     }
     const std::uint32_t bar = CellAs(self, (line << 16) + column, type_descriptor::kCProgressBar);
-    reinterpret_cast<Thiscall2>(kProgressSetProgress)(bar, nullptr, maximum, value);
+    S3RE_CALL(kProgressSetProgress, CProgressBar_SetProgress)(bar, nullptr, maximum, value);
 }
 
 // Purpose: Gives a list view column (its header and every cell) a tooltip text.
 void __fastcall CListView_SetColumnTooltip(std::uintptr_t self, void*, std::uint32_t column, std::uint32_t textId) {
     const std::uintptr_t entry = Column(self, static_cast<std::int32_t>(column));
-    reinterpret_cast<Thiscall1>(kColumnSetTooltip)(entry, nullptr, textId);
+    S3RE_CALL(kColumnSetTooltip, CColumn_SetTooltipTextId)(entry, nullptr, textId);
     std::uint32_t key = column;
     for (std::uint32_t line = 0; line < Field<std::uint32_t>(self, off::kLineCount); ++line, key += 0x10000) {
         const std::uint32_t control = CellAs(self, key, type_descriptor::kCControl);
-        reinterpret_cast<Thiscall1>(kControlSetTooltip)(control, nullptr, textId);
+        S3RE_CALL(kControlSetTooltip, CControl_SetTooltipTextId)(reinterpret_cast<ui::CControl*>(control), nullptr,
+                                                                 textId);
     }
 }
 
@@ -258,16 +299,17 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(std::uintptr_t self, void*) {
         const LONG bottom = rect().bottom;
         const RECT bar{right - kScrollBarWidth, y, right, bottom};
         const std::uintptr_t barElement = self + off::kScrollBarVbPtr + Displacement(self, off::kScrollBarVbPtr);
-        reinterpret_cast<Thiscall1>(kElementSetRect)(barElement, nullptr,
-                                                     static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar)));
+        S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(
+            reinterpret_cast<void*>(barElement), nullptr,
+            reinterpret_cast<const RECT*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar))));
         Field<std::uint8_t>(self, off::kScrollBarShown) = 1;
     }
     // The bar's element (a null scroll bar would give 0: dead, it is a member).
     const std::uintptr_t barElement =
         scrollBar == 0 ? 0 : self + off::kScrollBarVbPtr + Displacement(self, off::kScrollBarVbPtr);
-    return reinterpret_cast<Thiscall2>(kGroupShowChild)(self + off::kRowsGroup, nullptr,
-                                                        Field<std::uint8_t>(self, off::kScrollBarShown),
-                                                        static_cast<std::uint32_t>(barElement));
+    return S3RE_CALL(kGroupShowChild, CScreenGroup_ShowChild)(self + off::kRowsGroup, nullptr,
+                                                              Field<std::uint8_t>(self, off::kScrollBarShown),
+                                                              static_cast<std::uint32_t>(barElement));
 }
 
 // Purpose: Places the column headers of a list view left to right.
@@ -302,7 +344,7 @@ void __fastcall CListView_SetCellTextColor(std::uintptr_t self, void*, std::uint
         return;
     }
     const std::uint32_t text = CellAs(self, (line << 16) + column, type_descriptor::kCStaticText);
-    reinterpret_cast<Thiscall1>(kStaticTextSetColor)(text, nullptr, colour);
+    S3RE_CALL(kStaticTextSetColor, CStaticText_SetColor)(text, nullptr, colour);
 }
 
 using SetColourFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column,

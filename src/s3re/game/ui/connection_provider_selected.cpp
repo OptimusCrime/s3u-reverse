@@ -38,6 +38,8 @@
 // Known differences: the strings' allocator bytes are uninitialized frame
 // bytes in the original, ours 0.
 
+#include "game/call.h"
+#include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
@@ -56,7 +58,39 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+void __fastcall String_Destroy(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// framework/directx_netsession.cpp
+bool __fastcall DirectX_CConnectionShortcut_SameConnection(void* self, void*,
+                                                           const game::framework::CConnectionShortcut* other);
+game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(void* self, void*);
+std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self, void*);
+void* __fastcall DirectX_CConnectionShortcut_Assign(void* self, void*,
+                                                    const game::framework::CConnectionShortcut* other);
+void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void*);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// framework/win32_throwers.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);
+// net/menu_shared_data.cpp
+std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
+                                                                           std::int32_t index);
+std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self, void*,
+                                                                       std::uint32_t n);
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
 
 namespace {
 
@@ -112,12 +146,13 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     const std::uintptr_t self = Addr(&list);
     if (list.length != 0) {
         const std::int32_t clamped = index < 0 ? 0 : lastIndex;
-        CallThis(kErrorHook, self);
+        CallThis(S3RE_CALL(kErrorHook, NoOp), self);
         return static_cast<std::uint32_t>(clamped);
     }
-    CallThis(kErrorHook, self);
-    CallThis(kErrorHook, self);
-    if (list.capacity == 0 && CallThis(kShortcutResize, self, 1u) == 0) {
+    CallThis(S3RE_CALL(kErrorHook, NoOp), self);
+    CallThis(S3RE_CALL(kErrorHook, NoOp), self);
+    if (list.capacity == 0 &&
+        CallThis(S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize), self, 1u) == 0) {
         return 0;
     }
     CallVirtual(self, kVectorSlotGrow, 0u);
@@ -126,8 +161,8 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
 }
 
 bool IsTcpIp(std::uintptr_t shortcut) {
-    const auto* provider =
-        reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(CallThis(kGetServiceProvider, shortcut)));
+    const auto* provider = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
+        CallThis(S3RE_CALL(kGetServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider), shortcut)));
     return std::memcmp(provider, g_dpspGuidTcpip.get(), 16) == 0;
 }
 
@@ -136,22 +171,23 @@ void ShowAddressControls(std::uintptr_t self, bool show) {
     const std::uintptr_t edit = Field(self, kAddressEdit);
     const std::uintptr_t element = edit == 0 ? 0 : ElementAt(edit + 4);
     const std::uint32_t flag = show ? 1u : 0u;
-    CallThis(kShowChild, self + kGroup, flag, element);
-    CallThis(kShowChild, self + kGroup, flag, Field(self, kAddressLabel));
+    CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self + kGroup, flag, element);
+    CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self + kGroup, flag, Field(self, kAddressLabel));
 }
 
 // The current shortcut = a default one (states 6 / 5).
 void ResetCurrentShortcut(MenuSharedData& shared) {
     alignas(4) std::uint8_t local[kShortcutBytes];
-    const std::uint32_t made = CallThis(kShortcutConstruct, Addr(local));
+    const std::uint32_t made =
+        CallThis(S3RE_CALL(kShortcutConstruct, DirectX_CConnectionShortcut_ConstructEmpty), Addr(local));
     __try {
-        CallThis(kShortcutAssign, Addr(shared.shortcut), made);
+        CallThis(S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign), Addr(shared.shortcut), made);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kShortcutDestroy, Addr(local));
+            CallThis(S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy), Addr(local));
         }
     }
-    CallThis(kShortcutDestroy, Addr(local));
+    CallThis(S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy), Addr(local));
 }
 
 // location = string(string("")), the text by _Tidy(false) + assign(ptr, n)
@@ -202,14 +238,11 @@ void PulseNetThread(MenuSharedData& shared) {
         flags = 1;
         __try {
             const std::uint32_t error = g_importGetLastError.get()();
-            using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                              std::uint32_t error, const String* location);
-            reinterpret_cast<ThrowFn>(kThrowWin32Error)(texts::kVerifyPulseEvent.c_str(),
-                                                        texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error,
-                                                        &location);
+            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+                texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error, &location);
         } __finally {
             if (AbnormalTermination() && (flags & 1) != 0) {
-                CallThis(kStringDestroy, &location);
+                CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &location);
             }
         }
     }
@@ -228,9 +261,12 @@ void PulseNetThread(MenuSharedData& shared) {
 // The part under the lock (0x47dcca..0x47df40).
 void SelectProvider(std::uintptr_t self, std::int32_t index) {
     MenuSharedData& shared = Shared(self);
-    const std::uint32_t checked = CallThis(kIndexCheck, Addr(&shared.shortcuts), static_cast<std::uint32_t>(index));
+    const std::uint32_t checked = CallThis(S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck),
+                                           Addr(&shared.shortcuts), static_cast<std::uint32_t>(index));
     const std::uintptr_t chosen = shared.shortcuts.data + (checked << kShortcutShift);
-    if ((CallThis(kSameConnection, Addr(shared.shortcut), chosen) & 0xff) != 0) {
+    if ((CallThis(S3RE_CALL(kSameConnection, DirectX_CConnectionShortcut_SameConnection), Addr(shared.shortcut),
+                  chosen) &
+         0xff) != 0) {
         return;
     }
     const std::uint32_t element = ShortcutIndex(shared.shortcuts, index);
@@ -255,15 +291,16 @@ std::uint32_t __fastcall CConnectionDialog_OnProviderSelected(std::uintptr_t sel
                                             form);
     }
     std::uint32_t lock = 0;  // a Win32::CLock
-    CallThis(kLockConstruct, &lock, CallThis(kGetLock, Field(self, kShared)));
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)));
     __try {
         SelectProvider(self, index);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kLockDestroy, &lock);
+            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
         }
     }
-    return CallThis(kLockDestroy, &lock);
+    return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
 }
 
 using ProviderSelectedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender,

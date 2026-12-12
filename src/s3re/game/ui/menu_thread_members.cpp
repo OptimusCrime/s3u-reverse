@@ -96,6 +96,10 @@
 // RestoreSurfaces (0x00498690, slot 4): CGameDrawer::RestoreSurfaces,
 //   SetCursor(+0xa0). EAX: SetCursor's.
 
+#include "game/call.h"
+#include "game/framework/framework_layout.h"
+#include "game/logic/logic_thread_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
@@ -112,7 +116,85 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_rtti.cpp
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
+                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct IsvSList;
+// watcom/isv_slist.cpp
+std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/directx_draw_thread.cpp
+std::uint32_t __fastcall DirectX_CGameDrawThread_OnExit(void* self, void*);
+// framework/directx_drawer.cpp
+std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(void* self, void*, std::uint32_t);
+std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(void* self, void*);
+// framework/directx_drawer_lifetime.cpp
+void* __fastcall DirectX_CGameDrawer_Construct(void* self, void*, void* directDraw);
+// framework/directx_gamebase.cpp
+std::uint32_t __fastcall DirectX_CGameThread_RequestStop(void* self, void*, std::uint32_t result);
+// framework/game_config_fields.cpp
+std::uint32_t __fastcall GameConfig_Byte58(const GameConfig* self, void*);
+std::uint32_t __fastcall GameConfig_Dword94(const GameConfig* self, void*);
+std::uint32_t __fastcall GameConfig_FindCDByValue(GameConfig* self, void*, std::int32_t which);
+std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);
+std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
+// framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void*, std::uint32_t message,
+                                                                 std::uint32_t wParam, std::uint32_t lParam);
+// framework/win32_timer.cpp
+std::uint32_t __fastcall Win32_CTimer_Stop(game::framework::CTimer* self, void*);
+// graphics/directx_surface.cpp
+std::uint32_t __fastcall DirectX_CSurface_DDBltFast(void* self, void*, std::uint32_t x, std::uint32_t y, void* src,
+                                                    const RECT* srcRect, std::uint32_t flags);
+// graphics/gfx_files.cpp
+void __fastcall CGraphicsData_Close(void* self, void*);
+// logic/message_queue.cpp
+std::uint32_t* __fastcall MessageQueue_Pop(MessageQueue* self, void*);
+// ui/drawer_stop_video.cpp
+void __fastcall MenuDrawer_StopVideo(std::uintptr_t self, void*);
+// ui/game_settings_lifetime.cpp
+void __fastcall GameSettings_Reset(GameSettings* self, void*);
+// ui/game_settings_load.cpp
+std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void*);
+// ui/menu_draw_thread_lifetime.cpp
+std::uint32_t __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*);
+// ui/menu_drawer_cursor.cpp
+std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ExitMenus(std::uintptr_t self, void*, std::uint32_t code);
+std::uint32_t __fastcall MenuDrawThread_IsCDPresent(std::uintptr_t, void*, std::uint32_t value);
+std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(std::uintptr_t self, void*);
+// ui/menu_thread_screens.cpp
+std::uint32_t __fastcall MenuDrawThread_SetActualScreen(std::uintptr_t self, void*, std::uint32_t state,
+                                                        std::uint32_t screen);
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
+std::uint32_t __fastcall CScreenElement_DrawClipped(void* self, void*, std::uint32_t surface, const RECT* clip);
+// ui/ui_constant_slots.cpp
+void CScreenElement_OnLButtonDown();
+// ui/ui_dialog_globals.cpp
+std::uint32_t __cdecl Dialog_Shutdown();
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CScreen_InitDialogs(std::uintptr_t self, void*, std::uint32_t surface,
+                                             std::uint32_t graphicsData);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenGroup_PushModal(std::uintptr_t self, void*, std::uint32_t child);
+// ui/ui_screen_queue.cpp
+std::uint32_t __fastcall CScreenGroup_PopModal(std::uintptr_t self, void*, std::uint32_t child);
 
 namespace {
 
@@ -227,28 +309,31 @@ using Member4 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
                                            std::uint32_t c, std::uint32_t d);
 using Member5 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d, std::uint32_t e);
-using DynamicCastFn = std::uint32_t(__cdecl*)(std::uint32_t object, std::uint32_t vfDelta, std::uintptr_t source,
-                                              std::uintptr_t target, std::uint32_t isReference);
 
 template <typename T>
 T* As(std::uintptr_t self) {
     return reinterpret_cast<T*>(self);
 }
 
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
+template <typename F>
+std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
+template <typename F>
+std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
 }
-std::uint32_t Call2(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
+template <typename F>
+std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
 }
-std::uint32_t Call3(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+template <typename F>
+std::uint32_t Call3(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     return reinterpret_cast<Member3>(function)(self, nullptr, a, b, c);
 }
-std::uint32_t Call5(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                    std::uint32_t d, std::uint32_t e) {
+template <typename F>
+std::uint32_t Call5(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
+                    std::uint32_t e) {
     return reinterpret_cast<Member5>(function)(self, nullptr, a, b, c, d, e);
 }
 
@@ -299,7 +384,7 @@ void DeleteDialog(std::uint32_t dialog) {
 }
 
 std::uint32_t SetActualScreen(std::uintptr_t self, std::uint32_t state, std::uint32_t screen) {
-    return Call2(kSetActualScreen, self, state, screen);
+    return Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, state, screen);
 }
 
 // operator new + a constructor; the block is freed when the constructor
@@ -369,9 +454,9 @@ void ShowFourArgumentDialog(std::uintptr_t self, std::uintptr_t constructor, std
 
 // Starts the chosen game when its CD is in the drive.
 void StartGameIfCD(std::uintptr_t self, std::uint32_t cd) {
-    if (static_cast<std::uint8_t>(Call1(kIsCDPresent, self, cd)) != 0) {
+    if (static_cast<std::uint8_t>(Call1(S3RE_CALL(kIsCDPresent, MenuDrawThread_IsCDPresent), self, cd)) != 0) {
         Thread(self)->menuState = kStateStartGame;
-        Call1(kExitMenus, self, 1);
+        Call1(S3RE_CALL(kExitMenus, MenuDrawThread_ExitMenus), self, 1);
     }
 }
 
@@ -384,8 +469,8 @@ void StartGameIfCD(std::uintptr_t self, std::uint32_t cd) {
 // Purpose: Deletes the menu thread (called through its handle part).
 std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags) {
     const std::uintptr_t thread = part - kHandlePart;
-    Call0(kDrawThreadDestroy, thread + kHandlePart);
-    Call0(kScreenElementDestroy, thread + kElementPart);
+    Call0(S3RE_CALL(kDrawThreadDestroy, MenusDrawThread_Destroy), thread + kHandlePart);
+    Call0(S3RE_CALL(kScreenElementDestroy, CScreenElement_Destroy), thread + kElementPart);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(thread));
     }
@@ -396,14 +481,14 @@ std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t 
 // and the menu resources, and remembers the chosen campaign mission.
 std::uint32_t __fastcall MenuDrawThread_OnExit(std::uintptr_t self, void*) {
     CDrawThread* const thread = Thread(self);
-    Call0(kListClearAndDestroy, Address(thread->lists) + 4);
-    Call0(kTimerStop, thread->timer);
+    Call0(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), Address(thread->lists) + 4);
+    Call0(S3RE_CALL(kTimerStop, Win32_CTimer_Stop), thread->timer);
     CallSlot1(Address(thread->screen), 1, static_cast<std::uint32_t>(ElementOf(thread->current_screen)));
     if (thread->current_screen != 0) {
         DeleteDialog(thread->current_screen);
     }
-    Call0(kDialogShutdown, ScreenElement(self));
-    Call0(kGameDrawThreadOnExit, self);
+    Call0(S3RE_CALL(kDialogShutdown, Dialog_Shutdown), ScreenElement(self));
+    Call0(S3RE_CALL(kGameDrawThreadOnExit, DirectX_CGameDrawThread_OnExit), self);
     if (thread->unk0f8 != 0) {
         CallSlot1(thread->unk0f8, 0, 1);
     }
@@ -438,9 +523,10 @@ std::uint32_t __fastcall MenuDrawThread_OnMessage10(std::uintptr_t element, void
                                                     std::uint32_t m4) {
     const std::uintptr_t self = element - kElementPart;
     if (Thread(self)->menuState == kStateVideo) {
-        return (Call0(kVideoFinished, self) & 0xffffff00u) | 1;  // AL = 1, the rest left over
+        return (Call0(S3RE_CALL(kVideoFinished, MenuDrawThread_OnVideoFinished), self) & 0xffffff00u) |
+               1;  // AL = 1, the rest left over
     }
-    return Call5(kElementVf12, ScreenElement(self), m0, m1, m2, m3, m4);
+    return Call5(S3RE_CALL(kElementVf12, CScreenElement_OnLButtonDown), ScreenElement(self), m0, m1, m2, m3, m4);
 }
 
 // Purpose: Ends a playing video on a key press (not Alt); other keys go to
@@ -449,9 +535,9 @@ std::uint32_t __fastcall MenuDrawThread_OnKeyDown(std::uintptr_t element, void*,
                                                   std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) {
     const std::uintptr_t self = element - kElementPart;
     if (static_cast<std::uint8_t>(m1) != kKeyMenu && Thread(self)->menuState == kStateVideo) {
-        return (Call0(kVideoFinished, self) & 0xffffff00u) | 1;
+        return (Call0(S3RE_CALL(kVideoFinished, MenuDrawThread_OnVideoFinished), self) & 0xffffff00u) | 1;
     }
-    return Call5(kElementVf12, ScreenElement(self), m0, m1, m2, m3, m4);
+    return Call5(S3RE_CALL(kElementVf12, CScreenElement_OnLButtonDown), ScreenElement(self), m0, m1, m2, m3, m4);
 }
 
 // Purpose: A message box closed: its buttons 1 and 2 end the thread with
@@ -462,7 +548,7 @@ std::uint32_t __fastcall MenuDrawThread_OnMessageBoxResult(std::uintptr_t self, 
     if (code < 1 || code > 2) {
         return 0;
     }
-    Call1(kRequestStop, self, code);
+    Call1(S3RE_CALL(kRequestStop, DirectX_CGameThread_RequestStop), self, code);
     return 1;
 }
 
@@ -474,7 +560,7 @@ std::uint32_t __fastcall MenuDrawThread_OnModalDialogResult(std::uintptr_t self,
     if (code < 1 || (code > 2 && code != kResultQuit)) {
         return 0;
     }
-    Call1(kRequestStop, self, code);
+    Call1(S3RE_CALL(kRequestStop, DirectX_CGameThread_RequestStop), self, code);
     return 1;
 }
 
@@ -558,7 +644,7 @@ std::uint32_t __fastcall MenuDrawThread_OnCampaignResult(std::uintptr_t self, vo
 std::uint32_t __fastcall MenuDrawThread_OnBriefingResult(std::uintptr_t self, void*, std::uint32_t, std::uint32_t,
                                                          std::uint32_t, std::uint32_t code, std::uint32_t) {
     if (code == kResultBack) {
-        Call0(kSettingsReset, g_gameSettings.address());
+        Call0(S3RE_CALL(kSettingsReset, GameSettings_Reset), g_gameSettings.address());
         ShowMainMenu(self);
         return 1;
     }
@@ -618,7 +704,7 @@ std::uint32_t __fastcall MenuDrawThread_OnLogonResult(std::uintptr_t self, void*
         return 1;
     case kResultQuit:
         Thread(self)->menuState = kStateQuit;
-        Call1(kExitMenus, self, 2);
+        Call1(S3RE_CALL(kExitMenus, MenuDrawThread_ExitMenus), self, 2);
         return 1;
     default:
         return 0;
@@ -637,7 +723,8 @@ std::uint32_t __fastcall MenuDrawThread_OnGameSetupResult(std::uintptr_t self, v
         std::uint32_t dialog = 0;
         if (block != 0) {
             // sete al: the upper bytes of the flag argument are IsMultiplayer's.
-            const std::uint32_t multiplayer = Call0(kIsMultiplayer, g_gameSettings.address());
+            const std::uint32_t multiplayer =
+                Call0(S3RE_CALL(kIsMultiplayer, GameSettings_IsMultiplayer), g_gameSettings.address());
             const std::uint32_t single = (multiplayer & 0xffffff00u) | ((multiplayer & 0xff) == 0 ? 1u : 0u);
             const Construction c{kGameLaunchConstruct, 5, {thread->resources, SelfArg(self), thread->unk0f0, single, 1}};
             __try {
@@ -672,7 +759,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameSetupResult(std::uintptr_t self, v
 std::uint32_t __fastcall MenuDrawThread_PopEvent(std::uintptr_t self, void*, std::uint32_t out) {
     std::uint32_t event[kEventDwords];
     for (std::uint32_t& dword : event) {
-        dword = *As<std::uint32_t>(Call0(kQueuePop, Thread(self)->event_queue));
+        dword = *As<std::uint32_t>(Call0(S3RE_CALL(kQueuePop, MessageQueue_Pop), Thread(self)->event_queue));
     }
     std::memcpy(As<std::uint32_t>(out), event, sizeof(event));
     return out;
@@ -686,8 +773,8 @@ std::uint32_t __fastcall MenuDrawThread_ExitMenus(std::uintptr_t self, void*, st
         return thread->exiting;
     }
     const std::uint32_t result =
-        Call3(kPostThreadMessage, reinterpret_cast<std::uintptr_t>(g_app.get()) + kAppMessageThread,
-              kMessageExitMenus, code, 0);
+        Call3(S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage),
+              reinterpret_cast<std::uintptr_t>(g_app.get()) + kAppMessageThread, kMessageExitMenus, code, 0);
     thread->exiting = 1;
     return result;
 }
@@ -697,9 +784,11 @@ std::uint32_t __fastcall MenuDrawThread_ExitMenus(std::uintptr_t self, void*, st
 std::uint32_t __fastcall MenuDrawThread_RunModalDialog(std::uintptr_t self, void*, std::uint32_t dialog) {
     CDrawThread* const thread = Thread(self);
     ++thread->modal_depth;
-    Call1(kPushModal, thread->current_screen + kScreenGroupPart, static_cast<std::uint32_t>(ElementOf(dialog)));
+    Call1(S3RE_CALL(kPushModal, CScreenGroup_PushModal), thread->current_screen + kScreenGroupPart,
+          static_cast<std::uint32_t>(ElementOf(dialog)));
     const std::uint32_t result = CallSlot0(self, 5);
-    Call1(kPopModal, thread->current_screen + kScreenGroupPart, static_cast<std::uint32_t>(ElementOf(dialog)));
+    Call1(S3RE_CALL(kPopModal, CScreenGroup_PopModal), thread->current_screen + kScreenGroupPart,
+          static_cast<std::uint32_t>(ElementOf(dialog)));
     --thread->modal_depth;
     return result;
 }
@@ -710,10 +799,11 @@ namespace {
 std::uint32_t RunMessageBox(std::uintptr_t self, std::uint32_t box) {
     CDrawThread* const thread = Thread(self);
     thread->message_box = box;
-    Call1(kPushModal, thread->current_screen + kScreenGroupPart, static_cast<std::uint32_t>(ElementOf(box)));
+    Call1(S3RE_CALL(kPushModal, CScreenGroup_PushModal), thread->current_screen + kScreenGroupPart,
+          static_cast<std::uint32_t>(ElementOf(box)));
     const std::uint32_t result = CallSlot0(self, 5);
     thread->unk134 = 0;
-    Call1(kPopModal, thread->current_screen + kScreenGroupPart,
+    Call1(S3RE_CALL(kPopModal, CScreenGroup_PopModal), thread->current_screen + kScreenGroupPart,
           static_cast<std::uint32_t>(ElementOf(thread->message_box)));
     if (thread->message_box != 0) {
         DeleteDialog(thread->message_box);
@@ -757,14 +847,16 @@ std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void
 
 // Purpose: Whether the CD with the given value is in a drive.
 std::uint32_t __fastcall MenuDrawThread_IsCDPresent(std::uintptr_t, void*, std::uint32_t value) {
-    return Call1(kFindCDByValue, g_config.address(), value);
+    return Call1(S3RE_CALL(kFindCDByValue, GameConfig_FindCDByValue), g_config.address(), value);
 }
 
 namespace {
 
 std::uintptr_t MenuDrawer(std::uintptr_t self) {
-    return reinterpret_cast<DynamicCastFn>(kDynamicCast)(Thread(self)->drawer, 0, type_descriptor::kCGameDrawer,
-                                                         type_descriptor::kMenusCDrawer, 0);
+    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
+        reinterpret_cast<void*>(Thread(self)->drawer), 0,
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCGameDrawer),
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kMenusCDrawer), 0));
 }
 
 }  // namespace
@@ -773,10 +865,10 @@ std::uintptr_t MenuDrawer(std::uintptr_t self) {
 // shows the screen the video was started from.
 std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(std::uintptr_t self, void*) {
     CDrawThread* const thread = Thread(self);
-    Call0(kStopVideo, MenuDrawer(self));
+    Call0(S3RE_CALL(kStopVideo, MenuDrawer_StopVideo), MenuDrawer(self));
     const std::uint32_t resources = thread->resources;
-    const std::uint32_t surface = Call0(kGetMemberDword90, thread->drawer);
-    Call2(kInitDialogs, Address(thread->screen), surface, resources);
+    const std::uint32_t surface = Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), thread->drawer);
+    Call2(S3RE_CALL(kInitDialogs, CScreen_InitDialogs), Address(thread->screen), surface, resources);
     std::uint32_t dialog = 0;
     if (thread->unk108 == kStateNationSelect) {
         dialog = NewObject(kNationSelectBytes, {kNationSelectConstruct, 4, {thread->resources, SelfArg(self), 2, 1}});
@@ -787,7 +879,7 @@ std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(std::uintptr_t self, voi
 
 // Purpose: Sets the menus' mouse cursor.
 std::uint32_t __fastcall MenuDrawThread_SetCursor(std::uintptr_t self, void*, std::uint32_t cursor) {
-    return Call1(kDrawerSetCursor, MenuDrawer(self), cursor);
+    return Call1(S3RE_CALL(kDrawerSetCursor, MenuDrawer_SetCursor), MenuDrawer(self), cursor);
 }
 
 // ---------------------------------------------------------------------------
@@ -798,12 +890,12 @@ std::uint32_t __fastcall MenuDrawThread_SetCursor(std::uintptr_t self, void*, st
 // configuration (640 x 480 when the config asks for it).
 std::uint32_t __fastcall MenuDrawer_Construct(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t graphics,
                                               std::uint32_t c) {
-    Call1(kGameDrawerConstruct, self, a);
+    Call1(S3RE_CALL(kGameDrawerConstruct, DirectX_CGameDrawer_Construct), self, a);
     CDrawer* const drawer = As<CDrawer>(self);
     const std::uintptr_t config = g_config.address();
-    drawer->width = static_cast<std::int32_t>(Call0(kGetMemberDword8C, config));
-    drawer->height = static_cast<std::int32_t>(Call0(kGetMemberDword90, config));
-    drawer->depth = Call0(kConfigDword94, config);
+    drawer->width = static_cast<std::int32_t>(Call0(S3RE_CALL(kGetMemberDword8C, GetMemberDword8C), config));
+    drawer->height = static_cast<std::int32_t>(Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), config));
+    drawer->depth = Call0(S3RE_CALL(kConfigDword94, GameConfig_Dword94), config);
     drawer->graphics = graphics;
     drawer->primary = 0;
     drawer->back = 0;
@@ -811,7 +903,7 @@ std::uint32_t __fastcall MenuDrawer_Construct(std::uintptr_t self, void*, std::u
     drawer->unk9c = c;
     drawer->cursor = 0;
     drawer->vtable = vtables::kMenusCDrawer;
-    if (static_cast<std::uint8_t>(Call0(kConfigByte58, config)) != 0) {
+    if (static_cast<std::uint8_t>(Call0(S3RE_CALL(kConfigByte58, GameConfig_Byte58), config)) != 0) {
         drawer->width = kMenuWidthFixed;
         drawer->height = kMenuHeightFixed;
     }
@@ -824,9 +916,9 @@ std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, std:
     CDrawer* const drawer = As<CDrawer>(self);
     RECT clip{0, 0, drawer->width, drawer->height};
     RECT source{0, 0, drawer->width, drawer->height};
-    Call2(kDrawClipped, element, drawer->back, Address(&clip));
+    Call2(S3RE_CALL(kDrawClipped, CScreenElement_DrawClipped), element, drawer->back, Address(&clip));
     const std::uintptr_t primary = SurfaceOf(drawer->primary);
-    return Call5(kDDBltFast, primary, 0, 0, drawer->back, Address(&source), 0);
+    return Call5(S3RE_CALL(kDDBltFast, DirectX_CSurface_DDBltFast), primary, 0, 0, drawer->back, Address(&source), 0);
 }
 
 // Purpose: Asks the window to change the display mode (message 0x804).
@@ -841,8 +933,8 @@ std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(std::uintptr_t self, void*, 
     CDrawer* const drawer = As<CDrawer>(self);
     g_importPostMessageA.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(drawer->window)),
                                kMessageReleaseSurfaces, 0, 0);
-    Call0(kGraphicsClose, drawer->graphics);
-    const std::uint32_t result = Call1(kGameDrawerRelease, self, flag);
+    Call0(S3RE_CALL(kGraphicsClose, CGraphicsData_Close), drawer->graphics);
+    const std::uint32_t result = Call1(S3RE_CALL(kGameDrawerRelease, DirectX_CGameDrawer_ReleaseSurfaces), self, flag);
     drawer->primary = 0;
     drawer->back = 0;
     drawer->mouse_surface = 0;
@@ -851,8 +943,9 @@ std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(std::uintptr_t self, void*, 
 
 // Purpose: Restores the menus' surfaces and the cursor.
 std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(std::uintptr_t self, void*) {
-    Call0(kGameDrawerRestore, self);
-    return Call1(kDrawerSetCursor, self, static_cast<std::uint32_t>(As<CDrawer>(self)->cursor));
+    Call0(S3RE_CALL(kGameDrawerRestore, DirectX_CGameDrawer_RestoreSurfaces), self);
+    return Call1(S3RE_CALL(kDrawerSetCursor, MenuDrawer_SetCursor), self,
+                 static_cast<std::uint32_t>(As<CDrawer>(self)->cursor));
 }
 
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t, std::uint32_t,

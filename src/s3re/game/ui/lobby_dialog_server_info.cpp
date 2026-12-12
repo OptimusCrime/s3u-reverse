@@ -28,6 +28,8 @@
 // Known differences (uninitialized stack data): the strings' allocator
 // bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636894).
 
+#include "game/call.h"
+#include "msvc6/string.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -42,6 +44,24 @@
 #include <cstdio>
 #include <utility>
 #include <cstring>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// debug_log.cpp
+void __cdecl Hooked_DebugLog(const char*, ...);
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+// msvc6/crt_heap.cpp
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+// msvc6/string_search.cpp
+std::uint32_t __fastcall String_EqualsText(const String* self, const char* text);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -109,11 +129,12 @@ void SetCells(std::uintptr_t self, const ServerInfoArgs& a) {
     const bool known = a.stats[0] != 0;
     char buffer[256];
     if (!known) {
-        reinterpret_cast<SprintfFn>(si::kSprintf)(buffer, texts::kDash.c_str());  // once, for every cell
+        S3RE_CALL_AS(si::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer,
+                                                                  texts::kDash.c_str());  // once, for every cell
     }
     for (int k = 0; k < 6; ++k) {
         if (known) {
-            reinterpret_cast<SprintfFn>(si::kSprintf)(buffer, texts::kIntFormat.c_str(), a.stats[k]);
+            S3RE_CALL_AS(si::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), a.stats[k]);
         }
         // The first four numbers start with _Tidy(false), the rest (and
         // every "-") with string(allocator).
@@ -128,8 +149,8 @@ void ShowMessageOfTheDay(std::uintptr_t self, ServerInfoArgs& a) {
     const std::uintptr_t view = self + si::kTextView;
     const std::uintptr_t lines = Addr(a.lines);
     CallThis(si::kClear, view);
-    using EqualsFn = Dword(__fastcall*)(const String*, const char*);
-    const bool emptyTitle = (reinterpret_cast<EqualsFn>(si::kEqualsText)(a.title, texts::kEmpty.c_str()) & 0xff) != 0;
+    const bool emptyTitle =
+        (S3RE_CALL(si::kEqualsText, msvc6::String_EqualsText)(a.title, texts::kEmpty.c_str()) & 0xff) != 0;
     if (emptyTitle && Field<Dword>(lines, si::kVectorCount) == 0) {
         String none;
         CallThis(fn::kStringFromChars, Addr(&none), texts::kNoMessageOfTheDay.address(), kAllChars);
@@ -154,20 +175,18 @@ const char* TextOrEmpty(const char* text) { return text != nullptr ? text : rein
 void StartBannerDownload(std::uintptr_t self, ServerInfoArgs& a) {
     const std::uintptr_t shown = self + si::kBanner;
     using LogFn = void(__cdecl*)(const char*, ...);
-    reinterpret_cast<LogFn>(si::kDebugLog)(texts::kLobbyBannerLog.c_str(), a.banner.id, a.banner.second,
-                                           TextOrEmpty(a.banner.name.ptr), Field<Dword>(shown, 0),
-                                           Field<Dword>(shown, 4), TextOrEmpty(Field<String>(self, si::kBannerName).ptr));
+    S3RE_CALL_AS(si::kDebugLog, Hooked_DebugLog, LogFn)(
+        texts::kLobbyBannerLog.c_str(), a.banner.id, a.banner.second, TextOrEmpty(a.banner.name.ptr),
+        Field<Dword>(shown, 0), Field<Dword>(shown, 4), TextOrEmpty(Field<String>(self, si::kBannerName).ptr));
     if (Field<Dword>(self, si::kDownload) != 0) {
         return;
     }
-    using NewFn = void*(__cdecl*)(std::uint32_t);
-    void* memory = reinterpret_cast<NewFn>(si::kOperatorNew)(si::kThreadBytes);
+    void* memory = S3RE_CALL(si::kOperatorNew, msvc6::Crt_OperatorNew)(si::kThreadBytes);
     const Dword thread = memory != nullptr ? CallThis(si::kFtpThread, Addr(memory), Addr(&a.banner.name), 0, 1, 1) : 0;
     Field<Dword>(self, si::kDownload) = thread;
     if (thread == 0) {
-        using ThrowFn = void(__fastcall*)(const char*, const char*, std::int32_t);
-        reinterpret_cast<ThrowFn>(si::kThrowOutOfMemory)(texts::kLpFtpThread.c_str(), texts::kLobbyDialogsFile.c_str(),
-                                                         si::kOutOfMemoryLine);
+        S3RE_CALL(si::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+            texts::kLpFtpThread.c_str(), texts::kLobbyDialogsFile.c_str(), si::kOutOfMemoryLine);
     }
     std::uintptr_t app = Addr(g_app.get());
     if (app != 0) {

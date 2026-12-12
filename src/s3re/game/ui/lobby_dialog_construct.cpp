@@ -57,6 +57,7 @@
 // CButton::SetChecked receives a bool in the low byte; the original pushes
 // a whole register whose upper bytes are leftovers, ours pushes 0 / 1.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -71,6 +72,27 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+// ui/ui_text_control_constructors.cpp
+std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+                                                 std::uint32_t mostDerived);
+std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t flags,
+                                             std::uint32_t mostDerived);
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+// msvc6/crt_strings.cpp
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -320,7 +342,6 @@ constexpr Control kControls[] = {
 
 // ---- the inlined std::string code (allocator bytes: see the header).
 
-using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::uint32_t count);
 using DeleteFn = void(__cdecl*)(void* p);
 
 std::uint32_t Npos() { return static_cast<std::uint32_t>(g_stringNpos); }
@@ -332,7 +353,7 @@ void InlineFree(String* s, bool clear) {
     if (s->ptr != nullptr) {
         auto* count = reinterpret_cast<std::uint8_t*>(s->ptr) - 1;
         if (*count == 0 || *count == 0xff) {
-            reinterpret_cast<DeleteFn>(lobby::kOperatorDelete)(count);
+            S3RE_CALL_AS(lobby::kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(count);
         } else {
             --*count;
         }
@@ -369,7 +390,7 @@ void InlineErase(String* s) {
         n = length;
     }
     if (n != 0) {
-        reinterpret_cast<MemmoveFn>(lobby::kMemmove)(s->ptr, s->ptr + n, length - n);
+        S3RE_CALL(lobby::kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + n, length - n);
         const std::uint32_t remaining = s->len - n;
         if (CallThis<bool>(lobby::kStringGrow, Address(s), remaining, 0u)) {
             s->len = remaining;
@@ -396,7 +417,7 @@ void InlineEraseOwnSplit(String* s) {
         n = length;
     }
     if (n != 0) {
-        reinterpret_cast<MemmoveFn>(lobby::kMemmove)(s->ptr, s->ptr + n, length - n);
+        S3RE_CALL(lobby::kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + n, length - n);
         const std::uint32_t remaining = s->len - n;
         if (CallThis<bool>(lobby::kStringGrow, Address(s), remaining, 0u)) {
             s->len = remaining;
@@ -480,12 +501,12 @@ void ConstructSpecial(std::uintptr_t self, const Control& c) {
         CallThis(lobby::kStringFromCString, Address(&text), static_cast<std::uint32_t>(texts::kEmpty.address()),
                  kAll);
         const Rect rect = *reinterpret_cast<const Rect*>(Ptr(scale()));
-        reinterpret_cast<EditFn>(lobby::kEditConstruct)(control, nullptr, rect, text, 1);
+        S3RE_CALL_AS(lobby::kEditConstruct, CEditControl_Construct, EditFn)(control, nullptr, rect, text, 1);
         break;
     }
     case Kind::ListBox: {
         const Rect rect = *reinterpret_cast<const Rect*>(Ptr(scale()));
-        reinterpret_cast<ListBoxFn>(lobby::kListBoxConstruct)(control, nullptr, rect, 0, 1);
+        S3RE_CALL_AS(lobby::kListBoxConstruct, CListBox_Construct, ListBoxFn)(control, nullptr, rect, 0, 1);
         break;
     }
     case Kind::TextButton: {
@@ -525,8 +546,8 @@ void ConstructList(std::uintptr_t self, const ListSpec& spec) {
     Field<std::uint32_t>(v, 0) = spec.bareVtable;
     Field<std::uint32_t>(v, 0xc) = 10;
     Field<std::uint32_t>(v, 0x10) = 0;
-    using NewFn = std::uint32_t(__cdecl*)(std::uint32_t);
-    const std::uint32_t data = reinterpret_cast<NewFn>(lobby::kOperatorNew)(spec.bytes);
+    const std::uint32_t data =
+        reinterpret_cast<std::uint32_t>(S3RE_CALL(lobby::kOperatorNew, msvc6::Crt_OperatorNew)(spec.bytes));
     Field<std::uint32_t>(v, 8) = data;
     if (data == 0) {
         Field<std::uint32_t>(v, 0xc) = 0;
@@ -632,8 +653,8 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     // Step 2 (0x43e855..0x43e8d0).
     std::uint32_t background = 0;  // the original's: the mostDerived argument's slot
     const std::uint32_t image = CallThis(kGuiImage, graphics, Address(&background), kBackground);
-    reinterpret_cast<DialogFn>(kDialogConstruct)(self, nullptr, Rect{0, 0, 800, 600},
-                                                 *reinterpret_cast<const std::uint32_t*>(Ptr(image)), 0);
+    S3RE_CALL_AS(kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, Rect{0, 0, 800, 600},
+                                                                *reinterpret_cast<const std::uint32_t*>(Ptr(image)), 0);
     Field<std::uint32_t>(self, kOwner) = owner;
     Field<std::uint32_t>(self, kGraphics) = static_cast<std::uint32_t>(graphics);
     Field<std::uint32_t>(self, kShared) = shared;

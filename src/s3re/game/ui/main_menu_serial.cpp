@@ -30,6 +30,7 @@
 // (__finally around the outer string; the temporaries of a step are not
 // destroyed by ours: known difference, unreachable in the game).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -45,7 +46,36 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_Default(String* self, void*, const std::uint8_t* allocator);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
+                                            const char* s, std::uint32_t count);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/game_config.cpp
+msvc6::String* __fastcall GameConfig_SerialNumber(const GameConfig* self, void*, msvc6::String* out);
+// framework/game_config_lobby.cpp
+std::uint32_t __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial);
+// framework/game_config_serial.cpp
+std::uint32_t __fastcall GameConfig_IsValidSerial(const void* self, void*, const msvc6::String* serial);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
+                                                        std::uint32_t c);
 
 namespace {
 
@@ -85,54 +115,43 @@ static_assert(offsetof(MainMenuSerial, graphicsData) == 0xc4);
 
 using StringOutFn = String*(__fastcall*)(void* self, void* edx, String* result);
 using ByteStringFn = std::uint8_t(__fastcall*)(void* self, void* edx, const String* s);
-using StoreFn = std::uint32_t(__fastcall*)(void* self, void* edx, const String* s);
-using TextFn = const char*(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t id, std::uint32_t race);
-using InputFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const String* prompt, String* value,
-                                           std::uint32_t length);
-using ShowFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const String* text, std::uint32_t mode);
-using CompareRangeFn = std::int32_t(__fastcall*)(const String* self, void* edx, std::uint32_t pos, std::uint32_t n,
-                                                 const char* text, std::uint32_t textLength);
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
-using DefaultFn = String*(__fastcall*)(String* self, void* edx, const std::uint8_t* allocator);
-using FromCharsFn = String*(__fastcall*)(String* self, void* edx, const char* text, const std::uint8_t* allocator);
-using FromSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                          std::uint32_t n, const std::uint8_t* allocator);
 using AssignSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
                                             std::uint32_t n);
-using EraseFn = String*(__fastcall*)(String* self, void* edx, std::uint32_t pos, std::uint32_t n);
-using DestroyFn = std::uint32_t(__fastcall*)(String* self, void* edx);
 
 void* Config() { return &g_config.get(); }
 
 std::uint32_t Free(String* s) {
-    reinterpret_cast<EraseFn>(kErase)(s, nullptr, 0, g_stringNpos.get());
-    return reinterpret_cast<TidyFn>(kTidy)(s, nullptr, 1);
+    S3RE_CALL(kErase, msvc6::String_Erase)(s, nullptr, 0, g_stringNpos.get());
+    return S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, 1);
 }
 
 // target = text through string(text) and a copy (target already empty).
 void AssignThroughCopies(String* target, const char* text) {
     const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
     String first;
-    const String* made = reinterpret_cast<FromCharsFn>(kFromChars)(&first, nullptr, text, &allocator);
+    const String* made = S3RE_CALL(kFromChars, msvc6::String_FromText)(&first, nullptr, text, &allocator);
     String second;
-    const String* copy = reinterpret_cast<FromSubstrFn>(kFromSubstr)(&second, nullptr, made, 0, kWhole, &allocator);
-    reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(target, nullptr, copy, 0, g_stringNpos.get());
-    reinterpret_cast<TidyFn>(kTidy)(&second, nullptr, 1);
-    reinterpret_cast<TidyFn>(kTidy)(&first, nullptr, 1);
+    const String* copy =
+        S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&second, nullptr, made, 0, kWhole, &allocator);
+    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(target, nullptr, copy, 0, g_stringNpos.get());
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&second, nullptr, 1);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&first, nullptr, 1);
 }
 
 // A text into an empty string (allocator byte as given), null text: empty.
 void FromTextId(String* target, const MainMenuSerial* menu, std::uint32_t id, std::uint8_t allocator) {
-    const char* text = reinterpret_cast<TextFn>(kTextAddress)(menu->graphicsData, nullptr, id, kAnyRace);
+    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
+        reinterpret_cast<void*>(menu->graphicsData), nullptr, id, kAnyRace));
     target->allocator = allocator;
-    reinterpret_cast<TidyFn>(kTidy)(target, nullptr, 0);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(target, nullptr, 0);
     if (text != nullptr) {
         AssignThroughCopies(target, text);
     }
 }
 
 bool Valid(const String* serial) {
-    return reinterpret_cast<ByteStringFn>(kSerialValid)(Config(), nullptr, serial) != 0;
+    return S3RE_CALL_AS(kSerialValid, GameConfig_IsValidSerial, ByteStringFn)(Config(), nullptr, serial) != 0;
 }
 
 // The loop: asks until a valid serial number is entered (true) or the
@@ -142,37 +161,43 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
         const std::uint8_t result = 0;
         String prompt;
         FromTextId(&prompt, menu, kTextPrompt, result);
-        const bool ok =
-            reinterpret_cast<InputFn>(kInputBox)(menu->drawThread, nullptr, &prompt, serial, kSerialLength) == kBoxOk;
+        const bool ok = S3RE_CALL(kInputBox, MenuDrawThread_ShowMessageBox3)(
+                            menu->drawThread, nullptr, reinterpret_cast<std::uint32_t>(&prompt),
+                            reinterpret_cast<std::uint32_t>(serial), kSerialLength) == kBoxOk;
         Free(&prompt);
         if (!ok) {
             const std::uint8_t allocator = 0;  // an uninitialized stack byte in the original
             String empty;
-            reinterpret_cast<DefaultFn>(kDefault)(&empty, nullptr, &allocator);
+            S3RE_CALL(kDefault, msvc6::String_Default)(&empty, nullptr, &allocator);
             AssignThroughCopies(&empty, texts::kEmpty.c_str());
-            reinterpret_cast<StoreFn>(kStoreSerial)(Config(), nullptr, &empty);
+            S3RE_CALL(kStoreSerial, GameConfig_SetSerial)(reinterpret_cast<game::GameConfig*>(Config()), nullptr,
+                                                          &empty);
             Free(&empty);
             return false;
         }
         if (Valid(serial)) {
-            reinterpret_cast<StoreFn>(kStoreSerial)(Config(), nullptr, serial);
+            S3RE_CALL(kStoreSerial, GameConfig_SetSerial)(reinterpret_cast<game::GameConfig*>(Config()), nullptr,
+                                                          serial);
             return true;
         }
         String message;
         FromTextId(&message, menu, kTextInvalid, 0);
-        reinterpret_cast<ShowFn>(kShowMessageBox)(menu->drawThread, nullptr, &message, kMessageBoxOk);
+        S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(
+            menu->drawThread, nullptr, reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
         Free(&message);
     }
 }
 
 bool CheckSerial(const MainMenuSerial* menu, String* serial) {
     String configured;
-    const String* got = reinterpret_cast<StringOutFn>(kGetSerial)(Config(), nullptr, &configured);
-    reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(serial, nullptr, got, 0, g_stringNpos.get());
+    const String* got = S3RE_CALL(kGetSerial, GameConfig_SerialNumber)(
+        reinterpret_cast<const game::GameConfig*>(Config()), nullptr, &configured);
+    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(serial, nullptr, got, 0, g_stringNpos.get());
     Free(&configured);
     const char* empty = texts::kEmpty.c_str();
-    const bool isEmpty = reinterpret_cast<CompareRangeFn>(kCompareRange)(
-                             serial, nullptr, 0, serial->len, empty, static_cast<std::uint32_t>(std::strlen(empty))) == 0;
+    const bool isEmpty =
+        S3RE_CALL(kCompareRange, msvc6::String_CompareChars)(serial, nullptr, 0, serial->len, empty,
+                                                             static_cast<std::uint32_t>(std::strlen(empty))) == 0;
     if (!isEmpty && Valid(serial)) {
         return true;
     }
@@ -188,13 +213,13 @@ std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void* /
     const auto* menu = reinterpret_cast<const MainMenuSerial*>(self);
     String serial;
     serial.allocator = 0;  // an uninitialized stack byte in the original (header)
-    reinterpret_cast<TidyFn>(kTidy)(&serial, nullptr, 0);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&serial, nullptr, 0);
     bool result = false;
     __try {
         result = CheckSerial(menu, &serial);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<DestroyFn>(kDestroy)(&serial, nullptr);
+            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&serial, nullptr);
         }
     }
     const std::uint32_t eax = Free(&serial);

@@ -44,6 +44,7 @@
 //              (+0xc8, +0x158, +0x1e8), each assign(local, 0, npos) through
 //              0x401d60. EAX unused (the only caller is 0x442fb0).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -58,6 +59,25 @@
 #include <cstring>
 
 #include <windows.h>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/game_config_lobby.cpp
+std::uint32_t __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial);
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+// ui/ui_text_getters.cpp
+msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -105,8 +125,7 @@ constexpr std::uint32_t kClose = 0x0043aa30;              // CLogonStatusDialog:
 }  // namespace callee
 
 String* EditText(std::uintptr_t edit, String* result) {
-    using GetTextFn = String*(__fastcall*)(std::uintptr_t, void*, String*);
-    return reinterpret_cast<GetTextFn>(callee::kEditGetText)(edit, nullptr, result);
+    return S3RE_CALL(callee::kEditGetText, CEditControl_GetText)(edit, nullptr, result);
 }
 
 template <typename T>
@@ -128,7 +147,7 @@ std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t vbptr) {
 }
 
 int FreeAndPass(std::uint32_t block) {
-    reinterpret_cast<void(__cdecl*)(std::uint32_t)>(callee::kOperatorDelete)(block);
+    S3RE_CALL_AS(callee::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(std::uint32_t))(block);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -171,8 +190,8 @@ std::uint32_t __fastcall CLogonStatusDialog_Close(std::uintptr_t self, void*, st
     if (text != nullptr) {
         msvc6::String_AssignChars(&argument, nullptr, text, msvc6::detail::Length(text));
     }
-    using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, String);
-    reinterpret_cast<SetTextFn>(callee::kStaticSetText)(self + ls::kStatusText, nullptr, argument);
+    S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + ls::kStatusText), nullptr,
+                                                           argument);
     return 0;  // EAX unused
 }
 
@@ -180,13 +199,12 @@ std::uint32_t __fastcall CLogonStatusDialog_Close(std::uintptr_t self, void*, st
 // lobby) modally, then ends the status dialog with its outcome.
 std::uint32_t __fastcall CLogonStatusDialog_RunDownloadDialog(std::uintptr_t self, void*) {
     namespace ls = logon_status;
-    const std::uint32_t block =
-        reinterpret_cast<std::uint32_t(__cdecl*)(std::uint32_t)>(callee::kOperatorNew)(ls::kDownloadDialogBytes);
+    const std::uint32_t block = reinterpret_cast<std::uint32_t>(
+        S3RE_CALL(callee::kOperatorNew, msvc6::Crt_OperatorNew)(ls::kDownloadDialogBytes));
     const std::uintptr_t dialog = block != 0 ? ConstructDownloadDialog(block, self) : 0;
     if (dialog == 0) {
-        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
-        reinterpret_cast<ThrowFn>(callee::kThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
-                                                             ls::kOutOfMemoryLine);
+        S3RE_CALL(callee::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
+                                                                     ls::kOutOfMemoryLine);
     }
     const std::uint32_t result = CallThis(callee::kRunModal, Field<std::uintptr_t>(self, ls::kDrawThread), dialog);
     CallThis(callee::kClose, self, result == ls::kModalResult2 ? ls::kCommandAfterResult2 : ls::kCommandOtherwise);
@@ -214,7 +232,8 @@ std::uint32_t __fastcall Lobby_ClearSerial(std::uintptr_t, void*) {
     serial.allocator = 0;  // uninitialized in the original; never read
     msvc6::detail::Clear(&serial);
     using SetSerialFn = void(__fastcall*)(void*, void*, const String*);
-    reinterpret_cast<SetSerialFn>(callee::kSetSerial)(&g_config, nullptr, &serial);
+    S3RE_CALL(callee::kSetSerial, GameConfig_SetSerial)(reinterpret_cast<game::GameConfig*>(&g_config), nullptr,
+                                                        &serial);
     msvc6::String_Destroy(&serial, nullptr);
     return 0;  // EAX unused
 }

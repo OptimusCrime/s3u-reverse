@@ -27,6 +27,8 @@
 // parent, action): the locks' ~CLock 0x60da20, the strings' _Tidy_free
 // 0x401d20 or ~string 0x401b60, in the original's order.
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -41,7 +43,44 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_manager_status.cpp
+std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(std::uintptr_t self, void*, std::uint32_t message);
+}  // namespace s3re::game::ui
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/folded_getters.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);
+// framework/framework_helpers.cpp
+std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);
+// framework/game_config_lobby.cpp
+void __fastcall GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t flag, const msvc6::String* a,
+                                         const msvc6::String* b, std::uint32_t c);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// net/menu_shared_data.cpp
+void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*);
+void __fastcall CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*);
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// net/net_player_setup.cpp
+std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uintptr_t self, void*);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -83,14 +122,17 @@ std::uint32_t Field(std::uintptr_t self, std::size_t offset) {
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Thiscall4 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c, std::uint32_t d);
 
-std::uint32_t Call0(std::uintptr_t fn, std::uintptr_t self) { return reinterpret_cast<Thiscall0>(fn)(self, nullptr); }
-std::uint32_t Call1(std::uintptr_t fn, std::uintptr_t self, std::uintptr_t a) {
+template <typename F>
+std::uint32_t Call0(F fn, std::uintptr_t self) {
+    return reinterpret_cast<Thiscall0>(fn)(self, nullptr);
+}
+template <typename F>
+std::uint32_t Call1(F fn, std::uintptr_t self, std::uintptr_t a) {
     return reinterpret_cast<Thiscall1>(fn)(self, nullptr, static_cast<std::uint32_t>(a));
 }
-std::uint32_t Call2(std::uintptr_t fn, std::uintptr_t self, std::uintptr_t a, std::uintptr_t b) {
+template <typename F>
+std::uint32_t Call2(F fn, std::uintptr_t self, std::uintptr_t a, std::uintptr_t b) {
     return reinterpret_cast<Thiscall2>(fn)(self, nullptr, static_cast<std::uint32_t>(a), static_cast<std::uint32_t>(b));
 }
 std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
@@ -138,16 +180,16 @@ void Unwind(Frame& frame, int state) {
     for (int s = state; s >= 0; s = kUnwind[s].parent) {
         switch (kUnwind[s].action) {
         case Undo::kLock1:
-            Call0(kLockDestroy, Addr(&frame.lock1));
+            Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Addr(&frame.lock1));
             break;
         case Undo::kLock2:
-            Call0(kLockDestroy, Addr(&frame.lock2));
+            Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Addr(&frame.lock2));
             break;
         case Undo::kTidyFree:
-            Call0(kStringTidyFree, Addr(&(frame.*kUnwind[s].string)));
+            Call0(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), Addr(&(frame.*kUnwind[s].string)));
             break;
         case Undo::kDestroy:
-            Call0(kStringDestroy, Addr(&(frame.*kUnwind[s].string)));
+            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), Addr(&(frame.*kUnwind[s].string)));
             break;
         }
     }
@@ -194,39 +236,45 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
     __try {
-        Call0(kSetupClear, Addr(frame.setup));
-        Call1(kLockConstruct, Addr(&frame.lock1), Call0(kGetLock, Field(self, kShared)));
+        Call0(S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810), Addr(frame.setup));
+        Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), Addr(&frame.lock1),
+              Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)));
         state = 0;
         if (*reinterpret_cast<const std::uint8_t*>(Field(self, kShared) + kSharedLobbyGame) == 0) {
             __leave;
         }
         for (;;) {  // 0x490f85
-            const std::uint32_t found =
-                Call1(kNextSetup, Field(Field(self, kShared), kSharedLobby), Addr(frame.setup)) & 0xff;
+            const std::uint32_t found = Call1(S3RE_CALL(kNextSetup, game::ui::CLobbyManager_TakeStatusMessage),
+                                              Field(Field(self, kShared), kSharedLobby), Addr(frame.setup)) &
+                                        0xff;
             if (found == 0) {
                 __leave;
             }
-            if (Call0(kNetPlayer, Addr(frame.setup)) == kNetPlayerLost && Call0(kGetMember4, Addr(frame.setup)) != 0) {
+            if (Call0(S3RE_CALL(kNetPlayer, DirkPlayer_NetPlayer), Addr(frame.setup)) == kNetPlayerLost &&
+                Call0(S3RE_CALL(kGetMember4, Folded_GetMember4), Addr(frame.setup)) != 0) {
                 break;
             }
         }
         // 0x490fbe: the message.
         const auto* lost = reinterpret_cast<const char*>(
-            static_cast<std::uintptr_t>(Call2(kTextAddress, Field(self, kGraphics), kLobbyLostText, kTextAnyLanguage)));
+            static_cast<std::uintptr_t>(Call2(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress),
+                                              Field(self, kGraphics), kLobbyLostText, kTextAnyLanguage)));
         EmptyString(&frame.message, &allocator);
         state = 1;
         BuildString(&frame.message, &frame.text, &frame.copy, lost, &allocator, state, 2);
         state = 4;
-        Call2(kShowMessageBox, Field(self, kDrawThread), Addr(&frame.message), 1);
+        Call2(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), Addr(&frame.message),
+              1);
         state = 5;
         msvc6::String_Erase(&frame.message, nullptr, 0, msvc6::detail::Npos());
         state = 0;
         msvc6::String_Tidy(&frame.message, nullptr, 1);
         // 0x4910ad: leave the lobby.
-        Call1(kLockConstruct, Addr(&frame.lock2), Call0(kGetLock, Field(self, kShared)));
+        Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), Addr(&frame.lock2),
+              Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)));
         state = 6;
-        Call0(kDisconnect, Field(self, kShared));
-        Call0(kLeaveSession, Field(self, kShared));
+        Call0(S3RE_CALL(kDisconnect, CMenuSharedData_DisconnectFromLobby), Field(self, kShared));
+        Call0(S3RE_CALL(kLeaveSession, CMenuSharedData_RequestLeaveSession), Field(self, kShared));
         EmptyString(&frame.name, &allocator);
         state = 7;
         BuildString(&frame.name, &frame.text, &frame.copy, texts::kEmpty.c_str(), &allocator, state, 8);
@@ -234,9 +282,10 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
         state = 11;
         BuildString(&frame.password, &frame.text, &frame.copy, texts::kEmpty.c_str(), &allocator, state, 12);
         state = 14;
-        reinterpret_cast<Thiscall4>(kSetLobbyLogin)(g_config.address(), nullptr, 0,
-                                                     static_cast<std::uint32_t>(Addr(&frame.password)),
-                                                     static_cast<std::uint32_t>(Addr(&frame.name)), 0);
+        S3RE_CALL(kSetLobbyLogin, GameConfig_SetLobbyLogin)(
+            reinterpret_cast<game::GameConfig*>(g_config.address()), nullptr, 0,
+            reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(Addr(&frame.password))),
+            reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(Addr(&frame.name))), 0);
         state = 15;
         msvc6::String_Erase(&frame.password, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&frame.password, nullptr, 1);
@@ -246,15 +295,16 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
         msvc6::String_Tidy(&frame.name, nullptr, 1);
         const std::uintptr_t vbptr = self + kElementVbPtr;
         const auto displacement = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Field(vbptr, 0)))[1];
-        Call2(kPostCommand, vbptr + static_cast<std::intptr_t>(displacement), kCommandLobbyLost, 0);
+        Call2(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), vbptr + static_cast<std::intptr_t>(displacement),
+              kCommandLobbyLost, 0);
         state = 0;
-        Call0(kLockDestroy, Addr(&frame.lock2));
+        Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Addr(&frame.lock2));
     } __finally {
         if (AbnormalTermination()) {
             Unwind(frame, state);
         } else if (state == 0) {  // 0x4912ad
             state = -1;
-            Call0(kLockDestroy, Addr(&frame.lock1));
+            Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Addr(&frame.lock1));
         }
     }
     return 0;

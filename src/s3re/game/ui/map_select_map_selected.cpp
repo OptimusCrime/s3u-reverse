@@ -18,6 +18,8 @@
 // The allocator bytes are the index's low byte, but for one uninitialized
 // frame byte (0x48363d, a temporary's; ours 0).
 
+#include "game/call.h"
+#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -32,7 +34,19 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/map_select_open.cpp
+std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(std::uintptr_t self, void*);
+// ui/ui_list_vectors.cpp
+std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 
 namespace {
 
@@ -73,7 +87,7 @@ std::uint32_t ClearName(std::uintptr_t self, std::uint8_t allocator) {
             ui::message::TidyFree(&empty);
         }
     }
-    return CallThis(kStringTidy, &empty, 1u);
+    return CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &empty, 1u);
 }
 
 std::uint32_t Refuse(std::uintptr_t self, std::uint32_t textId, MessageForm form, std::uint8_t allocator) {
@@ -98,11 +112,12 @@ std::uint32_t __fastcall CMapSelectDialog_OnMapSelected(std::uintptr_t self, voi
     if (index == kNoMap) {
         ClearName(self, allocator);
     } else {
-        const std::uint32_t at = CallThis(kIndexCheck, self + kMapNames, index);
+        const std::uint32_t at =
+            CallThis(S3RE_CALL(kIndexCheck, WCValOrderedVector_String_IndexCheck), self + kMapNames, index);
         const auto* names = reinterpret_cast<const String*>(Field(self, kMapNames + kVectorData));
         msvc6::String_AssignSubstr(MapName(self), nullptr, &names[at], 0, g_stringNpos.get());
     }
-    const std::uint32_t result = CallThis(kOpenSelected, self);
+    const std::uint32_t result = CallThis(S3RE_CALL(kOpenSelected, CMapSelectDialog_OpenSelectedMap), self);
     if (result == kOpenUnreadable) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;

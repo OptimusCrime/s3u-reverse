@@ -63,6 +63,8 @@
 // Evidence (t7): the in-process tests LobbyOnIdle_* below and the emulator
 // spec CLobbyDialog_OnIdle (specs/ui.py).
 
+#include "game/call.h"
+#include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
 #include "game/vtables.h"
@@ -74,6 +76,20 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -417,7 +433,7 @@ void TakeManagerState(std::uintptr_t self, Locals& l) {
 void ShowLobbyError(std::uintptr_t self, Dword error) {
     char buffer[oi::kBufferBytes];
     using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    reinterpret_cast<SprintfFn>(oi::kSprintf)(buffer, texts::kLobbyErrorFormat.c_str(), error);
+    S3RE_CALL_AS(oi::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kLobbyErrorFormat.c_str(), error);
     String message;
     BuildText(&message, buffer, EmptyStart::kTidy, TextTemp::kConstruct);
     CallThis(oi::kShowMessageBox, Field<Dword>(self, oi::kMenuThread), Addr(&message), oi::kMessageBoxOk);
@@ -497,8 +513,8 @@ void FillChannelList(std::uintptr_t self, Locals& l) {  // 0x447220
     for (Dword i = 0; i < Field<Dword>(channels, oi::kVectorCount); ++i) {
         char buffer[oi::kBufferBytes];
         using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-        reinterpret_cast<SprintfFn>(oi::kSprintf)(buffer, texts::kIntFormat.c_str(),
-                                                  CallThis(oi::kGroupMemberCount, GroupAt(channels, i)));
+        S3RE_CALL_AS(oi::kSprintf, msvc6::Crt_sprintf, SprintfFn)(
+            buffer, texts::kIntFormat.c_str(), CallThis(oi::kGroupMemberCount, GroupAt(channels, i)));
         CallThis(oi::kAddLine, list, oi::kNone, 0);
         SetGroupCell(list, channels, i, 0, oi::kGroupName);
         {
@@ -521,8 +537,8 @@ void FillChannelList(std::uintptr_t self, Locals& l) {  // 0x447220
 void SetCaption(std::uintptr_t self, const char* text) {
     String argument;
     BuildText(&argument, text, EmptyStart::kTidy, TextTemp::kAssign);
-    using SetTextFn = Dword(__fastcall*)(std::uintptr_t, void*, String);
-    reinterpret_cast<SetTextFn>(oi::kSetStaticText)(self + oi::kInfoCaption, nullptr, argument);
+    S3RE_CALL(oi::kSetStaticText, CStaticText_SetText)(reinterpret_cast<void*>(self + oi::kInfoCaption), nullptr,
+                                                       argument);
 }
 
 const char* Text(std::uintptr_t self, Dword id) {
@@ -539,8 +555,8 @@ void DescribeSelection(std::uintptr_t self, Locals& l) {
     const char* first = Text(self, oi::kSelectionText1);
     char buffer[oi::kBufferBytes];
     using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    reinterpret_cast<SprintfFn>(oi::kSprintf)(buffer, texts::kDownloadProgressFormat.c_str(), first,
-                                              l.selectionIndex + 1, second, l.selectionCount, third);
+    S3RE_CALL_AS(oi::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kDownloadProgressFormat.c_str(), first,
+                                                              l.selectionIndex + 1, second, l.selectionCount, third);
     SetCaption(self, buffer);
     CallThis(oi::kStringsInsertAt, Addr(l.strings), 0, Addr(&l.text));
     String empty;
@@ -614,7 +630,7 @@ void DestroyStringsInline(std::uint8_t* strings) {
             CallThis(oi::kStringDelete, data + static_cast<Dword>(i) * oi::kStringBytes, 0);
         }
         using DeleteFn = void(__cdecl*)(Dword);
-        reinterpret_cast<DeleteFn>(oi::kOperatorDelete)(data);
+        S3RE_CALL_AS(oi::kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(data);
     }
     Field<Dword>(vector, 0) = vtables::kWCExcept;
 }

@@ -34,6 +34,7 @@
 // new returns null); ours destroys the live strings like the original's
 // states (~string 0x401b60 / _Tidy_free 0x401d20 while erasing).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -49,7 +50,40 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/string.cpp
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
+                                            const char* s, std::uint32_t count);
+std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/game_config.cpp
+std::uint32_t __fastcall GameConfig_HasMissionCD(const GameConfig* self, void*);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/main_menu_serial.cpp
+std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+// ui/prompt_for_cd.cpp
+msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
+                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -108,23 +142,8 @@ static_assert(offsetof(MainMenuCampaign, campaignVbptr) == 0x160);
 static_assert(offsetof(MainMenuCampaign, missionCdVbptr) == 0x1f4);
 static_assert(offsetof(MainMenuCampaign, amazonsVbptr) == 0x288);
 
-using PromptFn = String*(__fastcall*)(std::uint32_t self, void* edx, String* result, std::uint32_t cd,
-                                      std::uint32_t flag);
-using CompareCharsFn = std::int32_t(__fastcall*)(const String* self, void* edx, const char* text);
-using CompareRangeFn = std::int32_t(__fastcall*)(const String* self, void* edx, std::uint32_t pos, std::uint32_t n,
-                                                 const char* text, std::uint32_t textLength);
 using ByteFn = std::uint8_t(__fastcall*)(std::uintptr_t self, void* edx);
-using TextFn = const char*(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t id, std::uint32_t race);
-using ShowFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const String* text, std::uint32_t mode);
-using PostFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t command, std::uint32_t arg);
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
-using VoidThisFn = std::uint32_t(__fastcall*)(String* self, void* edx);
-using FromCharsFn = String*(__fastcall*)(String* self, void* edx, const char* text, const std::uint8_t* allocator);
-using FromSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                          std::uint32_t n, const std::uint8_t* allocator);
-using AssignSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                            std::uint32_t n);
-using EraseFn = String*(__fastcall*)(String* self, void* edx, std::uint32_t pos, std::uint32_t n);
 using DeleteFn = std::uint32_t(__cdecl*)(void* block);
 
 // The CScreenElement virtual base of a member (0 for a null member).
@@ -140,28 +159,31 @@ void PromptInto(const MainMenuCampaign* menu, String* cd, std::uint32_t which) {
     String temporary;
     const String* got = nullptr;
     __try {
-        got = reinterpret_cast<PromptFn>(kPromptForCd)(menu->drawThread, nullptr, &temporary, which, kCdPromptFlag);
-        reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(cd, nullptr, got, 0, g_stringNpos.get());
+        got = S3RE_CALL(kPromptForCd, CDrawThread_PromptForCD)(menu->drawThread, nullptr, &temporary, which,
+                                                               kCdPromptFlag);
+        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(cd, nullptr, got, 0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<VoidThisFn>(kDestroy)(&temporary, nullptr);
+            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&temporary, nullptr);
         }
     }
     __try {
-        reinterpret_cast<EraseFn>(kErase)(&temporary, nullptr, 0, g_stringNpos.get());
+        S3RE_CALL(kErase, msvc6::String_Erase)(&temporary, nullptr, 0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<VoidThisFn>(kTidyFree)(&temporary, nullptr);
+            S3RE_CALL(kTidyFree, msvc6::String_TidyFree)(&temporary, nullptr);
         }
     }
-    reinterpret_cast<TidyFn>(kTidy)(&temporary, nullptr, 1);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&temporary, nullptr, 1);
 }
 
-bool SerialOk(std::uintptr_t self) { return reinterpret_cast<ByteFn>(kCheckSerialNumber)(self, nullptr) != 0; }
+bool SerialOk(std::uintptr_t self) {
+    return S3RE_CALL_AS(kCheckSerialNumber, MainMenu_CheckSerialNumber, ByteFn)(self, nullptr) != 0;
+}
 
 void Post(const MainMenuCampaign* menu, std::uint32_t command) {
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    reinterpret_cast<PostFn>(kPostCommand)(element, nullptr, command, 0);
+    S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(element, nullptr, command, 0);
 }
 
 // The second and third buttons' CD path.
@@ -169,7 +191,7 @@ void StartWithCd(std::uintptr_t self, String* cd, std::uint32_t which, std::uint
     const auto* menu = reinterpret_cast<const MainMenuCampaign*>(self);
     PromptInto(menu, cd, which);
     const char* empty = texts::kEmpty.c_str();
-    const bool present = reinterpret_cast<CompareRangeFn>(kCompareRange)(
+    const bool present = S3RE_CALL(kCompareRange, msvc6::String_CompareChars)(
                              cd, nullptr, 0, cd->len, empty, static_cast<std::uint32_t>(std::strlen(empty))) != 0;
     if (present && SerialOk(self)) {
         Post(menu, command);
@@ -178,50 +200,52 @@ void StartWithCd(std::uintptr_t self, String* cd, std::uint32_t which, std::uint
 
 // "The mission CD is needed" (probably), in a message box.
 void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte, const std::uint32_t* senderSlot) {
-    const char* text =
-        reinterpret_cast<TextFn>(kTextAddress)(menu->graphicsData, nullptr, kTextNeedsMissionCd, kAnyRace);
+    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
+        reinterpret_cast<void*>(menu->graphicsData), nullptr, kTextNeedsMissionCd, kAnyRace));
     String message;
     message.allocator = allocatorByte;
-    reinterpret_cast<TidyFn>(kTidy)(&message, nullptr, 0);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&message, nullptr, 0);
     __try {
         if (text != nullptr) {
             String first;
-            const String* made = reinterpret_cast<FromCharsFn>(kFromChars)(
+            const String* made = S3RE_CALL(kFromChars, msvc6::String_FromText)(
                 &first, nullptr, text, reinterpret_cast<const std::uint8_t*>(senderSlot));
             __try {
                 const std::uint8_t copyAllocator = 0;  // an uninitialized stack byte in the original (header)
                 String second;
                 const String* copy =
-                    reinterpret_cast<FromSubstrFn>(kFromSubstr)(&second, nullptr, made, 0, kWhole, &copyAllocator);
+                    S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&second, nullptr, made, 0, kWhole, &copyAllocator);
                 __try {
-                    reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(&message, nullptr, copy, 0, g_stringNpos.get());
+                    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&message, nullptr, copy, 0,
+                                                                         g_stringNpos.get());
                 } __finally {
                     if (AbnormalTermination()) {
-                        reinterpret_cast<VoidThisFn>(kDestroy)(&second, nullptr);
+                        S3RE_CALL(kDestroy, msvc6::String_Destroy)(&second, nullptr);
                     }
                 }
-                reinterpret_cast<TidyFn>(kTidy)(&second, nullptr, 1);
+                S3RE_CALL(kTidy, msvc6::String_Tidy)(&second, nullptr, 1);
             } __finally {
                 if (AbnormalTermination()) {
-                    reinterpret_cast<VoidThisFn>(kDestroy)(&first, nullptr);
+                    S3RE_CALL(kDestroy, msvc6::String_Destroy)(&first, nullptr);
                 }
             }
-            reinterpret_cast<TidyFn>(kTidy)(&first, nullptr, 1);
+            S3RE_CALL(kTidy, msvc6::String_Tidy)(&first, nullptr, 1);
         }
-        reinterpret_cast<ShowFn>(kShowMessageBox)(menu->drawThread, nullptr, &message, kMessageBoxOk);
+        S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(
+            menu->drawThread, nullptr, reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<VoidThisFn>(kDestroy)(&message, nullptr);
+            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&message, nullptr);
         }
     }
     __try {
-        reinterpret_cast<EraseFn>(kErase)(&message, nullptr, 0, g_stringNpos.get());
+        S3RE_CALL(kErase, msvc6::String_Erase)(&message, nullptr, 0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<VoidThisFn>(kTidyFree)(&message, nullptr);
+            S3RE_CALL(kTidyFree, msvc6::String_TidyFree)(&message, nullptr);
         }
     }
-    reinterpret_cast<TidyFn>(kTidy)(&message, nullptr, 1);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&message, nullptr, 1);
 }
 
 void HandleButton(std::uintptr_t self, std::uintptr_t sender, String* cd, const std::uint32_t* senderSlot) {
@@ -229,12 +253,13 @@ void HandleButton(std::uintptr_t self, std::uintptr_t sender, String* cd, const 
     if (sender == ElementOf(menu->campaignButton, &menu->campaignVbptr)) {
         PromptInto(menu, cd, kCdCampaign);
         const bool present =
-            reinterpret_cast<CompareCharsFn>(kCompareChars)(cd, nullptr, texts::kEmpty.c_str()) != 0;
+            S3RE_CALL(kCompareChars, msvc6::String_CompareText)(cd, nullptr, texts::kEmpty.c_str()) != 0;
         if (present && SerialOk(self)) {
             Post(menu, kCommandCampaign);
         }
     } else if (sender == ElementOf(menu->missionCdButton, &menu->missionCdVbptr)) {
-        if (reinterpret_cast<ByteFn>(kHasMissionCD)(reinterpret_cast<std::uintptr_t>(&g_config.get()), nullptr) != 0) {
+        if (S3RE_CALL_AS(kHasMissionCD, GameConfig_HasMissionCD, ByteFn)(
+                reinterpret_cast<std::uintptr_t>(&g_config.get()), nullptr) != 0) {
             StartWithCd(self, cd, kCdMissionCd, kCommandMissionCd);
         } else {
             ShowNeedsMissionCd(menu, static_cast<std::uint8_t>(sender), senderSlot);
@@ -246,13 +271,13 @@ void HandleButton(std::uintptr_t self, std::uintptr_t sender, String* cd, const 
 
 // The end of `cd`: erase, then the inlined release of its buffer.
 std::uint32_t ReleaseCd(String* cd) {
-    const String* erased = reinterpret_cast<EraseFn>(kErase)(cd, nullptr, 0, g_stringNpos.get());
+    const String* erased = S3RE_CALL(kErase, msvc6::String_Erase)(cd, nullptr, 0, g_stringNpos.get());
     if (cd->ptr == nullptr) {
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(erased));
     }
     auto* count = reinterpret_cast<std::uint8_t*>(cd->ptr) - 1;
     if (*count == kSharedCount || *count == kFrozenCount) {
-        return reinterpret_cast<DeleteFn>(kOperatorDelete)(count);
+        return S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(count);
     }
     *count = static_cast<std::uint8_t>(*count - 1);
     return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(erased)) & 0xFFFFFF00u) | *count;
@@ -266,13 +291,13 @@ std::uint32_t ReleaseCd(String* cd) {
 std::uint32_t __fastcall MainMenu_OnCampaignButton(std::uintptr_t self, void* /*edx*/, std::uintptr_t sender) {
     String cd;
     cd.allocator = static_cast<std::uint8_t>(sender);  // the original's allocator byte is the argument slot's
-    reinterpret_cast<TidyFn>(kTidy)(&cd, nullptr, 0);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&cd, nullptr, 0);
     const std::uint32_t senderSlot = static_cast<std::uint32_t>(sender);
     __try {
         HandleButton(self, sender, &cd, &senderSlot);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<VoidThisFn>(kDestroy)(&cd, nullptr);
+            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&cd, nullptr);
         }
     }
     return ReleaseCd(&cd);

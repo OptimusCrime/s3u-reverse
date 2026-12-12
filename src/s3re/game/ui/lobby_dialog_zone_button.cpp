@@ -27,6 +27,7 @@
 // byte is never read, so ours uses 0 (docs/reimplementation_notes.md,
 // allocator bytes (b)); the tests record the text without it.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -36,6 +37,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/crt_strings.cpp
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -92,7 +101,7 @@ void ReleaseInline(msvc6::String* s) {
     if (s->ptr != nullptr) {
         auto* count = reinterpret_cast<std::uint8_t*>(s->ptr - 1);
         if (*count == 0 || *count == 0xff) {
-            reinterpret_cast<void(__cdecl*)(void*)>(zb::kOperatorDelete)(count);
+            S3RE_CALL_AS(zb::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(count);
         } else {
             --*count;
         }
@@ -129,8 +138,7 @@ void ChangeStateWithEmptyText(std::uintptr_t self, std::uint32_t state) {
     // 0x4426ef..0x44272f: the inlined erase(0, npos), then the release.
     const std::uint32_t n = text.len < npos ? text.len : npos;
     if (n != 0) {
-        using MemmoveFn = void*(__cdecl*)(void*, const void*, std::size_t);
-        reinterpret_cast<MemmoveFn>(zb::kMemmove)(text.ptr, text.ptr + n, text.len - n);
+        S3RE_CALL(zb::kMemmove, msvc6::Crt_memmove)(text.ptr, text.ptr + n, text.len - n);
         const std::uint32_t rest = text.len - n;
         if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
             text.len = rest;

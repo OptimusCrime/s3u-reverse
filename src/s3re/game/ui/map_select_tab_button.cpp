@@ -14,6 +14,7 @@
 // neither. Then UpdateMapTypeTabs 0x482d00, FillMapList 0x4821a0,
 // OpenSelectedMap 0x483760 (EAX = its).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -27,7 +28,21 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignTextOrEmpty(String* self, void*, const char* s);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/map_select_fill_list.cpp
+std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*);
+// ui/map_select_open.cpp
+std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(std::uintptr_t self, void*);
+// ui/map_select_type_tabs.cpp
+std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(std::uintptr_t self, void*);
 
 namespace {
 
@@ -87,14 +102,15 @@ std::uint32_t __fastcall CMapSelectDialog_OnTabButton(std::uintptr_t self, void*
     } else if (Is(self, sender, kTabUser)) {
         SetDirectory(self, g_mapDirUser.get(), kTypeUser);
     } else if (Is(self, sender, kTabNone)) {
-        CallThis(kAssignCstrOrEmpty, Directory(self), texts::kEmpty.c_str());
+        CallThis(S3RE_CALL(kAssignCstrOrEmpty, msvc6::String_AssignTextOrEmpty), Directory(self),
+                 texts::kEmpty.c_str());
         *reinterpret_cast<std::uint32_t*>(self + kMapType) = kTypeNone;
     } else if (Is(self, sender, kTabSavedMulti)) {
         SetDirectory(self, g_mapDirSavedMulti.get(), kTypeSavedMulti);
     }
-    CallThis(kUpdateTabs, self);
-    CallThis(kFillMapList, self);
-    const std::uint32_t result = CallThis(kOpenSelected, self);
+    CallThis(S3RE_CALL(kUpdateTabs, CMapSelectDialog_UpdateMapTypeTabs), self);
+    CallThis(S3RE_CALL(kFillMapList, CMapSelectDialog_FillMapList), self);
+    const std::uint32_t result = CallThis(S3RE_CALL(kOpenSelected, CMapSelectDialog_OpenSelectedMap), self);
     *reinterpret_cast<std::uint8_t*>(self + kInHandler) = 0;
     return result;
 }

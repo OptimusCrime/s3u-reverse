@@ -35,6 +35,7 @@
 // unlock, then the same exception goes on, as in the original; b2-part4,
 // was an SEH filter that unlocked in the search phase).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
@@ -51,6 +52,24 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/directx_draw.cpp
+std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void*, void* rect, void* desc, std::uint32_t flags);
+// framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+// graphics/directx_surface.cpp
+std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
+// graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_IsValid(void* self, void*);
+// graphics/graphics_helpers.cpp
+void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);
+// ui/screen_element.cpp
+RECT* __fastcall CScreenElement_Rect(void* self, void*);
+std::uint32_t __cdecl Dialog_GraphicsData();
+std::uint32_t __fastcall CScreenGroup_Draw(void* self, void*, std::uint32_t surface, const RECT* rectA,
+                                           const RECT* rectB);
+std::uint32_t __fastcall CScreenGroup_FillBackground(void* self, void*, void* surface, const RECT* rect);
 
 namespace {
 
@@ -95,18 +114,11 @@ struct SurfaceDesc {
     std::uint8_t bytes[kDescBytes];
 };
 
-using LockFn = std::uint32_t(__fastcall*)(std::uint32_t surface, void* edx, const RECT* rect, SurfaceDesc* desc,
-                                          std::uint32_t flags);
-using CheckResultFn = std::int32_t(__fastcall*)(std::uint32_t surface, void* edx, std::int32_t hr,
-                                                const char* where);
 using UnlockFn = std::int32_t(__stdcall*)(std::uint32_t self, void* bits);
 using Point16Fn = std::uint32_t*(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y);
 using GraphicsDataFn = std::uint32_t(__stdcall*)();
 using DrawGuiImageFn = std::uint32_t(__fastcall*)(std::uint32_t image, void* edx, SurfaceDesc* desc,
                                                   std::uint32_t point, RECT rect, std::uint32_t alpha);
-using GroupDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface,
-                                               std::uint32_t clip, std::uint32_t rect);
-using IntersectRectFn = BOOL(__stdcall*)(RECT* out, const RECT* a, const RECT* b);
 
 // The CRT's _ftol (0x61fe98): truncation through a 64-bit integer, EAX is
 // the low dword (0 for NaN and out of range).
@@ -124,7 +136,7 @@ void Lock(std::uint32_t surface, SurfaceDesc* desc) {
     std::memset(desc, 0, sizeof(*desc));
     const std::uint32_t size = kDescBytes;
     std::memcpy(desc->bytes, &size, 4);
-    reinterpret_cast<LockFn>(kSurfaceLock)(surface, nullptr, nullptr, desc, 0);
+    S3RE_CALL(kSurfaceLock, DirectX_CSurface_Lock)(reinterpret_cast<void*>(surface), nullptr, nullptr, desc, 0);
 }
 
 // Unlock checked with "CSurface::DDUnlock", once more on DDERR_SURFACELOST.
@@ -134,14 +146,16 @@ std::int32_t Unlock(std::uint32_t surface, const SurfaceDesc& desc) {
     const std::int32_t result = [&] {
         const std::uint32_t iface = Field<std::uint32_t>(surface, kSurfaceInterface);
         const std::int32_t hr = Slot<UnlockFn>(iface, kUnlockSlot)(iface, bits);
-        return reinterpret_cast<CheckResultFn>(kCheckResult)(surface, nullptr, hr, texts::kDDUnlock);
+        return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<void*>(surface), nullptr, hr,
+                                                                     texts::kDDUnlock);
     }();
     if (result != kSurfaceLostResult) {
         return result;
     }
     const std::uint32_t iface = Field<std::uint32_t>(surface, kSurfaceInterface);
     const std::int32_t hr = Slot<UnlockFn>(iface, kUnlockSlot)(iface, bits);
-    return reinterpret_cast<CheckResultFn>(kCheckResult)(surface, nullptr, hr, texts::kDDUnlock);
+    return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<void*>(surface), nullptr, hr,
+                                                                 texts::kDDUnlock);
 }
 
 
@@ -150,11 +164,12 @@ void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32
     RECT clipped;
     g_importIntersectRect.get()(&clipped, clip, &part);
     std::uint32_t point = 0;
-    reinterpret_cast<Point16Fn>(kPoint16)(&point, nullptr, static_cast<std::uint32_t>(part.left),
-                                          static_cast<std::uint32_t>(part.top));
+    S3RE_CALL(kPoint16, Point16_Construct)(&point, nullptr, static_cast<std::uint32_t>(part.left),
+                                           static_cast<std::uint32_t>(part.top));
     std::uint32_t found = 0;  // GuiImagePointer's out value (unused here)
-    const std::uint32_t data = reinterpret_cast<GraphicsDataFn>(kGraphicsData)();
-    const std::uint32_t gfx = CallAt<Thiscall2>(kGuiImagePointer)(data, nullptr, Address(&found), image);
+    const std::uint32_t data = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
+    const std::uint32_t gfx = S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(
+        reinterpret_cast<void*>(data), nullptr, Address(&found), image);
     reinterpret_cast<DrawGuiImageFn>(kDrawGuiImage)(gfx, nullptr, desc, point, clipped, kOpaque);
 }
 
@@ -192,7 +207,9 @@ RECT ThumbRect(std::uintptr_t self) {
 std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip,
                                          std::uint32_t rect) {
     const RECT thumb = ThumbRect(self);
-    reinterpret_cast<GroupDrawFn>(kGroupDraw)(self + kScrollGroupPart, nullptr, surface, Address(clip), rect);
+    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<void*>(self + kScrollGroupPart), nullptr, surface,
+                                             reinterpret_cast<const RECT*>(Address(clip)),
+                                             reinterpret_cast<const RECT*>(rect));
     SurfaceDesc desc;
     Lock(surface, &desc);
     msvc6::CatchAllCleanUpRethrow([&] {
@@ -214,18 +231,21 @@ std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, std::uint32
 // dialog's top-left when it has one, else the group's plain fill.
 std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, std::uint32_t surface,
                                                 const RECT* clip) {
-    const auto* rectTop = reinterpret_cast<const LONG*>(CallAt<Thiscall0>(kElementRect)(VirtualBase(self, kDialogVbPtr),
-                                                                                          nullptr));
+    const auto* rectTop = reinterpret_cast<const LONG*>(reinterpret_cast<std::uint32_t>(S3RE_CALL(
+        kElementRect, CScreenElement_Rect)(reinterpret_cast<void*>(VirtualBase(self, kDialogVbPtr)), nullptr)));
     const LONG top = rectTop[1];
-    const auto* rectLeft = reinterpret_cast<const LONG*>(CallAt<Thiscall0>(kElementRect)(VirtualBase(self, kDialogVbPtr),
-                                                                                           nullptr));
+    const auto* rectLeft = reinterpret_cast<const LONG*>(reinterpret_cast<std::uint32_t>(S3RE_CALL(
+        kElementRect, CScreenElement_Rect)(reinterpret_cast<void*>(VirtualBase(self, kDialogVbPtr)), nullptr)));
     const LONG left = rectLeft[0];
     std::uint32_t point = 0;
-    reinterpret_cast<Point16Fn>(kPoint16)(&point, nullptr, static_cast<std::uint32_t>(left),
-                                          static_cast<std::uint32_t>(top));
+    S3RE_CALL(kPoint16, Point16_Construct)(&point, nullptr, static_cast<std::uint32_t>(left),
+                                           static_cast<std::uint32_t>(top));
     const std::uintptr_t image = self + kDialogBackground;
-    if (static_cast<std::uint8_t>(CallAt<Thiscall0>(kImageIsValid)(image, nullptr)) == 0) {
-        return CallAt<Thiscall2>(kGroupFillBackground)(self + kDialogGroupPart, nullptr, surface, Address(clip));
+    if (static_cast<std::uint8_t>(
+            S3RE_CALL(kImageIsValid, GfxDword_IsValid)(reinterpret_cast<void*>(image), nullptr)) == 0) {
+        return S3RE_CALL(kGroupFillBackground, CScreenGroup_FillBackground)(
+            reinterpret_cast<void*>(self + kDialogGroupPart), nullptr, reinterpret_cast<void*>(surface),
+            reinterpret_cast<const RECT*>(Address(clip)));
     }
     SurfaceDesc desc;
     Lock(surface, &desc);

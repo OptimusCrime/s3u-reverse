@@ -29,6 +29,7 @@
 // ([esp+13h]); it is freed before the function returns and never read, so
 // ours uses 0 (docs/reimplementation_notes.md, allocator bytes (b)).
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -38,6 +39,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -142,7 +149,7 @@ std::uint32_t __fastcall LobbyDialog_JoinGroupAt(std::uintptr_t self, void*, std
                 if (text.ptr != nullptr) {  // the inlined release
                     auto* count = reinterpret_cast<std::uint8_t*>(text.ptr - 1);
                     if (*count == 0 || *count == 0xff) {
-                        reinterpret_cast<void(__cdecl*)(void*)>(jg::kOperatorDelete)(count);
+                        S3RE_CALL_AS(jg::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(count);
                     } else {
                         --*count;
                     }

@@ -50,6 +50,7 @@
 // the block (after the caption's destructor); ours does the same with a
 // __finally.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/ui_captions.h"
@@ -66,7 +67,20 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_FromChars(String* self, void*, const char* s, std::uint32_t n);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+// ui/ui_text_control_constructors.cpp
+std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+                                                 std::uint32_t mostDerived);
 
 namespace {
 
@@ -122,8 +136,7 @@ constexpr std::uint32_t kTextButtonStyle = 0x20001;
 constexpr std::uint32_t kWhole = 0xffffffffu;     // -1 as a string length
 
 [[noreturn]] void ThrowOutOfMemory(const char* expression, std::uint32_t line) {
-    using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
-    reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(expression, texts::kDialogFile.c_str(), line);
+    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(expression, texts::kDialogFile.c_str(), line);
     __assume(0);
 }
 
@@ -254,16 +267,14 @@ void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t l
         const std::uint32_t block = NewBlock(kEditBytes);
         std::uint32_t edit = 0;
         if (block != 0) {
-            using EditConstructFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, RECT rect, String text,
-                                                               std::uint32_t a);
             struct EditArguments {
                 RECT rect;
             } arguments{rect};
             // The string argument and the call inside the block's unwind state.
             __try {
                 String text{};
-                CallAt<msvc6::StringFromCharsFn>(kStringFromChars)(&text, nullptr, texts::kEmpty.c_str(), kWhole);
-                edit = CallAt<EditConstructFn>(kEditConstruct)(block, nullptr, arguments.rect, text, 1);
+                S3RE_CALL(kStringFromChars, msvc6::String_FromChars)(&text, nullptr, texts::kEmpty.c_str(), kWhole);
+                edit = S3RE_CALL(kEditConstruct, CEditControl_Construct)(block, nullptr, arguments.rect, text, 1);
             } __finally {
                 if (AbnormalTermination()) {
                     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));

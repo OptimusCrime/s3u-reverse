@@ -24,6 +24,9 @@
 // built or destroyed, ~string 0x401b60 around the message box), the
 // temporaries (_Tidy_free).
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -39,6 +42,23 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/folded_getters.cpp
+std::uint32_t __fastcall GetMemberByte68(void* self, void*);
+std::uint32_t __fastcall GetMemberDword64(void* self, void*);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// net/net_player_setup.cpp
+std::uint32_t __fastcall DirkPlayer_SetRequestedRace(std::uintptr_t self, void*, std::uint32_t race);
+// ui/game_settings_access.cpp
+std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
+std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);
+// ui/game_settings_players.cpp
+DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);
 
 namespace {
 
@@ -80,9 +100,10 @@ std::uint32_t RaceOf(std::uintptr_t self, std::uint32_t sender) {
     std::uint32_t state = sender;
     if (Byte(self, kNoStateCheck) == 0) {
         std::uint32_t lock = 0;  // a Win32::CLock
-        CallThis(kLockConstruct, &lock, CallThis(kGetLock, Field(self, kSharedData)));
+        CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
+                 CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)));
         state = Field(Field(self, kSharedData), kSharedState);
-        CallThis(kLockDestroy, &lock);
+        CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
     }
     if (Byte(self, kNoStateCheck) == 0 && state != kStateSetup && state != kStateSetupToo) {
         return sender;
@@ -115,21 +136,25 @@ S3RE_HOOK(0x0048ddf0, CGameLaunchDialog_OnRaceButton, OnRaceButtonFn, Original_C
 // for that race (or a random one), unless the player's choice is locked;
 // then a message says so.
 std::uint32_t __fastcall CGameLaunchDialog_OnRaceButton(std::uintptr_t self, void*, std::uint32_t sender) {
-    const std::uint32_t party = CallThis(kFirstSetupHasParty, Settings());
+    const std::uint32_t party = CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), Settings());
     if ((party & 0xff) == 0) {
         return party;
     }
     const std::uint32_t race = RaceOf(self, sender);
-    const std::uint32_t again = CallThis(kFirstSetupHasParty, Settings());
+    const std::uint32_t again = CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), Settings());
     if ((again & 0xff) == 0) {
         return again;
     }
-    const std::uint32_t local = CallThis(kLocalPlayerId, Settings());
-    if ((CallThis(kRaceLocked, CallThis(kPlayerSetupById, Settings(), local)) & 0xff) == 0) {
-        return CallThis(kSetRequestedRace, CallThis(kPlayerSetupById, Settings(), local), race);
+    const std::uint32_t local = CallThis(S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId), Settings());
+    if ((CallThis(S3RE_CALL(kRaceLocked, GetMemberByte68),
+                  CallThis(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local)) &
+         0xff) == 0) {
+        return CallThis(S3RE_CALL(kSetRequestedRace, DirkPlayer_SetRequestedRace),
+                        CallThis(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local), race);
     }
     ShowRaceLocked(self, static_cast<std::uint8_t>(sender));
-    return CallThis(kGetDword64, CallThis(kPlayerSetupById, Settings(), local));
+    return CallThis(S3RE_CALL(kGetDword64, GetMemberDword64),
+                    CallThis(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local));
 }
 
 // ---------------------------------------------------------------------------

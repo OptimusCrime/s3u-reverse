@@ -40,6 +40,7 @@
 //   between its constructor and destructor throws (the resize returns 0
 //   when out of memory; the CLine copy and assignment only move fields).
 
+#include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
@@ -54,6 +55,19 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CLine_Destroy(std::uintptr_t self, void*);
+std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
+// ui/ui_list_view_cell_create.cpp
+void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
+// ui/ui_list_view_cells.cpp
+std::uint32_t __fastcall CListView_UpdateScrollBar(std::uintptr_t self, void*);
+// ui/ui_list_view_lines.cpp
+std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*);
+// ui/ui_list_view_setters.cpp
+std::uint32_t __fastcall CListView_LayoutCells(std::uintptr_t self, void*);
 
 namespace {
 
@@ -87,7 +101,8 @@ std::uintptr_t GroupElement(std::uint32_t group) { return VirtualBase(group, off
 std::uintptr_t GroupElementOrNull(std::uint32_t group) { return group == 0 ? 0 : GroupElement(group); }
 
 void ShowRow(std::uintptr_t self, std::uint32_t shown, std::uintptr_t element) {
-    CallAt<Thiscall2>(kGroupShowChild)(self + off::kRowsGroup, nullptr, shown, static_cast<std::uint32_t>(element));
+    S3RE_CALL(kGroupShowChild, CScreenGroup_ShowChild)(self + off::kRowsGroup, nullptr, shown,
+                                                       static_cast<std::uint32_t>(element));
 }
 
 std::uint32_t Group(std::uintptr_t line) { return Field<std::uint32_t>(line, off::kLineGroup); }
@@ -150,7 +165,7 @@ std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*) {
                                      static_cast<std::uint32_t>(more) * static_cast<std::uint32_t>(height));
     }
     Field<std::uint32_t>(self, off::kFullyVisible) = r.bottom <= bottom ? visible : visible - 1;
-    return CallAt<Thiscall0>(kUpdateScrollBar)(self, nullptr);
+    return S3RE_CALL(kUpdateScrollBar, CListView_UpdateScrollBar)(self, nullptr);
 }
 
 // Purpose: Appends a line to a list view (with a cell for every column) and
@@ -201,12 +216,12 @@ std::uint32_t __fastcall CListView_AddLine(std::uintptr_t self, void*, std::uint
         ++length;
         ++Field<std::uint32_t>(lines, off::kVectorFilled);
     }
-    CallAt<Thiscall0>(kLineDestroy)(source, nullptr);
+    S3RE_CALL(kLineDestroy, CLine_Destroy)(source, nullptr);
     for (std::uint32_t column = 0; column < ColumnCount(self); ++column) {
-        CallAt<Thiscall2>(kCreateCell)(self, nullptr, newLine, column);
+        S3RE_CALL(kCreateCell, CListView_CreateCell)(self, nullptr, newLine, column);
     }
-    CallAt<Thiscall0>(kLayoutLines)(self, nullptr);
-    return CallAt<Thiscall0>(kLayoutCells)(self, nullptr);
+    S3RE_CALL(kLayoutLines, CListView_LayoutLines)(self, nullptr);
+    return S3RE_CALL(kLayoutCells, CListView_LayoutCells)(self, nullptr);
 }
 
 using LayoutFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);

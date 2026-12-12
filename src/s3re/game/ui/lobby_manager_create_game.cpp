@@ -25,6 +25,7 @@
 // The original's SEH frame only unwinds the locals when a callee throws;
 // none of the callees here throws in the lobby (no unwinding mirrored).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -38,6 +39,40 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// net/lobby_client.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyClient_CreateGameGroup(void* self, void*, std::uint32_t a0, std::uint32_t a1,
+                                                                  std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
+                                                                  std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
+                                                                  std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
+                                                                  std::uint32_t a11, std::uint32_t a12,
+                                                                  std::uint32_t a13);
+// net/lobby_group.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);
+std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void*, std::uint32_t id, std::uint32_t unk28,
+                                                          std::uint32_t name, std::uint32_t text, std::uint32_t unk2c,
+                                                          std::uint32_t entry, std::uint32_t data, std::uint32_t size);
+std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);
+// net/lobby_socket_address.cpp
+void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);
+}  // namespace s3re::game
+
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_manager_members.cpp
+std::uint32_t __fastcall CLobbyManager_ChangeState(std::uintptr_t self, void*, std::uint32_t state, std::uint32_t a,
+                                                   std::uint32_t b);
+std::uint32_t __fastcall CLobbyManager_SwitchGroup(std::uintptr_t self, void*, std::uintptr_t newGroup,
+                                                   std::uintptr_t group, std::uint32_t flag);
+}  // namespace s3re::game::ui
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -107,12 +142,13 @@ void PreparePasswordGame(std::uint8_t* self, const msvc6::String* name, msvc6::S
     BuildEmpty(&c);
     alignas(4) std::uint8_t entry[kEntryBytes];
     alignas(4) std::uint8_t group[kGroupBytes];
-    const Dword entryResult = reinterpret_cast<Dword(__fastcall*)(void*, void*)>(callee::kEntryConstruct)(entry, nullptr);
-    reinterpret_cast<Dword(__fastcall*)(void*, void*, Dword, Dword, Dword, Dword, Dword, Dword, Dword, Dword)>(
-        callee::kGroupConstruct)(group, nullptr, kNewGroupKind, 0, Addr(&c), Addr(&b), 0, entryResult, 0, 0);
-    reinterpret_cast<Dword(__fastcall*)(void*, void*, Dword, Dword, Dword)>(callee::kSwitchGroup)(
-        self, nullptr, Addr(group), Addr(self + kGameGroup), Addr(&a));
-    reinterpret_cast<void(__fastcall*)(void*, void*)>(callee::kGroupDestroy)(group, nullptr);
+    const Dword entryResult =
+        reinterpret_cast<Dword>(S3RE_CALL(callee::kEntryConstruct, Lobby_CGroupEntry_Construct)(entry, nullptr));
+    S3RE_CALL(callee::kGroupConstruct, LobbyClient_CGroup_ConstructFull)(group, nullptr, kNewGroupKind, 0, Addr(&c),
+                                                                         Addr(&b), 0, entryResult, 0, 0);
+    S3RE_CALL(callee::kSwitchGroup, CLobbyManager_SwitchGroup)(reinterpret_cast<std::uintptr_t>(self), nullptr,
+                                                               Addr(group), Addr(self + kGameGroup), Addr(&a));
+    S3RE_CALL(callee::kGroupDestroy, LobbyClient_CGroup_Destroy)(group, nullptr);
     msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(entry + kEntryHost), nullptr);
     EraseAndTidy(&c);
     EraseAndTidy(&b);
@@ -142,26 +178,24 @@ void __fastcall CLobbyManager_CreateGame(std::uint8_t* self, void* /*edx*/, Dwor
     title.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&title, nullptr, 0);
     Dword flags = kFlagsOpen;
-    const bool hasPassword =
-        reinterpret_cast<Dword(__fastcall*)(const void*, void*, const char*)>(callee::kCompareText)(
-            password, nullptr, texts::kEmpty.c_str()) != 0;
+    const bool hasPassword = S3RE_CALL(callee::kCompareText, msvc6::String_CompareText)(
+                                 reinterpret_cast<const msvc6::String*>(password), nullptr, texts::kEmpty.c_str()) != 0;
     if (hasPassword) {
         PreparePasswordGame(self, name, &title);
         flags = kFlagsPassword;
     } else {
         msvc6::String_AssignSubstr(&title, nullptr, name, 0, g_stringNpos.get());
     }
-    reinterpret_cast<Dword(__fastcall*)(Dword, void*, Dword, Dword, Dword, Dword, Dword, Dword, Dword, Dword, Dword,
-                                        Dword, Dword, Dword, Dword, Dword)>(callee::kCreateGameGroup)(
-        Field<Dword>(self, kClient), nullptr, Addr(self + kGameGroup), settings, Addr(&title), flags, Addr(password),
-        kAllChars, static_cast<Dword>(g_guidNull.address()), 0, 0, 0, 0, 0, 0, 0);
+    S3RE_CALL(callee::kCreateGameGroup, LobbyClient_CLobbyClient_CreateGameGroup)(
+        reinterpret_cast<void*>(Field<Dword>(self, kClient)), nullptr, Addr(self + kGameGroup), settings, Addr(&title),
+        flags, Addr(password), kAllChars, static_cast<Dword>(g_guidNull.address()), 0, 0, 0, 0, 0, 0, 0);
     msvc6::String empty;
     msvc6::String_FromChars(&empty, nullptr, texts::kEmpty.c_str(), kAllChars);
     alignas(4) std::uint8_t group[kGroupBytes];
-    const Dword newGroup = reinterpret_cast<Dword(__fastcall*)(void*, void*)>(callee::kGroupDefault)(group, nullptr);
-    reinterpret_cast<Dword(__fastcall*)(void*, void*, Dword, Dword, Dword)>(callee::kChangeState)(
-        self, nullptr, kStateGame, newGroup, Addr(&empty));
-    reinterpret_cast<void(__fastcall*)(void*, void*)>(callee::kGroupDestroy)(group, nullptr);
+    const Dword newGroup = S3RE_CALL(callee::kGroupDefault, LobbyClient_CGroup_Construct)(group, nullptr);
+    S3RE_CALL(callee::kChangeState, CLobbyManager_ChangeState)(reinterpret_cast<std::uintptr_t>(self), nullptr,
+                                                               kStateGame, newGroup, Addr(&empty));
+    S3RE_CALL(callee::kGroupDestroy, LobbyClient_CGroup_Destroy)(group, nullptr);
     msvc6::String_Destroy(&empty, nullptr);
     msvc6::String_Destroy(&title, nullptr);
 }

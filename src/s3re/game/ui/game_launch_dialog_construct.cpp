@@ -65,6 +65,9 @@
 // ~string 0x401b60 or _Tidy_free 0x401d20; ours the same table in a
 // __finally.
 
+#include "game/call.h"
+#include "game/ui/game_settings_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -81,6 +84,53 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                                              std::uint32_t d);
+// ui/controls.cpp
+std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t toggle,
+                                                 std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
+                                                 std::uint32_t hover, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
+                                                      std::uint32_t textId, std::uint32_t font);
+std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
+                                                      std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
+                                                      std::uint32_t mostDerived);
+// ui/game_launch_player_list.cpp
+std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self, void*);
+// ui/game_settings_access.cpp
+std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void*);
+std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const GameSettings* self, void*);
+// ui/game_settings_load.cpp
+std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);
+// ui/screen_element.cpp
+void* __fastcall CScreenElement_Construct(void* self, void*);
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
+                                              std::uint32_t lineHeight, std::uint32_t mostDerived);
+// ui/ui_control_members.cpp
+std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId);
+// ui/ui_dialog_fonts.cpp
+std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
+// ui/ui_list_view_cells.cpp
+void __fastcall CListView_SetColumnTooltip(std::uintptr_t self, void*, std::uint32_t column, std::uint32_t textId);
+// ui/ui_list_view_columns.cpp
+void __fastcall CListView_AddColumn(std::uintptr_t self, void*, std::uint32_t type, std::uint32_t width,
+                                    std::uint32_t a, std::uint32_t listener);
+void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
+                                              std::uint32_t width, std::uint32_t a, std::uint32_t listener);
+// ui/ui_static_text.cpp
+void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
+                                       std::uint32_t font);
 
 namespace {
 
@@ -298,17 +348,15 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         if (mostDerived != 0) {
             Field(self, kElementVbPtr) = vbtables::kCGameLaunchDialog;
             Field(self, kGroupVbPtr) = vbtables::kCGameLaunchDialog_group;
-            CallThis(kElementConstruct, self + kElement);
+            CallThis(S3RE_CALL(kElementConstruct, CScreenElement_Construct), self + kElement);
             builtBase = true;
             state = 0;
         }
         std::uint32_t backgroundSlot = 0;
-        const std::uint32_t background =
-            *reinterpret_cast<const std::uint32_t*>(CallThis(kGuiImage, graphicsData, &backgroundSlot,
-                                                             kBackgroundImage));
+        const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(CallThis(
+            S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, RECT, std::uint32_t, std::uint32_t);
-        reinterpret_cast<DialogFn>(kDialogConstruct)(self, nullptr, screen, background, 0);
+        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, background, 0);
         Field(self, kDrawThread) = drawThread;
         Field(self, kSharedData) = sharedData;
         Field(self, kGraphicsData) = graphicsData;
@@ -317,30 +365,37 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         state = 1;
 
         // 0x48b98d: the line height, at least 16.
-        std::int32_t lineHeight = static_cast<std::int32_t>(CallThis(kLineHeight, ElementAt(self + kElementVbPtr), 1));
+        std::int32_t lineHeight = static_cast<std::int32_t>(
+            CallThis(S3RE_CALL(kLineHeight, Dialog_GetLineHeight), ElementAt(self + kElementVbPtr), 1));
         if (lineHeight < kMinLineHeight) {
             lineHeight = kMinLineHeight;
         } else {
-            lineHeight = static_cast<std::int32_t>(CallThis(kLineHeight, ElementAt(self + kElementVbPtr), 1));
+            lineHeight = static_cast<std::int32_t>(
+                CallThis(S3RE_CALL(kLineHeight, Dialog_GetLineHeight), ElementAt(self + kElementVbPtr), 1));
         }
         RECT rect{};
         const auto scale = [&](std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
-            return CallThis(kScaleBy4, self, &rect, x, y, right, bottom);
+            return CallThis(S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450), self, &rect, x, y, right, bottom);
         };
-        CallThis(kListViewConstruct, self + kPlayerList, scale(5, 22, 195, 129), 5, lineHeight, 1);
+        CallThis(S3RE_CALL(kListViewConstruct, CListView_Construct), self + kPlayerList, scale(5, 22, 195, 129), 5,
+                 lineHeight, 1);
         state = 2;
         for (int i = 0; i < 5; ++i) {
-            CallThis(kImageButtonConstruct, self + kImageButtons[i], scale(5 + 15 * i, 5, 17 + 15 * i, 17), 0,
-                     kImagePictures[i], 0, 1, -1, 1);
+            CallThis(S3RE_CALL(kImageButtonConstruct, CImageButton_Construct), self + kImageButtons[i],
+                     scale(5 + 15 * i, 5, 17 + 15 * i, 17), 0, kImagePictures[i], 0, 1, -1, 1);
             state = 3 + i;
         }
-        CallThis(kTextButtonConstruct, self + kCancelButton, scale(110, 139, 135, 145), 0x90050, 0, kButtonStyle, 1);
+        CallThis(S3RE_CALL(kTextButtonConstruct, CTextButton_ConstructTextId), self + kCancelButton,
+                 scale(110, 139, 135, 145), 0x90050, 0, kButtonStyle, 1);
         state = 8;
-        CallThis(kTextButtonConstruct, self + kWarpButton, scale(140, 139, 165, 145), 0x90052, 0, kButtonStyle, 1);
+        CallThis(S3RE_CALL(kTextButtonConstruct, CTextButton_ConstructTextId), self + kWarpButton,
+                 scale(140, 139, 165, 145), 0x90052, 0, kButtonStyle, 1);
         state = 9;
-        CallThis(kTextButtonConstruct, self + kStartButton, scale(170, 139, 195, 145), 0x90051, 0, kButtonStyle, 1);
+        CallThis(S3RE_CALL(kTextButtonConstruct, CTextButton_ConstructTextId), self + kStartButton,
+                 scale(170, 139, 195, 145), 0x90051, 0, kButtonStyle, 1);
         state = 10;
-        CallThis(kStaticTextId, self + kCaption, scale(5, 139, 90, 145), 0x90014, kFont);
+        CallThis(S3RE_CALL(kStaticTextId, CStaticText_ConstructTextId), self + kCaption, scale(5, 139, 90, 145),
+                 0x90014, kFont);
         state = 11;
 
         // 0x48bbf9: the two static texts with an empty string, each string
@@ -348,18 +403,21 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         const std::uint8_t allocator = static_cast<std::uint8_t>(inLobby);
         BuildEmptyText(frame, state, allocator, 12);
         state = 15;
-        CallThis(kStaticText, self + kTextA, scale(125, 5, 195, 11), &frame.text, kFont);
+        CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), self + kTextA, scale(125, 5, 195, 11), &frame.text,
+                 kFont);
         state = 18;
         msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&frame.text, nullptr, 1);
         BuildEmptyText(frame, state, allocator, 19);
         state = 22;
-        CallThis(kStaticText, self + kTextB, scale(125, 11, 195, 17), &frame.text, kFont);
+        CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), self + kTextB, scale(125, 11, 195, 17), &frame.text,
+                 kFont);
         state = 25;
         msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
         state = 24;
         msvc6::String_Tidy(&frame.text, nullptr, 1);
-        CallThis(kStaticTextId, self + kCaption2, scale(5, 129, 90, 135), 0x90169, kFont);
+        CallThis(S3RE_CALL(kStaticTextId, CStaticText_ConstructTextId), self + kCaption2, scale(5, 129, 90, 135),
+                 0x90169, kFont);
         state = 26;
 
         // 0x48bef8: the functors.
@@ -382,31 +440,35 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         // 0x48c0d9: the player list's columns.
         const std::uintptr_t list = self + kPlayerList;
         const auto inLobbyNow = [&] { return Byte(self, kInLobby) != 0; };
-        CallThis(kAddColumnWithTextId, list, 0x900f5, 0, 120, 32, 0);
+        CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), list, 0x900f5, 0, 120, 32, 0);
         if (!inLobbyNow()) {
-            CallThis(kAddColumnWithTextId, list, 0x90168, 0, 60, 32, 0);
+            CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), list, 0x90168, 0, 60, 32, 0);
         } else {
-            CallThis(kAddColumn, list, 0, 60, 32, 0);
+            CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 0, 60, 32, 0);
         }
-        CallThis(kAddColumnWithTextId, list, 0x900f6, 0, 80, 32, 0);
-        CallThis(kAddColumn, list, 3, 24, 0, inLobbyNow() ? 0u : static_cast<std::uint32_t>(self + kFunctorTeam));
-        CallThis(kSetColumnTooltip, list, 3, 0x900f8);
-        CallThis(kAddColumn, list, 5, 24, 0, 0);
-        CallThis(kSetColumnTooltip, list, 4, 0x900f9);
+        CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), list, 0x900f6, 0, 80, 32, 0);
+        CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 3, 24, 0,
+                 inLobbyNow() ? 0u : static_cast<std::uint32_t>(self + kFunctorTeam));
+        CallThis(S3RE_CALL(kSetColumnTooltip, CListView_SetColumnTooltip), list, 3, 0x900f8);
+        CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 5, 24, 0, 0);
+        CallThis(S3RE_CALL(kSetColumnTooltip, CListView_SetColumnTooltip), list, 4, 0x900f9);
         if (inLobbyNow()) {
-            CallThis(kAddColumn, list, 2, 380, 0, 0);
+            CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 2, 380, 0, 0);
         } else {
-            CallThis(kAddColumnWithTextId, list, 0x900f7, 2, 380, 0, self + kFunctorChat);
+            CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), list, 0x900f7, 2, 380, 0,
+                     self + kFunctorChat);
         }
         if (!inLobbyNow()) {
-            CallThis(kAddColumn, list, 3, 24, 0, self + kFunctorReady);
-            CallThis(kSetColumnTooltip, list, 6, 0x900fa);
-            if (static_cast<std::uint8_t>(CallThis(kIsHost, g_gameSettings.address())) != 0) {
-                CallThis(kAddColumn, list, 3, 24, 0, self + kFunctorRemove);
-                CallThis(kSetColumnTooltip, list, 7, 0x900fb);
-                if (static_cast<std::uint8_t>(CallThis(kIsSavegame, g_gameSettings.address())) == 0) {
-                    CallThis(kAddColumn, list, 3, 24, 0, self + kFunctorClose);
-                    CallThis(kSetColumnTooltip, list, 8, 0x900fc);
+            CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 3, 24, 0, self + kFunctorReady);
+            CallThis(S3RE_CALL(kSetColumnTooltip, CListView_SetColumnTooltip), list, 6, 0x900fa);
+            if (static_cast<std::uint8_t>(
+                    CallThis(S3RE_CALL(kIsHost, GameSettings_IsHost), g_gameSettings.address())) != 0) {
+                CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 3, 24, 0, self + kFunctorRemove);
+                CallThis(S3RE_CALL(kSetColumnTooltip, CListView_SetColumnTooltip), list, 7, 0x900fb);
+                if (static_cast<std::uint8_t>(
+                        CallThis(S3RE_CALL(kIsSavegame, GameSettings_IsSavegame), g_gameSettings.address())) == 0) {
+                    CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 3, 24, 0, self + kFunctorClose);
+                    CallThis(S3RE_CALL(kSetColumnTooltip, CListView_SetColumnTooltip), list, 8, 0x900fc);
                 }
             }
         }
@@ -416,7 +478,8 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
             Field(self, button + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorRace);
         }
         for (int i = 0; i < 5; ++i) {
-            CallThis(kSetTooltipTextId, self + kImageButtons[i], kImageTooltips[i]);
+            CallThis(S3RE_CALL(kSetTooltipTextId, CControl_SetTooltipTextId), self + kImageButtons[i],
+                     kImageTooltips[i]);
         }
         Field(self, kCancelButton + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorCancel);
         Field(self, kStartButton + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorStart);
@@ -426,28 +489,30 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
             Field(self, button + kButtonHoverOn) = static_cast<std::uint32_t>(self + kFunctorHoverOn);
             Field(self, button + kButtonHoverOff) = static_cast<std::uint32_t>(self + kFunctorHoverOff);
         }
-        CallThis(kSetTooltipTextId, self + kWarpButton, 0x90101);
+        CallThis(S3RE_CALL(kSetTooltipTextId, CControl_SetTooltipTextId), self + kWarpButton, 0x90101);
 
         // 0x48c383: the group's children.
         const std::uintptr_t group = self + kGroupPart;
-        CallThis(kGroupAddChild, group, ElementOf(self, kPlayerList));
-        CallThis(kGroupAddChild, group, ElementOf(self, kCancelButton));
-        CallThis(kGroupAddChild, group, self + kTextA);
-        CallThis(kGroupAddChild, group, self + kTextB);
-        CallThis(kGroupAddChild, group, self + kCaption);
+        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kPlayerList));
+        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kCancelButton));
+        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, self + kTextA);
+        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, self + kTextB);
+        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, self + kCaption);
         for (int i = 0; i < 4; ++i) {
-            CallThis(kGroupAddChild, group, ElementOf(self, kImageButtons[i]));
+            CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kImageButtons[i]));
         }
         const std::uintptr_t amazons = ElementOf(self, kImageButtons[4]);
-        const std::uint32_t show = CallThis(kRandomRaceAmazons, g_gameSettings.address()) & 0xff;
-        CallThis(kGroupShowChild, group, show, amazons);
-        CallThis(kGroupAddChild, group, self + kCaption2);
-        if (static_cast<std::uint8_t>(CallThis(kIsHost, g_gameSettings.address())) != 0 &&
+        const std::uint32_t show =
+            CallThis(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons), g_gameSettings.address()) & 0xff;
+        CallThis(S3RE_CALL(kGroupShowChild, CScreenGroup_ShowChild), group, show, amazons);
+        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, self + kCaption2);
+        if (static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsHost, GameSettings_IsHost), g_gameSettings.address())) !=
+                0 &&
             Byte(Field(self, kSharedData), kSharedLobbyFlag) == 0) {
-            CallThis(kGroupAddChild, group, ElementOf(self, kStartButton));
+            CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kStartButton));
         }
         Field(self, kListIdleFunctor) = static_cast<std::uint32_t>(self + kFunctorIdle);
-        CallThis(kUpdatePlayerList, self);
+        CallThis(S3RE_CALL(kUpdatePlayerList, CGameLaunchDialog_UpdatePlayerList), self);
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(self, frame, state, builtBase);

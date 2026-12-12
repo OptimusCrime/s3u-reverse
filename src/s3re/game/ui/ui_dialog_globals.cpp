@@ -12,6 +12,8 @@
 //   the block, data = capacity = length = 0. Last DeleteObject of the pen
 //   g_dialogPen (not cleared). EAX = DeleteObject's.
 
+#include "game/call.h"
+#include "watcom/ptr_vector.h"
 #include "game/globals.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -24,6 +26,12 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -50,7 +58,8 @@ std::uint32_t CheckedIndex(VectorBase* fonts, std::int32_t index) {
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
     if (fonts->capacity == 0) {
-        if (reinterpret_cast<Thiscall1>(kPtrVectorResize)(fonts, nullptr, 1) == 0) {
+        if (S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(fonts), nullptr,
+                                                                  1) == 0) {
             return 0;
         }
         if (fonts->length > 1) {

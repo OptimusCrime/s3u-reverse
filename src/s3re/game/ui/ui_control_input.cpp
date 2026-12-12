@@ -26,6 +26,7 @@
 //   sequence) & 0xffff) - 1 (Dialog::GraphicsData 0x4168c0). Always
 //   Invalidate (vbptr this - 0x64); AL = 1 over its EAX.
 
+#include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -38,6 +39,14 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(void* self, void*, std::uint32_t id);
+// ui/screen_element.cpp
+std::uint32_t __cdecl Dialog_GraphicsData();
+// ui/ui_dialog_setters.cpp
+std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*);
 
 namespace {
 
@@ -83,7 +92,6 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
 }
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 struct Message {  // 20 bytes, passed by value
@@ -164,7 +172,7 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
     auto pressedOrChecked = [&] {
         const std::uintptr_t button = self + ab::kButton;
         return reinterpret_cast<ByteFn>(kButtonIsPressed)(button, nullptr) != 0 ||
-               reinterpret_cast<ByteFn>(kButtonIsChecked)(button, nullptr) != 0;
+               S3RE_CALL(kButtonIsChecked, CButton_IsChecked)(button, nullptr) != 0;
     };
 
     bool restart = false;
@@ -202,9 +210,9 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
             countdown = kNoSequence;
         } else {
             using GraphicsDataFn = std::uint32_t(__stdcall*)();
-            const std::uint32_t graphics = reinterpret_cast<GraphicsDataFn>(kGraphicsData)();
-            const std::uint32_t frames = reinterpret_cast<Thiscall1>(kSequenceFrameCount)(
-                graphics, nullptr, static_cast<std::uint32_t>(sequence));
+            const std::uint32_t graphics = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
+            const std::uint32_t frames = S3RE_CALL(kSequenceFrameCount, CGraphicsData_SequenceFrameCount)(
+                reinterpret_cast<void*>(graphics), nullptr, static_cast<std::uint32_t>(sequence));
             countdown = static_cast<std::int32_t>((frames & 0xffff) - 1);
         }
     }

@@ -45,6 +45,9 @@
 // Unwinding: funcinfo 0x677950 (89 states, below), conditional on the
 // flags for the element (bit 0) and the texts.
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -61,7 +64,73 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/bare_vectors.cpp
+VectorBase* __fastcall BareVectorConstructor_499690(VectorBase* self, void*, std::uint32_t capacity);
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+// msvc6/string.cpp
+String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_Default(String* self, void*, const std::uint8_t* allocator);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+String* __fastcall String_FromSubstrDefault(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+void __fastcall String_Destroy(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                                              std::uint32_t d);
+// framework/game_config_fields.cpp
+std::uint32_t __fastcall GameConfig_String14(const GameConfig* self, void*);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// framework/win32_throwers.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// ui/controls.cpp
+std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
+                                                      std::uint32_t textId, std::uint32_t font);
+std::uintptr_t __fastcall CTextButton_Construct(std::uintptr_t self, void*, const RECT* rect, const msvc6::String* text,
+                                                std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
+// ui/screen_element.cpp
+void* __fastcall CScreenElement_Construct(void* self, void*);
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+// ui/ui_dropdown_text.cpp
+std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
+// ui/ui_edit_setters.cpp
+void __fastcall CEditControl_SetMaxLength(std::uintptr_t self, void*, std::uint32_t n);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetFontType(void* self, void*, std::uint32_t fontType);
+void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
+                                       std::uint32_t font);
+// ui/ui_text_control_constructors.cpp
+std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+                                                 std::uint32_t mostDerived);
+std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t flags,
+                                             std::uint32_t mostDerived);
 
 namespace {
 
@@ -234,8 +303,12 @@ void UnwindFrame(std::uintptr_t self, Frame& f, int state, std::uint32_t flags) 
         if (e.flag == 0 || (flags & e.flag) != 0) {
             switch (e.kind) {
                 case kMember: CallThis(e.destroy, self + e.offset); break;
-                case kDelete6c: CallCdecl(kOperatorDelete, f.slot6c); break;
-                case kDelete78: CallCdecl(kOperatorDelete, f.slot78); break;
+                case kDelete6c:
+                    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), f.slot6c);
+                    break;
+                case kDelete78:
+                    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), f.slot78);
+                    break;
                 case kArgString: CallThis(e.destroy, f.slot78); break;
                 case kS1c: CallThis(e.destroy, &f.s1c); break;
                 case kS2c: CallThis(e.destroy, &f.s2c); break;
@@ -265,7 +338,7 @@ struct Context {
     RECT rect;
 
     std::uint32_t Scale(std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
-        return CallThis(kScaleBy4, self, &rect, x, y, right, bottom);
+        return CallThis(S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450), self, &rect, x, y, right, bottom);
     }
     RECT ScaledValue(std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
         return *reinterpret_cast<const RECT*>(static_cast<std::uintptr_t>(Scale(x, y, right, bottom)));
@@ -275,7 +348,7 @@ struct Context {
 // A heap object (operator new; state `s`), kept in the slot esp+0x6c or
 // esp+0x78.
 std::uint32_t NewObject(Context& c, std::uint32_t bytes, bool slot78, int s) {
-    const std::uint32_t object = CallCdecl(kOperatorNew, bytes);
+    const std::uint32_t object = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), bytes);
     (slot78 ? c.f.slot78 : c.f.slot6c) = object;
     c.state = s;
     return object;
@@ -288,7 +361,8 @@ std::uint32_t NewObject(Context& c, std::uint32_t bytes, bool slot78, int s) {
 void BuildText(Context& c, std::uint32_t id, bool textInSlot6c, int s, String* first, String* second,
                bool substr) {
     Frame& f = c.f;
-    const std::uint32_t text = CallThis(kTextAddress, Field(c.self, kGraphicsData), id, kAll);
+    const std::uint32_t text =
+        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(c.self, kGraphicsData), id, kAll);
     if (textInSlot6c) {
         f.slot6c = text;
     }
@@ -301,10 +375,11 @@ void BuildText(Context& c, std::uint32_t id, bool textInSlot6c, int s, String* f
     const char* chars = reinterpret_cast<const char*>(text);
     first->allocator = static_cast<std::uint8_t>(f.slot6c);
     msvc6::String_Tidy(first, nullptr, 0);
-    CallThis(kAssignCharsN, first, chars, static_cast<std::uint32_t>(std::strlen(chars)));
+    CallThis(S3RE_CALL(kAssignCharsN, msvc6::String_AssignChars), first, chars,
+             static_cast<std::uint32_t>(std::strlen(chars)));
     if (substr) {
         c.state = s + 2;
-        CallThis(kStringSubstr, second, first, 0u, kAll, &f.slot6c);
+        CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), second, first, 0u, kAll, &f.slot6c);
     } else {
         second->allocator = static_cast<std::uint8_t>(f.slot6c);
         c.state = s + 2;
@@ -351,8 +426,9 @@ void NewTextControl(Context& c, const TextControl& t, bool button) {
         c.flags = c.flags | t.bit;
         c.state = t.state + 4;
         const std::uint32_t rect = c.Scale(t.x, t.y, t.right, t.bottom);
-        result = button ? CallThis(kTextButton, object, rect, &c.f.s1c, 0u, kButtonStyle, 1u)
-                        : CallThis(kStaticText, object, rect, &c.f.s1c, kFont);
+        result = button ? CallThis(S3RE_CALL(kTextButton, CTextButton_Construct), object, rect, &c.f.s1c, 0u,
+                                   kButtonStyle, 1u)
+                        : CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), object, rect, &c.f.s1c, kFont);
     }
     Field(c.self, t.field) = result;
     DestroyText(c, t.bit, t.state);
@@ -363,14 +439,12 @@ void NewListBox(Context& c, std::size_t field, std::int32_t x, std::int32_t y, s
     const std::uint32_t object = NewObject(c, kListBoxBytes, false, s);
     std::uint32_t result = 0;
     if (object != 0) {
-        using ListBoxFn = std::uint32_t(__fastcall*)(std::uint32_t, void*, RECT, std::uint32_t, std::uint32_t);
-        result = reinterpret_cast<ListBoxFn>(kListBox)(object, nullptr, c.ScaledValue(x, y, right, bottom), style, 1);
+        result = S3RE_CALL(kListBox, CListBox_Construct)(object, nullptr, c.ScaledValue(x, y, right, bottom), style, 1);
     }
     c.state = 4;
     Field(c.self, field) = result;
 }
 
-using EditFn = std::uint32_t(__fastcall*)(std::uint32_t, void*, RECT, String, std::uint32_t);
 
 // 0x47c938 / 0x47c9bc: a CEditControl with a string by value (built in
 // place; the callee owns it).
@@ -382,27 +456,25 @@ void NewEdit(Context& c, std::size_t field, bool fromConfig, std::int32_t x, std
         String* argument = &c.f.argument;
         c.f.slot78 = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(argument));
         if (fromConfig) {
-            const std::uint32_t source = CallThis(kString14, g_config.address());
-            CallThis(kStringSubstrDefault, argument, source, 0u, kAll);
+            const std::uint32_t source = CallThis(S3RE_CALL(kString14, GameConfig_String14), g_config.address());
+            CallThis(S3RE_CALL(kStringSubstrDefault, msvc6::String_FromSubstrDefault), argument, source, 0u, kAll);
         } else {
-            CallThis(kStringFromCstr, argument, texts::kEmpty.c_str(), kAll);
+            CallThis(S3RE_CALL(kStringFromCstr, msvc6::String_FromChars), argument, texts::kEmpty.c_str(), kAll);
         }
         const RECT rect = c.ScaledValue(x, y, right, bottom);
-        result = reinterpret_cast<EditFn>(kEditControl)(object, nullptr, rect, *argument, 1);
+        result = S3RE_CALL(kEditControl, CEditControl_Construct)(object, nullptr, rect, *argument, 1);
     }
     c.state = 4;
     Field(c.self, field) = result;
 }
 
-using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                  std::uint32_t code, const String* location);
 
 void ReportPulseFailure(Context& c, std::uint32_t flag, int s) {
     c.flags = c.flags | flag;
     c.state = s;
     const std::uint32_t lastError = g_importGetLastError.get()();
-    reinterpret_cast<ThrowFn>(kThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
-                                                kPulseEventLine, lastError, &c.f.s3c);
+    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
+                                                       kPulseEventLine, lastError, &c.f.s3c);
 }
 
 // 0x47d5d4: under the shared data's lock: the address text and the two
@@ -410,12 +482,14 @@ void ReportPulseFailure(Context& c, std::uint32_t flag, int s) {
 void PulseEvents(Context& c, std::uint32_t sharedArg) {
     Frame& f = c.f;
     const std::uintptr_t self = c.self;
-    CallThis(kLockConstruct, f.lock, CallThis(kGetLock, Field(self, kSharedData)));
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), f.lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)));
     c.state = 82;
     if (Field(Field(self, kSharedData), kSharedBusy) == 0) {
         Field(Field(self, kSharedData), kSharedFlagC) = 1;
     }
-    CallThis(kEditSetText, Field(self, kEditAddress), Field(self, kSharedData) + kSharedAddress);
+    CallThis(S3RE_CALL(kEditSetText, CEditControl_SetText), Field(self, kEditAddress),
+             Field(self, kSharedData) + kSharedAddress);
 
     auto pulse = [&](std::size_t event) {
         const std::uint32_t object = Field(Field(self, kSharedData), event);
@@ -423,11 +497,11 @@ void PulseEvents(Context& c, std::uint32_t sharedArg) {
     };
     if (pulse(kSharedEventA) == 0) {
         // 0x47d636: the location string "" (string(string(""))).
-        CallThis(kStringDefault, &f.s3c, &f.slot6c);
+        CallThis(S3RE_CALL(kStringDefault, msvc6::String_Default), &f.s3c, &f.slot6c);
         c.state = 83;
-        CallThis(kStringFromText, &f.s1c, texts::kEmpty.c_str(), &f.slot78);
+        CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &f.s1c, texts::kEmpty.c_str(), &f.slot78);
         c.state = 84;
-        CallThis(kStringSubstr, &f.s2c, &f.s1c, 0u, kAll, &sharedArg);
+        CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), &f.s2c, &f.s1c, 0u, kAll, &sharedArg);
         c.state = 85;
         msvc6::String_AssignSubstr(&f.s3c, nullptr, &f.s2c, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&f.s2c, nullptr, 1);
@@ -436,22 +510,22 @@ void PulseEvents(Context& c, std::uint32_t sharedArg) {
         c.state = 82;
         if ((c.flags & kErrorStringA) != 0) {
             c.flags = c.flags & ~kErrorStringA;
-            CallThis(kStringDestroy, &f.s3c);
+            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &f.s3c);
         }
     }
     if (pulse(kSharedEventB) == 0) {
-        CallThis(kStringFromCstr, &f.s3c, texts::kEmpty.c_str(), kAll);
+        CallThis(S3RE_CALL(kStringFromCstr, msvc6::String_FromChars), &f.s3c, texts::kEmpty.c_str(), kAll);
         ReportPulseFailure(c, kErrorStringB, 87);
         c.state = 82;
         if ((c.flags & kErrorStringB) != 0) {
             c.flags = c.flags & ~kErrorStringB;
             c.state = 88;
-            CallThis(kStringErase, &f.s3c, 0u, msvc6::detail::Npos());
+            CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.s3c, 0u, msvc6::detail::Npos());
             msvc6::String_Tidy(&f.s3c, nullptr, 1);
         }
     }
     c.state = 4;
-    CallThis(kLockDestroy, f.lock);
+    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), f.lock);
 }
 
 }  // namespace
@@ -482,22 +556,22 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         if (mostDerived != 0) {
             Field(self, kElementVbPtr) = vbtables::kCConnectionDialog;
             Field(self, kGroupVbPtr) = vbtables::kCConnectionDialog_group;
-            CallThis(kElementConstruct, self + kElement);
+            CallThis(S3RE_CALL(kElementConstruct, CScreenElement_Construct), self + kElement);
             flags = kBuiltBase;
             state = 0;
         }
-        const std::uint32_t background =
-            *reinterpret_cast<const std::uint32_t*>(CallThis(kGuiImage, graphicsData, &f.slot78, kBackgroundImage));
+        const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(
+            CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &f.slot78, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, RECT, std::uint32_t, std::uint32_t);
-        reinterpret_cast<DialogFn>(kDialogConstruct)(self, nullptr, screen, background, 0);
+        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, background, 0);
         Field(self, kSharedData) = sharedData;
         Field(self, kArg2) = arg2;
         Field(self, kGraphicsData) = graphicsData;
         state = 1;
         CallThis(kStaticImage, self + kBackground, c.Scale(0, 0, 200, 150), kPicture);
         state = 2;
-        CallThis(kStaticTextId, self + kCaption, c.Scale(78, 7, 129, 13), kCaptionText, kCaptionFont);
+        CallThis(S3RE_CALL(kStaticTextId, CStaticText_ConstructTextId), self + kCaption, c.Scale(78, 7, 129, 13),
+                 kCaptionText, kCaptionFont);
         state = 3;
 
         // 0x47c034: the child pointers, the functors, the sessions' vector.
@@ -511,14 +585,14 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         StoreFunctor(self, kFunctorB, vtables::kConnectionElementFunctor, kOnMember47df70);
         StoreFunctor(self, kFunctorC, vtables::kConnectionElementFunctor, kOnMember47efd0);
         StoreFunctor(self, kFunctorJoin, vtables::kConnectionElementFunctor, kOnJoinGame);
-        CallThis(kSessionVector, self + kSessions, kSessionCapacity);
+        CallThis(S3RE_CALL(kSessionVector, watcom::BareVectorConstructor_499690), self + kSessions, kSessionCapacity);
         Field(self, kSessions + 0x14) = 0;
         Field(self, kSessions + 0x18) = kSessionGrow;
         Field(self, kSessions) = vtables::kWCValSortedVector_CRunningSession;
         StoreDialogVtables(self, vtables::kCConnectionDialog, vtables::kCConnectionDialog_group,
                            vtables::kCConnectionDialog_element, kVtorDispBase);
         state = 4;
-        CallThis(kSetFontType, self + kCaption, 7u);
+        CallThis(S3RE_CALL(kSetFontType, CStaticText_SetFontType), self + kCaption, 7u);
 
         // 0x47c194: the children on the heap.
         NewListBox(c, kProviderList, 32, 30, 98, 55, 0, 5);
@@ -546,14 +620,15 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
                 BuildText(c, 0x90010, false, 75, &f.s3c, &f.s2c, true);
                 flags = flags | kBit;
                 state = 79;
-                result = CallThis(kStaticText, object, c.Scale(32, 123, 98, 129), &f.s1c, kFont);
+                result = CallThis(S3RE_CALL(kStaticText, CStaticText_Construct), object, c.Scale(32, 123, 98, 129),
+                                  &f.s1c, kFont);
             }
             Field(self, kStaticTexts[5]) = result;
             state = 4;
             if ((flags & kBit) != 0) {
                 flags = flags & ~kBit;
                 state = 81;
-                CallThis(kStringErase, &f.s1c, 0u, msvc6::detail::Npos());
+                CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.s1c, 0u, msvc6::detail::Npos());
                 state = 4;
                 if (f.s1c.ptr != nullptr) {
                     msvc6::detail::Release(f.s1c.ptr);
@@ -565,7 +640,7 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         Field(Field(self, kButtonD), kButtonFlag44) = 1;
         CallVirtual(ElementAt(Field(self, kEditAddress) + 4), kSlotShow, 1u);
         CallVirtual(ElementAt(Field(self, kEditName) + 4), kSlotShow, 1u);
-        CallThis(kSetMaxLength, Field(self, kEditName), kNameLength);
+        CallThis(S3RE_CALL(kSetMaxLength, CEditControl_SetMaxLength), Field(self, kEditName), kNameLength);
         CallVirtual(ElementAt(Field(self, kProviderList) + 4), kSlotShow, 1u);
         CallVirtual(ElementAt(Field(self, kGameList) + 4), kSlotShow, 1u);
         CallVirtual(ElementAt(Field(self, kPlayerList) + 4), kSlotShow, 1u);
@@ -578,16 +653,16 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
 
         // 0x47d474: the group's children.
         const std::uintptr_t group = self + kGroupPart;
-        CallThis(kGroupAddChild, group, self + kBackground);
-        CallThis(kGroupAddChild, group, self + kCaption);
+        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, self + kBackground);
+        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, self + kCaption);
         for (const std::size_t field : {kProviderList, kButtonA, kGameList, kPlayerList, kButtonB, kButtonC, kButtonD}) {
-            CallThis(kGroupAddChild, group, ElementOrNull(Field(self, field)));
+            CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOrNull(Field(self, field)));
         }
         for (const std::size_t field : {kStaticTexts[0], kStaticTexts[1], kStaticTexts[2], kStaticTexts[3],
                                         kStaticTexts[5]}) {
-            CallThis(kGroupAddChild, group, Field(self, field));
+            CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, Field(self, field));
         }
-        CallThis(kGroupAddChild, group, ElementOrNull(Field(self, kEditName)));
+        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOrNull(Field(self, kEditName)));
 
         PulseEvents(c, sharedData);
     } __finally {

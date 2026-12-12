@@ -38,6 +38,8 @@
 //   3 and 4 are a and b; bytes 1..11 are left uninitialized (the
 //   original's stack). EAX = PostMessage's.
 
+#include "game/call.h"
+#include "watcom/ptr_vector.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
@@ -49,7 +51,28 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_rtti.cpp
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
+                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIsvList_Insert(void* self, void*, std::uint32_t node);
 
 namespace {
 
@@ -105,7 +128,7 @@ std::uint32_t FindChild(std::uintptr_t group, std::uint32_t* child, std::uint32_
 void Push(std::uintptr_t list, std::uintptr_t newLink, std::uint32_t valueAddress) {
     const std::uint32_t link = reinterpret_cast<Thiscall1>(newLink)(list, nullptr, valueAddress);
     if (link != 0) {
-        reinterpret_cast<Thiscall1>(kIsvListInsert)(list, nullptr, link);
+        S3RE_CALL(kIsvListInsert, WCIsvList_Insert)(reinterpret_cast<void*>(list), nullptr, link);
     }
 }
 
@@ -135,8 +158,8 @@ std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::
         room = false;
         if (children.grow != 0) {
             const std::uint32_t capacity = children.capacity + children.grow;
-            using ResizeFn = std::uint32_t(__fastcall*)(watcom::VectorBase*, void*, std::uint32_t);
-            if (reinterpret_cast<ResizeFn>(kPtrVectorResize)(&children, nullptr, capacity) != 0) {
+            if (S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&children),
+                                                                      nullptr, capacity) != 0) {
                 if (children.length > capacity) {
                     children.length = capacity;
                 }
@@ -209,10 +232,10 @@ std::uint32_t __fastcall CScreenGroup_PushModal(std::uintptr_t self, void*, std:
         added = 1;
     }
     Push(self + off::kSavedAdded, kBoolListNewLink, AddressOf(&added));
-    using DynamicCastFn = std::uint32_t(__cdecl*)(std::uint32_t object, std::int32_t vfDelta, std::uintptr_t source,
-                                                  std::uintptr_t target, std::int32_t isReference);
-    const std::uint32_t group = reinterpret_cast<DynamicCastFn>(kDynamicCast)(
-        child, 0, type_descriptor::kCScreenElement, type_descriptor::kCScreenGroup, 0);
+    const std::uint32_t group = reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
+        reinterpret_cast<void*>(child), 0,
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenGroup), 0));
     Slot<Thiscall1>(child, ui::element_slot::kSetFocus)(child, nullptr, Field<std::uint32_t>(group, off::kFocus));
     Field<std::uint32_t>(self, off::kCaptured) = child;
     return child;

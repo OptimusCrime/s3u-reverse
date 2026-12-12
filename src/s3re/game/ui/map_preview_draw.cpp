@@ -34,6 +34,8 @@
 // The order of the stores matters only where pixels of the diamond overlap
 // (a pitch smaller than the picture): kept as in the original.
 
+#include "game/call.h"
+#include "game/fileformats/map_file.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/ui_dialog_gdi.h"
@@ -51,6 +53,25 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// fileformats/map_file.cpp
+std::uint32_t __fastcall CMapFile_ReleaseChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                               std::uint32_t subIndex);
+std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                           std::uint32_t subIndex);
+// framework/directx_draw.cpp
+std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void*, void* rect, void* desc, std::uint32_t flags);
+// framework/framework_small.cpp
+std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                                              std::uint32_t d);
+// framework/game_config_fields.cpp
+std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
+// graphics/directx_surface.cpp
+std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_Draw(void* self, void*, std::uint32_t surface, const RECT* rectA,
+                                           const RECT* rectB);
 
 namespace {
 
@@ -88,14 +109,6 @@ constexpr std::int32_t kSurfaceLost = ui::gdi::kSurfaceLost;
 constexpr std::uint32_t kMapSelectRect[4] = {70, 35, 166, 99};
 constexpr std::uint32_t kBriefingRect[4] = {20, 87, 80, 127};
 
-using ScaleFn = std::uint32_t*(__stdcall*)(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                            std::uint32_t d);
-using Draw3Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, std::uint32_t a,
-                                           std::uint32_t b);
-using Getter0Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Chunk2Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t id, std::uint32_t index);
-using LockFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, RECT* rect, DDSURFACEDESC* desc,
-                                          std::uint32_t flags);
 using UnlockFn = std::int32_t(__stdcall*)(std::uint32_t self, void* surface);
 
 std::uint32_t Field(std::uintptr_t at) {
@@ -105,7 +118,8 @@ std::uint32_t Field(std::uintptr_t at) {
 // The ScaleBy4 rectangle (copied from its result, as the original does).
 RECT ScaledRect(const std::uint32_t (&r)[4]) {
     std::uint32_t scaled[4];
-    const std::uint32_t* result = reinterpret_cast<ScaleFn>(kScaleBy4)(scaled, r[0], r[1], r[2], r[3]);
+    const std::uint32_t* result =
+        reinterpret_cast<std::uint32_t*>(S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450)(scaled, r[0], r[1], r[2], r[3]));
     RECT rect;
     std::memcpy(&rect, result, sizeof(rect));
     return rect;
@@ -132,7 +146,7 @@ std::int32_t UnlockChecked(Surface* surface, void* pixels) {
     for (int attempt = 0; attempt < 2; ++attempt) {
         const std::int32_t hr =
             ui::gdi::ComMethod<UnlockFn>(surface->interface_, kUnlockSlot)(surface->interface_, pixels);
-        result = reinterpret_cast<ui::gdi::CheckResultFn>(ui::gdi::kSurfaceCheckResult)(surface, nullptr, hr,
+        result = S3RE_CALL(ui::gdi::kSurfaceCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr,
                                                                                        texts::kDDUnlock.c_str());
         if (result != kSurfaceLost) {
             break;
@@ -142,7 +156,7 @@ std::int32_t UnlockChecked(Surface* surface, void* pixels) {
 }
 
 void Lock(std::uint32_t surface, RECT* rect, DDSURFACEDESC* desc) {
-    reinterpret_cast<LockFn>(kSurfaceLock)(surface, nullptr, rect, desc, 0);
+    S3RE_CALL(kSurfaceLock, DirectX_CSurface_Lock)(reinterpret_cast<void*>(surface), nullptr, rect, desc, 0);
 }
 
 }  // namespace
@@ -163,13 +177,14 @@ S3RE_HOOK(0x0047a0c0, CBriefingDialog_Draw, PreviewDrawFn, Original_CBriefingDia
 std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
                                                std::uint32_t b) {
     RECT rect = ScaledRect(kMapSelectRect);
-    reinterpret_cast<Draw3Fn>(kGroupDraw)(self - kMapSelectGroup, nullptr, surface, a, b);
+    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<void*>(self - kMapSelectGroup), nullptr, surface,
+                                             reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
     const std::uint32_t tab = Field(self - kMapSelectTab);
     if (tab == kTabNoPreview1 || tab == kTabNoPreview2) {
         return tab;
     }
-    const std::uint32_t chunk =
-        reinterpret_cast<Chunk2Fn>(kGetChunk)(Field(self - kMapSelectFile), nullptr, kPreviewChunk, 0);
+    const std::uint32_t chunk = reinterpret_cast<std::uint32_t>(S3RE_CALL(kGetChunk, CMapFile_GetChunk)(
+        reinterpret_cast<game::fileformats::CMapFile*>(Field(self - kMapSelectFile)), nullptr, kPreviewChunk, 0));
     if (chunk != 0 && Field(chunk + kChunkWidth) == kPreviewWidth) {
         DDSURFACEDESC desc;
         Lock(surface, &rect, &desc);
@@ -182,7 +197,8 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::
         }
         UnlockChecked(reinterpret_cast<Surface*>(static_cast<std::uintptr_t>(surface)), desc.lpSurface);
     }
-    return reinterpret_cast<Chunk2Fn>(kReleaseChunk)(Field(self - kMapSelectFile), nullptr, kPreviewChunk, 0);
+    return S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk)(
+        reinterpret_cast<game::fileformats::CMapFile*>(Field(self - kMapSelectFile)), nullptr, kPreviewChunk, 0);
 }
 
 // Purpose: Draws the mission briefing dialog with a small preview picture
@@ -190,9 +206,12 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::
 std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
                                               std::uint32_t b) {
     RECT rect = ScaledRect(kBriefingRect);
-    reinterpret_cast<Draw3Fn>(kGroupDraw)(self - kBriefingGroup, nullptr, surface, a, b);
-    const std::uint32_t mapFile = reinterpret_cast<Getter0Fn>(kGetMapFile)(g_gameSettings.address(), nullptr);
-    const std::uint32_t chunk = reinterpret_cast<Chunk2Fn>(kGetChunk)(mapFile, nullptr, kPreviewChunk, 0);
+    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<void*>(self - kBriefingGroup), nullptr, surface,
+                                             reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
+    const std::uint32_t mapFile =
+        S3RE_CALL(kGetMapFile, GetMemberDword84)(reinterpret_cast<const void*>(g_gameSettings.address()), nullptr);
+    const std::uint32_t chunk = reinterpret_cast<std::uint32_t>(S3RE_CALL(kGetChunk, CMapFile_GetChunk)(
+        reinterpret_cast<game::fileformats::CMapFile*>(mapFile), nullptr, kPreviewChunk, 0));
     DDSURFACEDESC desc;
     Lock(surface, &rect, &desc);
     if (chunk != 0 && Field(chunk + kChunkWidth) == kPreviewWidth) {

@@ -24,6 +24,7 @@
 //   call's (SetFocus's; the delete's when the saved focus is null; 0 when
 //   the list was empty).
 
+#include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -32,6 +33,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct IsvSList;
+struct SLink;
+// watcom/isv_slist.cpp
+SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -68,7 +77,6 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
     return reinterpret_cast<Fn>(vtable[slot / 4]);
 }
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
 struct Message {  // 20 bytes, passed by value
@@ -77,7 +85,8 @@ struct Message {  // 20 bytes, passed by value
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 std::uint32_t TakeFirst(std::uintptr_t list) {
-    return reinterpret_cast<Thiscall1>(kListGet)(list, nullptr, 0);
+    return reinterpret_cast<std::uint32_t>(
+        S3RE_CALL(kListGet, watcom::WCIsvSListBase_Get)(reinterpret_cast<watcom::IsvSList*>(list), nullptr, 0));
 }
 
 std::uint32_t DeleteLink(std::uintptr_t list, std::uint32_t link) {

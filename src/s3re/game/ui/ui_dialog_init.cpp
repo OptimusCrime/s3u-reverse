@@ -30,6 +30,8 @@
 //   0x410c01. The pen = CreatePen(PS_SOLID, 2, 0x00dcff) -> g_dialogPen and
 //   EAX.
 
+#include "game/call.h"
+#include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -48,7 +50,34 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
+// watcom/vector_insert.cpp
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// framework/game_config_fields.cpp
+std::uint32_t __fastcall GameConfig_Dword28(const GameConfig* self, void*);
+std::uint32_t __fastcall GameConfig_FontSize(const GameConfig* self, void*);
+// framework/game_config_members.cpp
+msvc6::String* __fastcall GameConfig_FontName(const GameConfig* self, void*, msvc6::String* out);
+// graphics/directx_surface.cpp
+std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
 
 namespace {
 
@@ -90,11 +119,6 @@ constexpr std::size_t kColourSlots = 14;
 constexpr int kPenWidth = 2;
 
 using GetSurfaceDescFn = std::int32_t(__stdcall*)(std::uint32_t self, void* desc);
-using CheckResultFn2 = std::int32_t(__fastcall*)(Surface* self, void* edx, std::int32_t hr, const char* where);
-using FontNameFn = String*(__fastcall*)(std::uintptr_t config, void* edx, String* out);
-using ConfigGetFn = std::uint32_t(__fastcall*)(std::uintptr_t config, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Thiscall0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 std::uintptr_t Config() { return reinterpret_cast<std::uintptr_t>(&g_config.get()); }
@@ -105,15 +129,15 @@ std::uint32_t* FontData(const VectorBase* fonts) {
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(fonts->data));
 }
 
-void ErrorHook(VectorBase* fonts) { reinterpret_cast<Thiscall0>(kVectorErrorHook)(fonts, nullptr); }
+void ErrorHook(VectorBase* fonts) { S3RE_CALL_AS(kVectorErrorHook, NoOp, Thiscall0)(fonts, nullptr); }
 
 // GetSurfaceDesc, checked, once more on DDERR_SURFACELOST.
 void GetSurfaceDesc(Surface* surface, std::uint8_t* desc) {
     for (int attempt = 0; attempt < 2; ++attempt) {
         const std::int32_t hr =
             ComMethod<GetSurfaceDescFn>(surface->interface_, kGetSurfaceDescSlot)(surface->interface_, desc);
-        if (reinterpret_cast<CheckResultFn2>(kSurfaceCheckResult)(surface, nullptr, hr, texts::kDDGetSurfaceDesc) !=
-            kSurfaceLost) {
+        if (S3RE_CALL(kSurfaceCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr,
+                                                                         texts::kDDGetSurfaceDesc) != kSurfaceLost) {
             return;
         }
     }
@@ -141,7 +165,8 @@ void AppendInlined(VectorBase* fonts, std::uint32_t font) {
             return;
         }
         const std::uint32_t capacity = fonts->capacity + grow;
-        if (reinterpret_cast<Thiscall1>(kVectorResize)(fonts, nullptr, capacity) == 0) {
+        if (S3RE_CALL(kVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(fonts), nullptr,
+                                                               capacity) == 0) {
             return;
         }
         length = fonts->length;
@@ -192,7 +217,8 @@ std::uint32_t CreateFont(const LOGFONTA* font, std::uint32_t defaultFont, Append
 
 void AppendCalled(std::uint32_t font) {
     VectorBase* fonts = Fonts();
-    reinterpret_cast<Thiscall2>(kVectorInsertAt)(fonts, nullptr, fonts->length, reinterpret_cast<std::uintptr_t>(&font));
+    S3RE_CALL(kVectorInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(fonts), nullptr,
+                                                           fonts->length, reinterpret_cast<std::uintptr_t>(&font));
 }
 
 std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
@@ -234,21 +260,26 @@ std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::u
     } logFont{};
     LOGFONTA& font = logFont.font;
     String name;
-    String* copy = reinterpret_cast<FontNameFn>(kFontName)(Config(), nullptr, &name);
+    String* copy =
+        S3RE_CALL(kFontName, GameConfig_FontName)(reinterpret_cast<const game::GameConfig*>(Config()), nullptr, &name);
     __try {
         const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
         std::memcpy(font.lfFaceName, text, msvc6::detail::Length(text) + 1);
-        reinterpret_cast<Thiscall2>(kStringErase)(&name, nullptr, 0, msvc6::detail::Npos());
+        S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&name), nullptr, 0,
+                                                     msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<Thiscall0>(kStringTidyFree)(&name, nullptr);
+            S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&name), nullptr);
         }
     }
-    reinterpret_cast<Thiscall1>(kStringTidy)(&name, nullptr, 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&name), nullptr, 1);
 
-    font.lfHeight = static_cast<LONG>(reinterpret_cast<ConfigGetFn>(kFontSize)(Config(), nullptr));
-    font.lfCharSet = reinterpret_cast<ConfigGetFn>(kLanguage)(Config(), nullptr) == kJapanese ? kShiftJisCharset
-                                                                                             : kDefaultCharset;
+    font.lfHeight = static_cast<LONG>(
+        S3RE_CALL(kFontSize, GameConfig_FontSize)(reinterpret_cast<const game::GameConfig*>(Config()), nullptr));
+    font.lfCharSet = S3RE_CALL(kLanguage, GameConfig_Dword28)(reinterpret_cast<const game::GameConfig*>(Config()),
+                                                              nullptr) == kJapanese
+                         ? kShiftJisCharset
+                         : kDefaultCharset;
     const std::uint32_t normal = CreateFont(&font, defaultFont, &AppendCalled);
     for (std::size_t i = 0; i < kFontSlots; ++i) {
         g_dialogFonts[i] = normal;
@@ -257,11 +288,15 @@ std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::u
     const std::uint32_t bold = CreateFont(&font, defaultFont, &AppendCalled);
     g_dialogFonts[kBoldSlots[0]] = bold;
     g_dialogFonts[kBoldSlots[1]] = bold;
-    font.lfHeight = Scaled(reinterpret_cast<ConfigGetFn>(kFontSize)(Config(), nullptr), kLargeScale);
+    font.lfHeight =
+        Scaled(S3RE_CALL(kFontSize, GameConfig_FontSize)(reinterpret_cast<const game::GameConfig*>(Config()), nullptr),
+               kLargeScale);
     const std::uint32_t large = CreateFont(&font, defaultFont, &AppendCalled);
     g_dialogFonts[kLargeSlots[0]] = large;
     g_dialogFonts[kLargeSlots[1]] = large;
-    font.lfHeight = Scaled(reinterpret_cast<ConfigGetFn>(kFontSize)(Config(), nullptr), kLargestScale);
+    font.lfHeight =
+        Scaled(S3RE_CALL(kFontSize, GameConfig_FontSize)(reinterpret_cast<const game::GameConfig*>(Config()), nullptr),
+               kLargestScale);
     const std::uint32_t largest =
         CreateFont(&font, defaultFont, [](std::uint32_t handle) { AppendInlined(Fonts(), handle); });
     g_dialogFonts[kLargestSlot] = largest;

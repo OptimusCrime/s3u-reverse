@@ -25,6 +25,7 @@
 // returns and the byte is never read, so ours uses 0
 // (docs/reimplementation_notes.md, allocator bytes (b)).
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -34,6 +35,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_strings.cpp
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -93,9 +100,7 @@ std::uint32_t __fastcall CLobbyManager_Start(std::uintptr_t self, void*, const m
         count = text.len;
     }
     if (count != 0) {
-        using MemmoveFn = void*(__cdecl*)(void*, const void*, std::size_t);
-        constexpr std::uint32_t kMemmove = 0x0061e860;
-        reinterpret_cast<MemmoveFn>(kMemmove)(text.ptr, text.ptr + count, text.len - count);
+        S3RE_CALL(0x0061e860, msvc6::Crt_memmove)(text.ptr, text.ptr + count, text.len - count);
         const std::uint32_t rest = text.len - count;
         if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
             text.len = rest;

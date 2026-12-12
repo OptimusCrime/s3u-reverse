@@ -27,6 +27,9 @@
 // strings of the error, 9 the error message (when its flag is set), 10 it
 // again (_Tidy).
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -40,7 +43,37 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/string.cpp
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall NetDialogsVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// framework/win32_throwers.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 
@@ -94,19 +127,40 @@ void UnwindFrame(Frame& frame, int state) {
             case 0: msvc6::String_Tidy(&frame.message, nullptr, 1); state = -1; break;
             case 1: msvc6::String_Tidy(&frame.first, nullptr, 1); state = 0; break;
             case 2: msvc6::String_Tidy(&frame.second, nullptr, 1); state = 1; break;
-            case 3: CallThis(kStringDestroy, &frame.message); state = -1; break;
-            case 4: CallThis(kStringTidyFree, &frame.message); state = -1; break;
-            case 5: CallThis(kLockDestroy, frame.lock); state = -1; break;
-            case 6: CallThis(kStringTidyFree, &frame.second); state = 5; break;
-            case 7: CallThis(kStringTidyFree, &frame.first); state = 6; break;
-            case 8: CallThis(kStringTidyFree, &frame.temp); state = 7; break;
+            case 3:
+                CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.message);
+                state = -1;
+                break;
+            case 4:
+                CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &frame.message);
+                state = -1;
+                break;
+            case 5:
+                CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), frame.lock);
+                state = -1;
+                break;
+            case 6:
+                CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &frame.second);
+                state = 5;
+                break;
+            case 7:
+                CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &frame.first);
+                state = 6;
+                break;
+            case 8:
+                CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &frame.temp);
+                state = 7;
+                break;
             case 9:
                 if ((frame.flag & 1) != 0) {
-                    CallThis(kStringDestroy, &frame.second);
+                    CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.second);
                 }
                 state = 5;
                 break;
-            default: CallThis(kStringTidyFree, &frame.second); state = 5; break;
+            default:
+                CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &frame.second);
+                state = 5;
+                break;
         }
     }
 }
@@ -120,12 +174,13 @@ void ReleaseInline(const String& s) {
     if (count != 0 && count != 0xff) {
         --count;
     } else {
-        CallCdecl(kOperatorDelete, reinterpret_cast<std::uint8_t*>(s.ptr) - 1);
+        CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), reinterpret_cast<std::uint8_t*>(s.ptr) - 1);
     }
 }
 
 void ShowBusyMessage(std::uintptr_t self, Frame& frame, volatile int& state, std::uint8_t allocator) {
-    const std::uint32_t text = CallThis(kTextAddress, Field(self, kGraphicsData), kTextBusy, kAnyVariant);
+    const std::uint32_t text = CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData),
+                                        kTextBusy, kAnyVariant);
     frame.message.allocator = allocator;
     msvc6::String_Tidy(&frame.message, nullptr, 0);
     state = 0;
@@ -144,9 +199,10 @@ void ShowBusyMessage(std::uintptr_t self, Frame& frame, volatile int& state, std
         msvc6::String_Tidy(&frame.first, nullptr, 1);
     }
     state = 3;
-    CallThis(kShowMessageBox, Field(self, kDrawThread), &frame.message, kButtonsOk);
+    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), &frame.message,
+             kButtonsOk);
     state = 4;
-    CallThis(kStringErase, &frame.message, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &frame.message, 0, msvc6::detail::Npos());
     ReleaseInline(frame.message);
 }
 
@@ -173,15 +229,13 @@ void PulseOrThrow(std::uint32_t shared, Frame& frame, volatile int& state, std::
     msvc6::String_Tidy(&frame.first, nullptr, 1);
     frame.flag = 1;
     state = 9;
-    using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                      std::uint32_t code, const String* location);
     const std::uint32_t code = g_importGetLastError.get()();
-    reinterpret_cast<ThrowFn>(kThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
-                                                kPulseEventLine, code, &frame.second);
+    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
+                                                       kPulseEventLine, code, &frame.second);
     // 0x47ef79: only reached if the thrower returned.
     state = 5;
     state = 10;
-    CallThis(kStringErase, &frame.second, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &frame.second, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&frame.second, nullptr, 1);
 }
 
@@ -208,11 +262,13 @@ std::uint32_t __fastcall CConnectionDialog_OnGameSelected(std::uintptr_t self, v
         if (Byte(shared, kSharedBusy) != 0) {
             ShowBusyMessage(self, frame, state, static_cast<std::uint8_t>(index));
         } else {
-            CallThis(kLockConstruct, frame.lock, CallThis(kGetLock, shared));
+            CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), frame.lock,
+                     CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), shared));
             state = 5;
             if (index != kNoGame) {
                 const std::uintptr_t list = self + kGameList;
-                const std::uint32_t at = CallThis(kIndexCheck, list, index);
+                const std::uint32_t at =
+                    CallThis(S3RE_CALL(kIndexCheck, watcom::NetDialogsVector_FixIndex), list, index);
                 const std::uint32_t record = Field(list, 8) + at * kGameRecordBytes;
                 const std::uint32_t target = Field(self, kSharedData) + kSharedGame;
                 std::memmove(reinterpret_cast<void*>(static_cast<std::uintptr_t>(target)),
@@ -226,7 +282,7 @@ std::uint32_t __fastcall CConnectionDialog_OnGameSelected(std::uintptr_t self, v
             }
             PulseOrThrow(Field(self, kSharedData), frame, state, index);
             state = -1;
-            CallThis(kLockDestroy, frame.lock);
+            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), frame.lock);
         }
     } __finally {
         if (AbnormalTermination()) {

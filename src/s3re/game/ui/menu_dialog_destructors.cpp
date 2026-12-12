@@ -60,6 +60,8 @@
 //   ~CConnectionDialog (0x47d7a0) and ~CScreenElement on ECX, operator
 //   delete of the object with flag bit 0. EAX = the object.
 
+#include "game/call.h"
+#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -70,14 +72,65 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game::credits {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/credits_layout.cpp
+void* __fastcall Credits_CreditsView_ClearSurface(void* self, void*);
+void* __fastcall Credits_TextStueck_Destroy(void* self, void*);
+}  // namespace s3re::game::credits
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/crt_strings.cpp
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+// msvc6/string.cpp
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+bool __fastcall String_Grow(String* self, void*, std::uint32_t n, std::uint32_t trim);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Eos(String* self, void*, std::uint32_t n);
+void __fastcall String_Split(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_49b7f0(VectorBase* self, void*);
+// watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_414770(VectorBase* self, void*);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+// framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_Stop(void* self, void*);
+// ui/controls.cpp
+std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);
+void __fastcall CControl_Destroy(std::uintptr_t self, void*);
+// ui/menu_dialog_destructors_large.cpp
+std::uint32_t __fastcall ConnectionDialog_Destroy(std::uintptr_t self, void*);
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
+// ui/ui_control_destructors.cpp
+std::uint32_t __fastcall CGroupControl_Destroy(std::uintptr_t self, void*);
+std::uint32_t __fastcall CVScrollBar_Destroy(std::uintptr_t self, void*);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
+// ui/ui_list_destructors.cpp
+std::uint32_t __fastcall CListView_Destroy(std::uintptr_t self, void*);
 
 namespace {
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::uint32_t count);
 using DeleteFn = void(__cdecl*)(void* block);
 
 constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;  // CScreenGroup::~CScreenGroup (ours)
@@ -114,13 +167,16 @@ constexpr std::uintptr_t kViewTextPiece = 0x8;
 constexpr std::uintptr_t kViewTextBlock = 0x68;
 constexpr std::uintptr_t kTextBlockList = 0x18;
 
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
+template <typename F>
+std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
+template <typename F>
+std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
 }
-std::uint32_t Call2(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
+template <typename F>
+std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
 }
 
@@ -129,7 +185,8 @@ std::uint32_t& Dword(std::uintptr_t address) {
 }
 
 void GameDelete(std::uint32_t block) {
-    reinterpret_cast<DeleteFn>(kOperatorDelete)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
+    S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete,
+                 DeleteFn)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
 }
 
 // The vbtable displacement of the vbptr at `vbptr`.
@@ -150,26 +207,26 @@ void RestoreVtables(std::uintptr_t self, std::uintptr_t partOffset, std::uint32_
 
 // The CGroupControl part's destructors.
 std::uint32_t DestroyGroupControl(std::uintptr_t part) {
-    Call0(kScreenGroupDestroy, part - kGroupControlSize != 0 ? part : 0x80);
-    return Call0(kControlDestroy, part - 0x7c);
+    Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), part - kGroupControlSize != 0 ? part : 0x80);
+    return Call0(S3RE_CALL(kControlDestroy, CControl_Destroy), part - 0x7c);
 }
 
 // A button whose ~CButton and ~CScreenElement get the same address.
 void DestroyButtonAt(std::uintptr_t at) {
-    Call0(kButtonDestroy, at);
-    Call0(kElementDestroy, at);
+    Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), at);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), at);
 }
 
 // The view's destructor (0x492590) as the dialogs inline it.
 void DestroyCreditsView(std::uintptr_t view) {
     const std::uint32_t block = Dword(view + kViewTextBlock);
     if (block != 0) {
-        Call0(kContainerHook, block + kTextBlockList);
+        Call0(S3RE_CALL(kContainerHook, NoOp), block + kTextBlockList);
         GameDelete(block);
     }
     const std::uint32_t piece = Dword(view + kViewTextPiece);
     if (piece != 0) {
-        Call0(kTextPieceDestroy, piece);
+        Call0(S3RE_CALL(kTextPieceDestroy, game::credits::Credits_TextStueck_Destroy), piece);
         GameDelete(piece);
     }
 }
@@ -178,24 +235,24 @@ void DestroyCreditsView(std::uintptr_t view) {
 void DestroyStringInlined(std::uintptr_t address) {
     msvc6::String* const s = reinterpret_cast<msvc6::String*>(address);
     std::uint32_t m = msvc6::detail::Npos();
-    Call0(kStringSplit, address);
+    Call0(S3RE_CALL(kStringSplit, msvc6::String_Split), address);
     if (s->len < m) {
         m = s->len;
     }
     if (m > 0) {
-        reinterpret_cast<MemmoveFn>(kMemmove)(s->ptr, s->ptr + m, s->len - m);
+        S3RE_CALL(kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + m, s->len - m);
         const std::uint32_t n = s->len - m;
-        if (static_cast<std::uint8_t>(Call2(kStringGrow, address, n, 0)) != 0) {
-            Call1(kStringEos, address, n);
+        if (static_cast<std::uint8_t>(Call2(S3RE_CALL(kStringGrow, msvc6::String_Grow), address, n, 0)) != 0) {
+            Call1(S3RE_CALL(kStringEos, msvc6::String_Eos), address, n);
         }
     }
-    Call1(kStringTidy, address, 1);
+    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), address, 1);
 }
 
 // A string's destructor as ~CBriefingDialog calls it.
 void DestroyString(std::uintptr_t address) {
-    Call2(kStringErase, address, 0, msvc6::detail::Npos());
-    Call1(kStringTidy, address, 1);
+    Call2(S3RE_CALL(kStringErase, msvc6::String_Erase), address, 0, msvc6::detail::Npos());
+    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), address, 1);
 }
 
 // Deletes a dialog through its element (vbptr at +4).
@@ -228,8 +285,8 @@ std::uint32_t __fastcall MessageBox_Destroy(std::uintptr_t self, void*) {
 std::uint32_t __fastcall CreditsDialog_Destroy(std::uintptr_t self, void*) {
     RestoreVtables(self, 0x1a8, vtables::kCCreditsDialog, vtables::kCCreditsDialog_group,
                    vtables::kCCreditsDialog_element);
-    Call0(kCDAudioStop, g_cdAudio.address());
-    Call0(kViewClearSurface, self - 0xe8);
+    Call0(S3RE_CALL(kCDAudioStop, Win32_CCDAudio_Stop), g_cdAudio.address());
+    Call0(S3RE_CALL(kViewClearSurface, game::credits::Credits_CreditsView_ClearSurface), self - 0xe8);
     DestroyButtonAt(self - 0x24);
     DestroyCreditsView(self - 0xe8);
     return DestroyGroupControl(self - 0xf0);
@@ -247,17 +304,17 @@ std::uint32_t __fastcall GameStatsDialog_Destroy(std::uintptr_t self, void*) {
     RestoreVtables(self, 0x73c, vtables::kCGameStatsDialog, vtables::kCGameStatsDialog_group,
                    vtables::kCGameStatsDialog_element);
     DestroyButtonAt(self - 0x28);
-    Call0(kListViewDestroy, self - 0x98);
-    Call0(kElementDestroy, self - 0x98);
+    Call0(S3RE_CALL(kListViewDestroy, CListView_Destroy), self - 0x98);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), self - 0x98);
     DestroyStringInlined(self - 0x678 + 0x28);
-    Call0(kElementDestroy, self - 0x678);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), self - 0x678);
     return DestroyGroupControl(self - 0x684);
 }
 
 // Purpose: Destroys the campaign end dialog's controls.
 std::uint32_t __fastcall CampaignEndDialog_Destroy(std::uintptr_t self, void*) {
     DestroyButtonAt(self - 0x24);
-    Call0(kElementDestroy, self - 0x98);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), self - 0x98);
     return DestroyGroupControl(self - 0xa0);
 }
 
@@ -265,15 +322,15 @@ std::uint32_t __fastcall CampaignEndDialog_Destroy(std::uintptr_t self, void*) {
 std::uint32_t __fastcall BriefingDialog_Destroy(std::uintptr_t self, void*) {
     for (const std::uintptr_t element : {self - 0x28, self - 0xbc}) {  // the two text buttons
         DestroyString(element - 0x18);
-        Call0(kButtonDestroy, element - 0x24);
-        Call0(kElementDestroy, element);
+        Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x24);
+        Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element);
     }
     for (const std::uintptr_t element : {self - 0x150, self - 0x5a8}) {  // the two text views
         DestroyString(element - 0x24);
-        Call0(kScrollBarDestroy, element - 0x80);
-        Call0(kElementDestroy, element - 0x80);
-        Call0(kGroupControlDestroy, element - 0x37c);
-        Call0(kElementDestroy, element);
+        Call0(S3RE_CALL(kScrollBarDestroy, CVScrollBar_Destroy), element - 0x80);
+        Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element - 0x80);
+        Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), element - 0x37c);
+        Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element);
     }
     return DestroyGroupControl(self - 0x9ec);
 }
@@ -281,23 +338,23 @@ std::uint32_t __fastcall BriefingDialog_Destroy(std::uintptr_t self, void*) {
 // Purpose: Destroys the load game dialog's controls and lists.
 std::uint32_t __fastcall LoadGameDialog_Destroy(std::uintptr_t self, void*) {
     for (const std::uintptr_t element : {self - 0x58, self - 0xec}) {  // the two text buttons
-        Call0(kStringDestroy, element - 0x18);
-        Call0(kButtonDestroy, element - 0x24);
-        Call0(kElementDestroy, element);
+        Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), element - 0x18);
+        Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x24);
+        Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element);
     }
     DestroyString(self - 0x1a4 + 0x28);  // the static text
-    Call0(kElementDestroy, self - 0x1a4);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), self - 0x1a4);
     DestroyString(self - 0x1c4 - 0x18);  // the text button
-    Call0(kButtonDestroy, self - 0x1c4 - 0x24);
-    Call0(kElementDestroy, self - 0x1c4);
-    Call0(kListViewDestroy, self - 0x258);
-    Call0(kElementDestroy, self - 0x258);
+    Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), self - 0x1c4 - 0x24);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), self - 0x1c4);
+    Call0(S3RE_CALL(kListViewDestroy, CListView_Destroy), self - 0x258);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), self - 0x258);
     Dword(self - 0x814) = vtables::kWCVectorBase_int;
-    Call0(kIntVectorDestroy, self - 0x814);
+    Call0(S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy), self - 0x814);
     Dword(self - 0x830) = vtables::kWCVectorBase_GameChunkDescription;
-    Call0(kChunkVectorDestroy, self - 0x830);
+    Call0(S3RE_CALL(kChunkVectorDestroy, watcom::VectorDestructor_49b7f0), self - 0x830);
     Dword(self - 0x84c) = vtables::kWCVectorBase_String;
-    Call0(kStringVectorDestroy, self - 0x84c);
+    Call0(S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770), self - 0x84c);
     return DestroyGroupControl(self - 0x85c);
 }
 
@@ -305,8 +362,8 @@ std::uint32_t __fastcall LoadGameDialog_Destroy(std::uintptr_t self, void*) {
 std::uint32_t __fastcall ConnectionDialog_ScalarDeletingDestructor(std::uintptr_t element, void*,
                                                                    std::uint32_t flags) {
     const std::uintptr_t object = element - kConnectionElementPart;
-    Call0(kConnectionDialogDestroy, element);
-    Call0(kElementDestroy, element);
+    Call0(S3RE_CALL(kConnectionDialogDestroy, ConnectionDialog_Destroy), element);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element);
     if ((flags & 1) != 0) {
         GameDelete(static_cast<std::uint32_t>(object));
     }

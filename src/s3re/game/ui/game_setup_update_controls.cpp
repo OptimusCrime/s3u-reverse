@@ -36,6 +36,8 @@
 // The temporaries' allocator bytes are unwritten frame bytes (esp+0x12,
 // +0x13); ours 0. Unwinding: funcinfo of 0x63e988 (61 states, below).
 
+#include "game/call.h"
+#include "watcom/vector_base.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/vtables.h"
@@ -48,7 +50,61 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/deleting_destructors.cpp
+std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*, std::uint32_t flags);
+// msvc6/string.cpp
+String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct SkipListIterBase;
+// watcom/bare_vectors.cpp
+VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
+// watcom/list_iterators.cpp
+SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, std::uint32_t dictionary);
+std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);
+// watcom/string_vector.cpp
+std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
+std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/menu_dialog_members.cpp
+std::uint32_t __fastcall GameSetupDialog_TeamRow(std::uintptr_t, void*, std::uint32_t team);
+// ui/string_dict_iter_value.cpp
+msvc6::String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, msvc6::String* result);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListView_RemoveAllLines(std::uintptr_t self, void*);
+// ui/ui_dropdown_text.cpp
+std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
+// ui/ui_list_items.cpp
+std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uintptr_t items);
+std::uint32_t __fastcall CDropdown_SetSelection(std::uintptr_t self, void*, std::uint32_t index);
+// ui/ui_list_selection.cpp
+std::uint32_t __fastcall CListView_GetCellUpDown(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
+// ui/ui_list_view_cells.cpp
+void __fastcall CListView_SetCellUpDown(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
+                                        std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value);
+// ui/ui_list_view_lines.cpp
+std::uint32_t __fastcall CListView_AddLine(std::uintptr_t self, void*, std::uint32_t height, std::uint32_t flag);
+// ui/ui_list_view_setters.cpp
+void __fastcall CListView_SetCellFrame(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
+                                       std::uint32_t a, std::uint32_t b, std::uint32_t c);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
 
 namespace {
 
@@ -208,7 +264,7 @@ void EmptyTidy(String* s) {
 }
 
 std::uint32_t Text(std::uintptr_t self, std::uint32_t id) {
-    return CallThis(kTextAddress, Field(self, kGraphics), id, kAll);
+    return CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphics), id, kAll);
 }
 
 // Slot 0 of a control: enables or disables it.
@@ -225,7 +281,7 @@ void AppendText(std::uintptr_t self, Frame& f, volatile int& state, std::uint32_
     state = s;
     if (text != 0) {
         const std::uint8_t allocator = 0;
-        CallThis(kStringFromText, first, text, &allocator);
+        CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), first, text, &allocator);
         state = s + 1;
         msvc6::String_FromSubstr(second, nullptr, first, 0, kAll, &allocator);
         state = s + 2;
@@ -234,9 +290,9 @@ void AppendText(std::uintptr_t self, Frame& f, volatile int& state, std::uint32_
         msvc6::String_Tidy(first, nullptr, 1);
     }
     state = s + 3;
-    CallThis(kStringInsertAt, &f.items, f.items.words[5], &f.t1c);
+    CallThis(S3RE_CALL(kStringInsertAt, watcom::StringVector_InsertAt), &f.items, f.items.words[5], &f.t1c);
     state = s + 4;
-    CallThis(kStringErase, &f.t1c, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.t1c, 0, msvc6::detail::Npos());
     state = 1;
     msvc6::String_Tidy(&f.t1c, nullptr, 1);
 }
@@ -250,12 +306,12 @@ void FillVariants(std::uintptr_t self, Frame& f, volatile int& state) {
             return;
         }
         // 0x488f55: the party setups' names.
-        while (CallThis(kIterIncrement, &f.iter) != 0) {
-            const std::uint32_t name = CallThis(kIterValue, &f.iter, &f.t2c);
+        while (CallThis(S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment), &f.iter) != 0) {
+            const std::uint32_t name = CallThis(S3RE_CALL(kIterValue, StringDictIter_Value), &f.iter, &f.t2c);
             state = 7;
-            CallThis(kStringInsertAt, &f.items, f.items.words[5], name);
+            CallThis(S3RE_CALL(kStringInsertAt, watcom::StringVector_InsertAt), &f.items, f.items.words[5], name);
             state = 8;
-            CallThis(kStringErase, &f.t2c, 0, msvc6::detail::Npos());
+            CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.t2c, 0, msvc6::detail::Npos());
             state = 1;
             msvc6::String_Tidy(&f.t2c, nullptr, 1);
         }
@@ -274,7 +330,9 @@ void FillVariants(std::uintptr_t self, Frame& f, volatile int& state) {
     }
 }
 
-std::uint32_t Row(std::uintptr_t self, std::int32_t team) { return CallThis(kTeamRow, self, team); }
+std::uint32_t Row(std::uintptr_t self, std::int32_t team) {
+    return CallThis(S3RE_CALL(kTeamRow, GameSetupDialog_TeamRow), self, team);
+}
 
 std::uint32_t VectorAt(std::uintptr_t self, std::size_t vector, std::int32_t index) {
     return watcom::PtrVector_At(reinterpret_cast<PtrVector*>(self + vector), index);
@@ -292,12 +350,15 @@ const std::uint32_t* EntryAddress(std::uintptr_t self, std::size_t vector, std::
 void FillTeamRow(std::uintptr_t self, std::int32_t team, bool addLine) {
     const std::uintptr_t list = self + kTeamList;
     if (addLine) {
-        CallThis(kAddLine, list, kLineHeight, 0u);
+        CallThis(S3RE_CALL(kAddLine, CListView_AddLine), list, kLineHeight, 0u);
     }
-    CallThis(kSetCellFrame, list, Row(self, team), 0u, kFrameCell, static_cast<std::uint32_t>(team * 2), 0u);
+    CallThis(S3RE_CALL(kSetCellFrame, CListView_SetCellFrame), list, Row(self, team), 0u, kFrameCell,
+             static_cast<std::uint32_t>(team * 2), 0u);
     const std::uint32_t a = VectorAt(self, kVectorA, team);
-    CallThis(kSetCellUpDown, list, Row(self, team), 1u, 1u, Field(self, kTeamMax), a);
-    Enable(CallThis(kGetCellUpDown, list, Row(self, team), 1u), Byte(self, kLockedB5) == 0);
+    CallThis(S3RE_CALL(kSetCellUpDown, CListView_SetCellUpDown), list, Row(self, team), 1u, 1u, Field(self, kTeamMax),
+             a);
+    Enable(CallThis(S3RE_CALL(kGetCellUpDown, CListView_GetCellUpDown), list, Row(self, team), 1u),
+           Byte(self, kLockedB5) == 0);
 
     // Column 2: B[i] within (A[i] .. A[i]) or (0 .. A[i]); the first team's
     // bounds one less.
@@ -309,15 +370,15 @@ void FillTeamRow(std::uintptr_t self, std::int32_t team, bool addLine) {
     const std::uint32_t bValue = *b;
     const std::uint32_t high = *highAt - less;
     const std::uint32_t low = flag ? *lowAt - less : 0;
-    CallThis(kSetCellUpDown, list, Row(self, team), 2u, low, high, bValue);
-    Enable(CallThis(kGetCellUpDown, list, Row(self, team), 2u), Byte(self, kLockedB6) == 0);
+    CallThis(S3RE_CALL(kSetCellUpDown, CListView_SetCellUpDown), list, Row(self, team), 2u, low, high, bValue);
+    Enable(CallThis(S3RE_CALL(kGetCellUpDown, CListView_GetCellUpDown), list, Row(self, team), 2u),
+           Byte(self, kLockedB6) == 0);
 }
 
 // 0x489e7f / 0x489eb4: a static text set from a string (argument built in
 // place; the callee owns it).
-using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, String);
 void SetStatic(std::uintptr_t control, const String& text) {
-    reinterpret_cast<SetTextFn>(kStaticSetText)(control, nullptr, text);
+    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(control), nullptr, text);
 }
 
 void SetTitle(std::uintptr_t self, Frame& f, volatile int& state) {
@@ -330,7 +391,8 @@ void SetTitle(std::uintptr_t self, Frame& f, volatile int& state) {
         state = 54;
         if (text != 0) {
             EmptyTidy(&f.t2c);
-            CallThis(kAssignCharsN, &f.t2c, chars, static_cast<std::uint32_t>(std::strlen(chars)));
+            CallThis(S3RE_CALL(kAssignCharsN, msvc6::String_AssignChars), &f.t2c, chars,
+                     static_cast<std::uint32_t>(std::strlen(chars)));
             state = 55;
             EmptyTidy(&f.t1c);
             msvc6::String_AssignSubstr(&f.t1c, nullptr, &f.t2c, 0, kAll);
@@ -343,7 +405,8 @@ void SetTitle(std::uintptr_t self, Frame& f, volatile int& state) {
         state = 57;
         if (text != 0) {
             EmptyTidy(&f.t2c);
-            CallThis(kAssignCharsN, &f.t2c, chars, static_cast<std::uint32_t>(std::strlen(chars)));
+            CallThis(S3RE_CALL(kAssignCharsN, msvc6::String_AssignChars), &f.t2c, chars,
+                     static_cast<std::uint32_t>(std::strlen(chars)));
             state = 58;
             const std::uint8_t allocator = 0;
             msvc6::String_FromSubstr(&f.t3c, nullptr, &f.t2c, 0, kAll, &allocator);
@@ -378,27 +441,28 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, vo
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
     __try {
-        CallThis(kStringVectorConstruct, &f.items, kListCapacity, kListGrow);
+        CallThis(S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510), &f.items, kListCapacity,
+                 kListGrow);
         f.items.words[0] = vtables::kWCValOrderedVector_String;
         state = 0;
-        CallThis(kIterConstruct, &f.iter, self + kPartySetupNames);
+        CallThis(S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600), &f.iter, self + kPartySetupNames);
         f.iter.words[0] = vtables::kStringDictIter;
         state = 1;
         Byte(self, kUpdating) = 1;
-        CallThis(kSetSelection, self + kDropdownA, Field(self, kSelectionA));
-        CallThis(kSetSelection, self + kDropdownB, Field(self, kSelectionB));
+        CallThis(S3RE_CALL(kSetSelection, CDropdown_SetSelection), self + kDropdownA, Field(self, kSelectionA));
+        CallThis(S3RE_CALL(kSetSelection, CDropdown_SetSelection), self + kDropdownB, Field(self, kSelectionB));
         CallThis(kSetChecked, self + kCheckOption, static_cast<std::uint32_t>(Byte(self, kOption)));
-        CallThis(kStringVectorResize, &f.items, 0u);
+        CallThis(S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize), &f.items, 0u);
         f.items.words[5] = 0;
         FillVariants(self, f, state);
 
         // 0x48973e: the dropdowns and up-downs.
         const bool locked = Byte(self, kLocked) != 0;
-        CallThis(kSetItems, self + kVariantDropdown, &f.items);
+        CallThis(S3RE_CALL(kSetItems, CDropdown_SetItems), self + kVariantDropdown, &f.items);
         Enable(self + kDropdownA, !locked);
-        CallThis(kSetSelection, self + kTeamSetupDropdown, Field(self, kTeamSetup));
+        CallThis(S3RE_CALL(kSetSelection, CDropdown_SetSelection), self + kTeamSetupDropdown, Field(self, kTeamSetup));
         Enable(self + kTeamSetupDropdown, Byte(self, kLocked) == 0);
-        CallThis(kSetSelection, self + kVariantDropdown, Field(self, kTeamVariant));
+        CallThis(S3RE_CALL(kSetSelection, CDropdown_SetSelection), self + kVariantDropdown, Field(self, kTeamVariant));
         Enable(self + kVariantDropdown, Byte(self, kLocked) == 0);
         CallThis(kSetValue, self + kTeamCountUpDown, Field(self, kTeamCount));
         Enable(self + kTeamCountUpDown, Byte(self, kLockedB5) == 0);
@@ -411,13 +475,13 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, vo
         CallThis(kSetRange, self + kUpDownB, 0u, Field(self, kValueA));
         CallThis(kSetValue, self + kUpDownB, Field(self, kValueB));
         Enable(self + kUpDownB, Byte(self, kLockedB6) == 0);
-        CallThis(kEditSetText, self + kEditName, self + kName);
+        CallThis(S3RE_CALL(kEditSetText, CEditControl_SetText), self + kEditName, self + kName);
 
         // 0x48985a: the team list.
         const bool rebuild = Field(self, kTeamCount) != Field(self, kShownTeamCount);
         if (rebuild) {
             Field(self, kShownTeamCount) = Field(self, kTeamCount);
-            CallThis(kRemoveAllLines, self + kTeamList);
+            CallThis(S3RE_CALL(kRemoveAllLines, CListView_RemoveAllLines), self + kTeamList);
         }
         for (std::int32_t team = 0; team < Int(self, kTeamCount); ++team) {
             FillTeamRow(self, team, rebuild);
@@ -443,11 +507,12 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, vo
         f.items.words[0] = vtables::kWCBareVectorBase_String;
         state = 60;
         if (f.items.words[2] != 0) {
-            CallThis(kVectorNoOp, &f.items);
+            CallThis(S3RE_CALL(kVectorNoOp, NoOp), &f.items);
             for (std::int32_t i = 0; i < static_cast<std::int32_t>(f.items.words[4]); ++i) {
-                CallThis(kStringDestroyFlags, f.items.words[2] + static_cast<std::uint32_t>(i) * kStringBytes, 0u);
+                CallThis(S3RE_CALL(kStringDestroyFlags, msvc6::ScalarDeletingDestructor_44e300),
+                         f.items.words[2] + static_cast<std::uint32_t>(i) * kStringBytes, 0u);
             }
-            CallCdecl(kOperatorDelete, f.items.words[2]);
+            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), f.items.words[2]);
         }
     } __finally {
         if (AbnormalTermination()) {

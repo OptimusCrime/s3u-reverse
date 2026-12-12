@@ -24,6 +24,9 @@
 // (0x42a0a0 on +0xc4), 0 with the base built ~CScreenElement (0x4156b0 on
 // +0x1a8). Ours does the same in a __finally.
 
+#include "game/call.h"
+#include "game/framework/framework_layout.h"
+#include "game/ui/credits_text.h"
 #include "game/globals.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -38,7 +41,48 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/deleting_destructors.cpp
+std::uint32_t __fastcall CompleteDestructor_476ef0(std::uintptr_t self, void*);
+}  // namespace s3re::msvc6
+
+namespace s3re::game::credits {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/credits_layout.cpp
+void* __fastcall Credits_CreditsView_Construct(void* self, void*);
+// ui/credits_view.cpp
+std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void*, game::framework::CSurface* surface);
+}  // namespace s3re::game::credits
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+// framework/game_config.cpp
+std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);
+// framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t from, std::uint32_t to);
+// ui/controls.cpp
+std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t toggle,
+                                            std::uint32_t mostDerived);
+// ui/menu_dialog_destructors.cpp
+std::uint32_t __fastcall CreditsView_Destroy(std::uintptr_t self, void*);
+// ui/screen_element.cpp
+std::uint32_t __cdecl Dialog_Surface();
+std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
+void* __fastcall CScreenElement_Construct(void* self, void*);
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+// ui/ui_control_destructors.cpp
+std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
+std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
 
 namespace {
 
@@ -82,14 +126,13 @@ std::uint32_t& Field(std::uintptr_t self, std::size_t offset) {
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
-using ButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect, std::uint32_t toggle,
-                                            std::uint32_t mostDerived);
 
-std::uint32_t Call0(std::uintptr_t fn, std::uintptr_t self) { return reinterpret_cast<Thiscall0>(fn)(self, nullptr); }
-void Call1(std::uintptr_t fn, std::uintptr_t self, std::uintptr_t a) {
+template <typename F>
+std::uint32_t Call0(F fn, std::uintptr_t self) {
+    return reinterpret_cast<Thiscall0>(fn)(self, nullptr);
+}
+template <typename F>
+void Call1(F fn, std::uintptr_t self, std::uintptr_t a) {
     reinterpret_cast<Thiscall1>(fn)(self, nullptr, static_cast<std::uint32_t>(a));
 }
 
@@ -99,16 +142,16 @@ std::int32_t Displacement(std::uintptr_t vbptrAt) {
 
 void Unwind(std::uintptr_t self, int state, bool builtBase) {
     if (state >= 3) {
-        Call0(kButtonDestroy, self + kButton);
+        Call0(S3RE_CALL(kButtonDestroy, msvc6::CompleteDestructor_476ef0), self + kButton);
     }
     if (state >= 2) {
-        Call0(kViewDestroy, self + kView);
+        Call0(S3RE_CALL(kViewDestroy, CreditsView_Destroy), self + kView);
     }
     if (state >= 1) {
-        Call0(kDialogDestroy, self + kDialogEnd);
+        Call0(S3RE_CALL(kDialogDestroy, CDialog_Destroy), self + kDialogEnd);
     }
     if (state >= 0 && builtBase) {
-        Call0(kElementDestroy, self + kElement);
+        Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), self + kElement);
     }
 }
 
@@ -132,22 +175,21 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, s
         if (mostDerived != 0) {
             Field(self, kElementVbPtr) = vbtables::kCCreditsDialog;
             Field(self, kGroupVbPtr) = vbtables::kCCreditsDialog_group;
-            Call0(kElementConstruct, self + kElement);
+            Call0(S3RE_CALL(kElementConstruct, CScreenElement_Construct), self + kElement);
             builtBase = true;
             state = 0;
         }
         std::uint32_t background = 0;
-        const std::uint32_t* image = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-            reinterpret_cast<Thiscall2>(kGuiImagePointer)(graphics, nullptr,
-                                                          static_cast<std::uint32_t>(
-                                                              reinterpret_cast<std::uintptr_t>(&background)),
-                                                          kBackgroundImage)));
+        const std::uint32_t* image = reinterpret_cast<const std::uint32_t*>(
+            static_cast<std::uintptr_t>(S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(
+                reinterpret_cast<void*>(graphics), nullptr,
+                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&background)), kBackgroundImage)));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        reinterpret_cast<DialogFn>(kDialogConstruct)(self, nullptr, screen, *image, 0);
+        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, *image, 0);
         state = 1;
-        Call0(kViewConstruct, self + kView);
+        Call0(S3RE_CALL(kViewConstruct, game::credits::Credits_CreditsView_Construct), self + kView);
         state = 2;
-        reinterpret_cast<ButtonFn>(kButtonConstruct)(self + kButton, nullptr, screen, 0, 1);
+        S3RE_CALL(kButtonConstruct, CButton_Construct)(self + kButton, nullptr, screen, 0, 1);
         state = 3;
         Field(self, 0) = vtables::kCCreditsDialog;
         Field(self, kGroupPart) = vtables::kCCreditsDialog_group;
@@ -156,20 +198,22 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, s
         const std::int32_t displacement = Displacement(self + kElementVbPtr);
         Field(self, static_cast<std::size_t>(displacement)) = static_cast<std::uint32_t>(displacement - kVtorDispBase);
         const std::uintptr_t surface =
-            Call0(kSurface, self + kElementVbPtr + static_cast<std::size_t>(Displacement(self + kElementVbPtr)));
-        Call1(kViewInit, self + kView, surface);
+            Call0(S3RE_CALL(kSurface, Dialog_Surface),
+                  self + kElementVbPtr + static_cast<std::size_t>(Displacement(self + kElementVbPtr)));
+        Call1(S3RE_CALL(kViewInit, game::credits::Credits_CreditsView_Init), self + kView, surface);
         Field(self, kMode) = kModeValue;
         const std::uintptr_t button = self + kButton;
-        Call1(kSetDefaultButton, self, button);
-        Call1(kSetCancelButton, self, button);
+        Call1(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, button);
+        Call1(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, button);
         // 0x492536: the button's element (null for a null button).
         const std::uintptr_t buttonElement =
             button == 0 ? 0 : self + kButtonVbPtr + static_cast<std::size_t>(Displacement(self + kButtonVbPtr));
-        Call1(kGroupAddChild, self + kGroupPart, buttonElement);
+        Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart, buttonElement);
         // 0x492556: the credits music.
-        const bool group61 = (Call0(kGfxGroup61, g_config.address()) & 0xff) != 0;
+        const bool group61 = (Call0(S3RE_CALL(kGfxGroup61, GameConfig_GfxGroup61), g_config.address()) & 0xff) != 0;
         const std::uint32_t track = group61 ? kTrackWithGroup61 : kTrackDefault;
-        reinterpret_cast<Thiscall2>(kCdAudioPlay)(g_cdAudio.address(), nullptr, track, track);
+        S3RE_CALL(kCdAudioPlay, Win32_CCDAudio_Play)(reinterpret_cast<void*>(g_cdAudio.address()), nullptr, track,
+                                                     track);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, state, builtBase);

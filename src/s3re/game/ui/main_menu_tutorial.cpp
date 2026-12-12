@@ -29,6 +29,10 @@
 //   freed while its constructor runs, the temporaries through ~string
 //   0x401b60 (or _Tidy 0x401d20 while they are being erased).
 
+#include "game/call.h"
+#include "game/fileformats/map_file.h"
+#include "game/ui/game_settings_layout.h"
+#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -45,7 +49,56 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+// msvc6/string.cpp
+String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// fileformats/map_file_io.cpp
+game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
+                                                           std::uint32_t rethrow);
+void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
+// fileformats/map_party_setup.cpp
+std::uint32_t __fastcall CMapFile_ReadPartySetup(game::fileformats::CMapFile* self, void*, std::uint32_t subIndex,
+                                                 watcom::VectorBase* parties, watcom::VectorBase* computers,
+                                                 std::uint8_t* hasComputer);
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+// framework/game_config.cpp
+std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+// ui/game_settings_access.cpp
+std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
+// ui/main_menu_serial.cpp
+std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
+// ui/prompt_for_cd.cpp
+msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
+                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -97,36 +150,21 @@ struct MainMenuTutorial {
 static_assert(offsetof(MainMenuTutorial, drawThread) == 0xc0);
 
 using BoolFn = std::uint8_t(__fastcall*)(std::uintptr_t self, void* edx);
-using PromptFn = String*(__fastcall*)(std::uintptr_t self, void* edx, String* result, std::uint32_t mode,
-                                      std::uint32_t flag);
-using CompareFn = std::int32_t(__fastcall*)(const String* self, void* edx, const char* text);
-using EraseFn = String*(__fastcall*)(String* self, void* edx, std::uint32_t pos, std::uint32_t n);
 using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using NewFn = void*(__cdecl*)(std::uint32_t size);
 using DeleteFn = void(__cdecl*)(void* block);
-using MapCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t arg);
-using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
-using ConcatCharsFn = String*(__fastcall*)(String* result, const String* left, const char* right);
-using ConcatStringFn = String*(__fastcall*)(String* result, const String* left, const String* right);
-using OpenFn = std::uint32_t(__fastcall*)(void* self, void* edx, const String* path, std::uint32_t mode);
-using ReadPartyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t zero, void* listA, void* listB,
-                                               std::uint8_t* flag);
-using RaceFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using NewGameFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a1, std::uint32_t a2,
                                              std::uint32_t a3, void* listA, void* listB, void* map,
                                              const String* mapName, std::uint32_t a8, std::uint32_t a9,
                                              std::uint32_t a10, std::uint32_t race, std::uint32_t a12,
                                              std::uint32_t a13);
 using PostFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t command, std::uint32_t arg);
-using ListCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t length, std::uint32_t grow);
-using DtorFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 // The static string "Tutorial\t1.map" (0x7a9648).
 String* TutorialMapName() { return &g_tutorialMapName.get(); }
 
 void ConstructList(std::uint8_t* list) {
-    reinterpret_cast<ListCtorFn>(kListCtor)(list, nullptr, kListLength, kListGrow);
+    S3RE_CALL(kListCtor, WCIntVector_Construct)(list, nullptr, kListLength, kListGrow);
     const std::uint32_t vtable = vtables::kWCValOrderedVector_int;
     std::memcpy(list, &vtable, 4);
 }
@@ -134,18 +172,18 @@ void ConstructList(std::uint8_t* list) {
 std::uint32_t DestroyList(std::uint8_t* list) {
     const std::uint32_t vtable = vtables::kWCVectorBase_int;
     std::memcpy(list, &vtable, 4);
-    return reinterpret_cast<DtorFn>(kBareDtor)(list, nullptr);
+    return S3RE_CALL(kBareDtor, WCIntVector_Destroy)(list, nullptr);
 }
 
 void EraseAndFree(String* s) {
     __try {
-        reinterpret_cast<EraseFn>(kErase)(s, nullptr, 0, g_stringNpos.get());
+        S3RE_CALL(kErase, msvc6::String_Erase)(s, nullptr, 0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<TidyFn>(kTidyUnwind)(s, nullptr, 1);
+            S3RE_CALL_AS(kTidyUnwind, msvc6::String_TidyFree, TidyFn)(s, nullptr, 1);
         }
     }
-    reinterpret_cast<TidyFn>(kTidy)(s, nullptr, 1);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, 1);
 }
 
 // The CD is there (PromptForCD returned a non-empty string).
@@ -153,12 +191,12 @@ bool CdPresent(const MainMenuTutorial* menu) {
     String cd;
     bool present = false;
     __try {
-        const String* got =
-            reinterpret_cast<PromptFn>(kPromptForCd)(menu->drawThread, nullptr, &cd, kCdPromptMode, kCdPromptFlag);
-        present = reinterpret_cast<CompareFn>(kCompareChars)(got, nullptr, texts::kEmpty.c_str()) != 0;
+        const String* got = S3RE_CALL(kPromptForCd, CDrawThread_PromptForCD)(menu->drawThread, nullptr, &cd,
+                                                                             kCdPromptMode, kCdPromptFlag);
+        present = S3RE_CALL(kCompareChars, msvc6::String_CompareText)(got, nullptr, texts::kEmpty.c_str()) != 0;
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<DtorFn>(kDestroy)(&cd, nullptr);
+            S3RE_CALL(kDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&cd), nullptr);
         }
     }
     EraseAndFree(&cd);
@@ -166,16 +204,17 @@ bool CdPresent(const MainMenuTutorial* menu) {
 }
 
 void* NewMapFile() {
-    void* block = reinterpret_cast<NewFn>(kOperatorNew)(kMapFileBytes);
+    void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapFileBytes);
     if (block == nullptr) {
         return nullptr;
     }
     void* map = nullptr;
     __try {
-        map = reinterpret_cast<MapCtorFn>(kMapFileCtor)(block, nullptr, 0);
+        map = S3RE_CALL(kMapFileCtor, CMapFile_Construct)(reinterpret_cast<game::fileformats::CMapFile*>(block),
+                                                          nullptr, 0);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<DeleteFn>(kOperatorDelete)(block);
+            S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(block);
         }
     }
     return map;
@@ -185,21 +224,22 @@ void* NewMapFile() {
 void OpenTutorialMap(void* map) {
     String folder;
     __try {
-        const String* left =
-            reinterpret_cast<ConcatCharsFn>(kConcatChars)(&folder, &g_gameFolder.get(), texts::kMapSubfolder.c_str());
+        const String* left = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&folder, &g_gameFolder.get(),
+                                                                                texts::kMapSubfolder.c_str());
         String path;
         __try {
-            const String* full = reinterpret_cast<ConcatStringFn>(kConcatString)(&path, left, TutorialMapName());
-            reinterpret_cast<OpenFn>(kMapOpen)(map, nullptr, full, kOpenMode);
+            const String* full = S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&path, left, TutorialMapName());
+            S3RE_CALL(kMapOpen, CMapFile_Open)(reinterpret_cast<game::fileformats::CMapFile*>(map), nullptr, full,
+                                               kOpenMode);
         } __finally {
             if (AbnormalTermination()) {
-                reinterpret_cast<DtorFn>(kDestroy)(&path, nullptr);
+                S3RE_CALL(kDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&path), nullptr);
             }
         }
         EraseAndFree(&path);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<DtorFn>(kDestroy)(&folder, nullptr);
+            S3RE_CALL(kDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&folder), nullptr);
         }
     }
     EraseAndFree(&folder);
@@ -208,29 +248,33 @@ void OpenTutorialMap(void* map) {
 void StartTutorial(std::uintptr_t self, std::uint8_t* listA, std::uint8_t* listB) {
     auto* menu = reinterpret_cast<MainMenuTutorial*>(self);
     void* settings = &g_gameSettings.get();
-    if (reinterpret_cast<BoolFn>(kFirstSetupHasParty)(reinterpret_cast<std::uintptr_t>(settings), nullptr) != 0) {
+    if (S3RE_CALL_AS(kFirstSetupHasParty, GameSettings_FirstSetupHasParty, BoolFn)(
+            reinterpret_cast<std::uintptr_t>(settings), nullptr) != 0) {
         return;
     }
     if (!CdPresent(menu)) {
         return;
     }
-    if (reinterpret_cast<BoolFn>(kCheckSerialNumber)(self, nullptr) == 0) {
+    if (S3RE_CALL_AS(kCheckSerialNumber, MainMenu_CheckSerialNumber, BoolFn)(self, nullptr) == 0) {
         return;
     }
     void* map = NewMapFile();
     if (map == nullptr) {
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
-                                                     kLineNewMap);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
+                                                             kLineNewMap);
     }
     OpenTutorialMap(map);
     std::uint8_t flag = 0;  // never read back (an uninitialized stack byte in the original)
-    reinterpret_cast<ReadPartyFn>(kReadPartySetup)(map, nullptr, 0, listA, listB, &flag);
-    const std::uint32_t race = reinterpret_cast<RaceFn>(kHasAmazons)(&g_config.get(), nullptr);
+    S3RE_CALL(kReadPartySetup, CMapFile_ReadPartySetup)(reinterpret_cast<game::fileformats::CMapFile*>(map), nullptr, 0,
+                                                        reinterpret_cast<watcom::VectorBase*>(listA),
+                                                        reinterpret_cast<watcom::VectorBase*>(listB), &flag);
+    const std::uint32_t race = S3RE_CALL(kHasAmazons, GameConfig_HasAmazons)(
+        reinterpret_cast<const game::GameConfig*>(&g_config.get()), nullptr);
     reinterpret_cast<NewGameFn>(kNewGame)(settings, nullptr, 0, 0, 0, listA, listB, map, TutorialMapName(), 0, 0, 0,
                                           race, 0, kNewGameLast);
-    reinterpret_cast<ThisFn>(kSettingsNoOp)(settings, nullptr);
+    S3RE_CALL_AS(kSettingsNoOp, NoOp, ThisFn)(settings, nullptr);
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    reinterpret_cast<PostFn>(kPostCommand)(element, nullptr, kCommandStartGame, 0);
+    S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(element, nullptr, kCommandStartGame, 0);
 }
 
 }  // namespace
@@ -252,14 +296,16 @@ std::uint32_t __fastcall MainMenu_OnTutorialButton(std::uintptr_t self, void* /*
             DestroyList(listB);
         } __finally {
             if (!bDone) {
-                reinterpret_cast<DtorFn>(kListDtor)(listB, nullptr);
+                S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(reinterpret_cast<watcom::VectorBase*>(listB),
+                                                                      nullptr);
             }
         }
         aDone = true;
         result = DestroyList(listA);
     } __finally {
         if (!aDone) {
-            reinterpret_cast<DtorFn>(kListDtor)(listA, nullptr);
+            S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(reinterpret_cast<watcom::VectorBase*>(listA),
+                                                                  nullptr);
         }
     }
     return result;

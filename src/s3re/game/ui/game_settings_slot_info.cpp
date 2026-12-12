@@ -25,6 +25,7 @@
 // The library's empty error hooks (NoOp 0x59f200) on the way are left out.
 // EAX: LogSlot's with the low byte replaced by isLocal's (unused).
 
+#include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
 #include "game/ui/member_test_kit.h"
@@ -38,6 +39,25 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/folded_getters.cpp
+std::uint32_t __fastcall GetMemberDword14(void* self, void*);
+// ui/game_settings_local_player.cpp
+std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_t id, std::uint32_t b,
+                                                    std::uint32_t netPlayer, std::uint32_t flag);
+// ui/game_settings_players.cpp
+std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
+                                            std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
+                                            std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
+// ui/game_settings_vectors.cpp
+std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
+std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id);
+std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void*);
+std::uint32_t __fastcall TeamVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
+// ui/game_teams.cpp
+CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
+std::uint32_t __fastcall CTeam_Destroy(CTeam* self, void*);
 
 namespace {
 
@@ -85,8 +105,8 @@ std::uint32_t Dword09(const SlotInfo& info) {
     return value;
 }
 
-template <typename... Args>
-std::uint32_t CallThis(std::uintptr_t address, std::uintptr_t self, Args... args) {
+template <typename F, typename... Args>
+std::uint32_t CallThis(F address, std::uintptr_t self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
     return reinterpret_cast<Fn>(address)(self, nullptr, args...);
 }
@@ -101,7 +121,7 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
     watcom::VectorBase* teams = Teams(self);
     while (party >= teams->length) {
         alignas(4) std::uint8_t team[kTeamBytes];
-        CallThis(kTeamConstruct, reinterpret_cast<std::uintptr_t>(team), teams->length);
+        CallThis(S3RE_CALL(kTeamConstruct, CTeam_ConstructId), reinterpret_cast<std::uintptr_t>(team), teams->length);
         std::int32_t index = 0;
         if (teams->length > 0) {
             using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase*, void*, const void*, std::uint32_t,
@@ -109,13 +129,13 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
             const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(teams->vtable));
             vtable[kFindSlot](teams, nullptr, team, kFindOccurrence, &index);
         }
-        CallThis(kTeamInsertAt, reinterpret_cast<std::uintptr_t>(teams), index,
+        CallThis(S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt), reinterpret_cast<std::uintptr_t>(teams), index,
                  static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(team)));
-        CallThis(kTeamDestroy, reinterpret_cast<std::uintptr_t>(team));
+        CallThis(S3RE_CALL(kTeamDestroy, CTeam_Destroy), reinterpret_cast<std::uintptr_t>(team));
     }
     const std::uintptr_t entry =
         InlinedVectorAtResize<kTeamBytes, kTeamResize, false>(teams, static_cast<std::int32_t>(party));
-    CallThis(kAddPlayerId, entry, slot);
+    CallThis(S3RE_CALL(kAddPlayerId, CTeam_AddPlayerId), entry, slot);
 }
 
 }  // namespace
@@ -129,19 +149,20 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
     const auto index = static_cast<std::int32_t>(slot);
     watcom::VectorBase* setups = Setups(self);
     const auto checked = static_cast<std::uint32_t>(
-        CallThis(kPlayerIndexCheck, reinterpret_cast<std::uintptr_t>(setups), slot));
+        CallThis(S3RE_CALL(kPlayerIndexCheck, PlayerVector_Index), reinterpret_cast<std::uintptr_t>(setups), slot));
     const std::uintptr_t setup = setups->data + checked * kSetupBytes;
-    if (static_cast<std::int32_t>(CallThis(kParty, setup)) == kNoParty) {
+    if (static_cast<std::int32_t>(CallThis(S3RE_CALL(kParty, GetMemberDword14), setup)) == kNoParty) {
         JoinTeam(self, info.party, slot);
     }
     const std::uintptr_t forSet = InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index);
-    CallThis(kSetupSet, forSet, static_cast<std::uint32_t>(info.type), 0u, static_cast<std::uint32_t>(info.party),
-             static_cast<std::uint32_t>(info.race), Dword09(info), info.a, info.b, info.c,
-             static_cast<std::uint32_t>(info.colour));
+    CallThis(S3RE_CALL(kSetupSet, DirkPlayer_SetHook), forSet, static_cast<std::uint32_t>(info.type), 0u,
+             static_cast<std::uint32_t>(info.party), static_cast<std::uint32_t>(info.race), Dword09(info), info.a,
+             info.b, info.c, static_cast<std::uint32_t>(info.colour));
     const std::uintptr_t forAttach = InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index);
-    CallThis(kAttachNetPlayer, forAttach, static_cast<std::uint32_t>(info.id), info.netId, netPlayer, isLocal);
+    CallThis(S3RE_CALL(kAttachNetPlayer, DirkPlayer_AttachNetPlayer), forAttach, static_cast<std::uint32_t>(info.id),
+             info.netId, netPlayer, isLocal);
     const std::uintptr_t forLog = InlinedVectorAtResize<kSetupBytes, kSetupResizeClamp, true>(setups, index);
-    const std::uint32_t eax = CallThis(kLogSlot, forLog);
+    const std::uint32_t eax = CallThis(S3RE_CALL(kLogSlot, DirkPlayer_LogSlot), forLog);
     const auto local = static_cast<std::uint8_t>(isLocal);
     if (local != 0) {
         self->local_player_id = info.id;

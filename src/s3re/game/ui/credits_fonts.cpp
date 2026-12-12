@@ -28,6 +28,7 @@
 //              remembered font back (if any).
 // EAX of Draw and Scroller::Draw is not used by their callers.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
@@ -39,6 +40,30 @@
 #include <cstdint>
 #include <cstring>
 #include <excpt.h>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/framework_helpers.cpp
+std::uint32_t __fastcall Credits_TextStyle_Construct(void* self, void*);
+// ui/credits_debug.cpp
+void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
+}  // namespace s3re::game
+
+namespace s3re::game::credits {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/credits_fonts.cpp
+TextStyle* __fastcall Credits_FontCache_Add(TextStyle** head, void*, const TextStyle* style);
+void __fastcall Credits_TextStueck_Draw(TextPiece* self, void*, void* dc, void** current);
+void __stdcall Credits_TextStyle_CreateFont(TextStyle* style);
+// ui/credits_layout.cpp
+std::uint32_t __fastcall Credits_TextStyle_SameFont(const TextStyle* self, void*, const TextStyle* other);
+}  // namespace s3re::game::credits
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_support.cpp
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::credits {
 
@@ -64,18 +89,16 @@ constexpr std::uint32_t kVariablePitch = 2;
 constexpr std::int32_t kTransparent = 1;      // SetBkMode
 constexpr std::int32_t kObjFont = 6;          // GetCurrentObject
 
-using ReportFn = void(__fastcall*)(const char* message, const char* file, std::uint32_t line);
-using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
 using CreateFontFn = void(__stdcall*)(TextStyle* style);
-using StyleFn = void*(__fastcall*)(void* self, void* edx);
-using SameFontFn = std::uint32_t(__fastcall*)(const TextStyle* self, void* edx, const TextStyle* other);
 using AddFn = TextStyle*(__fastcall*)(TextStyle** head, void* edx, const TextStyle* style);
 using DrawFn = void(__fastcall*)(TextPiece* self, void* edx, void* dc, void** current);
 
 [[noreturn]] void ThrowCmyException(const char* message, std::uint32_t line) {
-    reinterpret_cast<ReportFn>(kReportCreatingException)(message, texts::kCreditsTextSource.c_str(), line);
+    S3RE_CALL(kReportCreatingException, Credits_ReportCreatingException)(message, texts::kCreditsTextSource.c_str(),
+                                                                         line);
     volatile std::uint8_t exception;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
+        const_cast<std::uint8_t*>(&exception), reinterpret_cast<const void*>(throw_info::kCmyException));
     __assume(0);
 }
 
@@ -142,11 +165,11 @@ void __stdcall Credits_TextStyle_CreateFont(TextStyle* style) {
 TextStyle* __fastcall Credits_FontCache_Add(TextStyle** head, void* /*edx*/, const TextStyle* style) {
     TextStyle* entry = static_cast<TextStyle*>(msvc6::GameOperatorNew(sizeof(TextStyle)));
     if (entry != nullptr) {
-        reinterpret_cast<StyleFn>(kStyleConstruct)(entry, nullptr);
+        S3RE_CALL(kStyleConstruct, Credits_TextStyle_Construct)(entry, nullptr);
     }
     *entry = *style;
     __try {
-        reinterpret_cast<CreateFontFn>(kCreateFont)(entry);
+        S3RE_CALL(kCreateFont, Credits_TextStyle_CreateFont)(reinterpret_cast<game::credits::TextStyle*>(entry));
     } __finally {
         if (_abnormal_termination()) {
             msvc6::GameOperatorDelete(entry);  // the owner (unwind funclet 0x6456c0)
@@ -163,11 +186,16 @@ TextStyle* __fastcall Credits_FontCache_Add(TextStyle** head, void* /*edx*/, con
 void __fastcall Credits_TextStueck_Measure(TextPiece* self, void* /*edx*/, void* dc) {
     TextStyle** const cache = &g_creditsFontCache.get();
     TextStyle* entry = *cache;
-    while (entry != nullptr && (reinterpret_cast<SameFontFn>(kSameFont)(entry, nullptr, &self->style) & 0xFF) == 0) {
+    while (entry != nullptr && (S3RE_CALL(kSameFont, Credits_TextStyle_SameFont)(
+                                    reinterpret_cast<const game::credits::TextStyle*>(entry), nullptr,
+                                    reinterpret_cast<const game::credits::TextStyle*>(&self->style)) &
+                                0xFF) == 0) {
         entry = entry->next;
     }
     if (entry == nullptr) {
-        entry = reinterpret_cast<AddFn>(kFontCacheAdd)(cache, nullptr, &self->style);
+        entry = S3RE_CALL(kFontCacheAdd, Credits_FontCache_Add)(
+            reinterpret_cast<game::credits::TextStyle**>(cache), nullptr,
+            reinterpret_cast<const game::credits::TextStyle*>(&self->style));
     }
     self->style.font = entry->font;
     g_importSelectObject.get()(dc, *self->style.font);
@@ -211,7 +239,8 @@ void __fastcall Credits_Scroller_Draw(Scroller* self, void* /*edx*/, void* dc, c
         const std::int32_t left = rect[0], top = rect[1], width = rect[2], height = rect[3];
         if (piece->x < width + left - 1 && left < piece->width + piece->x - 1 && piece->y < height + top - 1 &&
             top < piece->height + piece->y - 1) {
-            reinterpret_cast<DrawFn>(kPieceDraw)(piece, nullptr, dc, &current);
+            S3RE_CALL(kPieceDraw, Credits_TextStueck_Draw)(reinterpret_cast<game::credits::TextPiece*>(piece), nullptr,
+                                                           dc, &current);
         }
         piece->y -= Ftol(self->offset);
     }

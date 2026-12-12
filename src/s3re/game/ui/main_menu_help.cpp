@@ -23,6 +23,7 @@
 //   (docs/reimplementation_notes.md, "Uninitialized stack data in
 //   general").
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -38,17 +39,24 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/host_crt_files.cpp
+std::intptr_t __cdecl HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...);
+// msvc6/string.cpp
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+String* __fastcall String_Default(String* self, void*, const std::uint8_t* allocator);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 namespace {
 
 using msvc6::String;
-using DefaultFn = String*(__fastcall*)(String* self, void* edx, const std::uint8_t* allocator);
-using ConcatCharsFn = String*(__fastcall*)(String* self, const String* left, const char* right);
-using AssignSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                            std::uint32_t n);
-using EraseFn = String*(__fastcall*)(String* self, void* edx, std::uint32_t pos, std::uint32_t n);
-using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
 using DestroyFn = std::uint32_t(__fastcall*)(String* self, void* edx);
 using SpawnlFn = std::int32_t(__cdecl*)(std::int32_t mode, const char* path, const char* arg0, const char* arg1,
                                         const char* end);
@@ -102,16 +110,16 @@ std::uintptr_t ElementOf(std::uint8_t* button, const std::int32_t* const* vbptr)
 
 // to = g_gameFolder + text, through a temporary.
 String* Concat(String* temporary, const char* text) {
-    return reinterpret_cast<ConcatCharsFn>(kConcatChars)(temporary, &g_gameFolder.get(), text);
+    return S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(temporary, &g_gameFolder.get(), text);
 }
 
 void Take(String* to, const String* from) {
-    reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(to, nullptr, from, 0, msvc6::detail::Npos());
+    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(to, nullptr, from, 0, msvc6::detail::Npos());
 }
 
 void FreeTemporary(String* temporary) {
-    reinterpret_cast<EraseFn>(kErase)(temporary, nullptr, 0, msvc6::detail::Npos());
-    reinterpret_cast<TidyFn>(kTidy)(temporary, nullptr, 1);
+    S3RE_CALL(kErase, msvc6::String_Erase)(temporary, nullptr, 0, msvc6::detail::Npos());
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(temporary, nullptr, 1);
 }
 
 void SetFromFolder(String* to, const char* text) {
@@ -128,11 +136,11 @@ std::uint32_t __fastcall MainMenu_OnHelpButton(std::uintptr_t self, void*, std::
     auto* menu = reinterpret_cast<MainMenuButtons*>(self);
     const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
     String folder;
-    reinterpret_cast<DefaultFn>(kDefault)(&folder, nullptr, &allocator);
+    S3RE_CALL(kDefault, msvc6::String_Default)(&folder, nullptr, &allocator);
     String page;
-    reinterpret_cast<DefaultFn>(kDefault)(&page, nullptr, &allocator);
+    S3RE_CALL(kDefault, msvc6::String_Default)(&page, nullptr, &allocator);
     String viewer;
-    reinterpret_cast<DefaultFn>(kDefault)(&viewer, nullptr, &allocator);
+    S3RE_CALL(kDefault, msvc6::String_Default)(&viewer, nullptr, &allocator);
     if (sender == ElementOf(menu->helpButton, &menu->helpVbptr)) {
         SetFromFolder(&folder, texts::kManualFolder.c_str());
         SetFromFolder(&page, texts::kManualPage.c_str());
@@ -142,7 +150,7 @@ std::uint32_t __fastcall MainMenu_OnHelpButton(std::uintptr_t self, void*, std::
         SetFromFolder(&page, texts::kTipsPage.c_str());
         String temporary;
         Take(&viewer, Concat(&temporary, texts::kTipsViewer.c_str()));
-        reinterpret_cast<DestroyFn>(kDestroy)(&temporary, nullptr);
+        S3RE_CALL(kDestroy, msvc6::String_Destroy)(&temporary, nullptr);
     }
     ShellInfo info{};
     info.size = kInfoBytes;
@@ -155,11 +163,12 @@ std::uint32_t __fastcall MainMenu_OnHelpButton(std::uintptr_t self, void*, std::
     info.show = SW_SHOWDEFAULT;
     if (g_importShellExecuteExA.get()(&info) == 0 && g_importGetLastError.get()() == kErrorNoAssociation) {
         const char* program = msvc6::detail::CStr(&viewer);
-        reinterpret_cast<SpawnlFn>(kSpawnl)(kSpawnNoWait, program, program, msvc6::detail::CStr(&page), nullptr);
+        S3RE_CALL_AS(kSpawnl, msvc6::HostCrt_Spawnl, SpawnlFn)(kSpawnNoWait, program, program,
+                                                               msvc6::detail::CStr(&page), nullptr);
     }
-    reinterpret_cast<DestroyFn>(kDestroy)(&viewer, nullptr);
-    reinterpret_cast<DestroyFn>(kDestroy)(&page, nullptr);
-    return reinterpret_cast<DestroyFn>(kDestroy)(&folder, nullptr);
+    S3RE_CALL(kDestroy, msvc6::String_Destroy)(&viewer, nullptr);
+    S3RE_CALL(kDestroy, msvc6::String_Destroy)(&page, nullptr);
+    return S3RE_CALL_AS(kDestroy, msvc6::String_Destroy, DestroyFn)(&folder, nullptr);
 }
 
 using OnHelpButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t sender);

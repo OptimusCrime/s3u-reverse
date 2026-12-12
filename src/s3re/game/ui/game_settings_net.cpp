@@ -13,6 +13,7 @@
 //   Watcom vector's base resize 0x437d00(n); when it succeeds, a length
 //   (+0x14) above n (unsigned) is clamped to n. EAX: the base resize's.
 
+#include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -23,6 +24,10 @@
 #include <cstdint>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/game_settings_vectors.cpp
+std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
 
 namespace {
 
@@ -63,7 +68,8 @@ std::uint32_t __fastcall GameSettings_SavedTickAndSeed(std::uintptr_t self, void
 
 // Purpose: Resizes the team vector, shortening its length when it shrinks.
 std::uint32_t __fastcall TeamVector_ResizeClampLength(std::uintptr_t self, void*, std::uint32_t n) {
-    const std::uint32_t resized = reinterpret_cast<Member1>(kTeamVectorBaseResize)(self, nullptr, n);
+    const std::uint32_t resized =
+        S3RE_CALL(kTeamVectorBaseResize, TeamVector_Resize)(reinterpret_cast<watcom::VectorBase*>(self), nullptr, n);
     watcom::VectorBase* const vector = reinterpret_cast<watcom::VectorBase*>(self);
     if (resized != 0 && vector->length > n) {
         vector->length = n;

@@ -34,6 +34,8 @@
 // Unwinding (funcinfos 0x677d48 / 0x677f88): the lock, each live string by
 // ~string 0x401b60, _Tidy_free 0x401d20 while one is built or erased.
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -48,7 +50,32 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
+void __fastcall String_Destroy(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/string_members.cpp
+void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String* x);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// net/menu_shared_requests.cpp
+std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(std::uintptr_t self, void*, std::uint32_t providerIndex,
+                                                               const msvc6::String* address);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListBox_GetSelection(std::uintptr_t self, void*);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+// ui/ui_text_getters.cpp
+msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
 namespace {
 
@@ -90,7 +117,7 @@ constexpr std::uint32_t kNoSelection = 0xffffffffu;
 constexpr std::uint32_t kCommandNewGame = 12;  // PostCommand's command: probably "continue to the game setup"
 
 void TidyFree(String* s) { ui::message::TidyFree(s); }
-void Destroy(String* s) { CallThis(kStringDestroy, s); }
+void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
 
 std::uint32_t ShowText(std::uintptr_t self, std::uint32_t textId, std::uint32_t race, MessageForm form) {
     return ui::message::ShowTextMessage(Field(self, kGraphics), Field(self, kDrawThread), textId, race, 0, form);
@@ -98,13 +125,15 @@ std::uint32_t ShowText(std::uintptr_t self, std::uint32_t textId, std::uint32_t 
 
 bool Busy(std::uintptr_t self) { return Byte(Field(self, kShared), kSharedBusy) != 0; }
 
-std::uint32_t Selection(std::uintptr_t self) { return CallThis(kGetSelection, Field(self, kConnectionList)); }
+std::uint32_t Selection(std::uintptr_t self) {
+    return CallThis(S3RE_CALL(kGetSelection, CListBox_GetSelection), Field(self, kConnectionList));
+}
 
 // `body` while the edit's text is live (~string on unwinding), then the
 // text erased (_Tidy_free on unwinding).
 template <typename F>
 void WithText(std::uintptr_t self, std::size_t edit, String* text, F&& body) {
-    CallThis(kGetText, Field(self, edit), text);
+    CallThis(S3RE_CALL(kGetText, CEditControl_GetText), Field(self, edit), text);
     __try {
         body();
     } __finally {
@@ -122,7 +151,8 @@ void WithText(std::uintptr_t self, std::size_t edit, String* text, F&& body) {
 }
 
 void OpenConnection(std::uintptr_t self, String* address) {
-    CallThis(kOpenConnection, Field(self, kShared), Selection(self), address);
+    CallThis(S3RE_CALL(kOpenConnection, CMenuSharedData_RequestOpenConnection), Field(self, kShared), Selection(self),
+             address);
 }
 
 // OnNewGame's part under the lock (0x47f33e..0x47f453).
@@ -133,7 +163,8 @@ void StartNewGame(std::uintptr_t self) {
         msvc6::String_Tidy(&address, nullptr, 1);
     }
     String name;
-    WithText(self, kNameEdit, &name, [&] { CallThis(kSetPlayerName, g_config.address(), &name); });
+    WithText(self, kNameEdit, &name,
+             [&] { CallThis(S3RE_CALL(kSetPlayerName, SetStringMember14_412130), g_config.address(), &name); });
     msvc6::String_Tidy(&name, nullptr, 1);
     String again;
     WithText(self, kNameEdit, &again, [&] {
@@ -141,7 +172,7 @@ void StartNewGame(std::uintptr_t self) {
                                    0, g_stringNpos.get());
     });
     msvc6::String_Tidy(&again, nullptr, 1);
-    CallThis(kPostCommand, ElementAt(self + kElementVbPtr), kCommandNewGame, 0u);
+    CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), ElementAt(self + kElementVbPtr), kCommandNewGame, 0u);
 }
 
 }  // namespace
@@ -191,21 +222,24 @@ std::uint32_t __fastcall CConnectionDialog_OnNewGame(std::uintptr_t self, void*,
     }
     String name;
     bool empty = false;
-    WithText(self, kNameEdit, &name, [&] { empty = CallThis(kCompareChars, &name, texts::kEmpty.c_str()) == 0; });
+    WithText(self, kNameEdit, &name, [&] {
+        empty = CallThis(S3RE_CALL(kCompareChars, msvc6::String_CompareText), &name, texts::kEmpty.c_str()) == 0;
+    });
     msvc6::String_Tidy(&name, nullptr, 1);
     if (empty) {
         return ShowText(self, kTextNoName, kAnyRace, form);
     }
     std::uint32_t lock = 0;  // a Win32::CLock
-    CallThis(kLockConstruct, &lock, CallThis(kGetLock, Field(self, kShared)));
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)));
     __try {
         StartNewGame(self);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kLockDestroy, &lock);
+            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
         }
     }
-    return CallThis(kLockDestroy, &lock);
+    return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
 }
 
 // ---------------------------------------------------------------------------

@@ -39,6 +39,7 @@
 //   cleared. Callers: the game launch dialog's remove-player and
 //   close-slot cells. Was GameSetup_sub_4347f0.
 
+#include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/globals.h"
 #include "game/ui/game_settings_layout.h"
@@ -55,6 +56,25 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/folded_getters.cpp
+std::uint32_t __fastcall GetMemberDword10(void* self, void*);
+std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
+// net/net_small.cpp
+std::uint32_t __fastcall CNetSession_KillPlayer(std::uintptr_t self, void*, std::uint32_t target, std::uint32_t reason);
+// ui/game_settings_access.cpp
+std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);
+// ui/game_settings_counts.cpp
+std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*);
+// ui/game_settings_local_player.cpp
+void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
+// ui/game_settings_vectors.cpp
+std::int32_t __fastcall TeamVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
+// ui/game_team_slots.cpp
+std::uint32_t __fastcall CTeam_FitsPlayerCounts(std::uintptr_t self, void*, std::int32_t minHumans,
+                                                std::int32_t maxHumans, std::int32_t minComputers,
+                                                std::int32_t maxComputers);
 
 namespace {
 
@@ -75,7 +95,7 @@ const DirkPlayer* SetupAt(GameSettings* self, std::uint32_t index) {
 
 std::uint32_t SetupType(const DirkPlayer* setup) {
     using GetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
-    return reinterpret_cast<GetterFn>(kSetupType)(setup, nullptr);
+    return S3RE_CALL_AS(kSetupType, GetMemberDword5C, GetterFn)(setup, nullptr);
 }
 
 constexpr std::uintptr_t kTeamIndexCheck = 0x00437e20;   // WCValSortedVector<CTeam>::IndexCheck (verified)
@@ -90,14 +110,13 @@ constexpr std::uintptr_t kSetupSetType = 0x0049f360;     // Dirk::CPlayer::SetTy
 constexpr std::uintptr_t kTeamLayoutKind = 0x00436b90;   // GameSettings::TeamLayoutKind (ours, through its hook)
 
 bool TeamTest(std::uintptr_t team, std::int32_t a, std::int32_t b, std::int32_t c, std::int32_t d) {
-    using TestFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t a, std::int32_t b, std::int32_t c,
-                                              std::int32_t d);
-    return (reinterpret_cast<TestFn>(kTeamTest)(reinterpret_cast<void*>(team), nullptr, a, b, c, d) & 0xff) != 0;
+    return (S3RE_CALL(kTeamTest, CTeam_FitsPlayerCounts)(
+                reinterpret_cast<std::uintptr_t>(reinterpret_cast<void*>(team)), nullptr, a, b, c, d) &
+            0xff) != 0;
 }
 
 std::uintptr_t CheckedTeam(watcom::VectorBase* teams, std::int32_t index) {
-    using IndexCheckFn = std::int32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::int32_t index);
-    const std::int32_t checked = reinterpret_cast<IndexCheckFn>(kTeamIndexCheck)(teams, nullptr, index);
+    const std::int32_t checked = S3RE_CALL(kTeamIndexCheck, TeamVector_Index)(teams, nullptr, index);
     return static_cast<std::uintptr_t>(teams->data + static_cast<std::uint32_t>(checked) * sizeof(CTeam));
 }
 
@@ -150,7 +169,7 @@ std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*) 
         }
         if (pairs) {
             using OptionFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-            const bool option = (reinterpret_cast<OptionFn>(kOption2A)(self, nullptr) & 0xff) != 0;
+            const bool option = (S3RE_CALL_AS(kOption2A, GameSettings_Option2A, OptionFn)(self, nullptr) & 0xff) != 0;
             return option ? team_layout::kPairsWithOption : team_layout::kPairs;
         }
         if (twoTwo) {
@@ -185,21 +204,18 @@ std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*) 
 // player leaves its slot.
 void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32_t index, std::uint32_t type) {
     using SetupGetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
-    using NetForgetFn = void(__fastcall*)(std::uintptr_t object, void* edx, std::uint32_t netId, std::uint32_t zero);
-    using SetTypeFn = void(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t type);
     constexpr std::uint32_t kLocal = 1;
     GameLock lock(self->lock);
     const std::uint32_t current = SetupType(GrowingSetupAt(self, index));
     if (current != type) {
         if (current == kLocal) {
             const std::uint32_t netId =
-                reinterpret_cast<SetupGetterFn>(kSetupNetId)(GrowingSetupAt(self, index), nullptr);
-            reinterpret_cast<NetForgetFn>(kNetForget)(self->value80, nullptr, netId, 0);
+                S3RE_CALL_AS(kSetupNetId, GetMemberDword10, SetupGetterFn)(GrowingSetupAt(self, index), nullptr);
+            S3RE_CALL(kNetForget, CNetSession_KillPlayer)(self->value80, nullptr, netId, 0);
         }
-        reinterpret_cast<SetTypeFn>(kSetupSetType)(GrowingSetupAt(self, index), nullptr, type);
+        S3RE_CALL(kSetupSetType, DirkPlayer_SetType)(GrowingSetupAt(self, index), nullptr, type);
     }
-    using LayoutFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-    if (reinterpret_cast<LayoutFn>(kTeamLayoutKind)(self, nullptr) != team_layout::kPairsWithOption) {
+    if (S3RE_CALL(kTeamLayoutKind, GameSettings_TeamLayoutKind)(self, nullptr) != team_layout::kPairsWithOption) {
         self->option2a = 0;
         self->by_clan = 0;
     }

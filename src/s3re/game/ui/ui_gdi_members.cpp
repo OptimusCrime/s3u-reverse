@@ -51,6 +51,8 @@
 //   screen (group slot 0). EAX = AddChild's; an existing tooltip: EAX = it;
 //   an empty text: 0.
 
+#include "game/call.h"
+#include "msvc6/string.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -70,7 +72,46 @@
 #include <iterator>
 #include <vector>
 
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+// msvc6/crt_misc.cpp
+std::int32_t __fastcall TypeInfo_Equals(const void* self, void*, const void* other);
+// msvc6/crt_rtti.cpp
+const msvc6::rtti::TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr);
+// msvc6/string.cpp
+std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
+                                            const char* s, std::uint32_t count);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+// graphics/directx_surface.cpp
+std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(void* self, void*, const RECT* dst, void* src, const RECT* srcRect,
+                                                std::uint32_t flags, void* fx);
+std::uint32_t __fastcall DirectX_CSurface_DDBltFast(void* self, void*, std::uint32_t x, std::uint32_t y, void* src,
+                                                    const RECT* srcRect, std::uint32_t flags);
+// ui/screen_element.cpp
+RECT* __fastcall CScreenElement_Rect(void* self, void*);
+std::uint32_t __cdecl Dialog_Surface();
+std::uint32_t __fastcall CScreenGroup_Draw(void* self, void*, std::uint32_t surface, const RECT* rectA,
+                                           const RECT* rectB);
+std::uint32_t __fastcall CScreenGroup_FillBackground(void* self, void*, void* surface, const RECT* rect);
+std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
+void* __stdcall Dialog_PixelFormat(void* out);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetFontType(void* self, void*, std::uint32_t fontType);
+void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
+                                       std::uint32_t font);
 
 namespace {
 
@@ -157,26 +198,10 @@ T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a
 }
 
 using RectFn = RECT*(__fastcall*)(std::uintptr_t self, void* edx);
-using BltFn = std::uint32_t(__fastcall*)(std::uint32_t surface, void* edx, const RECT* area, std::uint32_t source,
-                                         const RECT* sourceRect, std::uint32_t flags, BltFx* fx);
 using BltFastFn = std::uint32_t(__fastcall*)(std::uint32_t surface, void* edx, std::uint32_t x, std::uint32_t y,
                                              std::uint32_t source, const RECT* sourceRect, std::uint32_t flags);
-using GroupFillFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* rect);
-using GroupDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
-                                               std::uint32_t b);
-using PixelFormatFn = ScreenPixelFormat*(__stdcall*)(ScreenPixelFormat* out);
-using DialogSurfaceFn = SurfaceObject*(__cdecl*)();
-using DialogFontFn = std::uint32_t(__stdcall*)(std::uint32_t index);
-using CheckResultFn = std::int32_t(__fastcall*)(SurfaceObject* self, void* edx, std::int32_t hr, const char* where);
-using CompareCharsFn = std::int32_t(__fastcall*)(const msvc6::String* self, void* edx, std::uint32_t pos,
-                                                 std::uint32_t n, const char* s, std::uint32_t count);
 using GetScreenFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx);
 using AddChildFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t child);
-using StaticTextFn = std::uint32_t(__fastcall*)(void* self, void* edx, const RECT* rect, const msvc6::String* text,
-                                                std::uint32_t font);
-using SetStyleFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t style);
-using ThrowOutOfMemoryFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
-using OperatorNewFn = void*(__cdecl*)(std::uint32_t size);
 using TypeidFn = const void*(__cdecl*)(const void* object);
 using TypeInfoEqualFn = std::int32_t(__fastcall*)(const void* self, void* edx, const void* other);
 using GetDCFn = std::int32_t(__stdcall*)(std::uint32_t self, HDC* dc);
@@ -201,7 +226,8 @@ std::uint32_t ColourFill(std::uint32_t surface, const RECT* area, std::uint32_t 
     BltFx fx;
     fx.size = sizeof(BltFx);
     fx.fill_colour = colour;
-    return reinterpret_cast<BltFn>(kSurfaceBlt)(surface, nullptr, area, 0, nullptr, kBltColourFill, &fx);
+    return S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<void*>(surface), nullptr, area,
+                                                          reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
 }
 
 // 0x423368..0x4233fc: an RGB dword (R in the low byte) as a 16-bit pixel.
@@ -220,9 +246,12 @@ std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
 std::uint32_t __fastcall CStaticSurface_Draw(StaticSurface* self, void*, std::uint32_t surface, std::uint32_t,
                                              std::uint32_t) {
     const auto element = reinterpret_cast<std::uintptr_t>(self);
-    const std::uint32_t y = reinterpret_cast<RectFn>(kElementRect)(element, nullptr)->top;
-    const std::uint32_t x = reinterpret_cast<RectFn>(kElementRect)(element, nullptr)->left;
-    return reinterpret_cast<BltFastFn>(kSurfaceBltFast)(surface, nullptr, x, y, self->surface, nullptr, 0);
+    const std::uint32_t y =
+        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<void*>(element), nullptr)->top;
+    const std::uint32_t x =
+        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<void*>(element), nullptr)->left;
+    return S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(reinterpret_cast<void*>(surface), nullptr, x, y,
+                                                                  reinterpret_cast<void*>(self->surface), nullptr, 0);
 }
 
 // Purpose: Fills a text view's background in its colour (nothing for a
@@ -235,7 +264,8 @@ std::uint32_t __fastcall CTextView_FillBackground(std::uintptr_t self, void*, st
     }
     RECT area;
     IntersectRect(&area, rect, &Field<RECT>(self, -0x44));
-    reinterpret_cast<GroupFillFn>(kGroupFillBackground)(self - 0x37c, nullptr, surface, rect);
+    S3RE_CALL(kGroupFillBackground, CScreenGroup_FillBackground)(reinterpret_cast<void*>(self - 0x37c), nullptr,
+                                                                 reinterpret_cast<void*>(surface), rect);
     return ColourFill(surface, &area, Field<std::uint32_t>(self, -0x37c));
 }
 
@@ -245,8 +275,8 @@ std::uint32_t __fastcall CListBox_FillBackground(std::uintptr_t self, void*, std
     const auto* element = reinterpret_cast<const ui::CScreenElement*>(VirtualBase(self, -0x440));
     bool inDropdown = false;
     if (element->parent != 0) {
-        const void* type = reinterpret_cast<TypeidFn>(kRtTypeid)(reinterpret_cast<const void*>(element->parent));
-        inDropdown = reinterpret_cast<TypeInfoEqualFn>(kTypeInfoEqual)(
+        const void* type = S3RE_CALL(kRtTypeid, msvc6::Rtti_Typeid)(reinterpret_cast<const void*>(element->parent));
+        inDropdown = S3RE_CALL(kTypeInfoEqual, msvc6::TypeInfo_Equals)(
                          type, nullptr, reinterpret_cast<const void*>(type_descriptor::kCDropdown)) != 0;
     }
     if (!inDropdown && element->flag1f != 0) {
@@ -255,7 +285,8 @@ std::uint32_t __fastcall CListBox_FillBackground(std::uintptr_t self, void*, std
     }
     RECT area;
     IntersectRect(&area, rect, &Field<RECT>(self, -0x48));
-    reinterpret_cast<GroupFillFn>(kGroupFillBackground)(self - 0x38c, nullptr, surface, rect);
+    S3RE_CALL(kGroupFillBackground, CScreenGroup_FillBackground)(reinterpret_cast<void*>(self - 0x38c), nullptr,
+                                                                 reinterpret_cast<void*>(surface), rect);
     return ColourFill(surface, &area, Field<std::uint32_t>(self, -0x388));
 }
 
@@ -266,7 +297,7 @@ std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint
     const std::uintptr_t element = VirtualBase(self, -0x108);
     RECT box = reinterpret_cast<const ui::CScreenElement*>(element)->rect;
     ScreenPixelFormat format;
-    reinterpret_cast<PixelFormatFn>(kPixelFormat)(&format);
+    S3RE_CALL(kPixelFormat, Dialog_PixelFormat)(&format);
     const bool rgb565 = format.red_mask == kRed565 && format.green_mask == kGreen565 && format.blue_mask == kBlue565;
     const std::uint32_t background = PackColour(Field<std::uint32_t>(self, -0x10), rgb565);
     const std::uint32_t bar = PackColour(Field<std::uint32_t>(self, -0x14), rgb565);
@@ -280,7 +311,8 @@ std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = background;
-        reinterpret_cast<BltFn>(kSurfaceBlt)(surface, nullptr, &box, 0, nullptr, kBltColourFill, &fx);
+        S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<void*>(surface), nullptr, &box,
+                                                       reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
     }
     box.left += 1;
     box.top += 1;
@@ -297,9 +329,11 @@ std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = bar;
-        reinterpret_cast<BltFn>(kSurfaceBlt)(surface, nullptr, &box, 0, nullptr, kBltColourFill, &fx);
+        S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<void*>(surface), nullptr, &box,
+                                                       reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
     }
-    return reinterpret_cast<GroupDrawFn>(kGroupDraw)(self - 0x54, nullptr, surface, clip, b);
+    return S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<void*>(self - 0x54), nullptr, surface, clip,
+                                                    reinterpret_cast<const RECT*>(b));
 }
 
 namespace {
@@ -314,7 +348,7 @@ HDC SurfaceGetDC(SurfaceObject* surface) {
             break;
         }
         if (hr != kWasStillDrawing) {
-            hr = reinterpret_cast<CheckResultFn>(kSurfaceCheckResult)(surface, nullptr, hr, texts::kDDGetDC);
+            hr = S3RE_CALL(kSurfaceCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr, texts::kDDGetDC);
             if (hr == 0) {
                 break;
             }
@@ -328,7 +362,7 @@ void SurfaceReleaseDC(SurfaceObject* surface, HDC dc) {
     for (int attempt = 0; attempt < 2; ++attempt) {
         const std::int32_t hr = ComMethod<ReleaseDCFn>(surface->interface_, kReleaseDCSlot)(surface->interface_, dc);
         const std::int32_t result =
-            reinterpret_cast<CheckResultFn>(kSurfaceCheckResult)(surface, nullptr, hr, texts::kDDReleaseDC);
+            S3RE_CALL(kSurfaceCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr, texts::kDDReleaseDC);
         if (result != kSurfaceLost) {
             break;
         }
@@ -344,7 +378,7 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
         return self->tooltip;
     }
     const char* empty = texts::kEmpty;
-    const std::int32_t differs = reinterpret_cast<CompareCharsFn>(kCompareChars)(
+    const std::int32_t differs = S3RE_CALL(kCompareChars, msvc6::String_CompareChars)(
         &self->tooltip_text, nullptr, 0, self->tooltip_text.len, empty, static_cast<std::uint32_t>(std::strlen(empty)));
     if (differs == 0) {
         return 0;
@@ -352,17 +386,18 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     const auto control = reinterpret_cast<std::uintptr_t>(self);
     const std::uintptr_t screen = Virtual<GetScreenFn>(VirtualBase(control, 4), ui::element_slot::kGetScreen)(
         VirtualBase(control, 4), nullptr);
-    const RECT screenRect = *reinterpret_cast<RectFn>(kElementRect)(VirtualBase(screen, 4), nullptr);
+    const RECT screenRect =
+        *S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<void*>(VirtualBase(screen, 4)), nullptr);
 
     // Measure the text on the screen surface's DC.
-    SurfaceObject* surface = reinterpret_cast<DialogSurfaceFn>(kDialogSurface)();
+    SurfaceObject* surface = reinterpret_cast<SurfaceObject*>(S3RE_CALL(kDialogSurface, Dialog_Surface)());
     const HDC dc = SurfaceGetDC(surface);
-    const std::uint32_t font = reinterpret_cast<DialogFontFn>(kDialogFont)(kTooltipFont);
+    const std::uint32_t font = S3RE_CALL(kDialogFont, Dialog_Font)(kTooltipFont);
     g_importSelectObject.get()(dc, reinterpret_cast<void*>(font));
     const char* text = self->tooltip_text.ptr != nullptr ? self->tooltip_text.ptr : g_stringNullBuffer.get();
     SIZE size;
     g_importGetTextExtentPoint32A.get()(dc, text, static_cast<std::int32_t>(self->tooltip_text.len), &size);
-    SurfaceReleaseDC(reinterpret_cast<DialogSurfaceFn>(kDialogSurface)(), dc);
+    SurfaceReleaseDC(reinterpret_cast<SurfaceObject*>(S3RE_CALL(kDialogSurface, Dialog_Surface)()), dc);
 
     // The box below the mouse, kept inside the screen.
     const auto mouseX = static_cast<std::int32_t>(self->mouse_x);
@@ -381,15 +416,17 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     }
     const RECT box{x, y, x + width, y + size.cy};
 
-    void* block = reinterpret_cast<OperatorNewFn>(kOperatorNew)(kStaticTextBytes);
-    self->tooltip = block != nullptr ? reinterpret_cast<StaticTextFn>(kStaticTextConstruct)(
-                                           block, nullptr, &box, &self->tooltip_text, kTooltipTextFont)
-                                     : 0;
+    void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kStaticTextBytes);
+    self->tooltip = block != nullptr
+                        ? reinterpret_cast<std::uint32_t>(S3RE_CALL(kStaticTextConstruct, CStaticText_Construct)(
+                              block, nullptr, &box, &self->tooltip_text, kTooltipTextFont))
+                        : 0;
     if (self->tooltip == 0) {
-        reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kTooltipExpression, texts::kDialogFile,
-                                                                kTooltipLine);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kTooltipExpression, texts::kDialogFile,
+                                                             kTooltipLine);
     }
-    reinterpret_cast<SetStyleFn>(kStaticTextSetFontType)(self->tooltip, nullptr, kTooltipStyle);
+    S3RE_CALL(kStaticTextSetFontType, CStaticText_SetFontType)(reinterpret_cast<void*>(self->tooltip), nullptr,
+                                                               kTooltipStyle);
     const std::uintptr_t root = Virtual<GetScreenFn>(VirtualBase(control, 4), ui::element_slot::kGetScreen)(
         VirtualBase(control, 4), nullptr);
     return Virtual<AddChildFn>(root, ui::group_slot::kAddChild)(root, nullptr, self->tooltip);

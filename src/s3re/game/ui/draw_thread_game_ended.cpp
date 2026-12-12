@@ -44,6 +44,8 @@
 // The original tests the constant "" 0x7a7868 for null (never) before two
 // comparisons; ours leaves that out.
 
+#include "game/call.h"
+#include "game/ui/menus_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -58,7 +60,70 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
+
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_logon_dialog.cpp
+std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
+                                                 std::uint32_t drawThread, std::uint32_t sharedData,
+                                                 std::uint32_t unkCC, std::uint32_t prefill, const msvc6::String* name,
+                                                 const msvc6::String* password, std::uint32_t remember,
+                                                 std::uint32_t mostDerived);
+}  // namespace s3re::game::ui
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+// msvc6/crt_rtti.cpp
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
+                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
+// msvc6/string.cpp
+String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
+                                            const char* s, std::uint32_t count);
+std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/game_config.cpp
+std::uint32_t __fastcall GameConfig_CampaignMissionCD(const void*, void*, std::int32_t mission);
+// framework/game_config_cd.cpp
+msvc6::String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void*, msvc6::String* result,
+                                                         std::int32_t which);
+// framework/game_config_lobby.cpp
+std::uint32_t __fastcall GameConfig_GetLobbyLogin(const GameConfig* self, void*, msvc6::String* a, msvc6::String* b,
+                                                  std::uint8_t* c);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/main_menu_construct.cpp
+std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
+                                              std::uint32_t drawThread, std::uint32_t mostDerived);
+// ui/menu_drawer_video.cpp
+std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*, const msvc6::String* file);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(std::uintptr_t self, void*);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+// ui/menu_thread_screens.cpp
+std::uint32_t __fastcall MenuDrawThread_SetActualScreen(std::uintptr_t self, void*, std::uint32_t state,
+                                                        std::uint32_t screen);
+// ui/prompt_for_cd.cpp
+msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
+                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
+// ui/ui_dialog_globals.cpp
+std::uint32_t __cdecl Dialog_Shutdown();
 
 namespace {
 
@@ -177,7 +242,7 @@ void UnwindFrame(Frame& frame, int state) {
     while (state >= 0) {
         const FrameUnwind& entry = kUnwindMap[state];
         if (entry.slot == nullptr) {
-            CallCdecl(kOperatorDelete, frame.allocation);
+            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), frame.allocation);
         } else {
             CallThis(entry.destroy, &(frame.*entry.slot));
         }
@@ -188,7 +253,7 @@ void UnwindFrame(Frame& frame, int state) {
 std::int32_t& Mission(std::uintptr_t self) { return Int(self, kMission); }
 
 void SetActualScreen(std::uintptr_t self, std::uint32_t state, std::uint32_t screen) {
-    CallThis(kSetActualScreen, self, state, screen);
+    CallThis(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, state, screen);
 }
 
 // `video` = the text (through a temporary; state `tempState`), or "" when
@@ -209,7 +274,7 @@ void SetVideo(Frame& frame, const char* file, volatile int& state, int tempState
 }
 
 void EraseAndFree(String* s) {
-    CallThis(kStringErase, s, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
@@ -226,16 +291,15 @@ struct VideoStrings {
 void PlayCampaignVideo(std::uintptr_t self, Frame& frame, volatile int& state, std::uint32_t which,
                        const VideoStrings& strings, String* text, String* built, String* copy) {
     Field(self, kMenuState) = kStateVideo;
-    CallThis(kShutdown, ElementAt(self + kScreenVbPtr));
-    const auto* directory =
-        reinterpret_cast<const String*>(CallThis(kVideoDirectory, g_config.address(), strings.directory, which));
+    CallThis(S3RE_CALL(kShutdown, Dialog_Shutdown), ElementAt(self + kScreenVbPtr));
+    const auto* directory = reinterpret_cast<const String*>(CallThis(
+        S3RE_CALL(kVideoDirectory, GameConfig_GetCDVideoDirectory), g_config.address(), strings.directory, which));
     state = strings.first;
-    using ConcatFn = String*(__fastcall*)(String*, const String*, const String*);
-    const String* file = reinterpret_cast<ConcatFn>(kConcat)(strings.file, directory, &frame.video);
+    const String* file = S3RE_CALL(kConcat, msvc6::String_ConcatString)(strings.file, directory, &frame.video);
     state = strings.first + 1;
-    const std::uint32_t drawer =
-        CallCdecl(kDynamicCast, Field(self, kDrawer), 0, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0);
-    const std::uint32_t code = CallThis(kPlayVideo, drawer, file);
+    const std::uint32_t drawer = CallCdecl(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), Field(self, kDrawer), 0,
+                                           type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0);
+    const std::uint32_t code = CallThis(S3RE_CALL(kPlayVideo, MenuDrawer_PlayVideo), drawer, file);
     state = strings.first + 2;
     EraseAndFree(strings.file);
     state = strings.first + 3;
@@ -245,39 +309,42 @@ void PlayCampaignVideo(std::uintptr_t self, Frame& frame, volatile int& state, s
         return;
     }
     // 0x496503: the error message.
-    CallThis(kOnVideoFinished, self);
-    const std::uint32_t errorText = CallThis(kTextAddress, Field(self, kResources), kVideoErrorText, kAnyVariant);
-    CallCdecl(kSprintf, frame.text, texts::kVideoErrorFormat.c_str(), errorText, code);
+    CallThis(S3RE_CALL(kOnVideoFinished, MenuDrawThread_OnVideoFinished), self);
+    const std::uint32_t errorText = CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress),
+                                             Field(self, kResources), kVideoErrorText, kAnyVariant);
+    CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), frame.text, texts::kVideoErrorFormat.c_str(), errorText, code);
     const int message = strings.first + 4;
     text->allocator = 0;
     msvc6::String_Tidy(text, nullptr, 0);
     state = message;
     const std::uint8_t frameByte = 0;
-    const auto* chars = reinterpret_cast<const String*>(CallThis(kStringFromText, built, frame.text, &frameByte));
+    const auto* chars = reinterpret_cast<const String*>(
+        CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), built, frame.text, &frameByte));
     state = message + 1;
-    const auto* copied = reinterpret_cast<const String*>(CallThis(kStringSubstr, copy, chars, 0, kAll, &frameByte));
+    const auto* copied = reinterpret_cast<const String*>(
+        CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), copy, chars, 0, kAll, &frameByte));
     state = message + 2;
     msvc6::String_AssignSubstr(text, nullptr, copied, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(copy, nullptr, 1);
     msvc6::String_Tidy(built, nullptr, 1);
     state = message + 3;
-    CallThis(kShowMessageBox, self, text, 1);
+    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self, text, 1);
     state = message + 4;
     EraseAndFree(text);
 }
 
 // After a campaign game: the CD, then the next mission's screen or video.
 void ContinueCampaign(std::uintptr_t self, Frame& frame, volatile int& state) {
-    const std::uint32_t cd = CallThis(kMissionCD, g_config.address(), Mission(self));
-    const auto* path = reinterpret_cast<const String*>(CallThis(kPromptForCD, self, &frame.temp, cd, 1));
+    const std::uint32_t cd =
+        CallThis(S3RE_CALL(kMissionCD, GameConfig_CampaignMissionCD), g_config.address(), Mission(self));
+    const auto* path = reinterpret_cast<const String*>(
+        CallThis(S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), self, &frame.temp, cd, 1));
     state = 5;
-    using CompareFn = std::int32_t(__fastcall*)(const String*, void*, std::uint32_t, std::uint32_t, const char*,
-                                                std::uint32_t);
     const char* empty = texts::kEmpty.c_str();
-    const bool haveCD = reinterpret_cast<CompareFn>(kCompareChars)(path, nullptr, 0, path->len, empty,
-                                                                  msvc6::detail::Length(empty)) != 0;
+    const bool haveCD = S3RE_CALL(kCompareChars, msvc6::String_CompareChars)(path, nullptr, 0, path->len, empty,
+                                                                             msvc6::detail::Length(empty)) != 0;
     state = 6;
-    CallThis(kStringErase, &frame.temp, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &frame.temp, 0, msvc6::detail::Npos());
     state = 2;
     msvc6::String_Tidy(&frame.temp, nullptr, 1);
     if (!haveCD) {
@@ -330,7 +397,7 @@ void ContinueCampaign(std::uintptr_t self, Frame& frame, volatile int& state) {
     } else if (now == 72) {
         SetVideo(frame, videos[6], state, 22);
     }
-    if (CallThis(kCompareText, &frame.video, empty) == 0) {
+    if (CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), &frame.video, empty) == 0) {
         SetActualScreen(self, kStateCampaign, 0);
         return;
     }
@@ -365,17 +432,19 @@ std::uint32_t __fastcall CDrawThread_OnGameEnded(std::uintptr_t self, void*, std
         msvc6::String_Tidy(&frame.video, nullptr, 0);
         state = 2;
         std::uint8_t extra = 0;  // the original's upper bytes are unwritten frame bytes
-        const std::uint8_t online = static_cast<std::uint8_t>(
-            CallThis(kGetLobbyLogin, g_config.address(), &frame.login, &frame.password, &extra));
+        const std::uint8_t online =
+            static_cast<std::uint8_t>(CallThis(S3RE_CALL(kGetLobbyLogin, GameConfig_GetLobbyLogin), g_config.address(),
+                                               &frame.login, &frame.password, &extra));
         if (online != 0) {
             // 0x496219: back to the lobby logon.
-            frame.allocation = CallCdecl(kOperatorNew, kLogonDialogBytes);
+            frame.allocation = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), kLogonDialogBytes);
             state = 3;
             std::uint32_t dialog = 0;
             if (frame.allocation != 0) {
-                dialog = CallThis(kLogonConstruct, frame.allocation, Field(self, kResources), self,
-                                  Field(self, kDialogArgument), 0, static_cast<std::uint32_t>(online), &frame.login,
-                                  &frame.password, static_cast<std::uint32_t>(extra), 1);
+                dialog = CallThis(S3RE_CALL(kLogonConstruct, game::ui::CLogonDialog_Construct), frame.allocation,
+                                  Field(self, kResources), self, Field(self, kDialogArgument), 0,
+                                  static_cast<std::uint32_t>(online), &frame.login, &frame.password,
+                                  static_cast<std::uint32_t>(extra), 1);
             }
             state = 2;
             SetActualScreen(self, kStateLogon, dialog);
@@ -386,11 +455,12 @@ std::uint32_t __fastcall CDrawThread_OnGameEnded(std::uintptr_t self, void*, std
             if (mission == kNoMission || mission == kMissionSpecialB || mission == kMissionSpecialA) {
                 // 0x496b3e: the main menu.
                 Mission(self) = kNoMission;
-                frame.allocation = CallCdecl(kOperatorNew, kMainMenuBytes);
+                frame.allocation = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), kMainMenuBytes);
                 state = 4;
                 std::uint32_t menu = 0;
                 if (frame.allocation != 0) {
-                    menu = CallThis(kMainMenuConstruct, frame.allocation, Field(self, kResources), self, 1);
+                    menu = CallThis(S3RE_CALL(kMainMenuConstruct, CMainMenu_Construct), frame.allocation,
+                                    Field(self, kResources), self, 1);
                 }
                 state = 2;
                 SetActualScreen(self, kStateMainMenu, menu);

@@ -32,6 +32,7 @@
 //   0x390) slot 0 with (the element (vbptr this - 0x440), selection);
 //   Invalidate; AL = 1 over Invalidate's EAX. Outside: EAX = 0.
 
+#include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -44,6 +45,18 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_SetRect(void* self, void*, const RECT* rect);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
+// ui/ui_text_reflow.cpp
+std::int32_t __fastcall CTextView_Reflow(std::uintptr_t self, void*);
+// ui/ui_text_view_layout.cpp
+std::uint32_t __fastcall CTextView_UpdateLayout(std::uintptr_t self, void*);
 
 namespace {
 
@@ -106,7 +119,6 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
 }
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
@@ -147,9 +159,9 @@ std::uint32_t __fastcall CTextView_UpdateLayout(std::uintptr_t self, void*) {
     client.bottom = rect().bottom - kClientInset;
     const std::uintptr_t bar = self + off::kScrollBar;  // a member: never null
     const std::uintptr_t barElement = bar == 0 ? 0 : VirtualBase(self, off::kScrollBarVbPtr);
-    reinterpret_cast<Thiscall2>(kGroupShowChild)(self + off::kRowsGroup, nullptr, showBar ? 1 : 0,
-                                                 static_cast<std::uint32_t>(barElement));
-    reinterpret_cast<Thiscall0>(kReflow)(self, nullptr);
+    S3RE_CALL(kGroupShowChild, CScreenGroup_ShowChild)(self + off::kRowsGroup, nullptr, showBar ? 1 : 0,
+                                                       static_cast<std::uint32_t>(barElement));
+    S3RE_CALL(kReflow, CTextView_Reflow)(self, nullptr);
     SetScrollRange(self);
     return Invalidate(VirtualBase(self, 4));
 }
@@ -166,10 +178,11 @@ std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void*, const R
     Field<std::int32_t>(view, off::kFitting) =
         (client.bottom - client.top - 1) / Field<std::int32_t>(view, off::kLineHeight);
     const RECT bar{rect->right - kScrollBarWidth, rect->top, rect->right, rect->bottom};
-    reinterpret_cast<Thiscall1>(kElementSetRect)(VirtualBase(view, off::kScrollBarVbPtr), nullptr,
-                                                 static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar)));
+    S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(
+        reinterpret_cast<void*>(VirtualBase(view, off::kScrollBarVbPtr)), nullptr,
+        reinterpret_cast<const RECT*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar))));
     SetScrollRange(view);
-    const std::uint32_t laidOut = reinterpret_cast<Thiscall0>(kUpdateLayout)(view, nullptr);
+    const std::uint32_t laidOut = S3RE_CALL(kUpdateLayout, CTextView_UpdateLayout)(view, nullptr);
     if (!showedEnd) {
         return laidOut;
     }
@@ -179,7 +192,8 @@ std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void*, const R
         return static_cast<std::uint32_t>(lines);
     }
     const std::int32_t target = lines - Field<std::int32_t>(view, off::kFitting) + kEndOvershoot;
-    return reinterpret_cast<Thiscall1>(kTextViewScrollTo)(view, nullptr, target < 0 ? 0u : static_cast<std::uint32_t>(target));
+    return S3RE_CALL(kTextViewScrollTo, CTextView_ScrollTo)(view, nullptr,
+                                                            target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 
 // Purpose: Selects the list box item that was clicked and tells the listener.

@@ -38,6 +38,7 @@
 //   value); at the first non-zero result *index = its position, EAX 1;
 //   none: EAX 0, *index unchanged. Elements of 0x14 bytes.
 
+#include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -47,6 +48,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/deleting_destructors.cpp
+std::uintptr_t __fastcall ScalarDeletingDestructor_429730(std::uintptr_t self, void*, std::uint32_t flags);
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -201,8 +208,8 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, v
             return 0;
         }
         for (std::int32_t i = 0; i < self->filled; ++i) {
-            reinterpret_cast<Thiscall1>(kColumnDeletingDestroy)(self->data + static_cast<std::uint32_t>(i) * kColumnBytes,
-                                                                nullptr, 0);
+            S3RE_CALL(kColumnDeletingDestroy, msvc6::ScalarDeletingDestructor_429730)(
+                self->data + static_cast<std::uint32_t>(i) * kColumnBytes, nullptr, 0);
         }
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->data)));
         self->data = block;

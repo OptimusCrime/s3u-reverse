@@ -71,6 +71,8 @@
 //    failure) doesn't run the locals' destructors (on the way to a fatal
 //    error only).
 
+#include "game/call.h"
+#include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"
@@ -88,7 +90,52 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_random.cpp
+std::uint32_t __cdecl Crt_rand();
+// msvc6/string.cpp
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+std::uint32_t __fastcall PtrVector_ResizeClampLength(PtrVector* self, void*, std::uint32_t n);
+// watcom/vector_insert.cpp
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// fileformats/map_file.cpp
+std::uint32_t __fastcall CMapFile_ReleaseChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                               std::uint32_t subIndex);
+std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                           std::uint32_t subIndex);
+// framework/framework_helpers.cpp
+void __fastcall DirkPlayer_Destruct(void* self, void*);
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
+// ui/game_settings_local_player.cpp
+std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, std::uint32_t netPlayer,
+                                                       std::uint32_t clan);
+// ui/game_settings_players.cpp
+DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
+std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
+                                            std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
+                                            std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
+// ui/game_settings_vectors.cpp
+CTeam* __fastcall CTeam_Assign(CTeam* self, void*, const CTeam* from);
+CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void*, const CTeam* from);
+std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id);
+std::uint32_t __fastcall PlayerVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
+// ui/game_teams.cpp
+CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
+std::uint32_t __fastcall CTeam_Destroy(CTeam* self, void*);
 
 namespace {
 
@@ -143,8 +190,8 @@ constexpr std::uintptr_t kSetupSet = 0x0049f120;            // Dirk::CPlayer::Se
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt (verified)
 constexpr std::uintptr_t kSetupLocalPlayer = 0x00433e50;    // GameSettings::SetupLocalPlayer (verified)
 
-template <typename R = std::uint32_t, typename... Args>
-R CallThis(std::uintptr_t address, const void* self, Args... args) {
+template <typename R = std::uint32_t, typename F, typename... Args>
+R CallThis(F address, const void* self, Args... args) {
     using Fn = R(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
@@ -160,12 +207,10 @@ std::uint32_t ReadDword(const std::uint8_t* at) {
     return value;
 }
 
-std::int32_t CrtRand() {
-    return reinterpret_cast<std::int32_t(__cdecl*)()>(kCrtRand)();
-}
+std::int32_t CrtRand() { return S3RE_CALL(kCrtRand, msvc6::Crt_rand)(); }
 
 const std::uint8_t* GetChunk(CMapFile* file, std::uint32_t type, std::uint32_t subIndex) {
-    return CallThis<const std::uint8_t*>(kGetChunk, file, type, subIndex);
+    return CallThis<const std::uint8_t*>(S3RE_CALL(kGetChunk, CMapFile_GetChunk), file, type, subIndex);
 }
 
 std::int32_t VectorEntry(VectorBase* vector, std::int32_t index) {
@@ -175,11 +220,12 @@ std::int32_t VectorEntry(VectorBase* vector, std::int32_t index) {
 
 // players[index] through the out-of-line index check.
 std::int32_t CheckedEntry(VectorBase* vector, std::int32_t index) {
-    return VectorEntry(vector, CallThis<std::int32_t>(kIntIndexCheck, vector, index));
+    return VectorEntry(vector,
+                       CallThis<std::int32_t>(S3RE_CALL(kIntIndexCheck, watcom::PtrVector_Index), vector, index));
 }
 
 std::uint32_t GrowIntVectorToOne(VectorBase* vector) {
-    return CallThis(kIntResizeClamp, vector, 1);
+    return CallThis(S3RE_CALL(kIntResizeClamp, watcom::PtrVector_ResizeClampLength), vector, 1);
 }
 
 // The sorted vectors' virtual find (slot 3): (const T* value, mode, int*
@@ -241,7 +287,8 @@ std::uint32_t TakeRandomStartPosition(NewGameState& s) {
     if (s.taken.length != 0) {
         VirtualFind(&s.taken, &position, kFindInsertPosition, &index);
     }
-    CallThis(kIntInsertAt, &s.taken, static_cast<std::uint32_t>(index), AddressOf(&position));
+    CallThis(S3RE_CALL(kIntInsertAt, watcom::WordVectorInsertAt), &s.taken, static_cast<std::uint32_t>(index),
+             AddressOf(&position));
     return static_cast<std::uint32_t>(position);
 }
 
@@ -257,7 +304,7 @@ std::int32_t FindSetupSlot(const NewGameState& s, std::int32_t search, std::int3
 void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t player, std::int32_t& search) {
     GameSettings* self = s.self;
     DirkPlayer setup;
-    CallThis(kSetupConstruct, &setup);
+    CallThis(S3RE_CALL(kSetupConstruct, DirkPlayer_Construct), &setup);
     std::uint32_t type = kUnset;
     if ((s.multiplayer & 0xff) == 0 || s.setups == nullptr) {
         type = TypeFromCounts(s, party, player);
@@ -279,11 +326,12 @@ void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t pl
         const std::uint32_t position = TakeRandomStartPosition(s);
         values = FromStartPosition(s.positions, position, position);
     }
-    CallThis(kSetupSet, &setup, type, 0, static_cast<std::uint32_t>(party), values.race,
+    CallThis(S3RE_CALL(kSetupSet, DirkPlayer_SetHook), &setup, type, 0, static_cast<std::uint32_t>(party), values.race,
              values.race != kRandomRace ? 1 : 0, values.slot, values.valueC, values.value10, values.colour);
-    CallThis(kPlayerInsertAt, &self->player_setups, self->player_setups.length, AddressOf(&setup));
-    CallThis(kAddPlayerId, team, self->player_setups.length - 1);
-    CallThis(kSetupDestroy, &setup);
+    CallThis(S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt), &self->player_setups, self->player_setups.length,
+             AddressOf(&setup));
+    CallThis(S3RE_CALL(kAddPlayerId, CTeam_AddPlayerId), team, self->player_setups.length - 1);
+    CallThis(S3RE_CALL(kSetupDestroy, DirkPlayer_Destruct), &setup);
 }
 
 std::uint32_t TeamAt(const VectorBase* teams, std::int32_t index) {
@@ -307,7 +355,7 @@ void InsertTeam(GameSettings* self, const CTeam* team) {
             return;
         }
         const std::uint32_t capacity = teams->capacity + teams->grow;
-        if (CallThis(kTeamResize, teams, capacity) == 0) {
+        if (CallThis(S3RE_CALL(kTeamResize, TeamVector_Resize), teams, capacity) == 0) {
             return;
         }
         if (teams->length > capacity) {
@@ -317,19 +365,20 @@ void InsertTeam(GameSettings* self, const CTeam* team) {
     const auto length = static_cast<std::int32_t>(teams->length);
     if (index == length) {
         if (const std::uint32_t slot = TeamAt(teams, index); slot != 0) {
-            CallThis(kTeamCopyConstruct, reinterpret_cast<void*>(static_cast<std::uintptr_t>(slot)), AddressOf(team));
+            CallThis(S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct),
+                     reinterpret_cast<void*>(static_cast<std::uintptr_t>(slot)), AddressOf(team));
         }
     } else {
         if (const std::uint32_t slot = TeamAt(teams, length); slot != 0) {
-            CallThis(kTeamCopyConstruct, reinterpret_cast<void*>(static_cast<std::uintptr_t>(slot)),
-                     TeamAt(teams, length - 1));
+            CallThis(S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct),
+                     reinterpret_cast<void*>(static_cast<std::uintptr_t>(slot)), TeamAt(teams, length - 1));
         }
         for (std::int32_t i = length - 2; i >= index; --i) {
-            CallThis(kTeamAssign, reinterpret_cast<void*>(static_cast<std::uintptr_t>(TeamAt(teams, i + 1))),
-                     TeamAt(teams, i));
+            CallThis(S3RE_CALL(kTeamAssign, CTeam_Assign),
+                     reinterpret_cast<void*>(static_cast<std::uintptr_t>(TeamAt(teams, i + 1))), TeamAt(teams, i));
         }
-        CallThis(kTeamAssign, reinterpret_cast<void*>(static_cast<std::uintptr_t>(TeamAt(teams, index))),
-                 AddressOf(team));
+        CallThis(S3RE_CALL(kTeamAssign, CTeam_Assign),
+                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(TeamAt(teams, index))), AddressOf(team));
     }
     ++teams->length;
     ++teams->filled;
@@ -342,7 +391,8 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
     self->is_host = 1;
     self->map_file = mapFile;
     self->multiplayer = static_cast<std::uint8_t>(multiplayer);
-    CallThis(kStringAssignSubstr, &self->map_name, AddressOf(mapName), 0, static_cast<std::uint32_t>(g_stringNpos));
+    CallThis(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr), &self->map_name, AddressOf(mapName), 0,
+             static_cast<std::uint32_t>(g_stringNpos));
     self->option2a = static_cast<std::uint8_t>(option2a);
     self->by_clan = static_cast<std::uint8_t>(byClan);
     self->start_goods = startGoods;
@@ -369,7 +419,7 @@ void __fastcall GameSettings_NewGame(GameSettings* self, void*, std::uint32_t mu
     GameLock lock(self->lock);
     NewGameState s{self, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr,
                    {}};
-    CallThis(kIntVectorConstruct, &s.taken, kTakenInitialCapacity, kTakenGrow);
+    CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &s.taken, kTakenInitialCapacity, kTakenGrow);
     s.taken.vtable = vtables::kWCValSortedVector_int;
     GameDebugLog(texts::kGameParamGameSetup);
     StoreOptions(self, multiplayer, option2a, byClan, mapFile, mapName, startGoods, valueC8, randomRaceAmazons,
@@ -383,7 +433,7 @@ void __fastcall GameSettings_NewGame(GameSettings* self, void*, std::uint32_t mu
         if (self->start_goods == 0) {
             self->start_goods = ReadDword(info + kMapInfoStartGoods);
         }
-        CallThis<void>(kReleaseChunk, self->map_file, kChunkMapInfo, 0);
+        CallThis<void>(S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk), self->map_file, kChunkMapInfo, 0);
     }
     s.positions = GetChunk(self->map_file, kChunkStartPositions, 0);
     if (setupIndex != kNoSetup) {
@@ -393,19 +443,19 @@ void __fastcall GameSettings_NewGame(GameSettings* self, void*, std::uint32_t mu
     for (std::uint32_t p = 0; p < playersPerParty->length; ++p) {
         const auto party = static_cast<std::int32_t>(p);
         CTeam team;
-        CallThis(kTeamConstructId, &team, p);
+        CallThis(S3RE_CALL(kTeamConstructId, CTeam_ConstructId), &team, p);
         std::int32_t search = 0;
         for (std::int32_t i = 0; i < CheckedEntry(playersPerParty, party); ++i) {
             AddPlayer(s, &team, party, i, search);
         }
         InsertTeam(self, &team);
-        CallThis(kTeamDestroy, &team);
+        CallThis(S3RE_CALL(kTeamDestroy, CTeam_Destroy), &team);
     }
 
-    CallThis<void>(kReleaseChunk, self->map_file, kChunkStartPositions, 0);
-    CallThis<void>(kReleaseChunk, self->map_file, kChunkSetups, 0);
+    CallThis<void>(S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk), self->map_file, kChunkStartPositions, 0);
+    CallThis<void>(S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk), self->map_file, kChunkSetups, 0);
     if ((multiplayer & 0xff) == 0) {
-        CallThis(kSetupLocalPlayer, self, 0, 0);
+        CallThis(S3RE_CALL(kSetupLocalPlayer, GameSettings_SetupLocalPlayer), self, 0, 0);
     }
     if (s.taken.data != 0) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(s.taken.data)));

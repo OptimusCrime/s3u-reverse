@@ -43,6 +43,7 @@
 //   CGroups (~CGroup 0x5dac50) and group vectors (0x458770) from +0xc98 down
 //   to +0x20; the string at +0x10 (erase, inlined tidy). EAX undefined.
 
+#include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -52,6 +53,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/crt_strings.cpp
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -133,7 +142,7 @@ void InlineTidy(std::uintptr_t s) {
         auto& count = Field<std::uint8_t>(ptr - 1);
         if (count == 0 || count == kFrozen) {
             using DeleteFn = void(__cdecl*)(std::uintptr_t);
-            reinterpret_cast<DeleteFn>(callee::kOperatorDelete)(ptr - 1);
+            S3RE_CALL_AS(callee::kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(ptr - 1);
         } else {
             --count;
         }
@@ -153,8 +162,8 @@ void InlineStringDestroy(std::uintptr_t s) {
     }
     if (n != 0) {
         const std::uintptr_t ptr = Field<std::uintptr_t>(s + kStringPtr);
-        using MemmoveFn = std::uint32_t(__cdecl*)(std::uintptr_t, std::uintptr_t, std::uint32_t);
-        reinterpret_cast<MemmoveFn>(callee::kMemmove)(ptr, ptr + n, length - n);
+        S3RE_CALL(callee::kMemmove, msvc6::Crt_memmove)(reinterpret_cast<void*>(ptr),
+                                                        reinterpret_cast<const void*>(ptr + n), length - n);
         const std::uint32_t newLength = Field<std::uint32_t>(s + kStringLen) - n;
         if (static_cast<std::uint8_t>(CallThis(callee::kStringGrow, s, newLength, 0u)) != 0) {
             CallThis(callee::kStringEos, s, newLength);

@@ -14,6 +14,8 @@
 //   0}, 1) at +0x10; null: ThrowOutOfMemory("lpGroup", dialog.cpp,
 //   0x1079); then the group's element part (vbptr +4) slot 6 with 1.
 
+#include "game/call.h"
+#include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
@@ -28,6 +30,16 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+// ui/controls.cpp
+std::uintptr_t __fastcall CScreenGroup_Construct(std::uintptr_t self, void*, const RECT* rect,
+                                                 std::uint32_t mostDerived);
+// ui/ui_static_text.cpp
+void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
+                                       std::uint32_t font);
 
 namespace {
 
@@ -65,9 +77,6 @@ static_assert(sizeof(CLine) == 0x14);
 #pragma pack(pop)
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
 
 template <typename Fn>
 Fn Slot(std::uintptr_t object, std::uint32_t slot) {
@@ -80,8 +89,7 @@ std::uint32_t AddressOf(const void* p) {
 }
 
 void ThrowOutOfMemory(const char* expression, std::uint32_t line) {
-    using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
-    reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(expression, texts::kDialogFile.c_str(), line);
+    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(expression, texts::kDialogFile.c_str(), line);
 }
 
 // operator new(size) and a constructor run on the block (none: 0); the
@@ -111,11 +119,14 @@ struct HeaderArguments {
 
 std::uint32_t ConstructHeader(std::uint32_t block, const void* arguments) {
     const auto* a = static_cast<const HeaderArguments*>(arguments);
-    return reinterpret_cast<Thiscall3>(kStaticTextConstruct)(block, nullptr, AddressOf(&a->rect), a->text, kHeaderFont);
+    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kStaticTextConstruct, CStaticText_Construct)(
+        reinterpret_cast<void*>(block), nullptr, reinterpret_cast<const RECT*>(AddressOf(&a->rect)),
+        reinterpret_cast<const msvc6::String*>(a->text), kHeaderFont));
 }
 
 std::uint32_t ConstructGroup(std::uint32_t block, const void* arguments) {
-    return reinterpret_cast<Thiscall2>(kScreenGroupConstruct)(block, nullptr, AddressOf(arguments), 1);
+    return S3RE_CALL(kScreenGroupConstruct, CScreenGroup_Construct)(
+        block, nullptr, reinterpret_cast<const RECT*>(AddressOf(arguments)), 1);
 }
 
 }  // namespace

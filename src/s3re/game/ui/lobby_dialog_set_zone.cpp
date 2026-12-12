@@ -24,6 +24,7 @@
 //                when found, virtual slot 3 (0) of the edit control's
 //                element (+0x2a60's virtual base) (probably: focus it).
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -33,6 +34,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_strings.cpp
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -128,8 +135,7 @@ std::uint32_t __fastcall CLobbyDialog_SetZone(std::uintptr_t self, void*, std::u
         const std::uint32_t npos = g_stringNpos.get();
         const std::uint32_t n = text.len < npos ? text.len : npos;
         if (n != 0) {
-            using MemmoveFn = void*(__cdecl*)(void*, const void*, std::size_t);
-            reinterpret_cast<MemmoveFn>(sz::kMemmove)(text.ptr, text.ptr + n, text.len - n);
+            S3RE_CALL(sz::kMemmove, msvc6::Crt_memmove)(text.ptr, text.ptr + n, text.len - n);
             const std::uint32_t rest = text.len - n;
             if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
                 text.len = rest;

@@ -16,6 +16,7 @@
 //                (0x457030), the game config (g_config) 0x413b70(mask).
 //                EAX: ~CLock's.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -25,6 +26,23 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
+
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_manager_members.cpp
+std::uint32_t __stdcall Lobby_SetFlagBits(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set);
+}  // namespace s3re::game::ui
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_rtti.cpp
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
+                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -88,15 +106,14 @@ void CheckAll(std::uintptr_t self, std::uint32_t check) {
 // "none"/"all" buttons): updates the option mask and passes it to the
 // lobby manager and the game configuration.
 std::uint32_t __fastcall LobbyDialog_OnOptionBox(std::uintptr_t self, void*, std::uint32_t element) {
-    using CastFn = std::uint32_t(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-    const std::uint32_t button =
-        reinterpret_cast<CastFn>(ob::kDynamicCast)(element, 0, ob::kSourceType, ob::kButtonType, 0);
+    const std::uint32_t button = reinterpret_cast<std::uint32_t>(S3RE_CALL(ob::kDynamicCast, msvc6::Rtti_DynamicCast)(
+        reinterpret_cast<void*>(element), 0, reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(ob::kSourceType),
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(ob::kButtonType), 0));
     const auto checked = static_cast<std::uint8_t>(CallThis(ob::kIsChecked, button));
     bool done = false;
     for (std::int32_t k = 0; k < ob::kBoxCount && !done; ++k) {
         if (element == Element(self, ob::kFirstBox + ob::kBoxStride * k)) {
-            using FlagBitsFn = std::uint32_t(__stdcall*)(std::uint32_t*, std::uint32_t, std::uint32_t);
-            reinterpret_cast<FlagBitsFn>(ob::kSetFlagBits)(&Field<std::uint32_t>(self, ob::kMask), 1u << k, checked);
+            S3RE_CALL(ob::kSetFlagBits, Lobby_SetFlagBits)(&Field<std::uint32_t>(self, ob::kMask), 1u << k, checked);
             done = true;
         }
     }

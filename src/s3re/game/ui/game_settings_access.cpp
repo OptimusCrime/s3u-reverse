@@ -50,6 +50,7 @@
 //   game setup dialogs, NewGame's callers, CNetSession). Was
 //   GameSetup_sub_431900.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/map_file_test_support.h"
@@ -65,6 +66,15 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// fileformats/map_file.cpp
+std::uint32_t __fastcall CMapFile_ReleaseChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                               std::uint32_t subIndex);
+std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                           std::uint32_t subIndex);
+// framework/folded_getters.cpp
+std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 
 // Purpose: The random seed of the game being started (CLogicThread::OnStart
 // seeds the simulation's random generator with it).
@@ -142,10 +152,6 @@ struct RandomMapChunkValues {
 #pragma pack(pop)
 static_assert(sizeof(RandomMapChunkValues) == 0x18);
 
-using GetChunkFn = const void*(__fastcall*)(fileformats::CMapFile* self, void* edx, std::uint32_t type,
-                                            std::uint32_t subIndex);
-using ReleaseChunkFn = void(__fastcall*)(fileformats::CMapFile* self, void* edx, std::uint32_t type,
-                                         std::uint32_t subIndex);
 constexpr std::uintptr_t kGetChunkAddress = 0x004a60f0;      // Dirk::CMapFile::GetChunk (verified)
 constexpr std::uintptr_t kReleaseChunkAddress = 0x004a6310;  // Dirk::CMapFile::ReleaseChunk (verified)
 
@@ -154,14 +160,14 @@ constexpr std::uintptr_t kReleaseChunkAddress = 0x004a6310;  // Dirk::CMapFile::
 void __fastcall GameSettings_RandomMapParams(const GameSettings* self, void*, std::uint32_t* mapSize,
                                              std::uint32_t* field0c, std::uint32_t* symmetry,
                                              std::uint32_t* mapSeed, std::uint32_t* settingsSeed) {
-    const auto* chunk = static_cast<const RandomMapChunkValues*>(
-        reinterpret_cast<GetChunkFn>(kGetChunkAddress)(self->map_file, nullptr, kRandomMapChunkType, 0));
+    const auto* chunk = reinterpret_cast<const RandomMapChunkValues*>(
+        S3RE_CALL(kGetChunkAddress, CMapFile_GetChunk)(self->map_file, nullptr, kRandomMapChunkType, 0));
     if (chunk != nullptr) {
         *mapSize = chunk->map_size;
         *field0c = chunk->field0c;
         *symmetry = chunk->symmetry;
         *mapSeed = chunk->seed;
-        reinterpret_cast<ReleaseChunkFn>(kReleaseChunkAddress)(self->map_file, nullptr, kRandomMapChunkType, 0);
+        S3RE_CALL(kReleaseChunkAddress, CMapFile_ReleaseChunk)(self->map_file, nullptr, kRandomMapChunkType, 0);
     }
     // 0x436fcd: the seed is read as a dword (the word +0x88 and the two
     // bytes after it).
@@ -189,7 +195,6 @@ std::uint32_t __fastcall GameSettings_ValueC8(GameSettings* self, void*) {
 // (probably: whether the setup has been filled in).
 std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*) {
     using PartyFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
-    constexpr std::uintptr_t kParty = 0x0049f590;  // DirkPlayer's party getter (verified)
     constexpr std::uint32_t kNoParty = 0xffffffffu;
     GameLock lock(self->lock);
     const std::uint32_t length = self->player_setups.length;
@@ -201,7 +206,8 @@ std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, voi
     const DirkPlayer* setup = reinterpret_cast<const DirkPlayer*>(
         reinterpret_cast<std::uintptr_t>(self->player_setups.data) +
         static_cast<std::uint32_t>(index) * sizeof(DirkPlayer));
-    return reinterpret_cast<PartyFn>(kParty)(setup, nullptr) != kNoParty ? 1 : 0;
+    // DirkPlayer's party getter (0x0049f590).
+    return S3RE_CALL_AS(0x0049f590, GetMemberDword14, PartyFn)(setup, nullptr) != kNoParty ? 1 : 0;
 }
 
 using SeedGetterFn = std::uint16_t(__fastcall*)(const GameSettings* self, void* edx);

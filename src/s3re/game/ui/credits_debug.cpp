@@ -41,6 +41,7 @@
 //   Detours would follow the import thunk into KERNEL32 and hook
 //   GetTickCount itself.)
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/credits_debug.h"
 #include "game/globals.h"
@@ -54,7 +55,22 @@
 #include <string>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// ui/credits_debug.cpp
+void __fastcall Credits_DebugPrint(const char* text);
+void __fastcall Credits_DebugPrint2(const char* a, const char* b);
+void __fastcall Credits_DebugPrintFileLine(const char* file, std::uint32_t line);
+void __fastcall Credits_DebugPrintLine(const char* text);
 
 namespace {
 
@@ -72,8 +88,10 @@ using PrintFn = void(__fastcall*)(const char* text);
 using Print2Fn = void(__fastcall*)(const char* a, const char* b);
 using FileLineFn = void(__fastcall*)(const char* file, std::uint32_t line);
 
-void Print(const char* text) { reinterpret_cast<PrintFn>(kDebugPrint)(text); }
-void PrintFileLine(const char* file, std::uint32_t line) { reinterpret_cast<FileLineFn>(kDebugPrintFileLine)(file, line); }
+void Print(const char* text) { S3RE_CALL(kDebugPrint, Credits_DebugPrint)(text); }
+void PrintFileLine(const char* file, std::uint32_t line) {
+    S3RE_CALL(kDebugPrintFileLine, Credits_DebugPrintFileLine)(file, line);
+}
 
 }  // namespace
 
@@ -138,8 +156,9 @@ void __fastcall Credits_DebugPrint2(const char* a, const char* b) {
 // Purpose: The credits code's debug output of a source file and line.
 void __fastcall Credits_DebugPrintFileLine(const char* file, std::uint32_t line) {
     char text[kFileLineBuffer];
-    reinterpret_cast<int(__cdecl*)(char*, const char*, ...)>(kSprintf)(text, texts::kFileLineFormat.c_str(), file, line);
-    reinterpret_cast<PrintFn>(kDebugPrintLine)(text);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, int(__cdecl*)(char*, const char*, ...))(
+        text, texts::kFileLineFormat.c_str(), file, line);
+    S3RE_CALL(kDebugPrintLine, Credits_DebugPrintLine)(text);
 }
 
 // Purpose: The credits code's report of an unknown exception it caught.
@@ -155,13 +174,13 @@ void __fastcall Credits_ReportCaughtException(void* exception, const char* messa
     Print(texts::kCaughtCmy.c_str());
     Print(message);
     Print(texts::kColonSpace.c_str());
-    reinterpret_cast<void(__fastcall*)(void*)>(kDescribeException)(exception);
+    S3RE_CALL_AS(kDescribeException, NoOp, void(__fastcall*)(void*))(exception);
     PrintFileLine(file, line);
 }
 
 // Purpose: The credits code's report of an exception it is about to throw.
 void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line) {
-    reinterpret_cast<Print2Fn>(kDebugPrint2)(texts::kCreatingException.c_str(), message);
+    S3RE_CALL(kDebugPrint2, Credits_DebugPrint2)(texts::kCreatingException.c_str(), message);
     PrintFileLine(file, line);
 }
 

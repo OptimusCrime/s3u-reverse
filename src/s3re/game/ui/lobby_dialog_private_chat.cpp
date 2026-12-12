@@ -18,6 +18,7 @@
 //                (LobbyDialogs.cpp line 0x908, ThrowAssertmentFailed
 //                0x6119b0).
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -28,6 +29,24 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_eh_vector.cpp
+void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count,
+                                  void(__fastcall* ctor)(void* self, void* edx),
+                                  void(__fastcall* dtor)(void* self, void* edx));
+void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count,
+                                void(__fastcall* dtor)(void* self, void* edx));
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -90,8 +109,8 @@ std::uint32_t __fastcall LobbyDialog_OpenPrivateChat(std::uintptr_t self, void*,
     using VectorConstructFn = void(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
     using VectorDestroyFn = std::uint32_t(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uint32_t);
     msvc6::String texts[pc::kStringCount];
-    reinterpret_cast<VectorConstructFn>(pc::kVectorConstruct)(texts, pc::kStringBytes, pc::kStringCount,
-                                                              pc::kStringEmpty, pc::kStringDestroy);
+    S3RE_CALL_AS(pc::kVectorConstruct, msvc6::EhVector_Construct, VectorConstructFn)(
+        texts, pc::kStringBytes, pc::kStringCount, pc::kStringEmpty, pc::kStringDestroy);
     const auto allocator = static_cast<std::uint8_t>(player);
     {
         // 0x44abd6..0x44ac88: texts[0] = "" (the temporary released inline).
@@ -101,7 +120,7 @@ std::uint32_t __fastcall LobbyDialog_OpenPrivateChat(std::uintptr_t self, void*,
         if (temporary.ptr != nullptr) {
             auto* count = reinterpret_cast<std::uint8_t*>(temporary.ptr - 1);
             if (*count == 0 || *count == 0xff) {
-                reinterpret_cast<void(__cdecl*)(void*)>(pc::kOperatorDelete)(count);
+                S3RE_CALL_AS(pc::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(count);
             } else {
                 --*count;
             }
@@ -127,12 +146,11 @@ std::uint32_t __fastcall LobbyDialog_OpenPrivateChat(std::uintptr_t self, void*,
         }
     }
     if (!placed) {
-        using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        reinterpret_cast<AssertFn>(pc::kThrowAssert)(texts::kNoFreePrivateChat, texts::kLobbyDialogsFile,
-                                                     pc::kNoFreeSlotLine);
+        S3RE_CALL(pc::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kNoFreePrivateChat, texts::kLobbyDialogsFile,
+                                                                 pc::kNoFreeSlotLine);
     }
-    return reinterpret_cast<VectorDestroyFn>(pc::kVectorDestroy)(texts, pc::kStringBytes, pc::kStringCount,
-                                                                 pc::kStringDestroy);
+    return S3RE_CALL_AS(pc::kVectorDestroy, msvc6::EhVector_Destroy, VectorDestroyFn)(
+        texts, pc::kStringBytes, pc::kStringCount, pc::kStringDestroy);
 }
 
 using OpenPrivateChatFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t player,

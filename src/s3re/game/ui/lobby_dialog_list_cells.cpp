@@ -28,6 +28,9 @@
 // (_Tidy_free 0x401d20 while being built, ~string 0x401b60 once built,
 // _Tidy_free while destroyed), the temporaries (_Tidy_free).
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "watcom/vector_base.h"
 #include "game/tables.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -41,7 +44,36 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_manager_members.cpp
+std::uint32_t __fastcall CLobbyManager_JoinStateGroup(std::uintptr_t self, void*, std::uint32_t, std::uintptr_t group,
+                                                      std::uint32_t flag);
+}  // namespace s3re::game::ui
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyGroupVector_BareResize(VectorBase* self, void*, std::uint32_t n);
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 
 namespace {
 
@@ -79,7 +111,7 @@ struct GroupVector {
 };
 #pragma pack(pop)
 
-void TidyFree(String* s) { CallThis(kStringTidyFree, s); }
+void TidyFree(String* s) { CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s); }
 
 void StartEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -130,13 +162,13 @@ std::uint32_t CheckedIndex(GroupVector* v, std::uint32_t index) {
         return index;
     }
     if (v->length != 0) {
-        CallThis(kVectorError, v);
+        CallThis(S3RE_CALL(kVectorError, NoOp), v);
         return i < 0 ? 0 : static_cast<std::uint32_t>(last);
     }
-    CallThis(kVectorError, v);
-    CallThis(kVectorError, v);
+    CallThis(S3RE_CALL(kVectorError, NoOp), v);
+    CallThis(S3RE_CALL(kVectorError, NoOp), v);
     if (v->capacity == 0) {
-        if (CallThis(kGroupsResize, v, 1u) == 0) {
+        if (CallThis(S3RE_CALL(kGroupsResize, watcom::LobbyGroupVector_BareResize), v, 1u) == 0) {
             return 0;
         }
         if (v->length > 1) {
@@ -169,10 +201,11 @@ void JoinUnderLock(std::uintptr_t self, std::size_t vectorAt, std::uint32_t kind
         auto* groups = reinterpret_cast<GroupVector*>(self + vectorAt);
         const std::uint32_t at = CheckedIndex(groups, index);
         const std::uintptr_t shared = Field(self, kSharedData);
-        CallThis(kJoinStateGroup, Field(shared, kSharedManager), kind, groups->data + at * kGroupBytes, &s);
+        CallThis(S3RE_CALL(kJoinStateGroup, game::ui::CLobbyManager_JoinStateGroup), Field(shared, kSharedManager),
+                 kind, groups->data + at * kGroupBytes, &s);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kStringDestroy, &s);
+            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &s);
         }
     }
     DestroyInline(&s);
@@ -183,15 +216,16 @@ std::uint32_t OnListCell(std::uintptr_t self, std::size_t vectorAt, std::uint32_
         return kNone;  // the original's EAX is its SEH chain head here (ignored by the callers)
     }
     std::uint32_t lock = 0;  // a Win32::CLock: the critical section's address
-    CallThis(kLockConstruct, &lock, CallThis(kGetLock, Field(self, kSharedData)));
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)));
     __try {
         JoinUnderLock(self, vectorAt, kind, index, static_cast<std::uint8_t>(lock));
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kLockDestroy, &lock);
+            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
         }
     }
-    return CallThis(kLockDestroy, &lock);
+    return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
 }
 
 }  // namespace

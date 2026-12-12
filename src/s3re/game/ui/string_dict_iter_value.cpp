@@ -12,6 +12,7 @@
 //   inlined + _Tidy(true). Every allocator byte (the result's and the
 //   locals') is the low byte of `result` (the argument's stack slot).
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -22,15 +23,23 @@
 #include <cstring>
 #include <functional>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
 
 namespace {
 
 using msvc6::String;
-using AssignSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                            std::uint32_t n);
-using EraseFn = String*(__fastcall*)(String* self, void* edx, std::uint32_t pos, std::uint32_t n);
-using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
 using EmptyFn = void(__fastcall*)(std::uintptr_t self, void* edx);
 
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;  // assign(x, pos, n) (ours)
@@ -47,10 +56,10 @@ struct DictIter {
 };
 #pragma pack(pop)
 
-void Tidy(String* s, bool built) { reinterpret_cast<TidyFn>(kTidy)(s, nullptr, built ? 1 : 0); }
+void Tidy(String* s, bool built) { S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, built ? 1 : 0); }
 
 void Assign(String* to, const String* from, std::uint32_t n) {
-    reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(to, nullptr, from, 0, n);
+    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(to, nullptr, from, 0, n);
 }
 
 }  // namespace
@@ -68,7 +77,7 @@ String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, String* resu
         Assign(result, reinterpret_cast<const String*>(iter->current - kValueBeforeLink), kAll);
         return result;
     }
-    reinterpret_cast<EmptyFn>(kEmptyHook)(self, nullptr);
+    S3RE_CALL_AS(kEmptyHook, NoOp, EmptyFn)(self, nullptr);
     String empty;
     empty.allocator = allocator;
     Tidy(&empty, false);
@@ -76,7 +85,7 @@ String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, String* resu
     copy.allocator = allocator;
     Tidy(&copy, false);
     Assign(&copy, &empty, kAll);
-    reinterpret_cast<EraseFn>(kErase)(&empty, nullptr, 0, msvc6::detail::Npos());
+    S3RE_CALL(kErase, msvc6::String_Erase)(&empty, nullptr, 0, msvc6::detail::Npos());
     Tidy(&empty, true);
     result->allocator = allocator;
     Tidy(result, false);

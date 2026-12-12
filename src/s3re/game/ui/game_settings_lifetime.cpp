@@ -33,6 +33,7 @@
 //   inlined), the critical section (0x60d660). Called by the static
 //   destructor of g_gameSettings.
 
+#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/exception_strings.h"
@@ -52,14 +53,48 @@
 #include <cstring>
 #include <string>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_random.cpp
+void __cdecl Crt_srand(std::uint32_t seed);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/bare_vectors.cpp
+VectorBase* __fastcall BareVectorConstructor_4377a0(VectorBase* self, void*, std::uint32_t capacity);
+VectorBase* __fastcall BareVectorConstructor_437c90(VectorBase* self, void*, std::uint32_t capacity);
+std::uint32_t __fastcall VectorDestructor_4146d0(VectorBase* self, void*);
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_random.cpp
+void __cdecl Crt_srand(std::uint32_t seed);
+// msvc6/deleting_destructors.cpp
+std::uintptr_t __fastcall ScalarDeletingDestructor_414b90(std::uintptr_t self, void*, std::uint32_t flags);
+// msvc6/host_crt_time.cpp
+std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*, std::uint32_t capacity);
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+// framework/win32_synchronize.cpp
+void* __fastcall Win32_CCriticalSection_Construct(void* self, void*);
+// framework/win32_thread_destructors.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Destroy(void* self, void*);
+// ui/game_settings_lifetime.cpp
+void __fastcall GameSettings_Reset(GameSettings* self, void*);
+// ui/game_settings_vectors.cpp
+std::uint32_t __fastcall PlayerVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
+std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
 
 namespace {
 
-using VectorConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t capacity);
-using VectorResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t length);
-using VectorDestructFn = void(__fastcall*)(void* self, void* edx);
-using ObjectFn = void(__fastcall*)(void* self, void* edx);
 using DeletingDestructorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 constexpr std::uintptr_t kCriticalSectionConstruct = 0x0060d650;  // Win32::CCriticalSection::CCriticalSection
 constexpr std::uintptr_t kCriticalSectionDestruct = 0x0060d660;   // Win32::CCriticalSection::~CCriticalSection
@@ -73,8 +108,6 @@ constexpr std::uintptr_t kPlayerVectorDestruct = 0x004146d0;      // ~WCBareVect
 constexpr std::uintptr_t kTeamDeletingDestructor = 0x00414b90;    // Dirk::CTeam's scalar deleting destructor
 constexpr std::uintptr_t kReset = 0x00433810;                     // GameSettings::Reset (ours, through its hook)
 using ResetFn = void(__fastcall*)(GameSettings* self, void* edx);
-using TimeFn = std::int32_t(__cdecl*)(std::int32_t* out);
-using SrandFn = void(__cdecl*)(std::uint32_t seed);
 constexpr std::uintptr_t kTime = 0x0061f6a7;   // the CRT's time
 constexpr std::uintptr_t kSrand = 0x0061f7f5;  // the CRT's srand
 
@@ -113,9 +146,11 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
     self->multiplayer = 0;
     self->option2a = 0;
     self->by_clan = 0;
-    reinterpret_cast<VectorResizeFn>(kTeamVectorResize)(VectorAt(self->teams), nullptr, 0);
+    S3RE_CALL(kTeamVectorResize, TeamVector_Resize)(reinterpret_cast<watcom::VectorBase*>(VectorAt(self->teams)),
+                                                    nullptr, 0);
     self->teams.length = 0;
-    reinterpret_cast<VectorResizeFn>(kPlayerVectorResize)(&self->player_setups, nullptr, 0);
+    S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(reinterpret_cast<watcom::VectorBase*>(&self->player_setups),
+                                                        nullptr, 0);
     self->player_setups.length = 0;
     self->start_goods = 0;
     self->local_player_id = kNoPlayer;
@@ -146,27 +181,29 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
 
 // Purpose: Builds the global game settings object at program start.
 GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
-    reinterpret_cast<ObjectFn>(kCriticalSectionConstruct)(self->lock, nullptr);
+    S3RE_CALL(kCriticalSectionConstruct, Win32_CCriticalSection_Construct)(self->lock, nullptr);
     framework::MakeEmpty(&self->string18, kFrameAllocator);
     self->map_name.allocator = kFrameAllocator;
     msvc6::detail::Clear(&self->map_name);
-    reinterpret_cast<VectorConstructFn>(kTeamVectorConstruct)(&self->teams, nullptr, kInitialCapacity);
+    S3RE_CALL(kTeamVectorConstruct, watcom::BareVectorConstructor_437c90)(
+        reinterpret_cast<watcom::VectorBase*>(&self->teams), nullptr, kInitialCapacity);
     self->teams.length = 0;
     self->teams.grow = kGrowStep;
     self->teams.vtable = vtables::kWCValSortedVector_CTeam;
-    reinterpret_cast<VectorConstructFn>(kPlayerVectorConstruct)(&self->player_setups, nullptr, kInitialCapacity);
+    S3RE_CALL(kPlayerVectorConstruct, watcom::BareVectorConstructor_4377a0)(
+        reinterpret_cast<watcom::VectorBase*>(&self->player_setups), nullptr, kInitialCapacity);
     self->player_setups.length = 0;
     self->player_setups_grow = kGrowStep;
     self->player_setups.vtable = vtables::kWCValOrderedVector_CPlayer;
     self->map_file = nullptr;
-    reinterpret_cast<VectorConstructFn>(kIntVectorConstruct)(&self->net_ids, nullptr, kInitialCapacity);
+    S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&self->net_ids, nullptr, kInitialCapacity);
     self->net_ids.length = 0;
     self->net_ids.grow = kGrowStep;
     self->net_ids.vtable = vtables::kWCValOrderedVector_int;
     {
         GameLock lock(self->lock);
-        reinterpret_cast<ResetFn>(kReset)(self, nullptr);
-        reinterpret_cast<SrandFn>(kSrand)(static_cast<std::uint32_t>(reinterpret_cast<TimeFn>(kTime)(nullptr)));
+        S3RE_CALL(kReset, GameSettings_Reset)(self, nullptr);
+        S3RE_CALL(kSrand, msvc6::Crt_srand)(static_cast<std::uint32_t>(S3RE_CALL(kTime, msvc6::HostCrt_Time)(nullptr)));
     }
     return self;
 }
@@ -174,17 +211,19 @@ GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
 // Purpose: Destroys the global game settings object at program exit.
 void __fastcall GameSettings_Destruct(GameSettings* self, void*) {
     self->net_ids.vtable = vtables::kWCVectorBase_int;
-    reinterpret_cast<VectorDestructFn>(kIntVectorDestruct)(&self->net_ids, nullptr);
+    S3RE_CALL(kIntVectorDestruct, WCIntVector_Destroy)(&self->net_ids, nullptr);
     self->player_setups.vtable = vtables::kWCVectorBase_CPlayer;
-    reinterpret_cast<VectorDestructFn>(kPlayerVectorDestruct)(&self->player_setups, nullptr);
-    watcom::DestroyVector(&self->teams, vtables::kWCBareVectorBase_CTeam, vtables::kWCExcept, kTeamBytes,
-                          [](std::uint32_t team) {
-                              reinterpret_cast<DeletingDestructorFn>(kTeamDeletingDestructor)(
-                                  reinterpret_cast<void*>(static_cast<std::uintptr_t>(team)), nullptr, 0);
-                          });
+    S3RE_CALL(kPlayerVectorDestruct, watcom::VectorDestructor_4146d0)(
+        reinterpret_cast<watcom::VectorBase*>(&self->player_setups), nullptr);
+    watcom::DestroyVector(
+        &self->teams, vtables::kWCBareVectorBase_CTeam, vtables::kWCExcept, kTeamBytes, [](std::uint32_t team) {
+            S3RE_CALL(kTeamDeletingDestructor, msvc6::ScalarDeletingDestructor_414b90)(
+                reinterpret_cast<std::uintptr_t>(reinterpret_cast<void*>(static_cast<std::uintptr_t>(team))), nullptr,
+                0);
+        });
     framework::EraseAndFree(&self->map_name);
     framework::EraseAndFree(&self->string18);
-    reinterpret_cast<ObjectFn>(kCriticalSectionDestruct)(self->lock, nullptr);
+    S3RE_CALL(kCriticalSectionDestruct, Win32_CCriticalSection_Destroy)(self->lock, nullptr);
 }
 
 using ConstructFn = GameSettings*(__fastcall*)(GameSettings* self, void* edx);

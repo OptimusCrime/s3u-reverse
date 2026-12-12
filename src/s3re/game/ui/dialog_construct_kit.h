@@ -10,11 +10,18 @@
 // by offset (named constants in each file), as in the other dialog
 // constructors (briefing_dialog_construct.cpp and others).
 
+#include "game/call.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui::dialog {
 
@@ -39,22 +46,22 @@ inline std::uint32_t Arg(T value) {
 
 // A thiscall function of S3.EXE with dword arguments (written as __fastcall
 // with a dummy EDX).
-template <typename S, typename... A>
-inline std::uint32_t CallThis(std::uintptr_t fn, S self, A... args) {
+template <typename S, typename F, typename... A>
+inline std::uint32_t CallThis(F fn, S self, A... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(Arg(args))...);
     return reinterpret_cast<Fn>(fn)(Arg(self), nullptr, Arg(args)...);
 }
 
 // A stdcall function (no `this`).
-template <typename... A>
-inline std::uint32_t CallStd(std::uintptr_t fn, A... args) {
+template <typename F, typename... A>
+inline std::uint32_t CallStd(F fn, A... args) {
     using Fn = std::uint32_t(__stdcall*)(decltype(Arg(args))...);
     return reinterpret_cast<Fn>(fn)(Arg(args)...);
 }
 
 // A cdecl function.
-template <typename... A>
-inline std::uint32_t CallCdecl(std::uintptr_t fn, A... args) {
+template <typename F, typename... A>
+inline std::uint32_t CallCdecl(F fn, A... args) {
     using Fn = std::uint32_t(__cdecl*)(decltype(Arg(args))...);
     return reinterpret_cast<Fn>(fn)(Arg(args)...);
 }
@@ -118,7 +125,7 @@ inline void ConstructVectorAt(std::uintptr_t vector, std::uint32_t capacity, std
     Field(vector, 0) = bareVtable;
     Field(vector, 0xc) = capacity;
     Field(vector, 0x10) = 0;
-    const std::uint32_t block = CallCdecl(kOperatorNew, capacity * elementSize);
+    const std::uint32_t block = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), capacity * elementSize);
     Field(vector, 8) = block;
     if (block == 0) {
         Field(vector, 0xc) = 0;
