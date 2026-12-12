@@ -68,6 +68,7 @@
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
+#include "game/net/lobby_frames.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -77,6 +78,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -87,8 +89,47 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <type_traits>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void* __fastcall Win32_CInternetConnection_FTPConnect(void* self, void*, void* result, const char* server,
+                                                      std::uint32_t port, const char* user, const char* password,
+                                                      std::uint32_t flags);  // game/framework/win32_internet.cpp
+void* __fastcall Win32_CInternetHandle_Assign(void* self, void*,
+                                              void* other);                 // game/framework/win32_internet.cpp
+std::uint32_t __fastcall Win32_CInternetHandle_Destroy(void* self, void*);  // game/framework/win32_internet.cpp
+std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+                                                              std::int32_t index);  // game/ui/ui_list_vectors.cpp
+std::uint32_t __fastcall Win32_CFTPSession_GetFile(void* self, void*, const char* remote, const char* local,
+                                                   std::uint32_t failIfExists, std::uint32_t attributes,
+                                                   std::uint32_t flags);  // game/framework/win32_internet.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(void* self, void*,
+                                                       std::uint32_t name);  // game/framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_Create(
+    void* self, void*, std::uint32_t parent, std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options,
+    std::uint32_t sam, std::uint32_t security, std::uint32_t disposition);  // game/framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(void* self,
+                                                           void*);  // game/framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_SetDword(void* self, void*, std::uint32_t name,
+                                                     std::uint32_t value);  // game/framework/win32_registry.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);              // game/framework/folded_getters.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_Close(void* self, void*);       // game/framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CInternetConnection_Open(void* self, void*, const char* agent,
+                                                        std::uint32_t accessType, const char* proxy,
+                                                        const char* proxyBypass,
+                                                        std::uint32_t flags);  // game/framework/win32_internet.cpp
+std::uint32_t __fastcall GetMemberDword10(void* self, void*);                  // game/framework/folded_getters.cpp
+std::uint32_t __fastcall Win32_CInternetHandle_Close(void* self, void*);       // game/framework/win32_internet.cpp
+std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
+::s3re::msvc6::String* __fastcall GetMemberString1c(
+    void* self, void*, ::s3re::msvc6::String* result);  // game/framework/win32_exception_copies.cpp
+}  // namespace s3re::game
+namespace s3re::msvc6 {
+const char* __fastcall String_CStr(const ::s3re::msvc6::String* self, void*);  // msvc6/string_search.cpp
+std::int32_t __fastcall String_CompareText(const ::s3re::msvc6::String* self, void*,
+                                           const char* s);  // msvc6/string.cpp
+}  // namespace s3re::msvc6
 namespace s3re::game {
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
@@ -210,6 +251,27 @@ void CallConcat(std::uintptr_t address, String* result, Left left, Right right) 
     reinterpret_cast<Fn>(address)(result, Word(left), Word(right));
 }
 
+// The same through our replacements, named at the call site with S3RE_CALL
+// (game/call.h): the dword arguments become the replacement's parameter
+// types (lobby_frames.h); EAX as a dword (nothing for a void replacement).
+template <typename R, typename Self, typename... Params, typename... Args>
+auto CallThis(R(__fastcall* fn)(Self, void*, Params...), const void* self, Args... args) {
+    static_assert(sizeof...(Params) == sizeof...(Args), "the replacement's argument count");
+    using lobby_frames::FromDword;
+    if constexpr (std::is_void_v<R>) {
+        fn(FromDword<Self>(Word(self)), nullptr, FromDword<Params>(static_cast<std::uint32_t>(args))...);
+    } else {
+        static_assert(sizeof(R) == sizeof(std::uint32_t), "EAX: the replacement returns a dword");
+        return lobby_frames::ToDword(
+            fn(FromDword<Self>(Word(self)), nullptr, FromDword<Params>(static_cast<std::uint32_t>(args))...));
+    }
+}
+
+template <typename R, typename A, typename B, typename Left, typename Right>
+void CallConcat(R(__fastcall* fn)(String*, A, B), String* result, Left left, Right right) {
+    fn(result, lobby_frames::FromDword<A>(Word(left)), lobby_frames::FromDword<B>(Word(right)));
+}
+
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 std::uint32_t Npos() { return msvc6::detail::Npos(); }
 void Assign(String* target, const String* source) { msvc6::String_AssignSubstr(target, nullptr, source, 0, Npos()); }
@@ -311,15 +373,22 @@ void UnwindBody(Frame& f) {
     while (state > kTryState) {
         const BodyUnwind& entry = kBodyUnwind[state - kFirstBodyState];
         switch (entry.action) {
-        case kTidyFreeSlot: CallThis(kTidyFree, SlotString(f, entry.slot)); break;
-        case kDestroySlot: CallThis(kDestroy, SlotString(f, entry.slot)); break;
-        case kDestroyIfFlag:
-            if ((f.verifyFlags & entry.flag) != 0) {
-                CallThis(kDestroy, SlotString(f, entry.slot));
-            }
-            break;
-        case kDestroyHandle: CallThis(kHandleDestroyThunk, &f.connected); break;
-        case kNone: break;
+            case kTidyFreeSlot:
+                CallThis(S3RE_CALL(kTidyFree, msvc6::String_TidyFree), SlotString(f, entry.slot));
+                break;
+            case kDestroySlot:
+                CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), SlotString(f, entry.slot));
+                break;
+            case kDestroyIfFlag:
+                if ((f.verifyFlags & entry.flag) != 0) {
+                    CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), SlotString(f, entry.slot));
+                }
+                break;
+            case kDestroyHandle:
+                CallThis(kHandleDestroyThunk, &f.connected);
+                break;
+            case kNone:
+                break;
         }
         state = entry.toState;
     }
@@ -354,7 +423,7 @@ void UnwindBody(Frame& f) {
 // 0x4656a6..0x465746: folder = g_gameFolder + name, through a temporary
 // (states `built` and `built + 1`).
 void BuildFolder(Frame& f, const GameText& name, int built) {
-    CallConcat(kConcatChars, &f.location, &g_gameFolder.get(), name.c_str());
+    CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &f.location, &g_gameFolder.get(), name.c_str());
     f.state = built;
     Assign(&f.folder, &f.location);
     f.state = built + 1;
@@ -366,17 +435,18 @@ void BuildFolder(Frame& f, const GameText& name, int built) {
 // 0x4659a6..0x465a43: session = FTPConnect(...) through a temporary.
 void Connect(Frame& f, const char* user, const char* password, int assigning) {
     FtpThreadView* const t = f.thread;
-    CallThis(kFtpConnect, t->connection, Word(&f.connected), Word(CStr(&t->host)), kFtpPort, Word(user),
-             Word(password), 0);
+    CallThis(S3RE_CALL(kFtpConnect, Win32_CInternetConnection_FTPConnect), t->connection, Word(&f.connected),
+             Word(CStr(&t->host)), kFtpPort, Word(user), Word(password), 0);
     f.state = assigning;
-    CallThis(kHandleAssign, &t->session, Word(&f.connected));
+    CallThis(S3RE_CALL(kHandleAssign, Win32_CInternetHandle_Assign), &t->session, Word(&f.connected));
     f.state = kTryState;
     t->session.unk10 = f.connected.unk10;
-    CallThis(kHandleDestroy, &f.connected);
+    CallThis(S3RE_CALL(kHandleDestroy, Win32_CInternetHandle_Destroy), &f.connected);
 }
 
 const String* FileName(FtpThreadView* t, std::uint32_t index) {
-    const std::uint32_t at = CallThis(kStringIndex, &t->files, index);
+    const std::uint32_t at =
+        CallThis(S3RE_CALL(kStringIndex, WCValOrderedVector_String_IndexCheck), &t->files, index);
     return reinterpret_cast<const String*>(static_cast<std::uintptr_t>(t->files.data)) + at;
 }
 
@@ -384,19 +454,20 @@ const String* FileName(FtpThreadView* t, std::uint32_t index) {
 void BuildLogText(Frame& f, std::uint32_t index) {
     FtpThreadView* const t = f.thread;
     const String* const name = FileName(t, index);
-    CallConcat(kConcatCharsLeft, &f.log1, texts::kFtpFtpingFrom.c_str(), &t->path);
+    CallConcat(S3RE_CALL(kConcatCharsLeft, msvc6::String_ConcatCharsLeft), &f.log1, texts::kFtpFtpingFrom.c_str(),
+               &t->path);
     f.state = 27;
-    CallConcat(kConcatString, &f.log2, &f.log1, name);
+    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &f.log2, &f.log1, name);
     f.state = 28;
-    CallConcat(kConcatChars, &f.log3, &f.log2, texts::kFtpTo.c_str());
+    CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &f.log3, &f.log2, texts::kFtpTo.c_str());
     f.state = 29;
-    CallConcat(kConcatString, &f.log4, &f.log3, &g_gameFolder.get());
+    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &f.log4, &f.log3, &g_gameFolder.get());
     f.state = 30;
-    CallConcat(kConcatString, &f.log5, &f.log4, &f.folder);
+    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &f.log5, &f.log4, &f.folder);
     f.state = 31;
-    CallConcat(kConcatChars, &f.log6, &f.log5, texts::kBackslash.c_str());
+    CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &f.log6, &f.log5, texts::kBackslash.c_str());
     f.state = 32;
-    CallConcat(kConcatString, &f.location, &f.log6, &f.file);
+    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &f.location, &f.log6, &f.file);
     f.state = 33;
     String* const built[] = {&f.location, &f.log6, &f.log5, &f.log4, &f.log3, &f.log2, &f.log1};
     const int erasing[] = {33, 34, 35, 36, 37, 38, 39};
@@ -412,14 +483,15 @@ void BuildLogText(Frame& f, std::uint32_t index) {
 // 0x465cc4..0x465db1: the download (states 40..45).
 void Download(Frame& f, std::uint32_t index) {
     FtpThreadView* const t = f.thread;
-    CallConcat(kConcatChars, &f.copy, &f.folder, texts::kBackslash.c_str());
+    CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &f.copy, &f.folder, texts::kBackslash.c_str());
     f.state = 40;
-    CallConcat(kConcatString, &f.fromText, &f.copy, &f.file);
+    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &f.fromText, &f.copy, &f.file);
     f.state = 41;
     const char* const local = CStr(&f.fromText);
-    CallConcat(kConcatString, &f.remote, &t->path, FileName(t, index));
+    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &f.remote, &t->path, FileName(t, index));
     f.state = 42;
-    CallThis(kGetFile, &t->session, Word(CStr(&f.remote)), Word(local), 0, kFileAttributesNormal, kGetFileFlags);
+    CallThis(S3RE_CALL(kGetFile, Win32_CFTPSession_GetFile), &t->session, Word(CStr(&f.remote)), Word(local), 0,
+             kFileAttributesNormal, kGetFileFlags);
     f.state = 43;
     Erase(&f.remote);
     f.state = 41;
@@ -450,7 +522,8 @@ std::int32_t ReadPatchId(Frame& f) {
     void* caught = nullptr;
     f.state = 46;
     __try {
-        id = static_cast<std::int32_t>(CallThis(kQueryDword, &f.patches, Word(&g_ftpPatchIdValueName.get())));
+        id = static_cast<std::int32_t>(CallThis(S3RE_CALL(kQueryDword, Win32_CRegistryKey_QueryDword), &f.patches,
+                                                Word(&g_ftpPatchIdValueName.get())));
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
@@ -460,34 +533,41 @@ std::int32_t ReadPatchId(Frame& f) {
 
 // 0x465dcf..0x465f09: a downloaded patch recorded in the registry.
 void RegisterPatch(Frame& f, std::uint32_t index) {
-    CallThis(kKeyCreate, &f.patches, kHkeyLocalMachine, Word(CStr(&g_ftpPatchesKeyPath.get())), 0, 0, kKeyAllAccess,
-             0, 0);
+    CallThis(S3RE_CALL(kKeyCreate, Win32_CRegistryKey_Create), &f.patches, kHkeyLocalMachine,
+             Word(CStr(&g_ftpPatchesKeyPath.get())), 0, 0, kKeyAllAccess, 0, 0);
     std::int32_t id = ReadPatchId(f);
-    const std::int32_t count = static_cast<std::int32_t>(CallThis(kSubKeyCount, &f.patches)) + 1;
+    const std::int32_t count = static_cast<std::int32_t>(CallThis(
+                                   S3RE_CALL(kSubKeyCount, Win32_CRegistryKey_GetSubKeyCount), &f.patches)) +
+                               1;
     if (count > id) {
         id = count;
     }
-    CallThis(kSetDword, &f.patches, Word(&g_ftpPatchIdValueName.get()), static_cast<std::uint32_t>(id + 1));
+    CallThis(S3RE_CALL(kSetDword, Win32_CRegistryKey_SetDword), &f.patches, Word(&g_ftpPatchIdValueName.get()),
+             static_cast<std::uint32_t>(id + 1));
     char name[kPathBytes];
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, int(__cdecl*)(char*, const char*, std::int32_t))(
         name, texts::kIntFormat.c_str(), id);
     GameDebugLog(texts::kPatchInstalledLog, id, name);
-    CallThis(kKeyCreate, &f.patch, CallThis(kKeyHandle, &f.patches), Word(name), 0, 0, kKeyAllAccess, 0, 0);
+    CallThis(S3RE_CALL(kKeyCreate, Win32_CRegistryKey_Create), &f.patch,
+             CallThis(S3RE_CALL(kKeyHandle, Folded_GetMember4), &f.patches), Word(name), 0, 0, kKeyAllAccess, 0,
+             0);
     // SetString(name, string(file.c_str(), -1), 0): the argument built in
     // place (the callee destroys it).
-    const auto text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(CallThis(kCStr, &f.file)));
+    const auto text = reinterpret_cast<const char*>(
+        static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kCStr, msvc6::String_CStr), &f.file)));
     String value;
     value.allocator = 0;  // the original's: stack garbage
-    CallThis(kFromCharsN, &value, Word(text), kAll);
+    CallThis(S3RE_CALL(kFromCharsN, msvc6::String_FromChars), &value, Word(text), kAll);
     S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(&f.patch, nullptr,
                                                         Word(&g_ftpFileNameValueName.get()), value, 0);
-    CallThis(kSetDword, &f.patch, Word(&g_ftpInstalledValueName.get()), 0);
+    CallThis(S3RE_CALL(kSetDword, Win32_CRegistryKey_SetDword), &f.patch, Word(&g_ftpInstalledValueName.get()), 0);
     FtpThreadView* const t = f.thread;
-    const std::uint32_t at = CallThis(kDwordIndex, &t->versions, index);
+    const std::uint32_t at = CallThis(S3RE_CALL(kDwordIndex, watcom::PtrVector_Index), &t->versions, index);
     const std::uint32_t version = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(t->versions.data))[at];
-    CallThis(kSetDword, &f.patch, Word(&g_ftpVersionValueName.get()), version);
-    CallThis(kKeyClose, &f.patch);
-    CallThis(kKeyClose, &f.patches);
+    CallThis(S3RE_CALL(kSetDword, Win32_CRegistryKey_SetDword), &f.patch, Word(&g_ftpVersionValueName.get()),
+             version);
+    CallThis(S3RE_CALL(kKeyClose, Win32_CRegistryKey_Close), &f.patch);
+    CallThis(S3RE_CALL(kKeyClose, Win32_CRegistryKey_Close), &f.patches);
 }
 
 // 0x4655a2..0x465f2d: the try block's body.
@@ -512,10 +592,12 @@ void Body(Frame& f) {
         VerifyFailed(f, texts::kVerifyBRetval, kLineRestoreDirectory, 4, 19);
     }
 
-    CallThis(kOpen, t->connection, Word(texts::kSiedler3Agent.c_str()), kOpenPreconfig, 0, 0, 0);
+    CallThis(S3RE_CALL(kOpen, Win32_CInternetConnection_Open), t->connection, Word(texts::kSiedler3Agent.c_str()),
+             kOpenPreconfig, 0, 0, 0);
     GameDebugLog(texts::kFtpConnectionEstablished);
     GameDebugLog(texts::kFtpConnecting, CStr(&t->host));
-    if (CallThis(kCompareText, &t->host, Word(texts::kFtpPatchServer.c_str())) == 0) {
+    if (CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), &t->host,
+                 Word(texts::kFtpPatchServer.c_str())) == 0) {
         GameDebugLog(texts::kFtpUsingPassword);
         Connect(f, texts::kFtpPatchUser.c_str(), texts::kFtpPatchPassword.c_str(), 24);
     } else {
@@ -524,7 +606,7 @@ void Body(Frame& f) {
     GameDebugLog(texts::kFtpSessionOpened);
 
     for (std::uint32_t i = 0; i < t->files.length; ++i) {
-        t->progress += CallThis(kSessionDword10, &t->session);
+        t->progress += CallThis(S3RE_CALL(kSessionDword10, GetMemberDword10), &t->session);
         if (t->owner == 0) {
             Assign(&f.file, FileName(t, i));
         } else {
@@ -542,8 +624,8 @@ void Body(Frame& f) {
             RegisterPatch(f, i);
         }
     }
-    CallThis(kHandleClose, &t->session);
-    CallThis(kHandleClose, t->connection);
+    CallThis(S3RE_CALL(kHandleClose, Win32_CInternetHandle_Close), &t->session);
+    CallThis(S3RE_CALL(kHandleClose, Win32_CInternetHandle_Close), t->connection);
 }
 
 // 0x465fee..0x46610c: the catch block (states 48..54); the message
@@ -554,10 +636,11 @@ void OnError(Frame& f, void* caught) {
     String* const message = &f.copy;
     int state = 48;
     __try {
-        t->error = CallThis(kExceptionCode, caught);
-        CallThis(kExceptionMessage, caught, Word(message));
+        t->error = CallThis(S3RE_CALL(kExceptionCode, GetMemberDword18), caught);
+        CallThis(S3RE_CALL(kExceptionMessage, GetMemberString1c), caught, Word(message));
         state = 49;
-        const bool empty = CallThis(kCompareText, message, Word(texts::kEmpty.c_str())) == 0;
+        const bool empty = CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), message,
+                                    Word(texts::kEmpty.c_str())) == 0;
         state = 50;
         Erase(message);
         state = 48;
@@ -569,8 +652,8 @@ void OnError(Frame& f, void* caught) {
             text = reinterpret_cast<DescribeFn>(vtable[1])(error, nullptr, message);
             state = 51;
         } else {
-            text = reinterpret_cast<String*>(static_cast<std::uintptr_t>(CallThis(kExceptionMessage, caught,
-                                                                                  Word(message))));
+            text = reinterpret_cast<String*>(static_cast<std::uintptr_t>(
+                CallThis(S3RE_CALL(kExceptionMessage, GetMemberString1c), caught, Word(message))));
             state = 53;
         }
         Assign(&t->status, text);
