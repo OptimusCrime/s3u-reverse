@@ -213,7 +213,7 @@ C++ code.
     history in `docs/source_layout_plan.md`; the move was made by
     `tools/move_sources.py`). The shared headers stay in `game/` itself
     (`world.h`, `layout.h`, `globals.h`, `global_access.h`, `tables.h`,
-    `texts.h`, `vtables.h`, `raw.h`, `typed_fields.h`, `replacements.h`,
+    `texts.h`, `vtables.h`, `raw.h`, `typed_fields.h`, `replacements.h`, `call.h`,
     `debug_log.h`, and `enums.h`, an umbrella over the category headers
     in `game/enums/`); everything else is in subsystem folders:
     - simulation (portable): `world/` (CGameData basics: RNG, players,

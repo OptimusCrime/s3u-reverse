@@ -6,6 +6,7 @@
 // passthrough writes the message to s3re.log. `format` is the address of
 // the original's format string in S3.EXE (declared in game/texts.h).
 
+#include "game/call.h"
 #include "game/global_access.h"
 
 #include <cstdint>
@@ -13,10 +14,12 @@
 
 namespace s3re::game {
 
+// Our DebugLog (debug_log.cpp), a naked function.
+void __cdecl Hooked_DebugLog(const char* format, ...);
+
 template <typename... Args>
 void GameDebugLog(const GameText& format, Args... args) {
-    using DebugLogFn = void(__cdecl*)(const char* format, ...);
-    reinterpret_cast<DebugLogFn>(0x00428720)(format.c_str(), args...);
+    S3RE_CALL(0x00428720, Hooked_DebugLog)(format.c_str(), args...);
 }
 
 // For tests: while a capture is set, every DebugLog call with a format in

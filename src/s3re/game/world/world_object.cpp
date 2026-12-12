@@ -8,6 +8,7 @@
 //   (flags) ret 4: ~CGameData, then operator delete(this) if flags bit 0;
 //   EAX = this.
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "game/world.h"
 #include "hooks.h"
@@ -23,6 +24,7 @@ using WorldDestructorFn = void(__fastcall*)(CGameData* self, void* edx);
 using WorldDeletingDestructorFn = CGameData*(__fastcall*)(CGameData* self, void* edx, std::uint32_t flags);
 void __fastcall CGameData_Destroy(CGameData* self, void* edx);
 CGameData* __fastcall CGameData_DeletingDestroy(CGameData* self, void* edx, std::uint32_t flags);
+void __fastcall Win32_CObject_Destroy(void* self, void* edx);  // framework/win32_classes.cpp (S3RE_CALL)
 S3RE_HOOK(0x004fce80, CGameData_Destroy, WorldDestructorFn, Original_CGameData_Destroy, CGameData_Destroy);
 S3RE_HOOK(0x004fce60, CGameData_DeletingDestroy, WorldDeletingDestructorFn, Original_CGameData_DeletingDestroy,
           CGameData_DeletingDestroy);
@@ -30,12 +32,12 @@ S3RE_HOOK(0x004fce60, CGameData_DeletingDestroy, WorldDeletingDestructorFn, Orig
 // Purpose: Destructor of the world object (when a game ends).
 void __fastcall CGameData_Destroy(CGameData* self, void*) {
     self->vtable = vtables::kCGameData;
-    reinterpret_cast<WorldDestructorFn>(0x00610330)(self, nullptr);  // Win32::CObject::~CObject
+    S3RE_CALL(0x00610330, Win32_CObject_Destroy)(self, nullptr);  // Win32::CObject::~CObject
 }
 
 // Purpose: The compiler-generated "delete this world" entry of its vtable.
 CGameData* __fastcall CGameData_DeletingDestroy(CGameData* self, void*, std::uint32_t flags) {
-    reinterpret_cast<WorldDestructorFn>(0x004fce80)(self, nullptr);
+    S3RE_CALL(0x004fce80, CGameData_Destroy)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

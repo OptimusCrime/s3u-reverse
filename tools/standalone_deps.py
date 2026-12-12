@@ -33,7 +33,7 @@ helpers in anonymous namespaces of game files are counted as game code,
 so the game numbers are upper bounds.
 
 Usage:
-  python tools/standalone_deps.py [--build Release|Debug] [--tsv OUT]
+  python tools/standalone_deps.py [--build Release|Debug|x86-direct/Release] [--tsv OUT]
       [--top N] [--folder]
 """
 
@@ -47,6 +47,8 @@ import os
 import re
 import struct
 import sys
+
+import build_dirs
 
 import capstone
 import pefile
@@ -167,7 +169,7 @@ def main():
     parser.add_argument("--folder", action="store_true", help="break the game-code numbers down by folder")
     args = parser.parse_args()
 
-    bindir = os.path.join(ROOT, "build/x86/bin", args.build)
+    bindir = build_dirs.bin_dir(args.build)
     symbols, base = read_map(os.path.join(bindir, "s3re.map"))
     pe = pefile.PE(os.path.join(bindir, "s3re.dll"))
     image_base = pe.OPTIONAL_HEADER.ImageBase

@@ -72,6 +72,7 @@
 #include "game/enums/goods.h"
 #include "game/enums/piles.h"
 #include "game/enums/job_ids.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/replacements.h"
 #include "game/tables.h"
@@ -87,6 +88,13 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CGameData_NotifyLocalPlayer(CGameData* world, void* edx, std::uint32_t player,
+                                                     std::uint32_t kind, std::uint32_t x,
+                                                     std::uint32_t y);  // world/notifications.cpp
+std::uint32_t __fastcall CGameData_SetPileGood(CGameData* world, void* edx, std::uint32_t pile,
+                                               std::uint32_t good);  // economy/pile_goods_moves.cpp
 
 namespace {
 
@@ -241,16 +249,13 @@ constexpr std::uint32_t kPercent = 100;             // settings_extra are percen
 // NotifyLocalPlayer's kinds (the table at S3.EXE 0x659dd0).
 constexpr std::uint32_t kNoticeNoCarriers = 12;  // 0xc: no carrier can be spared for a worker
 
-// NotifyLocalPlayer and SetPileGood (package B, verified) through their
-// S3.EXE addresses.
-using NotifyFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player, std::uint32_t kind,
-                                            std::uint32_t x, std::uint32_t y);
-using SetPileGoodFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile, std::uint32_t good);
+// NotifyLocalPlayer and SetPileGood (package B, verified), called through
+// S3RE_CALL.
 constexpr std::uintptr_t kNotifyLocalPlayer = 0x004fec10;
 constexpr std::uintptr_t kSetPileGood = 0x005061b0;
 
 void Notify(CGameData* world, std::uint32_t player, std::uint32_t kind, std::uint32_t x, std::uint32_t y) {
-    reinterpret_cast<NotifyFn>(kNotifyLocalPlayer)(world, nullptr, player, kind, x, y);
+    S3RE_CALL(kNotifyLocalPlayer, CGameData_NotifyLocalPlayer)(world, nullptr, player, kind, x, y);
 }
 
 layout::Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
@@ -573,7 +578,7 @@ void __fastcall CGameData_DispatchPileCarrier(CGameData* world, void*, std::uint
         // The original loads only CL with the good, so the upper three bytes
         // of the argument are whatever PileIncAmountComing left in ECX;
         // SetPileGood uses only the low byte.
-        reinterpret_cast<SetPileGoodFn>(kSetPileGood)(world, nullptr, target, pile.good);
+        S3RE_CALL(kSetPileGood, CGameData_SetPileGood)(world, nullptr, target, pile.good);
     }
     Settler& s = world->settlers[carrier];
     UnlinkSettler(world, carrierList, carrier);

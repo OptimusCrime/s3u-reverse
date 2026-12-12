@@ -32,6 +32,7 @@
 // stack bytes of the original's frame; ours are 0 (the strings are freed
 // in the function, docs/reimplementation_notes.md case b).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/tables.h"
@@ -43,6 +44,11 @@
 
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::msvc6 {
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/string.cpp).
+String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -137,10 +143,10 @@ void SetName(String* name, std::uint32_t player) {
         String lobby;
         String* got = LobbyName(player, &lobby);
         String open;
-        reinterpret_cast<String*(__fastcall*)(String*, const char*, const String*)>(kConcatCharsLeft)(
+        S3RE_CALL(kConcatCharsLeft, msvc6::String_ConcatCharsLeft)(
             &open, texts::kOpenParenthesisOnly.c_str(), got);
         String closed;
-        reinterpret_cast<String*(__fastcall*)(String*, const String*, const char*)>(kConcatChars)(
+        S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(
             &closed, &open, texts::kCloseParenthesis.c_str());
         AssignString(name, &closed);
         DestroyString(&closed);

@@ -34,6 +34,9 @@
 
 namespace s3re::game {
 
+// Our replacement called here (S3RE_CALL, game/call.h; environment/map_effects.cpp).
+std::int32_t __fastcall MapEffects_SetMapSize(layout::MapEffectTable* self, void* edx, std::int32_t a, std::int32_t b);
+
 namespace {
 
 constexpr std::uintptr_t kSetMapSize = 0x00544320;  // MapEffects::SetMapSize (a, b), ECX = the table
@@ -85,8 +88,7 @@ std::uint32_t __fastcall CGameData_FinishInitialising(CGameData* world, void*) {
     std::memset(&g_settlerGroupChanged.get(), 0, sizeof(g_settlerGroupChanged.get()));
     std::memset(GlobalSettlerGroups().counts, 0, sizeof(GlobalSettlerGroups().counts));
     g_currentSettlerGroup = 0;
-    using SetMapSizeFn = std::int32_t(__fastcall*)(layout::MapEffectTable*, void*, std::int32_t, std::int32_t);
-    reinterpret_cast<SetMapSizeFn>(kSetMapSize)(&world->map_effects, nullptr, static_cast<std::int32_t>(world->map_size),
+    S3RE_CALL(kSetMapSize, MapEffects_SetMapSize)(&world->map_effects, nullptr, static_cast<std::int32_t>(world->map_size),
                                                 kEffectMargin);
     world->chart_max = 0;
     if (world->objectives_enabled != 0) {

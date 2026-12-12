@@ -268,6 +268,9 @@ def check() -> int:
     import style_lint  # enum narrowing casts, numbers compared with categories (docs/coding_style.md "Checks")
     errors.extend(style_lint.enforced_findings())
 
+    import call_lint  # S3RE_CALL names the function registered at its address (game/call.h)
+    errors.extend(call_lint.findings())
+
     import original_capture_lint  # tables that copy Original_ before the hooks are installed
     errors.extend(original_capture_lint.findings())
 

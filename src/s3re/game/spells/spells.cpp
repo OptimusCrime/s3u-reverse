@@ -72,7 +72,6 @@ constexpr std::uintptr_t kHasManaForSpell = 0x0054b240;
 constexpr std::uintptr_t kPayForSpell = 0x0054b2b0;
 constexpr std::uintptr_t kRandom = 0x004feb70;
 constexpr std::uintptr_t kPushUiFeedback = 0x004febe0;
-constexpr std::uintptr_t kDebugLogFn = 0x00428720;
 
 
 constexpr std::int32_t kRevealPoints = 50;
@@ -120,8 +119,7 @@ F Callee(std::uintptr_t address) {
 }
 
 void DebugLog(const GameText& format) {
-    using LogFn = void(__cdecl*)(const char*, ...);
-    reinterpret_cast<LogFn>(kDebugLogFn)(format.c_str());
+    GameDebugLog(format);
 }
 
 bool HasMana(CGameData* world, U player, U spell) {

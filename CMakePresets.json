@@ -7,6 +7,14 @@
       "generator": "Visual Studio 18 2026",
       "architecture": "Win32",
       "binaryDir": "${sourceDir}/build/x86"
+    },
+    {
+      "name": "x86-direct",
+      "displayName": "Windows x86, direct calls (standalone stage 3)",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "Win32",
+      "binaryDir": "${sourceDir}/build/x86-direct",
+      "cacheVariables": { "S3RE_DIRECT_CALLS": "ON" }
     }
   ],
   "buildPresets": [
@@ -18,6 +26,11 @@
     {
       "name": "release",
       "configurePreset": "x86",
+      "configuration": "Release"
+    },
+    {
+      "name": "direct-release",
+      "configurePreset": "x86-direct",
       "configuration": "Release"
     }
   ]

@@ -67,6 +67,8 @@ import argparse
 import ctypes
 import glob
 import os
+
+import build_dirs
 import re
 import shutil
 import subprocess
@@ -378,7 +380,7 @@ def main():
     if args.lobby and not args.no_go_build:
         check_lobby.build_server()
 
-    host_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)
+    host_dir = build_dirs.bin_dir(args.build)
     guest_dirs = [host_dir + "-" + role for role in guest_roles(args)]
     out_dir = os.path.join(ROOT, "build", "x86", "multiplayer")
     for folder in guest_dirs:

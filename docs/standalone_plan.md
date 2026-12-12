@@ -187,6 +187,21 @@ Remove the fixed addresses one kind at a time, each with a lint in
 1. **Calls:** every call by original address becomes a direct call of
    our function (3,891 functions). Mechanical, by folder, in parallel
    rounds; behaviour cannot change (the call lands in the same code).
+   **How (2026-12-12):** `S3RE_CALL(address, ourFunction)` /
+   `S3RE_CALL_AS(address, ourFunction, FnType)` (`game/call.h`). The
+   injected build still calls the address (unchanged machine code, so
+   the callee stubs of the in-process tests and the emulator's probes,
+   both keyed by address, keep working); the CMake preset `x86-direct`
+   (`S3RE_DIRECT_CALLS`, build `build/x86-direct`, check scripts take
+   `--build x86-direct/Release`) calls our functions directly.
+   `tools/call_lint.py` (in `inventory.py check`) checks each pair
+   against the registrations (`--who ADDRESS` names the function,
+   `--left` counts what is left); `standalone_deps.py --build
+   x86-direct/Release` measures. Callees are declared in the calling
+   file when no header has them (a wrong declaration fails to link).
+   Pilot: mapgen, economy, world, operator new/delete and DebugLog; the
+   direct build replays `fullgame-20261124-0055-seed10779` in the host
+   identical to the original (1,000 ticks).
 2. **Compiler stubs:** the table-driven static initializers, atexit
    registrations, thunks and deleting destructors become ordinary C++
    (static objects, virtual functions); they exist only because the

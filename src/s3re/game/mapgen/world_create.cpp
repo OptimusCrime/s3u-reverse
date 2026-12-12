@@ -52,6 +52,7 @@
 //     0x80 are blocked (flag 0x01).
 // 16. LogBorderErrors again, then BuildRegionsAndAreas (0x51a580).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/resources.h"
 #include "game/replacements.h"
@@ -69,6 +70,10 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
+void __fastcall CGameData_BuildOffsetTable(CGameData* world, void* edx);                // world/offset_table.cpp
 
 namespace {
 
@@ -1049,8 +1054,7 @@ void FinishTiles(CGameData* world) {
 }
 
 void SeedRandomThroughGame(CGameData* world, std::uint32_t seed) {
-    using SeedFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t seed);
-    reinterpret_cast<SeedFn>(0x004feb40)(world, nullptr, seed);
+    S3RE_CALL(0x004feb40, CGameData_SeedRandom)(world, nullptr, seed);
 }
 
 }  // namespace
@@ -1139,8 +1143,7 @@ std::vector<std::uint8_t> SnapshotGlobals() {
 }
 
 void BuildOffsetTable(CGameData* world) {
-    using BuildFn = void(__fastcall*)(CGameData* world, void* edx);
-    reinterpret_cast<BuildFn>(0x00516530)(world, nullptr);
+    S3RE_CALL(0x00516530, CGameData_BuildOffsetTable)(world, nullptr);
 }
 
 // The state a freshly constructed world has where GenerateRandomMap and its callees

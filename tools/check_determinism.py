@@ -17,6 +17,8 @@ Exit code 0 if all traces are identical.
 import argparse
 import glob
 import os
+
+import build_dirs
 import subprocess
 import sys
 import time
@@ -38,7 +40,7 @@ def main():
     parser.add_argument("--build", default="Debug")
     args = parser.parse_args()
 
-    bin_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)
+    bin_dir = build_dirs.bin_dir(args.build)
     launcher = os.path.join(bin_dir, "s3re_launcher.exe")
     if not os.path.exists(launcher):
         print(f"launcher not found: {launcher} (build first)")

@@ -42,6 +42,8 @@ code 0 if all traces are identical.
 import argparse
 import glob
 import os
+
+import build_dirs
 import re
 import shutil
 import subprocess
@@ -126,7 +128,7 @@ def main():
     trace_cache.add_arguments(parser)
     args = parser.parse_args()
 
-    bin_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)
+    bin_dir = build_dirs.bin_dir(args.build)
     launcher = os.path.join(bin_dir, "s3re_launcher.exe")
     if not os.path.exists(launcher):
         print(f"launcher not found: {launcher} (build first)")

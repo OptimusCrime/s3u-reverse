@@ -926,6 +926,15 @@ add_library(s3re SHARED
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(s3re PRIVATE detours)
 target_compile_definitions(s3re PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+
+# Stage 3 of the standalone plan (game/call.h): S3RE_CALL sites call our
+# replacements directly instead of the original addresses. Off for the
+# injected build (tests and the emulator rely on calls by address); the
+# x86-direct preset builds it for the standalone host.
+option(S3RE_DIRECT_CALLS "S3RE_CALL sites call our functions directly" OFF)
+if(S3RE_DIRECT_CALLS)
+    target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1)
+endif()
 target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
 # The assembler file only registers a safe exception handler (SafeSEH table).
 set_source_files_properties(game/framework/win32_thread_execute_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
