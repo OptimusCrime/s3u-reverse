@@ -93,6 +93,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 // msvc6/crt_strings.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
@@ -530,7 +531,6 @@ std::uint32_t __fastcall GameSettings_RemoteSetup(
                     }
                     self->map_file = file;
                     if (file == nullptr) {
-                        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
                         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
                             texts::kLpMapFile.c_str(), texts::kGameParamsFile.c_str(), kOutOfMemoryLine);
                     }
@@ -686,8 +686,7 @@ std::uint32_t LogPath(CGameData*, std::uint32_t, const std::uint32_t* args) {
         // A game exception while the path strings are live (states 9 / 17;
         // scene::Run catches it, the heap shows their unwinding; c5).
         static std::uint32_t value = 0x7e57;
-        using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-        reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+        S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(&value, reinterpret_cast<const void*>(throw_info::kInt));
     }
     return 0;
 }

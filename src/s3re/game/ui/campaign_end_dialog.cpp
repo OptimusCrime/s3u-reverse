@@ -24,6 +24,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -43,6 +44,8 @@ std::uint32_t __fastcall CompleteDestructor_476ef0(std::uintptr_t self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
+// Our replacement called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/controls.cpp
@@ -97,7 +100,6 @@ std::uint32_t& Field(std::uintptr_t self, std::size_t offset) {
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using ImageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t image);
 
 template <typename F>
 void Call0(F fn, std::uintptr_t self) {
@@ -155,8 +157,10 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, 0, 0);
         state = 1;
-        reinterpret_cast<ImageFn>(kImageConstruct)(self + kImage, nullptr, &screen,
-                                                   g_campaignEndPictures.get()[picture / kPictureStep]);
+        S3RE_CALL(kImageConstruct, CStaticImage_Construct)(
+            reinterpret_cast<StaticFrameFields*>(self + kImage), nullptr,
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&screen)),
+            static_cast<std::uint32_t>(g_campaignEndPictures.get()[picture / kPictureStep]));
         state = 2;
         S3RE_CALL(kButtonConstruct, CButton_Construct)(self + kButton, nullptr, screen, 0, 1);
         state = 3;
@@ -203,8 +207,7 @@ int g_throwAt = -1;
 
 std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
     if (g_calls++ == g_throwAt) {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)("x", "y", 1);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
     }
     return (call.callee * 2654435761u) ^ call.self;
 }

@@ -54,6 +54,7 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
@@ -76,6 +77,11 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// graphics/directx_surface.cpp
+std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
+// graphics/gfx_draw.cpp
+void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos,
+                                   const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
 std::uint32_t __fastcall DirectX_COffscreenSurface_Create(void* self, void*, std::uint32_t width, std::uint32_t height);
 std::uint32_t __fastcall DirectX_CPrimarySurface_Create(void* self, void*);
@@ -391,7 +397,7 @@ void DrawCursorImage(CDrawer* self, const MenuSurfaceDesc* desc) {
             std::uint32_t point = 0;                                     // Point16
             const auto* const position = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
                 Call(S3RE_CALL(kPoint16, Point16_Construct), &point, kMouseHotspot, kMouseHotspot)));
-            reinterpret_cast<DrawSpriteFn>(kDrawSprite)(&image, nullptr, desc, position, &clip, kFullBrightness,
+            S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, DrawSpriteFn)(&image, nullptr, desc, position, &clip, kFullBrightness,
                                                         kWholeSprite);
         },
         [&] { UnlockChecked(Pointer(self->mouse_surface), desc->bits); });
@@ -650,8 +656,7 @@ void Compare(test::Context& ctx, MenuDrawerInitSurfacesFn ours, int cases) {
             break;
         case kMouseCreate:
             if (rng.Chance(1, 4)) {
-                using ThrowIfFailedFn = void(__stdcall*)(std::uint32_t hr, const char* where);
-                reinterpret_cast<ThrowIfFailedFn>(kThrowIfDDFailed)(0x88760005u, "test");  // DDERR_ALREADYINITIALIZED
+                S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(static_cast<std::int32_t>(0x88760005u), "test");  // DDERR_ALREADYINITIALIZED
             }
             break;
         case kMouseConstruct:

@@ -36,6 +36,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/game_settings_new_game.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -153,12 +154,6 @@ using BoolFn = std::uint8_t(__fastcall*)(std::uintptr_t self, void* edx);
 using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using DeleteFn = void(__cdecl*)(void* block);
-using NewGameFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                             std::uint32_t a3, void* listA, void* listB, void* map,
-                                             const String* mapName, std::uint32_t a8, std::uint32_t a9,
-                                             std::uint32_t a10, std::uint32_t race, std::uint32_t a12,
-                                             std::uint32_t a13);
-using PostFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t command, std::uint32_t arg);
 
 // The static string "Tutorial\t1.map" (0x7a9648).
 String* TutorialMapName() { return &g_tutorialMapName.get(); }
@@ -270,8 +265,11 @@ void StartTutorial(std::uintptr_t self, std::uint8_t* listA, std::uint8_t* listB
                                                         reinterpret_cast<watcom::VectorBase*>(listB), &flag);
     const std::uint32_t race = S3RE_CALL(kHasAmazons, GameConfig_HasAmazons)(
         reinterpret_cast<const game::GameConfig*>(&g_config.get()), nullptr);
-    reinterpret_cast<NewGameFn>(kNewGame)(settings, nullptr, 0, 0, 0, listA, listB, map, TutorialMapName(), 0, 0, 0,
-                                          race, 0, kNewGameLast);
+    S3RE_CALL(kNewGame, GameSettings_NewGame)(static_cast<GameSettings*>(settings), nullptr, 0, 0, 0,
+                                              reinterpret_cast<watcom::VectorBase*>(listA),
+                                              reinterpret_cast<watcom::VectorBase*>(listB),
+                                              static_cast<fileformats::CMapFile*>(map), TutorialMapName(), 0, 0, 0, race,
+                                              0, kNewGameLast);
     S3RE_CALL_AS(kSettingsNoOp, NoOp, ThisFn)(settings, nullptr);
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
     S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(element, nullptr, kCommandStartGame, 0);
@@ -407,7 +405,7 @@ void Compare(test::Context& ctx, OnTutorialButtonFn ours, int cases) {
 // Wrong: an extra PostCommand(0x17, 0) on the menu itself.
 std::uint32_t __fastcall WrongOnTutorialButton(std::uintptr_t self, void*, std::uintptr_t sender) {
     const std::uint32_t result = MainMenu_OnTutorialButton(self, nullptr, sender);
-    reinterpret_cast<PostFn>(kPostCommand)(self, nullptr, kCommandStartGame, 0);
+    S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(self, nullptr, kCommandStartGame, 0);
     return result;
 }
 

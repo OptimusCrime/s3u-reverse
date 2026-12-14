@@ -56,8 +56,6 @@ std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*,
 namespace {
 
 using msvc6::String;
-using AssignCharsFn = String*(__fastcall*)(String* self, void* edx, const char* s, std::uint32_t n);
-using SetCursorFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::int32_t cursor);
 using Slot1Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t argument);
 
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;  // assign(x, pos, n) (ours)
@@ -238,7 +236,7 @@ void __fastcall WrongStopVideo(std::uintptr_t self, void*) {
     auto* drawer = reinterpret_cast<DrawerFields*>(self);
     AliasString alias;
     const char* name = texts::kVideoAlias.c_str();
-    reinterpret_cast<AssignCharsFn>(kAssignChars)(&alias.text, nullptr, name, msvc6::detail::Length(name));
+    S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&alias.text, nullptr, name, msvc6::detail::Length(name));
     GameDebugLog(texts::kStopAvi);
     char command[kCommandBytes];
     char answer[kAnswerBytes];
@@ -250,7 +248,7 @@ void __fastcall WrongStopVideo(std::uintptr_t self, void*) {
         framework::ThrowAppNotActive();
     }
     reinterpret_cast<Slot1Fn>(drawer->vtable[kSlotRestore])(self, nullptr, 1);
-    reinterpret_cast<SetCursorFn>(kSetCursor)(self, nullptr, kDefaultCursor);
+    S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(reinterpret_cast<game::menus::CDrawer*>(self), nullptr, kDefaultCursor);
     GameDebugLog(texts::kStopAviEnd3);
 }
 

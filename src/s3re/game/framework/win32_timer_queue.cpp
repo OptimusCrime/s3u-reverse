@@ -25,6 +25,7 @@
 #include "test/difftest.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/win32_timer.h"
 
 #include <windows.h>
 

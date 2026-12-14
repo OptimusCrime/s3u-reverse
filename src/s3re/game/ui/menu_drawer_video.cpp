@@ -74,7 +74,6 @@ using menus::CDrawer;
 using msvc6::String;
 
 using Slot1Fn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t argument);
-using SetCursorFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::int32_t cursor);
 
 constexpr std::uintptr_t kSetCursor = 0x004986b0;       // Menus::priv::CDrawer::SetCursor(cursor) ret 4
 constexpr std::uintptr_t kAtoi = 0x0061f39d;            // atoi (cdecl)
@@ -361,7 +360,7 @@ std::uint32_t __fastcall WrongPlayVideo(CDrawer* self, void* edx, const String* 
     reinterpret_cast<Slot1Fn>(reinterpret_cast<const std::uintptr_t*>(
         static_cast<std::uintptr_t>(self->vtable))[kSlotReleaseSurfaces])(self, edx, kKeepGraphics);
     g_importSendMessageA.get()(WindowOf(self), kMessageVideoStarts, 0, 0);
-    reinterpret_cast<SetCursorFn>(kSetCursor)(self, nullptr, kHiddenCursor);
+    S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(self, nullptr, kHiddenCursor);
     char openCommand[kCommandBytes];
     char windowCommand[kCommandBytes];
     char playCommand[kCommandBytes];

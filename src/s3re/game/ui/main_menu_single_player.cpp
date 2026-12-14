@@ -33,7 +33,6 @@ constexpr std::uintptr_t kPostCommand = 0x00416140;        // CScreenElement::Po
 constexpr std::uint32_t kCommandSinglePlayer = 6;          // probably the dialog result "single player"
 
 using SerialFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);  // AL; EAX kept as is
-using PostFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t command, std::uint32_t arg);
 
 }  // namespace
 
@@ -103,12 +102,12 @@ void Compare(test::Context& ctx, OnSinglePlayerButtonFn ours, int cases) {
 
 // Wrong: posts command 7 (the LAN button's).
 std::uint32_t __fastcall WrongOnSinglePlayerButton(std::uintptr_t self, void*, std::uintptr_t) {
-    const std::uint32_t serial = reinterpret_cast<SerialFn>(kCheckSerialNumber)(self, nullptr);
+    const std::uint32_t serial = S3RE_CALL(kCheckSerialNumber, MainMenu_CheckSerialNumber)(self, nullptr);
     if (static_cast<std::uint8_t>(serial) == 0) {
         return serial;
     }
     const auto* vbptr = *reinterpret_cast<const std::int32_t* const*>(self + 4);
-    return reinterpret_cast<PostFn>(kPostCommand)(self + 4 + vbptr[1], nullptr, kCommandSinglePlayer + 1, 0);
+    return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(self + 4 + vbptr[1], nullptr, kCommandSinglePlayer + 1, 0);
 }
 
 }  // namespace

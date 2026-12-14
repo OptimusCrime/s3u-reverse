@@ -70,6 +70,11 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacement called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/wait_times.cpp
@@ -588,12 +593,11 @@ void MaybeThrow(int call) {
     if (g_case.throwAt != call) {
         return;
     }
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     void* thrown = scene::ScenePtr(kErrorAt);
     scene::Put32(kErrorAt, scene::ThisVtableAddress());
     scene::Put32(kErrorAt + 0x18, g_case.errorCode);
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
         &thrown, reinterpret_cast<const void*>(g_case.throwOther ? throw_info::kCHResultPointer
                                                                   : throw_info::kCLobbyClientErrorPointer));
 }

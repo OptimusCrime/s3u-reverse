@@ -535,4 +535,9 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
   (checked for 18 of them). Find out why (uninitialized stack/heap bytes
   compared, optimizer-dependent EAX?) or document that --test is a Debug
   check.
+- **Round e2 (game/ui, game/graphics, game/sound, 2026-12-14):** all
+  161 sites converted except one: ui_group_members.cpp's test call of
+  `CButton_OnMouseLeave` (0x41ab70), whose message parameter is
+  ui_button_scroll.cpp's anonymous words view; the hooked signature would
+  have to take `ui::Message` (game/ui/ui_message.h) first.
 

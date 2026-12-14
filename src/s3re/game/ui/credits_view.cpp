@@ -93,6 +93,13 @@ void* __cdecl Crt_Malloc(std::uint32_t size);
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
 // msvc6/host_crt_heap.cpp
 void HostCrt_Free();
+// msvc6/host_crt_stdio.cpp
+struct Msvc6File;
+Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);
+std::int32_t __cdecl HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::int32_t origin);
+std::int32_t __cdecl HostCrt_Ftell(Msvc6File* file);
+std::uint32_t __cdecl HostCrt_Fread(void* buffer, std::uint32_t size, std::uint32_t count, Msvc6File* file);
+std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);
 // msvc6/import_thunks.cpp
 void Impuls_Now();
 // msvc6/string.cpp
@@ -235,19 +242,19 @@ using FreeFn = void(__cdecl*)(void* block);
     __assume(0);
 }
 
-void Fclose(CrtFile* file) { reinterpret_cast<FcloseFn>(kFclose)(file); }
+void Fclose(CrtFile* file) { S3RE_CALL_AS(kFclose, msvc6::HostCrt_Fclose, FcloseFn)(file); }
 void Free(void* block) { S3RE_CALL_AS(kFree, msvc6::HostCrt_Free, FreeFn)(block); }
 
 // The file read by FileData's constructor while the handle is owned.
 void ReadFileData(FileData* self, CrtFile* file) {
-    reinterpret_cast<FseekFn>(kFseek)(file, 0, kSeekEnd);
-    const std::int32_t size = reinterpret_cast<FtellFn>(kFtell)(file);
-    reinterpret_cast<FseekFn>(kFseek)(file, 0, kSeekSet);
+    S3RE_CALL_AS(kFseek, msvc6::HostCrt_Fseek, FseekFn)(file, 0, kSeekEnd);
+    const std::int32_t size = S3RE_CALL_AS(kFtell, msvc6::HostCrt_Ftell, FtellFn)(file);
+    S3RE_CALL_AS(kFseek, msvc6::HostCrt_Fseek, FseekFn)(file, 0, kSeekSet);
     self->bytes = reinterpret_cast<char*>(S3RE_CALL(kMalloc, msvc6::Crt_Malloc)(size));
     if (self->bytes == nullptr) {
         ThrowCmyException(texts::kOutOfMemoryText.c_str(), texts::kCreditsOwnersSource.c_str(), kLineOutOfMemory);
     }
-    self->size = reinterpret_cast<FreadFn>(kFread)(self->bytes, 1, size, file);
+    self->size = S3RE_CALL_AS(kFread, msvc6::HostCrt_Fread, FreadFn)(self->bytes, 1, size, file);
     if ((file->flag & kStreamError) != 0) {
         ThrowCmyException(texts::kFileStuckReadError.c_str(), texts::kCreditsScanningSource.c_str(), kLineReadError);
     }
@@ -330,7 +337,7 @@ void FreeOwner(FileData* owner) {
 
 // Purpose: Reads a whole file into memory (the credits text).
 void* __fastcall Credits_FileData_Construct(FileData* self, void* /*edx*/, const char* name) {
-    CrtFile* const file = reinterpret_cast<FopenFn>(kFopen)(name, texts::kReadMode.c_str());
+    CrtFile* const file = S3RE_CALL_AS(kFopen, msvc6::HostCrt_Fopen, FopenFn)(name, texts::kReadMode.c_str());
     __try {
         if (file == nullptr) {
             ThrowCmyException(texts::kFileStuckMissing.c_str(), texts::kCreditsScanningSource.c_str(),

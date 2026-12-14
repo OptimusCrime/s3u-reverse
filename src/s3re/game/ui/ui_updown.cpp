@@ -27,6 +27,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
+#include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -54,31 +55,6 @@ std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String te
 
 namespace {
 
-#pragma pack(push, 1)
-struct CUpDown {
-    std::uint32_t vtable;                // 0x000
-    const std::int32_t* vbptr;           // 0x004 vbtable: [1] = offset of the CScreenElement part from +4
-    std::uint8_t unk008[0xb4 - 0x08];    // the rest of the CGroupControl part
-    std::uint32_t listener;              // 0x0b4 value-changed callback object (slot 0 gets the element)
-    std::uint8_t text[0x44];             // 0x0b8 CStaticText showing the value
-    std::uint32_t upButtonVtable;        // 0x0fc CImageButton "up" (image 0x2000a)
-    const std::int32_t* upButtonVbptr;   // 0x100
-    std::uint8_t unk104[0x17c - 0x104];
-    std::uint32_t downButtonVtable;      // 0x17c CImageButton "down" (image 0x2000b)
-    const std::int32_t* downButtonVbptr; // 0x180
-    std::uint8_t unk184[0x1fc - 0x184];
-    std::int32_t min;                    // 0x1fc
-    std::int32_t max;                    // 0x200
-    std::int32_t value;                  // 0x204
-};
-#pragma pack(pop)
-static_assert(offsetof(CUpDown, listener) == 0xb4);
-static_assert(offsetof(CUpDown, text) == 0xb8);
-static_assert(offsetof(CUpDown, upButtonVbptr) == 0x100);
-static_assert(offsetof(CUpDown, downButtonVbptr) == 0x180);
-static_assert(offsetof(CUpDown, min) == 0x1fc);
-static_assert(offsetof(CUpDown, value) == 0x204);
-
 constexpr std::uintptr_t kSetValue = 0x00422b90;          // CUpDown::SetValue (ours)
 constexpr std::uintptr_t kUpdateText = 0x00422c20;        // CUpDown::UpdateText (ours)
 constexpr std::uintptr_t kSetText = 0x0041c810;           // CStaticText::SetText (ours)
@@ -88,9 +64,7 @@ constexpr std::int32_t kInvalidSenderLine = 3075;         // dialog.cpp line of 
 
 constexpr std::size_t kTextBufferSize = 1024;
 
-using Thiscall0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using SetTextFn = std::uint32_t(__fastcall*)(void* self, void* edx, msvc6::String text);
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
 // The element reached through a vbptr stored at `vbptrField` (vbptr +
@@ -137,7 +111,7 @@ std::uint32_t __fastcall CUpDown_SetValue(CUpDown* self, void* /*edx*/, std::int
         return static_cast<std::uint32_t>(value);
     }
     self->value = value;
-    const std::uint32_t eax = reinterpret_cast<Thiscall0>(kUpdateText)(self, nullptr);
+    const std::uint32_t eax = S3RE_CALL(kUpdateText, CUpDown_UpdateText)(self, nullptr);
     const std::uint32_t listener = self->listener;
     if (listener == 0) {
         return eax;
@@ -154,7 +128,7 @@ std::uint32_t __fastcall CUpDown_SetRange(CUpDown* self, void* /*edx*/, std::int
     self->min = min;
     const std::int32_t value = self->value;
     self->max = max;
-    return reinterpret_cast<Thiscall1>(kSetValue)(self, nullptr, static_cast<std::uint32_t>(value));
+    return S3RE_CALL(kSetValue, CUpDown_SetValue)(self, nullptr, value);
 }
 
 // Purpose: Shows a spinner's value as its text.
@@ -192,7 +166,7 @@ std::uint32_t __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, s
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kInvalidSender, texts::kDialogFile,
                                                                        kInvalidSenderLine);
     }
-    return reinterpret_cast<Thiscall1>(kSetValue)(self, nullptr, static_cast<std::uint32_t>(value));
+    return S3RE_CALL(kSetValue, CUpDown_SetValue)(self, nullptr, value);
 }
 
 // ---------------------------------------------------------------------------
@@ -410,10 +384,10 @@ void CompareUpdateText(test::Context& ctx, UpdateTextFn candidate, int cases) {
 // Wrong: the value formatted as unsigned (differs for negative values).
 std::uint32_t __fastcall WrongUpdateText(CUpDown* self, void*) {
     char buffer[kTextBufferSize];
-    reinterpret_cast<SprintfFn>(kSprintf)(buffer, "%u", self->value);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, "%u", self->value);
     msvc6::String argument{};
     msvc6::String_AssignChars(&argument, nullptr, buffer, msvc6::detail::Length(buffer));
-    return reinterpret_cast<SetTextFn>(kSetText)(self->text, nullptr, argument);
+    return S3RE_CALL(kSetText, CStaticText_SetText)(self->text, nullptr, argument);
 }
 
 }  // namespace

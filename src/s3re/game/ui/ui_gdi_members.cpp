@@ -197,13 +197,8 @@ T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a
     return *reinterpret_cast<T*>(self + offset);
 }
 
-using RectFn = RECT*(__fastcall*)(std::uintptr_t self, void* edx);
-using BltFastFn = std::uint32_t(__fastcall*)(std::uint32_t surface, void* edx, std::uint32_t x, std::uint32_t y,
-                                             std::uint32_t source, const RECT* sourceRect, std::uint32_t flags);
 using GetScreenFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx);
 using AddChildFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t child);
-using TypeidFn = const void*(__cdecl*)(const void* object);
-using TypeInfoEqualFn = std::int32_t(__fastcall*)(const void* self, void* edx, const void* other);
 using GetDCFn = std::int32_t(__stdcall*)(std::uint32_t self, HDC* dc);
 using ReleaseDCFn = std::int32_t(__stdcall*)(std::uint32_t self, HDC dc);
 
@@ -847,16 +842,18 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
 // Wrong versions for the harness check.
 std::uint32_t __fastcall WrongStaticSurfaceDraw(StaticSurface* self, void*, std::uint32_t surface, std::uint32_t,
                                                 std::uint32_t) {
-    const RECT* r = reinterpret_cast<RectFn>(kElementRect)(reinterpret_cast<std::uintptr_t>(self), nullptr);
-    reinterpret_cast<RectFn>(kElementRect)(reinterpret_cast<std::uintptr_t>(self), nullptr);
-    return reinterpret_cast<BltFastFn>(kSurfaceBltFast)(surface, nullptr, r->top, r->left, self->surface, nullptr, 0);
+    const RECT* r = S3RE_CALL(kElementRect, CScreenElement_Rect)(self, nullptr);
+    S3RE_CALL(kElementRect, CScreenElement_Rect)(self, nullptr);
+    return S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(
+        reinterpret_cast<void*>(surface), nullptr, static_cast<std::uint32_t>(r->top), static_cast<std::uint32_t>(r->left),
+        reinterpret_cast<void*>(self->surface), nullptr, 0);
 }
 std::uint32_t __fastcall WrongListBoxFill(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* rect) {
     // Ignores the dropdown exception.
     const auto* element = reinterpret_cast<const ui::CScreenElement*>(VirtualBase(self, -0x440));
     if (element->parent != 0) {
-        const void* type = reinterpret_cast<TypeidFn>(kRtTypeid)(reinterpret_cast<const void*>(element->parent));
-        reinterpret_cast<TypeInfoEqualFn>(kTypeInfoEqual)(type, nullptr,
+        const void* type = S3RE_CALL(kRtTypeid, msvc6::Rtti_Typeid)(reinterpret_cast<const void*>(element->parent));
+        S3RE_CALL(kTypeInfoEqual, msvc6::TypeInfo_Equals)(type, nullptr,
                                                           reinterpret_cast<const void*>(type_descriptor::kCDropdown));
     }
     if (element->flag1f != 0) {

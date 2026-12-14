@@ -25,6 +25,7 @@
 // DirectSound log, DebugLog and the exception. Both objects are destroyed
 // by the original destructor afterwards.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/framework_layout.h"
@@ -46,6 +47,17 @@
 #include <cstring>
 #include <string>
 #include <vector>
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct PtrVector;
+struct VectorBase;
+VectorBase* __fastcall VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);  // watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // watcom/string_vector.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*, std::uint32_t key);    // watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*, std::uint32_t key);  // watcom/skiplist_ops.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -298,9 +310,9 @@ using DictFindFn = std::uint32_t(__fastcall*)(void* dict, void* edx, const std::
 // dict[key] = value, as GetEffect's inlined operator[] does it.
 void DictSet(fileformats::SkipListDict* dict, std::uint32_t key, std::uint32_t value) {
     dict->key_slot = key;
-    std::uint32_t node = reinterpret_cast<DictFindFn>(kDictFind)(dict, nullptr, &dict->key_slot);
+    std::uint32_t node = S3RE_CALL_AS(kDictFind, watcom::WCSkipNonTempBase_BaseFind, DictFindFn)(dict, nullptr, &dict->key_slot);
     if (node == 0) {
-        node = reinterpret_cast<DictFindFn>(kDictInsert)(dict, nullptr, &dict->key_slot);
+        node = S3RE_CALL_AS(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert, DictFindFn)(dict, nullptr, &dict->key_slot);
     }
     *reinterpret_cast<std::uint32_t*>(node - 4) = value;
 }
@@ -313,7 +325,7 @@ void ApplyState(CSoundData* s, const State& st) {
     s->base.sound = st.sound ? FakeDSound::Sound() : nullptr;
     if (st.primary) {
         void* const primary = msvc6::GameOperatorNew(0xc);
-        reinterpret_cast<void*(__fastcall*)(void*, void*)>(kPrimaryConstruct)(primary, nullptr);
+        S3RE_CALL(kPrimaryConstruct, DirectX_CPrimaryBuffer_Construct)(primary, nullptr);
         auto* const buffer = static_cast<framework::CDirectSoundBuffer*>(primary);
         buffer->buffer = st.primaryBuffer;
         buffer->createFlags = st.createFlags;
@@ -456,20 +468,20 @@ bool CompareLifetime(test::Context& ctx, const Functions& ours) {
 // --------------------------------------------------------------------------
 
 void BuildFolders(StringVector* folders, test::Rng& rng, int count) {
-    reinterpret_cast<void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t)>(kStringVectorConstruct)(
-        folders, nullptr, 10, 5);
+    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_5fda00)(reinterpret_cast<watcom::VectorBase*>(folders),
+                                                                       nullptr, 10, 5);
     static const char* const kFolders[] = {".", "Snd", ".\\Snd", "", "..", "D:\\S3\\Snd", "C:\\x"};
     for (int i = 0; i < count; ++i) {
         String folder{};
         msvc6::String_AssignText(&folder, nullptr, kFolders[rng.Below(7)]);
-        reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, const String*)>(
-            kStringVectorInsertAt)(folders, nullptr, folders->length, &folder);
+        S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
+            reinterpret_cast<watcom::PtrVector*>(folders), nullptr, static_cast<std::int32_t>(folders->length), &folder);
         msvc6::String_Destroy(&folder, nullptr);
     }
 }
 
 void DestroyFolders(StringVector* folders) {
-    reinterpret_cast<void(__fastcall*)(void*, void*)>(kStringVectorDestroy)(folders, nullptr);
+    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(reinterpret_cast<watcom::VectorBase*>(folders), nullptr);
 }
 
 bool CompareFind(test::Context& ctx, const Functions& ours) {

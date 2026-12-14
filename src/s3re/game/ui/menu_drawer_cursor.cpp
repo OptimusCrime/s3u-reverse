@@ -30,6 +30,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
@@ -48,6 +49,9 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// graphics/gfx_draw.cpp
+void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos,
+                                   const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
 std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void*, void* rect, void* desc, std::uint32_t flags);
 // framework/framework_small.cpp
@@ -146,7 +150,7 @@ void DrawCursorImage(CDrawer* self, const std::uint32_t* image, const SurfaceDes
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; } (0x498819)
         [&] {
             const std::uint32_t* position = S3RE_CALL_AS(kNegate, Point16_Negate, NegateFn)(&offset, nullptr, &negated);
-            reinterpret_cast<DrawSpriteFn>(kDrawSprite)(image, nullptr, desc, position, &clip, kFullBrightness,
+            S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, DrawSpriteFn)(image, nullptr, desc, position, &clip, kFullBrightness,
                                                         kWholeSprite);
         },
         [&] { UnlockChecked(AsPointer(self->mouse_surface), desc->surface); });

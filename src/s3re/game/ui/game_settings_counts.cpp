@@ -70,7 +70,11 @@ std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*);
 // ui/game_settings_local_player.cpp
 void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
 // ui/game_settings_vectors.cpp
+std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id);
 std::int32_t __fastcall TeamVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
+// ui/game_teams.cpp
+CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
+std::uint32_t __fastcall CTeam_Destroy(CTeam* self, void*);
 // ui/game_team_slots.cpp
 std::uint32_t __fastcall CTeam_FitsPlayerCounts(std::uintptr_t self, void*, std::int32_t minHumans,
                                                 std::int32_t maxHumans, std::int32_t minComputers,
@@ -353,9 +357,6 @@ S3RE_TEST(GameSettingsCounts_ComparisonDetectsWrongImplementation) {
 
 namespace {
 
-using TeamConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t id);
-using AddPlayerIdFn = void(__fastcall*)(void* self, void* edx, std::uint32_t id);
-using TeamDestroyFn = void(__fastcall*)(void* self, void* edx);
 constexpr std::uintptr_t kTeamConstructId = 0x004a02d0;  // Dirk::CTeam::CTeam(id) (verified)
 constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;      // Dirk::CTeam::AddPlayerId (verified)
 
@@ -372,9 +373,9 @@ public:
         rng.Fill(bytes_, sizeof(bytes_));
         InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes_));
         for (std::uint32_t t = 0; t < teamCount; ++t) {
-            reinterpret_cast<TeamConstructFn>(kTeamConstructId)(&teams_[t], nullptr, t);
+            S3RE_CALL(kTeamConstructId, CTeam_ConstructId)(&teams_[t], nullptr, static_cast<std::int32_t>(t));
             for (const std::uint32_t id : members[t]) {
-                reinterpret_cast<AddPlayerIdFn>(kAddPlayerId)(&teams_[t], nullptr, id);
+                S3RE_CALL(kAddPlayerId, CTeam_AddPlayerId)(&teams_[t], nullptr, static_cast<std::int32_t>(id));
             }
         }
         GameSettings* s = get();
@@ -391,7 +392,7 @@ public:
     }
     ~LayoutSettings() {
         for (CTeam& team : teams_) {
-            reinterpret_cast<TeamDestroyFn>(kTeamDestruct)(&team, nullptr);
+            S3RE_CALL(kTeamDestruct, CTeam_Destroy)(&team, nullptr);
         }
         DeleteCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes_));
     }

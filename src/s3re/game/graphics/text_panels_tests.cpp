@@ -15,6 +15,7 @@
 // formats with the real sprintf; PanelString's by-value string is freed
 // by the helper (sometimes shared, so the split runs).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
@@ -659,7 +660,7 @@ void __fastcall WrongRenderMessageTexts(CDrawer* self, void* edx, const DrawData
     CDrawer_RenderMessageTexts(self, edx, data);
     g_uiCellSize = saved;
     if (data->messages[1].shown != 0) {
-        reinterpret_cast<TextRectFn>(kClearTextRect)(self, nullptr, 0, 0, 0, 0);
+        S3RE_CALL(kClearTextRect, CDrawer_ClearTextRect)(self, nullptr, 0, 0, 0, 0);
     }
 }
 

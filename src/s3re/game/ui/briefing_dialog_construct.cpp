@@ -53,6 +53,8 @@ std::uint32_t __fastcall CompleteDestructor_4416e0(std::uintptr_t self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
+// Our replacement called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
@@ -290,8 +292,7 @@ int g_throwAt = -1;
 
 std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
     if (g_calls++ == g_throwAt) {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)("x", "y", 1);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
     }
     if (call.callee == kGuiImage) {
         *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(raw[0])) = 0x5000u + raw[1];

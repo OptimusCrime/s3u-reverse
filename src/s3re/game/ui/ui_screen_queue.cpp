@@ -27,6 +27,8 @@
 #include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
+#include "game/ui/ui_message.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -43,6 +45,9 @@ SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CScreenElement_OnMessage(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 
 namespace {
 
@@ -82,7 +87,6 @@ using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 struct Message {  // 20 bytes, passed by value
     std::uint32_t words[5];
 };
-using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 std::uint32_t TakeFirst(std::uintptr_t list) {
     return reinterpret_cast<std::uint32_t>(
@@ -94,8 +98,8 @@ std::uint32_t DeleteLink(std::uintptr_t list, std::uint32_t link) {
 }
 
 std::uint8_t HasQueued(std::uintptr_t screen) {
-    using HasQueuedFn = std::uint8_t(__fastcall*)(std::uintptr_t self, void* edx);
-    return reinterpret_cast<HasQueuedFn>(kHasQueuedMessages)(screen, nullptr);
+    return static_cast<std::uint8_t>(  // the callers read AL only
+        S3RE_CALL(kHasQueuedMessages, CScreen_HasQueuedMessages)(reinterpret_cast<const ScreenQueue*>(screen), nullptr));
 }
 
 // Takes the first queued message out into `message`; false (message
@@ -111,7 +115,7 @@ bool TakeMessage(std::uintptr_t queue, Message& message) {
 }
 
 std::uint32_t Dispatch(std::uintptr_t element, const Message& message) {
-    return reinterpret_cast<MessageFn>(kElementOnMessage)(element, nullptr, message);
+    return S3RE_CALL(kElementOnMessage, CScreenElement_OnMessage)(reinterpret_cast<void*>(element), nullptr, ui::AsMessage(message));
 }
 
 }  // namespace
@@ -123,8 +127,8 @@ using PopModalFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, st
 // Purpose: Handles one message the screen's elements posted (one per call
 // from the UI loop).
 std::uint32_t __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void*) {
-    using HasQueuedWordFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-    const std::uint32_t queued = reinterpret_cast<HasQueuedWordFn>(kHasQueuedMessages)(self, nullptr);
+    const std::uint32_t queued =
+        S3RE_CALL(kHasQueuedMessages, CScreen_HasQueuedMessages)(reinterpret_cast<const ScreenQueue*>(self), nullptr);
     if (static_cast<std::uint8_t>(queued) == 0) {
         return queued;
     }

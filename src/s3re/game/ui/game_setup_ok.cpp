@@ -49,6 +49,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/game_settings_new_game.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -334,7 +335,7 @@ void StartNewGame(SetupOkFields* dialog, std::uint32_t teamValue, OkFrame& frame
                                                  std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                                  std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                                  std::uint32_t, std::uint32_t);
-    reinterpret_cast<NewGameFn>(kNewGame)(
+    S3RE_CALL_AS(kNewGame, GameSettings_NewGame, NewGameFn)(
         static_cast<std::uint32_t>(g_gameSettings.address()), nullptr, notLadder, either, checked1284,
         Ptr(dialog->teamsA), Ptr(dialog->teamsB), dialog->value31b0, pathAt, teamValue, dialog->dropdown400,
         dialog->dropdownAd0, checked1318, checked13ac, dialog->value31e4);

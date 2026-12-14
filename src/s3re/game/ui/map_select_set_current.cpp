@@ -53,6 +53,7 @@ void __fastcall String_TidyFree(String* self, void*);
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 // fileformats/map_file.cpp
 std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
                                            std::uint32_t subIndex);
@@ -115,8 +116,6 @@ std::uint32_t& Dword(std::uintptr_t self, std::size_t offset) {
 String* StringAt(std::uintptr_t self, std::size_t offset) {
     return reinterpret_cast<String*>(self + offset);  // raw-ok: the dialog's string members
 }
-
-using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
 
 bool Equals(const String* directory, const char* chars, std::uint32_t count) {
     return S3RE_CALL(kCompareChars, msvc6::String_CompareChars)(directory, nullptr, 0, directory->len, chars, count) ==
@@ -270,7 +269,7 @@ int g_throwAt = -1;
 
 void Step() {
     if (g_stubCalls++ == g_throwAt) {
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)("x", "y", 1);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
     }
 }
 std::uint32_t N(std::uintptr_t v) { return scene::Norm(static_cast<std::uint32_t>(v)); }

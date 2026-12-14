@@ -40,6 +40,7 @@
 
 #include "game/call.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
@@ -154,6 +155,11 @@ std::uint32_t BareResize(VectorBase* self, std::uint32_t n, std::uint32_t elemen
     return 1;
 }
 
+// A CColumn at a vector slot's address.
+ListColumn* ColumnAt(std::uint32_t address) {
+    return reinterpret_cast<ListColumn*>(static_cast<std::uintptr_t>(address));
+}
+
 }  // namespace
 
 using IndexCheckFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
@@ -223,18 +229,18 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, v
     if (at == self->length) {
         const std::uint32_t slot = self->data + at * kColumnBytes;
         if (slot != 0) {
-            reinterpret_cast<Thiscall1>(kColumnCopy)(slot, nullptr, value);
+            S3RE_CALL(kColumnCopy, CColumn_CopyConstruct)(ColumnAt(slot), nullptr, ColumnAt(value));
         }
     } else {
         const std::uint32_t end = self->data + self->length * kColumnBytes;
         if (end != 0) {
-            reinterpret_cast<Thiscall1>(kColumnCopy)(end, nullptr, end - kColumnBytes);
+            S3RE_CALL(kColumnCopy, CColumn_CopyConstruct)(ColumnAt(end), nullptr, ColumnAt(end - kColumnBytes));
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
             const std::uint32_t from = self->data + static_cast<std::uint32_t>(k) * kColumnBytes;
-            reinterpret_cast<Thiscall1>(kColumnAssign)(from + kColumnBytes, nullptr, from);
+            S3RE_CALL(kColumnAssign, CColumn_Assign)(ColumnAt(from + kColumnBytes), nullptr, ColumnAt(from));
         }
-        reinterpret_cast<Thiscall1>(kColumnAssign)(self->data + at * kColumnBytes, nullptr, value);
+        S3RE_CALL(kColumnAssign, CColumn_Assign)(ColumnAt(self->data + at * kColumnBytes), nullptr, ColumnAt(value));
     }
     ++self->length;
     ++self->filled;

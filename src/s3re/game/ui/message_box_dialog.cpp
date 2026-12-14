@@ -174,7 +174,6 @@ using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 using EditFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect, StringBytes text,
                                           std::uint32_t mostDerived);
 using DeleteFn = void(__cdecl*)(std::uintptr_t block);
-using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
 
 template <typename F>
 std::uint32_t Call0(F fn, std::uintptr_t self) {
@@ -407,7 +406,7 @@ std::uint8_t* Buffer() { return reinterpret_cast<std::uint8_t*>(kit::Current().b
 
 std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
     if (g_calls++ == g_throwAt) {
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)("x", "y", 1);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
     }
     if (call.callee == kOperatorNew) {
         return static_cast<std::uint32_t>(kit::Current().base + kHeap + 0x100 * static_cast<std::size_t>(g_blocks++));

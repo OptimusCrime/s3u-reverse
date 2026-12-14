@@ -67,6 +67,7 @@
 #include "game/call.h"
 #include "watcom/vector_base.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "hooks.h"
 
@@ -462,7 +463,8 @@ std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, std::uint32
     std::int32_t y = static_cast<std::int32_t>(
         static_cast<std::uint32_t>(HalfDifference(area->bottom - area->top, metrics.tmHeight)) +
         static_cast<std::uint32_t>(area->top));
-    if (reinterpret_cast<ButtonFlagFn>(kButtonIsPressed)(self + tbd::kButton, nullptr) ||
+    if (static_cast<std::uint8_t>(S3RE_CALL(kButtonIsPressed, CButton_IsPressed)(
+            reinterpret_cast<const ButtonFields*>(self + tbd::kButton), nullptr)) != 0 ||
         S3RE_CALL_AS(kButtonIsChecked, CButton_IsChecked, ButtonFlagFn)(self + tbd::kButton, nullptr)) {
         x += kPressedShift;
         y += kPressedShift;

@@ -143,6 +143,13 @@ VectorBase* __fastcall BareVectorConstructor_428e70(VectorBase* self, void*, std
 std::uint32_t __fastcall VectorDestructor_427e40(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+void __cdecl AdjustorThunk_41b630();  // msvc6/thunks_adjustor.cpp, naked
+void __cdecl JmpThunk_41d9b0();       // msvc6/thunks_adjustor.cpp, naked
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -533,7 +540,8 @@ MessageLink* __fastcall MsgConsoleList_NewLink(MessageQueue* self, void*, const 
 std::uint32_t __fastcall CScreen_PostMessage(std::uintptr_t self, void*, Message message) {
     const std::uintptr_t queue = self - 0x1c;
     const std::uint32_t link =
-        reinterpret_cast<Thiscall1>(kNewLink)(queue, nullptr, reinterpret_cast<std::uint32_t>(&message));
+        reinterpret_cast<std::uint32_t>(S3RE_CALL(kNewLink, MsgConsoleList_NewLink)(
+            reinterpret_cast<MessageQueue*>(queue), nullptr, &message));
     if (link == 0) {
         S3RE_CALL_AS(kQueueOutOfMemory, NoOp, Thiscall0)(queue, nullptr);
         return 0;
@@ -652,7 +660,7 @@ void TextButtonRest(std::uintptr_t self, std::uint32_t mostDerived, Body body) {
     framework::UndoOnUnwind(
         [&] {
             framework::UndoOnUnwind(body, [&] {
-                reinterpret_cast<Thiscall0>(kImageButtonDestroyThunk)(self + kImageButtonElement, nullptr);
+                S3RE_CALL_AS(kImageButtonDestroyThunk, msvc6::AdjustorThunk_41b630, Thiscall0)(self + kImageButtonElement, nullptr);
             });
         },
         [&] { DestroyBuiltElement(self + kTextButtonElement, mostDerived); });
@@ -718,7 +726,7 @@ std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*
                 },
                 [&] { msvc6::String_Destroy(&label->text, nullptr); });  // state 1
         },
-        [&] { reinterpret_cast<Thiscall0>(kStaticControlDestroy)(self, nullptr); });  // state 0
+        [&] { S3RE_CALL_AS(kStaticControlDestroy, msvc6::JmpThunk_41d9b0, Thiscall0)(self, nullptr); });  // state 0
     return self;
 }
 
@@ -906,8 +914,7 @@ void MaybeThrow() {
     }
     ++g_thrown;
     static std::uint32_t value = 0x7e57;
-    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+    S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(&value, reinterpret_cast<const void*>(throw_info::kInt));
 }
 std::uint32_t g_clock = 0;
 std::uint32_t g_allocFails = 0;
@@ -1542,7 +1549,7 @@ std::uint32_t __fastcall WrongOnTimer(std::uintptr_t self, void*) {
     auto* control = reinterpret_cast<ui::CControl*>(object);
     if (reinterpret_cast<const ui::CScreenElement*>(VirtualBase(object + 4))->mouse_inside != 0 &&
         control->tooltip == 0) {
-        reinterpret_cast<Thiscall0>(kShowTooltip)(object, nullptr);
+        S3RE_CALL(kShowTooltip, CControl_ShowTooltip)(control, nullptr);
     }
     if (control->timer_functor == 0) {
         return 0;
@@ -1559,9 +1566,9 @@ std::uintptr_t __fastcall WrongButtonNoUnwinding(std::uintptr_t self, void*, REC
     // The virtual base is not destroyed when CControl's constructor throws.
     if (mostDerived != 0) {
         Field<std::uint32_t>(self + 4) = vbtables::kCButton;
-        reinterpret_cast<Thiscall0>(kElementConstruct)(self + kButtonElement, nullptr);
+        S3RE_CALL(kElementConstruct, CScreenElement_Construct)(reinterpret_cast<void*>(self + kButtonElement), nullptr);
     }
-    reinterpret_cast<ControlConstructFn>(kControlConstruct)(self, nullptr, rect, 0);
+    S3RE_CALL(kControlConstruct, CControl_Construct)(self, nullptr, rect, 0);
     auto* button = reinterpret_cast<CButtonFields*>(self);
     button->click_functor = 0;
     button->unk3c = 0;
@@ -1577,7 +1584,7 @@ std::uint32_t __fastcall WrongButtonDestroy(std::uintptr_t self, void*) {
     // Forgets the state listener.
     const std::uintptr_t object = self - kButtonElement;
     StoreVtables(object, vtables::kCButton, vtables::kCButton_element, kButtonElement);
-    return reinterpret_cast<Thiscall0>(kControlDestroy)(object + kControlElement, nullptr);
+    return S3RE_CALL_AS(kControlDestroy, CControl_Destroy, Thiscall0)(object + kControlElement, nullptr);
 }
 
 }  // namespace

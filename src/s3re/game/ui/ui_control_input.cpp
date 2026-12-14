@@ -29,6 +29,8 @@
 #include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
+#include "game/ui/ui_message.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -41,6 +43,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CControl_OnLButtonDown(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(void* self, void*, std::uint32_t id);
 // ui/screen_element.cpp
@@ -97,7 +100,6 @@ using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 struct Message {  // 20 bytes, passed by value
     std::uint32_t words[5];
 };
-using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 std::uint32_t Invalidate(std::uintptr_t element) {
     return Slot<Thiscall0>(element, ui::element_slot::kInvalidate)(element, nullptr);
@@ -125,7 +127,7 @@ using OnTimerFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CVScrollBar_OnLButtonDown(std::uintptr_t self, void*, Message message) {
     const auto x = static_cast<LONG>(message.words[2] & 0xffff);
     const auto y = static_cast<std::int32_t>(message.words[2] >> 16);
-    reinterpret_cast<MessageFn>(kControlOnLButtonDown)(self + sb::kControl, nullptr, message);
+    S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<void*>(self + sb::kControl), nullptr, ui::AsMessage(message));
     const BOOL inside = PtInRect(&Field<RECT>(self, sb::kTrack), POINT{x, y});
     if (inside == 0) {
         return 0;
@@ -162,7 +164,6 @@ std::uint32_t __fastcall CVScrollBar_OnLButtonDown(std::uintptr_t self, void*, M
 // Purpose: Animates a button: steps its frames and switches between the
 // idle and the pressed/hot animation.
 std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
-    using ByteFn = std::uint8_t(__fastcall*)(std::uintptr_t self, void* edx);
     std::int32_t& state = Field<std::int32_t>(self, ab::kState);
     std::int32_t& countdown = Field<std::int32_t>(self, ab::kCountdown);
     auto sequenceOf = [&](std::int32_t s) {  // the original indexes without a bounds check
@@ -171,7 +172,8 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
     };
     auto pressedOrChecked = [&] {
         const std::uintptr_t button = self + ab::kButton;
-        return reinterpret_cast<ByteFn>(kButtonIsPressed)(button, nullptr) != 0 ||
+        return static_cast<std::uint8_t>(S3RE_CALL(kButtonIsPressed, CButton_IsPressed)(
+                   reinterpret_cast<const ButtonFields*>(button), nullptr)) != 0 ||
                S3RE_CALL(kButtonIsChecked, CButton_IsChecked)(button, nullptr) != 0;
     };
 

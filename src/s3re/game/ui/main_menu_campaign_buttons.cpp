@@ -143,7 +143,6 @@ static_assert(offsetof(MainMenuCampaign, missionCdVbptr) == 0x1f4);
 static_assert(offsetof(MainMenuCampaign, amazonsVbptr) == 0x288);
 
 using ByteFn = std::uint8_t(__fastcall*)(std::uintptr_t self, void* edx);
-using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
 using DeleteFn = std::uint32_t(__cdecl*)(void* block);
 
 // The CScreenElement virtual base of a member (0 for a null member).
@@ -416,7 +415,7 @@ std::uint32_t __fastcall WrongOnCampaignButton(std::uintptr_t self, void*, std::
     }
     String cd;
     cd.allocator = static_cast<std::uint8_t>(sender);
-    reinterpret_cast<TidyFn>(kTidy)(&cd, nullptr, 0);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&cd, nullptr, 0);
     StartWithCd(self, &cd, kCdAmazons, kCommandMissionCd);
     return ReleaseCd(&cd);
 }

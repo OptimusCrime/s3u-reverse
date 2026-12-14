@@ -194,6 +194,17 @@ static_assert(offsetof(CDrawer, landscape_view) == 0x5f6e8);
 static_assert(offsetof(CDrawer, landscape_blit) == 0x5f6fc);
 static_assert(sizeof(CDrawer) == 0x5f700);
 
+// The in-game options object CDrawer::ChangeDisplayMode (0x4c7490) reads
+// (the frame's draw data, draw_data_layout.h); in a header so that the
+// callers can declare ChangeDisplayMode (S3RE_CALL).
+#pragma pack(push, 1)
+struct DisplayOptions {
+    std::uint8_t unk00[0xa0];
+    std::int32_t display_mode;  // +0xa0 1..3 (g_displayMode values)
+};
+#pragma pack(pop)
+static_assert(offsetof(DisplayOptions, display_mode) == 0xa0);
+
 template <typename T>
 CDrawer* DrawerOf(T* self) {
     return reinterpret_cast<CDrawer*>(self);

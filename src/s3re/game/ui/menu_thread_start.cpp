@@ -45,6 +45,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/win32_timer.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
@@ -177,8 +178,6 @@ enum MenuState : std::uint32_t {
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 using AllocatorFn = void*(__fastcall*)(std::uint32_t size);
 
 #pragma pack(push, 1)
@@ -362,8 +361,9 @@ std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/
     const auto* screenVtable = *reinterpret_cast<const std::uintptr_t* const*>(screenPart);
     reinterpret_cast<Member1>(screenVtable[0])(screenPart, nullptr, ElementOf(self->current_screen));
 
-    reinterpret_cast<Member3>(kTimerCreate)(self->timer, nullptr, 0, 0, 0);
-    reinterpret_cast<Member1>(kTimerStartPeriodic)(self->timer, nullptr, kTimerPeriod);
+    auto* const timer = reinterpret_cast<TimerFields*>(static_cast<std::uintptr_t>(self->timer));
+    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(timer, nullptr, 0, 0, 0);
+    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(timer, nullptr, kTimerPeriod);
     AddWaitables(self);
 
     const std::uint32_t drawer = reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(

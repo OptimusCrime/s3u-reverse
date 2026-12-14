@@ -37,6 +37,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
@@ -54,6 +55,11 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// graphics/gfx_draw.cpp
+void __fastcall GfxDword_DrawGuiImage(const void* self, void*, const gfx::SurfaceDesc* desc, std::uint32_t pos,
+                                     gfx::ClipRect clip, std::uint32_t brightness);
+// Our replacement called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 // framework/directx_draw.cpp
 std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void*, void* rect, void* desc, std::uint32_t flags);
 // framework/framework_small.cpp
@@ -115,7 +121,6 @@ struct SurfaceDesc {
 };
 
 using UnlockFn = std::int32_t(__stdcall*)(std::uint32_t self, void* bits);
-using Point16Fn = std::uint32_t*(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y);
 using GraphicsDataFn = std::uint32_t(__stdcall*)();
 using DrawGuiImageFn = std::uint32_t(__fastcall*)(std::uint32_t image, void* edx, SurfaceDesc* desc,
                                                   std::uint32_t point, RECT rect, std::uint32_t alpha);
@@ -170,7 +175,7 @@ void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32
     const std::uint32_t data = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
     const std::uint32_t gfx = S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(
         reinterpret_cast<void*>(data), nullptr, Address(&found), image);
-    reinterpret_cast<DrawGuiImageFn>(kDrawGuiImage)(gfx, nullptr, desc, point, clipped, kOpaque);
+    S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(gfx, nullptr, desc, point, clipped, kOpaque);
 }
 
 // The thumb rect (see the header): x87 code done in double.
@@ -251,7 +256,7 @@ std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, std:
     Lock(surface, &desc);
     msvc6::CatchAllCleanUpRethrow(
         [&] {
-            reinterpret_cast<DrawGuiImageFn>(kDrawGuiImage)(static_cast<std::uint32_t>(image), nullptr, &desc, point,
+            S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(static_cast<std::uint32_t>(image), nullptr, &desc, point,
                                                             *clip, kOpaque);
         },
         [&] { Unlock(surface, desc); });
@@ -303,10 +308,9 @@ constexpr std::uint32_t kUnwindMarker = 0xf1f1f1f1u;  // recorded when the throw
 
 std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
     if (g_plan.calls++ == g_plan.throwAt) {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
         test::ThrowUnwinding(
             [] {
-                reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kDDUnlock.c_str(), texts::kDialogFile.c_str(),
+                S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kDDUnlock.c_str(), texts::kDialogFile.c_str(),
                                                              1);
             },
             [] { kit::Record(kUnwindMarker, 0, nullptr, 0); });
@@ -456,7 +460,7 @@ std::int32_t __fastcall WrongDraw(std::uintptr_t self, void* edx, std::uint32_t 
 std::uint32_t __fastcall WrongFill(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip) {
     SurfaceDesc desc;
     Lock(surface, &desc);
-    reinterpret_cast<DrawGuiImageFn>(kDrawGuiImage)(static_cast<std::uint32_t>(self + kDialogBackground), nullptr,
+    S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(static_cast<std::uint32_t>(self + kDialogBackground), nullptr,
                                                     &desc, 0, *clip, kOpaque);
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
@@ -475,8 +479,8 @@ std::uint32_t __fastcall WrongFillFilterOrder(std::uintptr_t self, void*, std::u
                                                                                            nullptr));
     const LONG left = rectLeft[0];
     std::uint32_t point = 0;
-    reinterpret_cast<Point16Fn>(kPoint16)(&point, nullptr, static_cast<std::uint32_t>(left),
-                                          static_cast<std::uint32_t>(top));
+    S3RE_CALL(kPoint16, Point16_Construct)(&point, nullptr, static_cast<std::uint32_t>(left),
+                                           static_cast<std::uint32_t>(top));
     const std::uintptr_t image = self + kDialogBackground;
     if (static_cast<std::uint8_t>(CallAt<Thiscall0>(kImageIsValid)(image, nullptr)) == 0) {
         return CallAt<Thiscall2>(kGroupFillBackground)(self + kDialogGroupPart, nullptr, surface, Address(clip));
@@ -484,7 +488,7 @@ std::uint32_t __fastcall WrongFillFilterOrder(std::uintptr_t self, void*, std::u
     SurfaceDesc desc;
     Lock(surface, &desc);
     __try {
-        reinterpret_cast<DrawGuiImageFn>(kDrawGuiImage)(static_cast<std::uint32_t>(image), nullptr, &desc, point,
+        S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(static_cast<std::uint32_t>(image), nullptr, &desc, point,
                                                         *clip, kOpaque);
     } __except (UnlockInFilter(surface, &desc)) {
     }

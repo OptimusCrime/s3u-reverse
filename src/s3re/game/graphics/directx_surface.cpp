@@ -61,7 +61,14 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+void __cdecl JmpThunk_54be60();                                             // msvc6/thunks_adjustor.cpp, naked
 }  // namespace s3re::msvc6
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall DirectX_COffscreenSurface_Construct(void* self, void* edx);           // framework/directx_draw.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -544,12 +551,9 @@ std::uint32_t __stdcall LeakingThrowIfDDFailed(std::int32_t hr, const char* wher
     if (hr < 0) {
         void* exception = msvc6::GameOperatorNew(kGameExceptionBytes);
         if (exception != nullptr) {
-            using CtorFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where,
-                                              std::uint32_t c);
-            exception = reinterpret_cast<CtorFn>(kDirectDrawExceptionCtor)(exception, nullptr, hr, where, 1);
+            exception = S3RE_CALL(kDirectDrawExceptionCtor, DirectX_CDirectDrawException_Construct)(exception, nullptr, hr, where, 1);
         }
-        using ThrowFn = void(__stdcall*)(void* object, const void* info);
-        reinterpret_cast<ThrowFn>(kCxxThrowException)(
+        S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
             &exception, reinterpret_cast<const void*>(throw_info::kDirectDrawException));
     }
     return 0;
@@ -828,8 +832,7 @@ struct LandscapeTable {
 };
 
 void* GameNew(std::uint32_t bytes) {
-    using Fn = void*(__cdecl*)(std::uint32_t);
-    return reinterpret_cast<Fn>(kOperatorNewAddress)(bytes);
+    return S3RE_CALL(kOperatorNewAddress, msvc6::Crt_OperatorNew)(bytes);
 }
 
 // Destroys the base when the constructor is left by an exception.
@@ -838,7 +841,7 @@ struct BaseGuard {
     bool done = false;
     ~BaseGuard() {
         if (!done) {
-            reinterpret_cast<SurfaceFn>(kLandscapeBaseDestroy)(self, nullptr);
+            S3RE_CALL_AS(kLandscapeBaseDestroy, msvc6::JmpThunk_54be60, SurfaceFn)(self, nullptr);
         }
     }
 };
@@ -850,7 +853,7 @@ using LandscapeConstructFn = void*(__fastcall*)(void* self, void* edx, void* gra
 // Purpose: Creates the landscape surface (the off-screen surface the map's
 // terrain is drawn into) and allocates its pattern and palette tables.
 void* __fastcall CLandscapeSurface_Construct(void* self, void* /*edx*/, void* graphics) {
-    reinterpret_cast<SurfaceFn>(kOffscreenSurfaceConstruct)(self, nullptr);
+    S3RE_CALL(kOffscreenSurfaceConstruct, DirectX_COffscreenSurface_Construct)(self, nullptr);
     BaseGuard guard{self};
     CLandscapeSurface* const landscape = AsLandscape(self);
     landscape->width = 0;
@@ -871,8 +874,8 @@ void* __fastcall CLandscapeSurface_Construct(void* self, void* /*edx*/, void* gr
         void* const block = GameNew(table.bytes);
         RawAt<void*>(landscape, table.field) = block;
         if (block == nullptr) {
-            using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-            reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(GameText(table.name).c_str(), texts::kLandscapeFile.c_str(), table.line);
+            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(GameText(table.name).c_str(), texts::kLandscapeFile.c_str(),
+                                                                 static_cast<std::int32_t>(table.line));
         }
     }
     guard.done = true;

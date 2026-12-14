@@ -113,11 +113,8 @@ struct MainMenuSerial {
 #pragma pack(pop)
 static_assert(offsetof(MainMenuSerial, graphicsData) == 0xc4);
 
-using StringOutFn = String*(__fastcall*)(void* self, void* edx, String* result);
 using ByteStringFn = std::uint8_t(__fastcall*)(void* self, void* edx, const String* s);
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
-using AssignSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                            std::uint32_t n);
 
 void* Config() { return &g_config.get(); }
 
@@ -331,10 +328,10 @@ std::uint32_t __fastcall WrongCheckSerialNumber(std::uintptr_t self, void*) {
     const auto* menu = reinterpret_cast<const MainMenuSerial*>(self);
     String serial;
     serial.allocator = 0;
-    reinterpret_cast<TidyFn>(kTidy)(&serial, nullptr, 0);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&serial, nullptr, 0);
     String configured;
-    reinterpret_cast<StringOutFn>(kGetSerial)(Config(), nullptr, &configured);
-    reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(&serial, nullptr, &configured, 0, g_stringNpos.get());
+    S3RE_CALL(kGetSerial, GameConfig_SerialNumber)(reinterpret_cast<const game::GameConfig*>(Config()), nullptr, &configured);
+    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&serial, nullptr, &configured, 0, g_stringNpos.get());
     Free(&configured);
     const bool result = AskForSerial(menu, &serial);
     const std::uint32_t eax = Free(&serial);

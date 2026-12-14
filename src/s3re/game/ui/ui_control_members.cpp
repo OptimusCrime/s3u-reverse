@@ -94,6 +94,8 @@
 #include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
+#include "game/ui/ui_message.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -117,6 +119,7 @@ String* __fastcall String_AssignTextOrEmpty(String* self, void*, const char* s);
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CControl_OnLButtonDown(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // debug_log.cpp
 void __cdecl Hooked_DebugLog(const char*, ...);
 // graphics/directx_surface.cpp
@@ -147,18 +150,8 @@ namespace {
 
 #pragma pack(push, 1)
 // The parts of the controls these members use, each anchored where the
-// member's `this` points (the field offsets in the comments are from it).
-struct ListColumn {  // CListView::CColumn
-    std::uint32_t index;          // 0x00
-    std::uint32_t type;           // 0x04 cell type
-    std::uint32_t width;          // 0x08
-    std::uint32_t unk0c;
-    std::uint32_t tooltip_text;   // 0x10 text id
-    std::uint32_t x;              // 0x14
-    std::uint32_t click_listener; // 0x18
-    std::uint32_t header;         // 0x1c the header CStaticText (owned)
-};
-static_assert(sizeof(ListColumn) == 0x20);
+// member's `this` points (the field offsets in the comments are from it;
+// the ones other files need are in game/ui/ui_control_fields.h).
 struct ListLine {  // CListView::CLine
     std::uint32_t index;   // 0x00
     std::uint32_t height;  // 0x04
@@ -175,16 +168,6 @@ struct ListViewHeader {  // CListView, from the object's start
     std::uint8_t headers_shown;   // 0x4f2
 };
 static_assert(offsetof(ListViewHeader, headers_shown) == 0x4f2);
-struct ScreenQueue {  // CScreen, from the object's start
-    std::uint8_t unk00[0x84];
-    std::uint32_t message_count;  // 0x84
-};
-struct StaticFrameFields {  // CStaticImage / CStaticFrame / CStaticColorIndexedFrame
-    std::uint8_t control[0x20];   // CStaticControl
-    std::uint32_t value20;        // image / file
-    std::uint32_t value24;        // frame
-    std::uint32_t value28;
-};
 #pragma pack(pop)
 
 // The virtual-base adjustments: `this` + delta + vbtable[1], where the
@@ -200,7 +183,6 @@ T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a
 }
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
 struct Message {
     std::uint32_t words[5];
@@ -303,7 +285,7 @@ std::uint32_t __fastcall CEditControl_OnLButtonDown(std::uintptr_t self, void*, 
         return S3RE_CALL_AS(kElementOnLButtonDown, CScreenElement_OnLButtonDown, MessageHandlerFn)(
             VirtualBase(self, -0x6c), nullptr, message);
     }
-    return reinterpret_cast<MessageHandlerFn>(kControlOnLButtonDown)(self - 0x34, nullptr, message);
+    return S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<void*>(self - 0x34), nullptr, ui::AsMessage(message));
 }
 
 // Purpose: Moves a vertical scroll bar: its group moves, and the track
@@ -522,7 +504,9 @@ std::uint32_t __fastcall CListView_FillBackground(std::uintptr_t self, void*, st
 
 // Purpose: The Watcom column vector's element comparison (CColumn ==).
 std::uint32_t __stdcall CColumnVector_BaseEquivalent(std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Thiscall1>(kColumnEqual)(a, nullptr, b) & 0xff;
+    return S3RE_CALL(kColumnEqual, CColumn_Equal)(reinterpret_cast<const ListColumn*>(static_cast<std::uintptr_t>(a)), nullptr,
+                                                 reinterpret_cast<const ListColumn*>(static_cast<std::uintptr_t>(b))) &
+           0xff;
 }
 
 // Purpose: Frees a link of a Watcom intrusive list.

@@ -53,6 +53,7 @@
 #include "watcom/vector_base.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -161,9 +162,6 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
 }
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
 
 // The inlined operator[] check of the column vector (see the header).
 std::uint32_t ColumnIndex(std::uintptr_t columns, std::int32_t index) {
@@ -238,8 +236,10 @@ void __fastcall CListView_SetCellUpDown(std::uintptr_t self, void*, std::uint32_
         return;
     }
     const std::uint32_t upDown = CellAs(self, (line << 16) + column, type_descriptor::kCUpDown);
-    reinterpret_cast<Thiscall2>(kUpDownSetRange)(upDown, nullptr, minimum, maximum);
-    reinterpret_cast<Thiscall1>(kUpDownSetValue)(upDown, nullptr, value);
+    auto* const spinner = reinterpret_cast<CUpDown*>(static_cast<std::uintptr_t>(upDown));
+    S3RE_CALL(kUpDownSetRange, CUpDown_SetRange)(spinner, nullptr, static_cast<std::int32_t>(minimum),
+                                                 static_cast<std::int32_t>(maximum));
+    S3RE_CALL(kUpDownSetValue, CUpDown_SetValue)(spinner, nullptr, static_cast<std::int32_t>(value));
 }
 
 // Purpose: Sets the progress shown in a list view cell (e.g. a player's loading progress).
@@ -270,9 +270,10 @@ void __fastcall CListView_SetColumnTooltip(std::uintptr_t self, void*, std::uint
 std::uint32_t __fastcall CListView_UpdateScrollBar(std::uintptr_t self, void*) {
     const std::uintptr_t scrollBar = self + off::kScrollBar;
     const std::int32_t elementTop = Field<LONG>(self + 4 + Displacement(self, 4), offsetof(ui::CScreenElement, rect) + 4);
-    reinterpret_cast<Thiscall3>(kScrollSetRange)(scrollBar, nullptr, Field<std::uint32_t>(self, off::kTopLine),
-                                                 Field<std::uint32_t>(self, off::kLineCount),
-                                                 Field<std::uint32_t>(self, off::kFullyVisible));
+    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<ScrollBarFields*>(scrollBar), nullptr,
+                                                     Field<std::int32_t>(self, off::kTopLine),
+                                                     Field<std::int32_t>(self, off::kLineCount),
+                                                     Field<std::int32_t>(self, off::kFullyVisible));
     LONG y = elementTop;
     if (Field<std::uint8_t>(self, off::kHeadersShown) != 0) {
         y += Field<LONG>(self, off::kHeaderHeight);
@@ -325,8 +326,9 @@ void __fastcall CListView_LayoutColumns(std::uintptr_t self, void*) {
         const std::uintptr_t column = Column(self, static_cast<std::int32_t>(i));
         const auto height = Field<std::uint32_t>(self, off::kHeaderHeight);
         const LONG top = Field<LONG>(self + 4 + Displacement(self, 4), offsetof(ui::CScreenElement, rect) + 4);
-        reinterpret_cast<Thiscall3>(kColumnSetPosition)(column, nullptr, static_cast<std::uint32_t>(start),
-                                                        static_cast<std::uint32_t>(top), height);
+        S3RE_CALL(kColumnSetPosition, CColumn_SetPosition)(reinterpret_cast<ListColumn*>(column), nullptr,
+                                                           static_cast<std::uint32_t>(start),
+                                                           static_cast<std::uint32_t>(top), height);
         if (x > client.right) {
             break;
         }
@@ -549,7 +551,9 @@ void __fastcall WrongTooltip(std::uintptr_t self, void* edx, std::uint32_t colum
     // Without the column's own tooltip.
     std::uint32_t key = column;
     for (std::uint32_t line = 0; line < Field<std::uint32_t>(self, off::kLineCount); ++line, key += 0x10000) {
-        reinterpret_cast<Thiscall1>(kControlSetTooltip)(CellAs(self, key, type_descriptor::kCControl), nullptr, textId);
+        S3RE_CALL(kControlSetTooltip, CControl_SetTooltipTextId)(
+            reinterpret_cast<ui::CControl*>(static_cast<std::uintptr_t>(CellAs(self, key, type_descriptor::kCControl))),
+            nullptr, textId);
     }
     (void)edx;
 }

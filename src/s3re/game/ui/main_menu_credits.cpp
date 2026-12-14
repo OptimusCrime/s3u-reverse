@@ -37,10 +37,6 @@ std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, 
 namespace {
 
 using msvc6::String;
-using PromptForCDFn = String*(__fastcall*)(std::uintptr_t thread, void* edx, String* result, std::uint32_t cd,
-                                           std::uint32_t flag);
-using EndDialogFn = std::uint32_t(__fastcall*)(std::uintptr_t element, void* edx, std::uint32_t result,
-                                               std::uint32_t argument);
 
 constexpr std::uintptr_t kPromptForCD = 0x00497040;  // Menus::CDrawThread::PromptForCD
 constexpr std::uintptr_t kEndDialog = 0x00416140;    // CScreenElement member (result, 0): ends the dialog (ours)
@@ -169,11 +165,11 @@ void Compare(test::Context& ctx, OnCreditsFn ours, int cases) {
 std::uint32_t __fastcall WrongOnCredits(std::uintptr_t self, void*, std::uint32_t) {
     auto* menu = reinterpret_cast<MainMenuFields*>(self);
     String answer;
-    reinterpret_cast<PromptForCDFn>(kPromptForCD)(menu->drawThread, nullptr, &answer, kCreditsCD, kCreditsPromptFlag);
+    S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD)(menu->drawThread, nullptr, &answer, kCreditsCD, kCreditsPromptFlag);
     msvc6::detail::Erase(&answer, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&answer);
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    return reinterpret_cast<EndDialogFn>(kEndDialog)(element, nullptr, kResultCredits, 0);
+    return S3RE_CALL(kEndDialog, CScreenElement_PostCommand)(element, nullptr, kResultCredits, 0);
 }
 
 }  // namespace

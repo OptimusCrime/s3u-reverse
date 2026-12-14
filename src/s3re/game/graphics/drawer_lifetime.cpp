@@ -404,7 +404,7 @@ std::uint32_t __fastcall WrongDestroy(CDrawer* self, void* /*edx*/) {
         void* const object = self->graphics;
         reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[kSlotDelete])(object, nullptr, 1);
     }
-    return reinterpret_cast<MemberFn>(kGameDrawerDestroy)(self, nullptr);
+    return S3RE_CALL(kGameDrawerDestroy, DirectX_CGameDrawer_Destroy_5b6d70)(self, nullptr);
 }
 
 }  // namespace

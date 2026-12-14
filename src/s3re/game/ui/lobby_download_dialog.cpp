@@ -65,6 +65,11 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacement called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_errors.cpp
@@ -326,7 +331,6 @@ void StartDownloadLocked(std::uintptr_t self) {
     }
     Field<std::uint32_t>(self, dld::kThread) = thread;
     if (thread == 0) {
-        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
         S3RE_CALL(dld::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpFtp, texts::kLobbyDialogsFile,
                                                                   dld::kOutOfMemoryLine);
     }
@@ -489,14 +493,13 @@ void MaybeThrow() {
     if (!scene::Current().rng.Chance(1, 10)) {
         return;
     }
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&ThrownDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCHResultPointer));
 }
 
 std::uint32_t __fastcall FtpStub(void* self, void*, const String* server, std::uint32_t files, std::uint32_t unk,
