@@ -101,6 +101,11 @@ struct StubTable {
     std::size_t count;
 };
 
+// The C++ initializer table __xc_a..__xc_z as our functions, in its order
+// (generated: static_init_table.cpp; the host runs it instead of the table
+// in S3.EXE's data, standalone stage 3 step 2).
+void ForEachCppInitializer(void (*visit)(std::uintptr_t function));
+
 // The generated tables (static_stub_*.cpp).
 extern const StubTable kEntryStubs;     // call_jump
 extern const StubTable kAtexitStubs;    // atexit_reg

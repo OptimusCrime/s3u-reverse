@@ -25,6 +25,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "msvc6/host_crt.h"
+#include "msvc6/static_stubs.h"
 #include "log.h"
 
 #include <windows.h>
@@ -419,7 +420,6 @@ namespace {
 using InitFn = void(__cdecl*)();
 using WinMainFn = int(__stdcall*)(HINSTANCE, HINSTANCE, LPSTR, int);
 using s3re::game::g_crtCInitializers;
-using s3re::game::g_crtCppInitializers;
 using s3re::game::g_crtFpInit;
 using s3re::game::g_crtPreTerminators;
 using s3re::game::g_crtTerminators;
@@ -428,9 +428,13 @@ constexpr std::uint8_t kJumpOpcode = 0xE9;  // jmp rel32
 
 constexpr std::uintptr_t kWinMain = 0x0045a120;
 
-// Whether the host runs something at this address: a jump or a dispatched
-// start (otherwise the code there is S3.EXE's, which the host doesn't run).
+// Whether the host runs something at this address: one of our functions
+// (the direct-call build's tables name them), a jump or a dispatched start
+// (otherwise the code there is S3.EXE's, which the host doesn't run).
 bool Provided(std::uintptr_t address) {
+    if (!s3re::host::InCode(address)) {
+        return true;
+    }
     const auto* code = reinterpret_cast<const std::uint8_t*>(address);
     if (*code == kJumpOpcode) {
         return true;
@@ -443,25 +447,51 @@ bool Provided(std::uintptr_t address) {
     return false;
 }
 
-// _initterm 0x61f170: calls each non-null entry of the table.
-template <std::size_t N>
-void InitTerm(InitFn (&table)[N], const char* what) {
-    unsigned called = 0, skipped = 0;
-    for (InitFn entry : table) {
-        const auto address = reinterpret_cast<std::uintptr_t>(entry);
+// One run of _initterm 0x61f170 over a table: calls each non-null entry
+// the host provides.
+struct InitTermRun {
+    const char* what;
+    unsigned called = 0;
+    unsigned skipped = 0;
+
+    void Call(std::uintptr_t address) {
         if (address == 0) {
-            continue;
+            return;
         }
         if (!Provided(address)) {
             S3RE_LOG("host: %s: skipped 0x%08x (S3.EXE's C runtime, not provided)", what,
                      static_cast<unsigned>(address));
             ++skipped;
-            continue;
+            return;
         }
-        entry();
+        reinterpret_cast<InitFn>(address)();
         ++called;
     }
-    S3RE_LOG("host: %s: %u called, %u skipped", what, called, skipped);
+    ~InitTermRun() { S3RE_LOG("host: %s: %u called, %u skipped", what, called, skipped); }
+};
+
+template <std::size_t N>
+void InitTerm(InitFn (&table)[N], const char* what) {
+    InitTermRun run{what};
+    for (InitFn entry : table) {
+        run.Call(reinterpret_cast<std::uintptr_t>(entry));
+    }
+}
+
+// The C++ initializers __xc_a..__xc_z as our functions in the table's order
+// (msvc6/static_init_table.cpp, generated; standalone stage 3 step 2): the
+// direct-call build runs them without the table in S3.EXE's data.
+InitTermRun* g_cppInitializers = nullptr;
+
+void RunCppInitializer(std::uintptr_t function) {
+    g_cppInitializers->Call(function);
+}
+
+void RunCppInitializers() {
+    InitTermRun run{"C++ initializers"};
+    g_cppInitializers = &run;
+    s3re::msvc6::ForEachCppInitializer(&RunCppInitializer);
+    g_cppInitializers = nullptr;
 }
 
 std::mutex g_onexitLock;
@@ -572,7 +602,7 @@ extern "C" int __cdecl HostRun() {
         }
     }
     InitTerm(g_crtCInitializers.get(), "C initializers");
-    InitTerm(g_crtCppInitializers.get(), "C++ initializers");
+    RunCppInitializers();
 
     STARTUPINFOA startup{};
     GetStartupInfoA(&startup);

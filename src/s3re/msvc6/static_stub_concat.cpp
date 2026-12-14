@@ -7,7 +7,9 @@
 // Every line: the stub's address in the hook; the operands are its
 // instructions' (raw-ok: S3.EXE data and code addresses of the stub).
 
+#include "game/call.h"
 #include "hooks.h"
+#include "msvc6/static_stub_decls.h"
 #include "msvc6/static_stubs.h"
 
 #include <cstdint>

@@ -28,6 +28,7 @@ add_library(s3re SHARED
     msvc6/static_string_inits.cpp
     msvc6/static_stubs.cpp
     msvc6/std_xthrow.cpp
+    msvc6/static_init_table.cpp
     msvc6/static_stub_atexit.cpp
     msvc6/static_stub_concat.cpp
     msvc6/static_stub_dtors.cpp

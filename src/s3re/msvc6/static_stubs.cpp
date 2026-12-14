@@ -16,6 +16,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/static_stub_callees.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -53,7 +54,7 @@ std::uint32_t CallWithThis(std::uintptr_t function, std::uintptr_t self, std::ui
 }
 
 std::uint32_t StringFromChars(std::uintptr_t self, std::uintptr_t text) {
-    return CallWithThis(kStringFromChars, self, text, kNpos);
+    return CallWithThis(CallAddress(S3RE_CALL(kStringFromChars, String_FromChars)), self, text, kNpos);
 }
 
 std::uint32_t GuardThenJump(std::uintptr_t guard, std::uintptr_t reg) {
@@ -338,6 +339,58 @@ void ExpectCaught(test::Context& ctx, Compare compare) {
 }
 
 }  // namespace
+
+namespace {
+
+std::vector<std::uintptr_t> g_visited;
+
+void Visit(std::uintptr_t function) {
+    g_visited.push_back(function);
+}
+
+// The non-empty entries of S3.EXE's C++ initializer table against what
+// ForEachCppInitializer visits (in the injected build its S3RE_CALLs are the
+// entries' own addresses).
+void CompareInitTable(test::Context& ctx, const std::vector<std::uintptr_t>& visited) {
+    std::vector<std::uintptr_t> table;
+    for (const game::CrtInitFn entry : game::g_crtCppInitializers.get()) {
+        if (entry != nullptr) {
+            table.push_back(reinterpret_cast<std::uintptr_t>(entry));
+        }
+    }
+    if (!S3RE_EXPECT(table.size() == visited.size())) {
+        ctx.Fail(__FILE__, __LINE__, "  %u table entries, %u visited", static_cast<unsigned>(table.size()),
+                 static_cast<unsigned>(visited.size()));
+        return;
+    }
+    for (std::size_t i = 0; i < table.size(); ++i) {
+        if (!S3RE_EXPECT(table[i] == visited[i])) {
+            ctx.Fail(__FILE__, __LINE__, "  entry %u: 0x%08x in the table, 0x%08x visited", static_cast<unsigned>(i),
+                     static_cast<unsigned>(table[i]), static_cast<unsigned>(visited[i]));
+            return;
+        }
+    }
+}
+
+std::vector<std::uintptr_t> VisitInitTable() {
+    g_visited.clear();
+    ForEachCppInitializer(&Visit);
+    return std::move(g_visited);
+}
+
+}  // namespace
+
+S3RE_TEST(StaticInitTable_MatchesImage) {
+    CompareInitTable(ctx, VisitInitTable());
+}
+
+S3RE_TEST(StaticInitTable_ComparisonDetectsWrongImplementation) {
+    ExpectCaught(ctx, [](test::Context& probe) {
+        std::vector<std::uintptr_t> visited = VisitInitTable();
+        std::swap(visited[10], visited[11]);  // two initializers in the wrong order
+        CompareInitTable(probe, visited);
+    });
+}
 
 S3RE_TEST(StaticAtexitStubs_MatchOriginal) {
     CompareAtexit(ctx, kAtexitStubs, false);

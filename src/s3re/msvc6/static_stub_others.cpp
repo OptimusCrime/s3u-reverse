@@ -21,6 +21,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/static_stub_callees.h"
 #include "msvc6/static_stubs.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -95,27 +96,27 @@ void GuardedDestroy(std::uintptr_t guard, std::uintptr_t dtor, std::uintptr_t se
 
 // Purpose (each): Constructs one global at program start (its constructor
 // takes no arguments, so the stub is just the jump).
-std::uint32_t __cdecl StaticInit_7a7c80() { return JumpWithThis(0x00523540, 0x7a7c80); }  // raw-ok
+std::uint32_t __cdecl StaticInit_7a7c80() { return JumpWithThis(CallAddress(S3RE_CALL(0x00523540, game::String_EmptyHighByteAllocator)), 0x7a7c80); }  // raw-ok
 S3RE_HOOK(0x0040ce60, StaticInit_7a7c80, StubFn, Original_StaticInit_7a7c80, StaticInit_7a7c80);
-std::uint32_t __cdecl StaticInit_7a7af0() { return JumpWithThis(0x0040d170, 0x7a7af0); }  // raw-ok
+std::uint32_t __cdecl StaticInit_7a7af0() { return JumpWithThis(CallAddress(S3RE_CALL(0x0040d170, game::GameConfig_Construct)), 0x7a7af0); }  // raw-ok
 S3RE_HOOK(0x0040cea0, StaticInit_7a7af0, StubFn, Original_StaticInit_7a7af0, StaticInit_7a7af0);
-std::uint32_t __cdecl StaticInit_7a7a18() { return JumpWithThis(0x00431780, 0x7a7a18); }  // raw-ok
+std::uint32_t __cdecl StaticInit_7a7a18() { return JumpWithThis(CallAddress(S3RE_CALL(0x00431780, game::GameSettings_Construct)), 0x7a7a18); }  // raw-ok
 S3RE_HOOK(0x0040cee0, StaticInit_7a7a18, StubFn, Original_StaticInit_7a7a18, StaticInit_7a7a18);
-std::uint32_t __cdecl StaticInit_7a7a00() { return JumpWithThis(0x006154c0, 0x7a7a00); }  // raw-ok
+std::uint32_t __cdecl StaticInit_7a7a00() { return JumpWithThis(CallAddress(S3RE_CALL(0x006154c0, game::Win32_CCDAudio_Construct)), 0x7a7a00); }  // raw-ok
 S3RE_HOOK(0x0040d0b0, StaticInit_7a7a00, StubFn, Original_StaticInit_7a7a00, StaticInit_7a7a00);
 // The jump goes to GameSettings::IsHost 0x4318a0: probably a constructor the
 // linker folded with it (identical bytes); kept as it is.
-std::uint32_t __cdecl StaticInit_7a7a18_470e00() { return JumpWithThis(0x004318a0, 0x7a7a18); }  // raw-ok
+std::uint32_t __cdecl StaticInit_7a7a18_470e00() { return JumpWithThis(CallAddress(S3RE_CALL(0x004318a0, game::GameSettings_IsHost)), 0x7a7a18); }  // raw-ok
 S3RE_HOOK(0x00470e00, StaticInit_7a7a18_470e00, StubFn, Original_StaticInit_7a7a18_470e00, StaticInit_7a7a18_470e00);
-std::uint32_t __cdecl StaticInit_7e33f8() { return JumpWithThis(0x00597070, 0x7e33f8); }  // raw-ok
+std::uint32_t __cdecl StaticInit_7e33f8() { return JumpWithThis(CallAddress(S3RE_CALL(0x00597070, game::AI_WrappedPos_Construct)), 0x7e33f8); }  // raw-ok
 S3RE_HOOK(0x0058e160, StaticInit_7e33f8, StubFn, Original_StaticInit_7e33f8, StaticInit_7e33f8);
-std::uint32_t __cdecl StaticInit_7e5ef8() { return JumpWithThis(0x0055b6b0, 0x7e5ef8); }  // raw-ok
+std::uint32_t __cdecl StaticInit_7e5ef8() { return JumpWithThis(CallAddress(S3RE_CALL(0x0055b6b0, game::AI_Census_Construct)), 0x7e5ef8); }  // raw-ok
 S3RE_HOOK(0x0058f820, StaticInit_7e5ef8, StubFn, Original_StaticInit_7e5ef8, StaticInit_7e5ef8);
-std::uint32_t __cdecl StaticInit_7e5de8() { return JumpWithThis(0x00590870, 0x7e5de8); }  // raw-ok
+std::uint32_t __cdecl StaticInit_7e5de8() { return JumpWithThis(CallAddress(S3RE_CALL(0x00590870, game::AI_InitBattleSpellSlots)), 0x7e5de8); }  // raw-ok
 S3RE_HOOK(0x0058f840, StaticInit_7e5de8, StubFn, Original_StaticInit_7e5de8, StaticInit_7e5de8);
-std::uint32_t __cdecl StaticInit_7e58c8() { return JumpWithThis(0x00593f40, 0x7e58c8); }  // raw-ok
+std::uint32_t __cdecl StaticInit_7e58c8() { return JumpWithThis(CallAddress(S3RE_CALL(0x00593f40, game::AI_ArmyState_ArmyState)), 0x7e58c8); }  // raw-ok
 S3RE_HOOK(0x0058f880, StaticInit_7e58c8, StubFn, Original_StaticInit_7e58c8, StaticInit_7e58c8);
-std::uint32_t __cdecl StaticInit_7e37d0() { return JumpWithThis(0x00591c10, 0x7e37d0); }  // raw-ok
+std::uint32_t __cdecl StaticInit_7e37d0() { return JumpWithThis(CallAddress(S3RE_CALL(0x00591c10, game::AI_Army_Army)), 0x7e37d0); }  // raw-ok
 S3RE_HOOK(0x0058f8a0, StaticInit_7e37d0, StubFn, Original_StaticInit_7e37d0, StaticInit_7e37d0);
 
 // b2-part2: the atexit destructor stub 0x60e480 (a start Ghidra missed),
@@ -123,27 +124,27 @@ S3RE_HOOK(0x0058f8a0, StaticInit_7e37d0, StubFn, Original_StaticInit_7e37d0, Sta
 // 0x60e353 when it first catches a structured exception.
 // Purpose: Destroys the static CStructuredException 0x7e8e30 (the copy
 // CThread::Execute keeps of a caught structured exception) at program exit.
-std::uint32_t __cdecl StaticDtor_7e8e30() { return JumpWithThis(0x0060e490, 0x7e8e30); }  // raw-ok
+std::uint32_t __cdecl StaticDtor_7e8e30() { return JumpWithThis(CallAddress(S3RE_CALL(0x0060e490, game::Win32_CStructuredException_Destroy)), 0x7e8e30); }  // raw-ok
 S3RE_HOOK(0x0060e480, StaticDtor_7e8e30, StubFn, Original_StaticDtor_7e8e30, StaticDtor_7e8e30);
 
 // --- ctor call with two constant arguments ---------------------------------
 
 // Purpose: Constructs the global WCValOrderedVector<HFONT> 0x7a8048 at
 // program start (WCValOrderedVector(10, 5): initial size and growth step).
-std::uint32_t __cdecl StaticInit_7a8048() { return CallWithThis(0x00427d60, 0x7a8048, 10, 5); }  // raw-ok
+std::uint32_t __cdecl StaticInit_7a8048() { return CallWithThis(CallAddress(S3RE_CALL(0x00427d60, watcom::VectorConstructor_427d60)), 0x7a8048, 10, 5); }  // raw-ok
 S3RE_HOOK(0x004155d0, StaticInit_7a8048, StubFn, Original_StaticInit_7a8048, StaticInit_7a8048);
 // Purpose: Constructs the CD-audio skip-list dictionary 0x7e9180 at program
 // start (the Watcom constructor's arguments 3 and 8).
-std::uint32_t __cdecl StaticInit_7e9180() { return CallWithThis(0x00616020, 0x7e9180, 3, 8); }  // raw-ok
+std::uint32_t __cdecl StaticInit_7e9180() { return CallWithThis(CallAddress(S3RE_CALL(0x00616020, watcom::SkipDictConstructor_616020)), 0x7e9180, 3, 8); }  // raw-ok
 S3RE_HOOK(0x00615b90, StaticInit_7e9180, StubFn, Original_StaticInit_7e9180, StaticInit_7e9180);
 
 // --- guarded destructor stubs ----------------------------------------------
 
 // Purpose (each): Destroys a global at program exit, once (a guard bit
 // makes a second call do nothing).
-void __cdecl StaticDtor_at_4155f0() { GuardedDestroy(0x7a8040, 0x00427de0, 0x7a8048); }  // raw-ok
+void __cdecl StaticDtor_at_4155f0() { GuardedDestroy(0x7a8040, CallAddress(S3RE_CALL(0x00427de0, watcom::VectorDestructor_427de0)), 0x7a8048); }  // raw-ok
 S3RE_HOOK(0x004155f0, StaticDtor_at_4155f0, VoidStubFn, Original_StaticDtor_at_4155f0, StaticDtor_at_4155f0);
-void __cdecl StaticDtor_at_615bb0() { GuardedDestroy(0x7e9200, 0x00616050, 0x7e9180); }  // raw-ok
+void __cdecl StaticDtor_at_615bb0() { GuardedDestroy(0x7e9200, CallAddress(S3RE_CALL(0x00616050, watcom::SkipListDestructor_616050)), 0x7e9180); }  // raw-ok
 S3RE_HOOK(0x00615bb0, StaticDtor_at_615bb0, VoidStubFn, Original_StaticDtor_at_615bb0, StaticDtor_at_615bb0);
 
 // --- eh vector constructor / destructor iterators --------------------------
@@ -151,30 +152,33 @@ S3RE_HOOK(0x00615bb0, StaticDtor_at_615bb0, VoidStubFn, Original_StaticDtor_at_6
 // Purpose: Constructs the 20 player info records (g_playerInfo 0x7acfa8,
 // 0x44 bytes each: ctor 0x5469a0, dtor PlayerInfo::~PlayerInfo 0x5469c0).
 std::uint32_t __cdecl StaticInit_7acfa8() {
-    return EhVectorConstruct(0x7acfa8, 0x44, kPlayerCount, 0x005469a0, 0x005469c0);  // raw-ok
+    return EhVectorConstruct(0x7acfa8, 0x44, kPlayerCount, CallAddress(S3RE_CALL(0x005469a0, PlayerScore_ConstructVector)),  // raw-ok
+                             CallAddress(S3RE_CALL(0x005469c0, PlayerInfo_Destroy)));  // raw-ok
 }
 S3RE_HOOK(0x00546950, StaticInit_7acfa8, StubFn, Original_StaticInit_7acfa8, StaticInit_7acfa8);
 // Purpose: Destroys the 20 player info records at program exit.
-std::uint32_t __cdecl StaticDtor_at_546980() { return EhVectorDestroy(0x7acfa8, 0x44, kPlayerCount, 0x005469c0); }  // raw-ok
+std::uint32_t __cdecl StaticDtor_at_546980() { return EhVectorDestroy(0x7acfa8, 0x44, kPlayerCount, CallAddress(S3RE_CALL(0x005469c0, PlayerInfo_Destroy))); }  // raw-ok
 S3RE_HOOK(0x00546980, StaticDtor_at_546980, StubFn, Original_StaticDtor_at_546980, StaticDtor_at_546980);
 
 // Purpose: Constructs the AI's 20 per-player hunter vectors (0x7e3688, 16
 // bytes each: ctor 0x58f910, dtor 0x596540).
 std::uint32_t __cdecl StaticInit_7e3688() {
-    return EhVectorConstruct(0x7e3688, 16, kPlayerCount, 0x0058f910, 0x00596540);  // raw-ok
+    return EhVectorConstruct(0x7e3688, 16, kPlayerCount, CallAddress(S3RE_CALL(0x0058f910, AiPairVector_Construct)),  // raw-ok
+                             CallAddress(S3RE_CALL(0x00596540, AiPairVector_Destroy)));  // raw-ok
 }
 S3RE_HOOK(0x0058f8c0, StaticInit_7e3688, StubFn, Original_StaticInit_7e3688, StaticInit_7e3688);
 // Purpose: Destroys the hunter vectors at program exit.
-std::uint32_t __cdecl StaticDtor_at_58f8f0() { return EhVectorDestroy(0x7e3688, 16, kPlayerCount, 0x00596540); }  // raw-ok
+std::uint32_t __cdecl StaticDtor_at_58f8f0() { return EhVectorDestroy(0x7e3688, 16, kPlayerCount, CallAddress(S3RE_CALL(0x00596540, AiPairVector_Destroy))); }  // raw-ok
 S3RE_HOOK(0x0058f8f0, StaticDtor_at_58f8f0, StubFn, Original_StaticDtor_at_58f8f0, StaticDtor_at_58f8f0);
 
 // Purpose: Constructs the AI's 20 per-player catapult vectors (0x7e7a20).
 std::uint32_t __cdecl StaticInit_7e7a20() {
-    return EhVectorConstruct(0x7e7a20, 16, kPlayerCount, 0x0058f910, 0x00596540);  // raw-ok
+    return EhVectorConstruct(0x7e7a20, 16, kPlayerCount, CallAddress(S3RE_CALL(0x0058f910, AiPairVector_Construct)),  // raw-ok
+                             CallAddress(S3RE_CALL(0x00596540, AiPairVector_Destroy)));  // raw-ok
 }
 S3RE_HOOK(0x0058f940, StaticInit_7e7a20, StubFn, Original_StaticInit_7e7a20, StaticInit_7e7a20);
 // Purpose: Destroys the catapult vectors at program exit.
-std::uint32_t __cdecl StaticDtor_at_58f970() { return EhVectorDestroy(0x7e7a20, 16, kPlayerCount, 0x00596540); }  // raw-ok
+std::uint32_t __cdecl StaticDtor_at_58f970() { return EhVectorDestroy(0x7e7a20, 16, kPlayerCount, CallAddress(S3RE_CALL(0x00596540, AiPairVector_Destroy))); }  // raw-ok
 S3RE_HOOK(0x0058f970, StaticDtor_at_58f970, StubFn, Original_StaticDtor_at_58f970, StaticDtor_at_58f970);
 
 // --- PlayerInfo::~PlayerInfo (0x5469c0) -------------------------------------
@@ -225,8 +229,8 @@ namespace {
 // `push esi; mov esi, g; mov ecx, esi; call 0x61c88b; mov ecx, esi; call
 // ios::~ios 0x61cb9e`: the stream part's destructor, then the ios base's.
 std::uint32_t DestroyStream(std::uintptr_t self) {
-    JumpWithThis(0x0061c88b, self);
-    return JumpWithThis(0x0061cb9e, self);
+    JumpWithThis(CallAddress(S3RE_CALL(0x0061c88b, old_ios::Host_OstreamWithassign_Dtor)), self);
+    return JumpWithThis(CallAddress(S3RE_CALL(0x0061cb9e, old_ios::Host_Ios_Dtor)), self);
 }
 
 }  // namespace
@@ -244,8 +248,8 @@ S3RE_HOOK(0x0061d677, StaticDtor_at_61d677, StubFn, Original_StaticDtor_at_61d67
 // destructors: marks each as constructed (guard bits 0x7e9724 / 0x7e9725)
 // and registers its destructor (0x61e6ca, then a tail call of 0x61e6d6).
 std::uint32_t __cdecl StaticInitEntry_at_61e6a0() {
-    GuardThenJump(0x7e9724, 0x0061e6ca);         // raw-ok
-    return GuardThenJump(0x7e9725, 0x0061e6d6);  // raw-ok
+    GuardThenJump(0x7e9724, CallAddress(S3RE_CALL(0x0061e6ca, AtexitReg_61e6ca)));         // raw-ok
+    return GuardThenJump(0x7e9725, CallAddress(S3RE_CALL(0x0061e6d6, AtexitReg_61e6d6)));  // raw-ok
 }
 S3RE_HOOK(0x0061e6a0, StaticInitEntry_at_61e6a0, StubFn, Original_StaticInitEntry_at_61e6a0,
           StaticInitEntry_at_61e6a0);
@@ -260,7 +264,7 @@ using VbaseExecuteFn = std::uint32_t(__fastcall*)(std::uint8_t* self, void* edx)
 std::uint32_t __fastcall CThread_ExecuteVbase(std::uint8_t* self, void* /*edx*/) {
     std::uint8_t* const vbtableHolder = self - 12;
     const auto* const vbtable = *reinterpret_cast<const std::int32_t* const*>(vbtableHolder);
-    return JumpWithThis(0x0060e2d0, reinterpret_cast<std::uintptr_t>(vbtableHolder + vbtable[1]));
+    return JumpWithThis(CallAddress(S3RE_CALL(0x0060e2d0, game::Win32_CThread_Execute)), reinterpret_cast<std::uintptr_t>(vbtableHolder + vbtable[1]));
 }
 S3RE_HOOK(0x0060f000, CThread_ExecuteVbase, VbaseExecuteFn, Original_CThread_ExecuteVbase, CThread_ExecuteVbase);
 

@@ -9,7 +9,9 @@
 // Every line: the stub's address in the hook; the operands are its
 // instructions' (raw-ok: S3.EXE data and code addresses of the stub).
 
+#include "game/call.h"
 #include "hooks.h"
+#include "msvc6/static_stub_decls.h"
 #include "msvc6/static_stubs.h"
 
 #include <cstdint>
@@ -20,2741 +22,2741 @@ namespace s3re::msvc6 {
 // Purpose (each): Runs one global's initializer at program start (an entry
 // of the CRT initializer table __xc_a..__xc_z for a global without a
 // destructor).
-std::uint32_t __cdecl StaticInitEntry_7e018c() { return JumpTo(0x0054f1e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e018c() { return JumpTo(CallAddress(S3RE_CALL(0x0054f1e0, StaticInit_7e018c))); }  // raw-ok
 S3RE_HOOK(0x0054f1d0, StaticInitEntry_7e018c, StubFn, Original_StaticInitEntry_7e018c, StaticInitEntry_7e018c);
-std::uint32_t __cdecl StaticInitEntry_7e0188() { return JumpTo(0x0054f240); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0188() { return JumpTo(CallAddress(S3RE_CALL(0x0054f240, StaticInit_7e0188))); }  // raw-ok
 S3RE_HOOK(0x0054f230, StaticInitEntry_7e0188, StubFn, Original_StaticInitEntry_7e0188, StaticInitEntry_7e0188);
-std::uint32_t __cdecl StaticInitEntry_7e0184() { return JumpTo(0x0054f2a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0184() { return JumpTo(CallAddress(S3RE_CALL(0x0054f2a0, StaticInit_7e0184))); }  // raw-ok
 S3RE_HOOK(0x0054f290, StaticInitEntry_7e0184, StubFn, Original_StaticInitEntry_7e0184, StaticInitEntry_7e0184);
-std::uint32_t __cdecl StaticInitEntry_7e0180() { return JumpTo(0x0054f300); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0180() { return JumpTo(CallAddress(S3RE_CALL(0x0054f300, StaticInit_7e0180))); }  // raw-ok
 S3RE_HOOK(0x0054f2f0, StaticInitEntry_7e0180, StubFn, Original_StaticInitEntry_7e0180, StaticInitEntry_7e0180);
-std::uint32_t __cdecl StaticInitEntry_7e017c() { return JumpTo(0x0054f350); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e017c() { return JumpTo(CallAddress(S3RE_CALL(0x0054f350, StaticInit_7e017c))); }  // raw-ok
 S3RE_HOOK(0x0054f340, StaticInitEntry_7e017c, StubFn, Original_StaticInitEntry_7e017c, StaticInitEntry_7e017c);
-std::uint32_t __cdecl StaticInitEntry_7e0178() { return JumpTo(0x0054f3b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0178() { return JumpTo(CallAddress(S3RE_CALL(0x0054f3b0, StaticInit_7e0178))); }  // raw-ok
 S3RE_HOOK(0x0054f3a0, StaticInitEntry_7e0178, StubFn, Original_StaticInitEntry_7e0178, StaticInitEntry_7e0178);
-std::uint32_t __cdecl StaticInitEntry_7e0174() { return JumpTo(0x0054f400); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0174() { return JumpTo(CallAddress(S3RE_CALL(0x0054f400, StaticInit_7e0174))); }  // raw-ok
 S3RE_HOOK(0x0054f3f0, StaticInitEntry_7e0174, StubFn, Original_StaticInitEntry_7e0174, StaticInitEntry_7e0174);
-std::uint32_t __cdecl StaticInitEntry_7e0170() { return JumpTo(0x0054f450); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0170() { return JumpTo(CallAddress(S3RE_CALL(0x0054f450, StaticInit_7e0170))); }  // raw-ok
 S3RE_HOOK(0x0054f440, StaticInitEntry_7e0170, StubFn, Original_StaticInitEntry_7e0170, StaticInitEntry_7e0170);
-std::uint32_t __cdecl StaticInitEntry_7e016c() { return JumpTo(0x0054f4b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e016c() { return JumpTo(CallAddress(S3RE_CALL(0x0054f4b0, StaticInit_7e016c))); }  // raw-ok
 S3RE_HOOK(0x0054f4a0, StaticInitEntry_7e016c, StubFn, Original_StaticInitEntry_7e016c, StaticInitEntry_7e016c);
-std::uint32_t __cdecl StaticInitEntry_7e0168() { return JumpTo(0x0054f500); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0168() { return JumpTo(CallAddress(S3RE_CALL(0x0054f500, StaticInit_7e0168))); }  // raw-ok
 S3RE_HOOK(0x0054f4f0, StaticInitEntry_7e0168, StubFn, Original_StaticInitEntry_7e0168, StaticInitEntry_7e0168);
-std::uint32_t __cdecl StaticInitEntry_7e0164() { return JumpTo(0x0054f550); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0164() { return JumpTo(CallAddress(S3RE_CALL(0x0054f550, StaticInit_7e0164))); }  // raw-ok
 S3RE_HOOK(0x0054f540, StaticInitEntry_7e0164, StubFn, Original_StaticInitEntry_7e0164, StaticInitEntry_7e0164);
-std::uint32_t __cdecl StaticInitEntry_7e0160() { return JumpTo(0x0054f5b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0160() { return JumpTo(CallAddress(S3RE_CALL(0x0054f5b0, StaticInit_7e0160))); }  // raw-ok
 S3RE_HOOK(0x0054f5a0, StaticInitEntry_7e0160, StubFn, Original_StaticInitEntry_7e0160, StaticInitEntry_7e0160);
-std::uint32_t __cdecl StaticInitEntry_7e015c() { return JumpTo(0x0054f600); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e015c() { return JumpTo(CallAddress(S3RE_CALL(0x0054f600, StaticInit_7e015c))); }  // raw-ok
 S3RE_HOOK(0x0054f5f0, StaticInitEntry_7e015c, StubFn, Original_StaticInitEntry_7e015c, StaticInitEntry_7e015c);
-std::uint32_t __cdecl StaticInitEntry_7e0158() { return JumpTo(0x0054f650); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0158() { return JumpTo(CallAddress(S3RE_CALL(0x0054f650, StaticInit_7e0158))); }  // raw-ok
 S3RE_HOOK(0x0054f640, StaticInitEntry_7e0158, StubFn, Original_StaticInitEntry_7e0158, StaticInitEntry_7e0158);
-std::uint32_t __cdecl StaticInitEntry_7e0154() { return JumpTo(0x0054f6b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0154() { return JumpTo(CallAddress(S3RE_CALL(0x0054f6b0, StaticInit_7e0154))); }  // raw-ok
 S3RE_HOOK(0x0054f6a0, StaticInitEntry_7e0154, StubFn, Original_StaticInitEntry_7e0154, StaticInitEntry_7e0154);
-std::uint32_t __cdecl StaticInitEntry_7e0150() { return JumpTo(0x0054f710); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0150() { return JumpTo(CallAddress(S3RE_CALL(0x0054f710, StaticInit_7e0150))); }  // raw-ok
 S3RE_HOOK(0x0054f700, StaticInitEntry_7e0150, StubFn, Original_StaticInitEntry_7e0150, StaticInitEntry_7e0150);
-std::uint32_t __cdecl StaticInitEntry_7e014c() { return JumpTo(0x0054f760); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e014c() { return JumpTo(CallAddress(S3RE_CALL(0x0054f760, StaticInit_7e014c))); }  // raw-ok
 S3RE_HOOK(0x0054f750, StaticInitEntry_7e014c, StubFn, Original_StaticInitEntry_7e014c, StaticInitEntry_7e014c);
-std::uint32_t __cdecl StaticInitEntry_7e0148() { return JumpTo(0x0054f7c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0148() { return JumpTo(CallAddress(S3RE_CALL(0x0054f7c0, StaticInit_7e0148))); }  // raw-ok
 S3RE_HOOK(0x0054f7b0, StaticInitEntry_7e0148, StubFn, Original_StaticInitEntry_7e0148, StaticInitEntry_7e0148);
-std::uint32_t __cdecl StaticInitEntry_7e0144() { return JumpTo(0x0054f820); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0144() { return JumpTo(CallAddress(S3RE_CALL(0x0054f820, StaticInit_7e0144))); }  // raw-ok
 S3RE_HOOK(0x0054f810, StaticInitEntry_7e0144, StubFn, Original_StaticInitEntry_7e0144, StaticInitEntry_7e0144);
-std::uint32_t __cdecl StaticInitEntry_7e0140() { return JumpTo(0x0054f870); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0140() { return JumpTo(CallAddress(S3RE_CALL(0x0054f870, StaticInit_7e0140))); }  // raw-ok
 S3RE_HOOK(0x0054f860, StaticInitEntry_7e0140, StubFn, Original_StaticInitEntry_7e0140, StaticInitEntry_7e0140);
-std::uint32_t __cdecl StaticInitEntry_7e013c() { return JumpTo(0x0054f8c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e013c() { return JumpTo(CallAddress(S3RE_CALL(0x0054f8c0, StaticInit_7e013c))); }  // raw-ok
 S3RE_HOOK(0x0054f8b0, StaticInitEntry_7e013c, StubFn, Original_StaticInitEntry_7e013c, StaticInitEntry_7e013c);
-std::uint32_t __cdecl StaticInitEntry_7e0138() { return JumpTo(0x0054f920); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0138() { return JumpTo(CallAddress(S3RE_CALL(0x0054f920, StaticInit_7e0138))); }  // raw-ok
 S3RE_HOOK(0x0054f910, StaticInitEntry_7e0138, StubFn, Original_StaticInitEntry_7e0138, StaticInitEntry_7e0138);
-std::uint32_t __cdecl StaticInitEntry_7e0134() { return JumpTo(0x0054f970); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0134() { return JumpTo(CallAddress(S3RE_CALL(0x0054f970, StaticInit_7e0134))); }  // raw-ok
 S3RE_HOOK(0x0054f960, StaticInitEntry_7e0134, StubFn, Original_StaticInitEntry_7e0134, StaticInitEntry_7e0134);
-std::uint32_t __cdecl StaticInitEntry_7e0130() { return JumpTo(0x0054f9c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0130() { return JumpTo(CallAddress(S3RE_CALL(0x0054f9c0, StaticInit_7e0130))); }  // raw-ok
 S3RE_HOOK(0x0054f9b0, StaticInitEntry_7e0130, StubFn, Original_StaticInitEntry_7e0130, StaticInitEntry_7e0130);
-std::uint32_t __cdecl StaticInitEntry_7e012c() { return JumpTo(0x0054fa20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e012c() { return JumpTo(CallAddress(S3RE_CALL(0x0054fa20, StaticInit_7e012c))); }  // raw-ok
 S3RE_HOOK(0x0054fa10, StaticInitEntry_7e012c, StubFn, Original_StaticInitEntry_7e012c, StaticInitEntry_7e012c);
-std::uint32_t __cdecl StaticInitEntry_7e0128() { return JumpTo(0x0054fa70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0128() { return JumpTo(CallAddress(S3RE_CALL(0x0054fa70, StaticInit_7e0128))); }  // raw-ok
 S3RE_HOOK(0x0054fa60, StaticInitEntry_7e0128, StubFn, Original_StaticInitEntry_7e0128, StaticInitEntry_7e0128);
-std::uint32_t __cdecl StaticInitEntry_7e0124() { return JumpTo(0x0054fac0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0124() { return JumpTo(CallAddress(S3RE_CALL(0x0054fac0, StaticInit_7e0124))); }  // raw-ok
 S3RE_HOOK(0x0054fab0, StaticInitEntry_7e0124, StubFn, Original_StaticInitEntry_7e0124, StaticInitEntry_7e0124);
-std::uint32_t __cdecl StaticInitEntry_7e0120() { return JumpTo(0x0054fb20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0120() { return JumpTo(CallAddress(S3RE_CALL(0x0054fb20, StaticInit_7e0120))); }  // raw-ok
 S3RE_HOOK(0x0054fb10, StaticInitEntry_7e0120, StubFn, Original_StaticInitEntry_7e0120, StaticInitEntry_7e0120);
-std::uint32_t __cdecl StaticInitEntry_7e011c() { return JumpTo(0x0054fb70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e011c() { return JumpTo(CallAddress(S3RE_CALL(0x0054fb70, StaticInit_7e011c))); }  // raw-ok
 S3RE_HOOK(0x0054fb60, StaticInitEntry_7e011c, StubFn, Original_StaticInitEntry_7e011c, StaticInitEntry_7e011c);
-std::uint32_t __cdecl StaticInitEntry_7e0118() { return JumpTo(0x0054fbc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0118() { return JumpTo(CallAddress(S3RE_CALL(0x0054fbc0, StaticInit_7e0118))); }  // raw-ok
 S3RE_HOOK(0x0054fbb0, StaticInitEntry_7e0118, StubFn, Original_StaticInitEntry_7e0118, StaticInitEntry_7e0118);
-std::uint32_t __cdecl StaticInitEntry_7e0114() { return JumpTo(0x0054fc20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0114() { return JumpTo(CallAddress(S3RE_CALL(0x0054fc20, StaticInit_7e0114))); }  // raw-ok
 S3RE_HOOK(0x0054fc10, StaticInitEntry_7e0114, StubFn, Original_StaticInitEntry_7e0114, StaticInitEntry_7e0114);
-std::uint32_t __cdecl StaticInitEntry_7e0110() { return JumpTo(0x0054fc80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0110() { return JumpTo(CallAddress(S3RE_CALL(0x0054fc80, StaticInit_7e0110))); }  // raw-ok
 S3RE_HOOK(0x0054fc70, StaticInitEntry_7e0110, StubFn, Original_StaticInitEntry_7e0110, StaticInitEntry_7e0110);
-std::uint32_t __cdecl StaticInitEntry_7e010c() { return JumpTo(0x0054fcd0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e010c() { return JumpTo(CallAddress(S3RE_CALL(0x0054fcd0, StaticInit_7e010c))); }  // raw-ok
 S3RE_HOOK(0x0054fcc0, StaticInitEntry_7e010c, StubFn, Original_StaticInitEntry_7e010c, StaticInitEntry_7e010c);
-std::uint32_t __cdecl StaticInitEntry_7e0108() { return JumpTo(0x0054fd30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0108() { return JumpTo(CallAddress(S3RE_CALL(0x0054fd30, StaticInit_7e0108))); }  // raw-ok
 S3RE_HOOK(0x0054fd20, StaticInitEntry_7e0108, StubFn, Original_StaticInitEntry_7e0108, StaticInitEntry_7e0108);
-std::uint32_t __cdecl StaticInitEntry_7e0104() { return JumpTo(0x0054fd90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0104() { return JumpTo(CallAddress(S3RE_CALL(0x0054fd90, StaticInit_7e0104))); }  // raw-ok
 S3RE_HOOK(0x0054fd80, StaticInitEntry_7e0104, StubFn, Original_StaticInitEntry_7e0104, StaticInitEntry_7e0104);
-std::uint32_t __cdecl StaticInitEntry_7e0100() { return JumpTo(0x0054fde0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0100() { return JumpTo(CallAddress(S3RE_CALL(0x0054fde0, StaticInit_7e0100))); }  // raw-ok
 S3RE_HOOK(0x0054fdd0, StaticInitEntry_7e0100, StubFn, Original_StaticInitEntry_7e0100, StaticInitEntry_7e0100);
-std::uint32_t __cdecl StaticInitEntry_7e00fc() { return JumpTo(0x0054fe30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00fc() { return JumpTo(CallAddress(S3RE_CALL(0x0054fe30, StaticInit_7e00fc))); }  // raw-ok
 S3RE_HOOK(0x0054fe20, StaticInitEntry_7e00fc, StubFn, Original_StaticInitEntry_7e00fc, StaticInitEntry_7e00fc);
-std::uint32_t __cdecl StaticInitEntry_7e00f8() { return JumpTo(0x0054fe90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00f8() { return JumpTo(CallAddress(S3RE_CALL(0x0054fe90, StaticInit_7e00f8))); }  // raw-ok
 S3RE_HOOK(0x0054fe80, StaticInitEntry_7e00f8, StubFn, Original_StaticInitEntry_7e00f8, StaticInitEntry_7e00f8);
-std::uint32_t __cdecl StaticInitEntry_7e00f4() { return JumpTo(0x0054fee0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00f4() { return JumpTo(CallAddress(S3RE_CALL(0x0054fee0, StaticInit_7e00f4))); }  // raw-ok
 S3RE_HOOK(0x0054fed0, StaticInitEntry_7e00f4, StubFn, Original_StaticInitEntry_7e00f4, StaticInitEntry_7e00f4);
-std::uint32_t __cdecl StaticInitEntry_7e00f0() { return JumpTo(0x0054ff30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00f0() { return JumpTo(CallAddress(S3RE_CALL(0x0054ff30, StaticInit_7e00f0))); }  // raw-ok
 S3RE_HOOK(0x0054ff20, StaticInitEntry_7e00f0, StubFn, Original_StaticInitEntry_7e00f0, StaticInitEntry_7e00f0);
-std::uint32_t __cdecl StaticInitEntry_7e00ec() { return JumpTo(0x0054ff90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00ec() { return JumpTo(CallAddress(S3RE_CALL(0x0054ff90, StaticInit_7e00ec))); }  // raw-ok
 S3RE_HOOK(0x0054ff80, StaticInitEntry_7e00ec, StubFn, Original_StaticInitEntry_7e00ec, StaticInitEntry_7e00ec);
-std::uint32_t __cdecl StaticInitEntry_7e00e8() { return JumpTo(0x0054ffe0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00e8() { return JumpTo(CallAddress(S3RE_CALL(0x0054ffe0, StaticInit_7e00e8))); }  // raw-ok
 S3RE_HOOK(0x0054ffd0, StaticInitEntry_7e00e8, StubFn, Original_StaticInitEntry_7e00e8, StaticInitEntry_7e00e8);
-std::uint32_t __cdecl StaticInitEntry_7e00e4() { return JumpTo(0x00550030); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00e4() { return JumpTo(CallAddress(S3RE_CALL(0x00550030, StaticInit_7e00e4))); }  // raw-ok
 S3RE_HOOK(0x00550020, StaticInitEntry_7e00e4, StubFn, Original_StaticInitEntry_7e00e4, StaticInitEntry_7e00e4);
-std::uint32_t __cdecl StaticInitEntry_7e00e0() { return JumpTo(0x00550090); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00e0() { return JumpTo(CallAddress(S3RE_CALL(0x00550090, StaticInit_7e00e0))); }  // raw-ok
 S3RE_HOOK(0x00550080, StaticInitEntry_7e00e0, StubFn, Original_StaticInitEntry_7e00e0, StaticInitEntry_7e00e0);
-std::uint32_t __cdecl StaticInitEntry_7e00dc() { return JumpTo(0x005500e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00dc() { return JumpTo(CallAddress(S3RE_CALL(0x005500e0, StaticInit_7e00dc))); }  // raw-ok
 S3RE_HOOK(0x005500d0, StaticInitEntry_7e00dc, StubFn, Original_StaticInitEntry_7e00dc, StaticInitEntry_7e00dc);
-std::uint32_t __cdecl StaticInitEntry_7e00d8() { return JumpTo(0x00550130); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00d8() { return JumpTo(CallAddress(S3RE_CALL(0x00550130, StaticInit_7e00d8))); }  // raw-ok
 S3RE_HOOK(0x00550120, StaticInitEntry_7e00d8, StubFn, Original_StaticInitEntry_7e00d8, StaticInitEntry_7e00d8);
-std::uint32_t __cdecl StaticInitEntry_7e00d4() { return JumpTo(0x00550190); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00d4() { return JumpTo(CallAddress(S3RE_CALL(0x00550190, StaticInit_7e00d4))); }  // raw-ok
 S3RE_HOOK(0x00550180, StaticInitEntry_7e00d4, StubFn, Original_StaticInitEntry_7e00d4, StaticInitEntry_7e00d4);
-std::uint32_t __cdecl StaticInitEntry_7e00d0() { return JumpTo(0x005501f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00d0() { return JumpTo(CallAddress(S3RE_CALL(0x005501f0, StaticInit_7e00d0))); }  // raw-ok
 S3RE_HOOK(0x005501e0, StaticInitEntry_7e00d0, StubFn, Original_StaticInitEntry_7e00d0, StaticInitEntry_7e00d0);
-std::uint32_t __cdecl StaticInitEntry_7e00cc() { return JumpTo(0x00550240); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00cc() { return JumpTo(CallAddress(S3RE_CALL(0x00550240, StaticInit_7e00cc))); }  // raw-ok
 S3RE_HOOK(0x00550230, StaticInitEntry_7e00cc, StubFn, Original_StaticInitEntry_7e00cc, StaticInitEntry_7e00cc);
-std::uint32_t __cdecl StaticInitEntry_7e00c8() { return JumpTo(0x005502a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00c8() { return JumpTo(CallAddress(S3RE_CALL(0x005502a0, StaticInit_7e00c8))); }  // raw-ok
 S3RE_HOOK(0x00550290, StaticInitEntry_7e00c8, StubFn, Original_StaticInitEntry_7e00c8, StaticInitEntry_7e00c8);
-std::uint32_t __cdecl StaticInitEntry_7e00c4() { return JumpTo(0x00550300); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00c4() { return JumpTo(CallAddress(S3RE_CALL(0x00550300, StaticInit_7e00c4))); }  // raw-ok
 S3RE_HOOK(0x005502f0, StaticInitEntry_7e00c4, StubFn, Original_StaticInitEntry_7e00c4, StaticInitEntry_7e00c4);
-std::uint32_t __cdecl StaticInitEntry_7e00c0() { return JumpTo(0x00550350); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00c0() { return JumpTo(CallAddress(S3RE_CALL(0x00550350, StaticInit_7e00c0))); }  // raw-ok
 S3RE_HOOK(0x00550340, StaticInitEntry_7e00c0, StubFn, Original_StaticInitEntry_7e00c0, StaticInitEntry_7e00c0);
-std::uint32_t __cdecl StaticInitEntry_7e00bc() { return JumpTo(0x005503a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00bc() { return JumpTo(CallAddress(S3RE_CALL(0x005503a0, StaticInit_7e00bc))); }  // raw-ok
 S3RE_HOOK(0x00550390, StaticInitEntry_7e00bc, StubFn, Original_StaticInitEntry_7e00bc, StaticInitEntry_7e00bc);
-std::uint32_t __cdecl StaticInitEntry_7e00b8() { return JumpTo(0x00550400); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00b8() { return JumpTo(CallAddress(S3RE_CALL(0x00550400, StaticInit_7e00b8))); }  // raw-ok
 S3RE_HOOK(0x005503f0, StaticInitEntry_7e00b8, StubFn, Original_StaticInitEntry_7e00b8, StaticInitEntry_7e00b8);
-std::uint32_t __cdecl StaticInitEntry_7e00b4() { return JumpTo(0x00550450); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00b4() { return JumpTo(CallAddress(S3RE_CALL(0x00550450, StaticInit_7e00b4))); }  // raw-ok
 S3RE_HOOK(0x00550440, StaticInitEntry_7e00b4, StubFn, Original_StaticInitEntry_7e00b4, StaticInitEntry_7e00b4);
-std::uint32_t __cdecl StaticInitEntry_7e00b0() { return JumpTo(0x005504a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00b0() { return JumpTo(CallAddress(S3RE_CALL(0x005504a0, StaticInit_7e00b0))); }  // raw-ok
 S3RE_HOOK(0x00550490, StaticInitEntry_7e00b0, StubFn, Original_StaticInitEntry_7e00b0, StaticInitEntry_7e00b0);
-std::uint32_t __cdecl StaticInitEntry_7e00ac() { return JumpTo(0x00550500); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00ac() { return JumpTo(CallAddress(S3RE_CALL(0x00550500, StaticInit_7e00ac))); }  // raw-ok
 S3RE_HOOK(0x005504f0, StaticInitEntry_7e00ac, StubFn, Original_StaticInitEntry_7e00ac, StaticInitEntry_7e00ac);
-std::uint32_t __cdecl StaticInitEntry_7e00a8() { return JumpTo(0x00550550); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00a8() { return JumpTo(CallAddress(S3RE_CALL(0x00550550, StaticInit_7e00a8))); }  // raw-ok
 S3RE_HOOK(0x00550540, StaticInitEntry_7e00a8, StubFn, Original_StaticInitEntry_7e00a8, StaticInitEntry_7e00a8);
-std::uint32_t __cdecl StaticInitEntry_7e00a4() { return JumpTo(0x005505a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00a4() { return JumpTo(CallAddress(S3RE_CALL(0x005505a0, StaticInit_7e00a4))); }  // raw-ok
 S3RE_HOOK(0x00550590, StaticInitEntry_7e00a4, StubFn, Original_StaticInitEntry_7e00a4, StaticInitEntry_7e00a4);
-std::uint32_t __cdecl StaticInitEntry_7e00a0() { return JumpTo(0x00550600); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e00a0() { return JumpTo(CallAddress(S3RE_CALL(0x00550600, StaticInit_7e00a0))); }  // raw-ok
 S3RE_HOOK(0x005505f0, StaticInitEntry_7e00a0, StubFn, Original_StaticInitEntry_7e00a0, StaticInitEntry_7e00a0);
-std::uint32_t __cdecl StaticInitEntry_7e009c() { return JumpTo(0x00550650); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e009c() { return JumpTo(CallAddress(S3RE_CALL(0x00550650, StaticInit_7e009c))); }  // raw-ok
 S3RE_HOOK(0x00550640, StaticInitEntry_7e009c, StubFn, Original_StaticInitEntry_7e009c, StaticInitEntry_7e009c);
-std::uint32_t __cdecl StaticInitEntry_7e0098() { return JumpTo(0x005506a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0098() { return JumpTo(CallAddress(S3RE_CALL(0x005506a0, StaticInit_7e0098))); }  // raw-ok
 S3RE_HOOK(0x00550690, StaticInitEntry_7e0098, StubFn, Original_StaticInitEntry_7e0098, StaticInitEntry_7e0098);
-std::uint32_t __cdecl StaticInitEntry_7e0094() { return JumpTo(0x00550700); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0094() { return JumpTo(CallAddress(S3RE_CALL(0x00550700, StaticInit_7e0094))); }  // raw-ok
 S3RE_HOOK(0x005506f0, StaticInitEntry_7e0094, StubFn, Original_StaticInitEntry_7e0094, StaticInitEntry_7e0094);
-std::uint32_t __cdecl StaticInitEntry_7e0090() { return JumpTo(0x00550760); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0090() { return JumpTo(CallAddress(S3RE_CALL(0x00550760, StaticInit_7e0090))); }  // raw-ok
 S3RE_HOOK(0x00550750, StaticInitEntry_7e0090, StubFn, Original_StaticInitEntry_7e0090, StaticInitEntry_7e0090);
-std::uint32_t __cdecl StaticInitEntry_7e008c() { return JumpTo(0x005507b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e008c() { return JumpTo(CallAddress(S3RE_CALL(0x005507b0, StaticInit_7e008c))); }  // raw-ok
 S3RE_HOOK(0x005507a0, StaticInitEntry_7e008c, StubFn, Original_StaticInitEntry_7e008c, StaticInitEntry_7e008c);
-std::uint32_t __cdecl StaticInitEntry_7e0088() { return JumpTo(0x00550810); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0088() { return JumpTo(CallAddress(S3RE_CALL(0x00550810, StaticInit_7e0088))); }  // raw-ok
 S3RE_HOOK(0x00550800, StaticInitEntry_7e0088, StubFn, Original_StaticInitEntry_7e0088, StaticInitEntry_7e0088);
-std::uint32_t __cdecl StaticInitEntry_7e0084() { return JumpTo(0x00550870); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0084() { return JumpTo(CallAddress(S3RE_CALL(0x00550870, StaticInit_7e0084))); }  // raw-ok
 S3RE_HOOK(0x00550860, StaticInitEntry_7e0084, StubFn, Original_StaticInitEntry_7e0084, StaticInitEntry_7e0084);
-std::uint32_t __cdecl StaticInitEntry_7e0080() { return JumpTo(0x005508c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0080() { return JumpTo(CallAddress(S3RE_CALL(0x005508c0, StaticInit_7e0080))); }  // raw-ok
 S3RE_HOOK(0x005508b0, StaticInitEntry_7e0080, StubFn, Original_StaticInitEntry_7e0080, StaticInitEntry_7e0080);
-std::uint32_t __cdecl StaticInitEntry_7e0404() { return JumpTo(0x00552610); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0404() { return JumpTo(CallAddress(S3RE_CALL(0x00552610, StaticInit_7e0404))); }  // raw-ok
 S3RE_HOOK(0x00552600, StaticInitEntry_7e0404, StubFn, Original_StaticInitEntry_7e0404, StaticInitEntry_7e0404);
-std::uint32_t __cdecl StaticInitEntry_7e0400() { return JumpTo(0x00552670); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0400() { return JumpTo(CallAddress(S3RE_CALL(0x00552670, StaticInit_7e0400))); }  // raw-ok
 S3RE_HOOK(0x00552660, StaticInitEntry_7e0400, StubFn, Original_StaticInitEntry_7e0400, StaticInitEntry_7e0400);
-std::uint32_t __cdecl StaticInitEntry_7e03fc() { return JumpTo(0x005526d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03fc() { return JumpTo(CallAddress(S3RE_CALL(0x005526d0, StaticInit_7e03fc))); }  // raw-ok
 S3RE_HOOK(0x005526c0, StaticInitEntry_7e03fc, StubFn, Original_StaticInitEntry_7e03fc, StaticInitEntry_7e03fc);
-std::uint32_t __cdecl StaticInitEntry_7e03f8() { return JumpTo(0x00552730); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03f8() { return JumpTo(CallAddress(S3RE_CALL(0x00552730, StaticInit_7e03f8))); }  // raw-ok
 S3RE_HOOK(0x00552720, StaticInitEntry_7e03f8, StubFn, Original_StaticInitEntry_7e03f8, StaticInitEntry_7e03f8);
-std::uint32_t __cdecl StaticInitEntry_7e03f4() { return JumpTo(0x00552780); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03f4() { return JumpTo(CallAddress(S3RE_CALL(0x00552780, StaticInit_7e03f4))); }  // raw-ok
 S3RE_HOOK(0x00552770, StaticInitEntry_7e03f4, StubFn, Original_StaticInitEntry_7e03f4, StaticInitEntry_7e03f4);
-std::uint32_t __cdecl StaticInitEntry_7e03f0() { return JumpTo(0x005527e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03f0() { return JumpTo(CallAddress(S3RE_CALL(0x005527e0, StaticInit_7e03f0))); }  // raw-ok
 S3RE_HOOK(0x005527d0, StaticInitEntry_7e03f0, StubFn, Original_StaticInitEntry_7e03f0, StaticInitEntry_7e03f0);
-std::uint32_t __cdecl StaticInitEntry_7e03ec() { return JumpTo(0x00552830); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03ec() { return JumpTo(CallAddress(S3RE_CALL(0x00552830, StaticInit_7e03ec))); }  // raw-ok
 S3RE_HOOK(0x00552820, StaticInitEntry_7e03ec, StubFn, Original_StaticInitEntry_7e03ec, StaticInitEntry_7e03ec);
-std::uint32_t __cdecl StaticInitEntry_7e03e8() { return JumpTo(0x00552880); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03e8() { return JumpTo(CallAddress(S3RE_CALL(0x00552880, StaticInit_7e03e8))); }  // raw-ok
 S3RE_HOOK(0x00552870, StaticInitEntry_7e03e8, StubFn, Original_StaticInitEntry_7e03e8, StaticInitEntry_7e03e8);
-std::uint32_t __cdecl StaticInitEntry_7e03e4() { return JumpTo(0x005528e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03e4() { return JumpTo(CallAddress(S3RE_CALL(0x005528e0, StaticInit_7e03e4))); }  // raw-ok
 S3RE_HOOK(0x005528d0, StaticInitEntry_7e03e4, StubFn, Original_StaticInitEntry_7e03e4, StaticInitEntry_7e03e4);
-std::uint32_t __cdecl StaticInitEntry_7e03e0() { return JumpTo(0x00552930); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03e0() { return JumpTo(CallAddress(S3RE_CALL(0x00552930, StaticInit_7e03e0))); }  // raw-ok
 S3RE_HOOK(0x00552920, StaticInitEntry_7e03e0, StubFn, Original_StaticInitEntry_7e03e0, StaticInitEntry_7e03e0);
-std::uint32_t __cdecl StaticInitEntry_7e03dc() { return JumpTo(0x00552980); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03dc() { return JumpTo(CallAddress(S3RE_CALL(0x00552980, StaticInit_7e03dc))); }  // raw-ok
 S3RE_HOOK(0x00552970, StaticInitEntry_7e03dc, StubFn, Original_StaticInitEntry_7e03dc, StaticInitEntry_7e03dc);
-std::uint32_t __cdecl StaticInitEntry_7e03d8() { return JumpTo(0x005529e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03d8() { return JumpTo(CallAddress(S3RE_CALL(0x005529e0, StaticInit_7e03d8))); }  // raw-ok
 S3RE_HOOK(0x005529d0, StaticInitEntry_7e03d8, StubFn, Original_StaticInitEntry_7e03d8, StaticInitEntry_7e03d8);
-std::uint32_t __cdecl StaticInitEntry_7e03d4() { return JumpTo(0x00552a30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03d4() { return JumpTo(CallAddress(S3RE_CALL(0x00552a30, StaticInit_7e03d4))); }  // raw-ok
 S3RE_HOOK(0x00552a20, StaticInitEntry_7e03d4, StubFn, Original_StaticInitEntry_7e03d4, StaticInitEntry_7e03d4);
-std::uint32_t __cdecl StaticInitEntry_7e03d0() { return JumpTo(0x00552a80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03d0() { return JumpTo(CallAddress(S3RE_CALL(0x00552a80, StaticInit_7e03d0))); }  // raw-ok
 S3RE_HOOK(0x00552a70, StaticInitEntry_7e03d0, StubFn, Original_StaticInitEntry_7e03d0, StaticInitEntry_7e03d0);
-std::uint32_t __cdecl StaticInitEntry_7e03cc() { return JumpTo(0x00552ae0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03cc() { return JumpTo(CallAddress(S3RE_CALL(0x00552ae0, StaticInit_7e03cc))); }  // raw-ok
 S3RE_HOOK(0x00552ad0, StaticInitEntry_7e03cc, StubFn, Original_StaticInitEntry_7e03cc, StaticInitEntry_7e03cc);
-std::uint32_t __cdecl StaticInitEntry_7e03c8() { return JumpTo(0x00552b40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03c8() { return JumpTo(CallAddress(S3RE_CALL(0x00552b40, StaticInit_7e03c8))); }  // raw-ok
 S3RE_HOOK(0x00552b30, StaticInitEntry_7e03c8, StubFn, Original_StaticInitEntry_7e03c8, StaticInitEntry_7e03c8);
-std::uint32_t __cdecl StaticInitEntry_7e03c4() { return JumpTo(0x00552b90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03c4() { return JumpTo(CallAddress(S3RE_CALL(0x00552b90, StaticInit_7e03c4))); }  // raw-ok
 S3RE_HOOK(0x00552b80, StaticInitEntry_7e03c4, StubFn, Original_StaticInitEntry_7e03c4, StaticInitEntry_7e03c4);
-std::uint32_t __cdecl StaticInitEntry_7e03c0() { return JumpTo(0x00552bf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03c0() { return JumpTo(CallAddress(S3RE_CALL(0x00552bf0, StaticInit_7e03c0))); }  // raw-ok
 S3RE_HOOK(0x00552be0, StaticInitEntry_7e03c0, StubFn, Original_StaticInitEntry_7e03c0, StaticInitEntry_7e03c0);
-std::uint32_t __cdecl StaticInitEntry_7e03bc() { return JumpTo(0x00552c50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03bc() { return JumpTo(CallAddress(S3RE_CALL(0x00552c50, StaticInit_7e03bc))); }  // raw-ok
 S3RE_HOOK(0x00552c40, StaticInitEntry_7e03bc, StubFn, Original_StaticInitEntry_7e03bc, StaticInitEntry_7e03bc);
-std::uint32_t __cdecl StaticInitEntry_7e03b8() { return JumpTo(0x00552ca0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03b8() { return JumpTo(CallAddress(S3RE_CALL(0x00552ca0, StaticInit_7e03b8))); }  // raw-ok
 S3RE_HOOK(0x00552c90, StaticInitEntry_7e03b8, StubFn, Original_StaticInitEntry_7e03b8, StaticInitEntry_7e03b8);
-std::uint32_t __cdecl StaticInitEntry_7e03b4() { return JumpTo(0x00552cf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03b4() { return JumpTo(CallAddress(S3RE_CALL(0x00552cf0, StaticInit_7e03b4))); }  // raw-ok
 S3RE_HOOK(0x00552ce0, StaticInitEntry_7e03b4, StubFn, Original_StaticInitEntry_7e03b4, StaticInitEntry_7e03b4);
-std::uint32_t __cdecl StaticInitEntry_7e03b0() { return JumpTo(0x00552d50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03b0() { return JumpTo(CallAddress(S3RE_CALL(0x00552d50, StaticInit_7e03b0))); }  // raw-ok
 S3RE_HOOK(0x00552d40, StaticInitEntry_7e03b0, StubFn, Original_StaticInitEntry_7e03b0, StaticInitEntry_7e03b0);
-std::uint32_t __cdecl StaticInitEntry_7e03ac() { return JumpTo(0x00552da0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03ac() { return JumpTo(CallAddress(S3RE_CALL(0x00552da0, StaticInit_7e03ac))); }  // raw-ok
 S3RE_HOOK(0x00552d90, StaticInitEntry_7e03ac, StubFn, Original_StaticInitEntry_7e03ac, StaticInitEntry_7e03ac);
-std::uint32_t __cdecl StaticInitEntry_7e03a8() { return JumpTo(0x00552df0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03a8() { return JumpTo(CallAddress(S3RE_CALL(0x00552df0, StaticInit_7e03a8))); }  // raw-ok
 S3RE_HOOK(0x00552de0, StaticInitEntry_7e03a8, StubFn, Original_StaticInitEntry_7e03a8, StaticInitEntry_7e03a8);
-std::uint32_t __cdecl StaticInitEntry_7e03a4() { return JumpTo(0x00552e50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03a4() { return JumpTo(CallAddress(S3RE_CALL(0x00552e50, StaticInit_7e03a4))); }  // raw-ok
 S3RE_HOOK(0x00552e40, StaticInitEntry_7e03a4, StubFn, Original_StaticInitEntry_7e03a4, StaticInitEntry_7e03a4);
-std::uint32_t __cdecl StaticInitEntry_7e03a0() { return JumpTo(0x00552ea0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e03a0() { return JumpTo(CallAddress(S3RE_CALL(0x00552ea0, StaticInit_7e03a0))); }  // raw-ok
 S3RE_HOOK(0x00552e90, StaticInitEntry_7e03a0, StubFn, Original_StaticInitEntry_7e03a0, StaticInitEntry_7e03a0);
-std::uint32_t __cdecl StaticInitEntry_7e039c() { return JumpTo(0x00552ef0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e039c() { return JumpTo(CallAddress(S3RE_CALL(0x00552ef0, StaticInit_7e039c))); }  // raw-ok
 S3RE_HOOK(0x00552ee0, StaticInitEntry_7e039c, StubFn, Original_StaticInitEntry_7e039c, StaticInitEntry_7e039c);
-std::uint32_t __cdecl StaticInitEntry_7e0398() { return JumpTo(0x00552f50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0398() { return JumpTo(CallAddress(S3RE_CALL(0x00552f50, StaticInit_7e0398))); }  // raw-ok
 S3RE_HOOK(0x00552f40, StaticInitEntry_7e0398, StubFn, Original_StaticInitEntry_7e0398, StaticInitEntry_7e0398);
-std::uint32_t __cdecl StaticInitEntry_7e0394() { return JumpTo(0x00552fa0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0394() { return JumpTo(CallAddress(S3RE_CALL(0x00552fa0, StaticInit_7e0394))); }  // raw-ok
 S3RE_HOOK(0x00552f90, StaticInitEntry_7e0394, StubFn, Original_StaticInitEntry_7e0394, StaticInitEntry_7e0394);
-std::uint32_t __cdecl StaticInitEntry_7e0390() { return JumpTo(0x00552ff0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0390() { return JumpTo(CallAddress(S3RE_CALL(0x00552ff0, StaticInit_7e0390))); }  // raw-ok
 S3RE_HOOK(0x00552fe0, StaticInitEntry_7e0390, StubFn, Original_StaticInitEntry_7e0390, StaticInitEntry_7e0390);
-std::uint32_t __cdecl StaticInitEntry_7e038c() { return JumpTo(0x00553050); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e038c() { return JumpTo(CallAddress(S3RE_CALL(0x00553050, StaticInit_7e038c))); }  // raw-ok
 S3RE_HOOK(0x00553040, StaticInitEntry_7e038c, StubFn, Original_StaticInitEntry_7e038c, StaticInitEntry_7e038c);
-std::uint32_t __cdecl StaticInitEntry_7e0388() { return JumpTo(0x005530b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0388() { return JumpTo(CallAddress(S3RE_CALL(0x005530b0, StaticInit_7e0388))); }  // raw-ok
 S3RE_HOOK(0x005530a0, StaticInitEntry_7e0388, StubFn, Original_StaticInitEntry_7e0388, StaticInitEntry_7e0388);
-std::uint32_t __cdecl StaticInitEntry_7e0384() { return JumpTo(0x00553100); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0384() { return JumpTo(CallAddress(S3RE_CALL(0x00553100, StaticInit_7e0384))); }  // raw-ok
 S3RE_HOOK(0x005530f0, StaticInitEntry_7e0384, StubFn, Original_StaticInitEntry_7e0384, StaticInitEntry_7e0384);
-std::uint32_t __cdecl StaticInitEntry_7e0380() { return JumpTo(0x00553160); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0380() { return JumpTo(CallAddress(S3RE_CALL(0x00553160, StaticInit_7e0380))); }  // raw-ok
 S3RE_HOOK(0x00553150, StaticInitEntry_7e0380, StubFn, Original_StaticInitEntry_7e0380, StaticInitEntry_7e0380);
-std::uint32_t __cdecl StaticInitEntry_7e037c() { return JumpTo(0x005531c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e037c() { return JumpTo(CallAddress(S3RE_CALL(0x005531c0, StaticInit_7e037c))); }  // raw-ok
 S3RE_HOOK(0x005531b0, StaticInitEntry_7e037c, StubFn, Original_StaticInitEntry_7e037c, StaticInitEntry_7e037c);
-std::uint32_t __cdecl StaticInitEntry_7e0378() { return JumpTo(0x00553210); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0378() { return JumpTo(CallAddress(S3RE_CALL(0x00553210, StaticInit_7e0378))); }  // raw-ok
 S3RE_HOOK(0x00553200, StaticInitEntry_7e0378, StubFn, Original_StaticInitEntry_7e0378, StaticInitEntry_7e0378);
-std::uint32_t __cdecl StaticInitEntry_7e0374() { return JumpTo(0x00553260); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0374() { return JumpTo(CallAddress(S3RE_CALL(0x00553260, StaticInit_7e0374))); }  // raw-ok
 S3RE_HOOK(0x00553250, StaticInitEntry_7e0374, StubFn, Original_StaticInitEntry_7e0374, StaticInitEntry_7e0374);
-std::uint32_t __cdecl StaticInitEntry_7e0370() { return JumpTo(0x005532c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0370() { return JumpTo(CallAddress(S3RE_CALL(0x005532c0, StaticInit_7e0370))); }  // raw-ok
 S3RE_HOOK(0x005532b0, StaticInitEntry_7e0370, StubFn, Original_StaticInitEntry_7e0370, StaticInitEntry_7e0370);
-std::uint32_t __cdecl StaticInitEntry_7e036c() { return JumpTo(0x00553310); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e036c() { return JumpTo(CallAddress(S3RE_CALL(0x00553310, StaticInit_7e036c))); }  // raw-ok
 S3RE_HOOK(0x00553300, StaticInitEntry_7e036c, StubFn, Original_StaticInitEntry_7e036c, StaticInitEntry_7e036c);
-std::uint32_t __cdecl StaticInitEntry_7e0368() { return JumpTo(0x00553360); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0368() { return JumpTo(CallAddress(S3RE_CALL(0x00553360, StaticInit_7e0368))); }  // raw-ok
 S3RE_HOOK(0x00553350, StaticInitEntry_7e0368, StubFn, Original_StaticInitEntry_7e0368, StaticInitEntry_7e0368);
-std::uint32_t __cdecl StaticInitEntry_7e0364() { return JumpTo(0x005533c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0364() { return JumpTo(CallAddress(S3RE_CALL(0x005533c0, StaticInit_7e0364))); }  // raw-ok
 S3RE_HOOK(0x005533b0, StaticInitEntry_7e0364, StubFn, Original_StaticInitEntry_7e0364, StaticInitEntry_7e0364);
-std::uint32_t __cdecl StaticInitEntry_7e0360() { return JumpTo(0x00553410); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0360() { return JumpTo(CallAddress(S3RE_CALL(0x00553410, StaticInit_7e0360))); }  // raw-ok
 S3RE_HOOK(0x00553400, StaticInitEntry_7e0360, StubFn, Original_StaticInitEntry_7e0360, StaticInitEntry_7e0360);
-std::uint32_t __cdecl StaticInitEntry_7e035c() { return JumpTo(0x00553460); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e035c() { return JumpTo(CallAddress(S3RE_CALL(0x00553460, StaticInit_7e035c))); }  // raw-ok
 S3RE_HOOK(0x00553450, StaticInitEntry_7e035c, StubFn, Original_StaticInitEntry_7e035c, StaticInitEntry_7e035c);
-std::uint32_t __cdecl StaticInitEntry_7e0358() { return JumpTo(0x005534c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0358() { return JumpTo(CallAddress(S3RE_CALL(0x005534c0, StaticInit_7e0358))); }  // raw-ok
 S3RE_HOOK(0x005534b0, StaticInitEntry_7e0358, StubFn, Original_StaticInitEntry_7e0358, StaticInitEntry_7e0358);
-std::uint32_t __cdecl StaticInitEntry_7e0354() { return JumpTo(0x00553510); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0354() { return JumpTo(CallAddress(S3RE_CALL(0x00553510, StaticInit_7e0354))); }  // raw-ok
 S3RE_HOOK(0x00553500, StaticInitEntry_7e0354, StubFn, Original_StaticInitEntry_7e0354, StaticInitEntry_7e0354);
-std::uint32_t __cdecl StaticInitEntry_7e0350() { return JumpTo(0x00553560); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0350() { return JumpTo(CallAddress(S3RE_CALL(0x00553560, StaticInit_7e0350))); }  // raw-ok
 S3RE_HOOK(0x00553550, StaticInitEntry_7e0350, StubFn, Original_StaticInitEntry_7e0350, StaticInitEntry_7e0350);
-std::uint32_t __cdecl StaticInitEntry_7e034c() { return JumpTo(0x005535c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e034c() { return JumpTo(CallAddress(S3RE_CALL(0x005535c0, StaticInit_7e034c))); }  // raw-ok
 S3RE_HOOK(0x005535b0, StaticInitEntry_7e034c, StubFn, Original_StaticInitEntry_7e034c, StaticInitEntry_7e034c);
-std::uint32_t __cdecl StaticInitEntry_7e0348() { return JumpTo(0x00553620); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0348() { return JumpTo(CallAddress(S3RE_CALL(0x00553620, StaticInit_7e0348))); }  // raw-ok
 S3RE_HOOK(0x00553610, StaticInitEntry_7e0348, StubFn, Original_StaticInitEntry_7e0348, StaticInitEntry_7e0348);
-std::uint32_t __cdecl StaticInitEntry_7e0344() { return JumpTo(0x00553670); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0344() { return JumpTo(CallAddress(S3RE_CALL(0x00553670, StaticInit_7e0344))); }  // raw-ok
 S3RE_HOOK(0x00553660, StaticInitEntry_7e0344, StubFn, Original_StaticInitEntry_7e0344, StaticInitEntry_7e0344);
-std::uint32_t __cdecl StaticInitEntry_7e0340() { return JumpTo(0x005536d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0340() { return JumpTo(CallAddress(S3RE_CALL(0x005536d0, StaticInit_7e0340))); }  // raw-ok
 S3RE_HOOK(0x005536c0, StaticInitEntry_7e0340, StubFn, Original_StaticInitEntry_7e0340, StaticInitEntry_7e0340);
-std::uint32_t __cdecl StaticInitEntry_7e033c() { return JumpTo(0x00553730); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e033c() { return JumpTo(CallAddress(S3RE_CALL(0x00553730, StaticInit_7e033c))); }  // raw-ok
 S3RE_HOOK(0x00553720, StaticInitEntry_7e033c, StubFn, Original_StaticInitEntry_7e033c, StaticInitEntry_7e033c);
-std::uint32_t __cdecl StaticInitEntry_7e0338() { return JumpTo(0x00553780); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0338() { return JumpTo(CallAddress(S3RE_CALL(0x00553780, StaticInit_7e0338))); }  // raw-ok
 S3RE_HOOK(0x00553770, StaticInitEntry_7e0338, StubFn, Original_StaticInitEntry_7e0338, StaticInitEntry_7e0338);
-std::uint32_t __cdecl StaticInitEntry_7e0334() { return JumpTo(0x005537d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0334() { return JumpTo(CallAddress(S3RE_CALL(0x005537d0, StaticInit_7e0334))); }  // raw-ok
 S3RE_HOOK(0x005537c0, StaticInitEntry_7e0334, StubFn, Original_StaticInitEntry_7e0334, StaticInitEntry_7e0334);
-std::uint32_t __cdecl StaticInitEntry_7e0330() { return JumpTo(0x00553830); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0330() { return JumpTo(CallAddress(S3RE_CALL(0x00553830, StaticInit_7e0330))); }  // raw-ok
 S3RE_HOOK(0x00553820, StaticInitEntry_7e0330, StubFn, Original_StaticInitEntry_7e0330, StaticInitEntry_7e0330);
-std::uint32_t __cdecl StaticInitEntry_7e032c() { return JumpTo(0x00553880); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e032c() { return JumpTo(CallAddress(S3RE_CALL(0x00553880, StaticInit_7e032c))); }  // raw-ok
 S3RE_HOOK(0x00553870, StaticInitEntry_7e032c, StubFn, Original_StaticInitEntry_7e032c, StaticInitEntry_7e032c);
-std::uint32_t __cdecl StaticInitEntry_7e0328() { return JumpTo(0x005538d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0328() { return JumpTo(CallAddress(S3RE_CALL(0x005538d0, StaticInit_7e0328))); }  // raw-ok
 S3RE_HOOK(0x005538c0, StaticInitEntry_7e0328, StubFn, Original_StaticInitEntry_7e0328, StaticInitEntry_7e0328);
-std::uint32_t __cdecl StaticInitEntry_7e0324() { return JumpTo(0x00553930); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0324() { return JumpTo(CallAddress(S3RE_CALL(0x00553930, StaticInit_7e0324))); }  // raw-ok
 S3RE_HOOK(0x00553920, StaticInitEntry_7e0324, StubFn, Original_StaticInitEntry_7e0324, StaticInitEntry_7e0324);
-std::uint32_t __cdecl StaticInitEntry_7e0320() { return JumpTo(0x00553980); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0320() { return JumpTo(CallAddress(S3RE_CALL(0x00553980, StaticInit_7e0320))); }  // raw-ok
 S3RE_HOOK(0x00553970, StaticInitEntry_7e0320, StubFn, Original_StaticInitEntry_7e0320, StaticInitEntry_7e0320);
-std::uint32_t __cdecl StaticInitEntry_7e031c() { return JumpTo(0x005539d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e031c() { return JumpTo(CallAddress(S3RE_CALL(0x005539d0, StaticInit_7e031c))); }  // raw-ok
 S3RE_HOOK(0x005539c0, StaticInitEntry_7e031c, StubFn, Original_StaticInitEntry_7e031c, StaticInitEntry_7e031c);
-std::uint32_t __cdecl StaticInitEntry_7e0318() { return JumpTo(0x00553a30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0318() { return JumpTo(CallAddress(S3RE_CALL(0x00553a30, StaticInit_7e0318))); }  // raw-ok
 S3RE_HOOK(0x00553a20, StaticInitEntry_7e0318, StubFn, Original_StaticInitEntry_7e0318, StaticInitEntry_7e0318);
-std::uint32_t __cdecl StaticInitEntry_7e0314() { return JumpTo(0x00553a80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0314() { return JumpTo(CallAddress(S3RE_CALL(0x00553a80, StaticInit_7e0314))); }  // raw-ok
 S3RE_HOOK(0x00553a70, StaticInitEntry_7e0314, StubFn, Original_StaticInitEntry_7e0314, StaticInitEntry_7e0314);
-std::uint32_t __cdecl StaticInitEntry_7e0310() { return JumpTo(0x00553ad0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0310() { return JumpTo(CallAddress(S3RE_CALL(0x00553ad0, StaticInit_7e0310))); }  // raw-ok
 S3RE_HOOK(0x00553ac0, StaticInitEntry_7e0310, StubFn, Original_StaticInitEntry_7e0310, StaticInitEntry_7e0310);
-std::uint32_t __cdecl StaticInitEntry_7e030c() { return JumpTo(0x00553b30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e030c() { return JumpTo(CallAddress(S3RE_CALL(0x00553b30, StaticInit_7e030c))); }  // raw-ok
 S3RE_HOOK(0x00553b20, StaticInitEntry_7e030c, StubFn, Original_StaticInitEntry_7e030c, StaticInitEntry_7e030c);
-std::uint32_t __cdecl StaticInitEntry_7e0308() { return JumpTo(0x00553b90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0308() { return JumpTo(CallAddress(S3RE_CALL(0x00553b90, StaticInit_7e0308))); }  // raw-ok
 S3RE_HOOK(0x00553b80, StaticInitEntry_7e0308, StubFn, Original_StaticInitEntry_7e0308, StaticInitEntry_7e0308);
-std::uint32_t __cdecl StaticInitEntry_7e0304() { return JumpTo(0x00553be0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0304() { return JumpTo(CallAddress(S3RE_CALL(0x00553be0, StaticInit_7e0304))); }  // raw-ok
 S3RE_HOOK(0x00553bd0, StaticInitEntry_7e0304, StubFn, Original_StaticInitEntry_7e0304, StaticInitEntry_7e0304);
-std::uint32_t __cdecl StaticInitEntry_7e0300() { return JumpTo(0x00553c40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0300() { return JumpTo(CallAddress(S3RE_CALL(0x00553c40, StaticInit_7e0300))); }  // raw-ok
 S3RE_HOOK(0x00553c30, StaticInitEntry_7e0300, StubFn, Original_StaticInitEntry_7e0300, StaticInitEntry_7e0300);
-std::uint32_t __cdecl StaticInitEntry_7e02fc() { return JumpTo(0x00553ca0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e02fc() { return JumpTo(CallAddress(S3RE_CALL(0x00553ca0, StaticInit_7e02fc))); }  // raw-ok
 S3RE_HOOK(0x00553c90, StaticInitEntry_7e02fc, StubFn, Original_StaticInitEntry_7e02fc, StaticInitEntry_7e02fc);
-std::uint32_t __cdecl StaticInitEntry_7e02f8() { return JumpTo(0x00553cf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e02f8() { return JumpTo(CallAddress(S3RE_CALL(0x00553cf0, StaticInit_7e02f8))); }  // raw-ok
 S3RE_HOOK(0x00553ce0, StaticInitEntry_7e02f8, StubFn, Original_StaticInitEntry_7e02f8, StaticInitEntry_7e02f8);
-std::uint32_t __cdecl StaticInitEntry_7e0954() { return JumpTo(0x0055d4c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0954() { return JumpTo(CallAddress(S3RE_CALL(0x0055d4c0, StaticInit_7e0954))); }  // raw-ok
 S3RE_HOOK(0x0055d4b0, StaticInitEntry_7e0954, StubFn, Original_StaticInitEntry_7e0954, StaticInitEntry_7e0954);
-std::uint32_t __cdecl StaticInitEntry_7e0950() { return JumpTo(0x0055d520); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0950() { return JumpTo(CallAddress(S3RE_CALL(0x0055d520, StaticInit_7e0950))); }  // raw-ok
 S3RE_HOOK(0x0055d510, StaticInitEntry_7e0950, StubFn, Original_StaticInitEntry_7e0950, StaticInitEntry_7e0950);
-std::uint32_t __cdecl StaticInitEntry_7e094c() { return JumpTo(0x0055d580); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e094c() { return JumpTo(CallAddress(S3RE_CALL(0x0055d580, StaticInit_7e094c))); }  // raw-ok
 S3RE_HOOK(0x0055d570, StaticInitEntry_7e094c, StubFn, Original_StaticInitEntry_7e094c, StaticInitEntry_7e094c);
-std::uint32_t __cdecl StaticInitEntry_7e0948() { return JumpTo(0x0055d5e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0948() { return JumpTo(CallAddress(S3RE_CALL(0x0055d5e0, StaticInit_7e0948))); }  // raw-ok
 S3RE_HOOK(0x0055d5d0, StaticInitEntry_7e0948, StubFn, Original_StaticInitEntry_7e0948, StaticInitEntry_7e0948);
-std::uint32_t __cdecl StaticInitEntry_7e0944() { return JumpTo(0x0055d630); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0944() { return JumpTo(CallAddress(S3RE_CALL(0x0055d630, StaticInit_7e0944))); }  // raw-ok
 S3RE_HOOK(0x0055d620, StaticInitEntry_7e0944, StubFn, Original_StaticInitEntry_7e0944, StaticInitEntry_7e0944);
-std::uint32_t __cdecl StaticInitEntry_7e0940() { return JumpTo(0x0055d690); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0940() { return JumpTo(CallAddress(S3RE_CALL(0x0055d690, StaticInit_7e0940))); }  // raw-ok
 S3RE_HOOK(0x0055d680, StaticInitEntry_7e0940, StubFn, Original_StaticInitEntry_7e0940, StaticInitEntry_7e0940);
-std::uint32_t __cdecl StaticInitEntry_7e093c() { return JumpTo(0x0055d6e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e093c() { return JumpTo(CallAddress(S3RE_CALL(0x0055d6e0, StaticInit_7e093c))); }  // raw-ok
 S3RE_HOOK(0x0055d6d0, StaticInitEntry_7e093c, StubFn, Original_StaticInitEntry_7e093c, StaticInitEntry_7e093c);
-std::uint32_t __cdecl StaticInitEntry_7e0938() { return JumpTo(0x0055d730); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0938() { return JumpTo(CallAddress(S3RE_CALL(0x0055d730, StaticInit_7e0938))); }  // raw-ok
 S3RE_HOOK(0x0055d720, StaticInitEntry_7e0938, StubFn, Original_StaticInitEntry_7e0938, StaticInitEntry_7e0938);
-std::uint32_t __cdecl StaticInitEntry_7e0934() { return JumpTo(0x0055d790); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0934() { return JumpTo(CallAddress(S3RE_CALL(0x0055d790, StaticInit_7e0934))); }  // raw-ok
 S3RE_HOOK(0x0055d780, StaticInitEntry_7e0934, StubFn, Original_StaticInitEntry_7e0934, StaticInitEntry_7e0934);
-std::uint32_t __cdecl StaticInitEntry_7e0930() { return JumpTo(0x0055d7e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0930() { return JumpTo(CallAddress(S3RE_CALL(0x0055d7e0, StaticInit_7e0930))); }  // raw-ok
 S3RE_HOOK(0x0055d7d0, StaticInitEntry_7e0930, StubFn, Original_StaticInitEntry_7e0930, StaticInitEntry_7e0930);
-std::uint32_t __cdecl StaticInitEntry_7e092c() { return JumpTo(0x0055d830); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e092c() { return JumpTo(CallAddress(S3RE_CALL(0x0055d830, StaticInit_7e092c))); }  // raw-ok
 S3RE_HOOK(0x0055d820, StaticInitEntry_7e092c, StubFn, Original_StaticInitEntry_7e092c, StaticInitEntry_7e092c);
-std::uint32_t __cdecl StaticInitEntry_7e0928() { return JumpTo(0x0055d890); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0928() { return JumpTo(CallAddress(S3RE_CALL(0x0055d890, StaticInit_7e0928))); }  // raw-ok
 S3RE_HOOK(0x0055d880, StaticInitEntry_7e0928, StubFn, Original_StaticInitEntry_7e0928, StaticInitEntry_7e0928);
-std::uint32_t __cdecl StaticInitEntry_7e0924() { return JumpTo(0x0055d8e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0924() { return JumpTo(CallAddress(S3RE_CALL(0x0055d8e0, StaticInit_7e0924))); }  // raw-ok
 S3RE_HOOK(0x0055d8d0, StaticInitEntry_7e0924, StubFn, Original_StaticInitEntry_7e0924, StaticInitEntry_7e0924);
-std::uint32_t __cdecl StaticInitEntry_7e0920() { return JumpTo(0x0055d930); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0920() { return JumpTo(CallAddress(S3RE_CALL(0x0055d930, StaticInit_7e0920))); }  // raw-ok
 S3RE_HOOK(0x0055d920, StaticInitEntry_7e0920, StubFn, Original_StaticInitEntry_7e0920, StaticInitEntry_7e0920);
-std::uint32_t __cdecl StaticInitEntry_7e091c() { return JumpTo(0x0055d990); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e091c() { return JumpTo(CallAddress(S3RE_CALL(0x0055d990, StaticInit_7e091c))); }  // raw-ok
 S3RE_HOOK(0x0055d980, StaticInitEntry_7e091c, StubFn, Original_StaticInitEntry_7e091c, StaticInitEntry_7e091c);
-std::uint32_t __cdecl StaticInitEntry_7e0918() { return JumpTo(0x0055d9f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0918() { return JumpTo(CallAddress(S3RE_CALL(0x0055d9f0, StaticInit_7e0918))); }  // raw-ok
 S3RE_HOOK(0x0055d9e0, StaticInitEntry_7e0918, StubFn, Original_StaticInitEntry_7e0918, StaticInitEntry_7e0918);
-std::uint32_t __cdecl StaticInitEntry_7e0914() { return JumpTo(0x0055da40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0914() { return JumpTo(CallAddress(S3RE_CALL(0x0055da40, StaticInit_7e0914))); }  // raw-ok
 S3RE_HOOK(0x0055da30, StaticInitEntry_7e0914, StubFn, Original_StaticInitEntry_7e0914, StaticInitEntry_7e0914);
-std::uint32_t __cdecl StaticInitEntry_7e0910() { return JumpTo(0x0055daa0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0910() { return JumpTo(CallAddress(S3RE_CALL(0x0055daa0, StaticInit_7e0910))); }  // raw-ok
 S3RE_HOOK(0x0055da90, StaticInitEntry_7e0910, StubFn, Original_StaticInitEntry_7e0910, StaticInitEntry_7e0910);
-std::uint32_t __cdecl StaticInitEntry_7e090c() { return JumpTo(0x0055db00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e090c() { return JumpTo(CallAddress(S3RE_CALL(0x0055db00, StaticInit_7e090c))); }  // raw-ok
 S3RE_HOOK(0x0055daf0, StaticInitEntry_7e090c, StubFn, Original_StaticInitEntry_7e090c, StaticInitEntry_7e090c);
-std::uint32_t __cdecl StaticInitEntry_7e0908() { return JumpTo(0x0055db50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0908() { return JumpTo(CallAddress(S3RE_CALL(0x0055db50, StaticInit_7e0908))); }  // raw-ok
 S3RE_HOOK(0x0055db40, StaticInitEntry_7e0908, StubFn, Original_StaticInitEntry_7e0908, StaticInitEntry_7e0908);
-std::uint32_t __cdecl StaticInitEntry_7e0904() { return JumpTo(0x0055dba0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0904() { return JumpTo(CallAddress(S3RE_CALL(0x0055dba0, StaticInit_7e0904))); }  // raw-ok
 S3RE_HOOK(0x0055db90, StaticInitEntry_7e0904, StubFn, Original_StaticInitEntry_7e0904, StaticInitEntry_7e0904);
-std::uint32_t __cdecl StaticInitEntry_7e0900() { return JumpTo(0x0055dc00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0900() { return JumpTo(CallAddress(S3RE_CALL(0x0055dc00, StaticInit_7e0900))); }  // raw-ok
 S3RE_HOOK(0x0055dbf0, StaticInitEntry_7e0900, StubFn, Original_StaticInitEntry_7e0900, StaticInitEntry_7e0900);
-std::uint32_t __cdecl StaticInitEntry_7e08fc() { return JumpTo(0x0055dc50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08fc() { return JumpTo(CallAddress(S3RE_CALL(0x0055dc50, StaticInit_7e08fc))); }  // raw-ok
 S3RE_HOOK(0x0055dc40, StaticInitEntry_7e08fc, StubFn, Original_StaticInitEntry_7e08fc, StaticInitEntry_7e08fc);
-std::uint32_t __cdecl StaticInitEntry_7e08f8() { return JumpTo(0x0055dca0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08f8() { return JumpTo(CallAddress(S3RE_CALL(0x0055dca0, StaticInit_7e08f8))); }  // raw-ok
 S3RE_HOOK(0x0055dc90, StaticInitEntry_7e08f8, StubFn, Original_StaticInitEntry_7e08f8, StaticInitEntry_7e08f8);
-std::uint32_t __cdecl StaticInitEntry_7e08f4() { return JumpTo(0x0055dd00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08f4() { return JumpTo(CallAddress(S3RE_CALL(0x0055dd00, StaticInit_7e08f4))); }  // raw-ok
 S3RE_HOOK(0x0055dcf0, StaticInitEntry_7e08f4, StubFn, Original_StaticInitEntry_7e08f4, StaticInitEntry_7e08f4);
-std::uint32_t __cdecl StaticInitEntry_7e08f0() { return JumpTo(0x0055dd50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08f0() { return JumpTo(CallAddress(S3RE_CALL(0x0055dd50, StaticInit_7e08f0))); }  // raw-ok
 S3RE_HOOK(0x0055dd40, StaticInitEntry_7e08f0, StubFn, Original_StaticInitEntry_7e08f0, StaticInitEntry_7e08f0);
-std::uint32_t __cdecl StaticInitEntry_7e08ec() { return JumpTo(0x0055dda0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08ec() { return JumpTo(CallAddress(S3RE_CALL(0x0055dda0, StaticInit_7e08ec))); }  // raw-ok
 S3RE_HOOK(0x0055dd90, StaticInitEntry_7e08ec, StubFn, Original_StaticInitEntry_7e08ec, StaticInitEntry_7e08ec);
-std::uint32_t __cdecl StaticInitEntry_7e08e8() { return JumpTo(0x0055de00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08e8() { return JumpTo(CallAddress(S3RE_CALL(0x0055de00, StaticInit_7e08e8))); }  // raw-ok
 S3RE_HOOK(0x0055ddf0, StaticInitEntry_7e08e8, StubFn, Original_StaticInitEntry_7e08e8, StaticInitEntry_7e08e8);
-std::uint32_t __cdecl StaticInitEntry_7e08e4() { return JumpTo(0x0055de50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08e4() { return JumpTo(CallAddress(S3RE_CALL(0x0055de50, StaticInit_7e08e4))); }  // raw-ok
 S3RE_HOOK(0x0055de40, StaticInitEntry_7e08e4, StubFn, Original_StaticInitEntry_7e08e4, StaticInitEntry_7e08e4);
-std::uint32_t __cdecl StaticInitEntry_7e08e0() { return JumpTo(0x0055dea0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08e0() { return JumpTo(CallAddress(S3RE_CALL(0x0055dea0, StaticInit_7e08e0))); }  // raw-ok
 S3RE_HOOK(0x0055de90, StaticInitEntry_7e08e0, StubFn, Original_StaticInitEntry_7e08e0, StaticInitEntry_7e08e0);
-std::uint32_t __cdecl StaticInitEntry_7e08dc() { return JumpTo(0x0055df00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08dc() { return JumpTo(CallAddress(S3RE_CALL(0x0055df00, StaticInit_7e08dc))); }  // raw-ok
 S3RE_HOOK(0x0055def0, StaticInitEntry_7e08dc, StubFn, Original_StaticInitEntry_7e08dc, StaticInitEntry_7e08dc);
-std::uint32_t __cdecl StaticInitEntry_7e08d8() { return JumpTo(0x0055df60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08d8() { return JumpTo(CallAddress(S3RE_CALL(0x0055df60, StaticInit_7e08d8))); }  // raw-ok
 S3RE_HOOK(0x0055df50, StaticInitEntry_7e08d8, StubFn, Original_StaticInitEntry_7e08d8, StaticInitEntry_7e08d8);
-std::uint32_t __cdecl StaticInitEntry_7e08d4() { return JumpTo(0x0055dfb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08d4() { return JumpTo(CallAddress(S3RE_CALL(0x0055dfb0, StaticInit_7e08d4))); }  // raw-ok
 S3RE_HOOK(0x0055dfa0, StaticInitEntry_7e08d4, StubFn, Original_StaticInitEntry_7e08d4, StaticInitEntry_7e08d4);
-std::uint32_t __cdecl StaticInitEntry_7e08d0() { return JumpTo(0x0055e010); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08d0() { return JumpTo(CallAddress(S3RE_CALL(0x0055e010, StaticInit_7e08d0))); }  // raw-ok
 S3RE_HOOK(0x0055e000, StaticInitEntry_7e08d0, StubFn, Original_StaticInitEntry_7e08d0, StaticInitEntry_7e08d0);
-std::uint32_t __cdecl StaticInitEntry_7e08cc() { return JumpTo(0x0055e070); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08cc() { return JumpTo(CallAddress(S3RE_CALL(0x0055e070, StaticInit_7e08cc))); }  // raw-ok
 S3RE_HOOK(0x0055e060, StaticInitEntry_7e08cc, StubFn, Original_StaticInitEntry_7e08cc, StaticInitEntry_7e08cc);
-std::uint32_t __cdecl StaticInitEntry_7e08c8() { return JumpTo(0x0055e0c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08c8() { return JumpTo(CallAddress(S3RE_CALL(0x0055e0c0, StaticInit_7e08c8))); }  // raw-ok
 S3RE_HOOK(0x0055e0b0, StaticInitEntry_7e08c8, StubFn, Original_StaticInitEntry_7e08c8, StaticInitEntry_7e08c8);
-std::uint32_t __cdecl StaticInitEntry_7e08c4() { return JumpTo(0x0055e110); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08c4() { return JumpTo(CallAddress(S3RE_CALL(0x0055e110, StaticInit_7e08c4))); }  // raw-ok
 S3RE_HOOK(0x0055e100, StaticInitEntry_7e08c4, StubFn, Original_StaticInitEntry_7e08c4, StaticInitEntry_7e08c4);
-std::uint32_t __cdecl StaticInitEntry_7e08c0() { return JumpTo(0x0055e170); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08c0() { return JumpTo(CallAddress(S3RE_CALL(0x0055e170, StaticInit_7e08c0))); }  // raw-ok
 S3RE_HOOK(0x0055e160, StaticInitEntry_7e08c0, StubFn, Original_StaticInitEntry_7e08c0, StaticInitEntry_7e08c0);
-std::uint32_t __cdecl StaticInitEntry_7e08bc() { return JumpTo(0x0055e1c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08bc() { return JumpTo(CallAddress(S3RE_CALL(0x0055e1c0, StaticInit_7e08bc))); }  // raw-ok
 S3RE_HOOK(0x0055e1b0, StaticInitEntry_7e08bc, StubFn, Original_StaticInitEntry_7e08bc, StaticInitEntry_7e08bc);
-std::uint32_t __cdecl StaticInitEntry_7e08b8() { return JumpTo(0x0055e210); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08b8() { return JumpTo(CallAddress(S3RE_CALL(0x0055e210, StaticInit_7e08b8))); }  // raw-ok
 S3RE_HOOK(0x0055e200, StaticInitEntry_7e08b8, StubFn, Original_StaticInitEntry_7e08b8, StaticInitEntry_7e08b8);
-std::uint32_t __cdecl StaticInitEntry_7e08b4() { return JumpTo(0x0055e270); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08b4() { return JumpTo(CallAddress(S3RE_CALL(0x0055e270, StaticInit_7e08b4))); }  // raw-ok
 S3RE_HOOK(0x0055e260, StaticInitEntry_7e08b4, StubFn, Original_StaticInitEntry_7e08b4, StaticInitEntry_7e08b4);
-std::uint32_t __cdecl StaticInitEntry_7e08b0() { return JumpTo(0x0055e2c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08b0() { return JumpTo(CallAddress(S3RE_CALL(0x0055e2c0, StaticInit_7e08b0))); }  // raw-ok
 S3RE_HOOK(0x0055e2b0, StaticInitEntry_7e08b0, StubFn, Original_StaticInitEntry_7e08b0, StaticInitEntry_7e08b0);
-std::uint32_t __cdecl StaticInitEntry_7e08ac() { return JumpTo(0x0055e310); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08ac() { return JumpTo(CallAddress(S3RE_CALL(0x0055e310, StaticInit_7e08ac))); }  // raw-ok
 S3RE_HOOK(0x0055e300, StaticInitEntry_7e08ac, StubFn, Original_StaticInitEntry_7e08ac, StaticInitEntry_7e08ac);
-std::uint32_t __cdecl StaticInitEntry_7e08a8() { return JumpTo(0x0055e370); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08a8() { return JumpTo(CallAddress(S3RE_CALL(0x0055e370, StaticInit_7e08a8))); }  // raw-ok
 S3RE_HOOK(0x0055e360, StaticInitEntry_7e08a8, StubFn, Original_StaticInitEntry_7e08a8, StaticInitEntry_7e08a8);
-std::uint32_t __cdecl StaticInitEntry_7e08a4() { return JumpTo(0x0055e3c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08a4() { return JumpTo(CallAddress(S3RE_CALL(0x0055e3c0, StaticInit_7e08a4))); }  // raw-ok
 S3RE_HOOK(0x0055e3b0, StaticInitEntry_7e08a4, StubFn, Original_StaticInitEntry_7e08a4, StaticInitEntry_7e08a4);
-std::uint32_t __cdecl StaticInitEntry_7e08a0() { return JumpTo(0x0055e410); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e08a0() { return JumpTo(CallAddress(S3RE_CALL(0x0055e410, StaticInit_7e08a0))); }  // raw-ok
 S3RE_HOOK(0x0055e400, StaticInitEntry_7e08a0, StubFn, Original_StaticInitEntry_7e08a0, StaticInitEntry_7e08a0);
-std::uint32_t __cdecl StaticInitEntry_7e089c() { return JumpTo(0x0055e470); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e089c() { return JumpTo(CallAddress(S3RE_CALL(0x0055e470, StaticInit_7e089c))); }  // raw-ok
 S3RE_HOOK(0x0055e460, StaticInitEntry_7e089c, StubFn, Original_StaticInitEntry_7e089c, StaticInitEntry_7e089c);
-std::uint32_t __cdecl StaticInitEntry_7e0898() { return JumpTo(0x0055e4d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0898() { return JumpTo(CallAddress(S3RE_CALL(0x0055e4d0, StaticInit_7e0898))); }  // raw-ok
 S3RE_HOOK(0x0055e4c0, StaticInitEntry_7e0898, StubFn, Original_StaticInitEntry_7e0898, StaticInitEntry_7e0898);
-std::uint32_t __cdecl StaticInitEntry_7e0894() { return JumpTo(0x0055e520); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0894() { return JumpTo(CallAddress(S3RE_CALL(0x0055e520, StaticInit_7e0894))); }  // raw-ok
 S3RE_HOOK(0x0055e510, StaticInitEntry_7e0894, StubFn, Original_StaticInitEntry_7e0894, StaticInitEntry_7e0894);
-std::uint32_t __cdecl StaticInitEntry_7e0890() { return JumpTo(0x0055e580); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0890() { return JumpTo(CallAddress(S3RE_CALL(0x0055e580, StaticInit_7e0890))); }  // raw-ok
 S3RE_HOOK(0x0055e570, StaticInitEntry_7e0890, StubFn, Original_StaticInitEntry_7e0890, StaticInitEntry_7e0890);
-std::uint32_t __cdecl StaticInitEntry_7e088c() { return JumpTo(0x0055e5e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e088c() { return JumpTo(CallAddress(S3RE_CALL(0x0055e5e0, StaticInit_7e088c))); }  // raw-ok
 S3RE_HOOK(0x0055e5d0, StaticInitEntry_7e088c, StubFn, Original_StaticInitEntry_7e088c, StaticInitEntry_7e088c);
-std::uint32_t __cdecl StaticInitEntry_7e0888() { return JumpTo(0x0055e630); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0888() { return JumpTo(CallAddress(S3RE_CALL(0x0055e630, StaticInit_7e0888))); }  // raw-ok
 S3RE_HOOK(0x0055e620, StaticInitEntry_7e0888, StubFn, Original_StaticInitEntry_7e0888, StaticInitEntry_7e0888);
-std::uint32_t __cdecl StaticInitEntry_7e0884() { return JumpTo(0x0055e680); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0884() { return JumpTo(CallAddress(S3RE_CALL(0x0055e680, StaticInit_7e0884))); }  // raw-ok
 S3RE_HOOK(0x0055e670, StaticInitEntry_7e0884, StubFn, Original_StaticInitEntry_7e0884, StaticInitEntry_7e0884);
-std::uint32_t __cdecl StaticInitEntry_7e0880() { return JumpTo(0x0055e6e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0880() { return JumpTo(CallAddress(S3RE_CALL(0x0055e6e0, StaticInit_7e0880))); }  // raw-ok
 S3RE_HOOK(0x0055e6d0, StaticInitEntry_7e0880, StubFn, Original_StaticInitEntry_7e0880, StaticInitEntry_7e0880);
-std::uint32_t __cdecl StaticInitEntry_7e087c() { return JumpTo(0x0055e730); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e087c() { return JumpTo(CallAddress(S3RE_CALL(0x0055e730, StaticInit_7e087c))); }  // raw-ok
 S3RE_HOOK(0x0055e720, StaticInitEntry_7e087c, StubFn, Original_StaticInitEntry_7e087c, StaticInitEntry_7e087c);
-std::uint32_t __cdecl StaticInitEntry_7e0878() { return JumpTo(0x0055e780); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0878() { return JumpTo(CallAddress(S3RE_CALL(0x0055e780, StaticInit_7e0878))); }  // raw-ok
 S3RE_HOOK(0x0055e770, StaticInitEntry_7e0878, StubFn, Original_StaticInitEntry_7e0878, StaticInitEntry_7e0878);
-std::uint32_t __cdecl StaticInitEntry_7e0874() { return JumpTo(0x0055e7e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0874() { return JumpTo(CallAddress(S3RE_CALL(0x0055e7e0, StaticInit_7e0874))); }  // raw-ok
 S3RE_HOOK(0x0055e7d0, StaticInitEntry_7e0874, StubFn, Original_StaticInitEntry_7e0874, StaticInitEntry_7e0874);
-std::uint32_t __cdecl StaticInitEntry_7e0870() { return JumpTo(0x0055e830); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0870() { return JumpTo(CallAddress(S3RE_CALL(0x0055e830, StaticInit_7e0870))); }  // raw-ok
 S3RE_HOOK(0x0055e820, StaticInitEntry_7e0870, StubFn, Original_StaticInitEntry_7e0870, StaticInitEntry_7e0870);
-std::uint32_t __cdecl StaticInitEntry_7e086c() { return JumpTo(0x0055e880); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e086c() { return JumpTo(CallAddress(S3RE_CALL(0x0055e880, StaticInit_7e086c))); }  // raw-ok
 S3RE_HOOK(0x0055e870, StaticInitEntry_7e086c, StubFn, Original_StaticInitEntry_7e086c, StaticInitEntry_7e086c);
-std::uint32_t __cdecl StaticInitEntry_7e0868() { return JumpTo(0x0055e8e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0868() { return JumpTo(CallAddress(S3RE_CALL(0x0055e8e0, StaticInit_7e0868))); }  // raw-ok
 S3RE_HOOK(0x0055e8d0, StaticInitEntry_7e0868, StubFn, Original_StaticInitEntry_7e0868, StaticInitEntry_7e0868);
-std::uint32_t __cdecl StaticInitEntry_7e0864() { return JumpTo(0x0055e930); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0864() { return JumpTo(CallAddress(S3RE_CALL(0x0055e930, StaticInit_7e0864))); }  // raw-ok
 S3RE_HOOK(0x0055e920, StaticInitEntry_7e0864, StubFn, Original_StaticInitEntry_7e0864, StaticInitEntry_7e0864);
-std::uint32_t __cdecl StaticInitEntry_7e0860() { return JumpTo(0x0055e980); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0860() { return JumpTo(CallAddress(S3RE_CALL(0x0055e980, StaticInit_7e0860))); }  // raw-ok
 S3RE_HOOK(0x0055e970, StaticInitEntry_7e0860, StubFn, Original_StaticInitEntry_7e0860, StaticInitEntry_7e0860);
-std::uint32_t __cdecl StaticInitEntry_7e085c() { return JumpTo(0x0055e9e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e085c() { return JumpTo(CallAddress(S3RE_CALL(0x0055e9e0, StaticInit_7e085c))); }  // raw-ok
 S3RE_HOOK(0x0055e9d0, StaticInitEntry_7e085c, StubFn, Original_StaticInitEntry_7e085c, StaticInitEntry_7e085c);
-std::uint32_t __cdecl StaticInitEntry_7e0858() { return JumpTo(0x0055ea40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0858() { return JumpTo(CallAddress(S3RE_CALL(0x0055ea40, StaticInit_7e0858))); }  // raw-ok
 S3RE_HOOK(0x0055ea30, StaticInitEntry_7e0858, StubFn, Original_StaticInitEntry_7e0858, StaticInitEntry_7e0858);
-std::uint32_t __cdecl StaticInitEntry_7e0854() { return JumpTo(0x0055ea90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0854() { return JumpTo(CallAddress(S3RE_CALL(0x0055ea90, StaticInit_7e0854))); }  // raw-ok
 S3RE_HOOK(0x0055ea80, StaticInitEntry_7e0854, StubFn, Original_StaticInitEntry_7e0854, StaticInitEntry_7e0854);
-std::uint32_t __cdecl StaticInitEntry_7e0850() { return JumpTo(0x0055eaf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0850() { return JumpTo(CallAddress(S3RE_CALL(0x0055eaf0, StaticInit_7e0850))); }  // raw-ok
 S3RE_HOOK(0x0055eae0, StaticInitEntry_7e0850, StubFn, Original_StaticInitEntry_7e0850, StaticInitEntry_7e0850);
-std::uint32_t __cdecl StaticInitEntry_7e084c() { return JumpTo(0x0055eb50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e084c() { return JumpTo(CallAddress(S3RE_CALL(0x0055eb50, StaticInit_7e084c))); }  // raw-ok
 S3RE_HOOK(0x0055eb40, StaticInitEntry_7e084c, StubFn, Original_StaticInitEntry_7e084c, StaticInitEntry_7e084c);
-std::uint32_t __cdecl StaticInitEntry_7e0848() { return JumpTo(0x0055eba0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0848() { return JumpTo(CallAddress(S3RE_CALL(0x0055eba0, StaticInit_7e0848))); }  // raw-ok
 S3RE_HOOK(0x0055eb90, StaticInitEntry_7e0848, StubFn, Original_StaticInitEntry_7e0848, StaticInitEntry_7e0848);
-std::uint32_t __cdecl StaticInitEntry_7e0bc4() { return JumpTo(0x0055f6b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0bc4() { return JumpTo(CallAddress(S3RE_CALL(0x0055f6b0, StaticInit_7e0bc4))); }  // raw-ok
 S3RE_HOOK(0x0055f6a0, StaticInitEntry_7e0bc4, StubFn, Original_StaticInitEntry_7e0bc4, StaticInitEntry_7e0bc4);
-std::uint32_t __cdecl StaticInitEntry_7e0bc0() { return JumpTo(0x0055f710); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0bc0() { return JumpTo(CallAddress(S3RE_CALL(0x0055f710, StaticInit_7e0bc0))); }  // raw-ok
 S3RE_HOOK(0x0055f700, StaticInitEntry_7e0bc0, StubFn, Original_StaticInitEntry_7e0bc0, StaticInitEntry_7e0bc0);
-std::uint32_t __cdecl StaticInitEntry_7e0bbc() { return JumpTo(0x0055f770); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0bbc() { return JumpTo(CallAddress(S3RE_CALL(0x0055f770, StaticInit_7e0bbc))); }  // raw-ok
 S3RE_HOOK(0x0055f760, StaticInitEntry_7e0bbc, StubFn, Original_StaticInitEntry_7e0bbc, StaticInitEntry_7e0bbc);
-std::uint32_t __cdecl StaticInitEntry_7e0bb8() { return JumpTo(0x0055f7d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0bb8() { return JumpTo(CallAddress(S3RE_CALL(0x0055f7d0, StaticInit_7e0bb8))); }  // raw-ok
 S3RE_HOOK(0x0055f7c0, StaticInitEntry_7e0bb8, StubFn, Original_StaticInitEntry_7e0bb8, StaticInitEntry_7e0bb8);
-std::uint32_t __cdecl StaticInitEntry_7e0bb4() { return JumpTo(0x0055f820); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0bb4() { return JumpTo(CallAddress(S3RE_CALL(0x0055f820, StaticInit_7e0bb4))); }  // raw-ok
 S3RE_HOOK(0x0055f810, StaticInitEntry_7e0bb4, StubFn, Original_StaticInitEntry_7e0bb4, StaticInitEntry_7e0bb4);
-std::uint32_t __cdecl StaticInitEntry_7e0bb0() { return JumpTo(0x0055f880); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0bb0() { return JumpTo(CallAddress(S3RE_CALL(0x0055f880, StaticInit_7e0bb0))); }  // raw-ok
 S3RE_HOOK(0x0055f870, StaticInitEntry_7e0bb0, StubFn, Original_StaticInitEntry_7e0bb0, StaticInitEntry_7e0bb0);
-std::uint32_t __cdecl StaticInitEntry_7e0bac() { return JumpTo(0x0055f8d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0bac() { return JumpTo(CallAddress(S3RE_CALL(0x0055f8d0, StaticInit_7e0bac))); }  // raw-ok
 S3RE_HOOK(0x0055f8c0, StaticInitEntry_7e0bac, StubFn, Original_StaticInitEntry_7e0bac, StaticInitEntry_7e0bac);
-std::uint32_t __cdecl StaticInitEntry_7e0ba8() { return JumpTo(0x0055f920); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ba8() { return JumpTo(CallAddress(S3RE_CALL(0x0055f920, StaticInit_7e0ba8))); }  // raw-ok
 S3RE_HOOK(0x0055f910, StaticInitEntry_7e0ba8, StubFn, Original_StaticInitEntry_7e0ba8, StaticInitEntry_7e0ba8);
-std::uint32_t __cdecl StaticInitEntry_7e0ba4() { return JumpTo(0x0055f980); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ba4() { return JumpTo(CallAddress(S3RE_CALL(0x0055f980, StaticInit_7e0ba4))); }  // raw-ok
 S3RE_HOOK(0x0055f970, StaticInitEntry_7e0ba4, StubFn, Original_StaticInitEntry_7e0ba4, StaticInitEntry_7e0ba4);
-std::uint32_t __cdecl StaticInitEntry_7e0ba0() { return JumpTo(0x0055f9d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ba0() { return JumpTo(CallAddress(S3RE_CALL(0x0055f9d0, StaticInit_7e0ba0))); }  // raw-ok
 S3RE_HOOK(0x0055f9c0, StaticInitEntry_7e0ba0, StubFn, Original_StaticInitEntry_7e0ba0, StaticInitEntry_7e0ba0);
-std::uint32_t __cdecl StaticInitEntry_7e0b9c() { return JumpTo(0x0055fa20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b9c() { return JumpTo(CallAddress(S3RE_CALL(0x0055fa20, StaticInit_7e0b9c))); }  // raw-ok
 S3RE_HOOK(0x0055fa10, StaticInitEntry_7e0b9c, StubFn, Original_StaticInitEntry_7e0b9c, StaticInitEntry_7e0b9c);
-std::uint32_t __cdecl StaticInitEntry_7e0b98() { return JumpTo(0x0055fa80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b98() { return JumpTo(CallAddress(S3RE_CALL(0x0055fa80, StaticInit_7e0b98))); }  // raw-ok
 S3RE_HOOK(0x0055fa70, StaticInitEntry_7e0b98, StubFn, Original_StaticInitEntry_7e0b98, StaticInitEntry_7e0b98);
-std::uint32_t __cdecl StaticInitEntry_7e0b94() { return JumpTo(0x0055fad0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b94() { return JumpTo(CallAddress(S3RE_CALL(0x0055fad0, StaticInit_7e0b94))); }  // raw-ok
 S3RE_HOOK(0x0055fac0, StaticInitEntry_7e0b94, StubFn, Original_StaticInitEntry_7e0b94, StaticInitEntry_7e0b94);
-std::uint32_t __cdecl StaticInitEntry_7e0b90() { return JumpTo(0x0055fb20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b90() { return JumpTo(CallAddress(S3RE_CALL(0x0055fb20, StaticInit_7e0b90))); }  // raw-ok
 S3RE_HOOK(0x0055fb10, StaticInitEntry_7e0b90, StubFn, Original_StaticInitEntry_7e0b90, StaticInitEntry_7e0b90);
-std::uint32_t __cdecl StaticInitEntry_7e0b8c() { return JumpTo(0x0055fb80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b8c() { return JumpTo(CallAddress(S3RE_CALL(0x0055fb80, StaticInit_7e0b8c))); }  // raw-ok
 S3RE_HOOK(0x0055fb70, StaticInitEntry_7e0b8c, StubFn, Original_StaticInitEntry_7e0b8c, StaticInitEntry_7e0b8c);
-std::uint32_t __cdecl StaticInitEntry_7e0b88() { return JumpTo(0x0055fbe0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b88() { return JumpTo(CallAddress(S3RE_CALL(0x0055fbe0, StaticInit_7e0b88))); }  // raw-ok
 S3RE_HOOK(0x0055fbd0, StaticInitEntry_7e0b88, StubFn, Original_StaticInitEntry_7e0b88, StaticInitEntry_7e0b88);
-std::uint32_t __cdecl StaticInitEntry_7e0b84() { return JumpTo(0x0055fc30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b84() { return JumpTo(CallAddress(S3RE_CALL(0x0055fc30, StaticInit_7e0b84))); }  // raw-ok
 S3RE_HOOK(0x0055fc20, StaticInitEntry_7e0b84, StubFn, Original_StaticInitEntry_7e0b84, StaticInitEntry_7e0b84);
-std::uint32_t __cdecl StaticInitEntry_7e0b80() { return JumpTo(0x0055fc90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b80() { return JumpTo(CallAddress(S3RE_CALL(0x0055fc90, StaticInit_7e0b80))); }  // raw-ok
 S3RE_HOOK(0x0055fc80, StaticInitEntry_7e0b80, StubFn, Original_StaticInitEntry_7e0b80, StaticInitEntry_7e0b80);
-std::uint32_t __cdecl StaticInitEntry_7e0b7c() { return JumpTo(0x0055fcf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b7c() { return JumpTo(CallAddress(S3RE_CALL(0x0055fcf0, StaticInit_7e0b7c))); }  // raw-ok
 S3RE_HOOK(0x0055fce0, StaticInitEntry_7e0b7c, StubFn, Original_StaticInitEntry_7e0b7c, StaticInitEntry_7e0b7c);
-std::uint32_t __cdecl StaticInitEntry_7e0b78() { return JumpTo(0x0055fd40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b78() { return JumpTo(CallAddress(S3RE_CALL(0x0055fd40, StaticInit_7e0b78))); }  // raw-ok
 S3RE_HOOK(0x0055fd30, StaticInitEntry_7e0b78, StubFn, Original_StaticInitEntry_7e0b78, StaticInitEntry_7e0b78);
-std::uint32_t __cdecl StaticInitEntry_7e0b74() { return JumpTo(0x0055fd90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b74() { return JumpTo(CallAddress(S3RE_CALL(0x0055fd90, StaticInit_7e0b74))); }  // raw-ok
 S3RE_HOOK(0x0055fd80, StaticInitEntry_7e0b74, StubFn, Original_StaticInitEntry_7e0b74, StaticInitEntry_7e0b74);
-std::uint32_t __cdecl StaticInitEntry_7e0b70() { return JumpTo(0x0055fdf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b70() { return JumpTo(CallAddress(S3RE_CALL(0x0055fdf0, StaticInit_7e0b70))); }  // raw-ok
 S3RE_HOOK(0x0055fde0, StaticInitEntry_7e0b70, StubFn, Original_StaticInitEntry_7e0b70, StaticInitEntry_7e0b70);
-std::uint32_t __cdecl StaticInitEntry_7e0b6c() { return JumpTo(0x0055fe40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b6c() { return JumpTo(CallAddress(S3RE_CALL(0x0055fe40, StaticInit_7e0b6c))); }  // raw-ok
 S3RE_HOOK(0x0055fe30, StaticInitEntry_7e0b6c, StubFn, Original_StaticInitEntry_7e0b6c, StaticInitEntry_7e0b6c);
-std::uint32_t __cdecl StaticInitEntry_7e0b68() { return JumpTo(0x0055fe90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b68() { return JumpTo(CallAddress(S3RE_CALL(0x0055fe90, StaticInit_7e0b68))); }  // raw-ok
 S3RE_HOOK(0x0055fe80, StaticInitEntry_7e0b68, StubFn, Original_StaticInitEntry_7e0b68, StaticInitEntry_7e0b68);
-std::uint32_t __cdecl StaticInitEntry_7e0b64() { return JumpTo(0x0055fef0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b64() { return JumpTo(CallAddress(S3RE_CALL(0x0055fef0, StaticInit_7e0b64))); }  // raw-ok
 S3RE_HOOK(0x0055fee0, StaticInitEntry_7e0b64, StubFn, Original_StaticInitEntry_7e0b64, StaticInitEntry_7e0b64);
-std::uint32_t __cdecl StaticInitEntry_7e0b60() { return JumpTo(0x0055ff40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b60() { return JumpTo(CallAddress(S3RE_CALL(0x0055ff40, StaticInit_7e0b60))); }  // raw-ok
 S3RE_HOOK(0x0055ff30, StaticInitEntry_7e0b60, StubFn, Original_StaticInitEntry_7e0b60, StaticInitEntry_7e0b60);
-std::uint32_t __cdecl StaticInitEntry_7e0b5c() { return JumpTo(0x0055ff90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b5c() { return JumpTo(CallAddress(S3RE_CALL(0x0055ff90, StaticInit_7e0b5c))); }  // raw-ok
 S3RE_HOOK(0x0055ff80, StaticInitEntry_7e0b5c, StubFn, Original_StaticInitEntry_7e0b5c, StaticInitEntry_7e0b5c);
-std::uint32_t __cdecl StaticInitEntry_7e0b58() { return JumpTo(0x0055fff0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b58() { return JumpTo(CallAddress(S3RE_CALL(0x0055fff0, StaticInit_7e0b58))); }  // raw-ok
 S3RE_HOOK(0x0055ffe0, StaticInitEntry_7e0b58, StubFn, Original_StaticInitEntry_7e0b58, StaticInitEntry_7e0b58);
-std::uint32_t __cdecl StaticInitEntry_7e0b54() { return JumpTo(0x00560040); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b54() { return JumpTo(CallAddress(S3RE_CALL(0x00560040, StaticInit_7e0b54))); }  // raw-ok
 S3RE_HOOK(0x00560030, StaticInitEntry_7e0b54, StubFn, Original_StaticInitEntry_7e0b54, StaticInitEntry_7e0b54);
-std::uint32_t __cdecl StaticInitEntry_7e0b50() { return JumpTo(0x00560090); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b50() { return JumpTo(CallAddress(S3RE_CALL(0x00560090, StaticInit_7e0b50))); }  // raw-ok
 S3RE_HOOK(0x00560080, StaticInitEntry_7e0b50, StubFn, Original_StaticInitEntry_7e0b50, StaticInitEntry_7e0b50);
-std::uint32_t __cdecl StaticInitEntry_7e0b4c() { return JumpTo(0x005600f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b4c() { return JumpTo(CallAddress(S3RE_CALL(0x005600f0, StaticInit_7e0b4c))); }  // raw-ok
 S3RE_HOOK(0x005600e0, StaticInitEntry_7e0b4c, StubFn, Original_StaticInitEntry_7e0b4c, StaticInitEntry_7e0b4c);
-std::uint32_t __cdecl StaticInitEntry_7e0b48() { return JumpTo(0x00560150); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b48() { return JumpTo(CallAddress(S3RE_CALL(0x00560150, StaticInit_7e0b48))); }  // raw-ok
 S3RE_HOOK(0x00560140, StaticInitEntry_7e0b48, StubFn, Original_StaticInitEntry_7e0b48, StaticInitEntry_7e0b48);
-std::uint32_t __cdecl StaticInitEntry_7e0b44() { return JumpTo(0x005601a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b44() { return JumpTo(CallAddress(S3RE_CALL(0x005601a0, StaticInit_7e0b44))); }  // raw-ok
 S3RE_HOOK(0x00560190, StaticInitEntry_7e0b44, StubFn, Original_StaticInitEntry_7e0b44, StaticInitEntry_7e0b44);
-std::uint32_t __cdecl StaticInitEntry_7e0b40() { return JumpTo(0x00560200); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b40() { return JumpTo(CallAddress(S3RE_CALL(0x00560200, StaticInit_7e0b40))); }  // raw-ok
 S3RE_HOOK(0x005601f0, StaticInitEntry_7e0b40, StubFn, Original_StaticInitEntry_7e0b40, StaticInitEntry_7e0b40);
-std::uint32_t __cdecl StaticInitEntry_7e0b3c() { return JumpTo(0x00560260); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b3c() { return JumpTo(CallAddress(S3RE_CALL(0x00560260, StaticInit_7e0b3c))); }  // raw-ok
 S3RE_HOOK(0x00560250, StaticInitEntry_7e0b3c, StubFn, Original_StaticInitEntry_7e0b3c, StaticInitEntry_7e0b3c);
-std::uint32_t __cdecl StaticInitEntry_7e0b38() { return JumpTo(0x005602b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b38() { return JumpTo(CallAddress(S3RE_CALL(0x005602b0, StaticInit_7e0b38))); }  // raw-ok
 S3RE_HOOK(0x005602a0, StaticInitEntry_7e0b38, StubFn, Original_StaticInitEntry_7e0b38, StaticInitEntry_7e0b38);
-std::uint32_t __cdecl StaticInitEntry_7e0b34() { return JumpTo(0x00560300); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b34() { return JumpTo(CallAddress(S3RE_CALL(0x00560300, StaticInit_7e0b34))); }  // raw-ok
 S3RE_HOOK(0x005602f0, StaticInitEntry_7e0b34, StubFn, Original_StaticInitEntry_7e0b34, StaticInitEntry_7e0b34);
-std::uint32_t __cdecl StaticInitEntry_7e0b30() { return JumpTo(0x00560360); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b30() { return JumpTo(CallAddress(S3RE_CALL(0x00560360, StaticInit_7e0b30))); }  // raw-ok
 S3RE_HOOK(0x00560350, StaticInitEntry_7e0b30, StubFn, Original_StaticInitEntry_7e0b30, StaticInitEntry_7e0b30);
-std::uint32_t __cdecl StaticInitEntry_7e0b2c() { return JumpTo(0x005603b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b2c() { return JumpTo(CallAddress(S3RE_CALL(0x005603b0, StaticInit_7e0b2c))); }  // raw-ok
 S3RE_HOOK(0x005603a0, StaticInitEntry_7e0b2c, StubFn, Original_StaticInitEntry_7e0b2c, StaticInitEntry_7e0b2c);
-std::uint32_t __cdecl StaticInitEntry_7e0b28() { return JumpTo(0x00560400); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b28() { return JumpTo(CallAddress(S3RE_CALL(0x00560400, StaticInit_7e0b28))); }  // raw-ok
 S3RE_HOOK(0x005603f0, StaticInitEntry_7e0b28, StubFn, Original_StaticInitEntry_7e0b28, StaticInitEntry_7e0b28);
-std::uint32_t __cdecl StaticInitEntry_7e0b24() { return JumpTo(0x00560460); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b24() { return JumpTo(CallAddress(S3RE_CALL(0x00560460, StaticInit_7e0b24))); }  // raw-ok
 S3RE_HOOK(0x00560450, StaticInitEntry_7e0b24, StubFn, Original_StaticInitEntry_7e0b24, StaticInitEntry_7e0b24);
-std::uint32_t __cdecl StaticInitEntry_7e0b20() { return JumpTo(0x005604b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b20() { return JumpTo(CallAddress(S3RE_CALL(0x005604b0, StaticInit_7e0b20))); }  // raw-ok
 S3RE_HOOK(0x005604a0, StaticInitEntry_7e0b20, StubFn, Original_StaticInitEntry_7e0b20, StaticInitEntry_7e0b20);
-std::uint32_t __cdecl StaticInitEntry_7e0b1c() { return JumpTo(0x00560500); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b1c() { return JumpTo(CallAddress(S3RE_CALL(0x00560500, StaticInit_7e0b1c))); }  // raw-ok
 S3RE_HOOK(0x005604f0, StaticInitEntry_7e0b1c, StubFn, Original_StaticInitEntry_7e0b1c, StaticInitEntry_7e0b1c);
-std::uint32_t __cdecl StaticInitEntry_7e0b18() { return JumpTo(0x00560560); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b18() { return JumpTo(CallAddress(S3RE_CALL(0x00560560, StaticInit_7e0b18))); }  // raw-ok
 S3RE_HOOK(0x00560550, StaticInitEntry_7e0b18, StubFn, Original_StaticInitEntry_7e0b18, StaticInitEntry_7e0b18);
-std::uint32_t __cdecl StaticInitEntry_7e0b14() { return JumpTo(0x005605b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b14() { return JumpTo(CallAddress(S3RE_CALL(0x005605b0, StaticInit_7e0b14))); }  // raw-ok
 S3RE_HOOK(0x005605a0, StaticInitEntry_7e0b14, StubFn, Original_StaticInitEntry_7e0b14, StaticInitEntry_7e0b14);
-std::uint32_t __cdecl StaticInitEntry_7e0b10() { return JumpTo(0x00560600); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b10() { return JumpTo(CallAddress(S3RE_CALL(0x00560600, StaticInit_7e0b10))); }  // raw-ok
 S3RE_HOOK(0x005605f0, StaticInitEntry_7e0b10, StubFn, Original_StaticInitEntry_7e0b10, StaticInitEntry_7e0b10);
-std::uint32_t __cdecl StaticInitEntry_7e0b0c() { return JumpTo(0x00560660); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b0c() { return JumpTo(CallAddress(S3RE_CALL(0x00560660, StaticInit_7e0b0c))); }  // raw-ok
 S3RE_HOOK(0x00560650, StaticInitEntry_7e0b0c, StubFn, Original_StaticInitEntry_7e0b0c, StaticInitEntry_7e0b0c);
-std::uint32_t __cdecl StaticInitEntry_7e0b08() { return JumpTo(0x005606c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b08() { return JumpTo(CallAddress(S3RE_CALL(0x005606c0, StaticInit_7e0b08))); }  // raw-ok
 S3RE_HOOK(0x005606b0, StaticInitEntry_7e0b08, StubFn, Original_StaticInitEntry_7e0b08, StaticInitEntry_7e0b08);
-std::uint32_t __cdecl StaticInitEntry_7e0b04() { return JumpTo(0x00560710); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b04() { return JumpTo(CallAddress(S3RE_CALL(0x00560710, StaticInit_7e0b04))); }  // raw-ok
 S3RE_HOOK(0x00560700, StaticInitEntry_7e0b04, StubFn, Original_StaticInitEntry_7e0b04, StaticInitEntry_7e0b04);
-std::uint32_t __cdecl StaticInitEntry_7e0b00() { return JumpTo(0x00560770); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0b00() { return JumpTo(CallAddress(S3RE_CALL(0x00560770, StaticInit_7e0b00))); }  // raw-ok
 S3RE_HOOK(0x00560760, StaticInitEntry_7e0b00, StubFn, Original_StaticInitEntry_7e0b00, StaticInitEntry_7e0b00);
-std::uint32_t __cdecl StaticInitEntry_7e0afc() { return JumpTo(0x005607d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0afc() { return JumpTo(CallAddress(S3RE_CALL(0x005607d0, StaticInit_7e0afc))); }  // raw-ok
 S3RE_HOOK(0x005607c0, StaticInitEntry_7e0afc, StubFn, Original_StaticInitEntry_7e0afc, StaticInitEntry_7e0afc);
-std::uint32_t __cdecl StaticInitEntry_7e0af8() { return JumpTo(0x00560820); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0af8() { return JumpTo(CallAddress(S3RE_CALL(0x00560820, StaticInit_7e0af8))); }  // raw-ok
 S3RE_HOOK(0x00560810, StaticInitEntry_7e0af8, StubFn, Original_StaticInitEntry_7e0af8, StaticInitEntry_7e0af8);
-std::uint32_t __cdecl StaticInitEntry_7e0af4() { return JumpTo(0x00560870); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0af4() { return JumpTo(CallAddress(S3RE_CALL(0x00560870, StaticInit_7e0af4))); }  // raw-ok
 S3RE_HOOK(0x00560860, StaticInitEntry_7e0af4, StubFn, Original_StaticInitEntry_7e0af4, StaticInitEntry_7e0af4);
-std::uint32_t __cdecl StaticInitEntry_7e0af0() { return JumpTo(0x005608d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0af0() { return JumpTo(CallAddress(S3RE_CALL(0x005608d0, StaticInit_7e0af0))); }  // raw-ok
 S3RE_HOOK(0x005608c0, StaticInitEntry_7e0af0, StubFn, Original_StaticInitEntry_7e0af0, StaticInitEntry_7e0af0);
-std::uint32_t __cdecl StaticInitEntry_7e0aec() { return JumpTo(0x00560920); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0aec() { return JumpTo(CallAddress(S3RE_CALL(0x00560920, StaticInit_7e0aec))); }  // raw-ok
 S3RE_HOOK(0x00560910, StaticInitEntry_7e0aec, StubFn, Original_StaticInitEntry_7e0aec, StaticInitEntry_7e0aec);
-std::uint32_t __cdecl StaticInitEntry_7e0ae8() { return JumpTo(0x00560970); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ae8() { return JumpTo(CallAddress(S3RE_CALL(0x00560970, StaticInit_7e0ae8))); }  // raw-ok
 S3RE_HOOK(0x00560960, StaticInitEntry_7e0ae8, StubFn, Original_StaticInitEntry_7e0ae8, StaticInitEntry_7e0ae8);
-std::uint32_t __cdecl StaticInitEntry_7e0ae4() { return JumpTo(0x005609d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ae4() { return JumpTo(CallAddress(S3RE_CALL(0x005609d0, StaticInit_7e0ae4))); }  // raw-ok
 S3RE_HOOK(0x005609c0, StaticInitEntry_7e0ae4, StubFn, Original_StaticInitEntry_7e0ae4, StaticInitEntry_7e0ae4);
-std::uint32_t __cdecl StaticInitEntry_7e0ae0() { return JumpTo(0x00560a20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ae0() { return JumpTo(CallAddress(S3RE_CALL(0x00560a20, StaticInit_7e0ae0))); }  // raw-ok
 S3RE_HOOK(0x00560a10, StaticInitEntry_7e0ae0, StubFn, Original_StaticInitEntry_7e0ae0, StaticInitEntry_7e0ae0);
-std::uint32_t __cdecl StaticInitEntry_7e0adc() { return JumpTo(0x00560a70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0adc() { return JumpTo(CallAddress(S3RE_CALL(0x00560a70, StaticInit_7e0adc))); }  // raw-ok
 S3RE_HOOK(0x00560a60, StaticInitEntry_7e0adc, StubFn, Original_StaticInitEntry_7e0adc, StaticInitEntry_7e0adc);
-std::uint32_t __cdecl StaticInitEntry_7e0ad8() { return JumpTo(0x00560ad0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ad8() { return JumpTo(CallAddress(S3RE_CALL(0x00560ad0, StaticInit_7e0ad8))); }  // raw-ok
 S3RE_HOOK(0x00560ac0, StaticInitEntry_7e0ad8, StubFn, Original_StaticInitEntry_7e0ad8, StaticInitEntry_7e0ad8);
-std::uint32_t __cdecl StaticInitEntry_7e0ad4() { return JumpTo(0x00560b20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ad4() { return JumpTo(CallAddress(S3RE_CALL(0x00560b20, StaticInit_7e0ad4))); }  // raw-ok
 S3RE_HOOK(0x00560b10, StaticInitEntry_7e0ad4, StubFn, Original_StaticInitEntry_7e0ad4, StaticInitEntry_7e0ad4);
-std::uint32_t __cdecl StaticInitEntry_7e0ad0() { return JumpTo(0x00560b70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ad0() { return JumpTo(CallAddress(S3RE_CALL(0x00560b70, StaticInit_7e0ad0))); }  // raw-ok
 S3RE_HOOK(0x00560b60, StaticInitEntry_7e0ad0, StubFn, Original_StaticInitEntry_7e0ad0, StaticInitEntry_7e0ad0);
-std::uint32_t __cdecl StaticInitEntry_7e0acc() { return JumpTo(0x00560bd0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0acc() { return JumpTo(CallAddress(S3RE_CALL(0x00560bd0, StaticInit_7e0acc))); }  // raw-ok
 S3RE_HOOK(0x00560bc0, StaticInitEntry_7e0acc, StubFn, Original_StaticInitEntry_7e0acc, StaticInitEntry_7e0acc);
-std::uint32_t __cdecl StaticInitEntry_7e0ac8() { return JumpTo(0x00560c30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ac8() { return JumpTo(CallAddress(S3RE_CALL(0x00560c30, StaticInit_7e0ac8))); }  // raw-ok
 S3RE_HOOK(0x00560c20, StaticInitEntry_7e0ac8, StubFn, Original_StaticInitEntry_7e0ac8, StaticInitEntry_7e0ac8);
-std::uint32_t __cdecl StaticInitEntry_7e0ac4() { return JumpTo(0x00560c80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ac4() { return JumpTo(CallAddress(S3RE_CALL(0x00560c80, StaticInit_7e0ac4))); }  // raw-ok
 S3RE_HOOK(0x00560c70, StaticInitEntry_7e0ac4, StubFn, Original_StaticInitEntry_7e0ac4, StaticInitEntry_7e0ac4);
-std::uint32_t __cdecl StaticInitEntry_7e0ac0() { return JumpTo(0x00560ce0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ac0() { return JumpTo(CallAddress(S3RE_CALL(0x00560ce0, StaticInit_7e0ac0))); }  // raw-ok
 S3RE_HOOK(0x00560cd0, StaticInitEntry_7e0ac0, StubFn, Original_StaticInitEntry_7e0ac0, StaticInitEntry_7e0ac0);
-std::uint32_t __cdecl StaticInitEntry_7e0abc() { return JumpTo(0x00560d40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0abc() { return JumpTo(CallAddress(S3RE_CALL(0x00560d40, StaticInit_7e0abc))); }  // raw-ok
 S3RE_HOOK(0x00560d30, StaticInitEntry_7e0abc, StubFn, Original_StaticInitEntry_7e0abc, StaticInitEntry_7e0abc);
-std::uint32_t __cdecl StaticInitEntry_7e0ab8() { return JumpTo(0x00560d90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ab8() { return JumpTo(CallAddress(S3RE_CALL(0x00560d90, StaticInit_7e0ab8))); }  // raw-ok
 S3RE_HOOK(0x00560d80, StaticInitEntry_7e0ab8, StubFn, Original_StaticInitEntry_7e0ab8, StaticInitEntry_7e0ab8);
-std::uint32_t __cdecl StaticInitEntry_7e0e34() { return JumpTo(0x00561c10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e34() { return JumpTo(CallAddress(S3RE_CALL(0x00561c10, StaticInit_7e0e34))); }  // raw-ok
 S3RE_HOOK(0x00561c00, StaticInitEntry_7e0e34, StubFn, Original_StaticInitEntry_7e0e34, StaticInitEntry_7e0e34);
-std::uint32_t __cdecl StaticInitEntry_7e0e30() { return JumpTo(0x00561c70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e30() { return JumpTo(CallAddress(S3RE_CALL(0x00561c70, StaticInit_7e0e30))); }  // raw-ok
 S3RE_HOOK(0x00561c60, StaticInitEntry_7e0e30, StubFn, Original_StaticInitEntry_7e0e30, StaticInitEntry_7e0e30);
-std::uint32_t __cdecl StaticInitEntry_7e0e2c() { return JumpTo(0x00561cd0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e2c() { return JumpTo(CallAddress(S3RE_CALL(0x00561cd0, StaticInit_7e0e2c))); }  // raw-ok
 S3RE_HOOK(0x00561cc0, StaticInitEntry_7e0e2c, StubFn, Original_StaticInitEntry_7e0e2c, StaticInitEntry_7e0e2c);
-std::uint32_t __cdecl StaticInitEntry_7e0e28() { return JumpTo(0x00561d30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e28() { return JumpTo(CallAddress(S3RE_CALL(0x00561d30, StaticInit_7e0e28))); }  // raw-ok
 S3RE_HOOK(0x00561d20, StaticInitEntry_7e0e28, StubFn, Original_StaticInitEntry_7e0e28, StaticInitEntry_7e0e28);
-std::uint32_t __cdecl StaticInitEntry_7e0e24() { return JumpTo(0x00561d80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e24() { return JumpTo(CallAddress(S3RE_CALL(0x00561d80, StaticInit_7e0e24))); }  // raw-ok
 S3RE_HOOK(0x00561d70, StaticInitEntry_7e0e24, StubFn, Original_StaticInitEntry_7e0e24, StaticInitEntry_7e0e24);
-std::uint32_t __cdecl StaticInitEntry_7e0e20() { return JumpTo(0x00561de0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e20() { return JumpTo(CallAddress(S3RE_CALL(0x00561de0, StaticInit_7e0e20))); }  // raw-ok
 S3RE_HOOK(0x00561dd0, StaticInitEntry_7e0e20, StubFn, Original_StaticInitEntry_7e0e20, StaticInitEntry_7e0e20);
-std::uint32_t __cdecl StaticInitEntry_7e0e1c() { return JumpTo(0x00561e30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e1c() { return JumpTo(CallAddress(S3RE_CALL(0x00561e30, StaticInit_7e0e1c))); }  // raw-ok
 S3RE_HOOK(0x00561e20, StaticInitEntry_7e0e1c, StubFn, Original_StaticInitEntry_7e0e1c, StaticInitEntry_7e0e1c);
-std::uint32_t __cdecl StaticInitEntry_7e0e18() { return JumpTo(0x00561e80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e18() { return JumpTo(CallAddress(S3RE_CALL(0x00561e80, StaticInit_7e0e18))); }  // raw-ok
 S3RE_HOOK(0x00561e70, StaticInitEntry_7e0e18, StubFn, Original_StaticInitEntry_7e0e18, StaticInitEntry_7e0e18);
-std::uint32_t __cdecl StaticInitEntry_7e0e14() { return JumpTo(0x00561ee0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e14() { return JumpTo(CallAddress(S3RE_CALL(0x00561ee0, StaticInit_7e0e14))); }  // raw-ok
 S3RE_HOOK(0x00561ed0, StaticInitEntry_7e0e14, StubFn, Original_StaticInitEntry_7e0e14, StaticInitEntry_7e0e14);
-std::uint32_t __cdecl StaticInitEntry_7e0e10() { return JumpTo(0x00561f30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e10() { return JumpTo(CallAddress(S3RE_CALL(0x00561f30, StaticInit_7e0e10))); }  // raw-ok
 S3RE_HOOK(0x00561f20, StaticInitEntry_7e0e10, StubFn, Original_StaticInitEntry_7e0e10, StaticInitEntry_7e0e10);
-std::uint32_t __cdecl StaticInitEntry_7e0e0c() { return JumpTo(0x00561f80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e0c() { return JumpTo(CallAddress(S3RE_CALL(0x00561f80, StaticInit_7e0e0c))); }  // raw-ok
 S3RE_HOOK(0x00561f70, StaticInitEntry_7e0e0c, StubFn, Original_StaticInitEntry_7e0e0c, StaticInitEntry_7e0e0c);
-std::uint32_t __cdecl StaticInitEntry_7e0e08() { return JumpTo(0x00561fe0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e08() { return JumpTo(CallAddress(S3RE_CALL(0x00561fe0, StaticInit_7e0e08))); }  // raw-ok
 S3RE_HOOK(0x00561fd0, StaticInitEntry_7e0e08, StubFn, Original_StaticInitEntry_7e0e08, StaticInitEntry_7e0e08);
-std::uint32_t __cdecl StaticInitEntry_7e0e04() { return JumpTo(0x00562030); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e04() { return JumpTo(CallAddress(S3RE_CALL(0x00562030, StaticInit_7e0e04))); }  // raw-ok
 S3RE_HOOK(0x00562020, StaticInitEntry_7e0e04, StubFn, Original_StaticInitEntry_7e0e04, StaticInitEntry_7e0e04);
-std::uint32_t __cdecl StaticInitEntry_7e0e00() { return JumpTo(0x00562080); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0e00() { return JumpTo(CallAddress(S3RE_CALL(0x00562080, StaticInit_7e0e00))); }  // raw-ok
 S3RE_HOOK(0x00562070, StaticInitEntry_7e0e00, StubFn, Original_StaticInitEntry_7e0e00, StaticInitEntry_7e0e00);
-std::uint32_t __cdecl StaticInitEntry_7e0dfc() { return JumpTo(0x005620e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0dfc() { return JumpTo(CallAddress(S3RE_CALL(0x005620e0, StaticInit_7e0dfc))); }  // raw-ok
 S3RE_HOOK(0x005620d0, StaticInitEntry_7e0dfc, StubFn, Original_StaticInitEntry_7e0dfc, StaticInitEntry_7e0dfc);
-std::uint32_t __cdecl StaticInitEntry_7e0df8() { return JumpTo(0x00562140); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0df8() { return JumpTo(CallAddress(S3RE_CALL(0x00562140, StaticInit_7e0df8))); }  // raw-ok
 S3RE_HOOK(0x00562130, StaticInitEntry_7e0df8, StubFn, Original_StaticInitEntry_7e0df8, StaticInitEntry_7e0df8);
-std::uint32_t __cdecl StaticInitEntry_7e0df4() { return JumpTo(0x00562190); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0df4() { return JumpTo(CallAddress(S3RE_CALL(0x00562190, StaticInit_7e0df4))); }  // raw-ok
 S3RE_HOOK(0x00562180, StaticInitEntry_7e0df4, StubFn, Original_StaticInitEntry_7e0df4, StaticInitEntry_7e0df4);
-std::uint32_t __cdecl StaticInitEntry_7e0df0() { return JumpTo(0x005621f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0df0() { return JumpTo(CallAddress(S3RE_CALL(0x005621f0, StaticInit_7e0df0))); }  // raw-ok
 S3RE_HOOK(0x005621e0, StaticInitEntry_7e0df0, StubFn, Original_StaticInitEntry_7e0df0, StaticInitEntry_7e0df0);
-std::uint32_t __cdecl StaticInitEntry_7e0dec() { return JumpTo(0x00562250); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0dec() { return JumpTo(CallAddress(S3RE_CALL(0x00562250, StaticInit_7e0dec))); }  // raw-ok
 S3RE_HOOK(0x00562240, StaticInitEntry_7e0dec, StubFn, Original_StaticInitEntry_7e0dec, StaticInitEntry_7e0dec);
-std::uint32_t __cdecl StaticInitEntry_7e0de8() { return JumpTo(0x005622a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0de8() { return JumpTo(CallAddress(S3RE_CALL(0x005622a0, StaticInit_7e0de8))); }  // raw-ok
 S3RE_HOOK(0x00562290, StaticInitEntry_7e0de8, StubFn, Original_StaticInitEntry_7e0de8, StaticInitEntry_7e0de8);
-std::uint32_t __cdecl StaticInitEntry_7e0de4() { return JumpTo(0x005622f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0de4() { return JumpTo(CallAddress(S3RE_CALL(0x005622f0, StaticInit_7e0de4))); }  // raw-ok
 S3RE_HOOK(0x005622e0, StaticInitEntry_7e0de4, StubFn, Original_StaticInitEntry_7e0de4, StaticInitEntry_7e0de4);
-std::uint32_t __cdecl StaticInitEntry_7e0de0() { return JumpTo(0x00562350); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0de0() { return JumpTo(CallAddress(S3RE_CALL(0x00562350, StaticInit_7e0de0))); }  // raw-ok
 S3RE_HOOK(0x00562340, StaticInitEntry_7e0de0, StubFn, Original_StaticInitEntry_7e0de0, StaticInitEntry_7e0de0);
-std::uint32_t __cdecl StaticInitEntry_7e0ddc() { return JumpTo(0x005623a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0ddc() { return JumpTo(CallAddress(S3RE_CALL(0x005623a0, StaticInit_7e0ddc))); }  // raw-ok
 S3RE_HOOK(0x00562390, StaticInitEntry_7e0ddc, StubFn, Original_StaticInitEntry_7e0ddc, StaticInitEntry_7e0ddc);
-std::uint32_t __cdecl StaticInitEntry_7e0dd8() { return JumpTo(0x005623f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0dd8() { return JumpTo(CallAddress(S3RE_CALL(0x005623f0, StaticInit_7e0dd8))); }  // raw-ok
 S3RE_HOOK(0x005623e0, StaticInitEntry_7e0dd8, StubFn, Original_StaticInitEntry_7e0dd8, StaticInitEntry_7e0dd8);
-std::uint32_t __cdecl StaticInitEntry_7e0dd4() { return JumpTo(0x00562450); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0dd4() { return JumpTo(CallAddress(S3RE_CALL(0x00562450, StaticInit_7e0dd4))); }  // raw-ok
 S3RE_HOOK(0x00562440, StaticInitEntry_7e0dd4, StubFn, Original_StaticInitEntry_7e0dd4, StaticInitEntry_7e0dd4);
-std::uint32_t __cdecl StaticInitEntry_7e0dd0() { return JumpTo(0x005624a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0dd0() { return JumpTo(CallAddress(S3RE_CALL(0x005624a0, StaticInit_7e0dd0))); }  // raw-ok
 S3RE_HOOK(0x00562490, StaticInitEntry_7e0dd0, StubFn, Original_StaticInitEntry_7e0dd0, StaticInitEntry_7e0dd0);
-std::uint32_t __cdecl StaticInitEntry_7e0dcc() { return JumpTo(0x005624f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0dcc() { return JumpTo(CallAddress(S3RE_CALL(0x005624f0, StaticInit_7e0dcc))); }  // raw-ok
 S3RE_HOOK(0x005624e0, StaticInitEntry_7e0dcc, StubFn, Original_StaticInitEntry_7e0dcc, StaticInitEntry_7e0dcc);
-std::uint32_t __cdecl StaticInitEntry_7e0dc8() { return JumpTo(0x00562550); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0dc8() { return JumpTo(CallAddress(S3RE_CALL(0x00562550, StaticInit_7e0dc8))); }  // raw-ok
 S3RE_HOOK(0x00562540, StaticInitEntry_7e0dc8, StubFn, Original_StaticInitEntry_7e0dc8, StaticInitEntry_7e0dc8);
-std::uint32_t __cdecl StaticInitEntry_7e0dc4() { return JumpTo(0x005625a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0dc4() { return JumpTo(CallAddress(S3RE_CALL(0x005625a0, StaticInit_7e0dc4))); }  // raw-ok
 S3RE_HOOK(0x00562590, StaticInitEntry_7e0dc4, StubFn, Original_StaticInitEntry_7e0dc4, StaticInitEntry_7e0dc4);
-std::uint32_t __cdecl StaticInitEntry_7e0dc0() { return JumpTo(0x005625f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0dc0() { return JumpTo(CallAddress(S3RE_CALL(0x005625f0, StaticInit_7e0dc0))); }  // raw-ok
 S3RE_HOOK(0x005625e0, StaticInitEntry_7e0dc0, StubFn, Original_StaticInitEntry_7e0dc0, StaticInitEntry_7e0dc0);
-std::uint32_t __cdecl StaticInitEntry_7e0dbc() { return JumpTo(0x00562650); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0dbc() { return JumpTo(CallAddress(S3RE_CALL(0x00562650, StaticInit_7e0dbc))); }  // raw-ok
 S3RE_HOOK(0x00562640, StaticInitEntry_7e0dbc, StubFn, Original_StaticInitEntry_7e0dbc, StaticInitEntry_7e0dbc);
-std::uint32_t __cdecl StaticInitEntry_7e0db8() { return JumpTo(0x005626b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0db8() { return JumpTo(CallAddress(S3RE_CALL(0x005626b0, StaticInit_7e0db8))); }  // raw-ok
 S3RE_HOOK(0x005626a0, StaticInitEntry_7e0db8, StubFn, Original_StaticInitEntry_7e0db8, StaticInitEntry_7e0db8);
-std::uint32_t __cdecl StaticInitEntry_7e0db4() { return JumpTo(0x00562700); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0db4() { return JumpTo(CallAddress(S3RE_CALL(0x00562700, StaticInit_7e0db4))); }  // raw-ok
 S3RE_HOOK(0x005626f0, StaticInitEntry_7e0db4, StubFn, Original_StaticInitEntry_7e0db4, StaticInitEntry_7e0db4);
-std::uint32_t __cdecl StaticInitEntry_7e0db0() { return JumpTo(0x00562760); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0db0() { return JumpTo(CallAddress(S3RE_CALL(0x00562760, StaticInit_7e0db0))); }  // raw-ok
 S3RE_HOOK(0x00562750, StaticInitEntry_7e0db0, StubFn, Original_StaticInitEntry_7e0db0, StaticInitEntry_7e0db0);
-std::uint32_t __cdecl StaticInitEntry_7e0dac() { return JumpTo(0x005627c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0dac() { return JumpTo(CallAddress(S3RE_CALL(0x005627c0, StaticInit_7e0dac))); }  // raw-ok
 S3RE_HOOK(0x005627b0, StaticInitEntry_7e0dac, StubFn, Original_StaticInitEntry_7e0dac, StaticInitEntry_7e0dac);
-std::uint32_t __cdecl StaticInitEntry_7e0da8() { return JumpTo(0x00562810); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0da8() { return JumpTo(CallAddress(S3RE_CALL(0x00562810, StaticInit_7e0da8))); }  // raw-ok
 S3RE_HOOK(0x00562800, StaticInitEntry_7e0da8, StubFn, Original_StaticInitEntry_7e0da8, StaticInitEntry_7e0da8);
-std::uint32_t __cdecl StaticInitEntry_7e0da4() { return JumpTo(0x00562860); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0da4() { return JumpTo(CallAddress(S3RE_CALL(0x00562860, StaticInit_7e0da4))); }  // raw-ok
 S3RE_HOOK(0x00562850, StaticInitEntry_7e0da4, StubFn, Original_StaticInitEntry_7e0da4, StaticInitEntry_7e0da4);
-std::uint32_t __cdecl StaticInitEntry_7e0da0() { return JumpTo(0x005628c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0da0() { return JumpTo(CallAddress(S3RE_CALL(0x005628c0, StaticInit_7e0da0))); }  // raw-ok
 S3RE_HOOK(0x005628b0, StaticInitEntry_7e0da0, StubFn, Original_StaticInitEntry_7e0da0, StaticInitEntry_7e0da0);
-std::uint32_t __cdecl StaticInitEntry_7e0d9c() { return JumpTo(0x00562910); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d9c() { return JumpTo(CallAddress(S3RE_CALL(0x00562910, StaticInit_7e0d9c))); }  // raw-ok
 S3RE_HOOK(0x00562900, StaticInitEntry_7e0d9c, StubFn, Original_StaticInitEntry_7e0d9c, StaticInitEntry_7e0d9c);
-std::uint32_t __cdecl StaticInitEntry_7e0d98() { return JumpTo(0x00562960); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d98() { return JumpTo(CallAddress(S3RE_CALL(0x00562960, StaticInit_7e0d98))); }  // raw-ok
 S3RE_HOOK(0x00562950, StaticInitEntry_7e0d98, StubFn, Original_StaticInitEntry_7e0d98, StaticInitEntry_7e0d98);
-std::uint32_t __cdecl StaticInitEntry_7e0d94() { return JumpTo(0x005629c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d94() { return JumpTo(CallAddress(S3RE_CALL(0x005629c0, StaticInit_7e0d94))); }  // raw-ok
 S3RE_HOOK(0x005629b0, StaticInitEntry_7e0d94, StubFn, Original_StaticInitEntry_7e0d94, StaticInitEntry_7e0d94);
-std::uint32_t __cdecl StaticInitEntry_7e0d90() { return JumpTo(0x00562a10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d90() { return JumpTo(CallAddress(S3RE_CALL(0x00562a10, StaticInit_7e0d90))); }  // raw-ok
 S3RE_HOOK(0x00562a00, StaticInitEntry_7e0d90, StubFn, Original_StaticInitEntry_7e0d90, StaticInitEntry_7e0d90);
-std::uint32_t __cdecl StaticInitEntry_7e0d8c() { return JumpTo(0x00562a60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d8c() { return JumpTo(CallAddress(S3RE_CALL(0x00562a60, StaticInit_7e0d8c))); }  // raw-ok
 S3RE_HOOK(0x00562a50, StaticInitEntry_7e0d8c, StubFn, Original_StaticInitEntry_7e0d8c, StaticInitEntry_7e0d8c);
-std::uint32_t __cdecl StaticInitEntry_7e0d88() { return JumpTo(0x00562ac0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d88() { return JumpTo(CallAddress(S3RE_CALL(0x00562ac0, StaticInit_7e0d88))); }  // raw-ok
 S3RE_HOOK(0x00562ab0, StaticInitEntry_7e0d88, StubFn, Original_StaticInitEntry_7e0d88, StaticInitEntry_7e0d88);
-std::uint32_t __cdecl StaticInitEntry_7e0d84() { return JumpTo(0x00562b10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d84() { return JumpTo(CallAddress(S3RE_CALL(0x00562b10, StaticInit_7e0d84))); }  // raw-ok
 S3RE_HOOK(0x00562b00, StaticInitEntry_7e0d84, StubFn, Original_StaticInitEntry_7e0d84, StaticInitEntry_7e0d84);
-std::uint32_t __cdecl StaticInitEntry_7e0d80() { return JumpTo(0x00562b60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d80() { return JumpTo(CallAddress(S3RE_CALL(0x00562b60, StaticInit_7e0d80))); }  // raw-ok
 S3RE_HOOK(0x00562b50, StaticInitEntry_7e0d80, StubFn, Original_StaticInitEntry_7e0d80, StaticInitEntry_7e0d80);
-std::uint32_t __cdecl StaticInitEntry_7e0d7c() { return JumpTo(0x00562bc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d7c() { return JumpTo(CallAddress(S3RE_CALL(0x00562bc0, StaticInit_7e0d7c))); }  // raw-ok
 S3RE_HOOK(0x00562bb0, StaticInitEntry_7e0d7c, StubFn, Original_StaticInitEntry_7e0d7c, StaticInitEntry_7e0d7c);
-std::uint32_t __cdecl StaticInitEntry_7e0d78() { return JumpTo(0x00562c20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d78() { return JumpTo(CallAddress(S3RE_CALL(0x00562c20, StaticInit_7e0d78))); }  // raw-ok
 S3RE_HOOK(0x00562c10, StaticInitEntry_7e0d78, StubFn, Original_StaticInitEntry_7e0d78, StaticInitEntry_7e0d78);
-std::uint32_t __cdecl StaticInitEntry_7e0d74() { return JumpTo(0x00562c70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d74() { return JumpTo(CallAddress(S3RE_CALL(0x00562c70, StaticInit_7e0d74))); }  // raw-ok
 S3RE_HOOK(0x00562c60, StaticInitEntry_7e0d74, StubFn, Original_StaticInitEntry_7e0d74, StaticInitEntry_7e0d74);
-std::uint32_t __cdecl StaticInitEntry_7e0d70() { return JumpTo(0x00562cd0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d70() { return JumpTo(CallAddress(S3RE_CALL(0x00562cd0, StaticInit_7e0d70))); }  // raw-ok
 S3RE_HOOK(0x00562cc0, StaticInitEntry_7e0d70, StubFn, Original_StaticInitEntry_7e0d70, StaticInitEntry_7e0d70);
-std::uint32_t __cdecl StaticInitEntry_7e0d6c() { return JumpTo(0x00562d30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d6c() { return JumpTo(CallAddress(S3RE_CALL(0x00562d30, StaticInit_7e0d6c))); }  // raw-ok
 S3RE_HOOK(0x00562d20, StaticInitEntry_7e0d6c, StubFn, Original_StaticInitEntry_7e0d6c, StaticInitEntry_7e0d6c);
-std::uint32_t __cdecl StaticInitEntry_7e0d68() { return JumpTo(0x00562d80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d68() { return JumpTo(CallAddress(S3RE_CALL(0x00562d80, StaticInit_7e0d68))); }  // raw-ok
 S3RE_HOOK(0x00562d70, StaticInitEntry_7e0d68, StubFn, Original_StaticInitEntry_7e0d68, StaticInitEntry_7e0d68);
-std::uint32_t __cdecl StaticInitEntry_7e0d64() { return JumpTo(0x00562dd0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d64() { return JumpTo(CallAddress(S3RE_CALL(0x00562dd0, StaticInit_7e0d64))); }  // raw-ok
 S3RE_HOOK(0x00562dc0, StaticInitEntry_7e0d64, StubFn, Original_StaticInitEntry_7e0d64, StaticInitEntry_7e0d64);
-std::uint32_t __cdecl StaticInitEntry_7e0d60() { return JumpTo(0x00562e30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d60() { return JumpTo(CallAddress(S3RE_CALL(0x00562e30, StaticInit_7e0d60))); }  // raw-ok
 S3RE_HOOK(0x00562e20, StaticInitEntry_7e0d60, StubFn, Original_StaticInitEntry_7e0d60, StaticInitEntry_7e0d60);
-std::uint32_t __cdecl StaticInitEntry_7e0d5c() { return JumpTo(0x00562e80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d5c() { return JumpTo(CallAddress(S3RE_CALL(0x00562e80, StaticInit_7e0d5c))); }  // raw-ok
 S3RE_HOOK(0x00562e70, StaticInitEntry_7e0d5c, StubFn, Original_StaticInitEntry_7e0d5c, StaticInitEntry_7e0d5c);
-std::uint32_t __cdecl StaticInitEntry_7e0d58() { return JumpTo(0x00562ed0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d58() { return JumpTo(CallAddress(S3RE_CALL(0x00562ed0, StaticInit_7e0d58))); }  // raw-ok
 S3RE_HOOK(0x00562ec0, StaticInitEntry_7e0d58, StubFn, Original_StaticInitEntry_7e0d58, StaticInitEntry_7e0d58);
-std::uint32_t __cdecl StaticInitEntry_7e0d54() { return JumpTo(0x00562f30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d54() { return JumpTo(CallAddress(S3RE_CALL(0x00562f30, StaticInit_7e0d54))); }  // raw-ok
 S3RE_HOOK(0x00562f20, StaticInitEntry_7e0d54, StubFn, Original_StaticInitEntry_7e0d54, StaticInitEntry_7e0d54);
-std::uint32_t __cdecl StaticInitEntry_7e0d50() { return JumpTo(0x00562f80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d50() { return JumpTo(CallAddress(S3RE_CALL(0x00562f80, StaticInit_7e0d50))); }  // raw-ok
 S3RE_HOOK(0x00562f70, StaticInitEntry_7e0d50, StubFn, Original_StaticInitEntry_7e0d50, StaticInitEntry_7e0d50);
-std::uint32_t __cdecl StaticInitEntry_7e0d4c() { return JumpTo(0x00562fd0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d4c() { return JumpTo(CallAddress(S3RE_CALL(0x00562fd0, StaticInit_7e0d4c))); }  // raw-ok
 S3RE_HOOK(0x00562fc0, StaticInitEntry_7e0d4c, StubFn, Original_StaticInitEntry_7e0d4c, StaticInitEntry_7e0d4c);
-std::uint32_t __cdecl StaticInitEntry_7e0d48() { return JumpTo(0x00563030); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d48() { return JumpTo(CallAddress(S3RE_CALL(0x00563030, StaticInit_7e0d48))); }  // raw-ok
 S3RE_HOOK(0x00563020, StaticInitEntry_7e0d48, StubFn, Original_StaticInitEntry_7e0d48, StaticInitEntry_7e0d48);
-std::uint32_t __cdecl StaticInitEntry_7e0d44() { return JumpTo(0x00563080); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d44() { return JumpTo(CallAddress(S3RE_CALL(0x00563080, StaticInit_7e0d44))); }  // raw-ok
 S3RE_HOOK(0x00563070, StaticInitEntry_7e0d44, StubFn, Original_StaticInitEntry_7e0d44, StaticInitEntry_7e0d44);
-std::uint32_t __cdecl StaticInitEntry_7e0d40() { return JumpTo(0x005630d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d40() { return JumpTo(CallAddress(S3RE_CALL(0x005630d0, StaticInit_7e0d40))); }  // raw-ok
 S3RE_HOOK(0x005630c0, StaticInitEntry_7e0d40, StubFn, Original_StaticInitEntry_7e0d40, StaticInitEntry_7e0d40);
-std::uint32_t __cdecl StaticInitEntry_7e0d3c() { return JumpTo(0x00563130); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d3c() { return JumpTo(CallAddress(S3RE_CALL(0x00563130, StaticInit_7e0d3c))); }  // raw-ok
 S3RE_HOOK(0x00563120, StaticInitEntry_7e0d3c, StubFn, Original_StaticInitEntry_7e0d3c, StaticInitEntry_7e0d3c);
-std::uint32_t __cdecl StaticInitEntry_7e0d38() { return JumpTo(0x00563190); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d38() { return JumpTo(CallAddress(S3RE_CALL(0x00563190, StaticInit_7e0d38))); }  // raw-ok
 S3RE_HOOK(0x00563180, StaticInitEntry_7e0d38, StubFn, Original_StaticInitEntry_7e0d38, StaticInitEntry_7e0d38);
-std::uint32_t __cdecl StaticInitEntry_7e0d34() { return JumpTo(0x005631e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d34() { return JumpTo(CallAddress(S3RE_CALL(0x005631e0, StaticInit_7e0d34))); }  // raw-ok
 S3RE_HOOK(0x005631d0, StaticInitEntry_7e0d34, StubFn, Original_StaticInitEntry_7e0d34, StaticInitEntry_7e0d34);
-std::uint32_t __cdecl StaticInitEntry_7e0d30() { return JumpTo(0x00563240); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d30() { return JumpTo(CallAddress(S3RE_CALL(0x00563240, StaticInit_7e0d30))); }  // raw-ok
 S3RE_HOOK(0x00563230, StaticInitEntry_7e0d30, StubFn, Original_StaticInitEntry_7e0d30, StaticInitEntry_7e0d30);
-std::uint32_t __cdecl StaticInitEntry_7e0d2c() { return JumpTo(0x005632a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d2c() { return JumpTo(CallAddress(S3RE_CALL(0x005632a0, StaticInit_7e0d2c))); }  // raw-ok
 S3RE_HOOK(0x00563290, StaticInitEntry_7e0d2c, StubFn, Original_StaticInitEntry_7e0d2c, StaticInitEntry_7e0d2c);
-std::uint32_t __cdecl StaticInitEntry_7e0d28() { return JumpTo(0x005632f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e0d28() { return JumpTo(CallAddress(S3RE_CALL(0x005632f0, StaticInit_7e0d28))); }  // raw-ok
 S3RE_HOOK(0x005632e0, StaticInitEntry_7e0d28, StubFn, Original_StaticInitEntry_7e0d28, StaticInitEntry_7e0d28);
-std::uint32_t __cdecl StaticInitEntry_7e111c() { return JumpTo(0x00563d50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e111c() { return JumpTo(CallAddress(S3RE_CALL(0x00563d50, StaticInit_7e111c))); }  // raw-ok
 S3RE_HOOK(0x00563d40, StaticInitEntry_7e111c, StubFn, Original_StaticInitEntry_7e111c, StaticInitEntry_7e111c);
-std::uint32_t __cdecl StaticInitEntry_7e1118() { return JumpTo(0x00563db0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1118() { return JumpTo(CallAddress(S3RE_CALL(0x00563db0, StaticInit_7e1118))); }  // raw-ok
 S3RE_HOOK(0x00563da0, StaticInitEntry_7e1118, StubFn, Original_StaticInitEntry_7e1118, StaticInitEntry_7e1118);
-std::uint32_t __cdecl StaticInitEntry_7e1114() { return JumpTo(0x00563e10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1114() { return JumpTo(CallAddress(S3RE_CALL(0x00563e10, StaticInit_7e1114))); }  // raw-ok
 S3RE_HOOK(0x00563e00, StaticInitEntry_7e1114, StubFn, Original_StaticInitEntry_7e1114, StaticInitEntry_7e1114);
-std::uint32_t __cdecl StaticInitEntry_7e1110() { return JumpTo(0x00563e70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1110() { return JumpTo(CallAddress(S3RE_CALL(0x00563e70, StaticInit_7e1110))); }  // raw-ok
 S3RE_HOOK(0x00563e60, StaticInitEntry_7e1110, StubFn, Original_StaticInitEntry_7e1110, StaticInitEntry_7e1110);
-std::uint32_t __cdecl StaticInitEntry_7e110c() { return JumpTo(0x00563ec0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e110c() { return JumpTo(CallAddress(S3RE_CALL(0x00563ec0, StaticInit_7e110c))); }  // raw-ok
 S3RE_HOOK(0x00563eb0, StaticInitEntry_7e110c, StubFn, Original_StaticInitEntry_7e110c, StaticInitEntry_7e110c);
-std::uint32_t __cdecl StaticInitEntry_7e1108() { return JumpTo(0x00563f20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1108() { return JumpTo(CallAddress(S3RE_CALL(0x00563f20, StaticInit_7e1108))); }  // raw-ok
 S3RE_HOOK(0x00563f10, StaticInitEntry_7e1108, StubFn, Original_StaticInitEntry_7e1108, StaticInitEntry_7e1108);
-std::uint32_t __cdecl StaticInitEntry_7e1104() { return JumpTo(0x00563f70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1104() { return JumpTo(CallAddress(S3RE_CALL(0x00563f70, StaticInit_7e1104))); }  // raw-ok
 S3RE_HOOK(0x00563f60, StaticInitEntry_7e1104, StubFn, Original_StaticInitEntry_7e1104, StaticInitEntry_7e1104);
-std::uint32_t __cdecl StaticInitEntry_7e1100() { return JumpTo(0x00563fc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1100() { return JumpTo(CallAddress(S3RE_CALL(0x00563fc0, StaticInit_7e1100))); }  // raw-ok
 S3RE_HOOK(0x00563fb0, StaticInitEntry_7e1100, StubFn, Original_StaticInitEntry_7e1100, StaticInitEntry_7e1100);
-std::uint32_t __cdecl StaticInitEntry_7e10fc() { return JumpTo(0x00564020); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10fc() { return JumpTo(CallAddress(S3RE_CALL(0x00564020, StaticInit_7e10fc))); }  // raw-ok
 S3RE_HOOK(0x00564010, StaticInitEntry_7e10fc, StubFn, Original_StaticInitEntry_7e10fc, StaticInitEntry_7e10fc);
-std::uint32_t __cdecl StaticInitEntry_7e10f8() { return JumpTo(0x00564070); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10f8() { return JumpTo(CallAddress(S3RE_CALL(0x00564070, StaticInit_7e10f8))); }  // raw-ok
 S3RE_HOOK(0x00564060, StaticInitEntry_7e10f8, StubFn, Original_StaticInitEntry_7e10f8, StaticInitEntry_7e10f8);
-std::uint32_t __cdecl StaticInitEntry_7e10f4() { return JumpTo(0x005640c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10f4() { return JumpTo(CallAddress(S3RE_CALL(0x005640c0, StaticInit_7e10f4))); }  // raw-ok
 S3RE_HOOK(0x005640b0, StaticInitEntry_7e10f4, StubFn, Original_StaticInitEntry_7e10f4, StaticInitEntry_7e10f4);
-std::uint32_t __cdecl StaticInitEntry_7e10f0() { return JumpTo(0x00564120); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10f0() { return JumpTo(CallAddress(S3RE_CALL(0x00564120, StaticInit_7e10f0))); }  // raw-ok
 S3RE_HOOK(0x00564110, StaticInitEntry_7e10f0, StubFn, Original_StaticInitEntry_7e10f0, StaticInitEntry_7e10f0);
-std::uint32_t __cdecl StaticInitEntry_7e10ec() { return JumpTo(0x00564170); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10ec() { return JumpTo(CallAddress(S3RE_CALL(0x00564170, StaticInit_7e10ec))); }  // raw-ok
 S3RE_HOOK(0x00564160, StaticInitEntry_7e10ec, StubFn, Original_StaticInitEntry_7e10ec, StaticInitEntry_7e10ec);
-std::uint32_t __cdecl StaticInitEntry_7e10e8() { return JumpTo(0x005641c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10e8() { return JumpTo(CallAddress(S3RE_CALL(0x005641c0, StaticInit_7e10e8))); }  // raw-ok
 S3RE_HOOK(0x005641b0, StaticInitEntry_7e10e8, StubFn, Original_StaticInitEntry_7e10e8, StaticInitEntry_7e10e8);
-std::uint32_t __cdecl StaticInitEntry_7e10e4() { return JumpTo(0x00564220); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10e4() { return JumpTo(CallAddress(S3RE_CALL(0x00564220, StaticInit_7e10e4))); }  // raw-ok
 S3RE_HOOK(0x00564210, StaticInitEntry_7e10e4, StubFn, Original_StaticInitEntry_7e10e4, StaticInitEntry_7e10e4);
-std::uint32_t __cdecl StaticInitEntry_7e10e0() { return JumpTo(0x00564280); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10e0() { return JumpTo(CallAddress(S3RE_CALL(0x00564280, StaticInit_7e10e0))); }  // raw-ok
 S3RE_HOOK(0x00564270, StaticInitEntry_7e10e0, StubFn, Original_StaticInitEntry_7e10e0, StaticInitEntry_7e10e0);
-std::uint32_t __cdecl StaticInitEntry_7e10dc() { return JumpTo(0x005642d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10dc() { return JumpTo(CallAddress(S3RE_CALL(0x005642d0, StaticInit_7e10dc))); }  // raw-ok
 S3RE_HOOK(0x005642c0, StaticInitEntry_7e10dc, StubFn, Original_StaticInitEntry_7e10dc, StaticInitEntry_7e10dc);
-std::uint32_t __cdecl StaticInitEntry_7e10d8() { return JumpTo(0x00564330); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10d8() { return JumpTo(CallAddress(S3RE_CALL(0x00564330, StaticInit_7e10d8))); }  // raw-ok
 S3RE_HOOK(0x00564320, StaticInitEntry_7e10d8, StubFn, Original_StaticInitEntry_7e10d8, StaticInitEntry_7e10d8);
-std::uint32_t __cdecl StaticInitEntry_7e10d4() { return JumpTo(0x00564390); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10d4() { return JumpTo(CallAddress(S3RE_CALL(0x00564390, StaticInit_7e10d4))); }  // raw-ok
 S3RE_HOOK(0x00564380, StaticInitEntry_7e10d4, StubFn, Original_StaticInitEntry_7e10d4, StaticInitEntry_7e10d4);
-std::uint32_t __cdecl StaticInitEntry_7e10d0() { return JumpTo(0x005643e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10d0() { return JumpTo(CallAddress(S3RE_CALL(0x005643e0, StaticInit_7e10d0))); }  // raw-ok
 S3RE_HOOK(0x005643d0, StaticInitEntry_7e10d0, StubFn, Original_StaticInitEntry_7e10d0, StaticInitEntry_7e10d0);
-std::uint32_t __cdecl StaticInitEntry_7e10cc() { return JumpTo(0x00564430); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10cc() { return JumpTo(CallAddress(S3RE_CALL(0x00564430, StaticInit_7e10cc))); }  // raw-ok
 S3RE_HOOK(0x00564420, StaticInitEntry_7e10cc, StubFn, Original_StaticInitEntry_7e10cc, StaticInitEntry_7e10cc);
-std::uint32_t __cdecl StaticInitEntry_7e10c8() { return JumpTo(0x00564490); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10c8() { return JumpTo(CallAddress(S3RE_CALL(0x00564490, StaticInit_7e10c8))); }  // raw-ok
 S3RE_HOOK(0x00564480, StaticInitEntry_7e10c8, StubFn, Original_StaticInitEntry_7e10c8, StaticInitEntry_7e10c8);
-std::uint32_t __cdecl StaticInitEntry_7e10c4() { return JumpTo(0x005644e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10c4() { return JumpTo(CallAddress(S3RE_CALL(0x005644e0, StaticInit_7e10c4))); }  // raw-ok
 S3RE_HOOK(0x005644d0, StaticInitEntry_7e10c4, StubFn, Original_StaticInitEntry_7e10c4, StaticInitEntry_7e10c4);
-std::uint32_t __cdecl StaticInitEntry_7e10c0() { return JumpTo(0x00564530); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10c0() { return JumpTo(CallAddress(S3RE_CALL(0x00564530, StaticInit_7e10c0))); }  // raw-ok
 S3RE_HOOK(0x00564520, StaticInitEntry_7e10c0, StubFn, Original_StaticInitEntry_7e10c0, StaticInitEntry_7e10c0);
-std::uint32_t __cdecl StaticInitEntry_7e10bc() { return JumpTo(0x00564590); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10bc() { return JumpTo(CallAddress(S3RE_CALL(0x00564590, StaticInit_7e10bc))); }  // raw-ok
 S3RE_HOOK(0x00564580, StaticInitEntry_7e10bc, StubFn, Original_StaticInitEntry_7e10bc, StaticInitEntry_7e10bc);
-std::uint32_t __cdecl StaticInitEntry_7e10b8() { return JumpTo(0x005645e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10b8() { return JumpTo(CallAddress(S3RE_CALL(0x005645e0, StaticInit_7e10b8))); }  // raw-ok
 S3RE_HOOK(0x005645d0, StaticInitEntry_7e10b8, StubFn, Original_StaticInitEntry_7e10b8, StaticInitEntry_7e10b8);
-std::uint32_t __cdecl StaticInitEntry_7e10b4() { return JumpTo(0x00564630); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10b4() { return JumpTo(CallAddress(S3RE_CALL(0x00564630, StaticInit_7e10b4))); }  // raw-ok
 S3RE_HOOK(0x00564620, StaticInitEntry_7e10b4, StubFn, Original_StaticInitEntry_7e10b4, StaticInitEntry_7e10b4);
-std::uint32_t __cdecl StaticInitEntry_7e10b0() { return JumpTo(0x00564690); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10b0() { return JumpTo(CallAddress(S3RE_CALL(0x00564690, StaticInit_7e10b0))); }  // raw-ok
 S3RE_HOOK(0x00564680, StaticInitEntry_7e10b0, StubFn, Original_StaticInitEntry_7e10b0, StaticInitEntry_7e10b0);
-std::uint32_t __cdecl StaticInitEntry_7e10ac() { return JumpTo(0x005646e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10ac() { return JumpTo(CallAddress(S3RE_CALL(0x005646e0, StaticInit_7e10ac))); }  // raw-ok
 S3RE_HOOK(0x005646d0, StaticInitEntry_7e10ac, StubFn, Original_StaticInitEntry_7e10ac, StaticInitEntry_7e10ac);
-std::uint32_t __cdecl StaticInitEntry_7e10a8() { return JumpTo(0x00564730); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10a8() { return JumpTo(CallAddress(S3RE_CALL(0x00564730, StaticInit_7e10a8))); }  // raw-ok
 S3RE_HOOK(0x00564720, StaticInitEntry_7e10a8, StubFn, Original_StaticInitEntry_7e10a8, StaticInitEntry_7e10a8);
-std::uint32_t __cdecl StaticInitEntry_7e10a4() { return JumpTo(0x00564790); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10a4() { return JumpTo(CallAddress(S3RE_CALL(0x00564790, StaticInit_7e10a4))); }  // raw-ok
 S3RE_HOOK(0x00564780, StaticInitEntry_7e10a4, StubFn, Original_StaticInitEntry_7e10a4, StaticInitEntry_7e10a4);
-std::uint32_t __cdecl StaticInitEntry_7e10a0() { return JumpTo(0x005647f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e10a0() { return JumpTo(CallAddress(S3RE_CALL(0x005647f0, StaticInit_7e10a0))); }  // raw-ok
 S3RE_HOOK(0x005647e0, StaticInitEntry_7e10a0, StubFn, Original_StaticInitEntry_7e10a0, StaticInitEntry_7e10a0);
-std::uint32_t __cdecl StaticInitEntry_7e109c() { return JumpTo(0x00564840); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e109c() { return JumpTo(CallAddress(S3RE_CALL(0x00564840, StaticInit_7e109c))); }  // raw-ok
 S3RE_HOOK(0x00564830, StaticInitEntry_7e109c, StubFn, Original_StaticInitEntry_7e109c, StaticInitEntry_7e109c);
-std::uint32_t __cdecl StaticInitEntry_7e1098() { return JumpTo(0x005648a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1098() { return JumpTo(CallAddress(S3RE_CALL(0x005648a0, StaticInit_7e1098))); }  // raw-ok
 S3RE_HOOK(0x00564890, StaticInitEntry_7e1098, StubFn, Original_StaticInitEntry_7e1098, StaticInitEntry_7e1098);
-std::uint32_t __cdecl StaticInitEntry_7e1094() { return JumpTo(0x00564900); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1094() { return JumpTo(CallAddress(S3RE_CALL(0x00564900, StaticInit_7e1094))); }  // raw-ok
 S3RE_HOOK(0x005648f0, StaticInitEntry_7e1094, StubFn, Original_StaticInitEntry_7e1094, StaticInitEntry_7e1094);
-std::uint32_t __cdecl StaticInitEntry_7e1090() { return JumpTo(0x00564950); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1090() { return JumpTo(CallAddress(S3RE_CALL(0x00564950, StaticInit_7e1090))); }  // raw-ok
 S3RE_HOOK(0x00564940, StaticInitEntry_7e1090, StubFn, Original_StaticInitEntry_7e1090, StaticInitEntry_7e1090);
-std::uint32_t __cdecl StaticInitEntry_7e108c() { return JumpTo(0x005649a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e108c() { return JumpTo(CallAddress(S3RE_CALL(0x005649a0, StaticInit_7e108c))); }  // raw-ok
 S3RE_HOOK(0x00564990, StaticInitEntry_7e108c, StubFn, Original_StaticInitEntry_7e108c, StaticInitEntry_7e108c);
-std::uint32_t __cdecl StaticInitEntry_7e1088() { return JumpTo(0x00564a00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1088() { return JumpTo(CallAddress(S3RE_CALL(0x00564a00, StaticInit_7e1088))); }  // raw-ok
 S3RE_HOOK(0x005649f0, StaticInitEntry_7e1088, StubFn, Original_StaticInitEntry_7e1088, StaticInitEntry_7e1088);
-std::uint32_t __cdecl StaticInitEntry_7e1084() { return JumpTo(0x00564a50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1084() { return JumpTo(CallAddress(S3RE_CALL(0x00564a50, StaticInit_7e1084))); }  // raw-ok
 S3RE_HOOK(0x00564a40, StaticInitEntry_7e1084, StubFn, Original_StaticInitEntry_7e1084, StaticInitEntry_7e1084);
-std::uint32_t __cdecl StaticInitEntry_7e1080() { return JumpTo(0x00564aa0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1080() { return JumpTo(CallAddress(S3RE_CALL(0x00564aa0, StaticInit_7e1080))); }  // raw-ok
 S3RE_HOOK(0x00564a90, StaticInitEntry_7e1080, StubFn, Original_StaticInitEntry_7e1080, StaticInitEntry_7e1080);
-std::uint32_t __cdecl StaticInitEntry_7e107c() { return JumpTo(0x00564b00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e107c() { return JumpTo(CallAddress(S3RE_CALL(0x00564b00, StaticInit_7e107c))); }  // raw-ok
 S3RE_HOOK(0x00564af0, StaticInitEntry_7e107c, StubFn, Original_StaticInitEntry_7e107c, StaticInitEntry_7e107c);
-std::uint32_t __cdecl StaticInitEntry_7e1078() { return JumpTo(0x00564b50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1078() { return JumpTo(CallAddress(S3RE_CALL(0x00564b50, StaticInit_7e1078))); }  // raw-ok
 S3RE_HOOK(0x00564b40, StaticInitEntry_7e1078, StubFn, Original_StaticInitEntry_7e1078, StaticInitEntry_7e1078);
-std::uint32_t __cdecl StaticInitEntry_7e1074() { return JumpTo(0x00564ba0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1074() { return JumpTo(CallAddress(S3RE_CALL(0x00564ba0, StaticInit_7e1074))); }  // raw-ok
 S3RE_HOOK(0x00564b90, StaticInitEntry_7e1074, StubFn, Original_StaticInitEntry_7e1074, StaticInitEntry_7e1074);
-std::uint32_t __cdecl StaticInitEntry_7e1070() { return JumpTo(0x00564c00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1070() { return JumpTo(CallAddress(S3RE_CALL(0x00564c00, StaticInit_7e1070))); }  // raw-ok
 S3RE_HOOK(0x00564bf0, StaticInitEntry_7e1070, StubFn, Original_StaticInitEntry_7e1070, StaticInitEntry_7e1070);
-std::uint32_t __cdecl StaticInitEntry_7e106c() { return JumpTo(0x00564c50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e106c() { return JumpTo(CallAddress(S3RE_CALL(0x00564c50, StaticInit_7e106c))); }  // raw-ok
 S3RE_HOOK(0x00564c40, StaticInitEntry_7e106c, StubFn, Original_StaticInitEntry_7e106c, StaticInitEntry_7e106c);
-std::uint32_t __cdecl StaticInitEntry_7e1068() { return JumpTo(0x00564ca0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1068() { return JumpTo(CallAddress(S3RE_CALL(0x00564ca0, StaticInit_7e1068))); }  // raw-ok
 S3RE_HOOK(0x00564c90, StaticInitEntry_7e1068, StubFn, Original_StaticInitEntry_7e1068, StaticInitEntry_7e1068);
-std::uint32_t __cdecl StaticInitEntry_7e1064() { return JumpTo(0x00564d00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1064() { return JumpTo(CallAddress(S3RE_CALL(0x00564d00, StaticInit_7e1064))); }  // raw-ok
 S3RE_HOOK(0x00564cf0, StaticInitEntry_7e1064, StubFn, Original_StaticInitEntry_7e1064, StaticInitEntry_7e1064);
-std::uint32_t __cdecl StaticInitEntry_7e1060() { return JumpTo(0x00564d60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1060() { return JumpTo(CallAddress(S3RE_CALL(0x00564d60, StaticInit_7e1060))); }  // raw-ok
 S3RE_HOOK(0x00564d50, StaticInitEntry_7e1060, StubFn, Original_StaticInitEntry_7e1060, StaticInitEntry_7e1060);
-std::uint32_t __cdecl StaticInitEntry_7e105c() { return JumpTo(0x00564db0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e105c() { return JumpTo(CallAddress(S3RE_CALL(0x00564db0, StaticInit_7e105c))); }  // raw-ok
 S3RE_HOOK(0x00564da0, StaticInitEntry_7e105c, StubFn, Original_StaticInitEntry_7e105c, StaticInitEntry_7e105c);
-std::uint32_t __cdecl StaticInitEntry_7e1058() { return JumpTo(0x00564e10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1058() { return JumpTo(CallAddress(S3RE_CALL(0x00564e10, StaticInit_7e1058))); }  // raw-ok
 S3RE_HOOK(0x00564e00, StaticInitEntry_7e1058, StubFn, Original_StaticInitEntry_7e1058, StaticInitEntry_7e1058);
-std::uint32_t __cdecl StaticInitEntry_7e1054() { return JumpTo(0x00564e70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1054() { return JumpTo(CallAddress(S3RE_CALL(0x00564e70, StaticInit_7e1054))); }  // raw-ok
 S3RE_HOOK(0x00564e60, StaticInitEntry_7e1054, StubFn, Original_StaticInitEntry_7e1054, StaticInitEntry_7e1054);
-std::uint32_t __cdecl StaticInitEntry_7e1050() { return JumpTo(0x00564ec0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1050() { return JumpTo(CallAddress(S3RE_CALL(0x00564ec0, StaticInit_7e1050))); }  // raw-ok
 S3RE_HOOK(0x00564eb0, StaticInitEntry_7e1050, StubFn, Original_StaticInitEntry_7e1050, StaticInitEntry_7e1050);
-std::uint32_t __cdecl StaticInitEntry_7e104c() { return JumpTo(0x00564f10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e104c() { return JumpTo(CallAddress(S3RE_CALL(0x00564f10, StaticInit_7e104c))); }  // raw-ok
 S3RE_HOOK(0x00564f00, StaticInitEntry_7e104c, StubFn, Original_StaticInitEntry_7e104c, StaticInitEntry_7e104c);
-std::uint32_t __cdecl StaticInitEntry_7e1048() { return JumpTo(0x00564f70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1048() { return JumpTo(CallAddress(S3RE_CALL(0x00564f70, StaticInit_7e1048))); }  // raw-ok
 S3RE_HOOK(0x00564f60, StaticInitEntry_7e1048, StubFn, Original_StaticInitEntry_7e1048, StaticInitEntry_7e1048);
-std::uint32_t __cdecl StaticInitEntry_7e1044() { return JumpTo(0x00564fc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1044() { return JumpTo(CallAddress(S3RE_CALL(0x00564fc0, StaticInit_7e1044))); }  // raw-ok
 S3RE_HOOK(0x00564fb0, StaticInitEntry_7e1044, StubFn, Original_StaticInitEntry_7e1044, StaticInitEntry_7e1044);
-std::uint32_t __cdecl StaticInitEntry_7e1040() { return JumpTo(0x00565010); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1040() { return JumpTo(CallAddress(S3RE_CALL(0x00565010, StaticInit_7e1040))); }  // raw-ok
 S3RE_HOOK(0x00565000, StaticInitEntry_7e1040, StubFn, Original_StaticInitEntry_7e1040, StaticInitEntry_7e1040);
-std::uint32_t __cdecl StaticInitEntry_7e103c() { return JumpTo(0x00565070); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e103c() { return JumpTo(CallAddress(S3RE_CALL(0x00565070, StaticInit_7e103c))); }  // raw-ok
 S3RE_HOOK(0x00565060, StaticInitEntry_7e103c, StubFn, Original_StaticInitEntry_7e103c, StaticInitEntry_7e103c);
-std::uint32_t __cdecl StaticInitEntry_7e1038() { return JumpTo(0x005650c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1038() { return JumpTo(CallAddress(S3RE_CALL(0x005650c0, StaticInit_7e1038))); }  // raw-ok
 S3RE_HOOK(0x005650b0, StaticInitEntry_7e1038, StubFn, Original_StaticInitEntry_7e1038, StaticInitEntry_7e1038);
-std::uint32_t __cdecl StaticInitEntry_7e1034() { return JumpTo(0x00565110); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1034() { return JumpTo(CallAddress(S3RE_CALL(0x00565110, StaticInit_7e1034))); }  // raw-ok
 S3RE_HOOK(0x00565100, StaticInitEntry_7e1034, StubFn, Original_StaticInitEntry_7e1034, StaticInitEntry_7e1034);
-std::uint32_t __cdecl StaticInitEntry_7e1030() { return JumpTo(0x00565170); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1030() { return JumpTo(CallAddress(S3RE_CALL(0x00565170, StaticInit_7e1030))); }  // raw-ok
 S3RE_HOOK(0x00565160, StaticInitEntry_7e1030, StubFn, Original_StaticInitEntry_7e1030, StaticInitEntry_7e1030);
-std::uint32_t __cdecl StaticInitEntry_7e102c() { return JumpTo(0x005651c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e102c() { return JumpTo(CallAddress(S3RE_CALL(0x005651c0, StaticInit_7e102c))); }  // raw-ok
 S3RE_HOOK(0x005651b0, StaticInitEntry_7e102c, StubFn, Original_StaticInitEntry_7e102c, StaticInitEntry_7e102c);
-std::uint32_t __cdecl StaticInitEntry_7e1028() { return JumpTo(0x00565210); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1028() { return JumpTo(CallAddress(S3RE_CALL(0x00565210, StaticInit_7e1028))); }  // raw-ok
 S3RE_HOOK(0x00565200, StaticInitEntry_7e1028, StubFn, Original_StaticInitEntry_7e1028, StaticInitEntry_7e1028);
-std::uint32_t __cdecl StaticInitEntry_7e1024() { return JumpTo(0x00565270); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1024() { return JumpTo(CallAddress(S3RE_CALL(0x00565270, StaticInit_7e1024))); }  // raw-ok
 S3RE_HOOK(0x00565260, StaticInitEntry_7e1024, StubFn, Original_StaticInitEntry_7e1024, StaticInitEntry_7e1024);
-std::uint32_t __cdecl StaticInitEntry_7e1020() { return JumpTo(0x005652d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1020() { return JumpTo(CallAddress(S3RE_CALL(0x005652d0, StaticInit_7e1020))); }  // raw-ok
 S3RE_HOOK(0x005652c0, StaticInitEntry_7e1020, StubFn, Original_StaticInitEntry_7e1020, StaticInitEntry_7e1020);
-std::uint32_t __cdecl StaticInitEntry_7e101c() { return JumpTo(0x00565320); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e101c() { return JumpTo(CallAddress(S3RE_CALL(0x00565320, StaticInit_7e101c))); }  // raw-ok
 S3RE_HOOK(0x00565310, StaticInitEntry_7e101c, StubFn, Original_StaticInitEntry_7e101c, StaticInitEntry_7e101c);
-std::uint32_t __cdecl StaticInitEntry_7e1018() { return JumpTo(0x00565380); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1018() { return JumpTo(CallAddress(S3RE_CALL(0x00565380, StaticInit_7e1018))); }  // raw-ok
 S3RE_HOOK(0x00565370, StaticInitEntry_7e1018, StubFn, Original_StaticInitEntry_7e1018, StaticInitEntry_7e1018);
-std::uint32_t __cdecl StaticInitEntry_7e1014() { return JumpTo(0x005653e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1014() { return JumpTo(CallAddress(S3RE_CALL(0x005653e0, StaticInit_7e1014))); }  // raw-ok
 S3RE_HOOK(0x005653d0, StaticInitEntry_7e1014, StubFn, Original_StaticInitEntry_7e1014, StaticInitEntry_7e1014);
-std::uint32_t __cdecl StaticInitEntry_7e1010() { return JumpTo(0x00565430); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1010() { return JumpTo(CallAddress(S3RE_CALL(0x00565430, StaticInit_7e1010))); }  // raw-ok
 S3RE_HOOK(0x00565420, StaticInitEntry_7e1010, StubFn, Original_StaticInitEntry_7e1010, StaticInitEntry_7e1010);
-std::uint32_t __cdecl StaticInitEntry_7e138c() { return JumpTo(0x00566130); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e138c() { return JumpTo(CallAddress(S3RE_CALL(0x00566130, StaticInit_7e138c))); }  // raw-ok
 S3RE_HOOK(0x00566120, StaticInitEntry_7e138c, StubFn, Original_StaticInitEntry_7e138c, StaticInitEntry_7e138c);
-std::uint32_t __cdecl StaticInitEntry_7e1388() { return JumpTo(0x00566190); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1388() { return JumpTo(CallAddress(S3RE_CALL(0x00566190, StaticInit_7e1388))); }  // raw-ok
 S3RE_HOOK(0x00566180, StaticInitEntry_7e1388, StubFn, Original_StaticInitEntry_7e1388, StaticInitEntry_7e1388);
-std::uint32_t __cdecl StaticInitEntry_7e1384() { return JumpTo(0x005661f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1384() { return JumpTo(CallAddress(S3RE_CALL(0x005661f0, StaticInit_7e1384))); }  // raw-ok
 S3RE_HOOK(0x005661e0, StaticInitEntry_7e1384, StubFn, Original_StaticInitEntry_7e1384, StaticInitEntry_7e1384);
-std::uint32_t __cdecl StaticInitEntry_7e1380() { return JumpTo(0x00566250); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1380() { return JumpTo(CallAddress(S3RE_CALL(0x00566250, StaticInit_7e1380))); }  // raw-ok
 S3RE_HOOK(0x00566240, StaticInitEntry_7e1380, StubFn, Original_StaticInitEntry_7e1380, StaticInitEntry_7e1380);
-std::uint32_t __cdecl StaticInitEntry_7e137c() { return JumpTo(0x005662a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e137c() { return JumpTo(CallAddress(S3RE_CALL(0x005662a0, StaticInit_7e137c))); }  // raw-ok
 S3RE_HOOK(0x00566290, StaticInitEntry_7e137c, StubFn, Original_StaticInitEntry_7e137c, StaticInitEntry_7e137c);
-std::uint32_t __cdecl StaticInitEntry_7e1378() { return JumpTo(0x00566300); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1378() { return JumpTo(CallAddress(S3RE_CALL(0x00566300, StaticInit_7e1378))); }  // raw-ok
 S3RE_HOOK(0x005662f0, StaticInitEntry_7e1378, StubFn, Original_StaticInitEntry_7e1378, StaticInitEntry_7e1378);
-std::uint32_t __cdecl StaticInitEntry_7e1374() { return JumpTo(0x00566350); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1374() { return JumpTo(CallAddress(S3RE_CALL(0x00566350, StaticInit_7e1374))); }  // raw-ok
 S3RE_HOOK(0x00566340, StaticInitEntry_7e1374, StubFn, Original_StaticInitEntry_7e1374, StaticInitEntry_7e1374);
-std::uint32_t __cdecl StaticInitEntry_7e1370() { return JumpTo(0x005663a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1370() { return JumpTo(CallAddress(S3RE_CALL(0x005663a0, StaticInit_7e1370))); }  // raw-ok
 S3RE_HOOK(0x00566390, StaticInitEntry_7e1370, StubFn, Original_StaticInitEntry_7e1370, StaticInitEntry_7e1370);
-std::uint32_t __cdecl StaticInitEntry_7e136c() { return JumpTo(0x00566400); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e136c() { return JumpTo(CallAddress(S3RE_CALL(0x00566400, StaticInit_7e136c))); }  // raw-ok
 S3RE_HOOK(0x005663f0, StaticInitEntry_7e136c, StubFn, Original_StaticInitEntry_7e136c, StaticInitEntry_7e136c);
-std::uint32_t __cdecl StaticInitEntry_7e1368() { return JumpTo(0x00566450); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1368() { return JumpTo(CallAddress(S3RE_CALL(0x00566450, StaticInit_7e1368))); }  // raw-ok
 S3RE_HOOK(0x00566440, StaticInitEntry_7e1368, StubFn, Original_StaticInitEntry_7e1368, StaticInitEntry_7e1368);
-std::uint32_t __cdecl StaticInitEntry_7e1364() { return JumpTo(0x005664a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1364() { return JumpTo(CallAddress(S3RE_CALL(0x005664a0, StaticInit_7e1364))); }  // raw-ok
 S3RE_HOOK(0x00566490, StaticInitEntry_7e1364, StubFn, Original_StaticInitEntry_7e1364, StaticInitEntry_7e1364);
-std::uint32_t __cdecl StaticInitEntry_7e1360() { return JumpTo(0x00566500); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1360() { return JumpTo(CallAddress(S3RE_CALL(0x00566500, StaticInit_7e1360))); }  // raw-ok
 S3RE_HOOK(0x005664f0, StaticInitEntry_7e1360, StubFn, Original_StaticInitEntry_7e1360, StaticInitEntry_7e1360);
-std::uint32_t __cdecl StaticInitEntry_7e135c() { return JumpTo(0x00566550); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e135c() { return JumpTo(CallAddress(S3RE_CALL(0x00566550, StaticInit_7e135c))); }  // raw-ok
 S3RE_HOOK(0x00566540, StaticInitEntry_7e135c, StubFn, Original_StaticInitEntry_7e135c, StaticInitEntry_7e135c);
-std::uint32_t __cdecl StaticInitEntry_7e1358() { return JumpTo(0x005665a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1358() { return JumpTo(CallAddress(S3RE_CALL(0x005665a0, StaticInit_7e1358))); }  // raw-ok
 S3RE_HOOK(0x00566590, StaticInitEntry_7e1358, StubFn, Original_StaticInitEntry_7e1358, StaticInitEntry_7e1358);
-std::uint32_t __cdecl StaticInitEntry_7e1354() { return JumpTo(0x00566600); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1354() { return JumpTo(CallAddress(S3RE_CALL(0x00566600, StaticInit_7e1354))); }  // raw-ok
 S3RE_HOOK(0x005665f0, StaticInitEntry_7e1354, StubFn, Original_StaticInitEntry_7e1354, StaticInitEntry_7e1354);
-std::uint32_t __cdecl StaticInitEntry_7e1350() { return JumpTo(0x00566660); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1350() { return JumpTo(CallAddress(S3RE_CALL(0x00566660, StaticInit_7e1350))); }  // raw-ok
 S3RE_HOOK(0x00566650, StaticInitEntry_7e1350, StubFn, Original_StaticInitEntry_7e1350, StaticInitEntry_7e1350);
-std::uint32_t __cdecl StaticInitEntry_7e134c() { return JumpTo(0x005666b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e134c() { return JumpTo(CallAddress(S3RE_CALL(0x005666b0, StaticInit_7e134c))); }  // raw-ok
 S3RE_HOOK(0x005666a0, StaticInitEntry_7e134c, StubFn, Original_StaticInitEntry_7e134c, StaticInitEntry_7e134c);
-std::uint32_t __cdecl StaticInitEntry_7e1348() { return JumpTo(0x00566710); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1348() { return JumpTo(CallAddress(S3RE_CALL(0x00566710, StaticInit_7e1348))); }  // raw-ok
 S3RE_HOOK(0x00566700, StaticInitEntry_7e1348, StubFn, Original_StaticInitEntry_7e1348, StaticInitEntry_7e1348);
-std::uint32_t __cdecl StaticInitEntry_7e1344() { return JumpTo(0x00566770); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1344() { return JumpTo(CallAddress(S3RE_CALL(0x00566770, StaticInit_7e1344))); }  // raw-ok
 S3RE_HOOK(0x00566760, StaticInitEntry_7e1344, StubFn, Original_StaticInitEntry_7e1344, StaticInitEntry_7e1344);
-std::uint32_t __cdecl StaticInitEntry_7e1340() { return JumpTo(0x005667c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1340() { return JumpTo(CallAddress(S3RE_CALL(0x005667c0, StaticInit_7e1340))); }  // raw-ok
 S3RE_HOOK(0x005667b0, StaticInitEntry_7e1340, StubFn, Original_StaticInitEntry_7e1340, StaticInitEntry_7e1340);
-std::uint32_t __cdecl StaticInitEntry_7e133c() { return JumpTo(0x00566810); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e133c() { return JumpTo(CallAddress(S3RE_CALL(0x00566810, StaticInit_7e133c))); }  // raw-ok
 S3RE_HOOK(0x00566800, StaticInitEntry_7e133c, StubFn, Original_StaticInitEntry_7e133c, StaticInitEntry_7e133c);
-std::uint32_t __cdecl StaticInitEntry_7e1338() { return JumpTo(0x00566870); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1338() { return JumpTo(CallAddress(S3RE_CALL(0x00566870, StaticInit_7e1338))); }  // raw-ok
 S3RE_HOOK(0x00566860, StaticInitEntry_7e1338, StubFn, Original_StaticInitEntry_7e1338, StaticInitEntry_7e1338);
-std::uint32_t __cdecl StaticInitEntry_7e1334() { return JumpTo(0x005668c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1334() { return JumpTo(CallAddress(S3RE_CALL(0x005668c0, StaticInit_7e1334))); }  // raw-ok
 S3RE_HOOK(0x005668b0, StaticInitEntry_7e1334, StubFn, Original_StaticInitEntry_7e1334, StaticInitEntry_7e1334);
-std::uint32_t __cdecl StaticInitEntry_7e1330() { return JumpTo(0x00566910); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1330() { return JumpTo(CallAddress(S3RE_CALL(0x00566910, StaticInit_7e1330))); }  // raw-ok
 S3RE_HOOK(0x00566900, StaticInitEntry_7e1330, StubFn, Original_StaticInitEntry_7e1330, StaticInitEntry_7e1330);
-std::uint32_t __cdecl StaticInitEntry_7e132c() { return JumpTo(0x00566970); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e132c() { return JumpTo(CallAddress(S3RE_CALL(0x00566970, StaticInit_7e132c))); }  // raw-ok
 S3RE_HOOK(0x00566960, StaticInitEntry_7e132c, StubFn, Original_StaticInitEntry_7e132c, StaticInitEntry_7e132c);
-std::uint32_t __cdecl StaticInitEntry_7e1328() { return JumpTo(0x005669c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1328() { return JumpTo(CallAddress(S3RE_CALL(0x005669c0, StaticInit_7e1328))); }  // raw-ok
 S3RE_HOOK(0x005669b0, StaticInitEntry_7e1328, StubFn, Original_StaticInitEntry_7e1328, StaticInitEntry_7e1328);
-std::uint32_t __cdecl StaticInitEntry_7e1324() { return JumpTo(0x00566a10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1324() { return JumpTo(CallAddress(S3RE_CALL(0x00566a10, StaticInit_7e1324))); }  // raw-ok
 S3RE_HOOK(0x00566a00, StaticInitEntry_7e1324, StubFn, Original_StaticInitEntry_7e1324, StaticInitEntry_7e1324);
-std::uint32_t __cdecl StaticInitEntry_7e1320() { return JumpTo(0x00566a70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1320() { return JumpTo(CallAddress(S3RE_CALL(0x00566a70, StaticInit_7e1320))); }  // raw-ok
 S3RE_HOOK(0x00566a60, StaticInitEntry_7e1320, StubFn, Original_StaticInitEntry_7e1320, StaticInitEntry_7e1320);
-std::uint32_t __cdecl StaticInitEntry_7e131c() { return JumpTo(0x00566ac0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e131c() { return JumpTo(CallAddress(S3RE_CALL(0x00566ac0, StaticInit_7e131c))); }  // raw-ok
 S3RE_HOOK(0x00566ab0, StaticInitEntry_7e131c, StubFn, Original_StaticInitEntry_7e131c, StaticInitEntry_7e131c);
-std::uint32_t __cdecl StaticInitEntry_7e1318() { return JumpTo(0x00566b10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1318() { return JumpTo(CallAddress(S3RE_CALL(0x00566b10, StaticInit_7e1318))); }  // raw-ok
 S3RE_HOOK(0x00566b00, StaticInitEntry_7e1318, StubFn, Original_StaticInitEntry_7e1318, StaticInitEntry_7e1318);
-std::uint32_t __cdecl StaticInitEntry_7e1314() { return JumpTo(0x00566b70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1314() { return JumpTo(CallAddress(S3RE_CALL(0x00566b70, StaticInit_7e1314))); }  // raw-ok
 S3RE_HOOK(0x00566b60, StaticInitEntry_7e1314, StubFn, Original_StaticInitEntry_7e1314, StaticInitEntry_7e1314);
-std::uint32_t __cdecl StaticInitEntry_7e1310() { return JumpTo(0x00566bd0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1310() { return JumpTo(CallAddress(S3RE_CALL(0x00566bd0, StaticInit_7e1310))); }  // raw-ok
 S3RE_HOOK(0x00566bc0, StaticInitEntry_7e1310, StubFn, Original_StaticInitEntry_7e1310, StaticInitEntry_7e1310);
-std::uint32_t __cdecl StaticInitEntry_7e130c() { return JumpTo(0x00566c20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e130c() { return JumpTo(CallAddress(S3RE_CALL(0x00566c20, StaticInit_7e130c))); }  // raw-ok
 S3RE_HOOK(0x00566c10, StaticInitEntry_7e130c, StubFn, Original_StaticInitEntry_7e130c, StaticInitEntry_7e130c);
-std::uint32_t __cdecl StaticInitEntry_7e1308() { return JumpTo(0x00566c80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1308() { return JumpTo(CallAddress(S3RE_CALL(0x00566c80, StaticInit_7e1308))); }  // raw-ok
 S3RE_HOOK(0x00566c70, StaticInitEntry_7e1308, StubFn, Original_StaticInitEntry_7e1308, StaticInitEntry_7e1308);
-std::uint32_t __cdecl StaticInitEntry_7e1304() { return JumpTo(0x00566ce0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1304() { return JumpTo(CallAddress(S3RE_CALL(0x00566ce0, StaticInit_7e1304))); }  // raw-ok
 S3RE_HOOK(0x00566cd0, StaticInitEntry_7e1304, StubFn, Original_StaticInitEntry_7e1304, StaticInitEntry_7e1304);
-std::uint32_t __cdecl StaticInitEntry_7e1300() { return JumpTo(0x00566d30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1300() { return JumpTo(CallAddress(S3RE_CALL(0x00566d30, StaticInit_7e1300))); }  // raw-ok
 S3RE_HOOK(0x00566d20, StaticInitEntry_7e1300, StubFn, Original_StaticInitEntry_7e1300, StaticInitEntry_7e1300);
-std::uint32_t __cdecl StaticInitEntry_7e12fc() { return JumpTo(0x00566d80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12fc() { return JumpTo(CallAddress(S3RE_CALL(0x00566d80, StaticInit_7e12fc))); }  // raw-ok
 S3RE_HOOK(0x00566d70, StaticInitEntry_7e12fc, StubFn, Original_StaticInitEntry_7e12fc, StaticInitEntry_7e12fc);
-std::uint32_t __cdecl StaticInitEntry_7e12f8() { return JumpTo(0x00566de0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12f8() { return JumpTo(CallAddress(S3RE_CALL(0x00566de0, StaticInit_7e12f8))); }  // raw-ok
 S3RE_HOOK(0x00566dd0, StaticInitEntry_7e12f8, StubFn, Original_StaticInitEntry_7e12f8, StaticInitEntry_7e12f8);
-std::uint32_t __cdecl StaticInitEntry_7e12f4() { return JumpTo(0x00566e30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12f4() { return JumpTo(CallAddress(S3RE_CALL(0x00566e30, StaticInit_7e12f4))); }  // raw-ok
 S3RE_HOOK(0x00566e20, StaticInitEntry_7e12f4, StubFn, Original_StaticInitEntry_7e12f4, StaticInitEntry_7e12f4);
-std::uint32_t __cdecl StaticInitEntry_7e12f0() { return JumpTo(0x00566e80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12f0() { return JumpTo(CallAddress(S3RE_CALL(0x00566e80, StaticInit_7e12f0))); }  // raw-ok
 S3RE_HOOK(0x00566e70, StaticInitEntry_7e12f0, StubFn, Original_StaticInitEntry_7e12f0, StaticInitEntry_7e12f0);
-std::uint32_t __cdecl StaticInitEntry_7e12ec() { return JumpTo(0x00566ee0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12ec() { return JumpTo(CallAddress(S3RE_CALL(0x00566ee0, StaticInit_7e12ec))); }  // raw-ok
 S3RE_HOOK(0x00566ed0, StaticInitEntry_7e12ec, StubFn, Original_StaticInitEntry_7e12ec, StaticInitEntry_7e12ec);
-std::uint32_t __cdecl StaticInitEntry_7e12e8() { return JumpTo(0x00566f30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12e8() { return JumpTo(CallAddress(S3RE_CALL(0x00566f30, StaticInit_7e12e8))); }  // raw-ok
 S3RE_HOOK(0x00566f20, StaticInitEntry_7e12e8, StubFn, Original_StaticInitEntry_7e12e8, StaticInitEntry_7e12e8);
-std::uint32_t __cdecl StaticInitEntry_7e12e4() { return JumpTo(0x00566f80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12e4() { return JumpTo(CallAddress(S3RE_CALL(0x00566f80, StaticInit_7e12e4))); }  // raw-ok
 S3RE_HOOK(0x00566f70, StaticInitEntry_7e12e4, StubFn, Original_StaticInitEntry_7e12e4, StaticInitEntry_7e12e4);
-std::uint32_t __cdecl StaticInitEntry_7e12e0() { return JumpTo(0x00566fe0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12e0() { return JumpTo(CallAddress(S3RE_CALL(0x00566fe0, StaticInit_7e12e0))); }  // raw-ok
 S3RE_HOOK(0x00566fd0, StaticInitEntry_7e12e0, StubFn, Original_StaticInitEntry_7e12e0, StaticInitEntry_7e12e0);
-std::uint32_t __cdecl StaticInitEntry_7e12dc() { return JumpTo(0x00567030); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12dc() { return JumpTo(CallAddress(S3RE_CALL(0x00567030, StaticInit_7e12dc))); }  // raw-ok
 S3RE_HOOK(0x00567020, StaticInitEntry_7e12dc, StubFn, Original_StaticInitEntry_7e12dc, StaticInitEntry_7e12dc);
-std::uint32_t __cdecl StaticInitEntry_7e12d8() { return JumpTo(0x00567080); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12d8() { return JumpTo(CallAddress(S3RE_CALL(0x00567080, StaticInit_7e12d8))); }  // raw-ok
 S3RE_HOOK(0x00567070, StaticInitEntry_7e12d8, StubFn, Original_StaticInitEntry_7e12d8, StaticInitEntry_7e12d8);
-std::uint32_t __cdecl StaticInitEntry_7e12d4() { return JumpTo(0x005670e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12d4() { return JumpTo(CallAddress(S3RE_CALL(0x005670e0, StaticInit_7e12d4))); }  // raw-ok
 S3RE_HOOK(0x005670d0, StaticInitEntry_7e12d4, StubFn, Original_StaticInitEntry_7e12d4, StaticInitEntry_7e12d4);
-std::uint32_t __cdecl StaticInitEntry_7e12d0() { return JumpTo(0x00567140); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12d0() { return JumpTo(CallAddress(S3RE_CALL(0x00567140, StaticInit_7e12d0))); }  // raw-ok
 S3RE_HOOK(0x00567130, StaticInitEntry_7e12d0, StubFn, Original_StaticInitEntry_7e12d0, StaticInitEntry_7e12d0);
-std::uint32_t __cdecl StaticInitEntry_7e12cc() { return JumpTo(0x00567190); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12cc() { return JumpTo(CallAddress(S3RE_CALL(0x00567190, StaticInit_7e12cc))); }  // raw-ok
 S3RE_HOOK(0x00567180, StaticInitEntry_7e12cc, StubFn, Original_StaticInitEntry_7e12cc, StaticInitEntry_7e12cc);
-std::uint32_t __cdecl StaticInitEntry_7e12c8() { return JumpTo(0x005671f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12c8() { return JumpTo(CallAddress(S3RE_CALL(0x005671f0, StaticInit_7e12c8))); }  // raw-ok
 S3RE_HOOK(0x005671e0, StaticInitEntry_7e12c8, StubFn, Original_StaticInitEntry_7e12c8, StaticInitEntry_7e12c8);
-std::uint32_t __cdecl StaticInitEntry_7e12c4() { return JumpTo(0x00567250); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12c4() { return JumpTo(CallAddress(S3RE_CALL(0x00567250, StaticInit_7e12c4))); }  // raw-ok
 S3RE_HOOK(0x00567240, StaticInitEntry_7e12c4, StubFn, Original_StaticInitEntry_7e12c4, StaticInitEntry_7e12c4);
-std::uint32_t __cdecl StaticInitEntry_7e12c0() { return JumpTo(0x005672a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12c0() { return JumpTo(CallAddress(S3RE_CALL(0x005672a0, StaticInit_7e12c0))); }  // raw-ok
 S3RE_HOOK(0x00567290, StaticInitEntry_7e12c0, StubFn, Original_StaticInitEntry_7e12c0, StaticInitEntry_7e12c0);
-std::uint32_t __cdecl StaticInitEntry_7e12bc() { return JumpTo(0x005672f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12bc() { return JumpTo(CallAddress(S3RE_CALL(0x005672f0, StaticInit_7e12bc))); }  // raw-ok
 S3RE_HOOK(0x005672e0, StaticInitEntry_7e12bc, StubFn, Original_StaticInitEntry_7e12bc, StaticInitEntry_7e12bc);
-std::uint32_t __cdecl StaticInitEntry_7e12b8() { return JumpTo(0x00567350); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12b8() { return JumpTo(CallAddress(S3RE_CALL(0x00567350, StaticInit_7e12b8))); }  // raw-ok
 S3RE_HOOK(0x00567340, StaticInitEntry_7e12b8, StubFn, Original_StaticInitEntry_7e12b8, StaticInitEntry_7e12b8);
-std::uint32_t __cdecl StaticInitEntry_7e12b4() { return JumpTo(0x005673a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12b4() { return JumpTo(CallAddress(S3RE_CALL(0x005673a0, StaticInit_7e12b4))); }  // raw-ok
 S3RE_HOOK(0x00567390, StaticInitEntry_7e12b4, StubFn, Original_StaticInitEntry_7e12b4, StaticInitEntry_7e12b4);
-std::uint32_t __cdecl StaticInitEntry_7e12b0() { return JumpTo(0x005673f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12b0() { return JumpTo(CallAddress(S3RE_CALL(0x005673f0, StaticInit_7e12b0))); }  // raw-ok
 S3RE_HOOK(0x005673e0, StaticInitEntry_7e12b0, StubFn, Original_StaticInitEntry_7e12b0, StaticInitEntry_7e12b0);
-std::uint32_t __cdecl StaticInitEntry_7e12ac() { return JumpTo(0x00567450); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12ac() { return JumpTo(CallAddress(S3RE_CALL(0x00567450, StaticInit_7e12ac))); }  // raw-ok
 S3RE_HOOK(0x00567440, StaticInitEntry_7e12ac, StubFn, Original_StaticInitEntry_7e12ac, StaticInitEntry_7e12ac);
-std::uint32_t __cdecl StaticInitEntry_7e12a8() { return JumpTo(0x005674a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12a8() { return JumpTo(CallAddress(S3RE_CALL(0x005674a0, StaticInit_7e12a8))); }  // raw-ok
 S3RE_HOOK(0x00567490, StaticInitEntry_7e12a8, StubFn, Original_StaticInitEntry_7e12a8, StaticInitEntry_7e12a8);
-std::uint32_t __cdecl StaticInitEntry_7e12a4() { return JumpTo(0x005674f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12a4() { return JumpTo(CallAddress(S3RE_CALL(0x005674f0, StaticInit_7e12a4))); }  // raw-ok
 S3RE_HOOK(0x005674e0, StaticInitEntry_7e12a4, StubFn, Original_StaticInitEntry_7e12a4, StaticInitEntry_7e12a4);
-std::uint32_t __cdecl StaticInitEntry_7e12a0() { return JumpTo(0x00567550); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e12a0() { return JumpTo(CallAddress(S3RE_CALL(0x00567550, StaticInit_7e12a0))); }  // raw-ok
 S3RE_HOOK(0x00567540, StaticInitEntry_7e12a0, StubFn, Original_StaticInitEntry_7e12a0, StaticInitEntry_7e12a0);
-std::uint32_t __cdecl StaticInitEntry_7e129c() { return JumpTo(0x005675a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e129c() { return JumpTo(CallAddress(S3RE_CALL(0x005675a0, StaticInit_7e129c))); }  // raw-ok
 S3RE_HOOK(0x00567590, StaticInitEntry_7e129c, StubFn, Original_StaticInitEntry_7e129c, StaticInitEntry_7e129c);
-std::uint32_t __cdecl StaticInitEntry_7e1298() { return JumpTo(0x005675f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1298() { return JumpTo(CallAddress(S3RE_CALL(0x005675f0, StaticInit_7e1298))); }  // raw-ok
 S3RE_HOOK(0x005675e0, StaticInitEntry_7e1298, StubFn, Original_StaticInitEntry_7e1298, StaticInitEntry_7e1298);
-std::uint32_t __cdecl StaticInitEntry_7e1294() { return JumpTo(0x00567650); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1294() { return JumpTo(CallAddress(S3RE_CALL(0x00567650, StaticInit_7e1294))); }  // raw-ok
 S3RE_HOOK(0x00567640, StaticInitEntry_7e1294, StubFn, Original_StaticInitEntry_7e1294, StaticInitEntry_7e1294);
-std::uint32_t __cdecl StaticInitEntry_7e1290() { return JumpTo(0x005676b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1290() { return JumpTo(CallAddress(S3RE_CALL(0x005676b0, StaticInit_7e1290))); }  // raw-ok
 S3RE_HOOK(0x005676a0, StaticInitEntry_7e1290, StubFn, Original_StaticInitEntry_7e1290, StaticInitEntry_7e1290);
-std::uint32_t __cdecl StaticInitEntry_7e128c() { return JumpTo(0x00567700); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e128c() { return JumpTo(CallAddress(S3RE_CALL(0x00567700, StaticInit_7e128c))); }  // raw-ok
 S3RE_HOOK(0x005676f0, StaticInitEntry_7e128c, StubFn, Original_StaticInitEntry_7e128c, StaticInitEntry_7e128c);
-std::uint32_t __cdecl StaticInitEntry_7e1288() { return JumpTo(0x00567760); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1288() { return JumpTo(CallAddress(S3RE_CALL(0x00567760, StaticInit_7e1288))); }  // raw-ok
 S3RE_HOOK(0x00567750, StaticInitEntry_7e1288, StubFn, Original_StaticInitEntry_7e1288, StaticInitEntry_7e1288);
-std::uint32_t __cdecl StaticInitEntry_7e1284() { return JumpTo(0x005677c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1284() { return JumpTo(CallAddress(S3RE_CALL(0x005677c0, StaticInit_7e1284))); }  // raw-ok
 S3RE_HOOK(0x005677b0, StaticInitEntry_7e1284, StubFn, Original_StaticInitEntry_7e1284, StaticInitEntry_7e1284);
-std::uint32_t __cdecl StaticInitEntry_7e1280() { return JumpTo(0x00567810); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1280() { return JumpTo(CallAddress(S3RE_CALL(0x00567810, StaticInit_7e1280))); }  // raw-ok
 S3RE_HOOK(0x00567800, StaticInitEntry_7e1280, StubFn, Original_StaticInitEntry_7e1280, StaticInitEntry_7e1280);
-std::uint32_t __cdecl StaticInitEntry_7e15fc() { return JumpTo(0x0056b5e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15fc() { return JumpTo(CallAddress(S3RE_CALL(0x0056b5e0, StaticInit_7e15fc))); }  // raw-ok
 S3RE_HOOK(0x0056b5d0, StaticInitEntry_7e15fc, StubFn, Original_StaticInitEntry_7e15fc, StaticInitEntry_7e15fc);
-std::uint32_t __cdecl StaticInitEntry_7e15f8() { return JumpTo(0x0056b640); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15f8() { return JumpTo(CallAddress(S3RE_CALL(0x0056b640, StaticInit_7e15f8))); }  // raw-ok
 S3RE_HOOK(0x0056b630, StaticInitEntry_7e15f8, StubFn, Original_StaticInitEntry_7e15f8, StaticInitEntry_7e15f8);
-std::uint32_t __cdecl StaticInitEntry_7e15f4() { return JumpTo(0x0056b6a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15f4() { return JumpTo(CallAddress(S3RE_CALL(0x0056b6a0, StaticInit_7e15f4))); }  // raw-ok
 S3RE_HOOK(0x0056b690, StaticInitEntry_7e15f4, StubFn, Original_StaticInitEntry_7e15f4, StaticInitEntry_7e15f4);
-std::uint32_t __cdecl StaticInitEntry_7e15f0() { return JumpTo(0x0056b700); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15f0() { return JumpTo(CallAddress(S3RE_CALL(0x0056b700, StaticInit_7e15f0))); }  // raw-ok
 S3RE_HOOK(0x0056b6f0, StaticInitEntry_7e15f0, StubFn, Original_StaticInitEntry_7e15f0, StaticInitEntry_7e15f0);
-std::uint32_t __cdecl StaticInitEntry_7e15ec() { return JumpTo(0x0056b750); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15ec() { return JumpTo(CallAddress(S3RE_CALL(0x0056b750, StaticInit_7e15ec))); }  // raw-ok
 S3RE_HOOK(0x0056b740, StaticInitEntry_7e15ec, StubFn, Original_StaticInitEntry_7e15ec, StaticInitEntry_7e15ec);
-std::uint32_t __cdecl StaticInitEntry_7e15e8() { return JumpTo(0x0056b7b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15e8() { return JumpTo(CallAddress(S3RE_CALL(0x0056b7b0, StaticInit_7e15e8))); }  // raw-ok
 S3RE_HOOK(0x0056b7a0, StaticInitEntry_7e15e8, StubFn, Original_StaticInitEntry_7e15e8, StaticInitEntry_7e15e8);
-std::uint32_t __cdecl StaticInitEntry_7e15e4() { return JumpTo(0x0056b800); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15e4() { return JumpTo(CallAddress(S3RE_CALL(0x0056b800, StaticInit_7e15e4))); }  // raw-ok
 S3RE_HOOK(0x0056b7f0, StaticInitEntry_7e15e4, StubFn, Original_StaticInitEntry_7e15e4, StaticInitEntry_7e15e4);
-std::uint32_t __cdecl StaticInitEntry_7e15e0() { return JumpTo(0x0056b850); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15e0() { return JumpTo(CallAddress(S3RE_CALL(0x0056b850, StaticInit_7e15e0))); }  // raw-ok
 S3RE_HOOK(0x0056b840, StaticInitEntry_7e15e0, StubFn, Original_StaticInitEntry_7e15e0, StaticInitEntry_7e15e0);
-std::uint32_t __cdecl StaticInitEntry_7e15dc() { return JumpTo(0x0056b8b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15dc() { return JumpTo(CallAddress(S3RE_CALL(0x0056b8b0, StaticInit_7e15dc))); }  // raw-ok
 S3RE_HOOK(0x0056b8a0, StaticInitEntry_7e15dc, StubFn, Original_StaticInitEntry_7e15dc, StaticInitEntry_7e15dc);
-std::uint32_t __cdecl StaticInitEntry_7e15d8() { return JumpTo(0x0056b900); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15d8() { return JumpTo(CallAddress(S3RE_CALL(0x0056b900, StaticInit_7e15d8))); }  // raw-ok
 S3RE_HOOK(0x0056b8f0, StaticInitEntry_7e15d8, StubFn, Original_StaticInitEntry_7e15d8, StaticInitEntry_7e15d8);
-std::uint32_t __cdecl StaticInitEntry_7e15d4() { return JumpTo(0x0056b950); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15d4() { return JumpTo(CallAddress(S3RE_CALL(0x0056b950, StaticInit_7e15d4))); }  // raw-ok
 S3RE_HOOK(0x0056b940, StaticInitEntry_7e15d4, StubFn, Original_StaticInitEntry_7e15d4, StaticInitEntry_7e15d4);
-std::uint32_t __cdecl StaticInitEntry_7e15d0() { return JumpTo(0x0056b9b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15d0() { return JumpTo(CallAddress(S3RE_CALL(0x0056b9b0, StaticInit_7e15d0))); }  // raw-ok
 S3RE_HOOK(0x0056b9a0, StaticInitEntry_7e15d0, StubFn, Original_StaticInitEntry_7e15d0, StaticInitEntry_7e15d0);
-std::uint32_t __cdecl StaticInitEntry_7e15cc() { return JumpTo(0x0056ba00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15cc() { return JumpTo(CallAddress(S3RE_CALL(0x0056ba00, StaticInit_7e15cc))); }  // raw-ok
 S3RE_HOOK(0x0056b9f0, StaticInitEntry_7e15cc, StubFn, Original_StaticInitEntry_7e15cc, StaticInitEntry_7e15cc);
-std::uint32_t __cdecl StaticInitEntry_7e15c8() { return JumpTo(0x0056ba50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15c8() { return JumpTo(CallAddress(S3RE_CALL(0x0056ba50, StaticInit_7e15c8))); }  // raw-ok
 S3RE_HOOK(0x0056ba40, StaticInitEntry_7e15c8, StubFn, Original_StaticInitEntry_7e15c8, StaticInitEntry_7e15c8);
-std::uint32_t __cdecl StaticInitEntry_7e15c4() { return JumpTo(0x0056bab0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15c4() { return JumpTo(CallAddress(S3RE_CALL(0x0056bab0, StaticInit_7e15c4))); }  // raw-ok
 S3RE_HOOK(0x0056baa0, StaticInitEntry_7e15c4, StubFn, Original_StaticInitEntry_7e15c4, StaticInitEntry_7e15c4);
-std::uint32_t __cdecl StaticInitEntry_7e15c0() { return JumpTo(0x0056bb10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15c0() { return JumpTo(CallAddress(S3RE_CALL(0x0056bb10, StaticInit_7e15c0))); }  // raw-ok
 S3RE_HOOK(0x0056bb00, StaticInitEntry_7e15c0, StubFn, Original_StaticInitEntry_7e15c0, StaticInitEntry_7e15c0);
-std::uint32_t __cdecl StaticInitEntry_7e15bc() { return JumpTo(0x0056bb60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15bc() { return JumpTo(CallAddress(S3RE_CALL(0x0056bb60, StaticInit_7e15bc))); }  // raw-ok
 S3RE_HOOK(0x0056bb50, StaticInitEntry_7e15bc, StubFn, Original_StaticInitEntry_7e15bc, StaticInitEntry_7e15bc);
-std::uint32_t __cdecl StaticInitEntry_7e15b8() { return JumpTo(0x0056bbc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15b8() { return JumpTo(CallAddress(S3RE_CALL(0x0056bbc0, StaticInit_7e15b8))); }  // raw-ok
 S3RE_HOOK(0x0056bbb0, StaticInitEntry_7e15b8, StubFn, Original_StaticInitEntry_7e15b8, StaticInitEntry_7e15b8);
-std::uint32_t __cdecl StaticInitEntry_7e15b4() { return JumpTo(0x0056bc20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15b4() { return JumpTo(CallAddress(S3RE_CALL(0x0056bc20, StaticInit_7e15b4))); }  // raw-ok
 S3RE_HOOK(0x0056bc10, StaticInitEntry_7e15b4, StubFn, Original_StaticInitEntry_7e15b4, StaticInitEntry_7e15b4);
-std::uint32_t __cdecl StaticInitEntry_7e15b0() { return JumpTo(0x0056bc70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15b0() { return JumpTo(CallAddress(S3RE_CALL(0x0056bc70, StaticInit_7e15b0))); }  // raw-ok
 S3RE_HOOK(0x0056bc60, StaticInitEntry_7e15b0, StubFn, Original_StaticInitEntry_7e15b0, StaticInitEntry_7e15b0);
-std::uint32_t __cdecl StaticInitEntry_7e15ac() { return JumpTo(0x0056bcc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15ac() { return JumpTo(CallAddress(S3RE_CALL(0x0056bcc0, StaticInit_7e15ac))); }  // raw-ok
 S3RE_HOOK(0x0056bcb0, StaticInitEntry_7e15ac, StubFn, Original_StaticInitEntry_7e15ac, StaticInitEntry_7e15ac);
-std::uint32_t __cdecl StaticInitEntry_7e15a8() { return JumpTo(0x0056bd20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15a8() { return JumpTo(CallAddress(S3RE_CALL(0x0056bd20, StaticInit_7e15a8))); }  // raw-ok
 S3RE_HOOK(0x0056bd10, StaticInitEntry_7e15a8, StubFn, Original_StaticInitEntry_7e15a8, StaticInitEntry_7e15a8);
-std::uint32_t __cdecl StaticInitEntry_7e15a4() { return JumpTo(0x0056bd70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15a4() { return JumpTo(CallAddress(S3RE_CALL(0x0056bd70, StaticInit_7e15a4))); }  // raw-ok
 S3RE_HOOK(0x0056bd60, StaticInitEntry_7e15a4, StubFn, Original_StaticInitEntry_7e15a4, StaticInitEntry_7e15a4);
-std::uint32_t __cdecl StaticInitEntry_7e15a0() { return JumpTo(0x0056bdc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e15a0() { return JumpTo(CallAddress(S3RE_CALL(0x0056bdc0, StaticInit_7e15a0))); }  // raw-ok
 S3RE_HOOK(0x0056bdb0, StaticInitEntry_7e15a0, StubFn, Original_StaticInitEntry_7e15a0, StaticInitEntry_7e15a0);
-std::uint32_t __cdecl StaticInitEntry_7e159c() { return JumpTo(0x0056be20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e159c() { return JumpTo(CallAddress(S3RE_CALL(0x0056be20, StaticInit_7e159c))); }  // raw-ok
 S3RE_HOOK(0x0056be10, StaticInitEntry_7e159c, StubFn, Original_StaticInitEntry_7e159c, StaticInitEntry_7e159c);
-std::uint32_t __cdecl StaticInitEntry_7e1598() { return JumpTo(0x0056be70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1598() { return JumpTo(CallAddress(S3RE_CALL(0x0056be70, StaticInit_7e1598))); }  // raw-ok
 S3RE_HOOK(0x0056be60, StaticInitEntry_7e1598, StubFn, Original_StaticInitEntry_7e1598, StaticInitEntry_7e1598);
-std::uint32_t __cdecl StaticInitEntry_7e1594() { return JumpTo(0x0056bec0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1594() { return JumpTo(CallAddress(S3RE_CALL(0x0056bec0, StaticInit_7e1594))); }  // raw-ok
 S3RE_HOOK(0x0056beb0, StaticInitEntry_7e1594, StubFn, Original_StaticInitEntry_7e1594, StaticInitEntry_7e1594);
-std::uint32_t __cdecl StaticInitEntry_7e1590() { return JumpTo(0x0056bf20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1590() { return JumpTo(CallAddress(S3RE_CALL(0x0056bf20, StaticInit_7e1590))); }  // raw-ok
 S3RE_HOOK(0x0056bf10, StaticInitEntry_7e1590, StubFn, Original_StaticInitEntry_7e1590, StaticInitEntry_7e1590);
-std::uint32_t __cdecl StaticInitEntry_7e158c() { return JumpTo(0x0056bf70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e158c() { return JumpTo(CallAddress(S3RE_CALL(0x0056bf70, StaticInit_7e158c))); }  // raw-ok
 S3RE_HOOK(0x0056bf60, StaticInitEntry_7e158c, StubFn, Original_StaticInitEntry_7e158c, StaticInitEntry_7e158c);
-std::uint32_t __cdecl StaticInitEntry_7e1588() { return JumpTo(0x0056bfc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1588() { return JumpTo(CallAddress(S3RE_CALL(0x0056bfc0, StaticInit_7e1588))); }  // raw-ok
 S3RE_HOOK(0x0056bfb0, StaticInitEntry_7e1588, StubFn, Original_StaticInitEntry_7e1588, StaticInitEntry_7e1588);
-std::uint32_t __cdecl StaticInitEntry_7e1584() { return JumpTo(0x0056c020); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1584() { return JumpTo(CallAddress(S3RE_CALL(0x0056c020, StaticInit_7e1584))); }  // raw-ok
 S3RE_HOOK(0x0056c010, StaticInitEntry_7e1584, StubFn, Original_StaticInitEntry_7e1584, StaticInitEntry_7e1584);
-std::uint32_t __cdecl StaticInitEntry_7e1580() { return JumpTo(0x0056c080); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1580() { return JumpTo(CallAddress(S3RE_CALL(0x0056c080, StaticInit_7e1580))); }  // raw-ok
 S3RE_HOOK(0x0056c070, StaticInitEntry_7e1580, StubFn, Original_StaticInitEntry_7e1580, StaticInitEntry_7e1580);
-std::uint32_t __cdecl StaticInitEntry_7e157c() { return JumpTo(0x0056c0d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e157c() { return JumpTo(CallAddress(S3RE_CALL(0x0056c0d0, StaticInit_7e157c))); }  // raw-ok
 S3RE_HOOK(0x0056c0c0, StaticInitEntry_7e157c, StubFn, Original_StaticInitEntry_7e157c, StaticInitEntry_7e157c);
-std::uint32_t __cdecl StaticInitEntry_7e1578() { return JumpTo(0x0056c130); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1578() { return JumpTo(CallAddress(S3RE_CALL(0x0056c130, StaticInit_7e1578))); }  // raw-ok
 S3RE_HOOK(0x0056c120, StaticInitEntry_7e1578, StubFn, Original_StaticInitEntry_7e1578, StaticInitEntry_7e1578);
-std::uint32_t __cdecl StaticInitEntry_7e1574() { return JumpTo(0x0056c190); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1574() { return JumpTo(CallAddress(S3RE_CALL(0x0056c190, StaticInit_7e1574))); }  // raw-ok
 S3RE_HOOK(0x0056c180, StaticInitEntry_7e1574, StubFn, Original_StaticInitEntry_7e1574, StaticInitEntry_7e1574);
-std::uint32_t __cdecl StaticInitEntry_7e1570() { return JumpTo(0x0056c1e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1570() { return JumpTo(CallAddress(S3RE_CALL(0x0056c1e0, StaticInit_7e1570))); }  // raw-ok
 S3RE_HOOK(0x0056c1d0, StaticInitEntry_7e1570, StubFn, Original_StaticInitEntry_7e1570, StaticInitEntry_7e1570);
-std::uint32_t __cdecl StaticInitEntry_7e156c() { return JumpTo(0x0056c230); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e156c() { return JumpTo(CallAddress(S3RE_CALL(0x0056c230, StaticInit_7e156c))); }  // raw-ok
 S3RE_HOOK(0x0056c220, StaticInitEntry_7e156c, StubFn, Original_StaticInitEntry_7e156c, StaticInitEntry_7e156c);
-std::uint32_t __cdecl StaticInitEntry_7e1568() { return JumpTo(0x0056c290); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1568() { return JumpTo(CallAddress(S3RE_CALL(0x0056c290, StaticInit_7e1568))); }  // raw-ok
 S3RE_HOOK(0x0056c280, StaticInitEntry_7e1568, StubFn, Original_StaticInitEntry_7e1568, StaticInitEntry_7e1568);
-std::uint32_t __cdecl StaticInitEntry_7e1564() { return JumpTo(0x0056c2e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1564() { return JumpTo(CallAddress(S3RE_CALL(0x0056c2e0, StaticInit_7e1564))); }  // raw-ok
 S3RE_HOOK(0x0056c2d0, StaticInitEntry_7e1564, StubFn, Original_StaticInitEntry_7e1564, StaticInitEntry_7e1564);
-std::uint32_t __cdecl StaticInitEntry_7e1560() { return JumpTo(0x0056c330); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1560() { return JumpTo(CallAddress(S3RE_CALL(0x0056c330, StaticInit_7e1560))); }  // raw-ok
 S3RE_HOOK(0x0056c320, StaticInitEntry_7e1560, StubFn, Original_StaticInitEntry_7e1560, StaticInitEntry_7e1560);
-std::uint32_t __cdecl StaticInitEntry_7e155c() { return JumpTo(0x0056c390); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e155c() { return JumpTo(CallAddress(S3RE_CALL(0x0056c390, StaticInit_7e155c))); }  // raw-ok
 S3RE_HOOK(0x0056c380, StaticInitEntry_7e155c, StubFn, Original_StaticInitEntry_7e155c, StaticInitEntry_7e155c);
-std::uint32_t __cdecl StaticInitEntry_7e1558() { return JumpTo(0x0056c3e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1558() { return JumpTo(CallAddress(S3RE_CALL(0x0056c3e0, StaticInit_7e1558))); }  // raw-ok
 S3RE_HOOK(0x0056c3d0, StaticInitEntry_7e1558, StubFn, Original_StaticInitEntry_7e1558, StaticInitEntry_7e1558);
-std::uint32_t __cdecl StaticInitEntry_7e1554() { return JumpTo(0x0056c430); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1554() { return JumpTo(CallAddress(S3RE_CALL(0x0056c430, StaticInit_7e1554))); }  // raw-ok
 S3RE_HOOK(0x0056c420, StaticInitEntry_7e1554, StubFn, Original_StaticInitEntry_7e1554, StaticInitEntry_7e1554);
-std::uint32_t __cdecl StaticInitEntry_7e1550() { return JumpTo(0x0056c490); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1550() { return JumpTo(CallAddress(S3RE_CALL(0x0056c490, StaticInit_7e1550))); }  // raw-ok
 S3RE_HOOK(0x0056c480, StaticInitEntry_7e1550, StubFn, Original_StaticInitEntry_7e1550, StaticInitEntry_7e1550);
-std::uint32_t __cdecl StaticInitEntry_7e154c() { return JumpTo(0x0056c4e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e154c() { return JumpTo(CallAddress(S3RE_CALL(0x0056c4e0, StaticInit_7e154c))); }  // raw-ok
 S3RE_HOOK(0x0056c4d0, StaticInitEntry_7e154c, StubFn, Original_StaticInitEntry_7e154c, StaticInitEntry_7e154c);
-std::uint32_t __cdecl StaticInitEntry_7e1548() { return JumpTo(0x0056c530); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1548() { return JumpTo(CallAddress(S3RE_CALL(0x0056c530, StaticInit_7e1548))); }  // raw-ok
 S3RE_HOOK(0x0056c520, StaticInitEntry_7e1548, StubFn, Original_StaticInitEntry_7e1548, StaticInitEntry_7e1548);
-std::uint32_t __cdecl StaticInitEntry_7e1544() { return JumpTo(0x0056c590); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1544() { return JumpTo(CallAddress(S3RE_CALL(0x0056c590, StaticInit_7e1544))); }  // raw-ok
 S3RE_HOOK(0x0056c580, StaticInitEntry_7e1544, StubFn, Original_StaticInitEntry_7e1544, StaticInitEntry_7e1544);
-std::uint32_t __cdecl StaticInitEntry_7e1540() { return JumpTo(0x0056c5f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1540() { return JumpTo(CallAddress(S3RE_CALL(0x0056c5f0, StaticInit_7e1540))); }  // raw-ok
 S3RE_HOOK(0x0056c5e0, StaticInitEntry_7e1540, StubFn, Original_StaticInitEntry_7e1540, StaticInitEntry_7e1540);
-std::uint32_t __cdecl StaticInitEntry_7e153c() { return JumpTo(0x0056c640); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e153c() { return JumpTo(CallAddress(S3RE_CALL(0x0056c640, StaticInit_7e153c))); }  // raw-ok
 S3RE_HOOK(0x0056c630, StaticInitEntry_7e153c, StubFn, Original_StaticInitEntry_7e153c, StaticInitEntry_7e153c);
-std::uint32_t __cdecl StaticInitEntry_7e1538() { return JumpTo(0x0056c6a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1538() { return JumpTo(CallAddress(S3RE_CALL(0x0056c6a0, StaticInit_7e1538))); }  // raw-ok
 S3RE_HOOK(0x0056c690, StaticInitEntry_7e1538, StubFn, Original_StaticInitEntry_7e1538, StaticInitEntry_7e1538);
-std::uint32_t __cdecl StaticInitEntry_7e1534() { return JumpTo(0x0056c700); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1534() { return JumpTo(CallAddress(S3RE_CALL(0x0056c700, StaticInit_7e1534))); }  // raw-ok
 S3RE_HOOK(0x0056c6f0, StaticInitEntry_7e1534, StubFn, Original_StaticInitEntry_7e1534, StaticInitEntry_7e1534);
-std::uint32_t __cdecl StaticInitEntry_7e1530() { return JumpTo(0x0056c750); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1530() { return JumpTo(CallAddress(S3RE_CALL(0x0056c750, StaticInit_7e1530))); }  // raw-ok
 S3RE_HOOK(0x0056c740, StaticInitEntry_7e1530, StubFn, Original_StaticInitEntry_7e1530, StaticInitEntry_7e1530);
-std::uint32_t __cdecl StaticInitEntry_7e152c() { return JumpTo(0x0056c7a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e152c() { return JumpTo(CallAddress(S3RE_CALL(0x0056c7a0, StaticInit_7e152c))); }  // raw-ok
 S3RE_HOOK(0x0056c790, StaticInitEntry_7e152c, StubFn, Original_StaticInitEntry_7e152c, StaticInitEntry_7e152c);
-std::uint32_t __cdecl StaticInitEntry_7e1528() { return JumpTo(0x0056c800); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1528() { return JumpTo(CallAddress(S3RE_CALL(0x0056c800, StaticInit_7e1528))); }  // raw-ok
 S3RE_HOOK(0x0056c7f0, StaticInitEntry_7e1528, StubFn, Original_StaticInitEntry_7e1528, StaticInitEntry_7e1528);
-std::uint32_t __cdecl StaticInitEntry_7e1524() { return JumpTo(0x0056c850); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1524() { return JumpTo(CallAddress(S3RE_CALL(0x0056c850, StaticInit_7e1524))); }  // raw-ok
 S3RE_HOOK(0x0056c840, StaticInitEntry_7e1524, StubFn, Original_StaticInitEntry_7e1524, StaticInitEntry_7e1524);
-std::uint32_t __cdecl StaticInitEntry_7e1520() { return JumpTo(0x0056c8a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1520() { return JumpTo(CallAddress(S3RE_CALL(0x0056c8a0, StaticInit_7e1520))); }  // raw-ok
 S3RE_HOOK(0x0056c890, StaticInitEntry_7e1520, StubFn, Original_StaticInitEntry_7e1520, StaticInitEntry_7e1520);
-std::uint32_t __cdecl StaticInitEntry_7e151c() { return JumpTo(0x0056c900); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e151c() { return JumpTo(CallAddress(S3RE_CALL(0x0056c900, StaticInit_7e151c))); }  // raw-ok
 S3RE_HOOK(0x0056c8f0, StaticInitEntry_7e151c, StubFn, Original_StaticInitEntry_7e151c, StaticInitEntry_7e151c);
-std::uint32_t __cdecl StaticInitEntry_7e1518() { return JumpTo(0x0056c950); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1518() { return JumpTo(CallAddress(S3RE_CALL(0x0056c950, StaticInit_7e1518))); }  // raw-ok
 S3RE_HOOK(0x0056c940, StaticInitEntry_7e1518, StubFn, Original_StaticInitEntry_7e1518, StaticInitEntry_7e1518);
-std::uint32_t __cdecl StaticInitEntry_7e1514() { return JumpTo(0x0056c9a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1514() { return JumpTo(CallAddress(S3RE_CALL(0x0056c9a0, StaticInit_7e1514))); }  // raw-ok
 S3RE_HOOK(0x0056c990, StaticInitEntry_7e1514, StubFn, Original_StaticInitEntry_7e1514, StaticInitEntry_7e1514);
-std::uint32_t __cdecl StaticInitEntry_7e1510() { return JumpTo(0x0056ca00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1510() { return JumpTo(CallAddress(S3RE_CALL(0x0056ca00, StaticInit_7e1510))); }  // raw-ok
 S3RE_HOOK(0x0056c9f0, StaticInitEntry_7e1510, StubFn, Original_StaticInitEntry_7e1510, StaticInitEntry_7e1510);
-std::uint32_t __cdecl StaticInitEntry_7e150c() { return JumpTo(0x0056ca50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e150c() { return JumpTo(CallAddress(S3RE_CALL(0x0056ca50, StaticInit_7e150c))); }  // raw-ok
 S3RE_HOOK(0x0056ca40, StaticInitEntry_7e150c, StubFn, Original_StaticInitEntry_7e150c, StaticInitEntry_7e150c);
-std::uint32_t __cdecl StaticInitEntry_7e1508() { return JumpTo(0x0056caa0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1508() { return JumpTo(CallAddress(S3RE_CALL(0x0056caa0, StaticInit_7e1508))); }  // raw-ok
 S3RE_HOOK(0x0056ca90, StaticInitEntry_7e1508, StubFn, Original_StaticInitEntry_7e1508, StaticInitEntry_7e1508);
-std::uint32_t __cdecl StaticInitEntry_7e1504() { return JumpTo(0x0056cb00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1504() { return JumpTo(CallAddress(S3RE_CALL(0x0056cb00, StaticInit_7e1504))); }  // raw-ok
 S3RE_HOOK(0x0056caf0, StaticInitEntry_7e1504, StubFn, Original_StaticInitEntry_7e1504, StaticInitEntry_7e1504);
-std::uint32_t __cdecl StaticInitEntry_7e1500() { return JumpTo(0x0056cb60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1500() { return JumpTo(CallAddress(S3RE_CALL(0x0056cb60, StaticInit_7e1500))); }  // raw-ok
 S3RE_HOOK(0x0056cb50, StaticInitEntry_7e1500, StubFn, Original_StaticInitEntry_7e1500, StaticInitEntry_7e1500);
-std::uint32_t __cdecl StaticInitEntry_7e14fc() { return JumpTo(0x0056cbb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e14fc() { return JumpTo(CallAddress(S3RE_CALL(0x0056cbb0, StaticInit_7e14fc))); }  // raw-ok
 S3RE_HOOK(0x0056cba0, StaticInitEntry_7e14fc, StubFn, Original_StaticInitEntry_7e14fc, StaticInitEntry_7e14fc);
-std::uint32_t __cdecl StaticInitEntry_7e14f8() { return JumpTo(0x0056cc10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e14f8() { return JumpTo(CallAddress(S3RE_CALL(0x0056cc10, StaticInit_7e14f8))); }  // raw-ok
 S3RE_HOOK(0x0056cc00, StaticInitEntry_7e14f8, StubFn, Original_StaticInitEntry_7e14f8, StaticInitEntry_7e14f8);
-std::uint32_t __cdecl StaticInitEntry_7e14f4() { return JumpTo(0x0056cc70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e14f4() { return JumpTo(CallAddress(S3RE_CALL(0x0056cc70, StaticInit_7e14f4))); }  // raw-ok
 S3RE_HOOK(0x0056cc60, StaticInitEntry_7e14f4, StubFn, Original_StaticInitEntry_7e14f4, StaticInitEntry_7e14f4);
-std::uint32_t __cdecl StaticInitEntry_7e14f0() { return JumpTo(0x0056ccc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e14f0() { return JumpTo(CallAddress(S3RE_CALL(0x0056ccc0, StaticInit_7e14f0))); }  // raw-ok
 S3RE_HOOK(0x0056ccb0, StaticInitEntry_7e14f0, StubFn, Original_StaticInitEntry_7e14f0, StaticInitEntry_7e14f0);
-std::uint32_t __cdecl StaticInitEntry_7e186c() { return JumpTo(0x0056df90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e186c() { return JumpTo(CallAddress(S3RE_CALL(0x0056df90, StaticInit_7e186c))); }  // raw-ok
 S3RE_HOOK(0x0056df80, StaticInitEntry_7e186c, StubFn, Original_StaticInitEntry_7e186c, StaticInitEntry_7e186c);
-std::uint32_t __cdecl StaticInitEntry_7e1868() { return JumpTo(0x0056dff0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1868() { return JumpTo(CallAddress(S3RE_CALL(0x0056dff0, StaticInit_7e1868))); }  // raw-ok
 S3RE_HOOK(0x0056dfe0, StaticInitEntry_7e1868, StubFn, Original_StaticInitEntry_7e1868, StaticInitEntry_7e1868);
-std::uint32_t __cdecl StaticInitEntry_7e1864() { return JumpTo(0x0056e050); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1864() { return JumpTo(CallAddress(S3RE_CALL(0x0056e050, StaticInit_7e1864))); }  // raw-ok
 S3RE_HOOK(0x0056e040, StaticInitEntry_7e1864, StubFn, Original_StaticInitEntry_7e1864, StaticInitEntry_7e1864);
-std::uint32_t __cdecl StaticInitEntry_7e1860() { return JumpTo(0x0056e0b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1860() { return JumpTo(CallAddress(S3RE_CALL(0x0056e0b0, StaticInit_7e1860))); }  // raw-ok
 S3RE_HOOK(0x0056e0a0, StaticInitEntry_7e1860, StubFn, Original_StaticInitEntry_7e1860, StaticInitEntry_7e1860);
-std::uint32_t __cdecl StaticInitEntry_7e185c() { return JumpTo(0x0056e100); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e185c() { return JumpTo(CallAddress(S3RE_CALL(0x0056e100, StaticInit_7e185c))); }  // raw-ok
 S3RE_HOOK(0x0056e0f0, StaticInitEntry_7e185c, StubFn, Original_StaticInitEntry_7e185c, StaticInitEntry_7e185c);
-std::uint32_t __cdecl StaticInitEntry_7e1858() { return JumpTo(0x0056e160); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1858() { return JumpTo(CallAddress(S3RE_CALL(0x0056e160, StaticInit_7e1858))); }  // raw-ok
 S3RE_HOOK(0x0056e150, StaticInitEntry_7e1858, StubFn, Original_StaticInitEntry_7e1858, StaticInitEntry_7e1858);
-std::uint32_t __cdecl StaticInitEntry_7e1854() { return JumpTo(0x0056e1b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1854() { return JumpTo(CallAddress(S3RE_CALL(0x0056e1b0, StaticInit_7e1854))); }  // raw-ok
 S3RE_HOOK(0x0056e1a0, StaticInitEntry_7e1854, StubFn, Original_StaticInitEntry_7e1854, StaticInitEntry_7e1854);
-std::uint32_t __cdecl StaticInitEntry_7e1850() { return JumpTo(0x0056e200); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1850() { return JumpTo(CallAddress(S3RE_CALL(0x0056e200, StaticInit_7e1850))); }  // raw-ok
 S3RE_HOOK(0x0056e1f0, StaticInitEntry_7e1850, StubFn, Original_StaticInitEntry_7e1850, StaticInitEntry_7e1850);
-std::uint32_t __cdecl StaticInitEntry_7e184c() { return JumpTo(0x0056e260); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e184c() { return JumpTo(CallAddress(S3RE_CALL(0x0056e260, StaticInit_7e184c))); }  // raw-ok
 S3RE_HOOK(0x0056e250, StaticInitEntry_7e184c, StubFn, Original_StaticInitEntry_7e184c, StaticInitEntry_7e184c);
-std::uint32_t __cdecl StaticInitEntry_7e1848() { return JumpTo(0x0056e2b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1848() { return JumpTo(CallAddress(S3RE_CALL(0x0056e2b0, StaticInit_7e1848))); }  // raw-ok
 S3RE_HOOK(0x0056e2a0, StaticInitEntry_7e1848, StubFn, Original_StaticInitEntry_7e1848, StaticInitEntry_7e1848);
-std::uint32_t __cdecl StaticInitEntry_7e1844() { return JumpTo(0x0056e300); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1844() { return JumpTo(CallAddress(S3RE_CALL(0x0056e300, StaticInit_7e1844))); }  // raw-ok
 S3RE_HOOK(0x0056e2f0, StaticInitEntry_7e1844, StubFn, Original_StaticInitEntry_7e1844, StaticInitEntry_7e1844);
-std::uint32_t __cdecl StaticInitEntry_7e1840() { return JumpTo(0x0056e360); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1840() { return JumpTo(CallAddress(S3RE_CALL(0x0056e360, StaticInit_7e1840))); }  // raw-ok
 S3RE_HOOK(0x0056e350, StaticInitEntry_7e1840, StubFn, Original_StaticInitEntry_7e1840, StaticInitEntry_7e1840);
-std::uint32_t __cdecl StaticInitEntry_7e183c() { return JumpTo(0x0056e3b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e183c() { return JumpTo(CallAddress(S3RE_CALL(0x0056e3b0, StaticInit_7e183c))); }  // raw-ok
 S3RE_HOOK(0x0056e3a0, StaticInitEntry_7e183c, StubFn, Original_StaticInitEntry_7e183c, StaticInitEntry_7e183c);
-std::uint32_t __cdecl StaticInitEntry_7e1838() { return JumpTo(0x0056e400); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1838() { return JumpTo(CallAddress(S3RE_CALL(0x0056e400, StaticInit_7e1838))); }  // raw-ok
 S3RE_HOOK(0x0056e3f0, StaticInitEntry_7e1838, StubFn, Original_StaticInitEntry_7e1838, StaticInitEntry_7e1838);
-std::uint32_t __cdecl StaticInitEntry_7e1834() { return JumpTo(0x0056e460); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1834() { return JumpTo(CallAddress(S3RE_CALL(0x0056e460, StaticInit_7e1834))); }  // raw-ok
 S3RE_HOOK(0x0056e450, StaticInitEntry_7e1834, StubFn, Original_StaticInitEntry_7e1834, StaticInitEntry_7e1834);
-std::uint32_t __cdecl StaticInitEntry_7e1830() { return JumpTo(0x0056e4c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1830() { return JumpTo(CallAddress(S3RE_CALL(0x0056e4c0, StaticInit_7e1830))); }  // raw-ok
 S3RE_HOOK(0x0056e4b0, StaticInitEntry_7e1830, StubFn, Original_StaticInitEntry_7e1830, StaticInitEntry_7e1830);
-std::uint32_t __cdecl StaticInitEntry_7e182c() { return JumpTo(0x0056e510); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e182c() { return JumpTo(CallAddress(S3RE_CALL(0x0056e510, StaticInit_7e182c))); }  // raw-ok
 S3RE_HOOK(0x0056e500, StaticInitEntry_7e182c, StubFn, Original_StaticInitEntry_7e182c, StaticInitEntry_7e182c);
-std::uint32_t __cdecl StaticInitEntry_7e1828() { return JumpTo(0x0056e570); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1828() { return JumpTo(CallAddress(S3RE_CALL(0x0056e570, StaticInit_7e1828))); }  // raw-ok
 S3RE_HOOK(0x0056e560, StaticInitEntry_7e1828, StubFn, Original_StaticInitEntry_7e1828, StaticInitEntry_7e1828);
-std::uint32_t __cdecl StaticInitEntry_7e1824() { return JumpTo(0x0056e5d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1824() { return JumpTo(CallAddress(S3RE_CALL(0x0056e5d0, StaticInit_7e1824))); }  // raw-ok
 S3RE_HOOK(0x0056e5c0, StaticInitEntry_7e1824, StubFn, Original_StaticInitEntry_7e1824, StaticInitEntry_7e1824);
-std::uint32_t __cdecl StaticInitEntry_7e1820() { return JumpTo(0x0056e620); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1820() { return JumpTo(CallAddress(S3RE_CALL(0x0056e620, StaticInit_7e1820))); }  // raw-ok
 S3RE_HOOK(0x0056e610, StaticInitEntry_7e1820, StubFn, Original_StaticInitEntry_7e1820, StaticInitEntry_7e1820);
-std::uint32_t __cdecl StaticInitEntry_7e181c() { return JumpTo(0x0056e670); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e181c() { return JumpTo(CallAddress(S3RE_CALL(0x0056e670, StaticInit_7e181c))); }  // raw-ok
 S3RE_HOOK(0x0056e660, StaticInitEntry_7e181c, StubFn, Original_StaticInitEntry_7e181c, StaticInitEntry_7e181c);
-std::uint32_t __cdecl StaticInitEntry_7e1818() { return JumpTo(0x0056e6d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1818() { return JumpTo(CallAddress(S3RE_CALL(0x0056e6d0, StaticInit_7e1818))); }  // raw-ok
 S3RE_HOOK(0x0056e6c0, StaticInitEntry_7e1818, StubFn, Original_StaticInitEntry_7e1818, StaticInitEntry_7e1818);
-std::uint32_t __cdecl StaticInitEntry_7e1814() { return JumpTo(0x0056e720); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1814() { return JumpTo(CallAddress(S3RE_CALL(0x0056e720, StaticInit_7e1814))); }  // raw-ok
 S3RE_HOOK(0x0056e710, StaticInitEntry_7e1814, StubFn, Original_StaticInitEntry_7e1814, StaticInitEntry_7e1814);
-std::uint32_t __cdecl StaticInitEntry_7e1810() { return JumpTo(0x0056e770); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1810() { return JumpTo(CallAddress(S3RE_CALL(0x0056e770, StaticInit_7e1810))); }  // raw-ok
 S3RE_HOOK(0x0056e760, StaticInitEntry_7e1810, StubFn, Original_StaticInitEntry_7e1810, StaticInitEntry_7e1810);
-std::uint32_t __cdecl StaticInitEntry_7e180c() { return JumpTo(0x0056e7d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e180c() { return JumpTo(CallAddress(S3RE_CALL(0x0056e7d0, StaticInit_7e180c))); }  // raw-ok
 S3RE_HOOK(0x0056e7c0, StaticInitEntry_7e180c, StubFn, Original_StaticInitEntry_7e180c, StaticInitEntry_7e180c);
-std::uint32_t __cdecl StaticInitEntry_7e1808() { return JumpTo(0x0056e820); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1808() { return JumpTo(CallAddress(S3RE_CALL(0x0056e820, StaticInit_7e1808))); }  // raw-ok
 S3RE_HOOK(0x0056e810, StaticInitEntry_7e1808, StubFn, Original_StaticInitEntry_7e1808, StaticInitEntry_7e1808);
-std::uint32_t __cdecl StaticInitEntry_7e1804() { return JumpTo(0x0056e870); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1804() { return JumpTo(CallAddress(S3RE_CALL(0x0056e870, StaticInit_7e1804))); }  // raw-ok
 S3RE_HOOK(0x0056e860, StaticInitEntry_7e1804, StubFn, Original_StaticInitEntry_7e1804, StaticInitEntry_7e1804);
-std::uint32_t __cdecl StaticInitEntry_7e1800() { return JumpTo(0x0056e8d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1800() { return JumpTo(CallAddress(S3RE_CALL(0x0056e8d0, StaticInit_7e1800))); }  // raw-ok
 S3RE_HOOK(0x0056e8c0, StaticInitEntry_7e1800, StubFn, Original_StaticInitEntry_7e1800, StaticInitEntry_7e1800);
-std::uint32_t __cdecl StaticInitEntry_7e17fc() { return JumpTo(0x0056e920); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17fc() { return JumpTo(CallAddress(S3RE_CALL(0x0056e920, StaticInit_7e17fc))); }  // raw-ok
 S3RE_HOOK(0x0056e910, StaticInitEntry_7e17fc, StubFn, Original_StaticInitEntry_7e17fc, StaticInitEntry_7e17fc);
-std::uint32_t __cdecl StaticInitEntry_7e17f8() { return JumpTo(0x0056e970); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17f8() { return JumpTo(CallAddress(S3RE_CALL(0x0056e970, StaticInit_7e17f8))); }  // raw-ok
 S3RE_HOOK(0x0056e960, StaticInitEntry_7e17f8, StubFn, Original_StaticInitEntry_7e17f8, StaticInitEntry_7e17f8);
-std::uint32_t __cdecl StaticInitEntry_7e17f4() { return JumpTo(0x0056e9d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17f4() { return JumpTo(CallAddress(S3RE_CALL(0x0056e9d0, StaticInit_7e17f4))); }  // raw-ok
 S3RE_HOOK(0x0056e9c0, StaticInitEntry_7e17f4, StubFn, Original_StaticInitEntry_7e17f4, StaticInitEntry_7e17f4);
-std::uint32_t __cdecl StaticInitEntry_7e17f0() { return JumpTo(0x0056ea30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17f0() { return JumpTo(CallAddress(S3RE_CALL(0x0056ea30, StaticInit_7e17f0))); }  // raw-ok
 S3RE_HOOK(0x0056ea20, StaticInitEntry_7e17f0, StubFn, Original_StaticInitEntry_7e17f0, StaticInitEntry_7e17f0);
-std::uint32_t __cdecl StaticInitEntry_7e17ec() { return JumpTo(0x0056ea80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17ec() { return JumpTo(CallAddress(S3RE_CALL(0x0056ea80, StaticInit_7e17ec))); }  // raw-ok
 S3RE_HOOK(0x0056ea70, StaticInitEntry_7e17ec, StubFn, Original_StaticInitEntry_7e17ec, StaticInitEntry_7e17ec);
-std::uint32_t __cdecl StaticInitEntry_7e17e8() { return JumpTo(0x0056eae0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17e8() { return JumpTo(CallAddress(S3RE_CALL(0x0056eae0, StaticInit_7e17e8))); }  // raw-ok
 S3RE_HOOK(0x0056ead0, StaticInitEntry_7e17e8, StubFn, Original_StaticInitEntry_7e17e8, StaticInitEntry_7e17e8);
-std::uint32_t __cdecl StaticInitEntry_7e17e4() { return JumpTo(0x0056eb40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17e4() { return JumpTo(CallAddress(S3RE_CALL(0x0056eb40, StaticInit_7e17e4))); }  // raw-ok
 S3RE_HOOK(0x0056eb30, StaticInitEntry_7e17e4, StubFn, Original_StaticInitEntry_7e17e4, StaticInitEntry_7e17e4);
-std::uint32_t __cdecl StaticInitEntry_7e17e0() { return JumpTo(0x0056eb90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17e0() { return JumpTo(CallAddress(S3RE_CALL(0x0056eb90, StaticInit_7e17e0))); }  // raw-ok
 S3RE_HOOK(0x0056eb80, StaticInitEntry_7e17e0, StubFn, Original_StaticInitEntry_7e17e0, StaticInitEntry_7e17e0);
-std::uint32_t __cdecl StaticInitEntry_7e17dc() { return JumpTo(0x0056ebe0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17dc() { return JumpTo(CallAddress(S3RE_CALL(0x0056ebe0, StaticInit_7e17dc))); }  // raw-ok
 S3RE_HOOK(0x0056ebd0, StaticInitEntry_7e17dc, StubFn, Original_StaticInitEntry_7e17dc, StaticInitEntry_7e17dc);
-std::uint32_t __cdecl StaticInitEntry_7e17d8() { return JumpTo(0x0056ec40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17d8() { return JumpTo(CallAddress(S3RE_CALL(0x0056ec40, StaticInit_7e17d8))); }  // raw-ok
 S3RE_HOOK(0x0056ec30, StaticInitEntry_7e17d8, StubFn, Original_StaticInitEntry_7e17d8, StaticInitEntry_7e17d8);
-std::uint32_t __cdecl StaticInitEntry_7e17d4() { return JumpTo(0x0056ec90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17d4() { return JumpTo(CallAddress(S3RE_CALL(0x0056ec90, StaticInit_7e17d4))); }  // raw-ok
 S3RE_HOOK(0x0056ec80, StaticInitEntry_7e17d4, StubFn, Original_StaticInitEntry_7e17d4, StaticInitEntry_7e17d4);
-std::uint32_t __cdecl StaticInitEntry_7e17d0() { return JumpTo(0x0056ece0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17d0() { return JumpTo(CallAddress(S3RE_CALL(0x0056ece0, StaticInit_7e17d0))); }  // raw-ok
 S3RE_HOOK(0x0056ecd0, StaticInitEntry_7e17d0, StubFn, Original_StaticInitEntry_7e17d0, StaticInitEntry_7e17d0);
-std::uint32_t __cdecl StaticInitEntry_7e17cc() { return JumpTo(0x0056ed40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17cc() { return JumpTo(CallAddress(S3RE_CALL(0x0056ed40, StaticInit_7e17cc))); }  // raw-ok
 S3RE_HOOK(0x0056ed30, StaticInitEntry_7e17cc, StubFn, Original_StaticInitEntry_7e17cc, StaticInitEntry_7e17cc);
-std::uint32_t __cdecl StaticInitEntry_7e17c8() { return JumpTo(0x0056ed90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17c8() { return JumpTo(CallAddress(S3RE_CALL(0x0056ed90, StaticInit_7e17c8))); }  // raw-ok
 S3RE_HOOK(0x0056ed80, StaticInitEntry_7e17c8, StubFn, Original_StaticInitEntry_7e17c8, StaticInitEntry_7e17c8);
-std::uint32_t __cdecl StaticInitEntry_7e17c4() { return JumpTo(0x0056ede0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17c4() { return JumpTo(CallAddress(S3RE_CALL(0x0056ede0, StaticInit_7e17c4))); }  // raw-ok
 S3RE_HOOK(0x0056edd0, StaticInitEntry_7e17c4, StubFn, Original_StaticInitEntry_7e17c4, StaticInitEntry_7e17c4);
-std::uint32_t __cdecl StaticInitEntry_7e17c0() { return JumpTo(0x0056ee40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17c0() { return JumpTo(CallAddress(S3RE_CALL(0x0056ee40, StaticInit_7e17c0))); }  // raw-ok
 S3RE_HOOK(0x0056ee30, StaticInitEntry_7e17c0, StubFn, Original_StaticInitEntry_7e17c0, StaticInitEntry_7e17c0);
-std::uint32_t __cdecl StaticInitEntry_7e17bc() { return JumpTo(0x0056ee90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17bc() { return JumpTo(CallAddress(S3RE_CALL(0x0056ee90, StaticInit_7e17bc))); }  // raw-ok
 S3RE_HOOK(0x0056ee80, StaticInitEntry_7e17bc, StubFn, Original_StaticInitEntry_7e17bc, StaticInitEntry_7e17bc);
-std::uint32_t __cdecl StaticInitEntry_7e17b8() { return JumpTo(0x0056eee0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17b8() { return JumpTo(CallAddress(S3RE_CALL(0x0056eee0, StaticInit_7e17b8))); }  // raw-ok
 S3RE_HOOK(0x0056eed0, StaticInitEntry_7e17b8, StubFn, Original_StaticInitEntry_7e17b8, StaticInitEntry_7e17b8);
-std::uint32_t __cdecl StaticInitEntry_7e17b4() { return JumpTo(0x0056ef40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17b4() { return JumpTo(CallAddress(S3RE_CALL(0x0056ef40, StaticInit_7e17b4))); }  // raw-ok
 S3RE_HOOK(0x0056ef30, StaticInitEntry_7e17b4, StubFn, Original_StaticInitEntry_7e17b4, StaticInitEntry_7e17b4);
-std::uint32_t __cdecl StaticInitEntry_7e17b0() { return JumpTo(0x0056efa0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17b0() { return JumpTo(CallAddress(S3RE_CALL(0x0056efa0, StaticInit_7e17b0))); }  // raw-ok
 S3RE_HOOK(0x0056ef90, StaticInitEntry_7e17b0, StubFn, Original_StaticInitEntry_7e17b0, StaticInitEntry_7e17b0);
-std::uint32_t __cdecl StaticInitEntry_7e17ac() { return JumpTo(0x0056eff0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17ac() { return JumpTo(CallAddress(S3RE_CALL(0x0056eff0, StaticInit_7e17ac))); }  // raw-ok
 S3RE_HOOK(0x0056efe0, StaticInitEntry_7e17ac, StubFn, Original_StaticInitEntry_7e17ac, StaticInitEntry_7e17ac);
-std::uint32_t __cdecl StaticInitEntry_7e17a8() { return JumpTo(0x0056f050); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17a8() { return JumpTo(CallAddress(S3RE_CALL(0x0056f050, StaticInit_7e17a8))); }  // raw-ok
 S3RE_HOOK(0x0056f040, StaticInitEntry_7e17a8, StubFn, Original_StaticInitEntry_7e17a8, StaticInitEntry_7e17a8);
-std::uint32_t __cdecl StaticInitEntry_7e17a4() { return JumpTo(0x0056f0b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17a4() { return JumpTo(CallAddress(S3RE_CALL(0x0056f0b0, StaticInit_7e17a4))); }  // raw-ok
 S3RE_HOOK(0x0056f0a0, StaticInitEntry_7e17a4, StubFn, Original_StaticInitEntry_7e17a4, StaticInitEntry_7e17a4);
-std::uint32_t __cdecl StaticInitEntry_7e17a0() { return JumpTo(0x0056f100); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e17a0() { return JumpTo(CallAddress(S3RE_CALL(0x0056f100, StaticInit_7e17a0))); }  // raw-ok
 S3RE_HOOK(0x0056f0f0, StaticInitEntry_7e17a0, StubFn, Original_StaticInitEntry_7e17a0, StaticInitEntry_7e17a0);
-std::uint32_t __cdecl StaticInitEntry_7e179c() { return JumpTo(0x0056f150); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e179c() { return JumpTo(CallAddress(S3RE_CALL(0x0056f150, StaticInit_7e179c))); }  // raw-ok
 S3RE_HOOK(0x0056f140, StaticInitEntry_7e179c, StubFn, Original_StaticInitEntry_7e179c, StaticInitEntry_7e179c);
-std::uint32_t __cdecl StaticInitEntry_7e1798() { return JumpTo(0x0056f1b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1798() { return JumpTo(CallAddress(S3RE_CALL(0x0056f1b0, StaticInit_7e1798))); }  // raw-ok
 S3RE_HOOK(0x0056f1a0, StaticInitEntry_7e1798, StubFn, Original_StaticInitEntry_7e1798, StaticInitEntry_7e1798);
-std::uint32_t __cdecl StaticInitEntry_7e1794() { return JumpTo(0x0056f200); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1794() { return JumpTo(CallAddress(S3RE_CALL(0x0056f200, StaticInit_7e1794))); }  // raw-ok
 S3RE_HOOK(0x0056f1f0, StaticInitEntry_7e1794, StubFn, Original_StaticInitEntry_7e1794, StaticInitEntry_7e1794);
-std::uint32_t __cdecl StaticInitEntry_7e1790() { return JumpTo(0x0056f250); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1790() { return JumpTo(CallAddress(S3RE_CALL(0x0056f250, StaticInit_7e1790))); }  // raw-ok
 S3RE_HOOK(0x0056f240, StaticInitEntry_7e1790, StubFn, Original_StaticInitEntry_7e1790, StaticInitEntry_7e1790);
-std::uint32_t __cdecl StaticInitEntry_7e178c() { return JumpTo(0x0056f2b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e178c() { return JumpTo(CallAddress(S3RE_CALL(0x0056f2b0, StaticInit_7e178c))); }  // raw-ok
 S3RE_HOOK(0x0056f2a0, StaticInitEntry_7e178c, StubFn, Original_StaticInitEntry_7e178c, StaticInitEntry_7e178c);
-std::uint32_t __cdecl StaticInitEntry_7e1788() { return JumpTo(0x0056f300); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1788() { return JumpTo(CallAddress(S3RE_CALL(0x0056f300, StaticInit_7e1788))); }  // raw-ok
 S3RE_HOOK(0x0056f2f0, StaticInitEntry_7e1788, StubFn, Original_StaticInitEntry_7e1788, StaticInitEntry_7e1788);
-std::uint32_t __cdecl StaticInitEntry_7e1784() { return JumpTo(0x0056f350); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1784() { return JumpTo(CallAddress(S3RE_CALL(0x0056f350, StaticInit_7e1784))); }  // raw-ok
 S3RE_HOOK(0x0056f340, StaticInitEntry_7e1784, StubFn, Original_StaticInitEntry_7e1784, StaticInitEntry_7e1784);
-std::uint32_t __cdecl StaticInitEntry_7e1780() { return JumpTo(0x0056f3b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1780() { return JumpTo(CallAddress(S3RE_CALL(0x0056f3b0, StaticInit_7e1780))); }  // raw-ok
 S3RE_HOOK(0x0056f3a0, StaticInitEntry_7e1780, StubFn, Original_StaticInitEntry_7e1780, StaticInitEntry_7e1780);
-std::uint32_t __cdecl StaticInitEntry_7e177c() { return JumpTo(0x0056f400); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e177c() { return JumpTo(CallAddress(S3RE_CALL(0x0056f400, StaticInit_7e177c))); }  // raw-ok
 S3RE_HOOK(0x0056f3f0, StaticInitEntry_7e177c, StubFn, Original_StaticInitEntry_7e177c, StaticInitEntry_7e177c);
-std::uint32_t __cdecl StaticInitEntry_7e1778() { return JumpTo(0x0056f450); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1778() { return JumpTo(CallAddress(S3RE_CALL(0x0056f450, StaticInit_7e1778))); }  // raw-ok
 S3RE_HOOK(0x0056f440, StaticInitEntry_7e1778, StubFn, Original_StaticInitEntry_7e1778, StaticInitEntry_7e1778);
-std::uint32_t __cdecl StaticInitEntry_7e1774() { return JumpTo(0x0056f4b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1774() { return JumpTo(CallAddress(S3RE_CALL(0x0056f4b0, StaticInit_7e1774))); }  // raw-ok
 S3RE_HOOK(0x0056f4a0, StaticInitEntry_7e1774, StubFn, Original_StaticInitEntry_7e1774, StaticInitEntry_7e1774);
-std::uint32_t __cdecl StaticInitEntry_7e1770() { return JumpTo(0x0056f510); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1770() { return JumpTo(CallAddress(S3RE_CALL(0x0056f510, StaticInit_7e1770))); }  // raw-ok
 S3RE_HOOK(0x0056f500, StaticInitEntry_7e1770, StubFn, Original_StaticInitEntry_7e1770, StaticInitEntry_7e1770);
-std::uint32_t __cdecl StaticInitEntry_7e176c() { return JumpTo(0x0056f560); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e176c() { return JumpTo(CallAddress(S3RE_CALL(0x0056f560, StaticInit_7e176c))); }  // raw-ok
 S3RE_HOOK(0x0056f550, StaticInitEntry_7e176c, StubFn, Original_StaticInitEntry_7e176c, StaticInitEntry_7e176c);
-std::uint32_t __cdecl StaticInitEntry_7e1768() { return JumpTo(0x0056f5c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1768() { return JumpTo(CallAddress(S3RE_CALL(0x0056f5c0, StaticInit_7e1768))); }  // raw-ok
 S3RE_HOOK(0x0056f5b0, StaticInitEntry_7e1768, StubFn, Original_StaticInitEntry_7e1768, StaticInitEntry_7e1768);
-std::uint32_t __cdecl StaticInitEntry_7e1764() { return JumpTo(0x0056f620); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1764() { return JumpTo(CallAddress(S3RE_CALL(0x0056f620, StaticInit_7e1764))); }  // raw-ok
 S3RE_HOOK(0x0056f610, StaticInitEntry_7e1764, StubFn, Original_StaticInitEntry_7e1764, StaticInitEntry_7e1764);
-std::uint32_t __cdecl StaticInitEntry_7e1760() { return JumpTo(0x0056f670); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1760() { return JumpTo(CallAddress(S3RE_CALL(0x0056f670, StaticInit_7e1760))); }  // raw-ok
 S3RE_HOOK(0x0056f660, StaticInitEntry_7e1760, StubFn, Original_StaticInitEntry_7e1760, StaticInitEntry_7e1760);
-std::uint32_t __cdecl StaticInitEntry_7e1adc() { return JumpTo(0x00570520); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1adc() { return JumpTo(CallAddress(S3RE_CALL(0x00570520, StaticInit_7e1adc))); }  // raw-ok
 S3RE_HOOK(0x00570510, StaticInitEntry_7e1adc, StubFn, Original_StaticInitEntry_7e1adc, StaticInitEntry_7e1adc);
-std::uint32_t __cdecl StaticInitEntry_7e1ad8() { return JumpTo(0x00570580); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ad8() { return JumpTo(CallAddress(S3RE_CALL(0x00570580, StaticInit_7e1ad8))); }  // raw-ok
 S3RE_HOOK(0x00570570, StaticInitEntry_7e1ad8, StubFn, Original_StaticInitEntry_7e1ad8, StaticInitEntry_7e1ad8);
-std::uint32_t __cdecl StaticInitEntry_7e1ad4() { return JumpTo(0x005705e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ad4() { return JumpTo(CallAddress(S3RE_CALL(0x005705e0, StaticInit_7e1ad4))); }  // raw-ok
 S3RE_HOOK(0x005705d0, StaticInitEntry_7e1ad4, StubFn, Original_StaticInitEntry_7e1ad4, StaticInitEntry_7e1ad4);
-std::uint32_t __cdecl StaticInitEntry_7e1ad0() { return JumpTo(0x00570640); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ad0() { return JumpTo(CallAddress(S3RE_CALL(0x00570640, StaticInit_7e1ad0))); }  // raw-ok
 S3RE_HOOK(0x00570630, StaticInitEntry_7e1ad0, StubFn, Original_StaticInitEntry_7e1ad0, StaticInitEntry_7e1ad0);
-std::uint32_t __cdecl StaticInitEntry_7e1acc() { return JumpTo(0x00570690); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1acc() { return JumpTo(CallAddress(S3RE_CALL(0x00570690, StaticInit_7e1acc))); }  // raw-ok
 S3RE_HOOK(0x00570680, StaticInitEntry_7e1acc, StubFn, Original_StaticInitEntry_7e1acc, StaticInitEntry_7e1acc);
-std::uint32_t __cdecl StaticInitEntry_7e1ac8() { return JumpTo(0x005706f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ac8() { return JumpTo(CallAddress(S3RE_CALL(0x005706f0, StaticInit_7e1ac8))); }  // raw-ok
 S3RE_HOOK(0x005706e0, StaticInitEntry_7e1ac8, StubFn, Original_StaticInitEntry_7e1ac8, StaticInitEntry_7e1ac8);
-std::uint32_t __cdecl StaticInitEntry_7e1ac4() { return JumpTo(0x00570740); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ac4() { return JumpTo(CallAddress(S3RE_CALL(0x00570740, StaticInit_7e1ac4))); }  // raw-ok
 S3RE_HOOK(0x00570730, StaticInitEntry_7e1ac4, StubFn, Original_StaticInitEntry_7e1ac4, StaticInitEntry_7e1ac4);
-std::uint32_t __cdecl StaticInitEntry_7e1ac0() { return JumpTo(0x00570790); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ac0() { return JumpTo(CallAddress(S3RE_CALL(0x00570790, StaticInit_7e1ac0))); }  // raw-ok
 S3RE_HOOK(0x00570780, StaticInitEntry_7e1ac0, StubFn, Original_StaticInitEntry_7e1ac0, StaticInitEntry_7e1ac0);
-std::uint32_t __cdecl StaticInitEntry_7e1abc() { return JumpTo(0x005707f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1abc() { return JumpTo(CallAddress(S3RE_CALL(0x005707f0, StaticInit_7e1abc))); }  // raw-ok
 S3RE_HOOK(0x005707e0, StaticInitEntry_7e1abc, StubFn, Original_StaticInitEntry_7e1abc, StaticInitEntry_7e1abc);
-std::uint32_t __cdecl StaticInitEntry_7e1ab8() { return JumpTo(0x00570840); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ab8() { return JumpTo(CallAddress(S3RE_CALL(0x00570840, StaticInit_7e1ab8))); }  // raw-ok
 S3RE_HOOK(0x00570830, StaticInitEntry_7e1ab8, StubFn, Original_StaticInitEntry_7e1ab8, StaticInitEntry_7e1ab8);
-std::uint32_t __cdecl StaticInitEntry_7e1ab4() { return JumpTo(0x00570890); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ab4() { return JumpTo(CallAddress(S3RE_CALL(0x00570890, StaticInit_7e1ab4))); }  // raw-ok
 S3RE_HOOK(0x00570880, StaticInitEntry_7e1ab4, StubFn, Original_StaticInitEntry_7e1ab4, StaticInitEntry_7e1ab4);
-std::uint32_t __cdecl StaticInitEntry_7e1ab0() { return JumpTo(0x005708f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ab0() { return JumpTo(CallAddress(S3RE_CALL(0x005708f0, StaticInit_7e1ab0))); }  // raw-ok
 S3RE_HOOK(0x005708e0, StaticInitEntry_7e1ab0, StubFn, Original_StaticInitEntry_7e1ab0, StaticInitEntry_7e1ab0);
-std::uint32_t __cdecl StaticInitEntry_7e1aac() { return JumpTo(0x00570940); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1aac() { return JumpTo(CallAddress(S3RE_CALL(0x00570940, StaticInit_7e1aac))); }  // raw-ok
 S3RE_HOOK(0x00570930, StaticInitEntry_7e1aac, StubFn, Original_StaticInitEntry_7e1aac, StaticInitEntry_7e1aac);
-std::uint32_t __cdecl StaticInitEntry_7e1aa8() { return JumpTo(0x00570990); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1aa8() { return JumpTo(CallAddress(S3RE_CALL(0x00570990, StaticInit_7e1aa8))); }  // raw-ok
 S3RE_HOOK(0x00570980, StaticInitEntry_7e1aa8, StubFn, Original_StaticInitEntry_7e1aa8, StaticInitEntry_7e1aa8);
-std::uint32_t __cdecl StaticInitEntry_7e1aa4() { return JumpTo(0x005709f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1aa4() { return JumpTo(CallAddress(S3RE_CALL(0x005709f0, StaticInit_7e1aa4))); }  // raw-ok
 S3RE_HOOK(0x005709e0, StaticInitEntry_7e1aa4, StubFn, Original_StaticInitEntry_7e1aa4, StaticInitEntry_7e1aa4);
-std::uint32_t __cdecl StaticInitEntry_7e1aa0() { return JumpTo(0x00570a50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1aa0() { return JumpTo(CallAddress(S3RE_CALL(0x00570a50, StaticInit_7e1aa0))); }  // raw-ok
 S3RE_HOOK(0x00570a40, StaticInitEntry_7e1aa0, StubFn, Original_StaticInitEntry_7e1aa0, StaticInitEntry_7e1aa0);
-std::uint32_t __cdecl StaticInitEntry_7e1a9c() { return JumpTo(0x00570aa0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a9c() { return JumpTo(CallAddress(S3RE_CALL(0x00570aa0, StaticInit_7e1a9c))); }  // raw-ok
 S3RE_HOOK(0x00570a90, StaticInitEntry_7e1a9c, StubFn, Original_StaticInitEntry_7e1a9c, StaticInitEntry_7e1a9c);
-std::uint32_t __cdecl StaticInitEntry_7e1a98() { return JumpTo(0x00570b00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a98() { return JumpTo(CallAddress(S3RE_CALL(0x00570b00, StaticInit_7e1a98))); }  // raw-ok
 S3RE_HOOK(0x00570af0, StaticInitEntry_7e1a98, StubFn, Original_StaticInitEntry_7e1a98, StaticInitEntry_7e1a98);
-std::uint32_t __cdecl StaticInitEntry_7e1a94() { return JumpTo(0x00570b60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a94() { return JumpTo(CallAddress(S3RE_CALL(0x00570b60, StaticInit_7e1a94))); }  // raw-ok
 S3RE_HOOK(0x00570b50, StaticInitEntry_7e1a94, StubFn, Original_StaticInitEntry_7e1a94, StaticInitEntry_7e1a94);
-std::uint32_t __cdecl StaticInitEntry_7e1a90() { return JumpTo(0x00570bb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a90() { return JumpTo(CallAddress(S3RE_CALL(0x00570bb0, StaticInit_7e1a90))); }  // raw-ok
 S3RE_HOOK(0x00570ba0, StaticInitEntry_7e1a90, StubFn, Original_StaticInitEntry_7e1a90, StaticInitEntry_7e1a90);
-std::uint32_t __cdecl StaticInitEntry_7e1a8c() { return JumpTo(0x00570c00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a8c() { return JumpTo(CallAddress(S3RE_CALL(0x00570c00, StaticInit_7e1a8c))); }  // raw-ok
 S3RE_HOOK(0x00570bf0, StaticInitEntry_7e1a8c, StubFn, Original_StaticInitEntry_7e1a8c, StaticInitEntry_7e1a8c);
-std::uint32_t __cdecl StaticInitEntry_7e1a88() { return JumpTo(0x00570c60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a88() { return JumpTo(CallAddress(S3RE_CALL(0x00570c60, StaticInit_7e1a88))); }  // raw-ok
 S3RE_HOOK(0x00570c50, StaticInitEntry_7e1a88, StubFn, Original_StaticInitEntry_7e1a88, StaticInitEntry_7e1a88);
-std::uint32_t __cdecl StaticInitEntry_7e1a84() { return JumpTo(0x00570cb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a84() { return JumpTo(CallAddress(S3RE_CALL(0x00570cb0, StaticInit_7e1a84))); }  // raw-ok
 S3RE_HOOK(0x00570ca0, StaticInitEntry_7e1a84, StubFn, Original_StaticInitEntry_7e1a84, StaticInitEntry_7e1a84);
-std::uint32_t __cdecl StaticInitEntry_7e1a80() { return JumpTo(0x00570d00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a80() { return JumpTo(CallAddress(S3RE_CALL(0x00570d00, StaticInit_7e1a80))); }  // raw-ok
 S3RE_HOOK(0x00570cf0, StaticInitEntry_7e1a80, StubFn, Original_StaticInitEntry_7e1a80, StaticInitEntry_7e1a80);
-std::uint32_t __cdecl StaticInitEntry_7e1a7c() { return JumpTo(0x00570d60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a7c() { return JumpTo(CallAddress(S3RE_CALL(0x00570d60, StaticInit_7e1a7c))); }  // raw-ok
 S3RE_HOOK(0x00570d50, StaticInitEntry_7e1a7c, StubFn, Original_StaticInitEntry_7e1a7c, StaticInitEntry_7e1a7c);
-std::uint32_t __cdecl StaticInitEntry_7e1a78() { return JumpTo(0x00570db0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a78() { return JumpTo(CallAddress(S3RE_CALL(0x00570db0, StaticInit_7e1a78))); }  // raw-ok
 S3RE_HOOK(0x00570da0, StaticInitEntry_7e1a78, StubFn, Original_StaticInitEntry_7e1a78, StaticInitEntry_7e1a78);
-std::uint32_t __cdecl StaticInitEntry_7e1a74() { return JumpTo(0x00570e00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a74() { return JumpTo(CallAddress(S3RE_CALL(0x00570e00, StaticInit_7e1a74))); }  // raw-ok
 S3RE_HOOK(0x00570df0, StaticInitEntry_7e1a74, StubFn, Original_StaticInitEntry_7e1a74, StaticInitEntry_7e1a74);
-std::uint32_t __cdecl StaticInitEntry_7e1a70() { return JumpTo(0x00570e60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a70() { return JumpTo(CallAddress(S3RE_CALL(0x00570e60, StaticInit_7e1a70))); }  // raw-ok
 S3RE_HOOK(0x00570e50, StaticInitEntry_7e1a70, StubFn, Original_StaticInitEntry_7e1a70, StaticInitEntry_7e1a70);
-std::uint32_t __cdecl StaticInitEntry_7e1a6c() { return JumpTo(0x00570eb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a6c() { return JumpTo(CallAddress(S3RE_CALL(0x00570eb0, StaticInit_7e1a6c))); }  // raw-ok
 S3RE_HOOK(0x00570ea0, StaticInitEntry_7e1a6c, StubFn, Original_StaticInitEntry_7e1a6c, StaticInitEntry_7e1a6c);
-std::uint32_t __cdecl StaticInitEntry_7e1a68() { return JumpTo(0x00570f00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a68() { return JumpTo(CallAddress(S3RE_CALL(0x00570f00, StaticInit_7e1a68))); }  // raw-ok
 S3RE_HOOK(0x00570ef0, StaticInitEntry_7e1a68, StubFn, Original_StaticInitEntry_7e1a68, StaticInitEntry_7e1a68);
-std::uint32_t __cdecl StaticInitEntry_7e1a64() { return JumpTo(0x00570f60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a64() { return JumpTo(CallAddress(S3RE_CALL(0x00570f60, StaticInit_7e1a64))); }  // raw-ok
 S3RE_HOOK(0x00570f50, StaticInitEntry_7e1a64, StubFn, Original_StaticInitEntry_7e1a64, StaticInitEntry_7e1a64);
-std::uint32_t __cdecl StaticInitEntry_7e1a60() { return JumpTo(0x00570fc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a60() { return JumpTo(CallAddress(S3RE_CALL(0x00570fc0, StaticInit_7e1a60))); }  // raw-ok
 S3RE_HOOK(0x00570fb0, StaticInitEntry_7e1a60, StubFn, Original_StaticInitEntry_7e1a60, StaticInitEntry_7e1a60);
-std::uint32_t __cdecl StaticInitEntry_7e1a5c() { return JumpTo(0x00571010); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a5c() { return JumpTo(CallAddress(S3RE_CALL(0x00571010, StaticInit_7e1a5c))); }  // raw-ok
 S3RE_HOOK(0x00571000, StaticInitEntry_7e1a5c, StubFn, Original_StaticInitEntry_7e1a5c, StaticInitEntry_7e1a5c);
-std::uint32_t __cdecl StaticInitEntry_7e1a58() { return JumpTo(0x00571070); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a58() { return JumpTo(CallAddress(S3RE_CALL(0x00571070, StaticInit_7e1a58))); }  // raw-ok
 S3RE_HOOK(0x00571060, StaticInitEntry_7e1a58, StubFn, Original_StaticInitEntry_7e1a58, StaticInitEntry_7e1a58);
-std::uint32_t __cdecl StaticInitEntry_7e1a54() { return JumpTo(0x005710d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a54() { return JumpTo(CallAddress(S3RE_CALL(0x005710d0, StaticInit_7e1a54))); }  // raw-ok
 S3RE_HOOK(0x005710c0, StaticInitEntry_7e1a54, StubFn, Original_StaticInitEntry_7e1a54, StaticInitEntry_7e1a54);
-std::uint32_t __cdecl StaticInitEntry_7e1a50() { return JumpTo(0x00571120); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a50() { return JumpTo(CallAddress(S3RE_CALL(0x00571120, StaticInit_7e1a50))); }  // raw-ok
 S3RE_HOOK(0x00571110, StaticInitEntry_7e1a50, StubFn, Original_StaticInitEntry_7e1a50, StaticInitEntry_7e1a50);
-std::uint32_t __cdecl StaticInitEntry_7e1a4c() { return JumpTo(0x00571170); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a4c() { return JumpTo(CallAddress(S3RE_CALL(0x00571170, StaticInit_7e1a4c))); }  // raw-ok
 S3RE_HOOK(0x00571160, StaticInitEntry_7e1a4c, StubFn, Original_StaticInitEntry_7e1a4c, StaticInitEntry_7e1a4c);
-std::uint32_t __cdecl StaticInitEntry_7e1a48() { return JumpTo(0x005711d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a48() { return JumpTo(CallAddress(S3RE_CALL(0x005711d0, StaticInit_7e1a48))); }  // raw-ok
 S3RE_HOOK(0x005711c0, StaticInitEntry_7e1a48, StubFn, Original_StaticInitEntry_7e1a48, StaticInitEntry_7e1a48);
-std::uint32_t __cdecl StaticInitEntry_7e1a44() { return JumpTo(0x00571220); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a44() { return JumpTo(CallAddress(S3RE_CALL(0x00571220, StaticInit_7e1a44))); }  // raw-ok
 S3RE_HOOK(0x00571210, StaticInitEntry_7e1a44, StubFn, Original_StaticInitEntry_7e1a44, StaticInitEntry_7e1a44);
-std::uint32_t __cdecl StaticInitEntry_7e1a40() { return JumpTo(0x00571270); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a40() { return JumpTo(CallAddress(S3RE_CALL(0x00571270, StaticInit_7e1a40))); }  // raw-ok
 S3RE_HOOK(0x00571260, StaticInitEntry_7e1a40, StubFn, Original_StaticInitEntry_7e1a40, StaticInitEntry_7e1a40);
-std::uint32_t __cdecl StaticInitEntry_7e1a3c() { return JumpTo(0x005712d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a3c() { return JumpTo(CallAddress(S3RE_CALL(0x005712d0, StaticInit_7e1a3c))); }  // raw-ok
 S3RE_HOOK(0x005712c0, StaticInitEntry_7e1a3c, StubFn, Original_StaticInitEntry_7e1a3c, StaticInitEntry_7e1a3c);
-std::uint32_t __cdecl StaticInitEntry_7e1a38() { return JumpTo(0x00571320); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a38() { return JumpTo(CallAddress(S3RE_CALL(0x00571320, StaticInit_7e1a38))); }  // raw-ok
 S3RE_HOOK(0x00571310, StaticInitEntry_7e1a38, StubFn, Original_StaticInitEntry_7e1a38, StaticInitEntry_7e1a38);
-std::uint32_t __cdecl StaticInitEntry_7e1a34() { return JumpTo(0x00571370); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a34() { return JumpTo(CallAddress(S3RE_CALL(0x00571370, StaticInit_7e1a34))); }  // raw-ok
 S3RE_HOOK(0x00571360, StaticInitEntry_7e1a34, StubFn, Original_StaticInitEntry_7e1a34, StaticInitEntry_7e1a34);
-std::uint32_t __cdecl StaticInitEntry_7e1a30() { return JumpTo(0x005713d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a30() { return JumpTo(CallAddress(S3RE_CALL(0x005713d0, StaticInit_7e1a30))); }  // raw-ok
 S3RE_HOOK(0x005713c0, StaticInitEntry_7e1a30, StubFn, Original_StaticInitEntry_7e1a30, StaticInitEntry_7e1a30);
-std::uint32_t __cdecl StaticInitEntry_7e1a2c() { return JumpTo(0x00571420); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a2c() { return JumpTo(CallAddress(S3RE_CALL(0x00571420, StaticInit_7e1a2c))); }  // raw-ok
 S3RE_HOOK(0x00571410, StaticInitEntry_7e1a2c, StubFn, Original_StaticInitEntry_7e1a2c, StaticInitEntry_7e1a2c);
-std::uint32_t __cdecl StaticInitEntry_7e1a28() { return JumpTo(0x00571470); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a28() { return JumpTo(CallAddress(S3RE_CALL(0x00571470, StaticInit_7e1a28))); }  // raw-ok
 S3RE_HOOK(0x00571460, StaticInitEntry_7e1a28, StubFn, Original_StaticInitEntry_7e1a28, StaticInitEntry_7e1a28);
-std::uint32_t __cdecl StaticInitEntry_7e1a24() { return JumpTo(0x005714d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a24() { return JumpTo(CallAddress(S3RE_CALL(0x005714d0, StaticInit_7e1a24))); }  // raw-ok
 S3RE_HOOK(0x005714c0, StaticInitEntry_7e1a24, StubFn, Original_StaticInitEntry_7e1a24, StaticInitEntry_7e1a24);
-std::uint32_t __cdecl StaticInitEntry_7e1a20() { return JumpTo(0x00571530); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a20() { return JumpTo(CallAddress(S3RE_CALL(0x00571530, StaticInit_7e1a20))); }  // raw-ok
 S3RE_HOOK(0x00571520, StaticInitEntry_7e1a20, StubFn, Original_StaticInitEntry_7e1a20, StaticInitEntry_7e1a20);
-std::uint32_t __cdecl StaticInitEntry_7e1a1c() { return JumpTo(0x00571580); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a1c() { return JumpTo(CallAddress(S3RE_CALL(0x00571580, StaticInit_7e1a1c))); }  // raw-ok
 S3RE_HOOK(0x00571570, StaticInitEntry_7e1a1c, StubFn, Original_StaticInitEntry_7e1a1c, StaticInitEntry_7e1a1c);
-std::uint32_t __cdecl StaticInitEntry_7e1a18() { return JumpTo(0x005715e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a18() { return JumpTo(CallAddress(S3RE_CALL(0x005715e0, StaticInit_7e1a18))); }  // raw-ok
 S3RE_HOOK(0x005715d0, StaticInitEntry_7e1a18, StubFn, Original_StaticInitEntry_7e1a18, StaticInitEntry_7e1a18);
-std::uint32_t __cdecl StaticInitEntry_7e1a14() { return JumpTo(0x00571640); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a14() { return JumpTo(CallAddress(S3RE_CALL(0x00571640, StaticInit_7e1a14))); }  // raw-ok
 S3RE_HOOK(0x00571630, StaticInitEntry_7e1a14, StubFn, Original_StaticInitEntry_7e1a14, StaticInitEntry_7e1a14);
-std::uint32_t __cdecl StaticInitEntry_7e1a10() { return JumpTo(0x00571690); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a10() { return JumpTo(CallAddress(S3RE_CALL(0x00571690, StaticInit_7e1a10))); }  // raw-ok
 S3RE_HOOK(0x00571680, StaticInitEntry_7e1a10, StubFn, Original_StaticInitEntry_7e1a10, StaticInitEntry_7e1a10);
-std::uint32_t __cdecl StaticInitEntry_7e1a0c() { return JumpTo(0x005716e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a0c() { return JumpTo(CallAddress(S3RE_CALL(0x005716e0, StaticInit_7e1a0c))); }  // raw-ok
 S3RE_HOOK(0x005716d0, StaticInitEntry_7e1a0c, StubFn, Original_StaticInitEntry_7e1a0c, StaticInitEntry_7e1a0c);
-std::uint32_t __cdecl StaticInitEntry_7e1a08() { return JumpTo(0x00571740); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a08() { return JumpTo(CallAddress(S3RE_CALL(0x00571740, StaticInit_7e1a08))); }  // raw-ok
 S3RE_HOOK(0x00571730, StaticInitEntry_7e1a08, StubFn, Original_StaticInitEntry_7e1a08, StaticInitEntry_7e1a08);
-std::uint32_t __cdecl StaticInitEntry_7e1a04() { return JumpTo(0x00571790); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a04() { return JumpTo(CallAddress(S3RE_CALL(0x00571790, StaticInit_7e1a04))); }  // raw-ok
 S3RE_HOOK(0x00571780, StaticInitEntry_7e1a04, StubFn, Original_StaticInitEntry_7e1a04, StaticInitEntry_7e1a04);
-std::uint32_t __cdecl StaticInitEntry_7e1a00() { return JumpTo(0x005717e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1a00() { return JumpTo(CallAddress(S3RE_CALL(0x005717e0, StaticInit_7e1a00))); }  // raw-ok
 S3RE_HOOK(0x005717d0, StaticInitEntry_7e1a00, StubFn, Original_StaticInitEntry_7e1a00, StaticInitEntry_7e1a00);
-std::uint32_t __cdecl StaticInitEntry_7e19fc() { return JumpTo(0x00571840); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e19fc() { return JumpTo(CallAddress(S3RE_CALL(0x00571840, StaticInit_7e19fc))); }  // raw-ok
 S3RE_HOOK(0x00571830, StaticInitEntry_7e19fc, StubFn, Original_StaticInitEntry_7e19fc, StaticInitEntry_7e19fc);
-std::uint32_t __cdecl StaticInitEntry_7e19f8() { return JumpTo(0x00571890); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e19f8() { return JumpTo(CallAddress(S3RE_CALL(0x00571890, StaticInit_7e19f8))); }  // raw-ok
 S3RE_HOOK(0x00571880, StaticInitEntry_7e19f8, StubFn, Original_StaticInitEntry_7e19f8, StaticInitEntry_7e19f8);
-std::uint32_t __cdecl StaticInitEntry_7e19f4() { return JumpTo(0x005718e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e19f4() { return JumpTo(CallAddress(S3RE_CALL(0x005718e0, StaticInit_7e19f4))); }  // raw-ok
 S3RE_HOOK(0x005718d0, StaticInitEntry_7e19f4, StubFn, Original_StaticInitEntry_7e19f4, StaticInitEntry_7e19f4);
-std::uint32_t __cdecl StaticInitEntry_7e19f0() { return JumpTo(0x00571940); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e19f0() { return JumpTo(CallAddress(S3RE_CALL(0x00571940, StaticInit_7e19f0))); }  // raw-ok
 S3RE_HOOK(0x00571930, StaticInitEntry_7e19f0, StubFn, Original_StaticInitEntry_7e19f0, StaticInitEntry_7e19f0);
-std::uint32_t __cdecl StaticInitEntry_7e19ec() { return JumpTo(0x00571990); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e19ec() { return JumpTo(CallAddress(S3RE_CALL(0x00571990, StaticInit_7e19ec))); }  // raw-ok
 S3RE_HOOK(0x00571980, StaticInitEntry_7e19ec, StubFn, Original_StaticInitEntry_7e19ec, StaticInitEntry_7e19ec);
-std::uint32_t __cdecl StaticInitEntry_7e19e8() { return JumpTo(0x005719e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e19e8() { return JumpTo(CallAddress(S3RE_CALL(0x005719e0, StaticInit_7e19e8))); }  // raw-ok
 S3RE_HOOK(0x005719d0, StaticInitEntry_7e19e8, StubFn, Original_StaticInitEntry_7e19e8, StaticInitEntry_7e19e8);
-std::uint32_t __cdecl StaticInitEntry_7e19e4() { return JumpTo(0x00571a40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e19e4() { return JumpTo(CallAddress(S3RE_CALL(0x00571a40, StaticInit_7e19e4))); }  // raw-ok
 S3RE_HOOK(0x00571a30, StaticInitEntry_7e19e4, StubFn, Original_StaticInitEntry_7e19e4, StaticInitEntry_7e19e4);
-std::uint32_t __cdecl StaticInitEntry_7e19e0() { return JumpTo(0x00571aa0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e19e0() { return JumpTo(CallAddress(S3RE_CALL(0x00571aa0, StaticInit_7e19e0))); }  // raw-ok
 S3RE_HOOK(0x00571a90, StaticInitEntry_7e19e0, StubFn, Original_StaticInitEntry_7e19e0, StaticInitEntry_7e19e0);
-std::uint32_t __cdecl StaticInitEntry_7e19dc() { return JumpTo(0x00571af0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e19dc() { return JumpTo(CallAddress(S3RE_CALL(0x00571af0, StaticInit_7e19dc))); }  // raw-ok
 S3RE_HOOK(0x00571ae0, StaticInitEntry_7e19dc, StubFn, Original_StaticInitEntry_7e19dc, StaticInitEntry_7e19dc);
-std::uint32_t __cdecl StaticInitEntry_7e19d8() { return JumpTo(0x00571b50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e19d8() { return JumpTo(CallAddress(S3RE_CALL(0x00571b50, StaticInit_7e19d8))); }  // raw-ok
 S3RE_HOOK(0x00571b40, StaticInitEntry_7e19d8, StubFn, Original_StaticInitEntry_7e19d8, StaticInitEntry_7e19d8);
-std::uint32_t __cdecl StaticInitEntry_7e19d4() { return JumpTo(0x00571bb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e19d4() { return JumpTo(CallAddress(S3RE_CALL(0x00571bb0, StaticInit_7e19d4))); }  // raw-ok
 S3RE_HOOK(0x00571ba0, StaticInitEntry_7e19d4, StubFn, Original_StaticInitEntry_7e19d4, StaticInitEntry_7e19d4);
-std::uint32_t __cdecl StaticInitEntry_7e19d0() { return JumpTo(0x00571c00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e19d0() { return JumpTo(CallAddress(S3RE_CALL(0x00571c00, StaticInit_7e19d0))); }  // raw-ok
 S3RE_HOOK(0x00571bf0, StaticInitEntry_7e19d0, StubFn, Original_StaticInitEntry_7e19d0, StaticInitEntry_7e19d0);
-std::uint32_t __cdecl StaticInitEntry_7e1d4c() { return JumpTo(0x00574640); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d4c() { return JumpTo(CallAddress(S3RE_CALL(0x00574640, StaticInit_7e1d4c))); }  // raw-ok
 S3RE_HOOK(0x00574630, StaticInitEntry_7e1d4c, StubFn, Original_StaticInitEntry_7e1d4c, StaticInitEntry_7e1d4c);
-std::uint32_t __cdecl StaticInitEntry_7e1d48() { return JumpTo(0x005746a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d48() { return JumpTo(CallAddress(S3RE_CALL(0x005746a0, StaticInit_7e1d48))); }  // raw-ok
 S3RE_HOOK(0x00574690, StaticInitEntry_7e1d48, StubFn, Original_StaticInitEntry_7e1d48, StaticInitEntry_7e1d48);
-std::uint32_t __cdecl StaticInitEntry_7e1d44() { return JumpTo(0x00574700); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d44() { return JumpTo(CallAddress(S3RE_CALL(0x00574700, StaticInit_7e1d44))); }  // raw-ok
 S3RE_HOOK(0x005746f0, StaticInitEntry_7e1d44, StubFn, Original_StaticInitEntry_7e1d44, StaticInitEntry_7e1d44);
-std::uint32_t __cdecl StaticInitEntry_7e1d40() { return JumpTo(0x00574760); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d40() { return JumpTo(CallAddress(S3RE_CALL(0x00574760, StaticInit_7e1d40))); }  // raw-ok
 S3RE_HOOK(0x00574750, StaticInitEntry_7e1d40, StubFn, Original_StaticInitEntry_7e1d40, StaticInitEntry_7e1d40);
-std::uint32_t __cdecl StaticInitEntry_7e1d3c() { return JumpTo(0x005747b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d3c() { return JumpTo(CallAddress(S3RE_CALL(0x005747b0, StaticInit_7e1d3c))); }  // raw-ok
 S3RE_HOOK(0x005747a0, StaticInitEntry_7e1d3c, StubFn, Original_StaticInitEntry_7e1d3c, StaticInitEntry_7e1d3c);
-std::uint32_t __cdecl StaticInitEntry_7e1d38() { return JumpTo(0x00574810); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d38() { return JumpTo(CallAddress(S3RE_CALL(0x00574810, StaticInit_7e1d38))); }  // raw-ok
 S3RE_HOOK(0x00574800, StaticInitEntry_7e1d38, StubFn, Original_StaticInitEntry_7e1d38, StaticInitEntry_7e1d38);
-std::uint32_t __cdecl StaticInitEntry_7e1d34() { return JumpTo(0x00574860); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d34() { return JumpTo(CallAddress(S3RE_CALL(0x00574860, StaticInit_7e1d34))); }  // raw-ok
 S3RE_HOOK(0x00574850, StaticInitEntry_7e1d34, StubFn, Original_StaticInitEntry_7e1d34, StaticInitEntry_7e1d34);
-std::uint32_t __cdecl StaticInitEntry_7e1d30() { return JumpTo(0x005748b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d30() { return JumpTo(CallAddress(S3RE_CALL(0x005748b0, StaticInit_7e1d30))); }  // raw-ok
 S3RE_HOOK(0x005748a0, StaticInitEntry_7e1d30, StubFn, Original_StaticInitEntry_7e1d30, StaticInitEntry_7e1d30);
-std::uint32_t __cdecl StaticInitEntry_7e1d2c() { return JumpTo(0x00574910); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d2c() { return JumpTo(CallAddress(S3RE_CALL(0x00574910, StaticInit_7e1d2c))); }  // raw-ok
 S3RE_HOOK(0x00574900, StaticInitEntry_7e1d2c, StubFn, Original_StaticInitEntry_7e1d2c, StaticInitEntry_7e1d2c);
-std::uint32_t __cdecl StaticInitEntry_7e1d28() { return JumpTo(0x00574960); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d28() { return JumpTo(CallAddress(S3RE_CALL(0x00574960, StaticInit_7e1d28))); }  // raw-ok
 S3RE_HOOK(0x00574950, StaticInitEntry_7e1d28, StubFn, Original_StaticInitEntry_7e1d28, StaticInitEntry_7e1d28);
-std::uint32_t __cdecl StaticInitEntry_7e1d24() { return JumpTo(0x005749b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d24() { return JumpTo(CallAddress(S3RE_CALL(0x005749b0, StaticInit_7e1d24))); }  // raw-ok
 S3RE_HOOK(0x005749a0, StaticInitEntry_7e1d24, StubFn, Original_StaticInitEntry_7e1d24, StaticInitEntry_7e1d24);
-std::uint32_t __cdecl StaticInitEntry_7e1d20() { return JumpTo(0x00574a10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d20() { return JumpTo(CallAddress(S3RE_CALL(0x00574a10, StaticInit_7e1d20))); }  // raw-ok
 S3RE_HOOK(0x00574a00, StaticInitEntry_7e1d20, StubFn, Original_StaticInitEntry_7e1d20, StaticInitEntry_7e1d20);
-std::uint32_t __cdecl StaticInitEntry_7e1d1c() { return JumpTo(0x00574a60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d1c() { return JumpTo(CallAddress(S3RE_CALL(0x00574a60, StaticInit_7e1d1c))); }  // raw-ok
 S3RE_HOOK(0x00574a50, StaticInitEntry_7e1d1c, StubFn, Original_StaticInitEntry_7e1d1c, StaticInitEntry_7e1d1c);
-std::uint32_t __cdecl StaticInitEntry_7e1d18() { return JumpTo(0x00574ab0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d18() { return JumpTo(CallAddress(S3RE_CALL(0x00574ab0, StaticInit_7e1d18))); }  // raw-ok
 S3RE_HOOK(0x00574aa0, StaticInitEntry_7e1d18, StubFn, Original_StaticInitEntry_7e1d18, StaticInitEntry_7e1d18);
-std::uint32_t __cdecl StaticInitEntry_7e1d14() { return JumpTo(0x00574b10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d14() { return JumpTo(CallAddress(S3RE_CALL(0x00574b10, StaticInit_7e1d14))); }  // raw-ok
 S3RE_HOOK(0x00574b00, StaticInitEntry_7e1d14, StubFn, Original_StaticInitEntry_7e1d14, StaticInitEntry_7e1d14);
-std::uint32_t __cdecl StaticInitEntry_7e1d10() { return JumpTo(0x00574b70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d10() { return JumpTo(CallAddress(S3RE_CALL(0x00574b70, StaticInit_7e1d10))); }  // raw-ok
 S3RE_HOOK(0x00574b60, StaticInitEntry_7e1d10, StubFn, Original_StaticInitEntry_7e1d10, StaticInitEntry_7e1d10);
-std::uint32_t __cdecl StaticInitEntry_7e1d0c() { return JumpTo(0x00574bc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d0c() { return JumpTo(CallAddress(S3RE_CALL(0x00574bc0, StaticInit_7e1d0c))); }  // raw-ok
 S3RE_HOOK(0x00574bb0, StaticInitEntry_7e1d0c, StubFn, Original_StaticInitEntry_7e1d0c, StaticInitEntry_7e1d0c);
-std::uint32_t __cdecl StaticInitEntry_7e1d08() { return JumpTo(0x00574c20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d08() { return JumpTo(CallAddress(S3RE_CALL(0x00574c20, StaticInit_7e1d08))); }  // raw-ok
 S3RE_HOOK(0x00574c10, StaticInitEntry_7e1d08, StubFn, Original_StaticInitEntry_7e1d08, StaticInitEntry_7e1d08);
-std::uint32_t __cdecl StaticInitEntry_7e1d04() { return JumpTo(0x00574c80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d04() { return JumpTo(CallAddress(S3RE_CALL(0x00574c80, StaticInit_7e1d04))); }  // raw-ok
 S3RE_HOOK(0x00574c70, StaticInitEntry_7e1d04, StubFn, Original_StaticInitEntry_7e1d04, StaticInitEntry_7e1d04);
-std::uint32_t __cdecl StaticInitEntry_7e1d00() { return JumpTo(0x00574cd0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1d00() { return JumpTo(CallAddress(S3RE_CALL(0x00574cd0, StaticInit_7e1d00))); }  // raw-ok
 S3RE_HOOK(0x00574cc0, StaticInitEntry_7e1d00, StubFn, Original_StaticInitEntry_7e1d00, StaticInitEntry_7e1d00);
-std::uint32_t __cdecl StaticInitEntry_7e1cfc() { return JumpTo(0x00574d20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cfc() { return JumpTo(CallAddress(S3RE_CALL(0x00574d20, StaticInit_7e1cfc))); }  // raw-ok
 S3RE_HOOK(0x00574d10, StaticInitEntry_7e1cfc, StubFn, Original_StaticInitEntry_7e1cfc, StaticInitEntry_7e1cfc);
-std::uint32_t __cdecl StaticInitEntry_7e1cf8() { return JumpTo(0x00574d80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cf8() { return JumpTo(CallAddress(S3RE_CALL(0x00574d80, StaticInit_7e1cf8))); }  // raw-ok
 S3RE_HOOK(0x00574d70, StaticInitEntry_7e1cf8, StubFn, Original_StaticInitEntry_7e1cf8, StaticInitEntry_7e1cf8);
-std::uint32_t __cdecl StaticInitEntry_7e1cf4() { return JumpTo(0x00574dd0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cf4() { return JumpTo(CallAddress(S3RE_CALL(0x00574dd0, StaticInit_7e1cf4))); }  // raw-ok
 S3RE_HOOK(0x00574dc0, StaticInitEntry_7e1cf4, StubFn, Original_StaticInitEntry_7e1cf4, StaticInitEntry_7e1cf4);
-std::uint32_t __cdecl StaticInitEntry_7e1cf0() { return JumpTo(0x00574e20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cf0() { return JumpTo(CallAddress(S3RE_CALL(0x00574e20, StaticInit_7e1cf0))); }  // raw-ok
 S3RE_HOOK(0x00574e10, StaticInitEntry_7e1cf0, StubFn, Original_StaticInitEntry_7e1cf0, StaticInitEntry_7e1cf0);
-std::uint32_t __cdecl StaticInitEntry_7e1cec() { return JumpTo(0x00574e80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cec() { return JumpTo(CallAddress(S3RE_CALL(0x00574e80, StaticInit_7e1cec))); }  // raw-ok
 S3RE_HOOK(0x00574e70, StaticInitEntry_7e1cec, StubFn, Original_StaticInitEntry_7e1cec, StaticInitEntry_7e1cec);
-std::uint32_t __cdecl StaticInitEntry_7e1ce8() { return JumpTo(0x00574ed0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ce8() { return JumpTo(CallAddress(S3RE_CALL(0x00574ed0, StaticInit_7e1ce8))); }  // raw-ok
 S3RE_HOOK(0x00574ec0, StaticInitEntry_7e1ce8, StubFn, Original_StaticInitEntry_7e1ce8, StaticInitEntry_7e1ce8);
-std::uint32_t __cdecl StaticInitEntry_7e1ce4() { return JumpTo(0x00574f20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ce4() { return JumpTo(CallAddress(S3RE_CALL(0x00574f20, StaticInit_7e1ce4))); }  // raw-ok
 S3RE_HOOK(0x00574f10, StaticInitEntry_7e1ce4, StubFn, Original_StaticInitEntry_7e1ce4, StaticInitEntry_7e1ce4);
-std::uint32_t __cdecl StaticInitEntry_7e1ce0() { return JumpTo(0x00574f80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ce0() { return JumpTo(CallAddress(S3RE_CALL(0x00574f80, StaticInit_7e1ce0))); }  // raw-ok
 S3RE_HOOK(0x00574f70, StaticInitEntry_7e1ce0, StubFn, Original_StaticInitEntry_7e1ce0, StaticInitEntry_7e1ce0);
-std::uint32_t __cdecl StaticInitEntry_7e1cdc() { return JumpTo(0x00574fd0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cdc() { return JumpTo(CallAddress(S3RE_CALL(0x00574fd0, StaticInit_7e1cdc))); }  // raw-ok
 S3RE_HOOK(0x00574fc0, StaticInitEntry_7e1cdc, StubFn, Original_StaticInitEntry_7e1cdc, StaticInitEntry_7e1cdc);
-std::uint32_t __cdecl StaticInitEntry_7e1cd8() { return JumpTo(0x00575020); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cd8() { return JumpTo(CallAddress(S3RE_CALL(0x00575020, StaticInit_7e1cd8))); }  // raw-ok
 S3RE_HOOK(0x00575010, StaticInitEntry_7e1cd8, StubFn, Original_StaticInitEntry_7e1cd8, StaticInitEntry_7e1cd8);
-std::uint32_t __cdecl StaticInitEntry_7e1cd4() { return JumpTo(0x00575080); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cd4() { return JumpTo(CallAddress(S3RE_CALL(0x00575080, StaticInit_7e1cd4))); }  // raw-ok
 S3RE_HOOK(0x00575070, StaticInitEntry_7e1cd4, StubFn, Original_StaticInitEntry_7e1cd4, StaticInitEntry_7e1cd4);
-std::uint32_t __cdecl StaticInitEntry_7e1cd0() { return JumpTo(0x005750e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cd0() { return JumpTo(CallAddress(S3RE_CALL(0x005750e0, StaticInit_7e1cd0))); }  // raw-ok
 S3RE_HOOK(0x005750d0, StaticInitEntry_7e1cd0, StubFn, Original_StaticInitEntry_7e1cd0, StaticInitEntry_7e1cd0);
-std::uint32_t __cdecl StaticInitEntry_7e1ccc() { return JumpTo(0x00575130); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ccc() { return JumpTo(CallAddress(S3RE_CALL(0x00575130, StaticInit_7e1ccc))); }  // raw-ok
 S3RE_HOOK(0x00575120, StaticInitEntry_7e1ccc, StubFn, Original_StaticInitEntry_7e1ccc, StaticInitEntry_7e1ccc);
-std::uint32_t __cdecl StaticInitEntry_7e1cc8() { return JumpTo(0x00575190); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cc8() { return JumpTo(CallAddress(S3RE_CALL(0x00575190, StaticInit_7e1cc8))); }  // raw-ok
 S3RE_HOOK(0x00575180, StaticInitEntry_7e1cc8, StubFn, Original_StaticInitEntry_7e1cc8, StaticInitEntry_7e1cc8);
-std::uint32_t __cdecl StaticInitEntry_7e1cc4() { return JumpTo(0x005751f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cc4() { return JumpTo(CallAddress(S3RE_CALL(0x005751f0, StaticInit_7e1cc4))); }  // raw-ok
 S3RE_HOOK(0x005751e0, StaticInitEntry_7e1cc4, StubFn, Original_StaticInitEntry_7e1cc4, StaticInitEntry_7e1cc4);
-std::uint32_t __cdecl StaticInitEntry_7e1cc0() { return JumpTo(0x00575240); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cc0() { return JumpTo(CallAddress(S3RE_CALL(0x00575240, StaticInit_7e1cc0))); }  // raw-ok
 S3RE_HOOK(0x00575230, StaticInitEntry_7e1cc0, StubFn, Original_StaticInitEntry_7e1cc0, StaticInitEntry_7e1cc0);
-std::uint32_t __cdecl StaticInitEntry_7e1cbc() { return JumpTo(0x00575290); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cbc() { return JumpTo(CallAddress(S3RE_CALL(0x00575290, StaticInit_7e1cbc))); }  // raw-ok
 S3RE_HOOK(0x00575280, StaticInitEntry_7e1cbc, StubFn, Original_StaticInitEntry_7e1cbc, StaticInitEntry_7e1cbc);
-std::uint32_t __cdecl StaticInitEntry_7e1cb8() { return JumpTo(0x005752f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cb8() { return JumpTo(CallAddress(S3RE_CALL(0x005752f0, StaticInit_7e1cb8))); }  // raw-ok
 S3RE_HOOK(0x005752e0, StaticInitEntry_7e1cb8, StubFn, Original_StaticInitEntry_7e1cb8, StaticInitEntry_7e1cb8);
-std::uint32_t __cdecl StaticInitEntry_7e1cb4() { return JumpTo(0x00575340); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cb4() { return JumpTo(CallAddress(S3RE_CALL(0x00575340, StaticInit_7e1cb4))); }  // raw-ok
 S3RE_HOOK(0x00575330, StaticInitEntry_7e1cb4, StubFn, Original_StaticInitEntry_7e1cb4, StaticInitEntry_7e1cb4);
-std::uint32_t __cdecl StaticInitEntry_7e1cb0() { return JumpTo(0x00575390); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cb0() { return JumpTo(CallAddress(S3RE_CALL(0x00575390, StaticInit_7e1cb0))); }  // raw-ok
 S3RE_HOOK(0x00575380, StaticInitEntry_7e1cb0, StubFn, Original_StaticInitEntry_7e1cb0, StaticInitEntry_7e1cb0);
-std::uint32_t __cdecl StaticInitEntry_7e1cac() { return JumpTo(0x005753f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1cac() { return JumpTo(CallAddress(S3RE_CALL(0x005753f0, StaticInit_7e1cac))); }  // raw-ok
 S3RE_HOOK(0x005753e0, StaticInitEntry_7e1cac, StubFn, Original_StaticInitEntry_7e1cac, StaticInitEntry_7e1cac);
-std::uint32_t __cdecl StaticInitEntry_7e1ca8() { return JumpTo(0x00575440); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ca8() { return JumpTo(CallAddress(S3RE_CALL(0x00575440, StaticInit_7e1ca8))); }  // raw-ok
 S3RE_HOOK(0x00575430, StaticInitEntry_7e1ca8, StubFn, Original_StaticInitEntry_7e1ca8, StaticInitEntry_7e1ca8);
-std::uint32_t __cdecl StaticInitEntry_7e1ca4() { return JumpTo(0x00575490); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ca4() { return JumpTo(CallAddress(S3RE_CALL(0x00575490, StaticInit_7e1ca4))); }  // raw-ok
 S3RE_HOOK(0x00575480, StaticInitEntry_7e1ca4, StubFn, Original_StaticInitEntry_7e1ca4, StaticInitEntry_7e1ca4);
-std::uint32_t __cdecl StaticInitEntry_7e1ca0() { return JumpTo(0x005754f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ca0() { return JumpTo(CallAddress(S3RE_CALL(0x005754f0, StaticInit_7e1ca0))); }  // raw-ok
 S3RE_HOOK(0x005754e0, StaticInitEntry_7e1ca0, StubFn, Original_StaticInitEntry_7e1ca0, StaticInitEntry_7e1ca0);
-std::uint32_t __cdecl StaticInitEntry_7e1c9c() { return JumpTo(0x00575540); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c9c() { return JumpTo(CallAddress(S3RE_CALL(0x00575540, StaticInit_7e1c9c))); }  // raw-ok
 S3RE_HOOK(0x00575530, StaticInitEntry_7e1c9c, StubFn, Original_StaticInitEntry_7e1c9c, StaticInitEntry_7e1c9c);
-std::uint32_t __cdecl StaticInitEntry_7e1c98() { return JumpTo(0x00575590); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c98() { return JumpTo(CallAddress(S3RE_CALL(0x00575590, StaticInit_7e1c98))); }  // raw-ok
 S3RE_HOOK(0x00575580, StaticInitEntry_7e1c98, StubFn, Original_StaticInitEntry_7e1c98, StaticInitEntry_7e1c98);
-std::uint32_t __cdecl StaticInitEntry_7e1c94() { return JumpTo(0x005755f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c94() { return JumpTo(CallAddress(S3RE_CALL(0x005755f0, StaticInit_7e1c94))); }  // raw-ok
 S3RE_HOOK(0x005755e0, StaticInitEntry_7e1c94, StubFn, Original_StaticInitEntry_7e1c94, StaticInitEntry_7e1c94);
-std::uint32_t __cdecl StaticInitEntry_7e1c90() { return JumpTo(0x00575650); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c90() { return JumpTo(CallAddress(S3RE_CALL(0x00575650, StaticInit_7e1c90))); }  // raw-ok
 S3RE_HOOK(0x00575640, StaticInitEntry_7e1c90, StubFn, Original_StaticInitEntry_7e1c90, StaticInitEntry_7e1c90);
-std::uint32_t __cdecl StaticInitEntry_7e1c8c() { return JumpTo(0x005756a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c8c() { return JumpTo(CallAddress(S3RE_CALL(0x005756a0, StaticInit_7e1c8c))); }  // raw-ok
 S3RE_HOOK(0x00575690, StaticInitEntry_7e1c8c, StubFn, Original_StaticInitEntry_7e1c8c, StaticInitEntry_7e1c8c);
-std::uint32_t __cdecl StaticInitEntry_7e1c88() { return JumpTo(0x00575700); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c88() { return JumpTo(CallAddress(S3RE_CALL(0x00575700, StaticInit_7e1c88))); }  // raw-ok
 S3RE_HOOK(0x005756f0, StaticInitEntry_7e1c88, StubFn, Original_StaticInitEntry_7e1c88, StaticInitEntry_7e1c88);
-std::uint32_t __cdecl StaticInitEntry_7e1c84() { return JumpTo(0x00575760); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c84() { return JumpTo(CallAddress(S3RE_CALL(0x00575760, StaticInit_7e1c84))); }  // raw-ok
 S3RE_HOOK(0x00575750, StaticInitEntry_7e1c84, StubFn, Original_StaticInitEntry_7e1c84, StaticInitEntry_7e1c84);
-std::uint32_t __cdecl StaticInitEntry_7e1c80() { return JumpTo(0x005757b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c80() { return JumpTo(CallAddress(S3RE_CALL(0x005757b0, StaticInit_7e1c80))); }  // raw-ok
 S3RE_HOOK(0x005757a0, StaticInitEntry_7e1c80, StubFn, Original_StaticInitEntry_7e1c80, StaticInitEntry_7e1c80);
-std::uint32_t __cdecl StaticInitEntry_7e1c7c() { return JumpTo(0x00575800); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c7c() { return JumpTo(CallAddress(S3RE_CALL(0x00575800, StaticInit_7e1c7c))); }  // raw-ok
 S3RE_HOOK(0x005757f0, StaticInitEntry_7e1c7c, StubFn, Original_StaticInitEntry_7e1c7c, StaticInitEntry_7e1c7c);
-std::uint32_t __cdecl StaticInitEntry_7e1c78() { return JumpTo(0x00575860); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c78() { return JumpTo(CallAddress(S3RE_CALL(0x00575860, StaticInit_7e1c78))); }  // raw-ok
 S3RE_HOOK(0x00575850, StaticInitEntry_7e1c78, StubFn, Original_StaticInitEntry_7e1c78, StaticInitEntry_7e1c78);
-std::uint32_t __cdecl StaticInitEntry_7e1c74() { return JumpTo(0x005758b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c74() { return JumpTo(CallAddress(S3RE_CALL(0x005758b0, StaticInit_7e1c74))); }  // raw-ok
 S3RE_HOOK(0x005758a0, StaticInitEntry_7e1c74, StubFn, Original_StaticInitEntry_7e1c74, StaticInitEntry_7e1c74);
-std::uint32_t __cdecl StaticInitEntry_7e1c70() { return JumpTo(0x00575900); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c70() { return JumpTo(CallAddress(S3RE_CALL(0x00575900, StaticInit_7e1c70))); }  // raw-ok
 S3RE_HOOK(0x005758f0, StaticInitEntry_7e1c70, StubFn, Original_StaticInitEntry_7e1c70, StaticInitEntry_7e1c70);
-std::uint32_t __cdecl StaticInitEntry_7e1c6c() { return JumpTo(0x00575960); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c6c() { return JumpTo(CallAddress(S3RE_CALL(0x00575960, StaticInit_7e1c6c))); }  // raw-ok
 S3RE_HOOK(0x00575950, StaticInitEntry_7e1c6c, StubFn, Original_StaticInitEntry_7e1c6c, StaticInitEntry_7e1c6c);
-std::uint32_t __cdecl StaticInitEntry_7e1c68() { return JumpTo(0x005759b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c68() { return JumpTo(CallAddress(S3RE_CALL(0x005759b0, StaticInit_7e1c68))); }  // raw-ok
 S3RE_HOOK(0x005759a0, StaticInitEntry_7e1c68, StubFn, Original_StaticInitEntry_7e1c68, StaticInitEntry_7e1c68);
-std::uint32_t __cdecl StaticInitEntry_7e1c64() { return JumpTo(0x00575a00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c64() { return JumpTo(CallAddress(S3RE_CALL(0x00575a00, StaticInit_7e1c64))); }  // raw-ok
 S3RE_HOOK(0x005759f0, StaticInitEntry_7e1c64, StubFn, Original_StaticInitEntry_7e1c64, StaticInitEntry_7e1c64);
-std::uint32_t __cdecl StaticInitEntry_7e1c60() { return JumpTo(0x00575a60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c60() { return JumpTo(CallAddress(S3RE_CALL(0x00575a60, StaticInit_7e1c60))); }  // raw-ok
 S3RE_HOOK(0x00575a50, StaticInitEntry_7e1c60, StubFn, Original_StaticInitEntry_7e1c60, StaticInitEntry_7e1c60);
-std::uint32_t __cdecl StaticInitEntry_7e1c5c() { return JumpTo(0x00575ab0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c5c() { return JumpTo(CallAddress(S3RE_CALL(0x00575ab0, StaticInit_7e1c5c))); }  // raw-ok
 S3RE_HOOK(0x00575aa0, StaticInitEntry_7e1c5c, StubFn, Original_StaticInitEntry_7e1c5c, StaticInitEntry_7e1c5c);
-std::uint32_t __cdecl StaticInitEntry_7e1c58() { return JumpTo(0x00575b00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c58() { return JumpTo(CallAddress(S3RE_CALL(0x00575b00, StaticInit_7e1c58))); }  // raw-ok
 S3RE_HOOK(0x00575af0, StaticInitEntry_7e1c58, StubFn, Original_StaticInitEntry_7e1c58, StaticInitEntry_7e1c58);
-std::uint32_t __cdecl StaticInitEntry_7e1c54() { return JumpTo(0x00575b60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c54() { return JumpTo(CallAddress(S3RE_CALL(0x00575b60, StaticInit_7e1c54))); }  // raw-ok
 S3RE_HOOK(0x00575b50, StaticInitEntry_7e1c54, StubFn, Original_StaticInitEntry_7e1c54, StaticInitEntry_7e1c54);
-std::uint32_t __cdecl StaticInitEntry_7e1c50() { return JumpTo(0x00575bc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c50() { return JumpTo(CallAddress(S3RE_CALL(0x00575bc0, StaticInit_7e1c50))); }  // raw-ok
 S3RE_HOOK(0x00575bb0, StaticInitEntry_7e1c50, StubFn, Original_StaticInitEntry_7e1c50, StaticInitEntry_7e1c50);
-std::uint32_t __cdecl StaticInitEntry_7e1c4c() { return JumpTo(0x00575c10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c4c() { return JumpTo(CallAddress(S3RE_CALL(0x00575c10, StaticInit_7e1c4c))); }  // raw-ok
 S3RE_HOOK(0x00575c00, StaticInitEntry_7e1c4c, StubFn, Original_StaticInitEntry_7e1c4c, StaticInitEntry_7e1c4c);
-std::uint32_t __cdecl StaticInitEntry_7e1c48() { return JumpTo(0x00575c70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c48() { return JumpTo(CallAddress(S3RE_CALL(0x00575c70, StaticInit_7e1c48))); }  // raw-ok
 S3RE_HOOK(0x00575c60, StaticInitEntry_7e1c48, StubFn, Original_StaticInitEntry_7e1c48, StaticInitEntry_7e1c48);
-std::uint32_t __cdecl StaticInitEntry_7e1c44() { return JumpTo(0x00575cd0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c44() { return JumpTo(CallAddress(S3RE_CALL(0x00575cd0, StaticInit_7e1c44))); }  // raw-ok
 S3RE_HOOK(0x00575cc0, StaticInitEntry_7e1c44, StubFn, Original_StaticInitEntry_7e1c44, StaticInitEntry_7e1c44);
-std::uint32_t __cdecl StaticInitEntry_7e1c40() { return JumpTo(0x00575d20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1c40() { return JumpTo(CallAddress(S3RE_CALL(0x00575d20, StaticInit_7e1c40))); }  // raw-ok
 S3RE_HOOK(0x00575d10, StaticInitEntry_7e1c40, StubFn, Original_StaticInitEntry_7e1c40, StaticInitEntry_7e1c40);
-std::uint32_t __cdecl StaticInitEntry_7e1fbc() { return JumpTo(0x00577040); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1fbc() { return JumpTo(CallAddress(S3RE_CALL(0x00577040, StaticInit_7e1fbc))); }  // raw-ok
 S3RE_HOOK(0x00577030, StaticInitEntry_7e1fbc, StubFn, Original_StaticInitEntry_7e1fbc, StaticInitEntry_7e1fbc);
-std::uint32_t __cdecl StaticInitEntry_7e1fb8() { return JumpTo(0x005770a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1fb8() { return JumpTo(CallAddress(S3RE_CALL(0x005770a0, StaticInit_7e1fb8))); }  // raw-ok
 S3RE_HOOK(0x00577090, StaticInitEntry_7e1fb8, StubFn, Original_StaticInitEntry_7e1fb8, StaticInitEntry_7e1fb8);
-std::uint32_t __cdecl StaticInitEntry_7e1fb4() { return JumpTo(0x00577100); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1fb4() { return JumpTo(CallAddress(S3RE_CALL(0x00577100, StaticInit_7e1fb4))); }  // raw-ok
 S3RE_HOOK(0x005770f0, StaticInitEntry_7e1fb4, StubFn, Original_StaticInitEntry_7e1fb4, StaticInitEntry_7e1fb4);
-std::uint32_t __cdecl StaticInitEntry_7e1fb0() { return JumpTo(0x00577160); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1fb0() { return JumpTo(CallAddress(S3RE_CALL(0x00577160, StaticInit_7e1fb0))); }  // raw-ok
 S3RE_HOOK(0x00577150, StaticInitEntry_7e1fb0, StubFn, Original_StaticInitEntry_7e1fb0, StaticInitEntry_7e1fb0);
-std::uint32_t __cdecl StaticInitEntry_7e1fac() { return JumpTo(0x005771b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1fac() { return JumpTo(CallAddress(S3RE_CALL(0x005771b0, StaticInit_7e1fac))); }  // raw-ok
 S3RE_HOOK(0x005771a0, StaticInitEntry_7e1fac, StubFn, Original_StaticInitEntry_7e1fac, StaticInitEntry_7e1fac);
-std::uint32_t __cdecl StaticInitEntry_7e1fa8() { return JumpTo(0x00577210); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1fa8() { return JumpTo(CallAddress(S3RE_CALL(0x00577210, StaticInit_7e1fa8))); }  // raw-ok
 S3RE_HOOK(0x00577200, StaticInitEntry_7e1fa8, StubFn, Original_StaticInitEntry_7e1fa8, StaticInitEntry_7e1fa8);
-std::uint32_t __cdecl StaticInitEntry_7e1fa4() { return JumpTo(0x00577260); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1fa4() { return JumpTo(CallAddress(S3RE_CALL(0x00577260, StaticInit_7e1fa4))); }  // raw-ok
 S3RE_HOOK(0x00577250, StaticInitEntry_7e1fa4, StubFn, Original_StaticInitEntry_7e1fa4, StaticInitEntry_7e1fa4);
-std::uint32_t __cdecl StaticInitEntry_7e1fa0() { return JumpTo(0x005772b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1fa0() { return JumpTo(CallAddress(S3RE_CALL(0x005772b0, StaticInit_7e1fa0))); }  // raw-ok
 S3RE_HOOK(0x005772a0, StaticInitEntry_7e1fa0, StubFn, Original_StaticInitEntry_7e1fa0, StaticInitEntry_7e1fa0);
-std::uint32_t __cdecl StaticInitEntry_7e1f9c() { return JumpTo(0x00577310); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f9c() { return JumpTo(CallAddress(S3RE_CALL(0x00577310, StaticInit_7e1f9c))); }  // raw-ok
 S3RE_HOOK(0x00577300, StaticInitEntry_7e1f9c, StubFn, Original_StaticInitEntry_7e1f9c, StaticInitEntry_7e1f9c);
-std::uint32_t __cdecl StaticInitEntry_7e1f98() { return JumpTo(0x00577360); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f98() { return JumpTo(CallAddress(S3RE_CALL(0x00577360, StaticInit_7e1f98))); }  // raw-ok
 S3RE_HOOK(0x00577350, StaticInitEntry_7e1f98, StubFn, Original_StaticInitEntry_7e1f98, StaticInitEntry_7e1f98);
-std::uint32_t __cdecl StaticInitEntry_7e1f94() { return JumpTo(0x005773b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f94() { return JumpTo(CallAddress(S3RE_CALL(0x005773b0, StaticInit_7e1f94))); }  // raw-ok
 S3RE_HOOK(0x005773a0, StaticInitEntry_7e1f94, StubFn, Original_StaticInitEntry_7e1f94, StaticInitEntry_7e1f94);
-std::uint32_t __cdecl StaticInitEntry_7e1f90() { return JumpTo(0x00577410); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f90() { return JumpTo(CallAddress(S3RE_CALL(0x00577410, StaticInit_7e1f90))); }  // raw-ok
 S3RE_HOOK(0x00577400, StaticInitEntry_7e1f90, StubFn, Original_StaticInitEntry_7e1f90, StaticInitEntry_7e1f90);
-std::uint32_t __cdecl StaticInitEntry_7e1f8c() { return JumpTo(0x00577460); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f8c() { return JumpTo(CallAddress(S3RE_CALL(0x00577460, StaticInit_7e1f8c))); }  // raw-ok
 S3RE_HOOK(0x00577450, StaticInitEntry_7e1f8c, StubFn, Original_StaticInitEntry_7e1f8c, StaticInitEntry_7e1f8c);
-std::uint32_t __cdecl StaticInitEntry_7e1f88() { return JumpTo(0x005774b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f88() { return JumpTo(CallAddress(S3RE_CALL(0x005774b0, StaticInit_7e1f88))); }  // raw-ok
 S3RE_HOOK(0x005774a0, StaticInitEntry_7e1f88, StubFn, Original_StaticInitEntry_7e1f88, StaticInitEntry_7e1f88);
-std::uint32_t __cdecl StaticInitEntry_7e1f84() { return JumpTo(0x00577510); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f84() { return JumpTo(CallAddress(S3RE_CALL(0x00577510, StaticInit_7e1f84))); }  // raw-ok
 S3RE_HOOK(0x00577500, StaticInitEntry_7e1f84, StubFn, Original_StaticInitEntry_7e1f84, StaticInitEntry_7e1f84);
-std::uint32_t __cdecl StaticInitEntry_7e1f80() { return JumpTo(0x00577570); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f80() { return JumpTo(CallAddress(S3RE_CALL(0x00577570, StaticInit_7e1f80))); }  // raw-ok
 S3RE_HOOK(0x00577560, StaticInitEntry_7e1f80, StubFn, Original_StaticInitEntry_7e1f80, StaticInitEntry_7e1f80);
-std::uint32_t __cdecl StaticInitEntry_7e1f7c() { return JumpTo(0x005775c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f7c() { return JumpTo(CallAddress(S3RE_CALL(0x005775c0, StaticInit_7e1f7c))); }  // raw-ok
 S3RE_HOOK(0x005775b0, StaticInitEntry_7e1f7c, StubFn, Original_StaticInitEntry_7e1f7c, StaticInitEntry_7e1f7c);
-std::uint32_t __cdecl StaticInitEntry_7e1f78() { return JumpTo(0x00577620); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f78() { return JumpTo(CallAddress(S3RE_CALL(0x00577620, StaticInit_7e1f78))); }  // raw-ok
 S3RE_HOOK(0x00577610, StaticInitEntry_7e1f78, StubFn, Original_StaticInitEntry_7e1f78, StaticInitEntry_7e1f78);
-std::uint32_t __cdecl StaticInitEntry_7e1f74() { return JumpTo(0x00577680); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f74() { return JumpTo(CallAddress(S3RE_CALL(0x00577680, StaticInit_7e1f74))); }  // raw-ok
 S3RE_HOOK(0x00577670, StaticInitEntry_7e1f74, StubFn, Original_StaticInitEntry_7e1f74, StaticInitEntry_7e1f74);
-std::uint32_t __cdecl StaticInitEntry_7e1f70() { return JumpTo(0x005776d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f70() { return JumpTo(CallAddress(S3RE_CALL(0x005776d0, StaticInit_7e1f70))); }  // raw-ok
 S3RE_HOOK(0x005776c0, StaticInitEntry_7e1f70, StubFn, Original_StaticInitEntry_7e1f70, StaticInitEntry_7e1f70);
-std::uint32_t __cdecl StaticInitEntry_7e1f6c() { return JumpTo(0x00577720); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f6c() { return JumpTo(CallAddress(S3RE_CALL(0x00577720, StaticInit_7e1f6c))); }  // raw-ok
 S3RE_HOOK(0x00577710, StaticInitEntry_7e1f6c, StubFn, Original_StaticInitEntry_7e1f6c, StaticInitEntry_7e1f6c);
-std::uint32_t __cdecl StaticInitEntry_7e1f68() { return JumpTo(0x00577780); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f68() { return JumpTo(CallAddress(S3RE_CALL(0x00577780, StaticInit_7e1f68))); }  // raw-ok
 S3RE_HOOK(0x00577770, StaticInitEntry_7e1f68, StubFn, Original_StaticInitEntry_7e1f68, StaticInitEntry_7e1f68);
-std::uint32_t __cdecl StaticInitEntry_7e1f64() { return JumpTo(0x005777d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f64() { return JumpTo(CallAddress(S3RE_CALL(0x005777d0, StaticInit_7e1f64))); }  // raw-ok
 S3RE_HOOK(0x005777c0, StaticInitEntry_7e1f64, StubFn, Original_StaticInitEntry_7e1f64, StaticInitEntry_7e1f64);
-std::uint32_t __cdecl StaticInitEntry_7e1f60() { return JumpTo(0x00577820); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f60() { return JumpTo(CallAddress(S3RE_CALL(0x00577820, StaticInit_7e1f60))); }  // raw-ok
 S3RE_HOOK(0x00577810, StaticInitEntry_7e1f60, StubFn, Original_StaticInitEntry_7e1f60, StaticInitEntry_7e1f60);
-std::uint32_t __cdecl StaticInitEntry_7e1f5c() { return JumpTo(0x00577880); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f5c() { return JumpTo(CallAddress(S3RE_CALL(0x00577880, StaticInit_7e1f5c))); }  // raw-ok
 S3RE_HOOK(0x00577870, StaticInitEntry_7e1f5c, StubFn, Original_StaticInitEntry_7e1f5c, StaticInitEntry_7e1f5c);
-std::uint32_t __cdecl StaticInitEntry_7e1f58() { return JumpTo(0x005778d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f58() { return JumpTo(CallAddress(S3RE_CALL(0x005778d0, StaticInit_7e1f58))); }  // raw-ok
 S3RE_HOOK(0x005778c0, StaticInitEntry_7e1f58, StubFn, Original_StaticInitEntry_7e1f58, StaticInitEntry_7e1f58);
-std::uint32_t __cdecl StaticInitEntry_7e1f54() { return JumpTo(0x00577920); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f54() { return JumpTo(CallAddress(S3RE_CALL(0x00577920, StaticInit_7e1f54))); }  // raw-ok
 S3RE_HOOK(0x00577910, StaticInitEntry_7e1f54, StubFn, Original_StaticInitEntry_7e1f54, StaticInitEntry_7e1f54);
-std::uint32_t __cdecl StaticInitEntry_7e1f50() { return JumpTo(0x00577980); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f50() { return JumpTo(CallAddress(S3RE_CALL(0x00577980, StaticInit_7e1f50))); }  // raw-ok
 S3RE_HOOK(0x00577970, StaticInitEntry_7e1f50, StubFn, Original_StaticInitEntry_7e1f50, StaticInitEntry_7e1f50);
-std::uint32_t __cdecl StaticInitEntry_7e1f4c() { return JumpTo(0x005779d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f4c() { return JumpTo(CallAddress(S3RE_CALL(0x005779d0, StaticInit_7e1f4c))); }  // raw-ok
 S3RE_HOOK(0x005779c0, StaticInitEntry_7e1f4c, StubFn, Original_StaticInitEntry_7e1f4c, StaticInitEntry_7e1f4c);
-std::uint32_t __cdecl StaticInitEntry_7e1f48() { return JumpTo(0x00577a20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f48() { return JumpTo(CallAddress(S3RE_CALL(0x00577a20, StaticInit_7e1f48))); }  // raw-ok
 S3RE_HOOK(0x00577a10, StaticInitEntry_7e1f48, StubFn, Original_StaticInitEntry_7e1f48, StaticInitEntry_7e1f48);
-std::uint32_t __cdecl StaticInitEntry_7e1f44() { return JumpTo(0x00577a80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f44() { return JumpTo(CallAddress(S3RE_CALL(0x00577a80, StaticInit_7e1f44))); }  // raw-ok
 S3RE_HOOK(0x00577a70, StaticInitEntry_7e1f44, StubFn, Original_StaticInitEntry_7e1f44, StaticInitEntry_7e1f44);
-std::uint32_t __cdecl StaticInitEntry_7e1f40() { return JumpTo(0x00577ae0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f40() { return JumpTo(CallAddress(S3RE_CALL(0x00577ae0, StaticInit_7e1f40))); }  // raw-ok
 S3RE_HOOK(0x00577ad0, StaticInitEntry_7e1f40, StubFn, Original_StaticInitEntry_7e1f40, StaticInitEntry_7e1f40);
-std::uint32_t __cdecl StaticInitEntry_7e1f3c() { return JumpTo(0x00577b30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f3c() { return JumpTo(CallAddress(S3RE_CALL(0x00577b30, StaticInit_7e1f3c))); }  // raw-ok
 S3RE_HOOK(0x00577b20, StaticInitEntry_7e1f3c, StubFn, Original_StaticInitEntry_7e1f3c, StaticInitEntry_7e1f3c);
-std::uint32_t __cdecl StaticInitEntry_7e1f38() { return JumpTo(0x00577b90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f38() { return JumpTo(CallAddress(S3RE_CALL(0x00577b90, StaticInit_7e1f38))); }  // raw-ok
 S3RE_HOOK(0x00577b80, StaticInitEntry_7e1f38, StubFn, Original_StaticInitEntry_7e1f38, StaticInitEntry_7e1f38);
-std::uint32_t __cdecl StaticInitEntry_7e1f34() { return JumpTo(0x00577bf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f34() { return JumpTo(CallAddress(S3RE_CALL(0x00577bf0, StaticInit_7e1f34))); }  // raw-ok
 S3RE_HOOK(0x00577be0, StaticInitEntry_7e1f34, StubFn, Original_StaticInitEntry_7e1f34, StaticInitEntry_7e1f34);
-std::uint32_t __cdecl StaticInitEntry_7e1f30() { return JumpTo(0x00577c40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f30() { return JumpTo(CallAddress(S3RE_CALL(0x00577c40, StaticInit_7e1f30))); }  // raw-ok
 S3RE_HOOK(0x00577c30, StaticInitEntry_7e1f30, StubFn, Original_StaticInitEntry_7e1f30, StaticInitEntry_7e1f30);
-std::uint32_t __cdecl StaticInitEntry_7e1f2c() { return JumpTo(0x00577c90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f2c() { return JumpTo(CallAddress(S3RE_CALL(0x00577c90, StaticInit_7e1f2c))); }  // raw-ok
 S3RE_HOOK(0x00577c80, StaticInitEntry_7e1f2c, StubFn, Original_StaticInitEntry_7e1f2c, StaticInitEntry_7e1f2c);
-std::uint32_t __cdecl StaticInitEntry_7e1f28() { return JumpTo(0x00577cf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f28() { return JumpTo(CallAddress(S3RE_CALL(0x00577cf0, StaticInit_7e1f28))); }  // raw-ok
 S3RE_HOOK(0x00577ce0, StaticInitEntry_7e1f28, StubFn, Original_StaticInitEntry_7e1f28, StaticInitEntry_7e1f28);
-std::uint32_t __cdecl StaticInitEntry_7e1f24() { return JumpTo(0x00577d40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f24() { return JumpTo(CallAddress(S3RE_CALL(0x00577d40, StaticInit_7e1f24))); }  // raw-ok
 S3RE_HOOK(0x00577d30, StaticInitEntry_7e1f24, StubFn, Original_StaticInitEntry_7e1f24, StaticInitEntry_7e1f24);
-std::uint32_t __cdecl StaticInitEntry_7e1f20() { return JumpTo(0x00577d90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f20() { return JumpTo(CallAddress(S3RE_CALL(0x00577d90, StaticInit_7e1f20))); }  // raw-ok
 S3RE_HOOK(0x00577d80, StaticInitEntry_7e1f20, StubFn, Original_StaticInitEntry_7e1f20, StaticInitEntry_7e1f20);
-std::uint32_t __cdecl StaticInitEntry_7e1f1c() { return JumpTo(0x00577df0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f1c() { return JumpTo(CallAddress(S3RE_CALL(0x00577df0, StaticInit_7e1f1c))); }  // raw-ok
 S3RE_HOOK(0x00577de0, StaticInitEntry_7e1f1c, StubFn, Original_StaticInitEntry_7e1f1c, StaticInitEntry_7e1f1c);
-std::uint32_t __cdecl StaticInitEntry_7e1f18() { return JumpTo(0x00577e40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f18() { return JumpTo(CallAddress(S3RE_CALL(0x00577e40, StaticInit_7e1f18))); }  // raw-ok
 S3RE_HOOK(0x00577e30, StaticInitEntry_7e1f18, StubFn, Original_StaticInitEntry_7e1f18, StaticInitEntry_7e1f18);
-std::uint32_t __cdecl StaticInitEntry_7e1f14() { return JumpTo(0x00577e90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f14() { return JumpTo(CallAddress(S3RE_CALL(0x00577e90, StaticInit_7e1f14))); }  // raw-ok
 S3RE_HOOK(0x00577e80, StaticInitEntry_7e1f14, StubFn, Original_StaticInitEntry_7e1f14, StaticInitEntry_7e1f14);
-std::uint32_t __cdecl StaticInitEntry_7e1f10() { return JumpTo(0x00577ef0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f10() { return JumpTo(CallAddress(S3RE_CALL(0x00577ef0, StaticInit_7e1f10))); }  // raw-ok
 S3RE_HOOK(0x00577ee0, StaticInitEntry_7e1f10, StubFn, Original_StaticInitEntry_7e1f10, StaticInitEntry_7e1f10);
-std::uint32_t __cdecl StaticInitEntry_7e1f0c() { return JumpTo(0x00577f40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f0c() { return JumpTo(CallAddress(S3RE_CALL(0x00577f40, StaticInit_7e1f0c))); }  // raw-ok
 S3RE_HOOK(0x00577f30, StaticInitEntry_7e1f0c, StubFn, Original_StaticInitEntry_7e1f0c, StaticInitEntry_7e1f0c);
-std::uint32_t __cdecl StaticInitEntry_7e1f08() { return JumpTo(0x00577f90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f08() { return JumpTo(CallAddress(S3RE_CALL(0x00577f90, StaticInit_7e1f08))); }  // raw-ok
 S3RE_HOOK(0x00577f80, StaticInitEntry_7e1f08, StubFn, Original_StaticInitEntry_7e1f08, StaticInitEntry_7e1f08);
-std::uint32_t __cdecl StaticInitEntry_7e1f04() { return JumpTo(0x00577ff0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f04() { return JumpTo(CallAddress(S3RE_CALL(0x00577ff0, StaticInit_7e1f04))); }  // raw-ok
 S3RE_HOOK(0x00577fe0, StaticInitEntry_7e1f04, StubFn, Original_StaticInitEntry_7e1f04, StaticInitEntry_7e1f04);
-std::uint32_t __cdecl StaticInitEntry_7e1f00() { return JumpTo(0x00578050); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1f00() { return JumpTo(CallAddress(S3RE_CALL(0x00578050, StaticInit_7e1f00))); }  // raw-ok
 S3RE_HOOK(0x00578040, StaticInitEntry_7e1f00, StubFn, Original_StaticInitEntry_7e1f00, StaticInitEntry_7e1f00);
-std::uint32_t __cdecl StaticInitEntry_7e1efc() { return JumpTo(0x005780a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1efc() { return JumpTo(CallAddress(S3RE_CALL(0x005780a0, StaticInit_7e1efc))); }  // raw-ok
 S3RE_HOOK(0x00578090, StaticInitEntry_7e1efc, StubFn, Original_StaticInitEntry_7e1efc, StaticInitEntry_7e1efc);
-std::uint32_t __cdecl StaticInitEntry_7e1ef8() { return JumpTo(0x00578100); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ef8() { return JumpTo(CallAddress(S3RE_CALL(0x00578100, StaticInit_7e1ef8))); }  // raw-ok
 S3RE_HOOK(0x005780f0, StaticInitEntry_7e1ef8, StubFn, Original_StaticInitEntry_7e1ef8, StaticInitEntry_7e1ef8);
-std::uint32_t __cdecl StaticInitEntry_7e1ef4() { return JumpTo(0x00578160); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ef4() { return JumpTo(CallAddress(S3RE_CALL(0x00578160, StaticInit_7e1ef4))); }  // raw-ok
 S3RE_HOOK(0x00578150, StaticInitEntry_7e1ef4, StubFn, Original_StaticInitEntry_7e1ef4, StaticInitEntry_7e1ef4);
-std::uint32_t __cdecl StaticInitEntry_7e1ef0() { return JumpTo(0x005781b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ef0() { return JumpTo(CallAddress(S3RE_CALL(0x005781b0, StaticInit_7e1ef0))); }  // raw-ok
 S3RE_HOOK(0x005781a0, StaticInitEntry_7e1ef0, StubFn, Original_StaticInitEntry_7e1ef0, StaticInitEntry_7e1ef0);
-std::uint32_t __cdecl StaticInitEntry_7e1eec() { return JumpTo(0x00578200); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1eec() { return JumpTo(CallAddress(S3RE_CALL(0x00578200, StaticInit_7e1eec))); }  // raw-ok
 S3RE_HOOK(0x005781f0, StaticInitEntry_7e1eec, StubFn, Original_StaticInitEntry_7e1eec, StaticInitEntry_7e1eec);
-std::uint32_t __cdecl StaticInitEntry_7e1ee8() { return JumpTo(0x00578260); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ee8() { return JumpTo(CallAddress(S3RE_CALL(0x00578260, StaticInit_7e1ee8))); }  // raw-ok
 S3RE_HOOK(0x00578250, StaticInitEntry_7e1ee8, StubFn, Original_StaticInitEntry_7e1ee8, StaticInitEntry_7e1ee8);
-std::uint32_t __cdecl StaticInitEntry_7e1ee4() { return JumpTo(0x005782b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ee4() { return JumpTo(CallAddress(S3RE_CALL(0x005782b0, StaticInit_7e1ee4))); }  // raw-ok
 S3RE_HOOK(0x005782a0, StaticInitEntry_7e1ee4, StubFn, Original_StaticInitEntry_7e1ee4, StaticInitEntry_7e1ee4);
-std::uint32_t __cdecl StaticInitEntry_7e1ee0() { return JumpTo(0x00578300); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ee0() { return JumpTo(CallAddress(S3RE_CALL(0x00578300, StaticInit_7e1ee0))); }  // raw-ok
 S3RE_HOOK(0x005782f0, StaticInitEntry_7e1ee0, StubFn, Original_StaticInitEntry_7e1ee0, StaticInitEntry_7e1ee0);
-std::uint32_t __cdecl StaticInitEntry_7e1edc() { return JumpTo(0x00578360); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1edc() { return JumpTo(CallAddress(S3RE_CALL(0x00578360, StaticInit_7e1edc))); }  // raw-ok
 S3RE_HOOK(0x00578350, StaticInitEntry_7e1edc, StubFn, Original_StaticInitEntry_7e1edc, StaticInitEntry_7e1edc);
-std::uint32_t __cdecl StaticInitEntry_7e1ed8() { return JumpTo(0x005783b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ed8() { return JumpTo(CallAddress(S3RE_CALL(0x005783b0, StaticInit_7e1ed8))); }  // raw-ok
 S3RE_HOOK(0x005783a0, StaticInitEntry_7e1ed8, StubFn, Original_StaticInitEntry_7e1ed8, StaticInitEntry_7e1ed8);
-std::uint32_t __cdecl StaticInitEntry_7e1ed4() { return JumpTo(0x00578400); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ed4() { return JumpTo(CallAddress(S3RE_CALL(0x00578400, StaticInit_7e1ed4))); }  // raw-ok
 S3RE_HOOK(0x005783f0, StaticInitEntry_7e1ed4, StubFn, Original_StaticInitEntry_7e1ed4, StaticInitEntry_7e1ed4);
-std::uint32_t __cdecl StaticInitEntry_7e1ed0() { return JumpTo(0x00578460); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ed0() { return JumpTo(CallAddress(S3RE_CALL(0x00578460, StaticInit_7e1ed0))); }  // raw-ok
 S3RE_HOOK(0x00578450, StaticInitEntry_7e1ed0, StubFn, Original_StaticInitEntry_7e1ed0, StaticInitEntry_7e1ed0);
-std::uint32_t __cdecl StaticInitEntry_7e1ecc() { return JumpTo(0x005784b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ecc() { return JumpTo(CallAddress(S3RE_CALL(0x005784b0, StaticInit_7e1ecc))); }  // raw-ok
 S3RE_HOOK(0x005784a0, StaticInitEntry_7e1ecc, StubFn, Original_StaticInitEntry_7e1ecc, StaticInitEntry_7e1ecc);
-std::uint32_t __cdecl StaticInitEntry_7e1ec8() { return JumpTo(0x00578500); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ec8() { return JumpTo(CallAddress(S3RE_CALL(0x00578500, StaticInit_7e1ec8))); }  // raw-ok
 S3RE_HOOK(0x005784f0, StaticInitEntry_7e1ec8, StubFn, Original_StaticInitEntry_7e1ec8, StaticInitEntry_7e1ec8);
-std::uint32_t __cdecl StaticInitEntry_7e1ec4() { return JumpTo(0x00578560); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ec4() { return JumpTo(CallAddress(S3RE_CALL(0x00578560, StaticInit_7e1ec4))); }  // raw-ok
 S3RE_HOOK(0x00578550, StaticInitEntry_7e1ec4, StubFn, Original_StaticInitEntry_7e1ec4, StaticInitEntry_7e1ec4);
-std::uint32_t __cdecl StaticInitEntry_7e1ec0() { return JumpTo(0x005785c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ec0() { return JumpTo(CallAddress(S3RE_CALL(0x005785c0, StaticInit_7e1ec0))); }  // raw-ok
 S3RE_HOOK(0x005785b0, StaticInitEntry_7e1ec0, StubFn, Original_StaticInitEntry_7e1ec0, StaticInitEntry_7e1ec0);
-std::uint32_t __cdecl StaticInitEntry_7e1ebc() { return JumpTo(0x00578610); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1ebc() { return JumpTo(CallAddress(S3RE_CALL(0x00578610, StaticInit_7e1ebc))); }  // raw-ok
 S3RE_HOOK(0x00578600, StaticInitEntry_7e1ebc, StubFn, Original_StaticInitEntry_7e1ebc, StaticInitEntry_7e1ebc);
-std::uint32_t __cdecl StaticInitEntry_7e1eb8() { return JumpTo(0x00578670); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1eb8() { return JumpTo(CallAddress(S3RE_CALL(0x00578670, StaticInit_7e1eb8))); }  // raw-ok
 S3RE_HOOK(0x00578660, StaticInitEntry_7e1eb8, StubFn, Original_StaticInitEntry_7e1eb8, StaticInitEntry_7e1eb8);
-std::uint32_t __cdecl StaticInitEntry_7e1eb4() { return JumpTo(0x005786d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1eb4() { return JumpTo(CallAddress(S3RE_CALL(0x005786d0, StaticInit_7e1eb4))); }  // raw-ok
 S3RE_HOOK(0x005786c0, StaticInitEntry_7e1eb4, StubFn, Original_StaticInitEntry_7e1eb4, StaticInitEntry_7e1eb4);
-std::uint32_t __cdecl StaticInitEntry_7e1eb0() { return JumpTo(0x00578720); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e1eb0() { return JumpTo(CallAddress(S3RE_CALL(0x00578720, StaticInit_7e1eb0))); }  // raw-ok
 S3RE_HOOK(0x00578710, StaticInitEntry_7e1eb0, StubFn, Original_StaticInitEntry_7e1eb0, StaticInitEntry_7e1eb0);
-std::uint32_t __cdecl StaticInitEntry_7e222c() { return JumpTo(0x00579400); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e222c() { return JumpTo(CallAddress(S3RE_CALL(0x00579400, StaticInit_7e222c))); }  // raw-ok
 S3RE_HOOK(0x005793f0, StaticInitEntry_7e222c, StubFn, Original_StaticInitEntry_7e222c, StaticInitEntry_7e222c);
-std::uint32_t __cdecl StaticInitEntry_7e2228() { return JumpTo(0x00579460); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2228() { return JumpTo(CallAddress(S3RE_CALL(0x00579460, StaticInit_7e2228))); }  // raw-ok
 S3RE_HOOK(0x00579450, StaticInitEntry_7e2228, StubFn, Original_StaticInitEntry_7e2228, StaticInitEntry_7e2228);
-std::uint32_t __cdecl StaticInitEntry_7e2224() { return JumpTo(0x005794c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2224() { return JumpTo(CallAddress(S3RE_CALL(0x005794c0, StaticInit_7e2224))); }  // raw-ok
 S3RE_HOOK(0x005794b0, StaticInitEntry_7e2224, StubFn, Original_StaticInitEntry_7e2224, StaticInitEntry_7e2224);
-std::uint32_t __cdecl StaticInitEntry_7e2220() { return JumpTo(0x00579520); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2220() { return JumpTo(CallAddress(S3RE_CALL(0x00579520, StaticInit_7e2220))); }  // raw-ok
 S3RE_HOOK(0x00579510, StaticInitEntry_7e2220, StubFn, Original_StaticInitEntry_7e2220, StaticInitEntry_7e2220);
-std::uint32_t __cdecl StaticInitEntry_7e221c() { return JumpTo(0x00579570); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e221c() { return JumpTo(CallAddress(S3RE_CALL(0x00579570, StaticInit_7e221c))); }  // raw-ok
 S3RE_HOOK(0x00579560, StaticInitEntry_7e221c, StubFn, Original_StaticInitEntry_7e221c, StaticInitEntry_7e221c);
-std::uint32_t __cdecl StaticInitEntry_7e2218() { return JumpTo(0x005795d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2218() { return JumpTo(CallAddress(S3RE_CALL(0x005795d0, StaticInit_7e2218))); }  // raw-ok
 S3RE_HOOK(0x005795c0, StaticInitEntry_7e2218, StubFn, Original_StaticInitEntry_7e2218, StaticInitEntry_7e2218);
-std::uint32_t __cdecl StaticInitEntry_7e2214() { return JumpTo(0x00579620); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2214() { return JumpTo(CallAddress(S3RE_CALL(0x00579620, StaticInit_7e2214))); }  // raw-ok
 S3RE_HOOK(0x00579610, StaticInitEntry_7e2214, StubFn, Original_StaticInitEntry_7e2214, StaticInitEntry_7e2214);
-std::uint32_t __cdecl StaticInitEntry_7e2210() { return JumpTo(0x00579670); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2210() { return JumpTo(CallAddress(S3RE_CALL(0x00579670, StaticInit_7e2210))); }  // raw-ok
 S3RE_HOOK(0x00579660, StaticInitEntry_7e2210, StubFn, Original_StaticInitEntry_7e2210, StaticInitEntry_7e2210);
-std::uint32_t __cdecl StaticInitEntry_7e220c() { return JumpTo(0x005796d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e220c() { return JumpTo(CallAddress(S3RE_CALL(0x005796d0, StaticInit_7e220c))); }  // raw-ok
 S3RE_HOOK(0x005796c0, StaticInitEntry_7e220c, StubFn, Original_StaticInitEntry_7e220c, StaticInitEntry_7e220c);
-std::uint32_t __cdecl StaticInitEntry_7e2208() { return JumpTo(0x00579720); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2208() { return JumpTo(CallAddress(S3RE_CALL(0x00579720, StaticInit_7e2208))); }  // raw-ok
 S3RE_HOOK(0x00579710, StaticInitEntry_7e2208, StubFn, Original_StaticInitEntry_7e2208, StaticInitEntry_7e2208);
-std::uint32_t __cdecl StaticInitEntry_7e2204() { return JumpTo(0x00579770); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2204() { return JumpTo(CallAddress(S3RE_CALL(0x00579770, StaticInit_7e2204))); }  // raw-ok
 S3RE_HOOK(0x00579760, StaticInitEntry_7e2204, StubFn, Original_StaticInitEntry_7e2204, StaticInitEntry_7e2204);
-std::uint32_t __cdecl StaticInitEntry_7e2200() { return JumpTo(0x005797d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2200() { return JumpTo(CallAddress(S3RE_CALL(0x005797d0, StaticInit_7e2200))); }  // raw-ok
 S3RE_HOOK(0x005797c0, StaticInitEntry_7e2200, StubFn, Original_StaticInitEntry_7e2200, StaticInitEntry_7e2200);
-std::uint32_t __cdecl StaticInitEntry_7e21fc() { return JumpTo(0x00579820); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21fc() { return JumpTo(CallAddress(S3RE_CALL(0x00579820, StaticInit_7e21fc))); }  // raw-ok
 S3RE_HOOK(0x00579810, StaticInitEntry_7e21fc, StubFn, Original_StaticInitEntry_7e21fc, StaticInitEntry_7e21fc);
-std::uint32_t __cdecl StaticInitEntry_7e21f8() { return JumpTo(0x00579870); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21f8() { return JumpTo(CallAddress(S3RE_CALL(0x00579870, StaticInit_7e21f8))); }  // raw-ok
 S3RE_HOOK(0x00579860, StaticInitEntry_7e21f8, StubFn, Original_StaticInitEntry_7e21f8, StaticInitEntry_7e21f8);
-std::uint32_t __cdecl StaticInitEntry_7e21f4() { return JumpTo(0x005798d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21f4() { return JumpTo(CallAddress(S3RE_CALL(0x005798d0, StaticInit_7e21f4))); }  // raw-ok
 S3RE_HOOK(0x005798c0, StaticInitEntry_7e21f4, StubFn, Original_StaticInitEntry_7e21f4, StaticInitEntry_7e21f4);
-std::uint32_t __cdecl StaticInitEntry_7e21f0() { return JumpTo(0x00579930); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21f0() { return JumpTo(CallAddress(S3RE_CALL(0x00579930, StaticInit_7e21f0))); }  // raw-ok
 S3RE_HOOK(0x00579920, StaticInitEntry_7e21f0, StubFn, Original_StaticInitEntry_7e21f0, StaticInitEntry_7e21f0);
-std::uint32_t __cdecl StaticInitEntry_7e21ec() { return JumpTo(0x00579980); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21ec() { return JumpTo(CallAddress(S3RE_CALL(0x00579980, StaticInit_7e21ec))); }  // raw-ok
 S3RE_HOOK(0x00579970, StaticInitEntry_7e21ec, StubFn, Original_StaticInitEntry_7e21ec, StaticInitEntry_7e21ec);
-std::uint32_t __cdecl StaticInitEntry_7e21e8() { return JumpTo(0x005799e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21e8() { return JumpTo(CallAddress(S3RE_CALL(0x005799e0, StaticInit_7e21e8))); }  // raw-ok
 S3RE_HOOK(0x005799d0, StaticInitEntry_7e21e8, StubFn, Original_StaticInitEntry_7e21e8, StaticInitEntry_7e21e8);
-std::uint32_t __cdecl StaticInitEntry_7e21e4() { return JumpTo(0x00579a40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21e4() { return JumpTo(CallAddress(S3RE_CALL(0x00579a40, StaticInit_7e21e4))); }  // raw-ok
 S3RE_HOOK(0x00579a30, StaticInitEntry_7e21e4, StubFn, Original_StaticInitEntry_7e21e4, StaticInitEntry_7e21e4);
-std::uint32_t __cdecl StaticInitEntry_7e21e0() { return JumpTo(0x00579a90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21e0() { return JumpTo(CallAddress(S3RE_CALL(0x00579a90, StaticInit_7e21e0))); }  // raw-ok
 S3RE_HOOK(0x00579a80, StaticInitEntry_7e21e0, StubFn, Original_StaticInitEntry_7e21e0, StaticInitEntry_7e21e0);
-std::uint32_t __cdecl StaticInitEntry_7e21dc() { return JumpTo(0x00579ae0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21dc() { return JumpTo(CallAddress(S3RE_CALL(0x00579ae0, StaticInit_7e21dc))); }  // raw-ok
 S3RE_HOOK(0x00579ad0, StaticInitEntry_7e21dc, StubFn, Original_StaticInitEntry_7e21dc, StaticInitEntry_7e21dc);
-std::uint32_t __cdecl StaticInitEntry_7e21d8() { return JumpTo(0x00579b40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21d8() { return JumpTo(CallAddress(S3RE_CALL(0x00579b40, StaticInit_7e21d8))); }  // raw-ok
 S3RE_HOOK(0x00579b30, StaticInitEntry_7e21d8, StubFn, Original_StaticInitEntry_7e21d8, StaticInitEntry_7e21d8);
-std::uint32_t __cdecl StaticInitEntry_7e21d4() { return JumpTo(0x00579b90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21d4() { return JumpTo(CallAddress(S3RE_CALL(0x00579b90, StaticInit_7e21d4))); }  // raw-ok
 S3RE_HOOK(0x00579b80, StaticInitEntry_7e21d4, StubFn, Original_StaticInitEntry_7e21d4, StaticInitEntry_7e21d4);
-std::uint32_t __cdecl StaticInitEntry_7e21d0() { return JumpTo(0x00579be0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21d0() { return JumpTo(CallAddress(S3RE_CALL(0x00579be0, StaticInit_7e21d0))); }  // raw-ok
 S3RE_HOOK(0x00579bd0, StaticInitEntry_7e21d0, StubFn, Original_StaticInitEntry_7e21d0, StaticInitEntry_7e21d0);
-std::uint32_t __cdecl StaticInitEntry_7e21cc() { return JumpTo(0x00579c40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21cc() { return JumpTo(CallAddress(S3RE_CALL(0x00579c40, StaticInit_7e21cc))); }  // raw-ok
 S3RE_HOOK(0x00579c30, StaticInitEntry_7e21cc, StubFn, Original_StaticInitEntry_7e21cc, StaticInitEntry_7e21cc);
-std::uint32_t __cdecl StaticInitEntry_7e21c8() { return JumpTo(0x00579c90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21c8() { return JumpTo(CallAddress(S3RE_CALL(0x00579c90, StaticInit_7e21c8))); }  // raw-ok
 S3RE_HOOK(0x00579c80, StaticInitEntry_7e21c8, StubFn, Original_StaticInitEntry_7e21c8, StaticInitEntry_7e21c8);
-std::uint32_t __cdecl StaticInitEntry_7e21c4() { return JumpTo(0x00579ce0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21c4() { return JumpTo(CallAddress(S3RE_CALL(0x00579ce0, StaticInit_7e21c4))); }  // raw-ok
 S3RE_HOOK(0x00579cd0, StaticInitEntry_7e21c4, StubFn, Original_StaticInitEntry_7e21c4, StaticInitEntry_7e21c4);
-std::uint32_t __cdecl StaticInitEntry_7e21c0() { return JumpTo(0x00579d40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21c0() { return JumpTo(CallAddress(S3RE_CALL(0x00579d40, StaticInit_7e21c0))); }  // raw-ok
 S3RE_HOOK(0x00579d30, StaticInitEntry_7e21c0, StubFn, Original_StaticInitEntry_7e21c0, StaticInitEntry_7e21c0);
-std::uint32_t __cdecl StaticInitEntry_7e21bc() { return JumpTo(0x00579d90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21bc() { return JumpTo(CallAddress(S3RE_CALL(0x00579d90, StaticInit_7e21bc))); }  // raw-ok
 S3RE_HOOK(0x00579d80, StaticInitEntry_7e21bc, StubFn, Original_StaticInitEntry_7e21bc, StaticInitEntry_7e21bc);
-std::uint32_t __cdecl StaticInitEntry_7e21b8() { return JumpTo(0x00579de0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21b8() { return JumpTo(CallAddress(S3RE_CALL(0x00579de0, StaticInit_7e21b8))); }  // raw-ok
 S3RE_HOOK(0x00579dd0, StaticInitEntry_7e21b8, StubFn, Original_StaticInitEntry_7e21b8, StaticInitEntry_7e21b8);
-std::uint32_t __cdecl StaticInitEntry_7e21b4() { return JumpTo(0x00579e40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21b4() { return JumpTo(CallAddress(S3RE_CALL(0x00579e40, StaticInit_7e21b4))); }  // raw-ok
 S3RE_HOOK(0x00579e30, StaticInitEntry_7e21b4, StubFn, Original_StaticInitEntry_7e21b4, StaticInitEntry_7e21b4);
-std::uint32_t __cdecl StaticInitEntry_7e21b0() { return JumpTo(0x00579ea0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21b0() { return JumpTo(CallAddress(S3RE_CALL(0x00579ea0, StaticInit_7e21b0))); }  // raw-ok
 S3RE_HOOK(0x00579e90, StaticInitEntry_7e21b0, StubFn, Original_StaticInitEntry_7e21b0, StaticInitEntry_7e21b0);
-std::uint32_t __cdecl StaticInitEntry_7e21ac() { return JumpTo(0x00579ef0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21ac() { return JumpTo(CallAddress(S3RE_CALL(0x00579ef0, StaticInit_7e21ac))); }  // raw-ok
 S3RE_HOOK(0x00579ee0, StaticInitEntry_7e21ac, StubFn, Original_StaticInitEntry_7e21ac, StaticInitEntry_7e21ac);
-std::uint32_t __cdecl StaticInitEntry_7e21a8() { return JumpTo(0x00579f50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21a8() { return JumpTo(CallAddress(S3RE_CALL(0x00579f50, StaticInit_7e21a8))); }  // raw-ok
 S3RE_HOOK(0x00579f40, StaticInitEntry_7e21a8, StubFn, Original_StaticInitEntry_7e21a8, StaticInitEntry_7e21a8);
-std::uint32_t __cdecl StaticInitEntry_7e21a4() { return JumpTo(0x00579fb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21a4() { return JumpTo(CallAddress(S3RE_CALL(0x00579fb0, StaticInit_7e21a4))); }  // raw-ok
 S3RE_HOOK(0x00579fa0, StaticInitEntry_7e21a4, StubFn, Original_StaticInitEntry_7e21a4, StaticInitEntry_7e21a4);
-std::uint32_t __cdecl StaticInitEntry_7e21a0() { return JumpTo(0x0057a000); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e21a0() { return JumpTo(CallAddress(S3RE_CALL(0x0057a000, StaticInit_7e21a0))); }  // raw-ok
 S3RE_HOOK(0x00579ff0, StaticInitEntry_7e21a0, StubFn, Original_StaticInitEntry_7e21a0, StaticInitEntry_7e21a0);
-std::uint32_t __cdecl StaticInitEntry_7e219c() { return JumpTo(0x0057a050); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e219c() { return JumpTo(CallAddress(S3RE_CALL(0x0057a050, StaticInit_7e219c))); }  // raw-ok
 S3RE_HOOK(0x0057a040, StaticInitEntry_7e219c, StubFn, Original_StaticInitEntry_7e219c, StaticInitEntry_7e219c);
-std::uint32_t __cdecl StaticInitEntry_7e2198() { return JumpTo(0x0057a0b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2198() { return JumpTo(CallAddress(S3RE_CALL(0x0057a0b0, StaticInit_7e2198))); }  // raw-ok
 S3RE_HOOK(0x0057a0a0, StaticInitEntry_7e2198, StubFn, Original_StaticInitEntry_7e2198, StaticInitEntry_7e2198);
-std::uint32_t __cdecl StaticInitEntry_7e2194() { return JumpTo(0x0057a100); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2194() { return JumpTo(CallAddress(S3RE_CALL(0x0057a100, StaticInit_7e2194))); }  // raw-ok
 S3RE_HOOK(0x0057a0f0, StaticInitEntry_7e2194, StubFn, Original_StaticInitEntry_7e2194, StaticInitEntry_7e2194);
-std::uint32_t __cdecl StaticInitEntry_7e2190() { return JumpTo(0x0057a150); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2190() { return JumpTo(CallAddress(S3RE_CALL(0x0057a150, StaticInit_7e2190))); }  // raw-ok
 S3RE_HOOK(0x0057a140, StaticInitEntry_7e2190, StubFn, Original_StaticInitEntry_7e2190, StaticInitEntry_7e2190);
-std::uint32_t __cdecl StaticInitEntry_7e218c() { return JumpTo(0x0057a1b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e218c() { return JumpTo(CallAddress(S3RE_CALL(0x0057a1b0, StaticInit_7e218c))); }  // raw-ok
 S3RE_HOOK(0x0057a1a0, StaticInitEntry_7e218c, StubFn, Original_StaticInitEntry_7e218c, StaticInitEntry_7e218c);
-std::uint32_t __cdecl StaticInitEntry_7e2188() { return JumpTo(0x0057a200); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2188() { return JumpTo(CallAddress(S3RE_CALL(0x0057a200, StaticInit_7e2188))); }  // raw-ok
 S3RE_HOOK(0x0057a1f0, StaticInitEntry_7e2188, StubFn, Original_StaticInitEntry_7e2188, StaticInitEntry_7e2188);
-std::uint32_t __cdecl StaticInitEntry_7e2184() { return JumpTo(0x0057a250); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2184() { return JumpTo(CallAddress(S3RE_CALL(0x0057a250, StaticInit_7e2184))); }  // raw-ok
 S3RE_HOOK(0x0057a240, StaticInitEntry_7e2184, StubFn, Original_StaticInitEntry_7e2184, StaticInitEntry_7e2184);
-std::uint32_t __cdecl StaticInitEntry_7e2180() { return JumpTo(0x0057a2b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2180() { return JumpTo(CallAddress(S3RE_CALL(0x0057a2b0, StaticInit_7e2180))); }  // raw-ok
 S3RE_HOOK(0x0057a2a0, StaticInitEntry_7e2180, StubFn, Original_StaticInitEntry_7e2180, StaticInitEntry_7e2180);
-std::uint32_t __cdecl StaticInitEntry_7e217c() { return JumpTo(0x0057a300); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e217c() { return JumpTo(CallAddress(S3RE_CALL(0x0057a300, StaticInit_7e217c))); }  // raw-ok
 S3RE_HOOK(0x0057a2f0, StaticInitEntry_7e217c, StubFn, Original_StaticInitEntry_7e217c, StaticInitEntry_7e217c);
-std::uint32_t __cdecl StaticInitEntry_7e2178() { return JumpTo(0x0057a350); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2178() { return JumpTo(CallAddress(S3RE_CALL(0x0057a350, StaticInit_7e2178))); }  // raw-ok
 S3RE_HOOK(0x0057a340, StaticInitEntry_7e2178, StubFn, Original_StaticInitEntry_7e2178, StaticInitEntry_7e2178);
-std::uint32_t __cdecl StaticInitEntry_7e2174() { return JumpTo(0x0057a3b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2174() { return JumpTo(CallAddress(S3RE_CALL(0x0057a3b0, StaticInit_7e2174))); }  // raw-ok
 S3RE_HOOK(0x0057a3a0, StaticInitEntry_7e2174, StubFn, Original_StaticInitEntry_7e2174, StaticInitEntry_7e2174);
-std::uint32_t __cdecl StaticInitEntry_7e2170() { return JumpTo(0x0057a410); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2170() { return JumpTo(CallAddress(S3RE_CALL(0x0057a410, StaticInit_7e2170))); }  // raw-ok
 S3RE_HOOK(0x0057a400, StaticInitEntry_7e2170, StubFn, Original_StaticInitEntry_7e2170, StaticInitEntry_7e2170);
-std::uint32_t __cdecl StaticInitEntry_7e216c() { return JumpTo(0x0057a460); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e216c() { return JumpTo(CallAddress(S3RE_CALL(0x0057a460, StaticInit_7e216c))); }  // raw-ok
 S3RE_HOOK(0x0057a450, StaticInitEntry_7e216c, StubFn, Original_StaticInitEntry_7e216c, StaticInitEntry_7e216c);
-std::uint32_t __cdecl StaticInitEntry_7e2168() { return JumpTo(0x0057a4c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2168() { return JumpTo(CallAddress(S3RE_CALL(0x0057a4c0, StaticInit_7e2168))); }  // raw-ok
 S3RE_HOOK(0x0057a4b0, StaticInitEntry_7e2168, StubFn, Original_StaticInitEntry_7e2168, StaticInitEntry_7e2168);
-std::uint32_t __cdecl StaticInitEntry_7e2164() { return JumpTo(0x0057a520); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2164() { return JumpTo(CallAddress(S3RE_CALL(0x0057a520, StaticInit_7e2164))); }  // raw-ok
 S3RE_HOOK(0x0057a510, StaticInitEntry_7e2164, StubFn, Original_StaticInitEntry_7e2164, StaticInitEntry_7e2164);
-std::uint32_t __cdecl StaticInitEntry_7e2160() { return JumpTo(0x0057a570); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2160() { return JumpTo(CallAddress(S3RE_CALL(0x0057a570, StaticInit_7e2160))); }  // raw-ok
 S3RE_HOOK(0x0057a560, StaticInitEntry_7e2160, StubFn, Original_StaticInitEntry_7e2160, StaticInitEntry_7e2160);
-std::uint32_t __cdecl StaticInitEntry_7e215c() { return JumpTo(0x0057a5c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e215c() { return JumpTo(CallAddress(S3RE_CALL(0x0057a5c0, StaticInit_7e215c))); }  // raw-ok
 S3RE_HOOK(0x0057a5b0, StaticInitEntry_7e215c, StubFn, Original_StaticInitEntry_7e215c, StaticInitEntry_7e215c);
-std::uint32_t __cdecl StaticInitEntry_7e2158() { return JumpTo(0x0057a620); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2158() { return JumpTo(CallAddress(S3RE_CALL(0x0057a620, StaticInit_7e2158))); }  // raw-ok
 S3RE_HOOK(0x0057a610, StaticInitEntry_7e2158, StubFn, Original_StaticInitEntry_7e2158, StaticInitEntry_7e2158);
-std::uint32_t __cdecl StaticInitEntry_7e2154() { return JumpTo(0x0057a670); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2154() { return JumpTo(CallAddress(S3RE_CALL(0x0057a670, StaticInit_7e2154))); }  // raw-ok
 S3RE_HOOK(0x0057a660, StaticInitEntry_7e2154, StubFn, Original_StaticInitEntry_7e2154, StaticInitEntry_7e2154);
-std::uint32_t __cdecl StaticInitEntry_7e2150() { return JumpTo(0x0057a6c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2150() { return JumpTo(CallAddress(S3RE_CALL(0x0057a6c0, StaticInit_7e2150))); }  // raw-ok
 S3RE_HOOK(0x0057a6b0, StaticInitEntry_7e2150, StubFn, Original_StaticInitEntry_7e2150, StaticInitEntry_7e2150);
-std::uint32_t __cdecl StaticInitEntry_7e214c() { return JumpTo(0x0057a720); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e214c() { return JumpTo(CallAddress(S3RE_CALL(0x0057a720, StaticInit_7e214c))); }  // raw-ok
 S3RE_HOOK(0x0057a710, StaticInitEntry_7e214c, StubFn, Original_StaticInitEntry_7e214c, StaticInitEntry_7e214c);
-std::uint32_t __cdecl StaticInitEntry_7e2148() { return JumpTo(0x0057a770); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2148() { return JumpTo(CallAddress(S3RE_CALL(0x0057a770, StaticInit_7e2148))); }  // raw-ok
 S3RE_HOOK(0x0057a760, StaticInitEntry_7e2148, StubFn, Original_StaticInitEntry_7e2148, StaticInitEntry_7e2148);
-std::uint32_t __cdecl StaticInitEntry_7e2144() { return JumpTo(0x0057a7c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2144() { return JumpTo(CallAddress(S3RE_CALL(0x0057a7c0, StaticInit_7e2144))); }  // raw-ok
 S3RE_HOOK(0x0057a7b0, StaticInitEntry_7e2144, StubFn, Original_StaticInitEntry_7e2144, StaticInitEntry_7e2144);
-std::uint32_t __cdecl StaticInitEntry_7e2140() { return JumpTo(0x0057a820); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2140() { return JumpTo(CallAddress(S3RE_CALL(0x0057a820, StaticInit_7e2140))); }  // raw-ok
 S3RE_HOOK(0x0057a810, StaticInitEntry_7e2140, StubFn, Original_StaticInitEntry_7e2140, StaticInitEntry_7e2140);
-std::uint32_t __cdecl StaticInitEntry_7e213c() { return JumpTo(0x0057a870); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e213c() { return JumpTo(CallAddress(S3RE_CALL(0x0057a870, StaticInit_7e213c))); }  // raw-ok
 S3RE_HOOK(0x0057a860, StaticInitEntry_7e213c, StubFn, Original_StaticInitEntry_7e213c, StaticInitEntry_7e213c);
-std::uint32_t __cdecl StaticInitEntry_7e2138() { return JumpTo(0x0057a8c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2138() { return JumpTo(CallAddress(S3RE_CALL(0x0057a8c0, StaticInit_7e2138))); }  // raw-ok
 S3RE_HOOK(0x0057a8b0, StaticInitEntry_7e2138, StubFn, Original_StaticInitEntry_7e2138, StaticInitEntry_7e2138);
-std::uint32_t __cdecl StaticInitEntry_7e2134() { return JumpTo(0x0057a920); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2134() { return JumpTo(CallAddress(S3RE_CALL(0x0057a920, StaticInit_7e2134))); }  // raw-ok
 S3RE_HOOK(0x0057a910, StaticInitEntry_7e2134, StubFn, Original_StaticInitEntry_7e2134, StaticInitEntry_7e2134);
-std::uint32_t __cdecl StaticInitEntry_7e2130() { return JumpTo(0x0057a980); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2130() { return JumpTo(CallAddress(S3RE_CALL(0x0057a980, StaticInit_7e2130))); }  // raw-ok
 S3RE_HOOK(0x0057a970, StaticInitEntry_7e2130, StubFn, Original_StaticInitEntry_7e2130, StaticInitEntry_7e2130);
-std::uint32_t __cdecl StaticInitEntry_7e212c() { return JumpTo(0x0057a9d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e212c() { return JumpTo(CallAddress(S3RE_CALL(0x0057a9d0, StaticInit_7e212c))); }  // raw-ok
 S3RE_HOOK(0x0057a9c0, StaticInitEntry_7e212c, StubFn, Original_StaticInitEntry_7e212c, StaticInitEntry_7e212c);
-std::uint32_t __cdecl StaticInitEntry_7e2128() { return JumpTo(0x0057aa30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2128() { return JumpTo(CallAddress(S3RE_CALL(0x0057aa30, StaticInit_7e2128))); }  // raw-ok
 S3RE_HOOK(0x0057aa20, StaticInitEntry_7e2128, StubFn, Original_StaticInitEntry_7e2128, StaticInitEntry_7e2128);
-std::uint32_t __cdecl StaticInitEntry_7e2124() { return JumpTo(0x0057aa90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2124() { return JumpTo(CallAddress(S3RE_CALL(0x0057aa90, StaticInit_7e2124))); }  // raw-ok
 S3RE_HOOK(0x0057aa80, StaticInitEntry_7e2124, StubFn, Original_StaticInitEntry_7e2124, StaticInitEntry_7e2124);
-std::uint32_t __cdecl StaticInitEntry_7e2120() { return JumpTo(0x0057aae0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2120() { return JumpTo(CallAddress(S3RE_CALL(0x0057aae0, StaticInit_7e2120))); }  // raw-ok
 S3RE_HOOK(0x0057aad0, StaticInitEntry_7e2120, StubFn, Original_StaticInitEntry_7e2120, StaticInitEntry_7e2120);
-std::uint32_t __cdecl StaticInitEntry_7e249c() { return JumpTo(0x0057b680); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e249c() { return JumpTo(CallAddress(S3RE_CALL(0x0057b680, StaticInit_7e249c))); }  // raw-ok
 S3RE_HOOK(0x0057b670, StaticInitEntry_7e249c, StubFn, Original_StaticInitEntry_7e249c, StaticInitEntry_7e249c);
-std::uint32_t __cdecl StaticInitEntry_7e2498() { return JumpTo(0x0057b6e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2498() { return JumpTo(CallAddress(S3RE_CALL(0x0057b6e0, StaticInit_7e2498))); }  // raw-ok
 S3RE_HOOK(0x0057b6d0, StaticInitEntry_7e2498, StubFn, Original_StaticInitEntry_7e2498, StaticInitEntry_7e2498);
-std::uint32_t __cdecl StaticInitEntry_7e2494() { return JumpTo(0x0057b740); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2494() { return JumpTo(CallAddress(S3RE_CALL(0x0057b740, StaticInit_7e2494))); }  // raw-ok
 S3RE_HOOK(0x0057b730, StaticInitEntry_7e2494, StubFn, Original_StaticInitEntry_7e2494, StaticInitEntry_7e2494);
-std::uint32_t __cdecl StaticInitEntry_7e2490() { return JumpTo(0x0057b7a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2490() { return JumpTo(CallAddress(S3RE_CALL(0x0057b7a0, StaticInit_7e2490))); }  // raw-ok
 S3RE_HOOK(0x0057b790, StaticInitEntry_7e2490, StubFn, Original_StaticInitEntry_7e2490, StaticInitEntry_7e2490);
-std::uint32_t __cdecl StaticInitEntry_7e248c() { return JumpTo(0x0057b7f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e248c() { return JumpTo(CallAddress(S3RE_CALL(0x0057b7f0, StaticInit_7e248c))); }  // raw-ok
 S3RE_HOOK(0x0057b7e0, StaticInitEntry_7e248c, StubFn, Original_StaticInitEntry_7e248c, StaticInitEntry_7e248c);
-std::uint32_t __cdecl StaticInitEntry_7e2488() { return JumpTo(0x0057b850); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2488() { return JumpTo(CallAddress(S3RE_CALL(0x0057b850, StaticInit_7e2488))); }  // raw-ok
 S3RE_HOOK(0x0057b840, StaticInitEntry_7e2488, StubFn, Original_StaticInitEntry_7e2488, StaticInitEntry_7e2488);
-std::uint32_t __cdecl StaticInitEntry_7e2484() { return JumpTo(0x0057b8a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2484() { return JumpTo(CallAddress(S3RE_CALL(0x0057b8a0, StaticInit_7e2484))); }  // raw-ok
 S3RE_HOOK(0x0057b890, StaticInitEntry_7e2484, StubFn, Original_StaticInitEntry_7e2484, StaticInitEntry_7e2484);
-std::uint32_t __cdecl StaticInitEntry_7e2480() { return JumpTo(0x0057b8f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2480() { return JumpTo(CallAddress(S3RE_CALL(0x0057b8f0, StaticInit_7e2480))); }  // raw-ok
 S3RE_HOOK(0x0057b8e0, StaticInitEntry_7e2480, StubFn, Original_StaticInitEntry_7e2480, StaticInitEntry_7e2480);
-std::uint32_t __cdecl StaticInitEntry_7e247c() { return JumpTo(0x0057b950); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e247c() { return JumpTo(CallAddress(S3RE_CALL(0x0057b950, StaticInit_7e247c))); }  // raw-ok
 S3RE_HOOK(0x0057b940, StaticInitEntry_7e247c, StubFn, Original_StaticInitEntry_7e247c, StaticInitEntry_7e247c);
-std::uint32_t __cdecl StaticInitEntry_7e2478() { return JumpTo(0x0057b9a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2478() { return JumpTo(CallAddress(S3RE_CALL(0x0057b9a0, StaticInit_7e2478))); }  // raw-ok
 S3RE_HOOK(0x0057b990, StaticInitEntry_7e2478, StubFn, Original_StaticInitEntry_7e2478, StaticInitEntry_7e2478);
-std::uint32_t __cdecl StaticInitEntry_7e2474() { return JumpTo(0x0057b9f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2474() { return JumpTo(CallAddress(S3RE_CALL(0x0057b9f0, StaticInit_7e2474))); }  // raw-ok
 S3RE_HOOK(0x0057b9e0, StaticInitEntry_7e2474, StubFn, Original_StaticInitEntry_7e2474, StaticInitEntry_7e2474);
-std::uint32_t __cdecl StaticInitEntry_7e2470() { return JumpTo(0x0057ba50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2470() { return JumpTo(CallAddress(S3RE_CALL(0x0057ba50, StaticInit_7e2470))); }  // raw-ok
 S3RE_HOOK(0x0057ba40, StaticInitEntry_7e2470, StubFn, Original_StaticInitEntry_7e2470, StaticInitEntry_7e2470);
-std::uint32_t __cdecl StaticInitEntry_7e246c() { return JumpTo(0x0057baa0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e246c() { return JumpTo(CallAddress(S3RE_CALL(0x0057baa0, StaticInit_7e246c))); }  // raw-ok
 S3RE_HOOK(0x0057ba90, StaticInitEntry_7e246c, StubFn, Original_StaticInitEntry_7e246c, StaticInitEntry_7e246c);
-std::uint32_t __cdecl StaticInitEntry_7e2468() { return JumpTo(0x0057baf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2468() { return JumpTo(CallAddress(S3RE_CALL(0x0057baf0, StaticInit_7e2468))); }  // raw-ok
 S3RE_HOOK(0x0057bae0, StaticInitEntry_7e2468, StubFn, Original_StaticInitEntry_7e2468, StaticInitEntry_7e2468);
-std::uint32_t __cdecl StaticInitEntry_7e2464() { return JumpTo(0x0057bb50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2464() { return JumpTo(CallAddress(S3RE_CALL(0x0057bb50, StaticInit_7e2464))); }  // raw-ok
 S3RE_HOOK(0x0057bb40, StaticInitEntry_7e2464, StubFn, Original_StaticInitEntry_7e2464, StaticInitEntry_7e2464);
-std::uint32_t __cdecl StaticInitEntry_7e2460() { return JumpTo(0x0057bbb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2460() { return JumpTo(CallAddress(S3RE_CALL(0x0057bbb0, StaticInit_7e2460))); }  // raw-ok
 S3RE_HOOK(0x0057bba0, StaticInitEntry_7e2460, StubFn, Original_StaticInitEntry_7e2460, StaticInitEntry_7e2460);
-std::uint32_t __cdecl StaticInitEntry_7e245c() { return JumpTo(0x0057bc00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e245c() { return JumpTo(CallAddress(S3RE_CALL(0x0057bc00, StaticInit_7e245c))); }  // raw-ok
 S3RE_HOOK(0x0057bbf0, StaticInitEntry_7e245c, StubFn, Original_StaticInitEntry_7e245c, StaticInitEntry_7e245c);
-std::uint32_t __cdecl StaticInitEntry_7e2458() { return JumpTo(0x0057bc60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2458() { return JumpTo(CallAddress(S3RE_CALL(0x0057bc60, StaticInit_7e2458))); }  // raw-ok
 S3RE_HOOK(0x0057bc50, StaticInitEntry_7e2458, StubFn, Original_StaticInitEntry_7e2458, StaticInitEntry_7e2458);
-std::uint32_t __cdecl StaticInitEntry_7e2454() { return JumpTo(0x0057bcc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2454() { return JumpTo(CallAddress(S3RE_CALL(0x0057bcc0, StaticInit_7e2454))); }  // raw-ok
 S3RE_HOOK(0x0057bcb0, StaticInitEntry_7e2454, StubFn, Original_StaticInitEntry_7e2454, StaticInitEntry_7e2454);
-std::uint32_t __cdecl StaticInitEntry_7e2450() { return JumpTo(0x0057bd10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2450() { return JumpTo(CallAddress(S3RE_CALL(0x0057bd10, StaticInit_7e2450))); }  // raw-ok
 S3RE_HOOK(0x0057bd00, StaticInitEntry_7e2450, StubFn, Original_StaticInitEntry_7e2450, StaticInitEntry_7e2450);
-std::uint32_t __cdecl StaticInitEntry_7e244c() { return JumpTo(0x0057bd60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e244c() { return JumpTo(CallAddress(S3RE_CALL(0x0057bd60, StaticInit_7e244c))); }  // raw-ok
 S3RE_HOOK(0x0057bd50, StaticInitEntry_7e244c, StubFn, Original_StaticInitEntry_7e244c, StaticInitEntry_7e244c);
-std::uint32_t __cdecl StaticInitEntry_7e2448() { return JumpTo(0x0057bdc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2448() { return JumpTo(CallAddress(S3RE_CALL(0x0057bdc0, StaticInit_7e2448))); }  // raw-ok
 S3RE_HOOK(0x0057bdb0, StaticInitEntry_7e2448, StubFn, Original_StaticInitEntry_7e2448, StaticInitEntry_7e2448);
-std::uint32_t __cdecl StaticInitEntry_7e2444() { return JumpTo(0x0057be10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2444() { return JumpTo(CallAddress(S3RE_CALL(0x0057be10, StaticInit_7e2444))); }  // raw-ok
 S3RE_HOOK(0x0057be00, StaticInitEntry_7e2444, StubFn, Original_StaticInitEntry_7e2444, StaticInitEntry_7e2444);
-std::uint32_t __cdecl StaticInitEntry_7e2440() { return JumpTo(0x0057be60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2440() { return JumpTo(CallAddress(S3RE_CALL(0x0057be60, StaticInit_7e2440))); }  // raw-ok
 S3RE_HOOK(0x0057be50, StaticInitEntry_7e2440, StubFn, Original_StaticInitEntry_7e2440, StaticInitEntry_7e2440);
-std::uint32_t __cdecl StaticInitEntry_7e243c() { return JumpTo(0x0057bec0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e243c() { return JumpTo(CallAddress(S3RE_CALL(0x0057bec0, StaticInit_7e243c))); }  // raw-ok
 S3RE_HOOK(0x0057beb0, StaticInitEntry_7e243c, StubFn, Original_StaticInitEntry_7e243c, StaticInitEntry_7e243c);
-std::uint32_t __cdecl StaticInitEntry_7e2438() { return JumpTo(0x0057bf10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2438() { return JumpTo(CallAddress(S3RE_CALL(0x0057bf10, StaticInit_7e2438))); }  // raw-ok
 S3RE_HOOK(0x0057bf00, StaticInitEntry_7e2438, StubFn, Original_StaticInitEntry_7e2438, StaticInitEntry_7e2438);
-std::uint32_t __cdecl StaticInitEntry_7e2434() { return JumpTo(0x0057bf60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2434() { return JumpTo(CallAddress(S3RE_CALL(0x0057bf60, StaticInit_7e2434))); }  // raw-ok
 S3RE_HOOK(0x0057bf50, StaticInitEntry_7e2434, StubFn, Original_StaticInitEntry_7e2434, StaticInitEntry_7e2434);
-std::uint32_t __cdecl StaticInitEntry_7e2430() { return JumpTo(0x0057bfc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2430() { return JumpTo(CallAddress(S3RE_CALL(0x0057bfc0, StaticInit_7e2430))); }  // raw-ok
 S3RE_HOOK(0x0057bfb0, StaticInitEntry_7e2430, StubFn, Original_StaticInitEntry_7e2430, StaticInitEntry_7e2430);
-std::uint32_t __cdecl StaticInitEntry_7e242c() { return JumpTo(0x0057c010); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e242c() { return JumpTo(CallAddress(S3RE_CALL(0x0057c010, StaticInit_7e242c))); }  // raw-ok
 S3RE_HOOK(0x0057c000, StaticInitEntry_7e242c, StubFn, Original_StaticInitEntry_7e242c, StaticInitEntry_7e242c);
-std::uint32_t __cdecl StaticInitEntry_7e2428() { return JumpTo(0x0057c060); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2428() { return JumpTo(CallAddress(S3RE_CALL(0x0057c060, StaticInit_7e2428))); }  // raw-ok
 S3RE_HOOK(0x0057c050, StaticInitEntry_7e2428, StubFn, Original_StaticInitEntry_7e2428, StaticInitEntry_7e2428);
-std::uint32_t __cdecl StaticInitEntry_7e2424() { return JumpTo(0x0057c0c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2424() { return JumpTo(CallAddress(S3RE_CALL(0x0057c0c0, StaticInit_7e2424))); }  // raw-ok
 S3RE_HOOK(0x0057c0b0, StaticInitEntry_7e2424, StubFn, Original_StaticInitEntry_7e2424, StaticInitEntry_7e2424);
-std::uint32_t __cdecl StaticInitEntry_7e2420() { return JumpTo(0x0057c120); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2420() { return JumpTo(CallAddress(S3RE_CALL(0x0057c120, StaticInit_7e2420))); }  // raw-ok
 S3RE_HOOK(0x0057c110, StaticInitEntry_7e2420, StubFn, Original_StaticInitEntry_7e2420, StaticInitEntry_7e2420);
-std::uint32_t __cdecl StaticInitEntry_7e241c() { return JumpTo(0x0057c170); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e241c() { return JumpTo(CallAddress(S3RE_CALL(0x0057c170, StaticInit_7e241c))); }  // raw-ok
 S3RE_HOOK(0x0057c160, StaticInitEntry_7e241c, StubFn, Original_StaticInitEntry_7e241c, StaticInitEntry_7e241c);
-std::uint32_t __cdecl StaticInitEntry_7e2418() { return JumpTo(0x0057c1d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2418() { return JumpTo(CallAddress(S3RE_CALL(0x0057c1d0, StaticInit_7e2418))); }  // raw-ok
 S3RE_HOOK(0x0057c1c0, StaticInitEntry_7e2418, StubFn, Original_StaticInitEntry_7e2418, StaticInitEntry_7e2418);
-std::uint32_t __cdecl StaticInitEntry_7e2414() { return JumpTo(0x0057c230); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2414() { return JumpTo(CallAddress(S3RE_CALL(0x0057c230, StaticInit_7e2414))); }  // raw-ok
 S3RE_HOOK(0x0057c220, StaticInitEntry_7e2414, StubFn, Original_StaticInitEntry_7e2414, StaticInitEntry_7e2414);
-std::uint32_t __cdecl StaticInitEntry_7e2410() { return JumpTo(0x0057c280); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2410() { return JumpTo(CallAddress(S3RE_CALL(0x0057c280, StaticInit_7e2410))); }  // raw-ok
 S3RE_HOOK(0x0057c270, StaticInitEntry_7e2410, StubFn, Original_StaticInitEntry_7e2410, StaticInitEntry_7e2410);
-std::uint32_t __cdecl StaticInitEntry_7e240c() { return JumpTo(0x0057c2d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e240c() { return JumpTo(CallAddress(S3RE_CALL(0x0057c2d0, StaticInit_7e240c))); }  // raw-ok
 S3RE_HOOK(0x0057c2c0, StaticInitEntry_7e240c, StubFn, Original_StaticInitEntry_7e240c, StaticInitEntry_7e240c);
-std::uint32_t __cdecl StaticInitEntry_7e2408() { return JumpTo(0x0057c330); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2408() { return JumpTo(CallAddress(S3RE_CALL(0x0057c330, StaticInit_7e2408))); }  // raw-ok
 S3RE_HOOK(0x0057c320, StaticInitEntry_7e2408, StubFn, Original_StaticInitEntry_7e2408, StaticInitEntry_7e2408);
-std::uint32_t __cdecl StaticInitEntry_7e2404() { return JumpTo(0x0057c380); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2404() { return JumpTo(CallAddress(S3RE_CALL(0x0057c380, StaticInit_7e2404))); }  // raw-ok
 S3RE_HOOK(0x0057c370, StaticInitEntry_7e2404, StubFn, Original_StaticInitEntry_7e2404, StaticInitEntry_7e2404);
-std::uint32_t __cdecl StaticInitEntry_7e2400() { return JumpTo(0x0057c3d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2400() { return JumpTo(CallAddress(S3RE_CALL(0x0057c3d0, StaticInit_7e2400))); }  // raw-ok
 S3RE_HOOK(0x0057c3c0, StaticInitEntry_7e2400, StubFn, Original_StaticInitEntry_7e2400, StaticInitEntry_7e2400);
-std::uint32_t __cdecl StaticInitEntry_7e23fc() { return JumpTo(0x0057c430); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23fc() { return JumpTo(CallAddress(S3RE_CALL(0x0057c430, StaticInit_7e23fc))); }  // raw-ok
 S3RE_HOOK(0x0057c420, StaticInitEntry_7e23fc, StubFn, Original_StaticInitEntry_7e23fc, StaticInitEntry_7e23fc);
-std::uint32_t __cdecl StaticInitEntry_7e23f8() { return JumpTo(0x0057c480); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23f8() { return JumpTo(CallAddress(S3RE_CALL(0x0057c480, StaticInit_7e23f8))); }  // raw-ok
 S3RE_HOOK(0x0057c470, StaticInitEntry_7e23f8, StubFn, Original_StaticInitEntry_7e23f8, StaticInitEntry_7e23f8);
-std::uint32_t __cdecl StaticInitEntry_7e23f4() { return JumpTo(0x0057c4d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23f4() { return JumpTo(CallAddress(S3RE_CALL(0x0057c4d0, StaticInit_7e23f4))); }  // raw-ok
 S3RE_HOOK(0x0057c4c0, StaticInitEntry_7e23f4, StubFn, Original_StaticInitEntry_7e23f4, StaticInitEntry_7e23f4);
-std::uint32_t __cdecl StaticInitEntry_7e23f0() { return JumpTo(0x0057c530); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23f0() { return JumpTo(CallAddress(S3RE_CALL(0x0057c530, StaticInit_7e23f0))); }  // raw-ok
 S3RE_HOOK(0x0057c520, StaticInitEntry_7e23f0, StubFn, Original_StaticInitEntry_7e23f0, StaticInitEntry_7e23f0);
-std::uint32_t __cdecl StaticInitEntry_7e23ec() { return JumpTo(0x0057c580); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23ec() { return JumpTo(CallAddress(S3RE_CALL(0x0057c580, StaticInit_7e23ec))); }  // raw-ok
 S3RE_HOOK(0x0057c570, StaticInitEntry_7e23ec, StubFn, Original_StaticInitEntry_7e23ec, StaticInitEntry_7e23ec);
-std::uint32_t __cdecl StaticInitEntry_7e23e8() { return JumpTo(0x0057c5d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23e8() { return JumpTo(CallAddress(S3RE_CALL(0x0057c5d0, StaticInit_7e23e8))); }  // raw-ok
 S3RE_HOOK(0x0057c5c0, StaticInitEntry_7e23e8, StubFn, Original_StaticInitEntry_7e23e8, StaticInitEntry_7e23e8);
-std::uint32_t __cdecl StaticInitEntry_7e23e4() { return JumpTo(0x0057c630); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23e4() { return JumpTo(CallAddress(S3RE_CALL(0x0057c630, StaticInit_7e23e4))); }  // raw-ok
 S3RE_HOOK(0x0057c620, StaticInitEntry_7e23e4, StubFn, Original_StaticInitEntry_7e23e4, StaticInitEntry_7e23e4);
-std::uint32_t __cdecl StaticInitEntry_7e23e0() { return JumpTo(0x0057c690); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23e0() { return JumpTo(CallAddress(S3RE_CALL(0x0057c690, StaticInit_7e23e0))); }  // raw-ok
 S3RE_HOOK(0x0057c680, StaticInitEntry_7e23e0, StubFn, Original_StaticInitEntry_7e23e0, StaticInitEntry_7e23e0);
-std::uint32_t __cdecl StaticInitEntry_7e23dc() { return JumpTo(0x0057c6e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23dc() { return JumpTo(CallAddress(S3RE_CALL(0x0057c6e0, StaticInit_7e23dc))); }  // raw-ok
 S3RE_HOOK(0x0057c6d0, StaticInitEntry_7e23dc, StubFn, Original_StaticInitEntry_7e23dc, StaticInitEntry_7e23dc);
-std::uint32_t __cdecl StaticInitEntry_7e23d8() { return JumpTo(0x0057c740); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23d8() { return JumpTo(CallAddress(S3RE_CALL(0x0057c740, StaticInit_7e23d8))); }  // raw-ok
 S3RE_HOOK(0x0057c730, StaticInitEntry_7e23d8, StubFn, Original_StaticInitEntry_7e23d8, StaticInitEntry_7e23d8);
-std::uint32_t __cdecl StaticInitEntry_7e23d4() { return JumpTo(0x0057c7a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23d4() { return JumpTo(CallAddress(S3RE_CALL(0x0057c7a0, StaticInit_7e23d4))); }  // raw-ok
 S3RE_HOOK(0x0057c790, StaticInitEntry_7e23d4, StubFn, Original_StaticInitEntry_7e23d4, StaticInitEntry_7e23d4);
-std::uint32_t __cdecl StaticInitEntry_7e23d0() { return JumpTo(0x0057c7f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23d0() { return JumpTo(CallAddress(S3RE_CALL(0x0057c7f0, StaticInit_7e23d0))); }  // raw-ok
 S3RE_HOOK(0x0057c7e0, StaticInitEntry_7e23d0, StubFn, Original_StaticInitEntry_7e23d0, StaticInitEntry_7e23d0);
-std::uint32_t __cdecl StaticInitEntry_7e23cc() { return JumpTo(0x0057c840); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23cc() { return JumpTo(CallAddress(S3RE_CALL(0x0057c840, StaticInit_7e23cc))); }  // raw-ok
 S3RE_HOOK(0x0057c830, StaticInitEntry_7e23cc, StubFn, Original_StaticInitEntry_7e23cc, StaticInitEntry_7e23cc);
-std::uint32_t __cdecl StaticInitEntry_7e23c8() { return JumpTo(0x0057c8a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23c8() { return JumpTo(CallAddress(S3RE_CALL(0x0057c8a0, StaticInit_7e23c8))); }  // raw-ok
 S3RE_HOOK(0x0057c890, StaticInitEntry_7e23c8, StubFn, Original_StaticInitEntry_7e23c8, StaticInitEntry_7e23c8);
-std::uint32_t __cdecl StaticInitEntry_7e23c4() { return JumpTo(0x0057c8f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23c4() { return JumpTo(CallAddress(S3RE_CALL(0x0057c8f0, StaticInit_7e23c4))); }  // raw-ok
 S3RE_HOOK(0x0057c8e0, StaticInitEntry_7e23c4, StubFn, Original_StaticInitEntry_7e23c4, StaticInitEntry_7e23c4);
-std::uint32_t __cdecl StaticInitEntry_7e23c0() { return JumpTo(0x0057c940); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23c0() { return JumpTo(CallAddress(S3RE_CALL(0x0057c940, StaticInit_7e23c0))); }  // raw-ok
 S3RE_HOOK(0x0057c930, StaticInitEntry_7e23c0, StubFn, Original_StaticInitEntry_7e23c0, StaticInitEntry_7e23c0);
-std::uint32_t __cdecl StaticInitEntry_7e23bc() { return JumpTo(0x0057c9a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23bc() { return JumpTo(CallAddress(S3RE_CALL(0x0057c9a0, StaticInit_7e23bc))); }  // raw-ok
 S3RE_HOOK(0x0057c990, StaticInitEntry_7e23bc, StubFn, Original_StaticInitEntry_7e23bc, StaticInitEntry_7e23bc);
-std::uint32_t __cdecl StaticInitEntry_7e23b8() { return JumpTo(0x0057c9f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23b8() { return JumpTo(CallAddress(S3RE_CALL(0x0057c9f0, StaticInit_7e23b8))); }  // raw-ok
 S3RE_HOOK(0x0057c9e0, StaticInitEntry_7e23b8, StubFn, Original_StaticInitEntry_7e23b8, StaticInitEntry_7e23b8);
-std::uint32_t __cdecl StaticInitEntry_7e23b4() { return JumpTo(0x0057ca40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23b4() { return JumpTo(CallAddress(S3RE_CALL(0x0057ca40, StaticInit_7e23b4))); }  // raw-ok
 S3RE_HOOK(0x0057ca30, StaticInitEntry_7e23b4, StubFn, Original_StaticInitEntry_7e23b4, StaticInitEntry_7e23b4);
-std::uint32_t __cdecl StaticInitEntry_7e23b0() { return JumpTo(0x0057caa0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23b0() { return JumpTo(CallAddress(S3RE_CALL(0x0057caa0, StaticInit_7e23b0))); }  // raw-ok
 S3RE_HOOK(0x0057ca90, StaticInitEntry_7e23b0, StubFn, Original_StaticInitEntry_7e23b0, StaticInitEntry_7e23b0);
-std::uint32_t __cdecl StaticInitEntry_7e23ac() { return JumpTo(0x0057caf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23ac() { return JumpTo(CallAddress(S3RE_CALL(0x0057caf0, StaticInit_7e23ac))); }  // raw-ok
 S3RE_HOOK(0x0057cae0, StaticInitEntry_7e23ac, StubFn, Original_StaticInitEntry_7e23ac, StaticInitEntry_7e23ac);
-std::uint32_t __cdecl StaticInitEntry_7e23a8() { return JumpTo(0x0057cb40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23a8() { return JumpTo(CallAddress(S3RE_CALL(0x0057cb40, StaticInit_7e23a8))); }  // raw-ok
 S3RE_HOOK(0x0057cb30, StaticInitEntry_7e23a8, StubFn, Original_StaticInitEntry_7e23a8, StaticInitEntry_7e23a8);
-std::uint32_t __cdecl StaticInitEntry_7e23a4() { return JumpTo(0x0057cba0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23a4() { return JumpTo(CallAddress(S3RE_CALL(0x0057cba0, StaticInit_7e23a4))); }  // raw-ok
 S3RE_HOOK(0x0057cb90, StaticInitEntry_7e23a4, StubFn, Original_StaticInitEntry_7e23a4, StaticInitEntry_7e23a4);
-std::uint32_t __cdecl StaticInitEntry_7e23a0() { return JumpTo(0x0057cc00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e23a0() { return JumpTo(CallAddress(S3RE_CALL(0x0057cc00, StaticInit_7e23a0))); }  // raw-ok
 S3RE_HOOK(0x0057cbf0, StaticInitEntry_7e23a0, StubFn, Original_StaticInitEntry_7e23a0, StaticInitEntry_7e23a0);
-std::uint32_t __cdecl StaticInitEntry_7e239c() { return JumpTo(0x0057cc50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e239c() { return JumpTo(CallAddress(S3RE_CALL(0x0057cc50, StaticInit_7e239c))); }  // raw-ok
 S3RE_HOOK(0x0057cc40, StaticInitEntry_7e239c, StubFn, Original_StaticInitEntry_7e239c, StaticInitEntry_7e239c);
-std::uint32_t __cdecl StaticInitEntry_7e2398() { return JumpTo(0x0057ccb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2398() { return JumpTo(CallAddress(S3RE_CALL(0x0057ccb0, StaticInit_7e2398))); }  // raw-ok
 S3RE_HOOK(0x0057cca0, StaticInitEntry_7e2398, StubFn, Original_StaticInitEntry_7e2398, StaticInitEntry_7e2398);
-std::uint32_t __cdecl StaticInitEntry_7e2394() { return JumpTo(0x0057cd10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2394() { return JumpTo(CallAddress(S3RE_CALL(0x0057cd10, StaticInit_7e2394))); }  // raw-ok
 S3RE_HOOK(0x0057cd00, StaticInitEntry_7e2394, StubFn, Original_StaticInitEntry_7e2394, StaticInitEntry_7e2394);
-std::uint32_t __cdecl StaticInitEntry_7e2390() { return JumpTo(0x0057cd60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2390() { return JumpTo(CallAddress(S3RE_CALL(0x0057cd60, StaticInit_7e2390))); }  // raw-ok
 S3RE_HOOK(0x0057cd50, StaticInitEntry_7e2390, StubFn, Original_StaticInitEntry_7e2390, StaticInitEntry_7e2390);
-std::uint32_t __cdecl StaticInitEntry_7e270c() { return JumpTo(0x00580cc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e270c() { return JumpTo(CallAddress(S3RE_CALL(0x00580cc0, StaticInit_7e270c))); }  // raw-ok
 S3RE_HOOK(0x00580cb0, StaticInitEntry_7e270c, StubFn, Original_StaticInitEntry_7e270c, StaticInitEntry_7e270c);
-std::uint32_t __cdecl StaticInitEntry_7e2708() { return JumpTo(0x00580d20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2708() { return JumpTo(CallAddress(S3RE_CALL(0x00580d20, StaticInit_7e2708))); }  // raw-ok
 S3RE_HOOK(0x00580d10, StaticInitEntry_7e2708, StubFn, Original_StaticInitEntry_7e2708, StaticInitEntry_7e2708);
-std::uint32_t __cdecl StaticInitEntry_7e2704() { return JumpTo(0x00580d80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2704() { return JumpTo(CallAddress(S3RE_CALL(0x00580d80, StaticInit_7e2704))); }  // raw-ok
 S3RE_HOOK(0x00580d70, StaticInitEntry_7e2704, StubFn, Original_StaticInitEntry_7e2704, StaticInitEntry_7e2704);
-std::uint32_t __cdecl StaticInitEntry_7e2700() { return JumpTo(0x00580de0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2700() { return JumpTo(CallAddress(S3RE_CALL(0x00580de0, StaticInit_7e2700))); }  // raw-ok
 S3RE_HOOK(0x00580dd0, StaticInitEntry_7e2700, StubFn, Original_StaticInitEntry_7e2700, StaticInitEntry_7e2700);
-std::uint32_t __cdecl StaticInitEntry_7e26fc() { return JumpTo(0x00580e30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26fc() { return JumpTo(CallAddress(S3RE_CALL(0x00580e30, StaticInit_7e26fc))); }  // raw-ok
 S3RE_HOOK(0x00580e20, StaticInitEntry_7e26fc, StubFn, Original_StaticInitEntry_7e26fc, StaticInitEntry_7e26fc);
-std::uint32_t __cdecl StaticInitEntry_7e26f8() { return JumpTo(0x00580e90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26f8() { return JumpTo(CallAddress(S3RE_CALL(0x00580e90, StaticInit_7e26f8))); }  // raw-ok
 S3RE_HOOK(0x00580e80, StaticInitEntry_7e26f8, StubFn, Original_StaticInitEntry_7e26f8, StaticInitEntry_7e26f8);
-std::uint32_t __cdecl StaticInitEntry_7e26f4() { return JumpTo(0x00580ee0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26f4() { return JumpTo(CallAddress(S3RE_CALL(0x00580ee0, StaticInit_7e26f4))); }  // raw-ok
 S3RE_HOOK(0x00580ed0, StaticInitEntry_7e26f4, StubFn, Original_StaticInitEntry_7e26f4, StaticInitEntry_7e26f4);
-std::uint32_t __cdecl StaticInitEntry_7e26f0() { return JumpTo(0x00580f30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26f0() { return JumpTo(CallAddress(S3RE_CALL(0x00580f30, StaticInit_7e26f0))); }  // raw-ok
 S3RE_HOOK(0x00580f20, StaticInitEntry_7e26f0, StubFn, Original_StaticInitEntry_7e26f0, StaticInitEntry_7e26f0);
-std::uint32_t __cdecl StaticInitEntry_7e26ec() { return JumpTo(0x00580f90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26ec() { return JumpTo(CallAddress(S3RE_CALL(0x00580f90, StaticInit_7e26ec))); }  // raw-ok
 S3RE_HOOK(0x00580f80, StaticInitEntry_7e26ec, StubFn, Original_StaticInitEntry_7e26ec, StaticInitEntry_7e26ec);
-std::uint32_t __cdecl StaticInitEntry_7e26e8() { return JumpTo(0x00580fe0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26e8() { return JumpTo(CallAddress(S3RE_CALL(0x00580fe0, StaticInit_7e26e8))); }  // raw-ok
 S3RE_HOOK(0x00580fd0, StaticInitEntry_7e26e8, StubFn, Original_StaticInitEntry_7e26e8, StaticInitEntry_7e26e8);
-std::uint32_t __cdecl StaticInitEntry_7e26e4() { return JumpTo(0x00581030); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26e4() { return JumpTo(CallAddress(S3RE_CALL(0x00581030, StaticInit_7e26e4))); }  // raw-ok
 S3RE_HOOK(0x00581020, StaticInitEntry_7e26e4, StubFn, Original_StaticInitEntry_7e26e4, StaticInitEntry_7e26e4);
-std::uint32_t __cdecl StaticInitEntry_7e26e0() { return JumpTo(0x00581090); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26e0() { return JumpTo(CallAddress(S3RE_CALL(0x00581090, StaticInit_7e26e0))); }  // raw-ok
 S3RE_HOOK(0x00581080, StaticInitEntry_7e26e0, StubFn, Original_StaticInitEntry_7e26e0, StaticInitEntry_7e26e0);
-std::uint32_t __cdecl StaticInitEntry_7e26dc() { return JumpTo(0x005810e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26dc() { return JumpTo(CallAddress(S3RE_CALL(0x005810e0, StaticInit_7e26dc))); }  // raw-ok
 S3RE_HOOK(0x005810d0, StaticInitEntry_7e26dc, StubFn, Original_StaticInitEntry_7e26dc, StaticInitEntry_7e26dc);
-std::uint32_t __cdecl StaticInitEntry_7e26d8() { return JumpTo(0x00581130); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26d8() { return JumpTo(CallAddress(S3RE_CALL(0x00581130, StaticInit_7e26d8))); }  // raw-ok
 S3RE_HOOK(0x00581120, StaticInitEntry_7e26d8, StubFn, Original_StaticInitEntry_7e26d8, StaticInitEntry_7e26d8);
-std::uint32_t __cdecl StaticInitEntry_7e26d4() { return JumpTo(0x00581190); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26d4() { return JumpTo(CallAddress(S3RE_CALL(0x00581190, StaticInit_7e26d4))); }  // raw-ok
 S3RE_HOOK(0x00581180, StaticInitEntry_7e26d4, StubFn, Original_StaticInitEntry_7e26d4, StaticInitEntry_7e26d4);
-std::uint32_t __cdecl StaticInitEntry_7e26d0() { return JumpTo(0x005811f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26d0() { return JumpTo(CallAddress(S3RE_CALL(0x005811f0, StaticInit_7e26d0))); }  // raw-ok
 S3RE_HOOK(0x005811e0, StaticInitEntry_7e26d0, StubFn, Original_StaticInitEntry_7e26d0, StaticInitEntry_7e26d0);
-std::uint32_t __cdecl StaticInitEntry_7e26cc() { return JumpTo(0x00581240); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26cc() { return JumpTo(CallAddress(S3RE_CALL(0x00581240, StaticInit_7e26cc))); }  // raw-ok
 S3RE_HOOK(0x00581230, StaticInitEntry_7e26cc, StubFn, Original_StaticInitEntry_7e26cc, StaticInitEntry_7e26cc);
-std::uint32_t __cdecl StaticInitEntry_7e26c8() { return JumpTo(0x005812a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26c8() { return JumpTo(CallAddress(S3RE_CALL(0x005812a0, StaticInit_7e26c8))); }  // raw-ok
 S3RE_HOOK(0x00581290, StaticInitEntry_7e26c8, StubFn, Original_StaticInitEntry_7e26c8, StaticInitEntry_7e26c8);
-std::uint32_t __cdecl StaticInitEntry_7e26c4() { return JumpTo(0x00581300); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26c4() { return JumpTo(CallAddress(S3RE_CALL(0x00581300, StaticInit_7e26c4))); }  // raw-ok
 S3RE_HOOK(0x005812f0, StaticInitEntry_7e26c4, StubFn, Original_StaticInitEntry_7e26c4, StaticInitEntry_7e26c4);
-std::uint32_t __cdecl StaticInitEntry_7e26c0() { return JumpTo(0x00581350); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26c0() { return JumpTo(CallAddress(S3RE_CALL(0x00581350, StaticInit_7e26c0))); }  // raw-ok
 S3RE_HOOK(0x00581340, StaticInitEntry_7e26c0, StubFn, Original_StaticInitEntry_7e26c0, StaticInitEntry_7e26c0);
-std::uint32_t __cdecl StaticInitEntry_7e26bc() { return JumpTo(0x005813a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26bc() { return JumpTo(CallAddress(S3RE_CALL(0x005813a0, StaticInit_7e26bc))); }  // raw-ok
 S3RE_HOOK(0x00581390, StaticInitEntry_7e26bc, StubFn, Original_StaticInitEntry_7e26bc, StaticInitEntry_7e26bc);
-std::uint32_t __cdecl StaticInitEntry_7e26b8() { return JumpTo(0x00581400); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26b8() { return JumpTo(CallAddress(S3RE_CALL(0x00581400, StaticInit_7e26b8))); }  // raw-ok
 S3RE_HOOK(0x005813f0, StaticInitEntry_7e26b8, StubFn, Original_StaticInitEntry_7e26b8, StaticInitEntry_7e26b8);
-std::uint32_t __cdecl StaticInitEntry_7e26b4() { return JumpTo(0x00581450); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26b4() { return JumpTo(CallAddress(S3RE_CALL(0x00581450, StaticInit_7e26b4))); }  // raw-ok
 S3RE_HOOK(0x00581440, StaticInitEntry_7e26b4, StubFn, Original_StaticInitEntry_7e26b4, StaticInitEntry_7e26b4);
-std::uint32_t __cdecl StaticInitEntry_7e26b0() { return JumpTo(0x005814a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26b0() { return JumpTo(CallAddress(S3RE_CALL(0x005814a0, StaticInit_7e26b0))); }  // raw-ok
 S3RE_HOOK(0x00581490, StaticInitEntry_7e26b0, StubFn, Original_StaticInitEntry_7e26b0, StaticInitEntry_7e26b0);
-std::uint32_t __cdecl StaticInitEntry_7e26ac() { return JumpTo(0x00581500); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26ac() { return JumpTo(CallAddress(S3RE_CALL(0x00581500, StaticInit_7e26ac))); }  // raw-ok
 S3RE_HOOK(0x005814f0, StaticInitEntry_7e26ac, StubFn, Original_StaticInitEntry_7e26ac, StaticInitEntry_7e26ac);
-std::uint32_t __cdecl StaticInitEntry_7e26a8() { return JumpTo(0x00581550); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26a8() { return JumpTo(CallAddress(S3RE_CALL(0x00581550, StaticInit_7e26a8))); }  // raw-ok
 S3RE_HOOK(0x00581540, StaticInitEntry_7e26a8, StubFn, Original_StaticInitEntry_7e26a8, StaticInitEntry_7e26a8);
-std::uint32_t __cdecl StaticInitEntry_7e26a4() { return JumpTo(0x005815a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26a4() { return JumpTo(CallAddress(S3RE_CALL(0x005815a0, StaticInit_7e26a4))); }  // raw-ok
 S3RE_HOOK(0x00581590, StaticInitEntry_7e26a4, StubFn, Original_StaticInitEntry_7e26a4, StaticInitEntry_7e26a4);
-std::uint32_t __cdecl StaticInitEntry_7e26a0() { return JumpTo(0x00581600); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e26a0() { return JumpTo(CallAddress(S3RE_CALL(0x00581600, StaticInit_7e26a0))); }  // raw-ok
 S3RE_HOOK(0x005815f0, StaticInitEntry_7e26a0, StubFn, Original_StaticInitEntry_7e26a0, StaticInitEntry_7e26a0);
-std::uint32_t __cdecl StaticInitEntry_7e269c() { return JumpTo(0x00581650); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e269c() { return JumpTo(CallAddress(S3RE_CALL(0x00581650, StaticInit_7e269c))); }  // raw-ok
 S3RE_HOOK(0x00581640, StaticInitEntry_7e269c, StubFn, Original_StaticInitEntry_7e269c, StaticInitEntry_7e269c);
-std::uint32_t __cdecl StaticInitEntry_7e2698() { return JumpTo(0x005816a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2698() { return JumpTo(CallAddress(S3RE_CALL(0x005816a0, StaticInit_7e2698))); }  // raw-ok
 S3RE_HOOK(0x00581690, StaticInitEntry_7e2698, StubFn, Original_StaticInitEntry_7e2698, StaticInitEntry_7e2698);
-std::uint32_t __cdecl StaticInitEntry_7e2694() { return JumpTo(0x00581700); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2694() { return JumpTo(CallAddress(S3RE_CALL(0x00581700, StaticInit_7e2694))); }  // raw-ok
 S3RE_HOOK(0x005816f0, StaticInitEntry_7e2694, StubFn, Original_StaticInitEntry_7e2694, StaticInitEntry_7e2694);
-std::uint32_t __cdecl StaticInitEntry_7e2690() { return JumpTo(0x00581760); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2690() { return JumpTo(CallAddress(S3RE_CALL(0x00581760, StaticInit_7e2690))); }  // raw-ok
 S3RE_HOOK(0x00581750, StaticInitEntry_7e2690, StubFn, Original_StaticInitEntry_7e2690, StaticInitEntry_7e2690);
-std::uint32_t __cdecl StaticInitEntry_7e268c() { return JumpTo(0x005817b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e268c() { return JumpTo(CallAddress(S3RE_CALL(0x005817b0, StaticInit_7e268c))); }  // raw-ok
 S3RE_HOOK(0x005817a0, StaticInitEntry_7e268c, StubFn, Original_StaticInitEntry_7e268c, StaticInitEntry_7e268c);
-std::uint32_t __cdecl StaticInitEntry_7e2688() { return JumpTo(0x00581810); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2688() { return JumpTo(CallAddress(S3RE_CALL(0x00581810, StaticInit_7e2688))); }  // raw-ok
 S3RE_HOOK(0x00581800, StaticInitEntry_7e2688, StubFn, Original_StaticInitEntry_7e2688, StaticInitEntry_7e2688);
-std::uint32_t __cdecl StaticInitEntry_7e2684() { return JumpTo(0x00581870); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2684() { return JumpTo(CallAddress(S3RE_CALL(0x00581870, StaticInit_7e2684))); }  // raw-ok
 S3RE_HOOK(0x00581860, StaticInitEntry_7e2684, StubFn, Original_StaticInitEntry_7e2684, StaticInitEntry_7e2684);
-std::uint32_t __cdecl StaticInitEntry_7e2680() { return JumpTo(0x005818c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2680() { return JumpTo(CallAddress(S3RE_CALL(0x005818c0, StaticInit_7e2680))); }  // raw-ok
 S3RE_HOOK(0x005818b0, StaticInitEntry_7e2680, StubFn, Original_StaticInitEntry_7e2680, StaticInitEntry_7e2680);
-std::uint32_t __cdecl StaticInitEntry_7e267c() { return JumpTo(0x00581910); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e267c() { return JumpTo(CallAddress(S3RE_CALL(0x00581910, StaticInit_7e267c))); }  // raw-ok
 S3RE_HOOK(0x00581900, StaticInitEntry_7e267c, StubFn, Original_StaticInitEntry_7e267c, StaticInitEntry_7e267c);
-std::uint32_t __cdecl StaticInitEntry_7e2678() { return JumpTo(0x00581970); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2678() { return JumpTo(CallAddress(S3RE_CALL(0x00581970, StaticInit_7e2678))); }  // raw-ok
 S3RE_HOOK(0x00581960, StaticInitEntry_7e2678, StubFn, Original_StaticInitEntry_7e2678, StaticInitEntry_7e2678);
-std::uint32_t __cdecl StaticInitEntry_7e2674() { return JumpTo(0x005819c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2674() { return JumpTo(CallAddress(S3RE_CALL(0x005819c0, StaticInit_7e2674))); }  // raw-ok
 S3RE_HOOK(0x005819b0, StaticInitEntry_7e2674, StubFn, Original_StaticInitEntry_7e2674, StaticInitEntry_7e2674);
-std::uint32_t __cdecl StaticInitEntry_7e2670() { return JumpTo(0x00581a10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2670() { return JumpTo(CallAddress(S3RE_CALL(0x00581a10, StaticInit_7e2670))); }  // raw-ok
 S3RE_HOOK(0x00581a00, StaticInitEntry_7e2670, StubFn, Original_StaticInitEntry_7e2670, StaticInitEntry_7e2670);
-std::uint32_t __cdecl StaticInitEntry_7e266c() { return JumpTo(0x00581a70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e266c() { return JumpTo(CallAddress(S3RE_CALL(0x00581a70, StaticInit_7e266c))); }  // raw-ok
 S3RE_HOOK(0x00581a60, StaticInitEntry_7e266c, StubFn, Original_StaticInitEntry_7e266c, StaticInitEntry_7e266c);
-std::uint32_t __cdecl StaticInitEntry_7e2668() { return JumpTo(0x00581ac0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2668() { return JumpTo(CallAddress(S3RE_CALL(0x00581ac0, StaticInit_7e2668))); }  // raw-ok
 S3RE_HOOK(0x00581ab0, StaticInitEntry_7e2668, StubFn, Original_StaticInitEntry_7e2668, StaticInitEntry_7e2668);
-std::uint32_t __cdecl StaticInitEntry_7e2664() { return JumpTo(0x00581b10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2664() { return JumpTo(CallAddress(S3RE_CALL(0x00581b10, StaticInit_7e2664))); }  // raw-ok
 S3RE_HOOK(0x00581b00, StaticInitEntry_7e2664, StubFn, Original_StaticInitEntry_7e2664, StaticInitEntry_7e2664);
-std::uint32_t __cdecl StaticInitEntry_7e2660() { return JumpTo(0x00581b70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2660() { return JumpTo(CallAddress(S3RE_CALL(0x00581b70, StaticInit_7e2660))); }  // raw-ok
 S3RE_HOOK(0x00581b60, StaticInitEntry_7e2660, StubFn, Original_StaticInitEntry_7e2660, StaticInitEntry_7e2660);
-std::uint32_t __cdecl StaticInitEntry_7e265c() { return JumpTo(0x00581bc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e265c() { return JumpTo(CallAddress(S3RE_CALL(0x00581bc0, StaticInit_7e265c))); }  // raw-ok
 S3RE_HOOK(0x00581bb0, StaticInitEntry_7e265c, StubFn, Original_StaticInitEntry_7e265c, StaticInitEntry_7e265c);
-std::uint32_t __cdecl StaticInitEntry_7e2658() { return JumpTo(0x00581c10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2658() { return JumpTo(CallAddress(S3RE_CALL(0x00581c10, StaticInit_7e2658))); }  // raw-ok
 S3RE_HOOK(0x00581c00, StaticInitEntry_7e2658, StubFn, Original_StaticInitEntry_7e2658, StaticInitEntry_7e2658);
-std::uint32_t __cdecl StaticInitEntry_7e2654() { return JumpTo(0x00581c70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2654() { return JumpTo(CallAddress(S3RE_CALL(0x00581c70, StaticInit_7e2654))); }  // raw-ok
 S3RE_HOOK(0x00581c60, StaticInitEntry_7e2654, StubFn, Original_StaticInitEntry_7e2654, StaticInitEntry_7e2654);
-std::uint32_t __cdecl StaticInitEntry_7e2650() { return JumpTo(0x00581cd0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2650() { return JumpTo(CallAddress(S3RE_CALL(0x00581cd0, StaticInit_7e2650))); }  // raw-ok
 S3RE_HOOK(0x00581cc0, StaticInitEntry_7e2650, StubFn, Original_StaticInitEntry_7e2650, StaticInitEntry_7e2650);
-std::uint32_t __cdecl StaticInitEntry_7e264c() { return JumpTo(0x00581d20); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e264c() { return JumpTo(CallAddress(S3RE_CALL(0x00581d20, StaticInit_7e264c))); }  // raw-ok
 S3RE_HOOK(0x00581d10, StaticInitEntry_7e264c, StubFn, Original_StaticInitEntry_7e264c, StaticInitEntry_7e264c);
-std::uint32_t __cdecl StaticInitEntry_7e2648() { return JumpTo(0x00581d80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2648() { return JumpTo(CallAddress(S3RE_CALL(0x00581d80, StaticInit_7e2648))); }  // raw-ok
 S3RE_HOOK(0x00581d70, StaticInitEntry_7e2648, StubFn, Original_StaticInitEntry_7e2648, StaticInitEntry_7e2648);
-std::uint32_t __cdecl StaticInitEntry_7e2644() { return JumpTo(0x00581de0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2644() { return JumpTo(CallAddress(S3RE_CALL(0x00581de0, StaticInit_7e2644))); }  // raw-ok
 S3RE_HOOK(0x00581dd0, StaticInitEntry_7e2644, StubFn, Original_StaticInitEntry_7e2644, StaticInitEntry_7e2644);
-std::uint32_t __cdecl StaticInitEntry_7e2640() { return JumpTo(0x00581e30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2640() { return JumpTo(CallAddress(S3RE_CALL(0x00581e30, StaticInit_7e2640))); }  // raw-ok
 S3RE_HOOK(0x00581e20, StaticInitEntry_7e2640, StubFn, Original_StaticInitEntry_7e2640, StaticInitEntry_7e2640);
-std::uint32_t __cdecl StaticInitEntry_7e263c() { return JumpTo(0x00581e80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e263c() { return JumpTo(CallAddress(S3RE_CALL(0x00581e80, StaticInit_7e263c))); }  // raw-ok
 S3RE_HOOK(0x00581e70, StaticInitEntry_7e263c, StubFn, Original_StaticInitEntry_7e263c, StaticInitEntry_7e263c);
-std::uint32_t __cdecl StaticInitEntry_7e2638() { return JumpTo(0x00581ee0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2638() { return JumpTo(CallAddress(S3RE_CALL(0x00581ee0, StaticInit_7e2638))); }  // raw-ok
 S3RE_HOOK(0x00581ed0, StaticInitEntry_7e2638, StubFn, Original_StaticInitEntry_7e2638, StaticInitEntry_7e2638);
-std::uint32_t __cdecl StaticInitEntry_7e2634() { return JumpTo(0x00581f30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2634() { return JumpTo(CallAddress(S3RE_CALL(0x00581f30, StaticInit_7e2634))); }  // raw-ok
 S3RE_HOOK(0x00581f20, StaticInitEntry_7e2634, StubFn, Original_StaticInitEntry_7e2634, StaticInitEntry_7e2634);
-std::uint32_t __cdecl StaticInitEntry_7e2630() { return JumpTo(0x00581f80); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2630() { return JumpTo(CallAddress(S3RE_CALL(0x00581f80, StaticInit_7e2630))); }  // raw-ok
 S3RE_HOOK(0x00581f70, StaticInitEntry_7e2630, StubFn, Original_StaticInitEntry_7e2630, StaticInitEntry_7e2630);
-std::uint32_t __cdecl StaticInitEntry_7e262c() { return JumpTo(0x00581fe0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e262c() { return JumpTo(CallAddress(S3RE_CALL(0x00581fe0, StaticInit_7e262c))); }  // raw-ok
 S3RE_HOOK(0x00581fd0, StaticInitEntry_7e262c, StubFn, Original_StaticInitEntry_7e262c, StaticInitEntry_7e262c);
-std::uint32_t __cdecl StaticInitEntry_7e2628() { return JumpTo(0x00582030); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2628() { return JumpTo(CallAddress(S3RE_CALL(0x00582030, StaticInit_7e2628))); }  // raw-ok
 S3RE_HOOK(0x00582020, StaticInitEntry_7e2628, StubFn, Original_StaticInitEntry_7e2628, StaticInitEntry_7e2628);
-std::uint32_t __cdecl StaticInitEntry_7e2624() { return JumpTo(0x00582080); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2624() { return JumpTo(CallAddress(S3RE_CALL(0x00582080, StaticInit_7e2624))); }  // raw-ok
 S3RE_HOOK(0x00582070, StaticInitEntry_7e2624, StubFn, Original_StaticInitEntry_7e2624, StaticInitEntry_7e2624);
-std::uint32_t __cdecl StaticInitEntry_7e2620() { return JumpTo(0x005820e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2620() { return JumpTo(CallAddress(S3RE_CALL(0x005820e0, StaticInit_7e2620))); }  // raw-ok
 S3RE_HOOK(0x005820d0, StaticInitEntry_7e2620, StubFn, Original_StaticInitEntry_7e2620, StaticInitEntry_7e2620);
-std::uint32_t __cdecl StaticInitEntry_7e261c() { return JumpTo(0x00582130); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e261c() { return JumpTo(CallAddress(S3RE_CALL(0x00582130, StaticInit_7e261c))); }  // raw-ok
 S3RE_HOOK(0x00582120, StaticInitEntry_7e261c, StubFn, Original_StaticInitEntry_7e261c, StaticInitEntry_7e261c);
-std::uint32_t __cdecl StaticInitEntry_7e2618() { return JumpTo(0x00582180); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2618() { return JumpTo(CallAddress(S3RE_CALL(0x00582180, StaticInit_7e2618))); }  // raw-ok
 S3RE_HOOK(0x00582170, StaticInitEntry_7e2618, StubFn, Original_StaticInitEntry_7e2618, StaticInitEntry_7e2618);
-std::uint32_t __cdecl StaticInitEntry_7e2614() { return JumpTo(0x005821e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2614() { return JumpTo(CallAddress(S3RE_CALL(0x005821e0, StaticInit_7e2614))); }  // raw-ok
 S3RE_HOOK(0x005821d0, StaticInitEntry_7e2614, StubFn, Original_StaticInitEntry_7e2614, StaticInitEntry_7e2614);
-std::uint32_t __cdecl StaticInitEntry_7e2610() { return JumpTo(0x00582240); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2610() { return JumpTo(CallAddress(S3RE_CALL(0x00582240, StaticInit_7e2610))); }  // raw-ok
 S3RE_HOOK(0x00582230, StaticInitEntry_7e2610, StubFn, Original_StaticInitEntry_7e2610, StaticInitEntry_7e2610);
-std::uint32_t __cdecl StaticInitEntry_7e260c() { return JumpTo(0x00582290); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e260c() { return JumpTo(CallAddress(S3RE_CALL(0x00582290, StaticInit_7e260c))); }  // raw-ok
 S3RE_HOOK(0x00582280, StaticInitEntry_7e260c, StubFn, Original_StaticInitEntry_7e260c, StaticInitEntry_7e260c);
-std::uint32_t __cdecl StaticInitEntry_7e2608() { return JumpTo(0x005822f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2608() { return JumpTo(CallAddress(S3RE_CALL(0x005822f0, StaticInit_7e2608))); }  // raw-ok
 S3RE_HOOK(0x005822e0, StaticInitEntry_7e2608, StubFn, Original_StaticInitEntry_7e2608, StaticInitEntry_7e2608);
-std::uint32_t __cdecl StaticInitEntry_7e2604() { return JumpTo(0x00582350); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2604() { return JumpTo(CallAddress(S3RE_CALL(0x00582350, StaticInit_7e2604))); }  // raw-ok
 S3RE_HOOK(0x00582340, StaticInitEntry_7e2604, StubFn, Original_StaticInitEntry_7e2604, StaticInitEntry_7e2604);
-std::uint32_t __cdecl StaticInitEntry_7e2600() { return JumpTo(0x005823a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2600() { return JumpTo(CallAddress(S3RE_CALL(0x005823a0, StaticInit_7e2600))); }  // raw-ok
 S3RE_HOOK(0x00582390, StaticInitEntry_7e2600, StubFn, Original_StaticInitEntry_7e2600, StaticInitEntry_7e2600);
-std::uint32_t __cdecl StaticInitEntry_7e297c() { return JumpTo(0x00582f60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e297c() { return JumpTo(CallAddress(S3RE_CALL(0x00582f60, StaticInit_7e297c))); }  // raw-ok
 S3RE_HOOK(0x00582f50, StaticInitEntry_7e297c, StubFn, Original_StaticInitEntry_7e297c, StaticInitEntry_7e297c);
-std::uint32_t __cdecl StaticInitEntry_7e2978() { return JumpTo(0x00582fc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2978() { return JumpTo(CallAddress(S3RE_CALL(0x00582fc0, StaticInit_7e2978))); }  // raw-ok
 S3RE_HOOK(0x00582fb0, StaticInitEntry_7e2978, StubFn, Original_StaticInitEntry_7e2978, StaticInitEntry_7e2978);
-std::uint32_t __cdecl StaticInitEntry_7e2974() { return JumpTo(0x00583020); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2974() { return JumpTo(CallAddress(S3RE_CALL(0x00583020, StaticInit_7e2974))); }  // raw-ok
 S3RE_HOOK(0x00583010, StaticInitEntry_7e2974, StubFn, Original_StaticInitEntry_7e2974, StaticInitEntry_7e2974);
-std::uint32_t __cdecl StaticInitEntry_7e2970() { return JumpTo(0x00583080); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2970() { return JumpTo(CallAddress(S3RE_CALL(0x00583080, StaticInit_7e2970))); }  // raw-ok
 S3RE_HOOK(0x00583070, StaticInitEntry_7e2970, StubFn, Original_StaticInitEntry_7e2970, StaticInitEntry_7e2970);
-std::uint32_t __cdecl StaticInitEntry_7e296c() { return JumpTo(0x005830d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e296c() { return JumpTo(CallAddress(S3RE_CALL(0x005830d0, StaticInit_7e296c))); }  // raw-ok
 S3RE_HOOK(0x005830c0, StaticInitEntry_7e296c, StubFn, Original_StaticInitEntry_7e296c, StaticInitEntry_7e296c);
-std::uint32_t __cdecl StaticInitEntry_7e2968() { return JumpTo(0x00583130); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2968() { return JumpTo(CallAddress(S3RE_CALL(0x00583130, StaticInit_7e2968))); }  // raw-ok
 S3RE_HOOK(0x00583120, StaticInitEntry_7e2968, StubFn, Original_StaticInitEntry_7e2968, StaticInitEntry_7e2968);
-std::uint32_t __cdecl StaticInitEntry_7e2964() { return JumpTo(0x00583180); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2964() { return JumpTo(CallAddress(S3RE_CALL(0x00583180, StaticInit_7e2964))); }  // raw-ok
 S3RE_HOOK(0x00583170, StaticInitEntry_7e2964, StubFn, Original_StaticInitEntry_7e2964, StaticInitEntry_7e2964);
-std::uint32_t __cdecl StaticInitEntry_7e2960() { return JumpTo(0x005831d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2960() { return JumpTo(CallAddress(S3RE_CALL(0x005831d0, StaticInit_7e2960))); }  // raw-ok
 S3RE_HOOK(0x005831c0, StaticInitEntry_7e2960, StubFn, Original_StaticInitEntry_7e2960, StaticInitEntry_7e2960);
-std::uint32_t __cdecl StaticInitEntry_7e295c() { return JumpTo(0x00583230); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e295c() { return JumpTo(CallAddress(S3RE_CALL(0x00583230, StaticInit_7e295c))); }  // raw-ok
 S3RE_HOOK(0x00583220, StaticInitEntry_7e295c, StubFn, Original_StaticInitEntry_7e295c, StaticInitEntry_7e295c);
-std::uint32_t __cdecl StaticInitEntry_7e2958() { return JumpTo(0x00583280); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2958() { return JumpTo(CallAddress(S3RE_CALL(0x00583280, StaticInit_7e2958))); }  // raw-ok
 S3RE_HOOK(0x00583270, StaticInitEntry_7e2958, StubFn, Original_StaticInitEntry_7e2958, StaticInitEntry_7e2958);
-std::uint32_t __cdecl StaticInitEntry_7e2954() { return JumpTo(0x005832d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2954() { return JumpTo(CallAddress(S3RE_CALL(0x005832d0, StaticInit_7e2954))); }  // raw-ok
 S3RE_HOOK(0x005832c0, StaticInitEntry_7e2954, StubFn, Original_StaticInitEntry_7e2954, StaticInitEntry_7e2954);
-std::uint32_t __cdecl StaticInitEntry_7e2950() { return JumpTo(0x00583330); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2950() { return JumpTo(CallAddress(S3RE_CALL(0x00583330, StaticInit_7e2950))); }  // raw-ok
 S3RE_HOOK(0x00583320, StaticInitEntry_7e2950, StubFn, Original_StaticInitEntry_7e2950, StaticInitEntry_7e2950);
-std::uint32_t __cdecl StaticInitEntry_7e294c() { return JumpTo(0x00583380); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e294c() { return JumpTo(CallAddress(S3RE_CALL(0x00583380, StaticInit_7e294c))); }  // raw-ok
 S3RE_HOOK(0x00583370, StaticInitEntry_7e294c, StubFn, Original_StaticInitEntry_7e294c, StaticInitEntry_7e294c);
-std::uint32_t __cdecl StaticInitEntry_7e2948() { return JumpTo(0x005833d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2948() { return JumpTo(CallAddress(S3RE_CALL(0x005833d0, StaticInit_7e2948))); }  // raw-ok
 S3RE_HOOK(0x005833c0, StaticInitEntry_7e2948, StubFn, Original_StaticInitEntry_7e2948, StaticInitEntry_7e2948);
-std::uint32_t __cdecl StaticInitEntry_7e2944() { return JumpTo(0x00583430); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2944() { return JumpTo(CallAddress(S3RE_CALL(0x00583430, StaticInit_7e2944))); }  // raw-ok
 S3RE_HOOK(0x00583420, StaticInitEntry_7e2944, StubFn, Original_StaticInitEntry_7e2944, StaticInitEntry_7e2944);
-std::uint32_t __cdecl StaticInitEntry_7e2940() { return JumpTo(0x00583490); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2940() { return JumpTo(CallAddress(S3RE_CALL(0x00583490, StaticInit_7e2940))); }  // raw-ok
 S3RE_HOOK(0x00583480, StaticInitEntry_7e2940, StubFn, Original_StaticInitEntry_7e2940, StaticInitEntry_7e2940);
-std::uint32_t __cdecl StaticInitEntry_7e293c() { return JumpTo(0x005834e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e293c() { return JumpTo(CallAddress(S3RE_CALL(0x005834e0, StaticInit_7e293c))); }  // raw-ok
 S3RE_HOOK(0x005834d0, StaticInitEntry_7e293c, StubFn, Original_StaticInitEntry_7e293c, StaticInitEntry_7e293c);
-std::uint32_t __cdecl StaticInitEntry_7e2938() { return JumpTo(0x00583540); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2938() { return JumpTo(CallAddress(S3RE_CALL(0x00583540, StaticInit_7e2938))); }  // raw-ok
 S3RE_HOOK(0x00583530, StaticInitEntry_7e2938, StubFn, Original_StaticInitEntry_7e2938, StaticInitEntry_7e2938);
-std::uint32_t __cdecl StaticInitEntry_7e2934() { return JumpTo(0x005835a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2934() { return JumpTo(CallAddress(S3RE_CALL(0x005835a0, StaticInit_7e2934))); }  // raw-ok
 S3RE_HOOK(0x00583590, StaticInitEntry_7e2934, StubFn, Original_StaticInitEntry_7e2934, StaticInitEntry_7e2934);
-std::uint32_t __cdecl StaticInitEntry_7e2930() { return JumpTo(0x005835f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2930() { return JumpTo(CallAddress(S3RE_CALL(0x005835f0, StaticInit_7e2930))); }  // raw-ok
 S3RE_HOOK(0x005835e0, StaticInitEntry_7e2930, StubFn, Original_StaticInitEntry_7e2930, StaticInitEntry_7e2930);
-std::uint32_t __cdecl StaticInitEntry_7e292c() { return JumpTo(0x00583640); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e292c() { return JumpTo(CallAddress(S3RE_CALL(0x00583640, StaticInit_7e292c))); }  // raw-ok
 S3RE_HOOK(0x00583630, StaticInitEntry_7e292c, StubFn, Original_StaticInitEntry_7e292c, StaticInitEntry_7e292c);
-std::uint32_t __cdecl StaticInitEntry_7e2928() { return JumpTo(0x005836a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2928() { return JumpTo(CallAddress(S3RE_CALL(0x005836a0, StaticInit_7e2928))); }  // raw-ok
 S3RE_HOOK(0x00583690, StaticInitEntry_7e2928, StubFn, Original_StaticInitEntry_7e2928, StaticInitEntry_7e2928);
-std::uint32_t __cdecl StaticInitEntry_7e2924() { return JumpTo(0x005836f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2924() { return JumpTo(CallAddress(S3RE_CALL(0x005836f0, StaticInit_7e2924))); }  // raw-ok
 S3RE_HOOK(0x005836e0, StaticInitEntry_7e2924, StubFn, Original_StaticInitEntry_7e2924, StaticInitEntry_7e2924);
-std::uint32_t __cdecl StaticInitEntry_7e2920() { return JumpTo(0x00583740); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2920() { return JumpTo(CallAddress(S3RE_CALL(0x00583740, StaticInit_7e2920))); }  // raw-ok
 S3RE_HOOK(0x00583730, StaticInitEntry_7e2920, StubFn, Original_StaticInitEntry_7e2920, StaticInitEntry_7e2920);
-std::uint32_t __cdecl StaticInitEntry_7e291c() { return JumpTo(0x005837a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e291c() { return JumpTo(CallAddress(S3RE_CALL(0x005837a0, StaticInit_7e291c))); }  // raw-ok
 S3RE_HOOK(0x00583790, StaticInitEntry_7e291c, StubFn, Original_StaticInitEntry_7e291c, StaticInitEntry_7e291c);
-std::uint32_t __cdecl StaticInitEntry_7e2918() { return JumpTo(0x005837f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2918() { return JumpTo(CallAddress(S3RE_CALL(0x005837f0, StaticInit_7e2918))); }  // raw-ok
 S3RE_HOOK(0x005837e0, StaticInitEntry_7e2918, StubFn, Original_StaticInitEntry_7e2918, StaticInitEntry_7e2918);
-std::uint32_t __cdecl StaticInitEntry_7e2914() { return JumpTo(0x00583840); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2914() { return JumpTo(CallAddress(S3RE_CALL(0x00583840, StaticInit_7e2914))); }  // raw-ok
 S3RE_HOOK(0x00583830, StaticInitEntry_7e2914, StubFn, Original_StaticInitEntry_7e2914, StaticInitEntry_7e2914);
-std::uint32_t __cdecl StaticInitEntry_7e2910() { return JumpTo(0x005838a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2910() { return JumpTo(CallAddress(S3RE_CALL(0x005838a0, StaticInit_7e2910))); }  // raw-ok
 S3RE_HOOK(0x00583890, StaticInitEntry_7e2910, StubFn, Original_StaticInitEntry_7e2910, StaticInitEntry_7e2910);
-std::uint32_t __cdecl StaticInitEntry_7e290c() { return JumpTo(0x005838f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e290c() { return JumpTo(CallAddress(S3RE_CALL(0x005838f0, StaticInit_7e290c))); }  // raw-ok
 S3RE_HOOK(0x005838e0, StaticInitEntry_7e290c, StubFn, Original_StaticInitEntry_7e290c, StaticInitEntry_7e290c);
-std::uint32_t __cdecl StaticInitEntry_7e2908() { return JumpTo(0x00583940); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2908() { return JumpTo(CallAddress(S3RE_CALL(0x00583940, StaticInit_7e2908))); }  // raw-ok
 S3RE_HOOK(0x00583930, StaticInitEntry_7e2908, StubFn, Original_StaticInitEntry_7e2908, StaticInitEntry_7e2908);
-std::uint32_t __cdecl StaticInitEntry_7e2904() { return JumpTo(0x005839a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2904() { return JumpTo(CallAddress(S3RE_CALL(0x005839a0, StaticInit_7e2904))); }  // raw-ok
 S3RE_HOOK(0x00583990, StaticInitEntry_7e2904, StubFn, Original_StaticInitEntry_7e2904, StaticInitEntry_7e2904);
-std::uint32_t __cdecl StaticInitEntry_7e2900() { return JumpTo(0x00583a00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2900() { return JumpTo(CallAddress(S3RE_CALL(0x00583a00, StaticInit_7e2900))); }  // raw-ok
 S3RE_HOOK(0x005839f0, StaticInitEntry_7e2900, StubFn, Original_StaticInitEntry_7e2900, StaticInitEntry_7e2900);
-std::uint32_t __cdecl StaticInitEntry_7e28fc() { return JumpTo(0x00583a50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28fc() { return JumpTo(CallAddress(S3RE_CALL(0x00583a50, StaticInit_7e28fc))); }  // raw-ok
 S3RE_HOOK(0x00583a40, StaticInitEntry_7e28fc, StubFn, Original_StaticInitEntry_7e28fc, StaticInitEntry_7e28fc);
-std::uint32_t __cdecl StaticInitEntry_7e28f8() { return JumpTo(0x00583ab0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28f8() { return JumpTo(CallAddress(S3RE_CALL(0x00583ab0, StaticInit_7e28f8))); }  // raw-ok
 S3RE_HOOK(0x00583aa0, StaticInitEntry_7e28f8, StubFn, Original_StaticInitEntry_7e28f8, StaticInitEntry_7e28f8);
-std::uint32_t __cdecl StaticInitEntry_7e28f4() { return JumpTo(0x00583b10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28f4() { return JumpTo(CallAddress(S3RE_CALL(0x00583b10, StaticInit_7e28f4))); }  // raw-ok
 S3RE_HOOK(0x00583b00, StaticInitEntry_7e28f4, StubFn, Original_StaticInitEntry_7e28f4, StaticInitEntry_7e28f4);
-std::uint32_t __cdecl StaticInitEntry_7e28f0() { return JumpTo(0x00583b60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28f0() { return JumpTo(CallAddress(S3RE_CALL(0x00583b60, StaticInit_7e28f0))); }  // raw-ok
 S3RE_HOOK(0x00583b50, StaticInitEntry_7e28f0, StubFn, Original_StaticInitEntry_7e28f0, StaticInitEntry_7e28f0);
-std::uint32_t __cdecl StaticInitEntry_7e28ec() { return JumpTo(0x00583bb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28ec() { return JumpTo(CallAddress(S3RE_CALL(0x00583bb0, StaticInit_7e28ec))); }  // raw-ok
 S3RE_HOOK(0x00583ba0, StaticInitEntry_7e28ec, StubFn, Original_StaticInitEntry_7e28ec, StaticInitEntry_7e28ec);
-std::uint32_t __cdecl StaticInitEntry_7e28e8() { return JumpTo(0x00583c10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28e8() { return JumpTo(CallAddress(S3RE_CALL(0x00583c10, StaticInit_7e28e8))); }  // raw-ok
 S3RE_HOOK(0x00583c00, StaticInitEntry_7e28e8, StubFn, Original_StaticInitEntry_7e28e8, StaticInitEntry_7e28e8);
-std::uint32_t __cdecl StaticInitEntry_7e28e4() { return JumpTo(0x00583c60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28e4() { return JumpTo(CallAddress(S3RE_CALL(0x00583c60, StaticInit_7e28e4))); }  // raw-ok
 S3RE_HOOK(0x00583c50, StaticInitEntry_7e28e4, StubFn, Original_StaticInitEntry_7e28e4, StaticInitEntry_7e28e4);
-std::uint32_t __cdecl StaticInitEntry_7e28e0() { return JumpTo(0x00583cb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28e0() { return JumpTo(CallAddress(S3RE_CALL(0x00583cb0, StaticInit_7e28e0))); }  // raw-ok
 S3RE_HOOK(0x00583ca0, StaticInitEntry_7e28e0, StubFn, Original_StaticInitEntry_7e28e0, StaticInitEntry_7e28e0);
-std::uint32_t __cdecl StaticInitEntry_7e28dc() { return JumpTo(0x00583d10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28dc() { return JumpTo(CallAddress(S3RE_CALL(0x00583d10, StaticInit_7e28dc))); }  // raw-ok
 S3RE_HOOK(0x00583d00, StaticInitEntry_7e28dc, StubFn, Original_StaticInitEntry_7e28dc, StaticInitEntry_7e28dc);
-std::uint32_t __cdecl StaticInitEntry_7e28d8() { return JumpTo(0x00583d60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28d8() { return JumpTo(CallAddress(S3RE_CALL(0x00583d60, StaticInit_7e28d8))); }  // raw-ok
 S3RE_HOOK(0x00583d50, StaticInitEntry_7e28d8, StubFn, Original_StaticInitEntry_7e28d8, StaticInitEntry_7e28d8);
-std::uint32_t __cdecl StaticInitEntry_7e28d4() { return JumpTo(0x00583db0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28d4() { return JumpTo(CallAddress(S3RE_CALL(0x00583db0, StaticInit_7e28d4))); }  // raw-ok
 S3RE_HOOK(0x00583da0, StaticInitEntry_7e28d4, StubFn, Original_StaticInitEntry_7e28d4, StaticInitEntry_7e28d4);
-std::uint32_t __cdecl StaticInitEntry_7e28d0() { return JumpTo(0x00583e10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28d0() { return JumpTo(CallAddress(S3RE_CALL(0x00583e10, StaticInit_7e28d0))); }  // raw-ok
 S3RE_HOOK(0x00583e00, StaticInitEntry_7e28d0, StubFn, Original_StaticInitEntry_7e28d0, StaticInitEntry_7e28d0);
-std::uint32_t __cdecl StaticInitEntry_7e28cc() { return JumpTo(0x00583e60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28cc() { return JumpTo(CallAddress(S3RE_CALL(0x00583e60, StaticInit_7e28cc))); }  // raw-ok
 S3RE_HOOK(0x00583e50, StaticInitEntry_7e28cc, StubFn, Original_StaticInitEntry_7e28cc, StaticInitEntry_7e28cc);
-std::uint32_t __cdecl StaticInitEntry_7e28c8() { return JumpTo(0x00583eb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28c8() { return JumpTo(CallAddress(S3RE_CALL(0x00583eb0, StaticInit_7e28c8))); }  // raw-ok
 S3RE_HOOK(0x00583ea0, StaticInitEntry_7e28c8, StubFn, Original_StaticInitEntry_7e28c8, StaticInitEntry_7e28c8);
-std::uint32_t __cdecl StaticInitEntry_7e28c4() { return JumpTo(0x00583f10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28c4() { return JumpTo(CallAddress(S3RE_CALL(0x00583f10, StaticInit_7e28c4))); }  // raw-ok
 S3RE_HOOK(0x00583f00, StaticInitEntry_7e28c4, StubFn, Original_StaticInitEntry_7e28c4, StaticInitEntry_7e28c4);
-std::uint32_t __cdecl StaticInitEntry_7e28c0() { return JumpTo(0x00583f70); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28c0() { return JumpTo(CallAddress(S3RE_CALL(0x00583f70, StaticInit_7e28c0))); }  // raw-ok
 S3RE_HOOK(0x00583f60, StaticInitEntry_7e28c0, StubFn, Original_StaticInitEntry_7e28c0, StaticInitEntry_7e28c0);
-std::uint32_t __cdecl StaticInitEntry_7e28bc() { return JumpTo(0x00583fc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28bc() { return JumpTo(CallAddress(S3RE_CALL(0x00583fc0, StaticInit_7e28bc))); }  // raw-ok
 S3RE_HOOK(0x00583fb0, StaticInitEntry_7e28bc, StubFn, Original_StaticInitEntry_7e28bc, StaticInitEntry_7e28bc);
-std::uint32_t __cdecl StaticInitEntry_7e28b8() { return JumpTo(0x00584020); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28b8() { return JumpTo(CallAddress(S3RE_CALL(0x00584020, StaticInit_7e28b8))); }  // raw-ok
 S3RE_HOOK(0x00584010, StaticInitEntry_7e28b8, StubFn, Original_StaticInitEntry_7e28b8, StaticInitEntry_7e28b8);
-std::uint32_t __cdecl StaticInitEntry_7e28b4() { return JumpTo(0x00584080); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28b4() { return JumpTo(CallAddress(S3RE_CALL(0x00584080, StaticInit_7e28b4))); }  // raw-ok
 S3RE_HOOK(0x00584070, StaticInitEntry_7e28b4, StubFn, Original_StaticInitEntry_7e28b4, StaticInitEntry_7e28b4);
-std::uint32_t __cdecl StaticInitEntry_7e28b0() { return JumpTo(0x005840d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28b0() { return JumpTo(CallAddress(S3RE_CALL(0x005840d0, StaticInit_7e28b0))); }  // raw-ok
 S3RE_HOOK(0x005840c0, StaticInitEntry_7e28b0, StubFn, Original_StaticInitEntry_7e28b0, StaticInitEntry_7e28b0);
-std::uint32_t __cdecl StaticInitEntry_7e28ac() { return JumpTo(0x00584120); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28ac() { return JumpTo(CallAddress(S3RE_CALL(0x00584120, StaticInit_7e28ac))); }  // raw-ok
 S3RE_HOOK(0x00584110, StaticInitEntry_7e28ac, StubFn, Original_StaticInitEntry_7e28ac, StaticInitEntry_7e28ac);
-std::uint32_t __cdecl StaticInitEntry_7e28a8() { return JumpTo(0x00584180); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28a8() { return JumpTo(CallAddress(S3RE_CALL(0x00584180, StaticInit_7e28a8))); }  // raw-ok
 S3RE_HOOK(0x00584170, StaticInitEntry_7e28a8, StubFn, Original_StaticInitEntry_7e28a8, StaticInitEntry_7e28a8);
-std::uint32_t __cdecl StaticInitEntry_7e28a4() { return JumpTo(0x005841d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28a4() { return JumpTo(CallAddress(S3RE_CALL(0x005841d0, StaticInit_7e28a4))); }  // raw-ok
 S3RE_HOOK(0x005841c0, StaticInitEntry_7e28a4, StubFn, Original_StaticInitEntry_7e28a4, StaticInitEntry_7e28a4);
-std::uint32_t __cdecl StaticInitEntry_7e28a0() { return JumpTo(0x00584220); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e28a0() { return JumpTo(CallAddress(S3RE_CALL(0x00584220, StaticInit_7e28a0))); }  // raw-ok
 S3RE_HOOK(0x00584210, StaticInitEntry_7e28a0, StubFn, Original_StaticInitEntry_7e28a0, StaticInitEntry_7e28a0);
-std::uint32_t __cdecl StaticInitEntry_7e289c() { return JumpTo(0x00584280); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e289c() { return JumpTo(CallAddress(S3RE_CALL(0x00584280, StaticInit_7e289c))); }  // raw-ok
 S3RE_HOOK(0x00584270, StaticInitEntry_7e289c, StubFn, Original_StaticInitEntry_7e289c, StaticInitEntry_7e289c);
-std::uint32_t __cdecl StaticInitEntry_7e2898() { return JumpTo(0x005842d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2898() { return JumpTo(CallAddress(S3RE_CALL(0x005842d0, StaticInit_7e2898))); }  // raw-ok
 S3RE_HOOK(0x005842c0, StaticInitEntry_7e2898, StubFn, Original_StaticInitEntry_7e2898, StaticInitEntry_7e2898);
-std::uint32_t __cdecl StaticInitEntry_7e2894() { return JumpTo(0x00584320); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2894() { return JumpTo(CallAddress(S3RE_CALL(0x00584320, StaticInit_7e2894))); }  // raw-ok
 S3RE_HOOK(0x00584310, StaticInitEntry_7e2894, StubFn, Original_StaticInitEntry_7e2894, StaticInitEntry_7e2894);
-std::uint32_t __cdecl StaticInitEntry_7e2890() { return JumpTo(0x00584380); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2890() { return JumpTo(CallAddress(S3RE_CALL(0x00584380, StaticInit_7e2890))); }  // raw-ok
 S3RE_HOOK(0x00584370, StaticInitEntry_7e2890, StubFn, Original_StaticInitEntry_7e2890, StaticInitEntry_7e2890);
-std::uint32_t __cdecl StaticInitEntry_7e288c() { return JumpTo(0x005843d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e288c() { return JumpTo(CallAddress(S3RE_CALL(0x005843d0, StaticInit_7e288c))); }  // raw-ok
 S3RE_HOOK(0x005843c0, StaticInitEntry_7e288c, StubFn, Original_StaticInitEntry_7e288c, StaticInitEntry_7e288c);
-std::uint32_t __cdecl StaticInitEntry_7e2888() { return JumpTo(0x00584420); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2888() { return JumpTo(CallAddress(S3RE_CALL(0x00584420, StaticInit_7e2888))); }  // raw-ok
 S3RE_HOOK(0x00584410, StaticInitEntry_7e2888, StubFn, Original_StaticInitEntry_7e2888, StaticInitEntry_7e2888);
-std::uint32_t __cdecl StaticInitEntry_7e2884() { return JumpTo(0x00584480); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2884() { return JumpTo(CallAddress(S3RE_CALL(0x00584480, StaticInit_7e2884))); }  // raw-ok
 S3RE_HOOK(0x00584470, StaticInitEntry_7e2884, StubFn, Original_StaticInitEntry_7e2884, StaticInitEntry_7e2884);
-std::uint32_t __cdecl StaticInitEntry_7e2880() { return JumpTo(0x005844e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2880() { return JumpTo(CallAddress(S3RE_CALL(0x005844e0, StaticInit_7e2880))); }  // raw-ok
 S3RE_HOOK(0x005844d0, StaticInitEntry_7e2880, StubFn, Original_StaticInitEntry_7e2880, StaticInitEntry_7e2880);
-std::uint32_t __cdecl StaticInitEntry_7e287c() { return JumpTo(0x00584530); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e287c() { return JumpTo(CallAddress(S3RE_CALL(0x00584530, StaticInit_7e287c))); }  // raw-ok
 S3RE_HOOK(0x00584520, StaticInitEntry_7e287c, StubFn, Original_StaticInitEntry_7e287c, StaticInitEntry_7e287c);
-std::uint32_t __cdecl StaticInitEntry_7e2878() { return JumpTo(0x00584590); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2878() { return JumpTo(CallAddress(S3RE_CALL(0x00584590, StaticInit_7e2878))); }  // raw-ok
 S3RE_HOOK(0x00584580, StaticInitEntry_7e2878, StubFn, Original_StaticInitEntry_7e2878, StaticInitEntry_7e2878);
-std::uint32_t __cdecl StaticInitEntry_7e2874() { return JumpTo(0x005845f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2874() { return JumpTo(CallAddress(S3RE_CALL(0x005845f0, StaticInit_7e2874))); }  // raw-ok
 S3RE_HOOK(0x005845e0, StaticInitEntry_7e2874, StubFn, Original_StaticInitEntry_7e2874, StaticInitEntry_7e2874);
-std::uint32_t __cdecl StaticInitEntry_7e2870() { return JumpTo(0x00584640); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2870() { return JumpTo(CallAddress(S3RE_CALL(0x00584640, StaticInit_7e2870))); }  // raw-ok
 S3RE_HOOK(0x00584630, StaticInitEntry_7e2870, StubFn, Original_StaticInitEntry_7e2870, StaticInitEntry_7e2870);
-std::uint32_t __cdecl StaticInitEntry_7e2bec() { return JumpTo(0x00585110); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bec() { return JumpTo(CallAddress(S3RE_CALL(0x00585110, StaticInit_7e2bec))); }  // raw-ok
 S3RE_HOOK(0x00585100, StaticInitEntry_7e2bec, StubFn, Original_StaticInitEntry_7e2bec, StaticInitEntry_7e2bec);
-std::uint32_t __cdecl StaticInitEntry_7e2be8() { return JumpTo(0x00585170); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2be8() { return JumpTo(CallAddress(S3RE_CALL(0x00585170, StaticInit_7e2be8))); }  // raw-ok
 S3RE_HOOK(0x00585160, StaticInitEntry_7e2be8, StubFn, Original_StaticInitEntry_7e2be8, StaticInitEntry_7e2be8);
-std::uint32_t __cdecl StaticInitEntry_7e2be4() { return JumpTo(0x005851d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2be4() { return JumpTo(CallAddress(S3RE_CALL(0x005851d0, StaticInit_7e2be4))); }  // raw-ok
 S3RE_HOOK(0x005851c0, StaticInitEntry_7e2be4, StubFn, Original_StaticInitEntry_7e2be4, StaticInitEntry_7e2be4);
-std::uint32_t __cdecl StaticInitEntry_7e2be0() { return JumpTo(0x00585230); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2be0() { return JumpTo(CallAddress(S3RE_CALL(0x00585230, StaticInit_7e2be0))); }  // raw-ok
 S3RE_HOOK(0x00585220, StaticInitEntry_7e2be0, StubFn, Original_StaticInitEntry_7e2be0, StaticInitEntry_7e2be0);
-std::uint32_t __cdecl StaticInitEntry_7e2bdc() { return JumpTo(0x00585280); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bdc() { return JumpTo(CallAddress(S3RE_CALL(0x00585280, StaticInit_7e2bdc))); }  // raw-ok
 S3RE_HOOK(0x00585270, StaticInitEntry_7e2bdc, StubFn, Original_StaticInitEntry_7e2bdc, StaticInitEntry_7e2bdc);
-std::uint32_t __cdecl StaticInitEntry_7e2bd8() { return JumpTo(0x005852e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bd8() { return JumpTo(CallAddress(S3RE_CALL(0x005852e0, StaticInit_7e2bd8))); }  // raw-ok
 S3RE_HOOK(0x005852d0, StaticInitEntry_7e2bd8, StubFn, Original_StaticInitEntry_7e2bd8, StaticInitEntry_7e2bd8);
-std::uint32_t __cdecl StaticInitEntry_7e2bd4() { return JumpTo(0x00585330); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bd4() { return JumpTo(CallAddress(S3RE_CALL(0x00585330, StaticInit_7e2bd4))); }  // raw-ok
 S3RE_HOOK(0x00585320, StaticInitEntry_7e2bd4, StubFn, Original_StaticInitEntry_7e2bd4, StaticInitEntry_7e2bd4);
-std::uint32_t __cdecl StaticInitEntry_7e2bd0() { return JumpTo(0x00585380); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bd0() { return JumpTo(CallAddress(S3RE_CALL(0x00585380, StaticInit_7e2bd0))); }  // raw-ok
 S3RE_HOOK(0x00585370, StaticInitEntry_7e2bd0, StubFn, Original_StaticInitEntry_7e2bd0, StaticInitEntry_7e2bd0);
-std::uint32_t __cdecl StaticInitEntry_7e2bcc() { return JumpTo(0x005853e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bcc() { return JumpTo(CallAddress(S3RE_CALL(0x005853e0, StaticInit_7e2bcc))); }  // raw-ok
 S3RE_HOOK(0x005853d0, StaticInitEntry_7e2bcc, StubFn, Original_StaticInitEntry_7e2bcc, StaticInitEntry_7e2bcc);
-std::uint32_t __cdecl StaticInitEntry_7e2bc8() { return JumpTo(0x00585430); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bc8() { return JumpTo(CallAddress(S3RE_CALL(0x00585430, StaticInit_7e2bc8))); }  // raw-ok
 S3RE_HOOK(0x00585420, StaticInitEntry_7e2bc8, StubFn, Original_StaticInitEntry_7e2bc8, StaticInitEntry_7e2bc8);
-std::uint32_t __cdecl StaticInitEntry_7e2bc4() { return JumpTo(0x00585480); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bc4() { return JumpTo(CallAddress(S3RE_CALL(0x00585480, StaticInit_7e2bc4))); }  // raw-ok
 S3RE_HOOK(0x00585470, StaticInitEntry_7e2bc4, StubFn, Original_StaticInitEntry_7e2bc4, StaticInitEntry_7e2bc4);
-std::uint32_t __cdecl StaticInitEntry_7e2bc0() { return JumpTo(0x005854e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bc0() { return JumpTo(CallAddress(S3RE_CALL(0x005854e0, StaticInit_7e2bc0))); }  // raw-ok
 S3RE_HOOK(0x005854d0, StaticInitEntry_7e2bc0, StubFn, Original_StaticInitEntry_7e2bc0, StaticInitEntry_7e2bc0);
-std::uint32_t __cdecl StaticInitEntry_7e2bbc() { return JumpTo(0x00585530); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bbc() { return JumpTo(CallAddress(S3RE_CALL(0x00585530, StaticInit_7e2bbc))); }  // raw-ok
 S3RE_HOOK(0x00585520, StaticInitEntry_7e2bbc, StubFn, Original_StaticInitEntry_7e2bbc, StaticInitEntry_7e2bbc);
-std::uint32_t __cdecl StaticInitEntry_7e2bb8() { return JumpTo(0x00585580); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bb8() { return JumpTo(CallAddress(S3RE_CALL(0x00585580, StaticInit_7e2bb8))); }  // raw-ok
 S3RE_HOOK(0x00585570, StaticInitEntry_7e2bb8, StubFn, Original_StaticInitEntry_7e2bb8, StaticInitEntry_7e2bb8);
-std::uint32_t __cdecl StaticInitEntry_7e2bb4() { return JumpTo(0x005855e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bb4() { return JumpTo(CallAddress(S3RE_CALL(0x005855e0, StaticInit_7e2bb4))); }  // raw-ok
 S3RE_HOOK(0x005855d0, StaticInitEntry_7e2bb4, StubFn, Original_StaticInitEntry_7e2bb4, StaticInitEntry_7e2bb4);
-std::uint32_t __cdecl StaticInitEntry_7e2bb0() { return JumpTo(0x00585640); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bb0() { return JumpTo(CallAddress(S3RE_CALL(0x00585640, StaticInit_7e2bb0))); }  // raw-ok
 S3RE_HOOK(0x00585630, StaticInitEntry_7e2bb0, StubFn, Original_StaticInitEntry_7e2bb0, StaticInitEntry_7e2bb0);
-std::uint32_t __cdecl StaticInitEntry_7e2bac() { return JumpTo(0x00585690); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2bac() { return JumpTo(CallAddress(S3RE_CALL(0x00585690, StaticInit_7e2bac))); }  // raw-ok
 S3RE_HOOK(0x00585680, StaticInitEntry_7e2bac, StubFn, Original_StaticInitEntry_7e2bac, StaticInitEntry_7e2bac);
-std::uint32_t __cdecl StaticInitEntry_7e2ba8() { return JumpTo(0x005856f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ba8() { return JumpTo(CallAddress(S3RE_CALL(0x005856f0, StaticInit_7e2ba8))); }  // raw-ok
 S3RE_HOOK(0x005856e0, StaticInitEntry_7e2ba8, StubFn, Original_StaticInitEntry_7e2ba8, StaticInitEntry_7e2ba8);
-std::uint32_t __cdecl StaticInitEntry_7e2ba4() { return JumpTo(0x00585750); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ba4() { return JumpTo(CallAddress(S3RE_CALL(0x00585750, StaticInit_7e2ba4))); }  // raw-ok
 S3RE_HOOK(0x00585740, StaticInitEntry_7e2ba4, StubFn, Original_StaticInitEntry_7e2ba4, StaticInitEntry_7e2ba4);
-std::uint32_t __cdecl StaticInitEntry_7e2ba0() { return JumpTo(0x005857a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ba0() { return JumpTo(CallAddress(S3RE_CALL(0x005857a0, StaticInit_7e2ba0))); }  // raw-ok
 S3RE_HOOK(0x00585790, StaticInitEntry_7e2ba0, StubFn, Original_StaticInitEntry_7e2ba0, StaticInitEntry_7e2ba0);
-std::uint32_t __cdecl StaticInitEntry_7e2b9c() { return JumpTo(0x005857f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b9c() { return JumpTo(CallAddress(S3RE_CALL(0x005857f0, StaticInit_7e2b9c))); }  // raw-ok
 S3RE_HOOK(0x005857e0, StaticInitEntry_7e2b9c, StubFn, Original_StaticInitEntry_7e2b9c, StaticInitEntry_7e2b9c);
-std::uint32_t __cdecl StaticInitEntry_7e2b98() { return JumpTo(0x00585850); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b98() { return JumpTo(CallAddress(S3RE_CALL(0x00585850, StaticInit_7e2b98))); }  // raw-ok
 S3RE_HOOK(0x00585840, StaticInitEntry_7e2b98, StubFn, Original_StaticInitEntry_7e2b98, StaticInitEntry_7e2b98);
-std::uint32_t __cdecl StaticInitEntry_7e2b94() { return JumpTo(0x005858a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b94() { return JumpTo(CallAddress(S3RE_CALL(0x005858a0, StaticInit_7e2b94))); }  // raw-ok
 S3RE_HOOK(0x00585890, StaticInitEntry_7e2b94, StubFn, Original_StaticInitEntry_7e2b94, StaticInitEntry_7e2b94);
-std::uint32_t __cdecl StaticInitEntry_7e2b90() { return JumpTo(0x005858f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b90() { return JumpTo(CallAddress(S3RE_CALL(0x005858f0, StaticInit_7e2b90))); }  // raw-ok
 S3RE_HOOK(0x005858e0, StaticInitEntry_7e2b90, StubFn, Original_StaticInitEntry_7e2b90, StaticInitEntry_7e2b90);
-std::uint32_t __cdecl StaticInitEntry_7e2b8c() { return JumpTo(0x00585950); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b8c() { return JumpTo(CallAddress(S3RE_CALL(0x00585950, StaticInit_7e2b8c))); }  // raw-ok
 S3RE_HOOK(0x00585940, StaticInitEntry_7e2b8c, StubFn, Original_StaticInitEntry_7e2b8c, StaticInitEntry_7e2b8c);
-std::uint32_t __cdecl StaticInitEntry_7e2b88() { return JumpTo(0x005859a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b88() { return JumpTo(CallAddress(S3RE_CALL(0x005859a0, StaticInit_7e2b88))); }  // raw-ok
 S3RE_HOOK(0x00585990, StaticInitEntry_7e2b88, StubFn, Original_StaticInitEntry_7e2b88, StaticInitEntry_7e2b88);
-std::uint32_t __cdecl StaticInitEntry_7e2b84() { return JumpTo(0x005859f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b84() { return JumpTo(CallAddress(S3RE_CALL(0x005859f0, StaticInit_7e2b84))); }  // raw-ok
 S3RE_HOOK(0x005859e0, StaticInitEntry_7e2b84, StubFn, Original_StaticInitEntry_7e2b84, StaticInitEntry_7e2b84);
-std::uint32_t __cdecl StaticInitEntry_7e2b80() { return JumpTo(0x00585a50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b80() { return JumpTo(CallAddress(S3RE_CALL(0x00585a50, StaticInit_7e2b80))); }  // raw-ok
 S3RE_HOOK(0x00585a40, StaticInitEntry_7e2b80, StubFn, Original_StaticInitEntry_7e2b80, StaticInitEntry_7e2b80);
-std::uint32_t __cdecl StaticInitEntry_7e2b7c() { return JumpTo(0x00585aa0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b7c() { return JumpTo(CallAddress(S3RE_CALL(0x00585aa0, StaticInit_7e2b7c))); }  // raw-ok
 S3RE_HOOK(0x00585a90, StaticInitEntry_7e2b7c, StubFn, Original_StaticInitEntry_7e2b7c, StaticInitEntry_7e2b7c);
-std::uint32_t __cdecl StaticInitEntry_7e2b78() { return JumpTo(0x00585af0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b78() { return JumpTo(CallAddress(S3RE_CALL(0x00585af0, StaticInit_7e2b78))); }  // raw-ok
 S3RE_HOOK(0x00585ae0, StaticInitEntry_7e2b78, StubFn, Original_StaticInitEntry_7e2b78, StaticInitEntry_7e2b78);
-std::uint32_t __cdecl StaticInitEntry_7e2b74() { return JumpTo(0x00585b50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b74() { return JumpTo(CallAddress(S3RE_CALL(0x00585b50, StaticInit_7e2b74))); }  // raw-ok
 S3RE_HOOK(0x00585b40, StaticInitEntry_7e2b74, StubFn, Original_StaticInitEntry_7e2b74, StaticInitEntry_7e2b74);
-std::uint32_t __cdecl StaticInitEntry_7e2b70() { return JumpTo(0x00585bb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b70() { return JumpTo(CallAddress(S3RE_CALL(0x00585bb0, StaticInit_7e2b70))); }  // raw-ok
 S3RE_HOOK(0x00585ba0, StaticInitEntry_7e2b70, StubFn, Original_StaticInitEntry_7e2b70, StaticInitEntry_7e2b70);
-std::uint32_t __cdecl StaticInitEntry_7e2b6c() { return JumpTo(0x00585c00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b6c() { return JumpTo(CallAddress(S3RE_CALL(0x00585c00, StaticInit_7e2b6c))); }  // raw-ok
 S3RE_HOOK(0x00585bf0, StaticInitEntry_7e2b6c, StubFn, Original_StaticInitEntry_7e2b6c, StaticInitEntry_7e2b6c);
-std::uint32_t __cdecl StaticInitEntry_7e2b68() { return JumpTo(0x00585c60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b68() { return JumpTo(CallAddress(S3RE_CALL(0x00585c60, StaticInit_7e2b68))); }  // raw-ok
 S3RE_HOOK(0x00585c50, StaticInitEntry_7e2b68, StubFn, Original_StaticInitEntry_7e2b68, StaticInitEntry_7e2b68);
-std::uint32_t __cdecl StaticInitEntry_7e2b64() { return JumpTo(0x00585cc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b64() { return JumpTo(CallAddress(S3RE_CALL(0x00585cc0, StaticInit_7e2b64))); }  // raw-ok
 S3RE_HOOK(0x00585cb0, StaticInitEntry_7e2b64, StubFn, Original_StaticInitEntry_7e2b64, StaticInitEntry_7e2b64);
-std::uint32_t __cdecl StaticInitEntry_7e2b60() { return JumpTo(0x00585d10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b60() { return JumpTo(CallAddress(S3RE_CALL(0x00585d10, StaticInit_7e2b60))); }  // raw-ok
 S3RE_HOOK(0x00585d00, StaticInitEntry_7e2b60, StubFn, Original_StaticInitEntry_7e2b60, StaticInitEntry_7e2b60);
-std::uint32_t __cdecl StaticInitEntry_7e2b5c() { return JumpTo(0x00585d60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b5c() { return JumpTo(CallAddress(S3RE_CALL(0x00585d60, StaticInit_7e2b5c))); }  // raw-ok
 S3RE_HOOK(0x00585d50, StaticInitEntry_7e2b5c, StubFn, Original_StaticInitEntry_7e2b5c, StaticInitEntry_7e2b5c);
-std::uint32_t __cdecl StaticInitEntry_7e2b58() { return JumpTo(0x00585dc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b58() { return JumpTo(CallAddress(S3RE_CALL(0x00585dc0, StaticInit_7e2b58))); }  // raw-ok
 S3RE_HOOK(0x00585db0, StaticInitEntry_7e2b58, StubFn, Original_StaticInitEntry_7e2b58, StaticInitEntry_7e2b58);
-std::uint32_t __cdecl StaticInitEntry_7e2b54() { return JumpTo(0x00585e10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b54() { return JumpTo(CallAddress(S3RE_CALL(0x00585e10, StaticInit_7e2b54))); }  // raw-ok
 S3RE_HOOK(0x00585e00, StaticInitEntry_7e2b54, StubFn, Original_StaticInitEntry_7e2b54, StaticInitEntry_7e2b54);
-std::uint32_t __cdecl StaticInitEntry_7e2b50() { return JumpTo(0x00585e60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b50() { return JumpTo(CallAddress(S3RE_CALL(0x00585e60, StaticInit_7e2b50))); }  // raw-ok
 S3RE_HOOK(0x00585e50, StaticInitEntry_7e2b50, StubFn, Original_StaticInitEntry_7e2b50, StaticInitEntry_7e2b50);
-std::uint32_t __cdecl StaticInitEntry_7e2b4c() { return JumpTo(0x00585ec0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b4c() { return JumpTo(CallAddress(S3RE_CALL(0x00585ec0, StaticInit_7e2b4c))); }  // raw-ok
 S3RE_HOOK(0x00585eb0, StaticInitEntry_7e2b4c, StubFn, Original_StaticInitEntry_7e2b4c, StaticInitEntry_7e2b4c);
-std::uint32_t __cdecl StaticInitEntry_7e2b48() { return JumpTo(0x00585f10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b48() { return JumpTo(CallAddress(S3RE_CALL(0x00585f10, StaticInit_7e2b48))); }  // raw-ok
 S3RE_HOOK(0x00585f00, StaticInitEntry_7e2b48, StubFn, Original_StaticInitEntry_7e2b48, StaticInitEntry_7e2b48);
-std::uint32_t __cdecl StaticInitEntry_7e2b44() { return JumpTo(0x00585f60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b44() { return JumpTo(CallAddress(S3RE_CALL(0x00585f60, StaticInit_7e2b44))); }  // raw-ok
 S3RE_HOOK(0x00585f50, StaticInitEntry_7e2b44, StubFn, Original_StaticInitEntry_7e2b44, StaticInitEntry_7e2b44);
-std::uint32_t __cdecl StaticInitEntry_7e2b40() { return JumpTo(0x00585fc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b40() { return JumpTo(CallAddress(S3RE_CALL(0x00585fc0, StaticInit_7e2b40))); }  // raw-ok
 S3RE_HOOK(0x00585fb0, StaticInitEntry_7e2b40, StubFn, Original_StaticInitEntry_7e2b40, StaticInitEntry_7e2b40);
-std::uint32_t __cdecl StaticInitEntry_7e2b3c() { return JumpTo(0x00586010); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b3c() { return JumpTo(CallAddress(S3RE_CALL(0x00586010, StaticInit_7e2b3c))); }  // raw-ok
 S3RE_HOOK(0x00586000, StaticInitEntry_7e2b3c, StubFn, Original_StaticInitEntry_7e2b3c, StaticInitEntry_7e2b3c);
-std::uint32_t __cdecl StaticInitEntry_7e2b38() { return JumpTo(0x00586060); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b38() { return JumpTo(CallAddress(S3RE_CALL(0x00586060, StaticInit_7e2b38))); }  // raw-ok
 S3RE_HOOK(0x00586050, StaticInitEntry_7e2b38, StubFn, Original_StaticInitEntry_7e2b38, StaticInitEntry_7e2b38);
-std::uint32_t __cdecl StaticInitEntry_7e2b34() { return JumpTo(0x005860c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b34() { return JumpTo(CallAddress(S3RE_CALL(0x005860c0, StaticInit_7e2b34))); }  // raw-ok
 S3RE_HOOK(0x005860b0, StaticInitEntry_7e2b34, StubFn, Original_StaticInitEntry_7e2b34, StaticInitEntry_7e2b34);
-std::uint32_t __cdecl StaticInitEntry_7e2b30() { return JumpTo(0x00586120); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b30() { return JumpTo(CallAddress(S3RE_CALL(0x00586120, StaticInit_7e2b30))); }  // raw-ok
 S3RE_HOOK(0x00586110, StaticInitEntry_7e2b30, StubFn, Original_StaticInitEntry_7e2b30, StaticInitEntry_7e2b30);
-std::uint32_t __cdecl StaticInitEntry_7e2b2c() { return JumpTo(0x00586170); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b2c() { return JumpTo(CallAddress(S3RE_CALL(0x00586170, StaticInit_7e2b2c))); }  // raw-ok
 S3RE_HOOK(0x00586160, StaticInitEntry_7e2b2c, StubFn, Original_StaticInitEntry_7e2b2c, StaticInitEntry_7e2b2c);
-std::uint32_t __cdecl StaticInitEntry_7e2b28() { return JumpTo(0x005861d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b28() { return JumpTo(CallAddress(S3RE_CALL(0x005861d0, StaticInit_7e2b28))); }  // raw-ok
 S3RE_HOOK(0x005861c0, StaticInitEntry_7e2b28, StubFn, Original_StaticInitEntry_7e2b28, StaticInitEntry_7e2b28);
-std::uint32_t __cdecl StaticInitEntry_7e2b24() { return JumpTo(0x00586230); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b24() { return JumpTo(CallAddress(S3RE_CALL(0x00586230, StaticInit_7e2b24))); }  // raw-ok
 S3RE_HOOK(0x00586220, StaticInitEntry_7e2b24, StubFn, Original_StaticInitEntry_7e2b24, StaticInitEntry_7e2b24);
-std::uint32_t __cdecl StaticInitEntry_7e2b20() { return JumpTo(0x00586280); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b20() { return JumpTo(CallAddress(S3RE_CALL(0x00586280, StaticInit_7e2b20))); }  // raw-ok
 S3RE_HOOK(0x00586270, StaticInitEntry_7e2b20, StubFn, Original_StaticInitEntry_7e2b20, StaticInitEntry_7e2b20);
-std::uint32_t __cdecl StaticInitEntry_7e2b1c() { return JumpTo(0x005862d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b1c() { return JumpTo(CallAddress(S3RE_CALL(0x005862d0, StaticInit_7e2b1c))); }  // raw-ok
 S3RE_HOOK(0x005862c0, StaticInitEntry_7e2b1c, StubFn, Original_StaticInitEntry_7e2b1c, StaticInitEntry_7e2b1c);
-std::uint32_t __cdecl StaticInitEntry_7e2b18() { return JumpTo(0x00586330); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b18() { return JumpTo(CallAddress(S3RE_CALL(0x00586330, StaticInit_7e2b18))); }  // raw-ok
 S3RE_HOOK(0x00586320, StaticInitEntry_7e2b18, StubFn, Original_StaticInitEntry_7e2b18, StaticInitEntry_7e2b18);
-std::uint32_t __cdecl StaticInitEntry_7e2b14() { return JumpTo(0x00586380); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b14() { return JumpTo(CallAddress(S3RE_CALL(0x00586380, StaticInit_7e2b14))); }  // raw-ok
 S3RE_HOOK(0x00586370, StaticInitEntry_7e2b14, StubFn, Original_StaticInitEntry_7e2b14, StaticInitEntry_7e2b14);
-std::uint32_t __cdecl StaticInitEntry_7e2b10() { return JumpTo(0x005863d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b10() { return JumpTo(CallAddress(S3RE_CALL(0x005863d0, StaticInit_7e2b10))); }  // raw-ok
 S3RE_HOOK(0x005863c0, StaticInitEntry_7e2b10, StubFn, Original_StaticInitEntry_7e2b10, StaticInitEntry_7e2b10);
-std::uint32_t __cdecl StaticInitEntry_7e2b0c() { return JumpTo(0x00586430); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b0c() { return JumpTo(CallAddress(S3RE_CALL(0x00586430, StaticInit_7e2b0c))); }  // raw-ok
 S3RE_HOOK(0x00586420, StaticInitEntry_7e2b0c, StubFn, Original_StaticInitEntry_7e2b0c, StaticInitEntry_7e2b0c);
-std::uint32_t __cdecl StaticInitEntry_7e2b08() { return JumpTo(0x00586480); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b08() { return JumpTo(CallAddress(S3RE_CALL(0x00586480, StaticInit_7e2b08))); }  // raw-ok
 S3RE_HOOK(0x00586470, StaticInitEntry_7e2b08, StubFn, Original_StaticInitEntry_7e2b08, StaticInitEntry_7e2b08);
-std::uint32_t __cdecl StaticInitEntry_7e2b04() { return JumpTo(0x005864d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b04() { return JumpTo(CallAddress(S3RE_CALL(0x005864d0, StaticInit_7e2b04))); }  // raw-ok
 S3RE_HOOK(0x005864c0, StaticInitEntry_7e2b04, StubFn, Original_StaticInitEntry_7e2b04, StaticInitEntry_7e2b04);
-std::uint32_t __cdecl StaticInitEntry_7e2b00() { return JumpTo(0x00586530); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2b00() { return JumpTo(CallAddress(S3RE_CALL(0x00586530, StaticInit_7e2b00))); }  // raw-ok
 S3RE_HOOK(0x00586520, StaticInitEntry_7e2b00, StubFn, Original_StaticInitEntry_7e2b00, StaticInitEntry_7e2b00);
-std::uint32_t __cdecl StaticInitEntry_7e2afc() { return JumpTo(0x00586580); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2afc() { return JumpTo(CallAddress(S3RE_CALL(0x00586580, StaticInit_7e2afc))); }  // raw-ok
 S3RE_HOOK(0x00586570, StaticInitEntry_7e2afc, StubFn, Original_StaticInitEntry_7e2afc, StaticInitEntry_7e2afc);
-std::uint32_t __cdecl StaticInitEntry_7e2af8() { return JumpTo(0x005865d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2af8() { return JumpTo(CallAddress(S3RE_CALL(0x005865d0, StaticInit_7e2af8))); }  // raw-ok
 S3RE_HOOK(0x005865c0, StaticInitEntry_7e2af8, StubFn, Original_StaticInitEntry_7e2af8, StaticInitEntry_7e2af8);
-std::uint32_t __cdecl StaticInitEntry_7e2af4() { return JumpTo(0x00586630); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2af4() { return JumpTo(CallAddress(S3RE_CALL(0x00586630, StaticInit_7e2af4))); }  // raw-ok
 S3RE_HOOK(0x00586620, StaticInitEntry_7e2af4, StubFn, Original_StaticInitEntry_7e2af4, StaticInitEntry_7e2af4);
-std::uint32_t __cdecl StaticInitEntry_7e2af0() { return JumpTo(0x00586690); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2af0() { return JumpTo(CallAddress(S3RE_CALL(0x00586690, StaticInit_7e2af0))); }  // raw-ok
 S3RE_HOOK(0x00586680, StaticInitEntry_7e2af0, StubFn, Original_StaticInitEntry_7e2af0, StaticInitEntry_7e2af0);
-std::uint32_t __cdecl StaticInitEntry_7e2aec() { return JumpTo(0x005866e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2aec() { return JumpTo(CallAddress(S3RE_CALL(0x005866e0, StaticInit_7e2aec))); }  // raw-ok
 S3RE_HOOK(0x005866d0, StaticInitEntry_7e2aec, StubFn, Original_StaticInitEntry_7e2aec, StaticInitEntry_7e2aec);
-std::uint32_t __cdecl StaticInitEntry_7e2ae8() { return JumpTo(0x00586740); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ae8() { return JumpTo(CallAddress(S3RE_CALL(0x00586740, StaticInit_7e2ae8))); }  // raw-ok
 S3RE_HOOK(0x00586730, StaticInitEntry_7e2ae8, StubFn, Original_StaticInitEntry_7e2ae8, StaticInitEntry_7e2ae8);
-std::uint32_t __cdecl StaticInitEntry_7e2ae4() { return JumpTo(0x005867a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ae4() { return JumpTo(CallAddress(S3RE_CALL(0x005867a0, StaticInit_7e2ae4))); }  // raw-ok
 S3RE_HOOK(0x00586790, StaticInitEntry_7e2ae4, StubFn, Original_StaticInitEntry_7e2ae4, StaticInitEntry_7e2ae4);
-std::uint32_t __cdecl StaticInitEntry_7e2ae0() { return JumpTo(0x005867f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ae0() { return JumpTo(CallAddress(S3RE_CALL(0x005867f0, StaticInit_7e2ae0))); }  // raw-ok
 S3RE_HOOK(0x005867e0, StaticInitEntry_7e2ae0, StubFn, Original_StaticInitEntry_7e2ae0, StaticInitEntry_7e2ae0);
-std::uint32_t __cdecl StaticInitEntry_7e2fc8() { return JumpTo(0x00588100); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2fc8() { return JumpTo(CallAddress(S3RE_CALL(0x00588100, StaticInit_7e2fc8))); }  // raw-ok
 S3RE_HOOK(0x005880f0, StaticInitEntry_7e2fc8, StubFn, Original_StaticInitEntry_7e2fc8, StaticInitEntry_7e2fc8);
-std::uint32_t __cdecl StaticInitEntry_7e2fc4() { return JumpTo(0x00588160); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2fc4() { return JumpTo(CallAddress(S3RE_CALL(0x00588160, StaticInit_7e2fc4))); }  // raw-ok
 S3RE_HOOK(0x00588150, StaticInitEntry_7e2fc4, StubFn, Original_StaticInitEntry_7e2fc4, StaticInitEntry_7e2fc4);
-std::uint32_t __cdecl StaticInitEntry_7e2fc0() { return JumpTo(0x005881c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2fc0() { return JumpTo(CallAddress(S3RE_CALL(0x005881c0, StaticInit_7e2fc0))); }  // raw-ok
 S3RE_HOOK(0x005881b0, StaticInitEntry_7e2fc0, StubFn, Original_StaticInitEntry_7e2fc0, StaticInitEntry_7e2fc0);
-std::uint32_t __cdecl StaticInitEntry_7e2fbc() { return JumpTo(0x00588220); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2fbc() { return JumpTo(CallAddress(S3RE_CALL(0x00588220, StaticInit_7e2fbc))); }  // raw-ok
 S3RE_HOOK(0x00588210, StaticInitEntry_7e2fbc, StubFn, Original_StaticInitEntry_7e2fbc, StaticInitEntry_7e2fbc);
-std::uint32_t __cdecl StaticInitEntry_7e2fb8() { return JumpTo(0x00588270); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2fb8() { return JumpTo(CallAddress(S3RE_CALL(0x00588270, StaticInit_7e2fb8))); }  // raw-ok
 S3RE_HOOK(0x00588260, StaticInitEntry_7e2fb8, StubFn, Original_StaticInitEntry_7e2fb8, StaticInitEntry_7e2fb8);
-std::uint32_t __cdecl StaticInitEntry_7e2fb4() { return JumpTo(0x005882d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2fb4() { return JumpTo(CallAddress(S3RE_CALL(0x005882d0, StaticInit_7e2fb4))); }  // raw-ok
 S3RE_HOOK(0x005882c0, StaticInitEntry_7e2fb4, StubFn, Original_StaticInitEntry_7e2fb4, StaticInitEntry_7e2fb4);
-std::uint32_t __cdecl StaticInitEntry_7e2fb0() { return JumpTo(0x00588320); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2fb0() { return JumpTo(CallAddress(S3RE_CALL(0x00588320, StaticInit_7e2fb0))); }  // raw-ok
 S3RE_HOOK(0x00588310, StaticInitEntry_7e2fb0, StubFn, Original_StaticInitEntry_7e2fb0, StaticInitEntry_7e2fb0);
-std::uint32_t __cdecl StaticInitEntry_7e2fac() { return JumpTo(0x00588370); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2fac() { return JumpTo(CallAddress(S3RE_CALL(0x00588370, StaticInit_7e2fac))); }  // raw-ok
 S3RE_HOOK(0x00588360, StaticInitEntry_7e2fac, StubFn, Original_StaticInitEntry_7e2fac, StaticInitEntry_7e2fac);
-std::uint32_t __cdecl StaticInitEntry_7e2fa8() { return JumpTo(0x005883d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2fa8() { return JumpTo(CallAddress(S3RE_CALL(0x005883d0, StaticInit_7e2fa8))); }  // raw-ok
 S3RE_HOOK(0x005883c0, StaticInitEntry_7e2fa8, StubFn, Original_StaticInitEntry_7e2fa8, StaticInitEntry_7e2fa8);
-std::uint32_t __cdecl StaticInitEntry_7e2fa4() { return JumpTo(0x00588420); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2fa4() { return JumpTo(CallAddress(S3RE_CALL(0x00588420, StaticInit_7e2fa4))); }  // raw-ok
 S3RE_HOOK(0x00588410, StaticInitEntry_7e2fa4, StubFn, Original_StaticInitEntry_7e2fa4, StaticInitEntry_7e2fa4);
-std::uint32_t __cdecl StaticInitEntry_7e2fa0() { return JumpTo(0x00588470); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2fa0() { return JumpTo(CallAddress(S3RE_CALL(0x00588470, StaticInit_7e2fa0))); }  // raw-ok
 S3RE_HOOK(0x00588460, StaticInitEntry_7e2fa0, StubFn, Original_StaticInitEntry_7e2fa0, StaticInitEntry_7e2fa0);
-std::uint32_t __cdecl StaticInitEntry_7e2f9c() { return JumpTo(0x005884d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f9c() { return JumpTo(CallAddress(S3RE_CALL(0x005884d0, StaticInit_7e2f9c))); }  // raw-ok
 S3RE_HOOK(0x005884c0, StaticInitEntry_7e2f9c, StubFn, Original_StaticInitEntry_7e2f9c, StaticInitEntry_7e2f9c);
-std::uint32_t __cdecl StaticInitEntry_7e2f98() { return JumpTo(0x00588520); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f98() { return JumpTo(CallAddress(S3RE_CALL(0x00588520, StaticInit_7e2f98))); }  // raw-ok
 S3RE_HOOK(0x00588510, StaticInitEntry_7e2f98, StubFn, Original_StaticInitEntry_7e2f98, StaticInitEntry_7e2f98);
-std::uint32_t __cdecl StaticInitEntry_7e2f94() { return JumpTo(0x00588570); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f94() { return JumpTo(CallAddress(S3RE_CALL(0x00588570, StaticInit_7e2f94))); }  // raw-ok
 S3RE_HOOK(0x00588560, StaticInitEntry_7e2f94, StubFn, Original_StaticInitEntry_7e2f94, StaticInitEntry_7e2f94);
-std::uint32_t __cdecl StaticInitEntry_7e2f90() { return JumpTo(0x005885d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f90() { return JumpTo(CallAddress(S3RE_CALL(0x005885d0, StaticInit_7e2f90))); }  // raw-ok
 S3RE_HOOK(0x005885c0, StaticInitEntry_7e2f90, StubFn, Original_StaticInitEntry_7e2f90, StaticInitEntry_7e2f90);
-std::uint32_t __cdecl StaticInitEntry_7e2f8c() { return JumpTo(0x00588630); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f8c() { return JumpTo(CallAddress(S3RE_CALL(0x00588630, StaticInit_7e2f8c))); }  // raw-ok
 S3RE_HOOK(0x00588620, StaticInitEntry_7e2f8c, StubFn, Original_StaticInitEntry_7e2f8c, StaticInitEntry_7e2f8c);
-std::uint32_t __cdecl StaticInitEntry_7e2f88() { return JumpTo(0x00588680); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f88() { return JumpTo(CallAddress(S3RE_CALL(0x00588680, StaticInit_7e2f88))); }  // raw-ok
 S3RE_HOOK(0x00588670, StaticInitEntry_7e2f88, StubFn, Original_StaticInitEntry_7e2f88, StaticInitEntry_7e2f88);
-std::uint32_t __cdecl StaticInitEntry_7e2f84() { return JumpTo(0x005886e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f84() { return JumpTo(CallAddress(S3RE_CALL(0x005886e0, StaticInit_7e2f84))); }  // raw-ok
 S3RE_HOOK(0x005886d0, StaticInitEntry_7e2f84, StubFn, Original_StaticInitEntry_7e2f84, StaticInitEntry_7e2f84);
-std::uint32_t __cdecl StaticInitEntry_7e2f80() { return JumpTo(0x00588740); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f80() { return JumpTo(CallAddress(S3RE_CALL(0x00588740, StaticInit_7e2f80))); }  // raw-ok
 S3RE_HOOK(0x00588730, StaticInitEntry_7e2f80, StubFn, Original_StaticInitEntry_7e2f80, StaticInitEntry_7e2f80);
-std::uint32_t __cdecl StaticInitEntry_7e2f7c() { return JumpTo(0x00588790); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f7c() { return JumpTo(CallAddress(S3RE_CALL(0x00588790, StaticInit_7e2f7c))); }  // raw-ok
 S3RE_HOOK(0x00588780, StaticInitEntry_7e2f7c, StubFn, Original_StaticInitEntry_7e2f7c, StaticInitEntry_7e2f7c);
-std::uint32_t __cdecl StaticInitEntry_7e2f78() { return JumpTo(0x005887e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f78() { return JumpTo(CallAddress(S3RE_CALL(0x005887e0, StaticInit_7e2f78))); }  // raw-ok
 S3RE_HOOK(0x005887d0, StaticInitEntry_7e2f78, StubFn, Original_StaticInitEntry_7e2f78, StaticInitEntry_7e2f78);
-std::uint32_t __cdecl StaticInitEntry_7e2f74() { return JumpTo(0x00588840); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f74() { return JumpTo(CallAddress(S3RE_CALL(0x00588840, StaticInit_7e2f74))); }  // raw-ok
 S3RE_HOOK(0x00588830, StaticInitEntry_7e2f74, StubFn, Original_StaticInitEntry_7e2f74, StaticInitEntry_7e2f74);
-std::uint32_t __cdecl StaticInitEntry_7e2f70() { return JumpTo(0x00588890); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f70() { return JumpTo(CallAddress(S3RE_CALL(0x00588890, StaticInit_7e2f70))); }  // raw-ok
 S3RE_HOOK(0x00588880, StaticInitEntry_7e2f70, StubFn, Original_StaticInitEntry_7e2f70, StaticInitEntry_7e2f70);
-std::uint32_t __cdecl StaticInitEntry_7e2f6c() { return JumpTo(0x005888e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f6c() { return JumpTo(CallAddress(S3RE_CALL(0x005888e0, StaticInit_7e2f6c))); }  // raw-ok
 S3RE_HOOK(0x005888d0, StaticInitEntry_7e2f6c, StubFn, Original_StaticInitEntry_7e2f6c, StaticInitEntry_7e2f6c);
-std::uint32_t __cdecl StaticInitEntry_7e2f68() { return JumpTo(0x00588940); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f68() { return JumpTo(CallAddress(S3RE_CALL(0x00588940, StaticInit_7e2f68))); }  // raw-ok
 S3RE_HOOK(0x00588930, StaticInitEntry_7e2f68, StubFn, Original_StaticInitEntry_7e2f68, StaticInitEntry_7e2f68);
-std::uint32_t __cdecl StaticInitEntry_7e2f64() { return JumpTo(0x00588990); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f64() { return JumpTo(CallAddress(S3RE_CALL(0x00588990, StaticInit_7e2f64))); }  // raw-ok
 S3RE_HOOK(0x00588980, StaticInitEntry_7e2f64, StubFn, Original_StaticInitEntry_7e2f64, StaticInitEntry_7e2f64);
-std::uint32_t __cdecl StaticInitEntry_7e2f60() { return JumpTo(0x005889e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f60() { return JumpTo(CallAddress(S3RE_CALL(0x005889e0, StaticInit_7e2f60))); }  // raw-ok
 S3RE_HOOK(0x005889d0, StaticInitEntry_7e2f60, StubFn, Original_StaticInitEntry_7e2f60, StaticInitEntry_7e2f60);
-std::uint32_t __cdecl StaticInitEntry_7e2f5c() { return JumpTo(0x00588a40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f5c() { return JumpTo(CallAddress(S3RE_CALL(0x00588a40, StaticInit_7e2f5c))); }  // raw-ok
 S3RE_HOOK(0x00588a30, StaticInitEntry_7e2f5c, StubFn, Original_StaticInitEntry_7e2f5c, StaticInitEntry_7e2f5c);
-std::uint32_t __cdecl StaticInitEntry_7e2f58() { return JumpTo(0x00588a90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f58() { return JumpTo(CallAddress(S3RE_CALL(0x00588a90, StaticInit_7e2f58))); }  // raw-ok
 S3RE_HOOK(0x00588a80, StaticInitEntry_7e2f58, StubFn, Original_StaticInitEntry_7e2f58, StaticInitEntry_7e2f58);
-std::uint32_t __cdecl StaticInitEntry_7e2f54() { return JumpTo(0x00588ae0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f54() { return JumpTo(CallAddress(S3RE_CALL(0x00588ae0, StaticInit_7e2f54))); }  // raw-ok
 S3RE_HOOK(0x00588ad0, StaticInitEntry_7e2f54, StubFn, Original_StaticInitEntry_7e2f54, StaticInitEntry_7e2f54);
-std::uint32_t __cdecl StaticInitEntry_7e2f50() { return JumpTo(0x00588b40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f50() { return JumpTo(CallAddress(S3RE_CALL(0x00588b40, StaticInit_7e2f50))); }  // raw-ok
 S3RE_HOOK(0x00588b30, StaticInitEntry_7e2f50, StubFn, Original_StaticInitEntry_7e2f50, StaticInitEntry_7e2f50);
-std::uint32_t __cdecl StaticInitEntry_7e2f4c() { return JumpTo(0x00588ba0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f4c() { return JumpTo(CallAddress(S3RE_CALL(0x00588ba0, StaticInit_7e2f4c))); }  // raw-ok
 S3RE_HOOK(0x00588b90, StaticInitEntry_7e2f4c, StubFn, Original_StaticInitEntry_7e2f4c, StaticInitEntry_7e2f4c);
-std::uint32_t __cdecl StaticInitEntry_7e2f48() { return JumpTo(0x00588bf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f48() { return JumpTo(CallAddress(S3RE_CALL(0x00588bf0, StaticInit_7e2f48))); }  // raw-ok
 S3RE_HOOK(0x00588be0, StaticInitEntry_7e2f48, StubFn, Original_StaticInitEntry_7e2f48, StaticInitEntry_7e2f48);
-std::uint32_t __cdecl StaticInitEntry_7e2f44() { return JumpTo(0x00588c50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f44() { return JumpTo(CallAddress(S3RE_CALL(0x00588c50, StaticInit_7e2f44))); }  // raw-ok
 S3RE_HOOK(0x00588c40, StaticInitEntry_7e2f44, StubFn, Original_StaticInitEntry_7e2f44, StaticInitEntry_7e2f44);
-std::uint32_t __cdecl StaticInitEntry_7e2f40() { return JumpTo(0x00588cb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f40() { return JumpTo(CallAddress(S3RE_CALL(0x00588cb0, StaticInit_7e2f40))); }  // raw-ok
 S3RE_HOOK(0x00588ca0, StaticInitEntry_7e2f40, StubFn, Original_StaticInitEntry_7e2f40, StaticInitEntry_7e2f40);
-std::uint32_t __cdecl StaticInitEntry_7e2f3c() { return JumpTo(0x00588d00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f3c() { return JumpTo(CallAddress(S3RE_CALL(0x00588d00, StaticInit_7e2f3c))); }  // raw-ok
 S3RE_HOOK(0x00588cf0, StaticInitEntry_7e2f3c, StubFn, Original_StaticInitEntry_7e2f3c, StaticInitEntry_7e2f3c);
-std::uint32_t __cdecl StaticInitEntry_7e2f38() { return JumpTo(0x00588d50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f38() { return JumpTo(CallAddress(S3RE_CALL(0x00588d50, StaticInit_7e2f38))); }  // raw-ok
 S3RE_HOOK(0x00588d40, StaticInitEntry_7e2f38, StubFn, Original_StaticInitEntry_7e2f38, StaticInitEntry_7e2f38);
-std::uint32_t __cdecl StaticInitEntry_7e2f34() { return JumpTo(0x00588db0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f34() { return JumpTo(CallAddress(S3RE_CALL(0x00588db0, StaticInit_7e2f34))); }  // raw-ok
 S3RE_HOOK(0x00588da0, StaticInitEntry_7e2f34, StubFn, Original_StaticInitEntry_7e2f34, StaticInitEntry_7e2f34);
-std::uint32_t __cdecl StaticInitEntry_7e2f30() { return JumpTo(0x00588e00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f30() { return JumpTo(CallAddress(S3RE_CALL(0x00588e00, StaticInit_7e2f30))); }  // raw-ok
 S3RE_HOOK(0x00588df0, StaticInitEntry_7e2f30, StubFn, Original_StaticInitEntry_7e2f30, StaticInitEntry_7e2f30);
-std::uint32_t __cdecl StaticInitEntry_7e2f2c() { return JumpTo(0x00588e50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f2c() { return JumpTo(CallAddress(S3RE_CALL(0x00588e50, StaticInit_7e2f2c))); }  // raw-ok
 S3RE_HOOK(0x00588e40, StaticInitEntry_7e2f2c, StubFn, Original_StaticInitEntry_7e2f2c, StaticInitEntry_7e2f2c);
-std::uint32_t __cdecl StaticInitEntry_7e2f28() { return JumpTo(0x00588eb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f28() { return JumpTo(CallAddress(S3RE_CALL(0x00588eb0, StaticInit_7e2f28))); }  // raw-ok
 S3RE_HOOK(0x00588ea0, StaticInitEntry_7e2f28, StubFn, Original_StaticInitEntry_7e2f28, StaticInitEntry_7e2f28);
-std::uint32_t __cdecl StaticInitEntry_7e2f24() { return JumpTo(0x00588f00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f24() { return JumpTo(CallAddress(S3RE_CALL(0x00588f00, StaticInit_7e2f24))); }  // raw-ok
 S3RE_HOOK(0x00588ef0, StaticInitEntry_7e2f24, StubFn, Original_StaticInitEntry_7e2f24, StaticInitEntry_7e2f24);
-std::uint32_t __cdecl StaticInitEntry_7e2f20() { return JumpTo(0x00588f50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f20() { return JumpTo(CallAddress(S3RE_CALL(0x00588f50, StaticInit_7e2f20))); }  // raw-ok
 S3RE_HOOK(0x00588f40, StaticInitEntry_7e2f20, StubFn, Original_StaticInitEntry_7e2f20, StaticInitEntry_7e2f20);
-std::uint32_t __cdecl StaticInitEntry_7e2f1c() { return JumpTo(0x00588fb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f1c() { return JumpTo(CallAddress(S3RE_CALL(0x00588fb0, StaticInit_7e2f1c))); }  // raw-ok
 S3RE_HOOK(0x00588fa0, StaticInitEntry_7e2f1c, StubFn, Original_StaticInitEntry_7e2f1c, StaticInitEntry_7e2f1c);
-std::uint32_t __cdecl StaticInitEntry_7e2f18() { return JumpTo(0x00589000); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f18() { return JumpTo(CallAddress(S3RE_CALL(0x00589000, StaticInit_7e2f18))); }  // raw-ok
 S3RE_HOOK(0x00588ff0, StaticInitEntry_7e2f18, StubFn, Original_StaticInitEntry_7e2f18, StaticInitEntry_7e2f18);
-std::uint32_t __cdecl StaticInitEntry_7e2f14() { return JumpTo(0x00589050); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f14() { return JumpTo(CallAddress(S3RE_CALL(0x00589050, StaticInit_7e2f14))); }  // raw-ok
 S3RE_HOOK(0x00589040, StaticInitEntry_7e2f14, StubFn, Original_StaticInitEntry_7e2f14, StaticInitEntry_7e2f14);
-std::uint32_t __cdecl StaticInitEntry_7e2f10() { return JumpTo(0x005890b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f10() { return JumpTo(CallAddress(S3RE_CALL(0x005890b0, StaticInit_7e2f10))); }  // raw-ok
 S3RE_HOOK(0x005890a0, StaticInitEntry_7e2f10, StubFn, Original_StaticInitEntry_7e2f10, StaticInitEntry_7e2f10);
-std::uint32_t __cdecl StaticInitEntry_7e2f0c() { return JumpTo(0x00589110); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f0c() { return JumpTo(CallAddress(S3RE_CALL(0x00589110, StaticInit_7e2f0c))); }  // raw-ok
 S3RE_HOOK(0x00589100, StaticInitEntry_7e2f0c, StubFn, Original_StaticInitEntry_7e2f0c, StaticInitEntry_7e2f0c);
-std::uint32_t __cdecl StaticInitEntry_7e2f08() { return JumpTo(0x00589160); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f08() { return JumpTo(CallAddress(S3RE_CALL(0x00589160, StaticInit_7e2f08))); }  // raw-ok
 S3RE_HOOK(0x00589150, StaticInitEntry_7e2f08, StubFn, Original_StaticInitEntry_7e2f08, StaticInitEntry_7e2f08);
-std::uint32_t __cdecl StaticInitEntry_7e2f04() { return JumpTo(0x005891c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f04() { return JumpTo(CallAddress(S3RE_CALL(0x005891c0, StaticInit_7e2f04))); }  // raw-ok
 S3RE_HOOK(0x005891b0, StaticInitEntry_7e2f04, StubFn, Original_StaticInitEntry_7e2f04, StaticInitEntry_7e2f04);
-std::uint32_t __cdecl StaticInitEntry_7e2f00() { return JumpTo(0x00589220); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2f00() { return JumpTo(CallAddress(S3RE_CALL(0x00589220, StaticInit_7e2f00))); }  // raw-ok
 S3RE_HOOK(0x00589210, StaticInitEntry_7e2f00, StubFn, Original_StaticInitEntry_7e2f00, StaticInitEntry_7e2f00);
-std::uint32_t __cdecl StaticInitEntry_7e2efc() { return JumpTo(0x00589270); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2efc() { return JumpTo(CallAddress(S3RE_CALL(0x00589270, StaticInit_7e2efc))); }  // raw-ok
 S3RE_HOOK(0x00589260, StaticInitEntry_7e2efc, StubFn, Original_StaticInitEntry_7e2efc, StaticInitEntry_7e2efc);
-std::uint32_t __cdecl StaticInitEntry_7e2ef8() { return JumpTo(0x005892c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ef8() { return JumpTo(CallAddress(S3RE_CALL(0x005892c0, StaticInit_7e2ef8))); }  // raw-ok
 S3RE_HOOK(0x005892b0, StaticInitEntry_7e2ef8, StubFn, Original_StaticInitEntry_7e2ef8, StaticInitEntry_7e2ef8);
-std::uint32_t __cdecl StaticInitEntry_7e2ef4() { return JumpTo(0x00589320); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ef4() { return JumpTo(CallAddress(S3RE_CALL(0x00589320, StaticInit_7e2ef4))); }  // raw-ok
 S3RE_HOOK(0x00589310, StaticInitEntry_7e2ef4, StubFn, Original_StaticInitEntry_7e2ef4, StaticInitEntry_7e2ef4);
-std::uint32_t __cdecl StaticInitEntry_7e2ef0() { return JumpTo(0x00589370); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ef0() { return JumpTo(CallAddress(S3RE_CALL(0x00589370, StaticInit_7e2ef0))); }  // raw-ok
 S3RE_HOOK(0x00589360, StaticInitEntry_7e2ef0, StubFn, Original_StaticInitEntry_7e2ef0, StaticInitEntry_7e2ef0);
-std::uint32_t __cdecl StaticInitEntry_7e2eec() { return JumpTo(0x005893c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2eec() { return JumpTo(CallAddress(S3RE_CALL(0x005893c0, StaticInit_7e2eec))); }  // raw-ok
 S3RE_HOOK(0x005893b0, StaticInitEntry_7e2eec, StubFn, Original_StaticInitEntry_7e2eec, StaticInitEntry_7e2eec);
-std::uint32_t __cdecl StaticInitEntry_7e2ee8() { return JumpTo(0x00589420); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ee8() { return JumpTo(CallAddress(S3RE_CALL(0x00589420, StaticInit_7e2ee8))); }  // raw-ok
 S3RE_HOOK(0x00589410, StaticInitEntry_7e2ee8, StubFn, Original_StaticInitEntry_7e2ee8, StaticInitEntry_7e2ee8);
-std::uint32_t __cdecl StaticInitEntry_7e2ee4() { return JumpTo(0x00589470); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ee4() { return JumpTo(CallAddress(S3RE_CALL(0x00589470, StaticInit_7e2ee4))); }  // raw-ok
 S3RE_HOOK(0x00589460, StaticInitEntry_7e2ee4, StubFn, Original_StaticInitEntry_7e2ee4, StaticInitEntry_7e2ee4);
-std::uint32_t __cdecl StaticInitEntry_7e2ee0() { return JumpTo(0x005894c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ee0() { return JumpTo(CallAddress(S3RE_CALL(0x005894c0, StaticInit_7e2ee0))); }  // raw-ok
 S3RE_HOOK(0x005894b0, StaticInitEntry_7e2ee0, StubFn, Original_StaticInitEntry_7e2ee0, StaticInitEntry_7e2ee0);
-std::uint32_t __cdecl StaticInitEntry_7e2edc() { return JumpTo(0x00589520); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2edc() { return JumpTo(CallAddress(S3RE_CALL(0x00589520, StaticInit_7e2edc))); }  // raw-ok
 S3RE_HOOK(0x00589510, StaticInitEntry_7e2edc, StubFn, Original_StaticInitEntry_7e2edc, StaticInitEntry_7e2edc);
-std::uint32_t __cdecl StaticInitEntry_7e2ed8() { return JumpTo(0x00589570); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ed8() { return JumpTo(CallAddress(S3RE_CALL(0x00589570, StaticInit_7e2ed8))); }  // raw-ok
 S3RE_HOOK(0x00589560, StaticInitEntry_7e2ed8, StubFn, Original_StaticInitEntry_7e2ed8, StaticInitEntry_7e2ed8);
-std::uint32_t __cdecl StaticInitEntry_7e2ed4() { return JumpTo(0x005895c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ed4() { return JumpTo(CallAddress(S3RE_CALL(0x005895c0, StaticInit_7e2ed4))); }  // raw-ok
 S3RE_HOOK(0x005895b0, StaticInitEntry_7e2ed4, StubFn, Original_StaticInitEntry_7e2ed4, StaticInitEntry_7e2ed4);
-std::uint32_t __cdecl StaticInitEntry_7e2ed0() { return JumpTo(0x00589620); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ed0() { return JumpTo(CallAddress(S3RE_CALL(0x00589620, StaticInit_7e2ed0))); }  // raw-ok
 S3RE_HOOK(0x00589610, StaticInitEntry_7e2ed0, StubFn, Original_StaticInitEntry_7e2ed0, StaticInitEntry_7e2ed0);
-std::uint32_t __cdecl StaticInitEntry_7e2ecc() { return JumpTo(0x00589680); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ecc() { return JumpTo(CallAddress(S3RE_CALL(0x00589680, StaticInit_7e2ecc))); }  // raw-ok
 S3RE_HOOK(0x00589670, StaticInitEntry_7e2ecc, StubFn, Original_StaticInitEntry_7e2ecc, StaticInitEntry_7e2ecc);
-std::uint32_t __cdecl StaticInitEntry_7e2ec8() { return JumpTo(0x005896d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ec8() { return JumpTo(CallAddress(S3RE_CALL(0x005896d0, StaticInit_7e2ec8))); }  // raw-ok
 S3RE_HOOK(0x005896c0, StaticInitEntry_7e2ec8, StubFn, Original_StaticInitEntry_7e2ec8, StaticInitEntry_7e2ec8);
-std::uint32_t __cdecl StaticInitEntry_7e2ec4() { return JumpTo(0x00589730); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ec4() { return JumpTo(CallAddress(S3RE_CALL(0x00589730, StaticInit_7e2ec4))); }  // raw-ok
 S3RE_HOOK(0x00589720, StaticInitEntry_7e2ec4, StubFn, Original_StaticInitEntry_7e2ec4, StaticInitEntry_7e2ec4);
-std::uint32_t __cdecl StaticInitEntry_7e2ec0() { return JumpTo(0x00589790); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ec0() { return JumpTo(CallAddress(S3RE_CALL(0x00589790, StaticInit_7e2ec0))); }  // raw-ok
 S3RE_HOOK(0x00589780, StaticInitEntry_7e2ec0, StubFn, Original_StaticInitEntry_7e2ec0, StaticInitEntry_7e2ec0);
-std::uint32_t __cdecl StaticInitEntry_7e2ebc() { return JumpTo(0x005897e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e2ebc() { return JumpTo(CallAddress(S3RE_CALL(0x005897e0, StaticInit_7e2ebc))); }  // raw-ok
 S3RE_HOOK(0x005897d0, StaticInitEntry_7e2ebc, StubFn, Original_StaticInitEntry_7e2ebc, StaticInitEntry_7e2ebc);
-std::uint32_t __cdecl StaticInitEntry_at_589820() { return JumpTo(0x00589830); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_at_589820() { return JumpTo(CallAddress(S3RE_CALL(0x00589830, StaticInit_at_589830))); }  // raw-ok
 S3RE_HOOK(0x00589820, StaticInitEntry_at_589820, StubFn, Original_StaticInitEntry_at_589820, StaticInitEntry_at_589820);
-std::uint32_t __cdecl StaticInitEntry_7e3524() { return JumpTo(0x0058ca30); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3524() { return JumpTo(CallAddress(S3RE_CALL(0x0058ca30, StaticInit_7e3524))); }  // raw-ok
 S3RE_HOOK(0x0058ca20, StaticInitEntry_7e3524, StubFn, Original_StaticInitEntry_7e3524, StaticInitEntry_7e3524);
-std::uint32_t __cdecl StaticInitEntry_7e3520() { return JumpTo(0x0058ca90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3520() { return JumpTo(CallAddress(S3RE_CALL(0x0058ca90, StaticInit_7e3520))); }  // raw-ok
 S3RE_HOOK(0x0058ca80, StaticInitEntry_7e3520, StubFn, Original_StaticInitEntry_7e3520, StaticInitEntry_7e3520);
-std::uint32_t __cdecl StaticInitEntry_7e351c() { return JumpTo(0x0058caf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e351c() { return JumpTo(CallAddress(S3RE_CALL(0x0058caf0, StaticInit_7e351c))); }  // raw-ok
 S3RE_HOOK(0x0058cae0, StaticInitEntry_7e351c, StubFn, Original_StaticInitEntry_7e351c, StaticInitEntry_7e351c);
-std::uint32_t __cdecl StaticInitEntry_7e3518() { return JumpTo(0x0058cb50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3518() { return JumpTo(CallAddress(S3RE_CALL(0x0058cb50, StaticInit_7e3518))); }  // raw-ok
 S3RE_HOOK(0x0058cb40, StaticInitEntry_7e3518, StubFn, Original_StaticInitEntry_7e3518, StaticInitEntry_7e3518);
-std::uint32_t __cdecl StaticInitEntry_7e3514() { return JumpTo(0x0058cba0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3514() { return JumpTo(CallAddress(S3RE_CALL(0x0058cba0, StaticInit_7e3514))); }  // raw-ok
 S3RE_HOOK(0x0058cb90, StaticInitEntry_7e3514, StubFn, Original_StaticInitEntry_7e3514, StaticInitEntry_7e3514);
-std::uint32_t __cdecl StaticInitEntry_7e3510() { return JumpTo(0x0058cc00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3510() { return JumpTo(CallAddress(S3RE_CALL(0x0058cc00, StaticInit_7e3510))); }  // raw-ok
 S3RE_HOOK(0x0058cbf0, StaticInitEntry_7e3510, StubFn, Original_StaticInitEntry_7e3510, StaticInitEntry_7e3510);
-std::uint32_t __cdecl StaticInitEntry_7e350c() { return JumpTo(0x0058cc50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e350c() { return JumpTo(CallAddress(S3RE_CALL(0x0058cc50, StaticInit_7e350c))); }  // raw-ok
 S3RE_HOOK(0x0058cc40, StaticInitEntry_7e350c, StubFn, Original_StaticInitEntry_7e350c, StaticInitEntry_7e350c);
-std::uint32_t __cdecl StaticInitEntry_7e3508() { return JumpTo(0x0058cca0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3508() { return JumpTo(CallAddress(S3RE_CALL(0x0058cca0, StaticInit_7e3508))); }  // raw-ok
 S3RE_HOOK(0x0058cc90, StaticInitEntry_7e3508, StubFn, Original_StaticInitEntry_7e3508, StaticInitEntry_7e3508);
-std::uint32_t __cdecl StaticInitEntry_7e3504() { return JumpTo(0x0058cd00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3504() { return JumpTo(CallAddress(S3RE_CALL(0x0058cd00, StaticInit_7e3504))); }  // raw-ok
 S3RE_HOOK(0x0058ccf0, StaticInitEntry_7e3504, StubFn, Original_StaticInitEntry_7e3504, StaticInitEntry_7e3504);
-std::uint32_t __cdecl StaticInitEntry_7e3500() { return JumpTo(0x0058cd50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3500() { return JumpTo(CallAddress(S3RE_CALL(0x0058cd50, StaticInit_7e3500))); }  // raw-ok
 S3RE_HOOK(0x0058cd40, StaticInitEntry_7e3500, StubFn, Original_StaticInitEntry_7e3500, StaticInitEntry_7e3500);
-std::uint32_t __cdecl StaticInitEntry_7e34fc() { return JumpTo(0x0058cda0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34fc() { return JumpTo(CallAddress(S3RE_CALL(0x0058cda0, StaticInit_7e34fc))); }  // raw-ok
 S3RE_HOOK(0x0058cd90, StaticInitEntry_7e34fc, StubFn, Original_StaticInitEntry_7e34fc, StaticInitEntry_7e34fc);
-std::uint32_t __cdecl StaticInitEntry_7e34f8() { return JumpTo(0x0058ce00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34f8() { return JumpTo(CallAddress(S3RE_CALL(0x0058ce00, StaticInit_7e34f8))); }  // raw-ok
 S3RE_HOOK(0x0058cdf0, StaticInitEntry_7e34f8, StubFn, Original_StaticInitEntry_7e34f8, StaticInitEntry_7e34f8);
-std::uint32_t __cdecl StaticInitEntry_7e34f4() { return JumpTo(0x0058ce50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34f4() { return JumpTo(CallAddress(S3RE_CALL(0x0058ce50, StaticInit_7e34f4))); }  // raw-ok
 S3RE_HOOK(0x0058ce40, StaticInitEntry_7e34f4, StubFn, Original_StaticInitEntry_7e34f4, StaticInitEntry_7e34f4);
-std::uint32_t __cdecl StaticInitEntry_7e34f0() { return JumpTo(0x0058cea0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34f0() { return JumpTo(CallAddress(S3RE_CALL(0x0058cea0, StaticInit_7e34f0))); }  // raw-ok
 S3RE_HOOK(0x0058ce90, StaticInitEntry_7e34f0, StubFn, Original_StaticInitEntry_7e34f0, StaticInitEntry_7e34f0);
-std::uint32_t __cdecl StaticInitEntry_7e34ec() { return JumpTo(0x0058cf00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34ec() { return JumpTo(CallAddress(S3RE_CALL(0x0058cf00, StaticInit_7e34ec))); }  // raw-ok
 S3RE_HOOK(0x0058cef0, StaticInitEntry_7e34ec, StubFn, Original_StaticInitEntry_7e34ec, StaticInitEntry_7e34ec);
-std::uint32_t __cdecl StaticInitEntry_7e34e8() { return JumpTo(0x0058cf60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34e8() { return JumpTo(CallAddress(S3RE_CALL(0x0058cf60, StaticInit_7e34e8))); }  // raw-ok
 S3RE_HOOK(0x0058cf50, StaticInitEntry_7e34e8, StubFn, Original_StaticInitEntry_7e34e8, StaticInitEntry_7e34e8);
-std::uint32_t __cdecl StaticInitEntry_7e34e4() { return JumpTo(0x0058cfb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34e4() { return JumpTo(CallAddress(S3RE_CALL(0x0058cfb0, StaticInit_7e34e4))); }  // raw-ok
 S3RE_HOOK(0x0058cfa0, StaticInitEntry_7e34e4, StubFn, Original_StaticInitEntry_7e34e4, StaticInitEntry_7e34e4);
-std::uint32_t __cdecl StaticInitEntry_7e34e0() { return JumpTo(0x0058d010); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34e0() { return JumpTo(CallAddress(S3RE_CALL(0x0058d010, StaticInit_7e34e0))); }  // raw-ok
 S3RE_HOOK(0x0058d000, StaticInitEntry_7e34e0, StubFn, Original_StaticInitEntry_7e34e0, StaticInitEntry_7e34e0);
-std::uint32_t __cdecl StaticInitEntry_7e34dc() { return JumpTo(0x0058d070); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34dc() { return JumpTo(CallAddress(S3RE_CALL(0x0058d070, StaticInit_7e34dc))); }  // raw-ok
 S3RE_HOOK(0x0058d060, StaticInitEntry_7e34dc, StubFn, Original_StaticInitEntry_7e34dc, StaticInitEntry_7e34dc);
-std::uint32_t __cdecl StaticInitEntry_7e34d8() { return JumpTo(0x0058d0c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34d8() { return JumpTo(CallAddress(S3RE_CALL(0x0058d0c0, StaticInit_7e34d8))); }  // raw-ok
 S3RE_HOOK(0x0058d0b0, StaticInitEntry_7e34d8, StubFn, Original_StaticInitEntry_7e34d8, StaticInitEntry_7e34d8);
-std::uint32_t __cdecl StaticInitEntry_7e34d4() { return JumpTo(0x0058d110); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34d4() { return JumpTo(CallAddress(S3RE_CALL(0x0058d110, StaticInit_7e34d4))); }  // raw-ok
 S3RE_HOOK(0x0058d100, StaticInitEntry_7e34d4, StubFn, Original_StaticInitEntry_7e34d4, StaticInitEntry_7e34d4);
-std::uint32_t __cdecl StaticInitEntry_7e34d0() { return JumpTo(0x0058d170); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34d0() { return JumpTo(CallAddress(S3RE_CALL(0x0058d170, StaticInit_7e34d0))); }  // raw-ok
 S3RE_HOOK(0x0058d160, StaticInitEntry_7e34d0, StubFn, Original_StaticInitEntry_7e34d0, StaticInitEntry_7e34d0);
-std::uint32_t __cdecl StaticInitEntry_7e34cc() { return JumpTo(0x0058d1c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34cc() { return JumpTo(CallAddress(S3RE_CALL(0x0058d1c0, StaticInit_7e34cc))); }  // raw-ok
 S3RE_HOOK(0x0058d1b0, StaticInitEntry_7e34cc, StubFn, Original_StaticInitEntry_7e34cc, StaticInitEntry_7e34cc);
-std::uint32_t __cdecl StaticInitEntry_7e34c8() { return JumpTo(0x0058d210); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34c8() { return JumpTo(CallAddress(S3RE_CALL(0x0058d210, StaticInit_7e34c8))); }  // raw-ok
 S3RE_HOOK(0x0058d200, StaticInitEntry_7e34c8, StubFn, Original_StaticInitEntry_7e34c8, StaticInitEntry_7e34c8);
-std::uint32_t __cdecl StaticInitEntry_7e34c4() { return JumpTo(0x0058d270); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34c4() { return JumpTo(CallAddress(S3RE_CALL(0x0058d270, StaticInit_7e34c4))); }  // raw-ok
 S3RE_HOOK(0x0058d260, StaticInitEntry_7e34c4, StubFn, Original_StaticInitEntry_7e34c4, StaticInitEntry_7e34c4);
-std::uint32_t __cdecl StaticInitEntry_7e34c0() { return JumpTo(0x0058d2c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34c0() { return JumpTo(CallAddress(S3RE_CALL(0x0058d2c0, StaticInit_7e34c0))); }  // raw-ok
 S3RE_HOOK(0x0058d2b0, StaticInitEntry_7e34c0, StubFn, Original_StaticInitEntry_7e34c0, StaticInitEntry_7e34c0);
-std::uint32_t __cdecl StaticInitEntry_7e34bc() { return JumpTo(0x0058d310); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34bc() { return JumpTo(CallAddress(S3RE_CALL(0x0058d310, StaticInit_7e34bc))); }  // raw-ok
 S3RE_HOOK(0x0058d300, StaticInitEntry_7e34bc, StubFn, Original_StaticInitEntry_7e34bc, StaticInitEntry_7e34bc);
-std::uint32_t __cdecl StaticInitEntry_7e34b8() { return JumpTo(0x0058d370); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34b8() { return JumpTo(CallAddress(S3RE_CALL(0x0058d370, StaticInit_7e34b8))); }  // raw-ok
 S3RE_HOOK(0x0058d360, StaticInitEntry_7e34b8, StubFn, Original_StaticInitEntry_7e34b8, StaticInitEntry_7e34b8);
-std::uint32_t __cdecl StaticInitEntry_7e34b4() { return JumpTo(0x0058d3c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34b4() { return JumpTo(CallAddress(S3RE_CALL(0x0058d3c0, StaticInit_7e34b4))); }  // raw-ok
 S3RE_HOOK(0x0058d3b0, StaticInitEntry_7e34b4, StubFn, Original_StaticInitEntry_7e34b4, StaticInitEntry_7e34b4);
-std::uint32_t __cdecl StaticInitEntry_7e34b0() { return JumpTo(0x0058d410); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34b0() { return JumpTo(CallAddress(S3RE_CALL(0x0058d410, StaticInit_7e34b0))); }  // raw-ok
 S3RE_HOOK(0x0058d400, StaticInitEntry_7e34b0, StubFn, Original_StaticInitEntry_7e34b0, StaticInitEntry_7e34b0);
-std::uint32_t __cdecl StaticInitEntry_7e34ac() { return JumpTo(0x0058d470); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34ac() { return JumpTo(CallAddress(S3RE_CALL(0x0058d470, StaticInit_7e34ac))); }  // raw-ok
 S3RE_HOOK(0x0058d460, StaticInitEntry_7e34ac, StubFn, Original_StaticInitEntry_7e34ac, StaticInitEntry_7e34ac);
-std::uint32_t __cdecl StaticInitEntry_7e34a8() { return JumpTo(0x0058d4d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34a8() { return JumpTo(CallAddress(S3RE_CALL(0x0058d4d0, StaticInit_7e34a8))); }  // raw-ok
 S3RE_HOOK(0x0058d4c0, StaticInitEntry_7e34a8, StubFn, Original_StaticInitEntry_7e34a8, StaticInitEntry_7e34a8);
-std::uint32_t __cdecl StaticInitEntry_7e34a4() { return JumpTo(0x0058d520); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34a4() { return JumpTo(CallAddress(S3RE_CALL(0x0058d520, StaticInit_7e34a4))); }  // raw-ok
 S3RE_HOOK(0x0058d510, StaticInitEntry_7e34a4, StubFn, Original_StaticInitEntry_7e34a4, StaticInitEntry_7e34a4);
-std::uint32_t __cdecl StaticInitEntry_7e34a0() { return JumpTo(0x0058d580); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e34a0() { return JumpTo(CallAddress(S3RE_CALL(0x0058d580, StaticInit_7e34a0))); }  // raw-ok
 S3RE_HOOK(0x0058d570, StaticInitEntry_7e34a0, StubFn, Original_StaticInitEntry_7e34a0, StaticInitEntry_7e34a0);
-std::uint32_t __cdecl StaticInitEntry_7e349c() { return JumpTo(0x0058d5e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e349c() { return JumpTo(CallAddress(S3RE_CALL(0x0058d5e0, StaticInit_7e349c))); }  // raw-ok
 S3RE_HOOK(0x0058d5d0, StaticInitEntry_7e349c, StubFn, Original_StaticInitEntry_7e349c, StaticInitEntry_7e349c);
-std::uint32_t __cdecl StaticInitEntry_7e3498() { return JumpTo(0x0058d630); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3498() { return JumpTo(CallAddress(S3RE_CALL(0x0058d630, StaticInit_7e3498))); }  // raw-ok
 S3RE_HOOK(0x0058d620, StaticInitEntry_7e3498, StubFn, Original_StaticInitEntry_7e3498, StaticInitEntry_7e3498);
-std::uint32_t __cdecl StaticInitEntry_7e3494() { return JumpTo(0x0058d680); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3494() { return JumpTo(CallAddress(S3RE_CALL(0x0058d680, StaticInit_7e3494))); }  // raw-ok
 S3RE_HOOK(0x0058d670, StaticInitEntry_7e3494, StubFn, Original_StaticInitEntry_7e3494, StaticInitEntry_7e3494);
-std::uint32_t __cdecl StaticInitEntry_7e3490() { return JumpTo(0x0058d6e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3490() { return JumpTo(CallAddress(S3RE_CALL(0x0058d6e0, StaticInit_7e3490))); }  // raw-ok
 S3RE_HOOK(0x0058d6d0, StaticInitEntry_7e3490, StubFn, Original_StaticInitEntry_7e3490, StaticInitEntry_7e3490);
-std::uint32_t __cdecl StaticInitEntry_7e348c() { return JumpTo(0x0058d730); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e348c() { return JumpTo(CallAddress(S3RE_CALL(0x0058d730, StaticInit_7e348c))); }  // raw-ok
 S3RE_HOOK(0x0058d720, StaticInitEntry_7e348c, StubFn, Original_StaticInitEntry_7e348c, StaticInitEntry_7e348c);
-std::uint32_t __cdecl StaticInitEntry_7e3488() { return JumpTo(0x0058d780); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3488() { return JumpTo(CallAddress(S3RE_CALL(0x0058d780, StaticInit_7e3488))); }  // raw-ok
 S3RE_HOOK(0x0058d770, StaticInitEntry_7e3488, StubFn, Original_StaticInitEntry_7e3488, StaticInitEntry_7e3488);
-std::uint32_t __cdecl StaticInitEntry_7e3484() { return JumpTo(0x0058d7e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3484() { return JumpTo(CallAddress(S3RE_CALL(0x0058d7e0, StaticInit_7e3484))); }  // raw-ok
 S3RE_HOOK(0x0058d7d0, StaticInitEntry_7e3484, StubFn, Original_StaticInitEntry_7e3484, StaticInitEntry_7e3484);
-std::uint32_t __cdecl StaticInitEntry_7e3480() { return JumpTo(0x0058d830); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3480() { return JumpTo(CallAddress(S3RE_CALL(0x0058d830, StaticInit_7e3480))); }  // raw-ok
 S3RE_HOOK(0x0058d820, StaticInitEntry_7e3480, StubFn, Original_StaticInitEntry_7e3480, StaticInitEntry_7e3480);
-std::uint32_t __cdecl StaticInitEntry_7e347c() { return JumpTo(0x0058d880); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e347c() { return JumpTo(CallAddress(S3RE_CALL(0x0058d880, StaticInit_7e347c))); }  // raw-ok
 S3RE_HOOK(0x0058d870, StaticInitEntry_7e347c, StubFn, Original_StaticInitEntry_7e347c, StaticInitEntry_7e347c);
-std::uint32_t __cdecl StaticInitEntry_7e3478() { return JumpTo(0x0058d8e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3478() { return JumpTo(CallAddress(S3RE_CALL(0x0058d8e0, StaticInit_7e3478))); }  // raw-ok
 S3RE_HOOK(0x0058d8d0, StaticInitEntry_7e3478, StubFn, Original_StaticInitEntry_7e3478, StaticInitEntry_7e3478);
-std::uint32_t __cdecl StaticInitEntry_7e3474() { return JumpTo(0x0058d930); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3474() { return JumpTo(CallAddress(S3RE_CALL(0x0058d930, StaticInit_7e3474))); }  // raw-ok
 S3RE_HOOK(0x0058d920, StaticInitEntry_7e3474, StubFn, Original_StaticInitEntry_7e3474, StaticInitEntry_7e3474);
-std::uint32_t __cdecl StaticInitEntry_7e3470() { return JumpTo(0x0058d980); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3470() { return JumpTo(CallAddress(S3RE_CALL(0x0058d980, StaticInit_7e3470))); }  // raw-ok
 S3RE_HOOK(0x0058d970, StaticInitEntry_7e3470, StubFn, Original_StaticInitEntry_7e3470, StaticInitEntry_7e3470);
-std::uint32_t __cdecl StaticInitEntry_7e346c() { return JumpTo(0x0058d9e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e346c() { return JumpTo(CallAddress(S3RE_CALL(0x0058d9e0, StaticInit_7e346c))); }  // raw-ok
 S3RE_HOOK(0x0058d9d0, StaticInitEntry_7e346c, StubFn, Original_StaticInitEntry_7e346c, StaticInitEntry_7e346c);
-std::uint32_t __cdecl StaticInitEntry_7e3468() { return JumpTo(0x0058da40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3468() { return JumpTo(CallAddress(S3RE_CALL(0x0058da40, StaticInit_7e3468))); }  // raw-ok
 S3RE_HOOK(0x0058da30, StaticInitEntry_7e3468, StubFn, Original_StaticInitEntry_7e3468, StaticInitEntry_7e3468);
-std::uint32_t __cdecl StaticInitEntry_7e3464() { return JumpTo(0x0058da90); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3464() { return JumpTo(CallAddress(S3RE_CALL(0x0058da90, StaticInit_7e3464))); }  // raw-ok
 S3RE_HOOK(0x0058da80, StaticInitEntry_7e3464, StubFn, Original_StaticInitEntry_7e3464, StaticInitEntry_7e3464);
-std::uint32_t __cdecl StaticInitEntry_7e3460() { return JumpTo(0x0058daf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3460() { return JumpTo(CallAddress(S3RE_CALL(0x0058daf0, StaticInit_7e3460))); }  // raw-ok
 S3RE_HOOK(0x0058dae0, StaticInitEntry_7e3460, StubFn, Original_StaticInitEntry_7e3460, StaticInitEntry_7e3460);
-std::uint32_t __cdecl StaticInitEntry_7e345c() { return JumpTo(0x0058db50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e345c() { return JumpTo(CallAddress(S3RE_CALL(0x0058db50, StaticInit_7e345c))); }  // raw-ok
 S3RE_HOOK(0x0058db40, StaticInitEntry_7e345c, StubFn, Original_StaticInitEntry_7e345c, StaticInitEntry_7e345c);
-std::uint32_t __cdecl StaticInitEntry_7e3458() { return JumpTo(0x0058dba0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3458() { return JumpTo(CallAddress(S3RE_CALL(0x0058dba0, StaticInit_7e3458))); }  // raw-ok
 S3RE_HOOK(0x0058db90, StaticInitEntry_7e3458, StubFn, Original_StaticInitEntry_7e3458, StaticInitEntry_7e3458);
-std::uint32_t __cdecl StaticInitEntry_7e3454() { return JumpTo(0x0058dbf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3454() { return JumpTo(CallAddress(S3RE_CALL(0x0058dbf0, StaticInit_7e3454))); }  // raw-ok
 S3RE_HOOK(0x0058dbe0, StaticInitEntry_7e3454, StubFn, Original_StaticInitEntry_7e3454, StaticInitEntry_7e3454);
-std::uint32_t __cdecl StaticInitEntry_7e3450() { return JumpTo(0x0058dc50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3450() { return JumpTo(CallAddress(S3RE_CALL(0x0058dc50, StaticInit_7e3450))); }  // raw-ok
 S3RE_HOOK(0x0058dc40, StaticInitEntry_7e3450, StubFn, Original_StaticInitEntry_7e3450, StaticInitEntry_7e3450);
-std::uint32_t __cdecl StaticInitEntry_7e344c() { return JumpTo(0x0058dca0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e344c() { return JumpTo(CallAddress(S3RE_CALL(0x0058dca0, StaticInit_7e344c))); }  // raw-ok
 S3RE_HOOK(0x0058dc90, StaticInitEntry_7e344c, StubFn, Original_StaticInitEntry_7e344c, StaticInitEntry_7e344c);
-std::uint32_t __cdecl StaticInitEntry_7e3448() { return JumpTo(0x0058dcf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3448() { return JumpTo(CallAddress(S3RE_CALL(0x0058dcf0, StaticInit_7e3448))); }  // raw-ok
 S3RE_HOOK(0x0058dce0, StaticInitEntry_7e3448, StubFn, Original_StaticInitEntry_7e3448, StaticInitEntry_7e3448);
-std::uint32_t __cdecl StaticInitEntry_7e3444() { return JumpTo(0x0058dd50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3444() { return JumpTo(CallAddress(S3RE_CALL(0x0058dd50, StaticInit_7e3444))); }  // raw-ok
 S3RE_HOOK(0x0058dd40, StaticInitEntry_7e3444, StubFn, Original_StaticInitEntry_7e3444, StaticInitEntry_7e3444);
-std::uint32_t __cdecl StaticInitEntry_7e3440() { return JumpTo(0x0058dda0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3440() { return JumpTo(CallAddress(S3RE_CALL(0x0058dda0, StaticInit_7e3440))); }  // raw-ok
 S3RE_HOOK(0x0058dd90, StaticInitEntry_7e3440, StubFn, Original_StaticInitEntry_7e3440, StaticInitEntry_7e3440);
-std::uint32_t __cdecl StaticInitEntry_7e343c() { return JumpTo(0x0058ddf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e343c() { return JumpTo(CallAddress(S3RE_CALL(0x0058ddf0, StaticInit_7e343c))); }  // raw-ok
 S3RE_HOOK(0x0058dde0, StaticInitEntry_7e343c, StubFn, Original_StaticInitEntry_7e343c, StaticInitEntry_7e343c);
-std::uint32_t __cdecl StaticInitEntry_7e3438() { return JumpTo(0x0058de50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3438() { return JumpTo(CallAddress(S3RE_CALL(0x0058de50, StaticInit_7e3438))); }  // raw-ok
 S3RE_HOOK(0x0058de40, StaticInitEntry_7e3438, StubFn, Original_StaticInitEntry_7e3438, StaticInitEntry_7e3438);
-std::uint32_t __cdecl StaticInitEntry_7e3434() { return JumpTo(0x0058dea0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3434() { return JumpTo(CallAddress(S3RE_CALL(0x0058dea0, StaticInit_7e3434))); }  // raw-ok
 S3RE_HOOK(0x0058de90, StaticInitEntry_7e3434, StubFn, Original_StaticInitEntry_7e3434, StaticInitEntry_7e3434);
-std::uint32_t __cdecl StaticInitEntry_7e3430() { return JumpTo(0x0058def0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3430() { return JumpTo(CallAddress(S3RE_CALL(0x0058def0, StaticInit_7e3430))); }  // raw-ok
 S3RE_HOOK(0x0058dee0, StaticInitEntry_7e3430, StubFn, Original_StaticInitEntry_7e3430, StaticInitEntry_7e3430);
-std::uint32_t __cdecl StaticInitEntry_7e342c() { return JumpTo(0x0058df50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e342c() { return JumpTo(CallAddress(S3RE_CALL(0x0058df50, StaticInit_7e342c))); }  // raw-ok
 S3RE_HOOK(0x0058df40, StaticInitEntry_7e342c, StubFn, Original_StaticInitEntry_7e342c, StaticInitEntry_7e342c);
-std::uint32_t __cdecl StaticInitEntry_7e3428() { return JumpTo(0x0058dfb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3428() { return JumpTo(CallAddress(S3RE_CALL(0x0058dfb0, StaticInit_7e3428))); }  // raw-ok
 S3RE_HOOK(0x0058dfa0, StaticInitEntry_7e3428, StubFn, Original_StaticInitEntry_7e3428, StaticInitEntry_7e3428);
-std::uint32_t __cdecl StaticInitEntry_7e3424() { return JumpTo(0x0058e000); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3424() { return JumpTo(CallAddress(S3RE_CALL(0x0058e000, StaticInit_7e3424))); }  // raw-ok
 S3RE_HOOK(0x0058dff0, StaticInitEntry_7e3424, StubFn, Original_StaticInitEntry_7e3424, StaticInitEntry_7e3424);
-std::uint32_t __cdecl StaticInitEntry_7e3420() { return JumpTo(0x0058e060); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3420() { return JumpTo(CallAddress(S3RE_CALL(0x0058e060, StaticInit_7e3420))); }  // raw-ok
 S3RE_HOOK(0x0058e050, StaticInitEntry_7e3420, StubFn, Original_StaticInitEntry_7e3420, StaticInitEntry_7e3420);
-std::uint32_t __cdecl StaticInitEntry_7e341c() { return JumpTo(0x0058e0c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e341c() { return JumpTo(CallAddress(S3RE_CALL(0x0058e0c0, StaticInit_7e341c))); }  // raw-ok
 S3RE_HOOK(0x0058e0b0, StaticInitEntry_7e341c, StubFn, Original_StaticInitEntry_7e341c, StaticInitEntry_7e341c);
-std::uint32_t __cdecl StaticInitEntry_7e3418() { return JumpTo(0x0058e110); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e3418() { return JumpTo(CallAddress(S3RE_CALL(0x0058e110, StaticInit_7e3418))); }  // raw-ok
 S3RE_HOOK(0x0058e100, StaticInitEntry_7e3418, StubFn, Original_StaticInitEntry_7e3418, StaticInitEntry_7e3418);
-std::uint32_t __cdecl StaticInitEntry_7e33f8() { return JumpTo(0x0058e160); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e33f8() { return JumpTo(CallAddress(S3RE_CALL(0x0058e160, StaticInit_7e33f8))); }  // raw-ok
 S3RE_HOOK(0x0058e150, StaticInitEntry_7e33f8, StubFn, Original_StaticInitEntry_7e33f8, StaticInitEntry_7e33f8);
-std::uint32_t __cdecl StaticInitEntry_7e5ef8() { return JumpTo(0x0058f820); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e5ef8() { return JumpTo(CallAddress(S3RE_CALL(0x0058f820, StaticInit_7e5ef8))); }  // raw-ok
 S3RE_HOOK(0x0058f810, StaticInitEntry_7e5ef8, StubFn, Original_StaticInitEntry_7e5ef8, StaticInitEntry_7e5ef8);
-std::uint32_t __cdecl StaticInitEntry_7e5de8() { return JumpTo(0x0058f840); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e5de8() { return JumpTo(CallAddress(S3RE_CALL(0x0058f840, StaticInit_7e5de8))); }  // raw-ok
 S3RE_HOOK(0x0058f830, StaticInitEntry_7e5de8, StubFn, Original_StaticInitEntry_7e5de8, StaticInitEntry_7e5de8);
-std::uint32_t __cdecl StaticInitEntry_at_58f850() { return JumpTo(0x0058f860); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_at_58f850() { return JumpTo(CallAddress(S3RE_CALL(0x0058f860, StaticInit_at_58f860))); }  // raw-ok
 S3RE_HOOK(0x0058f850, StaticInitEntry_at_58f850, StubFn, Original_StaticInitEntry_at_58f850, StaticInitEntry_at_58f850);
-std::uint32_t __cdecl StaticInitEntry_7e58c8() { return JumpTo(0x0058f880); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e58c8() { return JumpTo(CallAddress(S3RE_CALL(0x0058f880, StaticInit_7e58c8))); }  // raw-ok
 S3RE_HOOK(0x0058f870, StaticInitEntry_7e58c8, StubFn, Original_StaticInitEntry_7e58c8, StaticInitEntry_7e58c8);
-std::uint32_t __cdecl StaticInitEntry_7e37d0() { return JumpTo(0x0058f8a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e37d0() { return JumpTo(CallAddress(S3RE_CALL(0x0058f8a0, StaticInit_7e37d0))); }  // raw-ok
 S3RE_HOOK(0x0058f890, StaticInitEntry_7e37d0, StubFn, Original_StaticInitEntry_7e37d0, StaticInitEntry_7e37d0);
-std::uint32_t __cdecl StaticInitEntry_7e7f44() { return JumpTo(0x00597df0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f44() { return JumpTo(CallAddress(S3RE_CALL(0x00597df0, StaticInit_7e7f44))); }  // raw-ok
 S3RE_HOOK(0x00597de0, StaticInitEntry_7e7f44, StubFn, Original_StaticInitEntry_7e7f44, StaticInitEntry_7e7f44);
-std::uint32_t __cdecl StaticInitEntry_7e7f40() { return JumpTo(0x00597e50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f40() { return JumpTo(CallAddress(S3RE_CALL(0x00597e50, StaticInit_7e7f40))); }  // raw-ok
 S3RE_HOOK(0x00597e40, StaticInitEntry_7e7f40, StubFn, Original_StaticInitEntry_7e7f40, StaticInitEntry_7e7f40);
-std::uint32_t __cdecl StaticInitEntry_7e7f3c() { return JumpTo(0x00597eb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f3c() { return JumpTo(CallAddress(S3RE_CALL(0x00597eb0, StaticInit_7e7f3c))); }  // raw-ok
 S3RE_HOOK(0x00597ea0, StaticInitEntry_7e7f3c, StubFn, Original_StaticInitEntry_7e7f3c, StaticInitEntry_7e7f3c);
-std::uint32_t __cdecl StaticInitEntry_7e7f38() { return JumpTo(0x00597f10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f38() { return JumpTo(CallAddress(S3RE_CALL(0x00597f10, StaticInit_7e7f38))); }  // raw-ok
 S3RE_HOOK(0x00597f00, StaticInitEntry_7e7f38, StubFn, Original_StaticInitEntry_7e7f38, StaticInitEntry_7e7f38);
-std::uint32_t __cdecl StaticInitEntry_7e7f34() { return JumpTo(0x00597f60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f34() { return JumpTo(CallAddress(S3RE_CALL(0x00597f60, StaticInit_7e7f34))); }  // raw-ok
 S3RE_HOOK(0x00597f50, StaticInitEntry_7e7f34, StubFn, Original_StaticInitEntry_7e7f34, StaticInitEntry_7e7f34);
-std::uint32_t __cdecl StaticInitEntry_7e7f30() { return JumpTo(0x00597fc0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f30() { return JumpTo(CallAddress(S3RE_CALL(0x00597fc0, StaticInit_7e7f30))); }  // raw-ok
 S3RE_HOOK(0x00597fb0, StaticInitEntry_7e7f30, StubFn, Original_StaticInitEntry_7e7f30, StaticInitEntry_7e7f30);
-std::uint32_t __cdecl StaticInitEntry_7e7f2c() { return JumpTo(0x00598010); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f2c() { return JumpTo(CallAddress(S3RE_CALL(0x00598010, StaticInit_7e7f2c))); }  // raw-ok
 S3RE_HOOK(0x00598000, StaticInitEntry_7e7f2c, StubFn, Original_StaticInitEntry_7e7f2c, StaticInitEntry_7e7f2c);
-std::uint32_t __cdecl StaticInitEntry_7e7f28() { return JumpTo(0x00598060); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f28() { return JumpTo(CallAddress(S3RE_CALL(0x00598060, StaticInit_7e7f28))); }  // raw-ok
 S3RE_HOOK(0x00598050, StaticInitEntry_7e7f28, StubFn, Original_StaticInitEntry_7e7f28, StaticInitEntry_7e7f28);
-std::uint32_t __cdecl StaticInitEntry_7e7f24() { return JumpTo(0x005980c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f24() { return JumpTo(CallAddress(S3RE_CALL(0x005980c0, StaticInit_7e7f24))); }  // raw-ok
 S3RE_HOOK(0x005980b0, StaticInitEntry_7e7f24, StubFn, Original_StaticInitEntry_7e7f24, StaticInitEntry_7e7f24);
-std::uint32_t __cdecl StaticInitEntry_7e7f20() { return JumpTo(0x00598110); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f20() { return JumpTo(CallAddress(S3RE_CALL(0x00598110, StaticInit_7e7f20))); }  // raw-ok
 S3RE_HOOK(0x00598100, StaticInitEntry_7e7f20, StubFn, Original_StaticInitEntry_7e7f20, StaticInitEntry_7e7f20);
-std::uint32_t __cdecl StaticInitEntry_7e7f1c() { return JumpTo(0x00598160); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f1c() { return JumpTo(CallAddress(S3RE_CALL(0x00598160, StaticInit_7e7f1c))); }  // raw-ok
 S3RE_HOOK(0x00598150, StaticInitEntry_7e7f1c, StubFn, Original_StaticInitEntry_7e7f1c, StaticInitEntry_7e7f1c);
-std::uint32_t __cdecl StaticInitEntry_7e7f18() { return JumpTo(0x005981c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f18() { return JumpTo(CallAddress(S3RE_CALL(0x005981c0, StaticInit_7e7f18))); }  // raw-ok
 S3RE_HOOK(0x005981b0, StaticInitEntry_7e7f18, StubFn, Original_StaticInitEntry_7e7f18, StaticInitEntry_7e7f18);
-std::uint32_t __cdecl StaticInitEntry_7e7f14() { return JumpTo(0x00598210); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f14() { return JumpTo(CallAddress(S3RE_CALL(0x00598210, StaticInit_7e7f14))); }  // raw-ok
 S3RE_HOOK(0x00598200, StaticInitEntry_7e7f14, StubFn, Original_StaticInitEntry_7e7f14, StaticInitEntry_7e7f14);
-std::uint32_t __cdecl StaticInitEntry_7e7f10() { return JumpTo(0x00598260); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f10() { return JumpTo(CallAddress(S3RE_CALL(0x00598260, StaticInit_7e7f10))); }  // raw-ok
 S3RE_HOOK(0x00598250, StaticInitEntry_7e7f10, StubFn, Original_StaticInitEntry_7e7f10, StaticInitEntry_7e7f10);
-std::uint32_t __cdecl StaticInitEntry_7e7f0c() { return JumpTo(0x005982c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f0c() { return JumpTo(CallAddress(S3RE_CALL(0x005982c0, StaticInit_7e7f0c))); }  // raw-ok
 S3RE_HOOK(0x005982b0, StaticInitEntry_7e7f0c, StubFn, Original_StaticInitEntry_7e7f0c, StaticInitEntry_7e7f0c);
-std::uint32_t __cdecl StaticInitEntry_7e7f08() { return JumpTo(0x00598320); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f08() { return JumpTo(CallAddress(S3RE_CALL(0x00598320, StaticInit_7e7f08))); }  // raw-ok
 S3RE_HOOK(0x00598310, StaticInitEntry_7e7f08, StubFn, Original_StaticInitEntry_7e7f08, StaticInitEntry_7e7f08);
-std::uint32_t __cdecl StaticInitEntry_7e7f04() { return JumpTo(0x00598370); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f04() { return JumpTo(CallAddress(S3RE_CALL(0x00598370, StaticInit_7e7f04))); }  // raw-ok
 S3RE_HOOK(0x00598360, StaticInitEntry_7e7f04, StubFn, Original_StaticInitEntry_7e7f04, StaticInitEntry_7e7f04);
-std::uint32_t __cdecl StaticInitEntry_7e7f00() { return JumpTo(0x005983d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7f00() { return JumpTo(CallAddress(S3RE_CALL(0x005983d0, StaticInit_7e7f00))); }  // raw-ok
 S3RE_HOOK(0x005983c0, StaticInitEntry_7e7f00, StubFn, Original_StaticInitEntry_7e7f00, StaticInitEntry_7e7f00);
-std::uint32_t __cdecl StaticInitEntry_7e7efc() { return JumpTo(0x00598430); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7efc() { return JumpTo(CallAddress(S3RE_CALL(0x00598430, StaticInit_7e7efc))); }  // raw-ok
 S3RE_HOOK(0x00598420, StaticInitEntry_7e7efc, StubFn, Original_StaticInitEntry_7e7efc, StaticInitEntry_7e7efc);
-std::uint32_t __cdecl StaticInitEntry_7e7ef8() { return JumpTo(0x00598480); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ef8() { return JumpTo(CallAddress(S3RE_CALL(0x00598480, StaticInit_7e7ef8))); }  // raw-ok
 S3RE_HOOK(0x00598470, StaticInitEntry_7e7ef8, StubFn, Original_StaticInitEntry_7e7ef8, StaticInitEntry_7e7ef8);
-std::uint32_t __cdecl StaticInitEntry_7e7ef4() { return JumpTo(0x005984d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ef4() { return JumpTo(CallAddress(S3RE_CALL(0x005984d0, StaticInit_7e7ef4))); }  // raw-ok
 S3RE_HOOK(0x005984c0, StaticInitEntry_7e7ef4, StubFn, Original_StaticInitEntry_7e7ef4, StaticInitEntry_7e7ef4);
-std::uint32_t __cdecl StaticInitEntry_7e7ef0() { return JumpTo(0x00598530); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ef0() { return JumpTo(CallAddress(S3RE_CALL(0x00598530, StaticInit_7e7ef0))); }  // raw-ok
 S3RE_HOOK(0x00598520, StaticInitEntry_7e7ef0, StubFn, Original_StaticInitEntry_7e7ef0, StaticInitEntry_7e7ef0);
-std::uint32_t __cdecl StaticInitEntry_7e7eec() { return JumpTo(0x00598580); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7eec() { return JumpTo(CallAddress(S3RE_CALL(0x00598580, StaticInit_7e7eec))); }  // raw-ok
 S3RE_HOOK(0x00598570, StaticInitEntry_7e7eec, StubFn, Original_StaticInitEntry_7e7eec, StaticInitEntry_7e7eec);
-std::uint32_t __cdecl StaticInitEntry_7e7ee8() { return JumpTo(0x005985d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ee8() { return JumpTo(CallAddress(S3RE_CALL(0x005985d0, StaticInit_7e7ee8))); }  // raw-ok
 S3RE_HOOK(0x005985c0, StaticInitEntry_7e7ee8, StubFn, Original_StaticInitEntry_7e7ee8, StaticInitEntry_7e7ee8);
-std::uint32_t __cdecl StaticInitEntry_7e7ee4() { return JumpTo(0x00598630); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ee4() { return JumpTo(CallAddress(S3RE_CALL(0x00598630, StaticInit_7e7ee4))); }  // raw-ok
 S3RE_HOOK(0x00598620, StaticInitEntry_7e7ee4, StubFn, Original_StaticInitEntry_7e7ee4, StaticInitEntry_7e7ee4);
-std::uint32_t __cdecl StaticInitEntry_7e7ee0() { return JumpTo(0x00598680); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ee0() { return JumpTo(CallAddress(S3RE_CALL(0x00598680, StaticInit_7e7ee0))); }  // raw-ok
 S3RE_HOOK(0x00598670, StaticInitEntry_7e7ee0, StubFn, Original_StaticInitEntry_7e7ee0, StaticInitEntry_7e7ee0);
-std::uint32_t __cdecl StaticInitEntry_7e7edc() { return JumpTo(0x005986d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7edc() { return JumpTo(CallAddress(S3RE_CALL(0x005986d0, StaticInit_7e7edc))); }  // raw-ok
 S3RE_HOOK(0x005986c0, StaticInitEntry_7e7edc, StubFn, Original_StaticInitEntry_7e7edc, StaticInitEntry_7e7edc);
-std::uint32_t __cdecl StaticInitEntry_7e7ed8() { return JumpTo(0x00598730); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ed8() { return JumpTo(CallAddress(S3RE_CALL(0x00598730, StaticInit_7e7ed8))); }  // raw-ok
 S3RE_HOOK(0x00598720, StaticInitEntry_7e7ed8, StubFn, Original_StaticInitEntry_7e7ed8, StaticInitEntry_7e7ed8);
-std::uint32_t __cdecl StaticInitEntry_7e7ed4() { return JumpTo(0x00598780); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ed4() { return JumpTo(CallAddress(S3RE_CALL(0x00598780, StaticInit_7e7ed4))); }  // raw-ok
 S3RE_HOOK(0x00598770, StaticInitEntry_7e7ed4, StubFn, Original_StaticInitEntry_7e7ed4, StaticInitEntry_7e7ed4);
-std::uint32_t __cdecl StaticInitEntry_7e7ed0() { return JumpTo(0x005987d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ed0() { return JumpTo(CallAddress(S3RE_CALL(0x005987d0, StaticInit_7e7ed0))); }  // raw-ok
 S3RE_HOOK(0x005987c0, StaticInitEntry_7e7ed0, StubFn, Original_StaticInitEntry_7e7ed0, StaticInitEntry_7e7ed0);
-std::uint32_t __cdecl StaticInitEntry_7e7ecc() { return JumpTo(0x00598830); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ecc() { return JumpTo(CallAddress(S3RE_CALL(0x00598830, StaticInit_7e7ecc))); }  // raw-ok
 S3RE_HOOK(0x00598820, StaticInitEntry_7e7ecc, StubFn, Original_StaticInitEntry_7e7ecc, StaticInitEntry_7e7ecc);
-std::uint32_t __cdecl StaticInitEntry_7e7ec8() { return JumpTo(0x00598890); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ec8() { return JumpTo(CallAddress(S3RE_CALL(0x00598890, StaticInit_7e7ec8))); }  // raw-ok
 S3RE_HOOK(0x00598880, StaticInitEntry_7e7ec8, StubFn, Original_StaticInitEntry_7e7ec8, StaticInitEntry_7e7ec8);
-std::uint32_t __cdecl StaticInitEntry_7e7ec4() { return JumpTo(0x005988e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ec4() { return JumpTo(CallAddress(S3RE_CALL(0x005988e0, StaticInit_7e7ec4))); }  // raw-ok
 S3RE_HOOK(0x005988d0, StaticInitEntry_7e7ec4, StubFn, Original_StaticInitEntry_7e7ec4, StaticInitEntry_7e7ec4);
-std::uint32_t __cdecl StaticInitEntry_7e7ec0() { return JumpTo(0x00598940); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ec0() { return JumpTo(CallAddress(S3RE_CALL(0x00598940, StaticInit_7e7ec0))); }  // raw-ok
 S3RE_HOOK(0x00598930, StaticInitEntry_7e7ec0, StubFn, Original_StaticInitEntry_7e7ec0, StaticInitEntry_7e7ec0);
-std::uint32_t __cdecl StaticInitEntry_7e7ebc() { return JumpTo(0x005989a0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ebc() { return JumpTo(CallAddress(S3RE_CALL(0x005989a0, StaticInit_7e7ebc))); }  // raw-ok
 S3RE_HOOK(0x00598990, StaticInitEntry_7e7ebc, StubFn, Original_StaticInitEntry_7e7ebc, StaticInitEntry_7e7ebc);
-std::uint32_t __cdecl StaticInitEntry_7e7eb8() { return JumpTo(0x005989f0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7eb8() { return JumpTo(CallAddress(S3RE_CALL(0x005989f0, StaticInit_7e7eb8))); }  // raw-ok
 S3RE_HOOK(0x005989e0, StaticInitEntry_7e7eb8, StubFn, Original_StaticInitEntry_7e7eb8, StaticInitEntry_7e7eb8);
-std::uint32_t __cdecl StaticInitEntry_7e7eb4() { return JumpTo(0x00598a40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7eb4() { return JumpTo(CallAddress(S3RE_CALL(0x00598a40, StaticInit_7e7eb4))); }  // raw-ok
 S3RE_HOOK(0x00598a30, StaticInitEntry_7e7eb4, StubFn, Original_StaticInitEntry_7e7eb4, StaticInitEntry_7e7eb4);
-std::uint32_t __cdecl StaticInitEntry_7e7eb0() { return JumpTo(0x00598aa0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7eb0() { return JumpTo(CallAddress(S3RE_CALL(0x00598aa0, StaticInit_7e7eb0))); }  // raw-ok
 S3RE_HOOK(0x00598a90, StaticInitEntry_7e7eb0, StubFn, Original_StaticInitEntry_7e7eb0, StaticInitEntry_7e7eb0);
-std::uint32_t __cdecl StaticInitEntry_7e7eac() { return JumpTo(0x00598af0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7eac() { return JumpTo(CallAddress(S3RE_CALL(0x00598af0, StaticInit_7e7eac))); }  // raw-ok
 S3RE_HOOK(0x00598ae0, StaticInitEntry_7e7eac, StubFn, Original_StaticInitEntry_7e7eac, StaticInitEntry_7e7eac);
-std::uint32_t __cdecl StaticInitEntry_7e7ea8() { return JumpTo(0x00598b40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ea8() { return JumpTo(CallAddress(S3RE_CALL(0x00598b40, StaticInit_7e7ea8))); }  // raw-ok
 S3RE_HOOK(0x00598b30, StaticInitEntry_7e7ea8, StubFn, Original_StaticInitEntry_7e7ea8, StaticInitEntry_7e7ea8);
-std::uint32_t __cdecl StaticInitEntry_7e7ea4() { return JumpTo(0x00598ba0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ea4() { return JumpTo(CallAddress(S3RE_CALL(0x00598ba0, StaticInit_7e7ea4))); }  // raw-ok
 S3RE_HOOK(0x00598b90, StaticInitEntry_7e7ea4, StubFn, Original_StaticInitEntry_7e7ea4, StaticInitEntry_7e7ea4);
-std::uint32_t __cdecl StaticInitEntry_7e7ea0() { return JumpTo(0x00598bf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7ea0() { return JumpTo(CallAddress(S3RE_CALL(0x00598bf0, StaticInit_7e7ea0))); }  // raw-ok
 S3RE_HOOK(0x00598be0, StaticInitEntry_7e7ea0, StubFn, Original_StaticInitEntry_7e7ea0, StaticInitEntry_7e7ea0);
-std::uint32_t __cdecl StaticInitEntry_7e7e9c() { return JumpTo(0x00598c40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e9c() { return JumpTo(CallAddress(S3RE_CALL(0x00598c40, StaticInit_7e7e9c))); }  // raw-ok
 S3RE_HOOK(0x00598c30, StaticInitEntry_7e7e9c, StubFn, Original_StaticInitEntry_7e7e9c, StaticInitEntry_7e7e9c);
-std::uint32_t __cdecl StaticInitEntry_7e7e98() { return JumpTo(0x00598ca0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e98() { return JumpTo(CallAddress(S3RE_CALL(0x00598ca0, StaticInit_7e7e98))); }  // raw-ok
 S3RE_HOOK(0x00598c90, StaticInitEntry_7e7e98, StubFn, Original_StaticInitEntry_7e7e98, StaticInitEntry_7e7e98);
-std::uint32_t __cdecl StaticInitEntry_7e7e94() { return JumpTo(0x00598cf0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e94() { return JumpTo(CallAddress(S3RE_CALL(0x00598cf0, StaticInit_7e7e94))); }  // raw-ok
 S3RE_HOOK(0x00598ce0, StaticInitEntry_7e7e94, StubFn, Original_StaticInitEntry_7e7e94, StaticInitEntry_7e7e94);
-std::uint32_t __cdecl StaticInitEntry_7e7e90() { return JumpTo(0x00598d40); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e90() { return JumpTo(CallAddress(S3RE_CALL(0x00598d40, StaticInit_7e7e90))); }  // raw-ok
 S3RE_HOOK(0x00598d30, StaticInitEntry_7e7e90, StubFn, Original_StaticInitEntry_7e7e90, StaticInitEntry_7e7e90);
-std::uint32_t __cdecl StaticInitEntry_7e7e8c() { return JumpTo(0x00598da0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e8c() { return JumpTo(CallAddress(S3RE_CALL(0x00598da0, StaticInit_7e7e8c))); }  // raw-ok
 S3RE_HOOK(0x00598d90, StaticInitEntry_7e7e8c, StubFn, Original_StaticInitEntry_7e7e8c, StaticInitEntry_7e7e8c);
-std::uint32_t __cdecl StaticInitEntry_7e7e88() { return JumpTo(0x00598e00); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e88() { return JumpTo(CallAddress(S3RE_CALL(0x00598e00, StaticInit_7e7e88))); }  // raw-ok
 S3RE_HOOK(0x00598df0, StaticInitEntry_7e7e88, StubFn, Original_StaticInitEntry_7e7e88, StaticInitEntry_7e7e88);
-std::uint32_t __cdecl StaticInitEntry_7e7e84() { return JumpTo(0x00598e50); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e84() { return JumpTo(CallAddress(S3RE_CALL(0x00598e50, StaticInit_7e7e84))); }  // raw-ok
 S3RE_HOOK(0x00598e40, StaticInitEntry_7e7e84, StubFn, Original_StaticInitEntry_7e7e84, StaticInitEntry_7e7e84);
-std::uint32_t __cdecl StaticInitEntry_7e7e80() { return JumpTo(0x00598eb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e80() { return JumpTo(CallAddress(S3RE_CALL(0x00598eb0, StaticInit_7e7e80))); }  // raw-ok
 S3RE_HOOK(0x00598ea0, StaticInitEntry_7e7e80, StubFn, Original_StaticInitEntry_7e7e80, StaticInitEntry_7e7e80);
-std::uint32_t __cdecl StaticInitEntry_7e7e7c() { return JumpTo(0x00598f10); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e7c() { return JumpTo(CallAddress(S3RE_CALL(0x00598f10, StaticInit_7e7e7c))); }  // raw-ok
 S3RE_HOOK(0x00598f00, StaticInitEntry_7e7e7c, StubFn, Original_StaticInitEntry_7e7e7c, StaticInitEntry_7e7e7c);
-std::uint32_t __cdecl StaticInitEntry_7e7e78() { return JumpTo(0x00598f60); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e78() { return JumpTo(CallAddress(S3RE_CALL(0x00598f60, StaticInit_7e7e78))); }  // raw-ok
 S3RE_HOOK(0x00598f50, StaticInitEntry_7e7e78, StubFn, Original_StaticInitEntry_7e7e78, StaticInitEntry_7e7e78);
-std::uint32_t __cdecl StaticInitEntry_7e7e74() { return JumpTo(0x00598fb0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e74() { return JumpTo(CallAddress(S3RE_CALL(0x00598fb0, StaticInit_7e7e74))); }  // raw-ok
 S3RE_HOOK(0x00598fa0, StaticInitEntry_7e7e74, StubFn, Original_StaticInitEntry_7e7e74, StaticInitEntry_7e7e74);
-std::uint32_t __cdecl StaticInitEntry_7e7e70() { return JumpTo(0x00599010); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e70() { return JumpTo(CallAddress(S3RE_CALL(0x00599010, StaticInit_7e7e70))); }  // raw-ok
 S3RE_HOOK(0x00599000, StaticInitEntry_7e7e70, StubFn, Original_StaticInitEntry_7e7e70, StaticInitEntry_7e7e70);
-std::uint32_t __cdecl StaticInitEntry_7e7e6c() { return JumpTo(0x00599060); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e6c() { return JumpTo(CallAddress(S3RE_CALL(0x00599060, StaticInit_7e7e6c))); }  // raw-ok
 S3RE_HOOK(0x00599050, StaticInitEntry_7e7e6c, StubFn, Original_StaticInitEntry_7e7e6c, StaticInitEntry_7e7e6c);
-std::uint32_t __cdecl StaticInitEntry_7e7e68() { return JumpTo(0x005990b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e68() { return JumpTo(CallAddress(S3RE_CALL(0x005990b0, StaticInit_7e7e68))); }  // raw-ok
 S3RE_HOOK(0x005990a0, StaticInitEntry_7e7e68, StubFn, Original_StaticInitEntry_7e7e68, StaticInitEntry_7e7e68);
-std::uint32_t __cdecl StaticInitEntry_7e7e64() { return JumpTo(0x00599110); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e64() { return JumpTo(CallAddress(S3RE_CALL(0x00599110, StaticInit_7e7e64))); }  // raw-ok
 S3RE_HOOK(0x00599100, StaticInitEntry_7e7e64, StubFn, Original_StaticInitEntry_7e7e64, StaticInitEntry_7e7e64);
-std::uint32_t __cdecl StaticInitEntry_7e7e60() { return JumpTo(0x00599160); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e60() { return JumpTo(CallAddress(S3RE_CALL(0x00599160, StaticInit_7e7e60))); }  // raw-ok
 S3RE_HOOK(0x00599150, StaticInitEntry_7e7e60, StubFn, Original_StaticInitEntry_7e7e60, StaticInitEntry_7e7e60);
-std::uint32_t __cdecl StaticInitEntry_7e7e5c() { return JumpTo(0x005991b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e5c() { return JumpTo(CallAddress(S3RE_CALL(0x005991b0, StaticInit_7e7e5c))); }  // raw-ok
 S3RE_HOOK(0x005991a0, StaticInitEntry_7e7e5c, StubFn, Original_StaticInitEntry_7e7e5c, StaticInitEntry_7e7e5c);
-std::uint32_t __cdecl StaticInitEntry_7e7e58() { return JumpTo(0x00599210); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e58() { return JumpTo(CallAddress(S3RE_CALL(0x00599210, StaticInit_7e7e58))); }  // raw-ok
 S3RE_HOOK(0x00599200, StaticInitEntry_7e7e58, StubFn, Original_StaticInitEntry_7e7e58, StaticInitEntry_7e7e58);
-std::uint32_t __cdecl StaticInitEntry_7e7e54() { return JumpTo(0x00599260); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e54() { return JumpTo(CallAddress(S3RE_CALL(0x00599260, StaticInit_7e7e54))); }  // raw-ok
 S3RE_HOOK(0x00599250, StaticInitEntry_7e7e54, StubFn, Original_StaticInitEntry_7e7e54, StaticInitEntry_7e7e54);
-std::uint32_t __cdecl StaticInitEntry_7e7e50() { return JumpTo(0x005992b0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e50() { return JumpTo(CallAddress(S3RE_CALL(0x005992b0, StaticInit_7e7e50))); }  // raw-ok
 S3RE_HOOK(0x005992a0, StaticInitEntry_7e7e50, StubFn, Original_StaticInitEntry_7e7e50, StaticInitEntry_7e7e50);
-std::uint32_t __cdecl StaticInitEntry_7e7e4c() { return JumpTo(0x00599310); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e4c() { return JumpTo(CallAddress(S3RE_CALL(0x00599310, StaticInit_7e7e4c))); }  // raw-ok
 S3RE_HOOK(0x00599300, StaticInitEntry_7e7e4c, StubFn, Original_StaticInitEntry_7e7e4c, StaticInitEntry_7e7e4c);
-std::uint32_t __cdecl StaticInitEntry_7e7e48() { return JumpTo(0x00599370); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e48() { return JumpTo(CallAddress(S3RE_CALL(0x00599370, StaticInit_7e7e48))); }  // raw-ok
 S3RE_HOOK(0x00599360, StaticInitEntry_7e7e48, StubFn, Original_StaticInitEntry_7e7e48, StaticInitEntry_7e7e48);
-std::uint32_t __cdecl StaticInitEntry_7e7e44() { return JumpTo(0x005993c0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e44() { return JumpTo(CallAddress(S3RE_CALL(0x005993c0, StaticInit_7e7e44))); }  // raw-ok
 S3RE_HOOK(0x005993b0, StaticInitEntry_7e7e44, StubFn, Original_StaticInitEntry_7e7e44, StaticInitEntry_7e7e44);
-std::uint32_t __cdecl StaticInitEntry_7e7e40() { return JumpTo(0x00599420); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e40() { return JumpTo(CallAddress(S3RE_CALL(0x00599420, StaticInit_7e7e40))); }  // raw-ok
 S3RE_HOOK(0x00599410, StaticInitEntry_7e7e40, StubFn, Original_StaticInitEntry_7e7e40, StaticInitEntry_7e7e40);
-std::uint32_t __cdecl StaticInitEntry_7e7e3c() { return JumpTo(0x00599480); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e3c() { return JumpTo(CallAddress(S3RE_CALL(0x00599480, StaticInit_7e7e3c))); }  // raw-ok
 S3RE_HOOK(0x00599470, StaticInitEntry_7e7e3c, StubFn, Original_StaticInitEntry_7e7e3c, StaticInitEntry_7e7e3c);
-std::uint32_t __cdecl StaticInitEntry_7e7e38() { return JumpTo(0x005994d0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_7e7e38() { return JumpTo(CallAddress(S3RE_CALL(0x005994d0, StaticInit_7e7e38))); }  // raw-ok
 S3RE_HOOK(0x005994c0, StaticInitEntry_7e7e38, StubFn, Original_StaticInitEntry_7e7e38, StaticInitEntry_7e7e38);
-std::uint32_t __cdecl StaticInitEntry_at_60b9d0() { return JumpTo(0x0060b9e0); }  // raw-ok
+std::uint32_t __cdecl StaticInitEntry_at_60b9d0() { return JumpTo(CallAddress(S3RE_CALL(0x0060b9e0, StaticInit_at_60b9e0))); }  // raw-ok
 S3RE_HOOK(0x0060b9d0, StaticInitEntry_at_60b9d0, StubFn, Original_StaticInitEntry_at_60b9d0, StaticInitEntry_at_60b9d0);
 
 namespace {
