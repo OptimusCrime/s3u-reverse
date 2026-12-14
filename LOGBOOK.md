@@ -52,14 +52,17 @@ the host plays the CD music itself (no `_INMM.dll`). **Stage 3 step 1
 calls by address left (each with a reason, `docs/todo/known-differences.md`,
 "Standalone stage 3, step 1"); the direct-call build
 (`--build x86-direct/Release`) replays the full-game recording and loads
-`slot 1.sav` in the host identical to the original. Full Debug `--test`
-on main (before round e): 2277/2278, the one failure an uninitialized
-stack array in the original's `_setmbcp` (test fixed). **Next:** step 2
-(compiler stubs, incl. msvc6/deleting_destructors.cpp, ~196 sites), then
-step 3 (vtables, mechanical first); optionally the 9 step 1 leftovers
-and the ~3,800 untyped `S3RE_CALL_AS`/helper sites; measure with
-`standalone_deps.py --build x86-direct/Release` (game code now 3,755
-distinct original functions / 25,234 uses). **User decisions 2026-12-12** (`docs/standalone_plan.md`
+`slot 1.sav` in the host identical to the original. **Step 2 (compiler
+stubs), first part done (2026-12-14):** every code address the
+static-initializer stubs, deleting destructors and thunks pass on is
+named through S3RE_CALL; the host runs the C++ initializer table as our
+functions; `tools/declare_callees.py` writes the declarations (also the
+tool for step 3). **Next:** step 3 (vtables, mechanical first: our own
+vtable objects with our functions in the original's slot order; use
+declare_callees.py for the slots' declarations, moving types out of
+anonymous namespaces where it refuses); the step 2 leftovers and the 8
+step 1 leftovers are in `docs/todo/known-differences.md`; measure with
+`standalone_deps.py --build x86-direct/Release`. **User decisions 2026-12-12** (`docs/standalone_plan.md`
 "Decisions"): lobby game in the host first, then stage 3; `_INMM.dll`
 replaced by our own winmm/CD-music playback in stage 3; vtables
 mechanical first; `s3re_image.dat` is in `%LOCALAPPDATA%\s3re\` (done). Coverage leftovers in the game code are
@@ -168,6 +171,22 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   approach, not the original's design; S3RE_CALL is a direct call in the
   direct build and can become a plain call once the injected build is
   retired (Phase 2).
+
+- Step 2 (compiler stubs), user's request: part 1 (865433f8) the
+  generated static-initializer stubs name their callees
+  (`static_inits.py gen`: 8,230 stub-to-stub calls and atexit
+  registrations, generated `static_stub_decls.h`; 23 constructors and
+  destructors of globals declared by hand); the host runs
+  `ForEachCppInitializer` (generated `static_init_table.cpp`) instead of
+  S3.EXE's __xc table (3,675 initializers and 2,308 onexit functions
+  ours). Part 2 (4f12a2c3): new `tools/declare_callees.py`; the deleting
+  destructors (209 sites, 195 functions) and the 675 thunks (187
+  targets) name their callees; the UI's by-value message views moved to
+  `game/ui/ui_message_views.h` (the tool refused anonymous types).
+  Checks for both parts: all three builds link, targeted `--test` 35/35
+  and 218/218, emulator `--changed` 0 mismatches, direct build in the
+  host REPLAY OK and SAVE CHECK OK against the original. Stub code
+  references in the direct build: 46,812 -> 24,493 uses.
 
 ### 2026-12-12 (74): decisions, lobby game in the host
 
