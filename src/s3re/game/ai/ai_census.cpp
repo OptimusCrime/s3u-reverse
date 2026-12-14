@@ -260,7 +260,7 @@ static_assert(offsetof(AiAgentData, buildings) + (19 * kBuildingTypeCount + 256)
 constexpr std::size_t kMaxBuildings = 600;
 constexpr std::size_t kWorldBytes = offsetof(CGameData, buildings) + (kMaxBuildings + 1) * sizeof(layout::Building);
 // The 20 vectors up to g_aiMapWorld (set per side), which follows them.
-constexpr std::size_t kVectorsBytes = g_aiMapWorld.address() - g_aiCatapultVectors.address();
+constexpr std::size_t kVectorsBytes = g_aiMapWorld.original() - g_aiCatapultVectors.original();
 static_assert(kVectorsBytes == kAgentVectorCount * sizeof(AiVector) - 4);
 void* VectorsLow() { return &g_aiCatapultVectors; }
 

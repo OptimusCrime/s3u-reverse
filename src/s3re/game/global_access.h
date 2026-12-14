@@ -18,12 +18,46 @@
 // The object only holds the address and is constant-initialized (no
 // dynamic initializer), so it works in code the emulator runs, which
 // never runs the DLL's startup code.
+//
+// Our own variables (standalone stage 3, step 4): with S3RE_DIRECT_CALLS
+// (the direct build, run only by the host) every address inside S3.EXE's
+// .data names the same offset in g_ourData, our copy of that section,
+// which the host fills from S3.EXE's image data before anything else runs
+// (so the variables start with the original's initial values). The
+// injected build keeps the original addresses (tests, emulator). Through
+// GameGlobal this costs nothing: the address is a constant, so the
+// mapping folds away. Raw data addresses elsewhere (the generated
+// static-initializer stubs) go through S3RE_DATA(address). Texts
+// (GameText) keep the original's address for now (step 5).
 
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
 
 namespace s3re::game {
+
+inline constexpr std::uintptr_t kDataBegin = 0x00692000;  // raw-ok: S3.EXE's .data
+inline constexpr std::uintptr_t kDataBytes = 0x00158ac8;  // its VirtualSize (initialized part 0x116000)
+
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+extern std::uint8_t g_ourData[kDataBytes];  // host/our_data.cpp
+
+// The address our code uses for `address`: in .data, our copy of it.
+inline std::uintptr_t OurDataAddress(std::uintptr_t address) {
+    return address - kDataBegin < kDataBytes ? reinterpret_cast<std::uintptr_t>(&g_ourData[address - kDataBegin])
+                                             : address;
+}
+#define S3RE_DATA_CONSTEXPR
+#else
+constexpr std::uintptr_t OurDataAddress(std::uintptr_t address) {
+    return address;
+}
+#define S3RE_DATA_CONSTEXPR constexpr
+#endif
+
+// A raw data address of S3.EXE in our code (the generated stubs): ours in
+// the direct build, see above.
+#define S3RE_DATA(address) (::s3re::game::OurDataAddress(address))
 
 template <typename T>
 class GameGlobal {
@@ -36,11 +70,14 @@ public:
     GameGlobal(const GameGlobal&) = delete;
     GameGlobal& operator=(const GameGlobal&) = delete;
 
-    // The object in S3.EXE's memory.
-    T& get() const { return *reinterpret_cast<T*>(address_); }
+    // The object (in S3.EXE's memory; in the direct build our copy of it).
+    T& get() const { return *reinterpret_cast<T*>(OurDataAddress(address_)); }
     operator T&() const { return get(); }
-    T* operator&() const { return reinterpret_cast<T*>(address_); }
-    constexpr std::uintptr_t address() const { return address_; }
+    T* operator&() const { return reinterpret_cast<T*>(OurDataAddress(address_)); }
+    // Where the object is (not constexpr in the direct build).
+    S3RE_DATA_CONSTEXPR std::uintptr_t address() const { return OurDataAddress(address_); }
+    // Its address in S3.EXE.
+    constexpr std::uintptr_t original() const { return address_; }
 
     // Member access: a struct global, or a global that holds a pointer.
     auto operator->() const {

@@ -12,6 +12,7 @@ add_library(s3re SHARED
     # docs/standalone_plan.md): jumps over int 3, start-up and exit, the
     # host's C runtime functions
     host/host_mode.cpp
+    host/our_data.cpp
 
     # test/: the differential test harness
     test/difftest.cpp

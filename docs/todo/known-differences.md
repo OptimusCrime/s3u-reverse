@@ -521,6 +521,14 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
   vbtables, throw infos and type descriptors (data: steps 4-5), the
   RTTI locator in slot -1 (S3.EXE's data until step 5), real C++
   classes with virtual functions instead of the tables.
+- **Step 4 (globals), first part, 2026-12-14:** variables in our copy of
+  .data (docs/standalone_plan.md). Left: (1) poison the original copies
+  of the moved variables in the host (direct build) to catch any reader
+  of the old address, e.g. pointers in S3.EXE's initial data that point
+  at variables; (2) `standalone_deps.py` counts texts in .data (texts.h)
+  and GameGlobal objects kept in our data as "global" references: make
+  it tell them apart; (3) real C++ variables (per variable, typed)
+  instead of offsets into one copy of the section.
 - **Addresses as data** (cleanup stacks, callbacks, function tables) and
   **virtual calls**: step 3 (vtables) and later.
 - **Release-only test failures:** 34 in-process tests fail in the Release

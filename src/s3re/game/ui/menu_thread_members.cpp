@@ -1141,8 +1141,8 @@ std::uint32_t CallHandler(MessageFn fn, std::uintptr_t base, test::Rng& r, std::
 // The import slots of SendMessageA / PostMessageA, recorded for the test.
 struct WindowMessages {
     WindowMessages() {
-        const void* send = reinterpret_cast<const void*>(&kit::StdStub<g_importSendMessageA.address(), 0, 1, 2, 3>);
-        const void* post = reinterpret_cast<const void*>(&kit::StdStub<g_importPostMessageA.address(), 0, 1, 2, 3>);
+        const void* send = reinterpret_cast<const void*>(&kit::StdStub<g_importSendMessageA.original(), 0, 1, 2, 3>);
+        const void* post = reinterpret_cast<const void*>(&kit::StdStub<g_importPostMessageA.original(), 0, 1, 2, 3>);
         test::PatchBytes(g_importSendMessageA.address(), &send, 4);
         test::PatchBytes(g_importPostMessageA.address(), &post, 4);
     }

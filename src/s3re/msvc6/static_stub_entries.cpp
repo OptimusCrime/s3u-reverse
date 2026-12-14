@@ -9,6 +9,7 @@
 // instructions' (raw-ok: S3.EXE data and code addresses of the stub).
 
 #include "game/call.h"
+#include "game/global_access.h"
 #include "hooks.h"
 #include "msvc6/static_stub_decls.h"
 #include "msvc6/static_stubs.h"

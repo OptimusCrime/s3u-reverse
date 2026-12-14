@@ -8,6 +8,7 @@
 // instructions' (raw-ok: S3.EXE data and code addresses of the stub).
 
 #include "game/call.h"
+#include "game/global_access.h"
 #include "hooks.h"
 #include "msvc6/static_stub_decls.h"
 #include "msvc6/static_stubs.h"
@@ -19,371 +20,371 @@ namespace s3re::msvc6 {
 
 // Purpose (each): Builds one global std::string by concatenating another
 // global string and a literal at program start.
-void __cdecl StaticInit_7a73d8() { ConcatInit(0x7a73d8, 0x7a73e8, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a73d8() { ConcatInit(S3RE_DATA(0x7a73d8), S3RE_DATA(0x7a73e8), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00401100, StaticInit_7a73d8, VoidStubFn, Original_StaticInit_7a73d8, StaticInit_7a73d8);
-void __cdecl StaticInit_7a73c8() { ConcatInit(0x7a73c8, 0x7a73e8, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a73c8() { ConcatInit(S3RE_DATA(0x7a73c8), S3RE_DATA(0x7a73e8), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00401260, StaticInit_7a73c8, VoidStubFn, Original_StaticInit_7a73c8, StaticInit_7a73c8);
-void __cdecl StaticInit_7a73b8() { ConcatInit(0x7a73b8, 0x7a73e8, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a73b8() { ConcatInit(S3RE_DATA(0x7a73b8), S3RE_DATA(0x7a73e8), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x004013c0, StaticInit_7a73b8, VoidStubFn, Original_StaticInit_7a73b8, StaticInit_7a73b8);
-void __cdecl StaticInit_7a7538() { ConcatInit(0x7a7538, 0x7a7548, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a7538() { ConcatInit(S3RE_DATA(0x7a7538), S3RE_DATA(0x7a7548), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x004025b0, StaticInit_7a7538, VoidStubFn, Original_StaticInit_7a7538, StaticInit_7a7538);
-void __cdecl StaticInit_7a7528() { ConcatInit(0x7a7528, 0x7a7548, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a7528() { ConcatInit(S3RE_DATA(0x7a7528), S3RE_DATA(0x7a7548), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00402710, StaticInit_7a7528, VoidStubFn, Original_StaticInit_7a7528, StaticInit_7a7528);
-void __cdecl StaticInit_7a7518() { ConcatInit(0x7a7518, 0x7a7548, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a7518() { ConcatInit(S3RE_DATA(0x7a7518), S3RE_DATA(0x7a7548), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00402870, StaticInit_7a7518, VoidStubFn, Original_StaticInit_7a7518, StaticInit_7a7518);
-void __cdecl StaticInit_7a76a8() { ConcatInit(0x7a76a8, 0x7a76b8, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a76a8() { ConcatInit(S3RE_DATA(0x7a76a8), S3RE_DATA(0x7a76b8), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00402fc0, StaticInit_7a76a8, VoidStubFn, Original_StaticInit_7a76a8, StaticInit_7a76a8);
-void __cdecl StaticInit_7a7698() { ConcatInit(0x7a7698, 0x7a76b8, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a7698() { ConcatInit(S3RE_DATA(0x7a7698), S3RE_DATA(0x7a76b8), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00403120, StaticInit_7a7698, VoidStubFn, Original_StaticInit_7a7698, StaticInit_7a7698);
-void __cdecl StaticInit_7a7688() { ConcatInit(0x7a7688, 0x7a76b8, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a7688() { ConcatInit(S3RE_DATA(0x7a7688), S3RE_DATA(0x7a76b8), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00403280, StaticInit_7a7688, VoidStubFn, Original_StaticInit_7a7688, StaticInit_7a7688);
-void __cdecl StaticInit_7a7828() { ConcatInit(0x7a7828, 0x7a7838, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a7828() { ConcatInit(S3RE_DATA(0x7a7828), S3RE_DATA(0x7a7838), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00403a20, StaticInit_7a7828, VoidStubFn, Original_StaticInit_7a7828, StaticInit_7a7828);
-void __cdecl StaticInit_7a7818() { ConcatInit(0x7a7818, 0x7a7838, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a7818() { ConcatInit(S3RE_DATA(0x7a7818), S3RE_DATA(0x7a7838), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00403b80, StaticInit_7a7818, VoidStubFn, Original_StaticInit_7a7818, StaticInit_7a7818);
-void __cdecl StaticInit_7a7808() { ConcatInit(0x7a7808, 0x7a7838, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a7808() { ConcatInit(S3RE_DATA(0x7a7808), S3RE_DATA(0x7a7838), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00403ce0, StaticInit_7a7808, VoidStubFn, Original_StaticInit_7a7808, StaticInit_7a7808);
-void __cdecl StaticInit_7a79c0() { ConcatInit(0x7a79c0, 0x7a79d0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a79c0() { ConcatInit(S3RE_DATA(0x7a79c0), S3RE_DATA(0x7a79d0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0040a9f0, StaticInit_7a79c0, VoidStubFn, Original_StaticInit_7a79c0, StaticInit_7a79c0);
-void __cdecl StaticInit_7a79b0() { ConcatInit(0x7a79b0, 0x7a79d0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a79b0() { ConcatInit(S3RE_DATA(0x7a79b0), S3RE_DATA(0x7a79d0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0040ab50, StaticInit_7a79b0, VoidStubFn, Original_StaticInit_7a79b0, StaticInit_7a79b0);
-void __cdecl StaticInit_7a79a0() { ConcatInit(0x7a79a0, 0x7a79d0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a79a0() { ConcatInit(S3RE_DATA(0x7a79a0), S3RE_DATA(0x7a79d0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0040acb0, StaticInit_7a79a0, VoidStubFn, Original_StaticInit_7a79a0, StaticInit_7a79a0);
-void __cdecl StaticInit_7a7fb8() { ConcatInit(0x7a7fb8, 0x7a7fc8, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a7fb8() { ConcatInit(S3RE_DATA(0x7a7fb8), S3RE_DATA(0x7a7fc8), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0040bb40, StaticInit_7a7fb8, VoidStubFn, Original_StaticInit_7a7fb8, StaticInit_7a7fb8);
-void __cdecl StaticInit_7a7fa8() { ConcatInit(0x7a7fa8, 0x7a7fc8, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a7fa8() { ConcatInit(S3RE_DATA(0x7a7fa8), S3RE_DATA(0x7a7fc8), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0040bca0, StaticInit_7a7fa8, VoidStubFn, Original_StaticInit_7a7fa8, StaticInit_7a7fa8);
-void __cdecl StaticInit_7a7f98() { ConcatInit(0x7a7f98, 0x7a7fc8, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a7f98() { ConcatInit(S3RE_DATA(0x7a7f98), S3RE_DATA(0x7a7fc8), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0040be00, StaticInit_7a7f98, VoidStubFn, Original_StaticInit_7a7f98, StaticInit_7a7f98);
-void __cdecl StaticInit_7a81f8() { ConcatInit(0x7a81f8, 0x7a8208, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a81f8() { ConcatInit(S3RE_DATA(0x7a81f8), S3RE_DATA(0x7a8208), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00414cb0, StaticInit_7a81f8, VoidStubFn, Original_StaticInit_7a81f8, StaticInit_7a81f8);
-void __cdecl StaticInit_7a81e8() { ConcatInit(0x7a81e8, 0x7a8208, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a81e8() { ConcatInit(S3RE_DATA(0x7a81e8), S3RE_DATA(0x7a8208), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00414e10, StaticInit_7a81e8, VoidStubFn, Original_StaticInit_7a81e8, StaticInit_7a81e8);
-void __cdecl StaticInit_7a81d8() { ConcatInit(0x7a81d8, 0x7a8208, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a81d8() { ConcatInit(S3RE_DATA(0x7a81d8), S3RE_DATA(0x7a8208), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00414f70, StaticInit_7a81d8, VoidStubFn, Original_StaticInit_7a81d8, StaticInit_7a81d8);
-void __cdecl StaticInit_7a8370() { ConcatInit(0x7a8370, 0x7a8380, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a8370() { ConcatInit(S3RE_DATA(0x7a8370), S3RE_DATA(0x7a8380), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0042b9c0, StaticInit_7a8370, VoidStubFn, Original_StaticInit_7a8370, StaticInit_7a8370);
-void __cdecl StaticInit_7a8360() { ConcatInit(0x7a8360, 0x7a8380, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a8360() { ConcatInit(S3RE_DATA(0x7a8360), S3RE_DATA(0x7a8380), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0042bb20, StaticInit_7a8360, VoidStubFn, Original_StaticInit_7a8360, StaticInit_7a8360);
-void __cdecl StaticInit_7a8350() { ConcatInit(0x7a8350, 0x7a8380, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a8350() { ConcatInit(S3RE_DATA(0x7a8350), S3RE_DATA(0x7a8380), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0042bc80, StaticInit_7a8350, VoidStubFn, Original_StaticInit_7a8350, StaticInit_7a8350);
-void __cdecl StaticInit_7a84d0() { ConcatInit(0x7a84d0, 0x7a84e0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a84d0() { ConcatInit(S3RE_DATA(0x7a84d0), S3RE_DATA(0x7a84e0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0042d2a0, StaticInit_7a84d0, VoidStubFn, Original_StaticInit_7a84d0, StaticInit_7a84d0);
-void __cdecl StaticInit_7a84c0() { ConcatInit(0x7a84c0, 0x7a84e0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a84c0() { ConcatInit(S3RE_DATA(0x7a84c0), S3RE_DATA(0x7a84e0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0042d400, StaticInit_7a84c0, VoidStubFn, Original_StaticInit_7a84c0, StaticInit_7a84c0);
-void __cdecl StaticInit_7a84b0() { ConcatInit(0x7a84b0, 0x7a84e0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a84b0() { ConcatInit(S3RE_DATA(0x7a84b0), S3RE_DATA(0x7a84e0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0042d560, StaticInit_7a84b0, VoidStubFn, Original_StaticInit_7a84b0, StaticInit_7a84b0);
-void __cdecl StaticInit_7a8630() { ConcatInit(0x7a8630, 0x7a8640, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a8630() { ConcatInit(S3RE_DATA(0x7a8630), S3RE_DATA(0x7a8640), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0042fb00, StaticInit_7a8630, VoidStubFn, Original_StaticInit_7a8630, StaticInit_7a8630);
-void __cdecl StaticInit_7a8620() { ConcatInit(0x7a8620, 0x7a8640, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a8620() { ConcatInit(S3RE_DATA(0x7a8620), S3RE_DATA(0x7a8640), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0042fc60, StaticInit_7a8620, VoidStubFn, Original_StaticInit_7a8620, StaticInit_7a8620);
-void __cdecl StaticInit_7a8610() { ConcatInit(0x7a8610, 0x7a8640, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a8610() { ConcatInit(S3RE_DATA(0x7a8610), S3RE_DATA(0x7a8640), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0042fdc0, StaticInit_7a8610, VoidStubFn, Original_StaticInit_7a8610, StaticInit_7a8610);
-void __cdecl StaticInit_7a87b0() { ConcatInit(0x7a87b0, 0x7a87c0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a87b0() { ConcatInit(S3RE_DATA(0x7a87b0), S3RE_DATA(0x7a87c0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00430dd0, StaticInit_7a87b0, VoidStubFn, Original_StaticInit_7a87b0, StaticInit_7a87b0);
-void __cdecl StaticInit_7a87a0() { ConcatInit(0x7a87a0, 0x7a87c0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a87a0() { ConcatInit(S3RE_DATA(0x7a87a0), S3RE_DATA(0x7a87c0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00430f30, StaticInit_7a87a0, VoidStubFn, Original_StaticInit_7a87a0, StaticInit_7a87a0);
-void __cdecl StaticInit_7a8790() { ConcatInit(0x7a8790, 0x7a87c0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a8790() { ConcatInit(S3RE_DATA(0x7a8790), S3RE_DATA(0x7a87c0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00431090, StaticInit_7a8790, VoidStubFn, Original_StaticInit_7a8790, StaticInit_7a8790);
-void __cdecl StaticInit_7a8930() { ConcatInit(0x7a8930, 0x7a8940, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a8930() { ConcatInit(S3RE_DATA(0x7a8930), S3RE_DATA(0x7a8940), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x004383c0, StaticInit_7a8930, VoidStubFn, Original_StaticInit_7a8930, StaticInit_7a8930);
-void __cdecl StaticInit_7a8920() { ConcatInit(0x7a8920, 0x7a8940, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a8920() { ConcatInit(S3RE_DATA(0x7a8920), S3RE_DATA(0x7a8940), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00438520, StaticInit_7a8920, VoidStubFn, Original_StaticInit_7a8920, StaticInit_7a8920);
-void __cdecl StaticInit_7a8910() { ConcatInit(0x7a8910, 0x7a8940, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a8910() { ConcatInit(S3RE_DATA(0x7a8910), S3RE_DATA(0x7a8940), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00438680, StaticInit_7a8910, VoidStubFn, Original_StaticInit_7a8910, StaticInit_7a8910);
-void __cdecl StaticInit_7a8a90() { ConcatInit(0x7a8a90, 0x7a8aa0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a8a90() { ConcatInit(S3RE_DATA(0x7a8a90), S3RE_DATA(0x7a8aa0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0044fbd0, StaticInit_7a8a90, VoidStubFn, Original_StaticInit_7a8a90, StaticInit_7a8a90);
-void __cdecl StaticInit_7a8a80() { ConcatInit(0x7a8a80, 0x7a8aa0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a8a80() { ConcatInit(S3RE_DATA(0x7a8a80), S3RE_DATA(0x7a8aa0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0044fd30, StaticInit_7a8a80, VoidStubFn, Original_StaticInit_7a8a80, StaticInit_7a8a80);
-void __cdecl StaticInit_7a8a70() { ConcatInit(0x7a8a70, 0x7a8aa0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a8a70() { ConcatInit(S3RE_DATA(0x7a8a70), S3RE_DATA(0x7a8aa0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0044fe90, StaticInit_7a8a70, VoidStubFn, Original_StaticInit_7a8a70, StaticInit_7a8a70);
-void __cdecl StaticInit_7a8c10() { ConcatInit(0x7a8c10, 0x7a8c20, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a8c10() { ConcatInit(S3RE_DATA(0x7a8c10), S3RE_DATA(0x7a8c20), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00459770, StaticInit_7a8c10, VoidStubFn, Original_StaticInit_7a8c10, StaticInit_7a8c10);
-void __cdecl StaticInit_7a8c00() { ConcatInit(0x7a8c00, 0x7a8c20, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a8c00() { ConcatInit(S3RE_DATA(0x7a8c00), S3RE_DATA(0x7a8c20), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x004598d0, StaticInit_7a8c00, VoidStubFn, Original_StaticInit_7a8c00, StaticInit_7a8c00);
-void __cdecl StaticInit_7a8bf0() { ConcatInit(0x7a8bf0, 0x7a8c20, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a8bf0() { ConcatInit(S3RE_DATA(0x7a8bf0), S3RE_DATA(0x7a8c20), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00459a30, StaticInit_7a8bf0, VoidStubFn, Original_StaticInit_7a8bf0, StaticInit_7a8bf0);
-void __cdecl StaticInit_7a8d90() { ConcatInit(0x7a8d90, 0x7a8da0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a8d90() { ConcatInit(S3RE_DATA(0x7a8d90), S3RE_DATA(0x7a8da0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0045a2f0, StaticInit_7a8d90, VoidStubFn, Original_StaticInit_7a8d90, StaticInit_7a8d90);
-void __cdecl StaticInit_7a8d80() { ConcatInit(0x7a8d80, 0x7a8da0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a8d80() { ConcatInit(S3RE_DATA(0x7a8d80), S3RE_DATA(0x7a8da0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0045a450, StaticInit_7a8d80, VoidStubFn, Original_StaticInit_7a8d80, StaticInit_7a8d80);
-void __cdecl StaticInit_7a8d70() { ConcatInit(0x7a8d70, 0x7a8da0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a8d70() { ConcatInit(S3RE_DATA(0x7a8d70), S3RE_DATA(0x7a8da0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0045a5b0, StaticInit_7a8d70, VoidStubFn, Original_StaticInit_7a8d70, StaticInit_7a8d70);
-void __cdecl StaticInit_7a8ef8() { ConcatInit(0x7a8ef8, 0x7a8f08, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a8ef8() { ConcatInit(S3RE_DATA(0x7a8ef8), S3RE_DATA(0x7a8f08), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0045d6e0, StaticInit_7a8ef8, VoidStubFn, Original_StaticInit_7a8ef8, StaticInit_7a8ef8);
-void __cdecl StaticInit_7a8ee8() { ConcatInit(0x7a8ee8, 0x7a8f08, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a8ee8() { ConcatInit(S3RE_DATA(0x7a8ee8), S3RE_DATA(0x7a8f08), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0045d840, StaticInit_7a8ee8, VoidStubFn, Original_StaticInit_7a8ee8, StaticInit_7a8ee8);
-void __cdecl StaticInit_7a8ed8() { ConcatInit(0x7a8ed8, 0x7a8f08, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a8ed8() { ConcatInit(S3RE_DATA(0x7a8ed8), S3RE_DATA(0x7a8f08), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0045d9a0, StaticInit_7a8ed8, VoidStubFn, Original_StaticInit_7a8ed8, StaticInit_7a8ed8);
-void __cdecl StaticInit_7a9078() { ConcatInit(0x7a9078, 0x7a9088, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a9078() { ConcatInit(S3RE_DATA(0x7a9078), S3RE_DATA(0x7a9088), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0045e530, StaticInit_7a9078, VoidStubFn, Original_StaticInit_7a9078, StaticInit_7a9078);
-void __cdecl StaticInit_7a9068() { ConcatInit(0x7a9068, 0x7a9088, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a9068() { ConcatInit(S3RE_DATA(0x7a9068), S3RE_DATA(0x7a9088), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0045e690, StaticInit_7a9068, VoidStubFn, Original_StaticInit_7a9068, StaticInit_7a9068);
-void __cdecl StaticInit_7a9058() { ConcatInit(0x7a9058, 0x7a9088, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a9058() { ConcatInit(S3RE_DATA(0x7a9058), S3RE_DATA(0x7a9088), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0045e7f0, StaticInit_7a9058, VoidStubFn, Original_StaticInit_7a9058, StaticInit_7a9058);
-void __cdecl StaticInit_7a91d8() { ConcatInit(0x7a91d8, 0x7a91e8, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a91d8() { ConcatInit(S3RE_DATA(0x7a91d8), S3RE_DATA(0x7a91e8), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00464100, StaticInit_7a91d8, VoidStubFn, Original_StaticInit_7a91d8, StaticInit_7a91d8);
-void __cdecl StaticInit_7a91c8() { ConcatInit(0x7a91c8, 0x7a91e8, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a91c8() { ConcatInit(S3RE_DATA(0x7a91c8), S3RE_DATA(0x7a91e8), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00464260, StaticInit_7a91c8, VoidStubFn, Original_StaticInit_7a91c8, StaticInit_7a91c8);
-void __cdecl StaticInit_7a91b8() { ConcatInit(0x7a91b8, 0x7a91e8, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a91b8() { ConcatInit(S3RE_DATA(0x7a91b8), S3RE_DATA(0x7a91e8), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x004643c0, StaticInit_7a91b8, VoidStubFn, Original_StaticInit_7a91b8, StaticInit_7a91b8);
-void __cdecl StaticInit_7a9338() { ConcatInit(0x7a9338, 0x7a9348, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a9338() { ConcatInit(S3RE_DATA(0x7a9338), S3RE_DATA(0x7a9348), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x004664c0, StaticInit_7a9338, VoidStubFn, Original_StaticInit_7a9338, StaticInit_7a9338);
-void __cdecl StaticInit_7a9328() { ConcatInit(0x7a9328, 0x7a9348, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a9328() { ConcatInit(S3RE_DATA(0x7a9328), S3RE_DATA(0x7a9348), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00466620, StaticInit_7a9328, VoidStubFn, Original_StaticInit_7a9328, StaticInit_7a9328);
-void __cdecl StaticInit_7a9318() { ConcatInit(0x7a9318, 0x7a9348, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a9318() { ConcatInit(S3RE_DATA(0x7a9318), S3RE_DATA(0x7a9348), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00466780, StaticInit_7a9318, VoidStubFn, Original_StaticInit_7a9318, StaticInit_7a9318);
-void __cdecl StaticInit_7a9498() { ConcatInit(0x7a9498, 0x7a94a8, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a9498() { ConcatInit(S3RE_DATA(0x7a9498), S3RE_DATA(0x7a94a8), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x004686d0, StaticInit_7a9498, VoidStubFn, Original_StaticInit_7a9498, StaticInit_7a9498);
-void __cdecl StaticInit_7a9488() { ConcatInit(0x7a9488, 0x7a94a8, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a9488() { ConcatInit(S3RE_DATA(0x7a9488), S3RE_DATA(0x7a94a8), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00468830, StaticInit_7a9488, VoidStubFn, Original_StaticInit_7a9488, StaticInit_7a9488);
-void __cdecl StaticInit_7a9478() { ConcatInit(0x7a9478, 0x7a94a8, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a9478() { ConcatInit(S3RE_DATA(0x7a9478), S3RE_DATA(0x7a94a8), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00468990, StaticInit_7a9478, VoidStubFn, Original_StaticInit_7a9478, StaticInit_7a9478);
-void __cdecl StaticInit_7a95f8() { ConcatInit(0x7a95f8, 0x7a9608, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a95f8() { ConcatInit(S3RE_DATA(0x7a95f8), S3RE_DATA(0x7a9608), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x004696f0, StaticInit_7a95f8, VoidStubFn, Original_StaticInit_7a95f8, StaticInit_7a95f8);
-void __cdecl StaticInit_7a95e8() { ConcatInit(0x7a95e8, 0x7a9608, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a95e8() { ConcatInit(S3RE_DATA(0x7a95e8), S3RE_DATA(0x7a9608), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00469850, StaticInit_7a95e8, VoidStubFn, Original_StaticInit_7a95e8, StaticInit_7a95e8);
-void __cdecl StaticInit_7a95d8() { ConcatInit(0x7a95d8, 0x7a9608, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a95d8() { ConcatInit(S3RE_DATA(0x7a95d8), S3RE_DATA(0x7a9608), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x004699b0, StaticInit_7a95d8, VoidStubFn, Original_StaticInit_7a95d8, StaticInit_7a95d8);
-void __cdecl StaticInit_7a97d8() { ConcatInit(0x7a97d8, 0x7a97e8, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a97d8() { ConcatInit(S3RE_DATA(0x7a97d8), S3RE_DATA(0x7a97e8), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00473480, StaticInit_7a97d8, VoidStubFn, Original_StaticInit_7a97d8, StaticInit_7a97d8);
-void __cdecl StaticInit_7a97c8() { ConcatInit(0x7a97c8, 0x7a97e8, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a97c8() { ConcatInit(S3RE_DATA(0x7a97c8), S3RE_DATA(0x7a97e8), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x004735e0, StaticInit_7a97c8, VoidStubFn, Original_StaticInit_7a97c8, StaticInit_7a97c8);
-void __cdecl StaticInit_7a97b8() { ConcatInit(0x7a97b8, 0x7a97e8, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a97b8() { ConcatInit(S3RE_DATA(0x7a97b8), S3RE_DATA(0x7a97e8), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00473740, StaticInit_7a97b8, VoidStubFn, Original_StaticInit_7a97b8, StaticInit_7a97b8);
-void __cdecl StaticInit_7a9938() { ConcatInit(0x7a9938, 0x7a9948, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a9938() { ConcatInit(S3RE_DATA(0x7a9938), S3RE_DATA(0x7a9948), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0049c170, StaticInit_7a9938, VoidStubFn, Original_StaticInit_7a9938, StaticInit_7a9938);
-void __cdecl StaticInit_7a9928() { ConcatInit(0x7a9928, 0x7a9948, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a9928() { ConcatInit(S3RE_DATA(0x7a9928), S3RE_DATA(0x7a9948), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0049c2d0, StaticInit_7a9928, VoidStubFn, Original_StaticInit_7a9928, StaticInit_7a9928);
-void __cdecl StaticInit_7a9918() { ConcatInit(0x7a9918, 0x7a9948, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a9918() { ConcatInit(S3RE_DATA(0x7a9918), S3RE_DATA(0x7a9948), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0049c430, StaticInit_7a9918, VoidStubFn, Original_StaticInit_7a9918, StaticInit_7a9918);
-void __cdecl StaticInit_7a9a98() { ConcatInit(0x7a9a98, 0x7a9aa8, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a9a98() { ConcatInit(S3RE_DATA(0x7a9a98), S3RE_DATA(0x7a9aa8), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0049ce50, StaticInit_7a9a98, VoidStubFn, Original_StaticInit_7a9a98, StaticInit_7a9a98);
-void __cdecl StaticInit_7a9a88() { ConcatInit(0x7a9a88, 0x7a9aa8, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a9a88() { ConcatInit(S3RE_DATA(0x7a9a88), S3RE_DATA(0x7a9aa8), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0049cfb0, StaticInit_7a9a88, VoidStubFn, Original_StaticInit_7a9a88, StaticInit_7a9a88);
-void __cdecl StaticInit_7a9a78() { ConcatInit(0x7a9a78, 0x7a9aa8, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a9a78() { ConcatInit(S3RE_DATA(0x7a9a78), S3RE_DATA(0x7a9aa8), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0049d110, StaticInit_7a9a78, VoidStubFn, Original_StaticInit_7a9a78, StaticInit_7a9a78);
-void __cdecl StaticInit_7a9bf8() { ConcatInit(0x7a9bf8, 0x7a9c08, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a9bf8() { ConcatInit(S3RE_DATA(0x7a9bf8), S3RE_DATA(0x7a9c08), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0049dfe0, StaticInit_7a9bf8, VoidStubFn, Original_StaticInit_7a9bf8, StaticInit_7a9bf8);
-void __cdecl StaticInit_7a9be8() { ConcatInit(0x7a9be8, 0x7a9c08, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a9be8() { ConcatInit(S3RE_DATA(0x7a9be8), S3RE_DATA(0x7a9c08), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0049e140, StaticInit_7a9be8, VoidStubFn, Original_StaticInit_7a9be8, StaticInit_7a9be8);
-void __cdecl StaticInit_7a9bd8() { ConcatInit(0x7a9bd8, 0x7a9c08, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a9bd8() { ConcatInit(S3RE_DATA(0x7a9bd8), S3RE_DATA(0x7a9c08), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0049e2a0, StaticInit_7a9bd8, VoidStubFn, Original_StaticInit_7a9bd8, StaticInit_7a9bd8);
-void __cdecl StaticInit_7a9d58() { ConcatInit(0x7a9d58, 0x7a9d68, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a9d58() { ConcatInit(S3RE_DATA(0x7a9d58), S3RE_DATA(0x7a9d68), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x004a15a0, StaticInit_7a9d58, VoidStubFn, Original_StaticInit_7a9d58, StaticInit_7a9d58);
-void __cdecl StaticInit_7a9d48() { ConcatInit(0x7a9d48, 0x7a9d68, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a9d48() { ConcatInit(S3RE_DATA(0x7a9d48), S3RE_DATA(0x7a9d68), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x004a1700, StaticInit_7a9d48, VoidStubFn, Original_StaticInit_7a9d48, StaticInit_7a9d48);
-void __cdecl StaticInit_7a9d38() { ConcatInit(0x7a9d38, 0x7a9d68, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a9d38() { ConcatInit(S3RE_DATA(0x7a9d38), S3RE_DATA(0x7a9d68), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x004a1860, StaticInit_7a9d38, VoidStubFn, Original_StaticInit_7a9d38, StaticInit_7a9d38);
-void __cdecl StaticInit_7a9ee0() { ConcatInit(0x7a9ee0, 0x7a9ef0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7a9ee0() { ConcatInit(S3RE_DATA(0x7a9ee0), S3RE_DATA(0x7a9ef0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x004a4c30, StaticInit_7a9ee0, VoidStubFn, Original_StaticInit_7a9ee0, StaticInit_7a9ee0);
-void __cdecl StaticInit_7a9ed0() { ConcatInit(0x7a9ed0, 0x7a9ef0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7a9ed0() { ConcatInit(S3RE_DATA(0x7a9ed0), S3RE_DATA(0x7a9ef0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x004a4d90, StaticInit_7a9ed0, VoidStubFn, Original_StaticInit_7a9ed0, StaticInit_7a9ed0);
-void __cdecl StaticInit_7a9ec0() { ConcatInit(0x7a9ec0, 0x7a9ef0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7a9ec0() { ConcatInit(S3RE_DATA(0x7a9ec0), S3RE_DATA(0x7a9ef0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x004a4ef0, StaticInit_7a9ec0, VoidStubFn, Original_StaticInit_7a9ec0, StaticInit_7a9ec0);
-void __cdecl StaticInit_7aa040() { ConcatInit(0x7aa040, 0x7aa050, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7aa040() { ConcatInit(S3RE_DATA(0x7aa040), S3RE_DATA(0x7aa050), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x004a6eb0, StaticInit_7aa040, VoidStubFn, Original_StaticInit_7aa040, StaticInit_7aa040);
-void __cdecl StaticInit_7aa030() { ConcatInit(0x7aa030, 0x7aa050, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7aa030() { ConcatInit(S3RE_DATA(0x7aa030), S3RE_DATA(0x7aa050), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x004a7010, StaticInit_7aa030, VoidStubFn, Original_StaticInit_7aa030, StaticInit_7aa030);
-void __cdecl StaticInit_7aa020() { ConcatInit(0x7aa020, 0x7aa050, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7aa020() { ConcatInit(S3RE_DATA(0x7aa020), S3RE_DATA(0x7aa050), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x004a7170, StaticInit_7aa020, VoidStubFn, Original_StaticInit_7aa020, StaticInit_7aa020);
-void __cdecl StaticInit_7aa1a0() { ConcatInit(0x7aa1a0, 0x7aa1b0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7aa1a0() { ConcatInit(S3RE_DATA(0x7aa1a0), S3RE_DATA(0x7aa1b0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x004a9050, StaticInit_7aa1a0, VoidStubFn, Original_StaticInit_7aa1a0, StaticInit_7aa1a0);
-void __cdecl StaticInit_7aa190() { ConcatInit(0x7aa190, 0x7aa1b0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7aa190() { ConcatInit(S3RE_DATA(0x7aa190), S3RE_DATA(0x7aa1b0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x004a91b0, StaticInit_7aa190, VoidStubFn, Original_StaticInit_7aa190, StaticInit_7aa190);
-void __cdecl StaticInit_7aa180() { ConcatInit(0x7aa180, 0x7aa1b0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7aa180() { ConcatInit(S3RE_DATA(0x7aa180), S3RE_DATA(0x7aa1b0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x004a9310, StaticInit_7aa180, VoidStubFn, Original_StaticInit_7aa180, StaticInit_7aa180);
-void __cdecl StaticInit_7aa300() { ConcatInit(0x7aa300, 0x7aa310, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7aa300() { ConcatInit(S3RE_DATA(0x7aa300), S3RE_DATA(0x7aa310), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x004b1db0, StaticInit_7aa300, VoidStubFn, Original_StaticInit_7aa300, StaticInit_7aa300);
-void __cdecl StaticInit_7aa2f0() { ConcatInit(0x7aa2f0, 0x7aa310, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7aa2f0() { ConcatInit(S3RE_DATA(0x7aa2f0), S3RE_DATA(0x7aa310), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x004b1f10, StaticInit_7aa2f0, VoidStubFn, Original_StaticInit_7aa2f0, StaticInit_7aa2f0);
-void __cdecl StaticInit_7aa2e0() { ConcatInit(0x7aa2e0, 0x7aa310, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7aa2e0() { ConcatInit(S3RE_DATA(0x7aa2e0), S3RE_DATA(0x7aa310), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x004b2070, StaticInit_7aa2e0, VoidStubFn, Original_StaticInit_7aa2e0, StaticInit_7aa2e0);
-void __cdecl StaticInit_7aa460() { ConcatInit(0x7aa460, 0x7aa470, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7aa460() { ConcatInit(S3RE_DATA(0x7aa460), S3RE_DATA(0x7aa470), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x004b43f0, StaticInit_7aa460, VoidStubFn, Original_StaticInit_7aa460, StaticInit_7aa460);
-void __cdecl StaticInit_7aa450() { ConcatInit(0x7aa450, 0x7aa470, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7aa450() { ConcatInit(S3RE_DATA(0x7aa450), S3RE_DATA(0x7aa470), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x004b4550, StaticInit_7aa450, VoidStubFn, Original_StaticInit_7aa450, StaticInit_7aa450);
-void __cdecl StaticInit_7aa440() { ConcatInit(0x7aa440, 0x7aa470, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7aa440() { ConcatInit(S3RE_DATA(0x7aa440), S3RE_DATA(0x7aa470), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x004b46b0, StaticInit_7aa440, VoidStubFn, Original_StaticInit_7aa440, StaticInit_7aa440);
-void __cdecl StaticInit_7e0f58() { ConcatInit(0x7e0f58, 0x7e0f68, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e0f58() { ConcatInit(S3RE_DATA(0x7e0f58), S3RE_DATA(0x7e0f68), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x005612f0, StaticInit_7e0f58, VoidStubFn, Original_StaticInit_7e0f58, StaticInit_7e0f58);
-void __cdecl StaticInit_7e0f48() { ConcatInit(0x7e0f48, 0x7e0f68, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e0f48() { ConcatInit(S3RE_DATA(0x7e0f48), S3RE_DATA(0x7e0f68), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00561450, StaticInit_7e0f48, VoidStubFn, Original_StaticInit_7e0f48, StaticInit_7e0f48);
-void __cdecl StaticInit_7e0f38() { ConcatInit(0x7e0f38, 0x7e0f68, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e0f38() { ConcatInit(S3RE_DATA(0x7e0f38), S3RE_DATA(0x7e0f68), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x005615b0, StaticInit_7e0f38, VoidStubFn, Original_StaticInit_7e0f38, StaticInit_7e0f38);
-void __cdecl StaticInit_7e1240() { ConcatInit(0x7e1240, 0x7e1250, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e1240() { ConcatInit(S3RE_DATA(0x7e1240), S3RE_DATA(0x7e1250), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00563430, StaticInit_7e1240, VoidStubFn, Original_StaticInit_7e1240, StaticInit_7e1240);
-void __cdecl StaticInit_7e1230() { ConcatInit(0x7e1230, 0x7e1250, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e1230() { ConcatInit(S3RE_DATA(0x7e1230), S3RE_DATA(0x7e1250), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00563590, StaticInit_7e1230, VoidStubFn, Original_StaticInit_7e1230, StaticInit_7e1230);
-void __cdecl StaticInit_7e1220() { ConcatInit(0x7e1220, 0x7e1250, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e1220() { ConcatInit(S3RE_DATA(0x7e1220), S3RE_DATA(0x7e1250), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x005636f0, StaticInit_7e1220, VoidStubFn, Original_StaticInit_7e1220, StaticInit_7e1220);
-void __cdecl StaticInit_7e14b0() { ConcatInit(0x7e14b0, 0x7e14c0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e14b0() { ConcatInit(S3RE_DATA(0x7e14b0), S3RE_DATA(0x7e14c0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00565810, StaticInit_7e14b0, VoidStubFn, Original_StaticInit_7e14b0, StaticInit_7e14b0);
-void __cdecl StaticInit_7e14a0() { ConcatInit(0x7e14a0, 0x7e14c0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e14a0() { ConcatInit(S3RE_DATA(0x7e14a0), S3RE_DATA(0x7e14c0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00565970, StaticInit_7e14a0, VoidStubFn, Original_StaticInit_7e14a0, StaticInit_7e14a0);
-void __cdecl StaticInit_7e1490() { ConcatInit(0x7e1490, 0x7e14c0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e1490() { ConcatInit(S3RE_DATA(0x7e1490), S3RE_DATA(0x7e14c0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00565ad0, StaticInit_7e1490, VoidStubFn, Original_StaticInit_7e1490, StaticInit_7e1490);
-void __cdecl StaticInit_7e1720() { ConcatInit(0x7e1720, 0x7e1730, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e1720() { ConcatInit(S3RE_DATA(0x7e1720), S3RE_DATA(0x7e1730), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0056acc0, StaticInit_7e1720, VoidStubFn, Original_StaticInit_7e1720, StaticInit_7e1720);
-void __cdecl StaticInit_7e1710() { ConcatInit(0x7e1710, 0x7e1730, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e1710() { ConcatInit(S3RE_DATA(0x7e1710), S3RE_DATA(0x7e1730), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0056ae20, StaticInit_7e1710, VoidStubFn, Original_StaticInit_7e1710, StaticInit_7e1710);
-void __cdecl StaticInit_7e1700() { ConcatInit(0x7e1700, 0x7e1730, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e1700() { ConcatInit(S3RE_DATA(0x7e1700), S3RE_DATA(0x7e1730), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0056af80, StaticInit_7e1700, VoidStubFn, Original_StaticInit_7e1700, StaticInit_7e1700);
-void __cdecl StaticInit_7e1990() { ConcatInit(0x7e1990, 0x7e19a0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e1990() { ConcatInit(S3RE_DATA(0x7e1990), S3RE_DATA(0x7e19a0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0056d670, StaticInit_7e1990, VoidStubFn, Original_StaticInit_7e1990, StaticInit_7e1990);
-void __cdecl StaticInit_7e1980() { ConcatInit(0x7e1980, 0x7e19a0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e1980() { ConcatInit(S3RE_DATA(0x7e1980), S3RE_DATA(0x7e19a0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0056d7d0, StaticInit_7e1980, VoidStubFn, Original_StaticInit_7e1980, StaticInit_7e1980);
-void __cdecl StaticInit_7e1970() { ConcatInit(0x7e1970, 0x7e19a0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e1970() { ConcatInit(S3RE_DATA(0x7e1970), S3RE_DATA(0x7e19a0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0056d930, StaticInit_7e1970, VoidStubFn, Original_StaticInit_7e1970, StaticInit_7e1970);
-void __cdecl StaticInit_7e1c00() { ConcatInit(0x7e1c00, 0x7e1c10, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e1c00() { ConcatInit(S3RE_DATA(0x7e1c00), S3RE_DATA(0x7e1c10), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0056fc00, StaticInit_7e1c00, VoidStubFn, Original_StaticInit_7e1c00, StaticInit_7e1c00);
-void __cdecl StaticInit_7e1bf0() { ConcatInit(0x7e1bf0, 0x7e1c10, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e1bf0() { ConcatInit(S3RE_DATA(0x7e1bf0), S3RE_DATA(0x7e1c10), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0056fd60, StaticInit_7e1bf0, VoidStubFn, Original_StaticInit_7e1bf0, StaticInit_7e1bf0);
-void __cdecl StaticInit_7e1be0() { ConcatInit(0x7e1be0, 0x7e1c10, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e1be0() { ConcatInit(S3RE_DATA(0x7e1be0), S3RE_DATA(0x7e1c10), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0056fec0, StaticInit_7e1be0, VoidStubFn, Original_StaticInit_7e1be0, StaticInit_7e1be0);
-void __cdecl StaticInit_7e1e70() { ConcatInit(0x7e1e70, 0x7e1e80, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e1e70() { ConcatInit(S3RE_DATA(0x7e1e70), S3RE_DATA(0x7e1e80), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00573d20, StaticInit_7e1e70, VoidStubFn, Original_StaticInit_7e1e70, StaticInit_7e1e70);
-void __cdecl StaticInit_7e1e60() { ConcatInit(0x7e1e60, 0x7e1e80, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e1e60() { ConcatInit(S3RE_DATA(0x7e1e60), S3RE_DATA(0x7e1e80), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00573e80, StaticInit_7e1e60, VoidStubFn, Original_StaticInit_7e1e60, StaticInit_7e1e60);
-void __cdecl StaticInit_7e1e50() { ConcatInit(0x7e1e50, 0x7e1e80, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e1e50() { ConcatInit(S3RE_DATA(0x7e1e50), S3RE_DATA(0x7e1e80), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00573fe0, StaticInit_7e1e50, VoidStubFn, Original_StaticInit_7e1e50, StaticInit_7e1e50);
-void __cdecl StaticInit_7e20e0() { ConcatInit(0x7e20e0, 0x7e20f0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e20e0() { ConcatInit(S3RE_DATA(0x7e20e0), S3RE_DATA(0x7e20f0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00576720, StaticInit_7e20e0, VoidStubFn, Original_StaticInit_7e20e0, StaticInit_7e20e0);
-void __cdecl StaticInit_7e20d0() { ConcatInit(0x7e20d0, 0x7e20f0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e20d0() { ConcatInit(S3RE_DATA(0x7e20d0), S3RE_DATA(0x7e20f0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00576880, StaticInit_7e20d0, VoidStubFn, Original_StaticInit_7e20d0, StaticInit_7e20d0);
-void __cdecl StaticInit_7e20c0() { ConcatInit(0x7e20c0, 0x7e20f0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e20c0() { ConcatInit(S3RE_DATA(0x7e20c0), S3RE_DATA(0x7e20f0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x005769e0, StaticInit_7e20c0, VoidStubFn, Original_StaticInit_7e20c0, StaticInit_7e20c0);
-void __cdecl StaticInit_7e2350() { ConcatInit(0x7e2350, 0x7e2360, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e2350() { ConcatInit(S3RE_DATA(0x7e2350), S3RE_DATA(0x7e2360), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00578ae0, StaticInit_7e2350, VoidStubFn, Original_StaticInit_7e2350, StaticInit_7e2350);
-void __cdecl StaticInit_7e2340() { ConcatInit(0x7e2340, 0x7e2360, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e2340() { ConcatInit(S3RE_DATA(0x7e2340), S3RE_DATA(0x7e2360), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00578c40, StaticInit_7e2340, VoidStubFn, Original_StaticInit_7e2340, StaticInit_7e2340);
-void __cdecl StaticInit_7e2330() { ConcatInit(0x7e2330, 0x7e2360, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e2330() { ConcatInit(S3RE_DATA(0x7e2330), S3RE_DATA(0x7e2360), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00578da0, StaticInit_7e2330, VoidStubFn, Original_StaticInit_7e2330, StaticInit_7e2330);
-void __cdecl StaticInit_7e25c0() { ConcatInit(0x7e25c0, 0x7e25d0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e25c0() { ConcatInit(S3RE_DATA(0x7e25c0), S3RE_DATA(0x7e25d0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0057ad60, StaticInit_7e25c0, VoidStubFn, Original_StaticInit_7e25c0, StaticInit_7e25c0);
-void __cdecl StaticInit_7e25b0() { ConcatInit(0x7e25b0, 0x7e25d0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e25b0() { ConcatInit(S3RE_DATA(0x7e25b0), S3RE_DATA(0x7e25d0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0057aec0, StaticInit_7e25b0, VoidStubFn, Original_StaticInit_7e25b0, StaticInit_7e25b0);
-void __cdecl StaticInit_7e25a0() { ConcatInit(0x7e25a0, 0x7e25d0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e25a0() { ConcatInit(S3RE_DATA(0x7e25a0), S3RE_DATA(0x7e25d0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0057b020, StaticInit_7e25a0, VoidStubFn, Original_StaticInit_7e25a0, StaticInit_7e25a0);
-void __cdecl StaticInit_7e2830() { ConcatInit(0x7e2830, 0x7e2840, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e2830() { ConcatInit(S3RE_DATA(0x7e2830), S3RE_DATA(0x7e2840), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x005803a0, StaticInit_7e2830, VoidStubFn, Original_StaticInit_7e2830, StaticInit_7e2830);
-void __cdecl StaticInit_7e2820() { ConcatInit(0x7e2820, 0x7e2840, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e2820() { ConcatInit(S3RE_DATA(0x7e2820), S3RE_DATA(0x7e2840), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00580500, StaticInit_7e2820, VoidStubFn, Original_StaticInit_7e2820, StaticInit_7e2820);
-void __cdecl StaticInit_7e2810() { ConcatInit(0x7e2810, 0x7e2840, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e2810() { ConcatInit(S3RE_DATA(0x7e2810), S3RE_DATA(0x7e2840), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00580660, StaticInit_7e2810, VoidStubFn, Original_StaticInit_7e2810, StaticInit_7e2810);
-void __cdecl StaticInit_7e2aa0() { ConcatInit(0x7e2aa0, 0x7e2ab0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e2aa0() { ConcatInit(S3RE_DATA(0x7e2aa0), S3RE_DATA(0x7e2ab0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00582640, StaticInit_7e2aa0, VoidStubFn, Original_StaticInit_7e2aa0, StaticInit_7e2aa0);
-void __cdecl StaticInit_7e2a90() { ConcatInit(0x7e2a90, 0x7e2ab0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e2a90() { ConcatInit(S3RE_DATA(0x7e2a90), S3RE_DATA(0x7e2ab0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x005827a0, StaticInit_7e2a90, VoidStubFn, Original_StaticInit_7e2a90, StaticInit_7e2a90);
-void __cdecl StaticInit_7e2a80() { ConcatInit(0x7e2a80, 0x7e2ab0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e2a80() { ConcatInit(S3RE_DATA(0x7e2a80), S3RE_DATA(0x7e2ab0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00582900, StaticInit_7e2a80, VoidStubFn, Original_StaticInit_7e2a80, StaticInit_7e2a80);
-void __cdecl StaticInit_7e2d10() { ConcatInit(0x7e2d10, 0x7e2d20, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e2d10() { ConcatInit(S3RE_DATA(0x7e2d10), S3RE_DATA(0x7e2d20), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x005847f0, StaticInit_7e2d10, VoidStubFn, Original_StaticInit_7e2d10, StaticInit_7e2d10);
-void __cdecl StaticInit_7e2d00() { ConcatInit(0x7e2d00, 0x7e2d20, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e2d00() { ConcatInit(S3RE_DATA(0x7e2d00), S3RE_DATA(0x7e2d20), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00584950, StaticInit_7e2d00, VoidStubFn, Original_StaticInit_7e2d00, StaticInit_7e2d00);
-void __cdecl StaticInit_7e2cf0() { ConcatInit(0x7e2cf0, 0x7e2d20, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e2cf0() { ConcatInit(S3RE_DATA(0x7e2cf0), S3RE_DATA(0x7e2d20), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00584ab0, StaticInit_7e2cf0, VoidStubFn, Original_StaticInit_7e2cf0, StaticInit_7e2cf0);
-void __cdecl StaticInit_7e2e70() { ConcatInit(0x7e2e70, 0x7e2e80, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e2e70() { ConcatInit(S3RE_DATA(0x7e2e70), S3RE_DATA(0x7e2e80), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00586dd0, StaticInit_7e2e70, VoidStubFn, Original_StaticInit_7e2e70, StaticInit_7e2e70);
-void __cdecl StaticInit_7e2e60() { ConcatInit(0x7e2e60, 0x7e2e80, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e2e60() { ConcatInit(S3RE_DATA(0x7e2e60), S3RE_DATA(0x7e2e80), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00586f30, StaticInit_7e2e60, VoidStubFn, Original_StaticInit_7e2e60, StaticInit_7e2e60);
-void __cdecl StaticInit_7e2e50() { ConcatInit(0x7e2e50, 0x7e2e80, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e2e50() { ConcatInit(S3RE_DATA(0x7e2e50), S3RE_DATA(0x7e2e80), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00587090, StaticInit_7e2e50, VoidStubFn, Original_StaticInit_7e2e50, StaticInit_7e2e50);
-void __cdecl StaticInit_7e30f0() { ConcatInit(0x7e30f0, 0x7e3100, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e30f0() { ConcatInit(S3RE_DATA(0x7e30f0), S3RE_DATA(0x7e3100), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x005877e0, StaticInit_7e30f0, VoidStubFn, Original_StaticInit_7e30f0, StaticInit_7e30f0);
-void __cdecl StaticInit_7e30e0() { ConcatInit(0x7e30e0, 0x7e3100, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e30e0() { ConcatInit(S3RE_DATA(0x7e30e0), S3RE_DATA(0x7e3100), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00587940, StaticInit_7e30e0, VoidStubFn, Original_StaticInit_7e30e0, StaticInit_7e30e0);
-void __cdecl StaticInit_7e30d0() { ConcatInit(0x7e30d0, 0x7e3100, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e30d0() { ConcatInit(S3RE_DATA(0x7e30d0), S3RE_DATA(0x7e3100), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00587aa0, StaticInit_7e30d0, VoidStubFn, Original_StaticInit_7e30d0, StaticInit_7e30d0);
-void __cdecl StaticInit_7e3258() { ConcatInit(0x7e3258, 0x7e3268, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e3258() { ConcatInit(S3RE_DATA(0x7e3258), S3RE_DATA(0x7e3268), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00589940, StaticInit_7e3258, VoidStubFn, Original_StaticInit_7e3258, StaticInit_7e3258);
-void __cdecl StaticInit_7e3248() { ConcatInit(0x7e3248, 0x7e3268, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e3248() { ConcatInit(S3RE_DATA(0x7e3248), S3RE_DATA(0x7e3268), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00589aa0, StaticInit_7e3248, VoidStubFn, Original_StaticInit_7e3248, StaticInit_7e3248);
-void __cdecl StaticInit_7e3238() { ConcatInit(0x7e3238, 0x7e3268, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e3238() { ConcatInit(S3RE_DATA(0x7e3238), S3RE_DATA(0x7e3268), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00589c00, StaticInit_7e3238, VoidStubFn, Original_StaticInit_7e3238, StaticInit_7e3238);
-void __cdecl StaticInit_7e33b8() { ConcatInit(0x7e33b8, 0x7e33c8, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e33b8() { ConcatInit(S3RE_DATA(0x7e33b8), S3RE_DATA(0x7e33c8), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0058b700, StaticInit_7e33b8, VoidStubFn, Original_StaticInit_7e33b8, StaticInit_7e33b8);
-void __cdecl StaticInit_7e33a8() { ConcatInit(0x7e33a8, 0x7e33c8, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e33a8() { ConcatInit(S3RE_DATA(0x7e33a8), S3RE_DATA(0x7e33c8), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0058b860, StaticInit_7e33a8, VoidStubFn, Original_StaticInit_7e33a8, StaticInit_7e33a8);
-void __cdecl StaticInit_7e3398() { ConcatInit(0x7e3398, 0x7e33c8, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e3398() { ConcatInit(S3RE_DATA(0x7e3398), S3RE_DATA(0x7e33c8), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0058b9c0, StaticInit_7e3398, VoidStubFn, Original_StaticInit_7e3398, StaticInit_7e3398);
-void __cdecl StaticInit_7e3648() { ConcatInit(0x7e3648, 0x7e3658, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e3648() { ConcatInit(S3RE_DATA(0x7e3648), S3RE_DATA(0x7e3658), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0058c110, StaticInit_7e3648, VoidStubFn, Original_StaticInit_7e3648, StaticInit_7e3648);
-void __cdecl StaticInit_7e3638() { ConcatInit(0x7e3638, 0x7e3658, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e3638() { ConcatInit(S3RE_DATA(0x7e3638), S3RE_DATA(0x7e3658), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0058c270, StaticInit_7e3638, VoidStubFn, Original_StaticInit_7e3638, StaticInit_7e3638);
-void __cdecl StaticInit_7e3628() { ConcatInit(0x7e3628, 0x7e3658, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e3628() { ConcatInit(S3RE_DATA(0x7e3628), S3RE_DATA(0x7e3658), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0058c3d0, StaticInit_7e3628, VoidStubFn, Original_StaticInit_7e3628, StaticInit_7e3628);
-void __cdecl StaticInit_7e7c88() { ConcatInit(0x7e7c88, 0x7e7c98, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e7c88() { ConcatInit(S3RE_DATA(0x7e7c88), S3RE_DATA(0x7e7c98), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0058ef00, StaticInit_7e7c88, VoidStubFn, Original_StaticInit_7e7c88, StaticInit_7e7c88);
-void __cdecl StaticInit_7e7c78() { ConcatInit(0x7e7c78, 0x7e7c98, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e7c78() { ConcatInit(S3RE_DATA(0x7e7c78), S3RE_DATA(0x7e7c98), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0058f060, StaticInit_7e7c78, VoidStubFn, Original_StaticInit_7e7c78, StaticInit_7e7c78);
-void __cdecl StaticInit_7e7c68() { ConcatInit(0x7e7c68, 0x7e7c98, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e7c68() { ConcatInit(S3RE_DATA(0x7e7c68), S3RE_DATA(0x7e7c98), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0058f1c0, StaticInit_7e7c68, VoidStubFn, Original_StaticInit_7e7c68, StaticInit_7e7c68);
-void __cdecl StaticInit_7e7df8() { ConcatInit(0x7e7df8, 0x7e7e08, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e7df8() { ConcatInit(S3RE_DATA(0x7e7df8), S3RE_DATA(0x7e7e08), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x00596760, StaticInit_7e7df8, VoidStubFn, Original_StaticInit_7e7df8, StaticInit_7e7df8);
-void __cdecl StaticInit_7e7de8() { ConcatInit(0x7e7de8, 0x7e7e08, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e7de8() { ConcatInit(S3RE_DATA(0x7e7de8), S3RE_DATA(0x7e7e08), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x005968c0, StaticInit_7e7de8, VoidStubFn, Original_StaticInit_7e7de8, StaticInit_7e7de8);
-void __cdecl StaticInit_7e7dd8() { ConcatInit(0x7e7dd8, 0x7e7e08, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e7dd8() { ConcatInit(S3RE_DATA(0x7e7dd8), S3RE_DATA(0x7e7e08), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00596a20, StaticInit_7e7dd8, VoidStubFn, Original_StaticInit_7e7dd8, StaticInit_7e7dd8);
-void __cdecl StaticInit_7e8068() { ConcatInit(0x7e8068, 0x7e8078, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e8068() { ConcatInit(S3RE_DATA(0x7e8068), S3RE_DATA(0x7e8078), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x005974d0, StaticInit_7e8068, VoidStubFn, Original_StaticInit_7e8068, StaticInit_7e8068);
-void __cdecl StaticInit_7e8058() { ConcatInit(0x7e8058, 0x7e8078, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e8058() { ConcatInit(S3RE_DATA(0x7e8058), S3RE_DATA(0x7e8078), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x00597630, StaticInit_7e8058, VoidStubFn, Original_StaticInit_7e8058, StaticInit_7e8058);
-void __cdecl StaticInit_7e8048() { ConcatInit(0x7e8048, 0x7e8078, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e8048() { ConcatInit(S3RE_DATA(0x7e8048), S3RE_DATA(0x7e8078), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x00597790, StaticInit_7e8048, VoidStubFn, Original_StaticInit_7e8048, StaticInit_7e8048);
-void __cdecl StaticInit_7e81d0() { ConcatInit(0x7e81d0, 0x7e81e0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e81d0() { ConcatInit(S3RE_DATA(0x7e81d0), S3RE_DATA(0x7e81e0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0059d1b0, StaticInit_7e81d0, VoidStubFn, Original_StaticInit_7e81d0, StaticInit_7e81d0);
-void __cdecl StaticInit_7e81c0() { ConcatInit(0x7e81c0, 0x7e81e0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e81c0() { ConcatInit(S3RE_DATA(0x7e81c0), S3RE_DATA(0x7e81e0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0059d310, StaticInit_7e81c0, VoidStubFn, Original_StaticInit_7e81c0, StaticInit_7e81c0);
-void __cdecl StaticInit_7e81b0() { ConcatInit(0x7e81b0, 0x7e81e0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e81b0() { ConcatInit(S3RE_DATA(0x7e81b0), S3RE_DATA(0x7e81e0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0059d470, StaticInit_7e81b0, VoidStubFn, Original_StaticInit_7e81b0, StaticInit_7e81b0);
-void __cdecl StaticInit_7e8330() { ConcatInit(0x7e8330, 0x7e8340, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e8330() { ConcatInit(S3RE_DATA(0x7e8330), S3RE_DATA(0x7e8340), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0059dde0, StaticInit_7e8330, VoidStubFn, Original_StaticInit_7e8330, StaticInit_7e8330);
-void __cdecl StaticInit_7e8320() { ConcatInit(0x7e8320, 0x7e8340, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e8320() { ConcatInit(S3RE_DATA(0x7e8320), S3RE_DATA(0x7e8340), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0059df40, StaticInit_7e8320, VoidStubFn, Original_StaticInit_7e8320, StaticInit_7e8320);
-void __cdecl StaticInit_7e8310() { ConcatInit(0x7e8310, 0x7e8340, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e8310() { ConcatInit(S3RE_DATA(0x7e8310), S3RE_DATA(0x7e8340), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0059e0a0, StaticInit_7e8310, VoidStubFn, Original_StaticInit_7e8310, StaticInit_7e8310);
-void __cdecl StaticInit_7e8490() { ConcatInit(0x7e8490, 0x7e84a0, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e8490() { ConcatInit(S3RE_DATA(0x7e8490), S3RE_DATA(0x7e84a0), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0059e8f0, StaticInit_7e8490, VoidStubFn, Original_StaticInit_7e8490, StaticInit_7e8490);
-void __cdecl StaticInit_7e8480() { ConcatInit(0x7e8480, 0x7e84a0, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e8480() { ConcatInit(S3RE_DATA(0x7e8480), S3RE_DATA(0x7e84a0), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0059ea50, StaticInit_7e8480, VoidStubFn, Original_StaticInit_7e8480, StaticInit_7e8480);
-void __cdecl StaticInit_7e8470() { ConcatInit(0x7e8470, 0x7e84a0, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e8470() { ConcatInit(S3RE_DATA(0x7e8470), S3RE_DATA(0x7e84a0), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0059ebb0, StaticInit_7e8470, VoidStubFn, Original_StaticInit_7e8470, StaticInit_7e8470);
-void __cdecl StaticInit_7e85f0() { ConcatInit(0x7e85f0, 0x7e8600, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e85f0() { ConcatInit(S3RE_DATA(0x7e85f0), S3RE_DATA(0x7e8600), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x0059f3c0, StaticInit_7e85f0, VoidStubFn, Original_StaticInit_7e85f0, StaticInit_7e85f0);
-void __cdecl StaticInit_7e85e0() { ConcatInit(0x7e85e0, 0x7e8600, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e85e0() { ConcatInit(S3RE_DATA(0x7e85e0), S3RE_DATA(0x7e8600), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x0059f520, StaticInit_7e85e0, VoidStubFn, Original_StaticInit_7e85e0, StaticInit_7e85e0);
-void __cdecl StaticInit_7e85d0() { ConcatInit(0x7e85d0, 0x7e8600, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e85d0() { ConcatInit(S3RE_DATA(0x7e85d0), S3RE_DATA(0x7e8600), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x0059f680, StaticInit_7e85d0, VoidStubFn, Original_StaticInit_7e85d0, StaticInit_7e85d0);
-void __cdecl StaticInit_7e8758() { ConcatInit(0x7e8758, 0x7e8768, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e8758() { ConcatInit(S3RE_DATA(0x7e8758), S3RE_DATA(0x7e8768), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x005a0010, StaticInit_7e8758, VoidStubFn, Original_StaticInit_7e8758, StaticInit_7e8758);
-void __cdecl StaticInit_7e8748() { ConcatInit(0x7e8748, 0x7e8768, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e8748() { ConcatInit(S3RE_DATA(0x7e8748), S3RE_DATA(0x7e8768), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x005a0170, StaticInit_7e8748, VoidStubFn, Original_StaticInit_7e8748, StaticInit_7e8748);
-void __cdecl StaticInit_7e8738() { ConcatInit(0x7e8738, 0x7e8768, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e8738() { ConcatInit(S3RE_DATA(0x7e8738), S3RE_DATA(0x7e8768), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x005a02d0, StaticInit_7e8738, VoidStubFn, Original_StaticInit_7e8738, StaticInit_7e8738);
-void __cdecl StaticInit_7e88b8() { ConcatInit(0x7e88b8, 0x7e88c8, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e88b8() { ConcatInit(S3RE_DATA(0x7e88b8), S3RE_DATA(0x7e88c8), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x005a2270, StaticInit_7e88b8, VoidStubFn, Original_StaticInit_7e88b8, StaticInit_7e88b8);
-void __cdecl StaticInit_7e88a8() { ConcatInit(0x7e88a8, 0x7e88c8, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e88a8() { ConcatInit(S3RE_DATA(0x7e88a8), S3RE_DATA(0x7e88c8), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x005a23d0, StaticInit_7e88a8, VoidStubFn, Original_StaticInit_7e88a8, StaticInit_7e88a8);
-void __cdecl StaticInit_7e8898() { ConcatInit(0x7e8898, 0x7e88c8, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e8898() { ConcatInit(S3RE_DATA(0x7e8898), S3RE_DATA(0x7e88c8), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x005a2530, StaticInit_7e8898, VoidStubFn, Original_StaticInit_7e8898, StaticInit_7e8898);
-void __cdecl StaticInit_7e8a18() { ConcatInit(0x7e8a18, 0x7e8a28, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e8a18() { ConcatInit(S3RE_DATA(0x7e8a18), S3RE_DATA(0x7e8a28), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x005a2c80, StaticInit_7e8a18, VoidStubFn, Original_StaticInit_7e8a18, StaticInit_7e8a18);
-void __cdecl StaticInit_7e8a08() { ConcatInit(0x7e8a08, 0x7e8a28, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e8a08() { ConcatInit(S3RE_DATA(0x7e8a08), S3RE_DATA(0x7e8a28), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x005a2de0, StaticInit_7e8a08, VoidStubFn, Original_StaticInit_7e8a08, StaticInit_7e8a08);
-void __cdecl StaticInit_7e89f8() { ConcatInit(0x7e89f8, 0x7e8a28, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e89f8() { ConcatInit(S3RE_DATA(0x7e89f8), S3RE_DATA(0x7e8a28), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x005a2f40, StaticInit_7e89f8, VoidStubFn, Original_StaticInit_7e89f8, StaticInit_7e89f8);
-void __cdecl StaticInit_7e8b78() { ConcatInit(0x7e8b78, 0x7e8b88, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e8b78() { ConcatInit(S3RE_DATA(0x7e8b78), S3RE_DATA(0x7e8b88), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x005a3690, StaticInit_7e8b78, VoidStubFn, Original_StaticInit_7e8b78, StaticInit_7e8b78);
-void __cdecl StaticInit_7e8b68() { ConcatInit(0x7e8b68, 0x7e8b88, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e8b68() { ConcatInit(S3RE_DATA(0x7e8b68), S3RE_DATA(0x7e8b88), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x005a37f0, StaticInit_7e8b68, VoidStubFn, Original_StaticInit_7e8b68, StaticInit_7e8b68);
-void __cdecl StaticInit_7e8b58() { ConcatInit(0x7e8b58, 0x7e8b88, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e8b58() { ConcatInit(S3RE_DATA(0x7e8b58), S3RE_DATA(0x7e8b88), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x005a3950, StaticInit_7e8b58, VoidStubFn, Original_StaticInit_7e8b58, StaticInit_7e8b58);
-void __cdecl StaticInit_7e8d98() { ConcatInit(0x7e8d98, 0x7e8da8, 0x6959f4); }  // raw-ok  // "\\General"
+void __cdecl StaticInit_7e8d98() { ConcatInit(S3RE_DATA(0x7e8d98), S3RE_DATA(0x7e8da8), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
 S3RE_HOOK(0x005f5b20, StaticInit_7e8d98, VoidStubFn, Original_StaticInit_7e8d98, StaticInit_7e8d98);
-void __cdecl StaticInit_7e8d88() { ConcatInit(0x7e8d88, 0x7e8da8, 0x695a00); }  // raw-ok  // "\\Index Server"
+void __cdecl StaticInit_7e8d88() { ConcatInit(S3RE_DATA(0x7e8d88), S3RE_DATA(0x7e8da8), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
 S3RE_HOOK(0x005f5c80, StaticInit_7e8d88, VoidStubFn, Original_StaticInit_7e8d88, StaticInit_7e8d88);
-void __cdecl StaticInit_7e8d78() { ConcatInit(0x7e8d78, 0x7e8da8, 0x695a10); }  // raw-ok  // "\\Patches"
+void __cdecl StaticInit_7e8d78() { ConcatInit(S3RE_DATA(0x7e8d78), S3RE_DATA(0x7e8da8), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
 S3RE_HOOK(0x005f5de0, StaticInit_7e8d78, VoidStubFn, Original_StaticInit_7e8d78, StaticInit_7e8d78);
 
 namespace {

@@ -394,7 +394,7 @@ constexpr std::size_t kNoteBytes = sizeof(SiteNote) + 8;
 // the test used when the army state was thought to reach that far, so the
 // inputs stay the same).
 constexpr std::size_t kArmyBlockBytes =
-    (g_aiCensus.address() - g_aiArmyState.address()) + offsetof(AiAgentData, group_defending) + kPlayers * kUnitGroups;
+    (g_aiCensus.original() - g_aiArmyState.original()) + offsetof(AiAgentData, group_defending) + kPlayers * kUnitGroups;
 constexpr std::size_t kOrdersBlockBytes = offsetof(AiGroupOrders, gather_buildings);
 static_assert(kArmyBlockBytes == 0x88c && kOrdersBlockBytes == 0x898);
 

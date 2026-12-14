@@ -75,10 +75,10 @@ struct MusicCd {
     std::uintptr_t log_text;
 };
 
-constexpr MusicCd kOriginalCd{g_musicTracksOriginal.address(), 3, 0, texts::kPlayOriginalTrack.address()};
-constexpr MusicCd kAmazonsCd{g_musicTracksAmazons.address(), 4, 1, texts::kPlayAmazonTrack.address()};
-constexpr MusicCd kGold1Cd{g_musicTracksGold1.address(), 3, 2, texts::kPlayGold1Track.address()};
-constexpr MusicCd kGold2Cd{g_musicTracksGold2.address(), 3, 3, texts::kPlayGold2Track.address()};
+const MusicCd kOriginalCd{g_musicTracksOriginal.address(), 3, 0, texts::kPlayOriginalTrack.address()};
+const MusicCd kAmazonsCd{g_musicTracksAmazons.address(), 4, 1, texts::kPlayAmazonTrack.address()};
+const MusicCd kGold1Cd{g_musicTracksGold1.address(), 3, 2, texts::kPlayGold1Track.address()};
+const MusicCd kGold2Cd{g_musicTracksGold2.address(), 3, 3, texts::kPlayGold2Track.address()};
 
 const MusicCd& MusicCdFor(std::int32_t installed) {
     switch (installed) {

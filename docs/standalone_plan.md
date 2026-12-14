@@ -258,6 +258,25 @@ Remove the fixed addresses one kind at a time, each with a lint in
    by class, where it makes the code clearer).
 4. **Globals:** our own variables (2,536), initialized from the data file
    where the original had initial values.
+   **First part done (2026-12-14):** in the direct build every address
+   inside S3.EXE's .data that our code names (`GameGlobal`, and the
+   generated static-initializer stubs' operands through `S3RE_DATA`)
+   means the same offset in `g_ourData`, our copy of the whole section
+   (`host/our_data.cpp`). s3re.dll fills it from the image data first
+   thing at startup in the host, so every variable starts with the
+   original's initial value; the injected build keeps the original
+   addresses (`OurDataAddress` is the identity there; `GameGlobal::
+   original()` is the S3.EXE address for layout checks). One copy of the
+   whole section keeps overlapping declarations and offsets inside
+   objects consistent. Texts, constant tables and RTTI type descriptors
+   that live in .data stay at the original's address (step 5); they
+   are constant, so the original copy is still right for them. Evidence:
+   direct build in the host REPLAY OK (3,000 ticks) and SAVE CHECK OK.
+   Left: pointers in S3.EXE's initial data that point at variables
+   (none hit by the replays so far; a check that poisons the original
+   copies of the moved variables would find readers of the old ones), a
+   measure in `standalone_deps.py` that tells texts in .data from
+   variables, then real C++ variables instead of offsets into the copy.
 5. **Constant tables and texts:** loaded from the data file into memory
    at any address, with the pointers inside them relocated (S3.EXE has
    no relocations: we find them, as for vtables, from the code that

@@ -66,7 +66,7 @@ struct CDAudioNotifyFields {
 #pragma pack(pop)
 static_assert(offsetof(CDAudioNotifyFields, notified) == 0x14);
 
-constexpr std::uintptr_t kWindowDict = 0x007e9180;      // WCValSkipListDict<HWND, CCDAudio*> (raw-ok: an object)
+const std::uintptr_t kWindowDict = S3RE_DATA(0x007e9180);  // WCValSkipListDict<HWND, CCDAudio*> (raw-ok: an object)
 constexpr std::uintptr_t kDictFind = 0x0060bab0;        // WCSkipNonTempBase::base_find
 constexpr std::uintptr_t kDictInsertDefault = 0x0060bbe0;  // WCSkipNonTempBase::base_insert
 constexpr std::uintptr_t kDictRemove = 0x0060be20;      // WCSkipNonTempBase::base_remove

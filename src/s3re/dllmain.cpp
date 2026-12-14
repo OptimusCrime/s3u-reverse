@@ -4,6 +4,8 @@
 
 #include "crash_log.h"
 #include "hooks.h"
+#include "host/host_mode.h"
+#include "host/our_data.h"
 #include "log.h"
 #include "pristine_code.h"
 #include "tooling/exit_timer.h"
@@ -53,6 +55,11 @@ bool IsExpectedGameBuild() {
 
 void Startup(HMODULE self) {
     s3re::log::Open(self);
+    // The direct build's game variables (game/global_access.h): filled from
+    // S3.EXE's .data before anything else reads or writes one.
+    if (s3re::host::Active() && s3re::host::CopyOurData()) {
+        S3RE_LOG("host: S3.EXE's .data copied to our own (the direct build's variables)");
+    }
 
     char exePath[MAX_PATH] = {};
     GetModuleFileNameA(nullptr, exePath, MAX_PATH);

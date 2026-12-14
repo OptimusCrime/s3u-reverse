@@ -135,7 +135,7 @@ using framework::CPlayer;
 constexpr std::uint32_t kBufferBytes = 0x80;
 constexpr std::uint32_t kPlayerAt = 0x20;
 constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;
-constexpr std::uintptr_t kImportCoCreateInstance = g_importCoCreateInstance.address();
+constexpr std::uintptr_t kImportCoCreateInstance = g_importCoCreateInstance.original();
 
 std::vector<std::uint32_t>* g_log = nullptr;
 std::vector<std::int32_t> g_results;

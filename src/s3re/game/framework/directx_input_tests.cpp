@@ -404,8 +404,8 @@ constexpr std::uintptr_t kDeviceCreate = 0x005b9ec0;
 constexpr std::uintptr_t kSetDataFormat = 0x005ba040;
 constexpr std::uintptr_t kSetEventNotification = 0x005ba070;
 constexpr std::uintptr_t kGetDeviceData = 0x005b9fd0;
-constexpr std::uintptr_t kImportLoadLibraryA = g_importLoadLibraryA.address();
-constexpr std::uintptr_t kImportGetProcAddress = g_importGetProcAddress.address();
+constexpr std::uintptr_t kImportLoadLibraryA = g_importLoadLibraryA.original();
+constexpr std::uintptr_t kImportGetProcAddress = g_importGetProcAddress.original();
 
 std::uint8_t g_application[0x10];
 

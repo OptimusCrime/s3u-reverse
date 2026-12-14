@@ -60,11 +60,14 @@ functions; `tools/declare_callees.py` writes the declarations (also the
 tool for step 3). **Step 3 (vtables), mechanical part done (2026-12-14):** the direct
 build gives objects our copies of the 586 RTTI vtables
 (`tools/vtable_tables.py`, `S3RE_VTABLE` in game/vtables.h); host replay
-and `slot 1.sav` identical to the original. **Next:** step 4 (globals:
-our own variables, initialized from the data file), or real C++ classes
-for vtables where clearer; leftovers of steps 1-3 in
-`docs/todo/known-differences.md`; measure with `standalone_deps.py
---build x86-direct/Release`. **User decisions 2026-12-12** (`docs/standalone_plan.md`
+and `slot 1.sav` identical to the original. **Step 4 (globals), first part done (2026-12-14):** in the direct build
+the game's variables live in `g_ourData`, our copy of S3.EXE's .data
+(`GameGlobal`, `S3RE_DATA`; filled at DLL startup in the host); replay
+and savegame identical. **Next:** step 4's leftovers (poison the moved
+variables' original copies to catch stale readers; teach
+`standalone_deps.py` texts vs variables), then step 5 (constant tables
+and texts from the data file, with their pointers relocated); details
+in `docs/todo/known-differences.md`. **User decisions 2026-12-12** (`docs/standalone_plan.md`
 "Decisions"): lobby game in the host first, then stage 3; `_INMM.dll`
 replaced by our own winmm/CD-music playback in stage 3; vtables
 mechanical first; `s3re_image.dat` is in `%LOCALAPPDATA%\s3re\` (done). Coverage leftovers in the game code are
@@ -207,6 +210,20 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   `--test` 2282/2282, emulator 9 functions 0 mismatches, direct build in the host
   REPLAY OK (3,000 ticks) and SAVE CHECK OK. Game code's vtable
   references in the direct build: 483 (1,787 uses) -> 70 (202).
+
+- Step 3 committed (87997474; full Debug `--test` 2282/2282). Step 4
+  (globals), first part, user's request: in the direct build
+  `GameGlobal` maps every .data address to the same offset in
+  `g_ourData` (host/our_data.cpp; `OurDataAddress`, identity in the
+  injected build; `original()` for layout checks), the stub generator
+  wraps data operands in `S3RE_DATA` (static_inits.py gen; 117
+  hand-written ConcatInits and the others too); s3re.dll copies .data
+  first thing at startup in the host. Texts/tables/type descriptors in
+  .data stay at the original address (step 5). Fixed: 15 constexpr uses
+  of `.address()`, the CD-audio window dictionary's raw address (crashed
+  the first run). Checks: direct build in the host REPLAY OK (3,000
+  ticks), SAVE CHECK OK; injected build's machine code unchanged except
+  one function (emulator 0 mismatches); full Debug `--test` 2282/2282.
 
 ### 2026-12-12 (74): decisions, lobby game in the host
 

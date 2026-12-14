@@ -717,6 +717,10 @@ def generated_stubs(stubs, inventory, callees):
     groups = {g[2]: [] for g in GENERATED}
     n = callees.name
     image = Image()
+
+    def d(address):
+        # A data address: our copy of S3.EXE's .data in the direct build (game/global_access.h).
+        return f"S3RE_DATA(0x{address:x})"
     for s in sorted(stubs.values(), key=lambda s: s.address):
         row = inventory.get(s.address)
         if row is None or row["hook"] != "none" and "stubs-r5" not in row["notes"]:
@@ -731,25 +735,25 @@ def generated_stubs(stubs, inventory, callees):
                                      o["function"], 0, ""))
         elif s.cls == "this_jump" and s.role == "dtor":
             f = n(o["function"], "kStringDestructor" if o["function"] == 0x401b60 else None)
-            groups["dtors"].append((s, name, f"return JumpWithThis({f}, 0x{o['this']:x});",
+            groups["dtors"].append((s, name, f"return JumpWithThis({f}, {d(o['this'])});",
                                     o["function"], o["this"], ""))
         elif (s.cls == "this_call" and o["function"] == 0x401a10 and len(o["args"]) == 2
               and o["args"][1] == 0xFFFFFFFF):
             text = o["args"][0]
-            groups["strings"].append((s, name, f"return StringFromChars(0x{o['this']:x}, 0x{text:x});",
+            groups["strings"].append((s, name, f"return StringFromChars({d(o['this'])}, {d(text)});",
                                       o["this"], text, c_string_comment(image, text)))
         elif s.cls == "float_ratio":
             def ld(v):
-                return f"{{0x{v[0]:x}, {v[1]}}}"
-            groups["floats"].append((s, name, f"FloatRatio(0x{o['dst']:x}, {ld(o['a1'])}, {ld(o['a0'])}, "
+                return f"{{{d(v[0])}, {v[1]}}}"
+            groups["floats"].append((s, name, f"FloatRatio({d(o['dst'])}, {ld(o['a1'])}, {ld(o['a0'])}, "
                                      f"{ld(o['b1'])}, {ld(o['b0'])});", o["dst"], 0, ""))
         elif s.cls == "concat_init":
-            groups["concat"].append((s, name, f"ConcatInit(0x{o['dest']:x}, 0x{o['left']:x}, 0x{o['text']:x});",
+            groups["concat"].append((s, name, f"ConcatInit({d(o['dest'])}, {d(o['left'])}, {d(o['text'])});",
                                      o["dest"], o["left"], c_string_comment(image, o["text"])))
         elif s.cls == "jump" and s.role == "entry":
             groups["jumps"].append((s, name, f"return JumpTo({n(o['target'])});", o["target"], 0, ""))
         elif s.cls == "guarded_reg":
-            groups["guards"].append((s, name, f"return GuardThenJump(0x{o['guard']:x}, {n(o['reg'])});",
+            groups["guards"].append((s, name, f"return GuardThenJump({d(o['guard'])}, {n(o['reg'])});",
                                      o["guard"], o["reg"], ""))
     return groups
 
@@ -776,6 +780,7 @@ def write_cpp(filename, table, purpose, description, items):
            "// instructions' (raw-ok: S3.EXE data and code addresses of the stub).",
            "",
            '#include "game/call.h"',
+           '#include "game/global_access.h"',
            '#include "hooks.h"',
            '#include "msvc6/static_stub_decls.h"',
            '#include "msvc6/static_stubs.h"',

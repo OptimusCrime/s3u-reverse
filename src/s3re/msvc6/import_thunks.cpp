@@ -52,7 +52,7 @@ constexpr std::uint8_t kModrmJumpAbsolute = 0x25;  // jmp dword ptr [imm32]
 __declspec(naked) void ImportThunk_5b8fb0() {
     __asm jmp dword ptr ds:[0x00655380]  // raw-ok: g_importCoUninitialize
 }
-static_assert(game::g_importCoUninitialize.address() == 0x00655380);  // raw-ok: the slot above
+static_assert(game::g_importCoUninitialize.original() == 0x00655380);  // raw-ok: the slot above
 S3RE_HOOK_NAKED(0x005b8fb0, ImportThunk_5b8fb0, NakedFn, Original_ImportThunk_5b8fb0, ImportThunk_5b8fb0);
 
 // Purpose: The id of the calling thread (GetCurrentThreadId), for the
@@ -60,14 +60,14 @@ S3RE_HOOK_NAKED(0x005b8fb0, ImportThunk_5b8fb0, NakedFn, Original_ImportThunk_5b
 __declspec(naked) void ImportThunk_622a41() {
     __asm jmp dword ptr ds:[0x0065526c]  // raw-ok: g_importGetCurrentThreadId
 }
-static_assert(game::g_importGetCurrentThreadId.address() == 0x0065526c);  // raw-ok: the slot above
+static_assert(game::g_importGetCurrentThreadId.original() == 0x0065526c);  // raw-ok: the slot above
 S3RE_HOOK_NAKED(0x00622a41, ImportThunk_622a41, NakedFn, Original_ImportThunk_622a41, ImportThunk_622a41);
 
 // Purpose: The computer player's clock in milliseconds (GetTickCount).
 __declspec(naked) void Impuls_Now() {
     __asm jmp dword ptr ds:[0x006550b4]  // raw-ok: g_importGetTickCount
 }
-static_assert(game::g_importGetTickCount.address() == 0x006550b4);  // raw-ok: the slot above
+static_assert(game::g_importGetTickCount.original() == 0x006550b4);  // raw-ok: the slot above
 S3RE_HOOK_NAKED(0x0059f2b0, Impuls_Now, NakedFn, Original_Impuls_Now, Impuls_Now);
 
 // ---------------------------------------------------------------------------
