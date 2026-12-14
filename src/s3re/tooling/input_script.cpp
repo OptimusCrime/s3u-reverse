@@ -527,6 +527,17 @@ void Perform(game::CLogicThread* thread, const Line& line) {
                 InjectKey(key.vk, a == "keydown");
             }
         }
+    } else if (a == "msg") {
+        // msg MESSAGE WPARAM LPARAM (numbers, 0x for hex): any window message
+        // to the game window, e.g. the non-client mouse messages or
+        // WM_SYSKEYDOWN that no other action sends.
+        if (line.args.size() != 3) {
+            Bad(line, "expected MESSAGE WPARAM LPARAM");
+            return;
+        }
+        InjectMessage(static_cast<unsigned>(std::strtoul(line.args[0].c_str(), nullptr, 0)),
+                      static_cast<std::uintptr_t>(std::strtoul(line.args[1].c_str(), nullptr, 0)),
+                      static_cast<std::intptr_t>(std::strtoul(line.args[2].c_str(), nullptr, 0)));
     } else if (a == "type") {
         for (char c : line.rest) {
             InjectChar(static_cast<unsigned char>(c));

@@ -542,7 +542,10 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   ticks: lines `TICK ACTION ARGS` (TICK absolute or `+N` from the first
   tick seen), actions `move`, `click`, `dclick`, `ldown`/`lup`,
   `rclick`, `rdown`/`rup`, `drag P1 P2` (box selection), `key K...`
-  (`ctrl+1`, `shift+x`, names), `keydown`/`keyup`, `type TEXT`, `note`;
+  (`ctrl+1`, `shift+x`, names), `keydown`/`keyup`, `type TEXT`, `note`,
+  `msg MESSAGE WPARAM LPARAM` (2026-12-14: any window message, numbers
+  with 0x for hex; `tools/input_scripts/window-messages.txt` sends the
+  non-client mouse buttons, Alt+B, SC_KEYMENU and WM_SETCURSOR);
   points `X,Y`, `panel:C,R` (sidebar grid cell), `minimap:C,R` (grid cell from the
   minimap's origin: the buttons left of it, `minimap:3,3` the players menu) or `map:DX,DY` (from the
   map view's centre). The logic step hook sends the due lines before the

@@ -1,0 +1,14 @@
+# Window messages no other action sends (input-script action msg, 2026-12-14):
+# the non-client mouse buttons (CSiedlerMainWindow::OnNcLButtonDown / Up,
+# OnNcRButtonDown / Up), Alt+B (WM_SYSKEYDOWN / UP: OnSysKey), SC_KEYMENU
+# (CGameMainWindow::OnSysCommand swallows it) and WM_SETCURSOR. Points are
+# screen coordinates (400, 300) as lParam; wParam 2 = HTCAPTION.
++40 msg 0xa0 2 0x012c0190
++40 msg 0xa1 2 0x012c0190
++41 msg 0xa2 2 0x012c0190
++50 msg 0xa4 2 0x012c0190
++51 msg 0xa5 2 0x012c0190
++60 msg 0x104 0x42 0x20300001
++61 msg 0x105 0x42 0xe0300001
++70 msg 0x112 0xf100 0
++80 msg 0x20 0 0x02000001
