@@ -117,8 +117,6 @@ static_assert(offsetof(CreateGroupDialog, drawThread) == 0xc0);
 static_assert(offsetof(CreateGroupDialog, graphics) == 0xc4);
 static_assert(offsetof(CreateGroupDialog, nameEdit) == 0xc8);
 
-using PostCommandFn = std::uint32_t(__fastcall*)(std::uintptr_t element, void* edx, std::uint32_t command,
-                                                 std::uint32_t value);
 // _Tidy is void; its EAX is what this function returns on that path.
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
 
@@ -425,7 +423,7 @@ void Compare(test::Context& ctx, FunctorFn original, FunctorFn ours, const char*
 std::uint32_t __fastcall WrongGroupConfirm(std::uintptr_t self, void*, std::uint32_t) {
     auto* dialog = reinterpret_cast<CreateGroupDialog*>(self);
     NameIsEmpty(dialog);
-    return reinterpret_cast<PostCommandFn>(kPostCommand)(Element(dialog), nullptr, kConfirmCommand, 0);
+    return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(Element(dialog), nullptr, kConfirmCommand, 0);
 }
 
 // Wrong: the password repetition is not checked.
@@ -439,7 +437,7 @@ std::uint32_t __fastcall WrongPlayerConfirm(std::uintptr_t self, void*, std::uin
     }
     const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(dialog->vbptr)[1];
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + displacement;
-    return reinterpret_cast<PostCommandFn>(kPostCommand)(element, nullptr, kConfirmCommand, 0);
+    return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(element, nullptr, kConfirmCommand, 0);
 }
 
 }  // namespace

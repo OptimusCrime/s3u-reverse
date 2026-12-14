@@ -25,6 +25,7 @@
 //   shading masks and the shadow span state, the DebugLog calls and the
 //   exception. Then both are destroyed by the scalar deleting destructor.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -43,6 +44,15 @@
 #include <cstring>
 #include <string>
 #include <vector>
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct PtrVector;
+struct VectorBase;
+VectorBase* __fastcall VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);  // watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // watcom/string_vector.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -252,20 +262,20 @@ bool CompareLifetime(test::Context& ctx, const Functions& ours) {
 // --------------------------------------------------------------------------
 
 void BuildFolders(StringVector* folders, test::Rng& rng, int count) {
-    reinterpret_cast<void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t)>(kStringVectorConstruct)(
-        folders, nullptr, 10, 5);
+    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_5fda00)(reinterpret_cast<watcom::VectorBase*>(folders),
+                                                                       nullptr, 10, 5);
     static const char* const kFolders[] = {".", "Gfx", ".\\Gfx", "", "..", "D:\\S3\\Gfx", "C:\\x"};
     for (int i = 0; i < count; ++i) {
         String folder{};
         msvc6::String_AssignText(&folder, nullptr, kFolders[rng.Below(7)]);
-        reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, const String*)>(
-            kStringVectorInsertAt)(folders, nullptr, folders->length, &folder);
+        S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
+            reinterpret_cast<watcom::PtrVector*>(folders), nullptr, static_cast<std::int32_t>(folders->length), &folder);
         msvc6::String_Destroy(&folder, nullptr);
     }
 }
 
 void DestroyFolders(StringVector* folders) {
-    reinterpret_cast<void(__fastcall*)(void*, void*)>(kStringVectorDestroy)(folders, nullptr);
+    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(reinterpret_cast<watcom::VectorBase*>(folders), nullptr);
 }
 
 bool CompareFind(test::Context& ctx, const Functions& ours) {

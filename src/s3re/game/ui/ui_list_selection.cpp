@@ -109,8 +109,6 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
 }
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 
@@ -373,13 +371,14 @@ std::uint32_t __fastcall WrongCell(std::uintptr_t self, void* edx, std::uint32_t
 }
 std::uint32_t __fastcall WrongSelectLine(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t scroll) {
     // Margin 1 instead of 2.
-    reinterpret_cast<Thiscall1>(kListViewSetSelection)(self, nullptr, line);
+    S3RE_CALL(kListViewSetSelection, CListView_SetSelection)(self, nullptr, line);
     if (static_cast<std::uint8_t>(scroll) != 0) {
         const std::int32_t selection = Field<std::int32_t>(self, off::kListViewSelection);
         const std::int32_t top = Field<std::int32_t>(self, off::kListViewTopLine);
         const std::int32_t visible = Field<std::int32_t>(self, off::kListViewVisible);
         if (selection != -1 && (selection < top || selection >= top + visible)) {
-            reinterpret_cast<Thiscall1>(kListViewScrollTo)(self, nullptr, selection < 1 ? 0 : selection - 1);
+            S3RE_CALL(kListViewScrollTo, CListView_ScrollTo)(self, nullptr,
+                                                          static_cast<std::uint32_t>(selection < 1 ? 0 : selection - 1));
         }
     }
     (void)edx;
@@ -391,7 +390,7 @@ std::uint32_t __fastcall WrongSelectString(std::uintptr_t self, void* edx, std::
     const auto indexAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&index));
     const std::uint32_t found = Slot<Thiscall3>(items, kVectorFind)(items, nullptr, text, 1, indexAddress);  // no count check
     (void)edx;
-    return reinterpret_cast<Thiscall2>(kListBoxSetSelection)(self, nullptr, found != 0 ? index : 0xffffffffu, flag);
+    return S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(self, nullptr, found != 0 ? index : 0xffffffffu, flag);
 }
 
 }  // namespace

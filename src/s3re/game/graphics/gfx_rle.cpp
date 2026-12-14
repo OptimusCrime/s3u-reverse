@@ -74,6 +74,7 @@ using gfx::SurfaceDesc;
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom, std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart);  // below
 void __fastcall Rle16SkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, std::uint32_t* rle, std::uint32_t* dst);  // below
+void __fastcall SelectBrightnessSpans(std::uint32_t brightness);  // graphics/gfx_spans.cpp
 
 namespace {
 
@@ -742,8 +743,7 @@ bool CompareOneSprite(test::Context& ctx, std::uint32_t rle, std::uint16_t width
     const std::uint32_t fill = rng.Next32();
     std::memset(SurfaceA().data(), static_cast<int>(fill & 0xff), kSurfaceBytes);
     std::memset(SurfaceB().data(), static_cast<int>(fill & 0xff), kSurfaceBytes);
-    using SelectFn = void(__fastcall*)(std::uint32_t);
-    reinterpret_cast<SelectFn>(0x005fb4c0)(brightness);
+    S3RE_CALL(0x005fb4c0, SelectBrightnessSpans)(brightness);
     desc.surface = Address(SurfaceA().data()) + kGuardBytes;
     kOriginals[static_cast<int>(blitter)](call.visible, call.hidden, desc, call.pos, call.size, rle, clip);
     desc.surface = Address(SurfaceB().data()) + kGuardBytes;

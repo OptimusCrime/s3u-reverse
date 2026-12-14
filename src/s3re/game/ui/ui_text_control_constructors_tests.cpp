@@ -10,6 +10,7 @@
 // divides by zero in both: that structured exception is caught as well
 // (both frames unwind on it).
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
@@ -27,6 +28,8 @@
 #include <cstring>
 
 namespace s3re::game {
+// Our replacement called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 using msvc6::String;
 
@@ -90,8 +93,7 @@ test::Rng* g_script = nullptr;  // results of the scripted DC calls (CListBox)
 
 std::uint32_t Effect(const Call& call, const std::uint32_t* raw) {
     if (g_plan.calls++ == g_plan.throwAt) {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpSurface.c_str(), texts::kDialogFile.c_str(), 1);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpSurface.c_str(), texts::kDialogFile.c_str(), 1);
     }
     std::uint32_t hash = call.callee * 2654435761u;
     for (std::uint32_t i = 0; i < call.count; ++i) {

@@ -59,8 +59,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_locks.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
-
-// Our replacements called here (S3RE_CALL, game/call.h).
 // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 // framework/win32_locks.cpp
@@ -369,8 +367,8 @@ std::uint32_t __fastcall WrongOnTeamCell(std::uintptr_t self, void*, std::uint32
         return CGameLaunchDialog_OnTeamCell(self, nullptr, column, row, c);
     }
     std::uint8_t lock[4];
-    reinterpret_cast<Fn1>(kLockConstruct)(reinterpret_cast<std::uintptr_t>(lock), nullptr,
-                                          Call0(kGetLock, dialog->sharedData));
+    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
+        lock, nullptr, reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, dialog->sharedData))));
     Call0(kLockDestroy, reinterpret_cast<std::uintptr_t>(lock));
     const std::uint32_t id = Call1(kPlayerIdForRow, self, row);
     if (id == kNoPlayer) {

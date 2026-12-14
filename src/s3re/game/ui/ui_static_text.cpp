@@ -40,6 +40,11 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacement called here (S3RE_CALL, game/call.h).
+void HostCrt_Free();  // msvc6/host_crt_heap.cpp, naked
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -283,7 +288,7 @@ void CompareDestroy(test::Context& ctx, StaticTextDestroyFn candidate, int cases
 // Wrong: the text released without erasing it first (a shared buffer keeps
 // its text, but the label's string fields aren't cleared).
 std::uint32_t __fastcall WrongDestroy(void* self, void* /*edx*/) {
-    return reinterpret_cast<StaticTextDestroyFn>(kScreenElementDestroy)(self, nullptr);
+    return S3RE_CALL(kScreenElementDestroy, CScreenElement_Destroy)(self, nullptr);
 }
 
 // SetText on labels with a random text member (none, own, shared with an
@@ -302,7 +307,7 @@ void* g_invalidateSelf = nullptr;
 // original's _Tidy(true) 0x402170 runs as original code too.
 std::uint32_t g_deleteCalls = 0;
 std::uint32_t __cdecl CountingDelete(void* block) {
-    reinterpret_cast<void(__cdecl*)(void*)>(0x00621b7e)(block);
+    S3RE_CALL_AS(0x00621b7e, msvc6::HostCrt_Free, void(__cdecl*)(void*))(block);
     return 0xde1e7e00u + ++g_deleteCalls;
 }
 void __fastcall InvalidateRecorder(void* self, void*) {

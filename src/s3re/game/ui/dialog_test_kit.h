@@ -16,6 +16,7 @@
 // from the arguments); others a test effect or a hash of the logged call,
 // the same in both runs.
 
+#include "game/call.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -31,6 +32,11 @@
 #include <map>
 #include <utility>
 #include <vector>
+
+namespace s3re::game {
+// Our replacement called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+}  // namespace s3re::game
 
 namespace s3re::game::ui::dialogtest {
 
@@ -61,8 +67,7 @@ inline std::uint32_t N(std::uint32_t value) { return scene::Norm(value); }
 
 inline void MaybeThrow() {
     if (Ctl().calls++ == Ctl().throwAt) {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)("x", "y", 1);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
     }
 }
 

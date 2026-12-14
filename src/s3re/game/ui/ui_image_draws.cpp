@@ -50,9 +50,11 @@
 //   empty 0x41abd0 on this-0x10 (EAX = the clip rect's address).
 
 #include "game/call.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -66,6 +68,11 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// graphics/gfx_draw.cpp
+void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos,
+                                   const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
+void __fastcall GfxDword_DrawGuiImage(const void* self, void*, const gfx::SurfaceDesc* desc, std::uint32_t pos,
+                                     gfx::ClipRect clip, std::uint32_t brightness);
 // framework/directx_draw.cpp
 std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void*, void* rect, void* desc, std::uint32_t flags);
 // framework/framework_constant_slots.cpp
@@ -236,7 +243,7 @@ void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame
     const std::uint32_t offset =
         frame >= 0 && frame < animation->frame_count ? animation->offsets[frame] : animation->offsets[0];
     state.sprite = offset + table;
-    reinterpret_cast<Thiscall5>(kDrawSprite)(AddressOf(&state.sprite), nullptr, AddressOf(&state.desc),
+    S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, Thiscall5)(AddressOf(&state.sprite), nullptr, AddressOf(&state.desc),
                                              AddressOf(&state.point), AddressOf(state.clip), kOpaque, kSpriteScale);
 }
 
@@ -275,7 +282,7 @@ void StaticImageBody(DrawState& state) {
         reinterpret_cast<void*>(GraphicsData()), nullptr, AddressOf(&state.scratch[0]),
         static_cast<std::uint32_t>(image));
     ClipRect clip{*state.clip};
-    reinterpret_cast<DrawGuiImageFn>(kDrawGuiImage)(gfx, nullptr, &state.desc, state.point, clip, kOpaque);
+    S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(gfx, nullptr, &state.desc, state.point, clip, kOpaque);
 }
 
 void StaticFrameBody(DrawState& state) {
@@ -309,12 +316,13 @@ void AnimatedButtonBody(DrawState& state) {
         static_cast<std::uint32_t>(sequence), static_cast<std::uint32_t>(frame));
     const std::uint32_t body = S3RE_CALL(kBodyImage, SequenceFrame_BodyImage)(reinterpret_cast<void*>(sequenceFrame),
                                                                               nullptr, AddressOf(&state.scratch[0]));
-    reinterpret_cast<Thiscall5>(kDrawSprite)(body, nullptr, AddressOf(&state.desc), AddressOf(&state.point),
+    S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, Thiscall5)(body, nullptr, AddressOf(&state.desc), AddressOf(&state.point),
                                              AddressOf(state.clip), kOpaque, kSpriteScale);
 }
 
 bool PressedOrChecked(std::uintptr_t button) {
-    if (static_cast<std::uint8_t>(reinterpret_cast<Thiscall0>(kIsPressed)(button, nullptr)) != 0) {
+    if (static_cast<std::uint8_t>(S3RE_CALL(kIsPressed, CButton_IsPressed)(reinterpret_cast<const ButtonFields*>(button),
+                                                                         nullptr)) != 0) {
         return true;
     }
     return static_cast<std::uint8_t>(S3RE_CALL_AS(kIsChecked, CButton_IsChecked, Thiscall0)(button, nullptr)) != 0;

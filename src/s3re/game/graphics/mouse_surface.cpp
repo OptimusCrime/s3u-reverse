@@ -106,7 +106,6 @@ static_assert(offsetof(MouseSurfaceView, overlay_fx) == 0x8c);
 static_assert(sizeof(MouseSurfaceView) == 0xc4);
 constexpr std::size_t kOverlayFxB4 = (0xb4 - 0x8c) / 4;  // two of its dwords Clear zeroes again
 
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using CheckResultFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t hr, const char* where);
 using ComFn = std::uint32_t(__stdcall*)(void* self, const void* argument);
 
@@ -599,8 +598,8 @@ std::uint32_t __fastcall WrongClear(void* self, void* edx) {
 // Wrong: stores after leaving the section.
 std::uint32_t __fastcall WrongSetHotspot(void* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
     auto* const surface = static_cast<MouseSurfaceView*>(self);
-    reinterpret_cast<MemberFn>(kEnter)(surface->lock, nullptr);
-    const std::uint32_t eax = reinterpret_cast<MemberFn>(kLeave)(surface->lock, nullptr);
+    S3RE_CALL(kEnter, Win32_CCriticalSection_Enter)(surface->lock, nullptr);
+    const std::uint32_t eax = S3RE_CALL(kLeave, Win32_CCriticalSection_Leave)(surface->lock, nullptr);
     surface->hotspot_y = y;
     surface->hotspot_x = x;
     return eax;

@@ -64,6 +64,8 @@
 
 #include "game/call.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
+#include "game/ui/ui_message.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -90,6 +92,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CControl_OnMouseEnter(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
@@ -297,8 +300,8 @@ std::uint32_t __fastcall CListBox_Clear(std::uintptr_t self, void* /*edx*/) {
     if (Field<std::uint8_t>(self, 0x3f0) == 0) {
         Field<std::uint32_t>(self, 0x40c) = Field<std::uint32_t>(self, 0x434);
     }
-    reinterpret_cast<Thiscall3>(kScrollSetRange)(self + 0xc0, nullptr, 0, Field<std::uint32_t>(self, 0x40c),
-                                                 Field<std::uint32_t>(self, 0x414));
+    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<ScrollBarFields*>(self + 0xc0), nullptr, 0,
+                                                     Field<std::int32_t>(self, 0x40c), Field<std::int32_t>(self, 0x414));
     return S3RE_CALL(kUpdateLayout, CListBox_UpdateLayout)(self, nullptr);
 }
 
@@ -373,7 +376,7 @@ void InvalidateIfHoverImage(std::uintptr_t self) {
 // image), then the control's handling (tooltip timer).
 std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void* /*edx*/, Message message) {
     InvalidateIfHoverImage(self);
-    return reinterpret_cast<MessageFn>(kControlOnMouseEnter)(self - 0x24, nullptr, message);
+    return S3RE_CALL(kControlOnMouseEnter, CControl_OnMouseEnter)(reinterpret_cast<void*>(self - 0x24), nullptr, ui::AsMessage(message));
 }
 
 // Purpose: The mouse leaves an image button: redraw it, then the button's

@@ -65,6 +65,8 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
+#include "game/ui/ui_message.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -81,6 +83,8 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CControl_OnLButtonDown(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnMouseLeave(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
 RECT* __fastcall CScreenElement_Rect(void* self, void*);
 std::uint32_t __fastcall CScreenElement_KillFocus(void* self, void*);
@@ -93,64 +97,11 @@ void CScreenElement_OnFocusChanged();
 namespace {
 
 #pragma pack(push, 1)
-// CButton's own fields (from the object's start; its CControl part first).
-struct ButtonFields {
-    std::uint32_t vtable;           // 0x00
-    std::uint32_t vbptr;            // 0x04
-    std::uint32_t unk08;
-    std::uint8_t disabled;          // 0x0c (CControl)
-    std::uint8_t control0d[0x38 - 0x0d];
-    std::uint32_t click_functor;    // 0x38 the listener notified on a click
-    std::uint32_t press_functor;    // 0x3c called when the button is pressed
-    std::uint32_t state_functor;    // 0x40 called when the pressed state ends
-    std::uint32_t command_id;       // 0x44 posted as a type-0x40 message
-    std::uint8_t toggle;            // 0x48 a toggle button
-    std::uint8_t pressed;           // 0x49
-    std::uint8_t checked;           // 0x4a
-    std::uint8_t pad4b;
-};
-static_assert(offsetof(ButtonFields, disabled) == 0x0c);
-static_assert(offsetof(ButtonFields, press_functor) == 0x3c);
-static_assert(offsetof(ButtonFields, command_id) == 0x44);
-static_assert(offsetof(ButtonFields, pressed) == 0x49);
-static_assert(sizeof(ButtonFields) == 0x4c);
-
-struct ScrollBarFields {
-    std::uint32_t vtable;           // 0x00
-    std::uint32_t vbptr;            // 0x04
-    std::uint8_t unk08[0xb4 - 0x08];
-    std::uint32_t scroll_functor;   // 0xb4 slot 0 gets (element, position)
-    std::uint8_t unkb8[0x2e0 - 0xb8];
-    std::int32_t range;             // 0x2e0
-    std::int32_t position;          // 0x2e4
-    std::int32_t page;              // 0x2e8 the visible part
-};
-static_assert(offsetof(ScrollBarFields, scroll_functor) == 0xb4);
-static_assert(offsetof(ScrollBarFields, range) == 0x2e0);
-static_assert(offsetof(ScrollBarFields, page) == 0x2e8);
-
-struct DropdownFields {
-    std::uint32_t vtable;           // 0x000
-    std::uint32_t vbptr;            // 0x004
-    std::uint8_t unk008[0x38 - 0x08];
-    std::uint32_t group_vtable;     // 0x038 the CScreenGroup part (AddChild, RemoveChild)
-    std::uint8_t unk03c[0x1c8 - 0x3c];
-    std::uint32_t list;             // 0x1c8 the drop list (a CListBox)
-    std::uint32_t list_vbptr;       // 0x1cc
-    std::uint8_t unk1d0[0x660 - 0x1d0];
-    std::uint8_t open;              // 0x660 the list is shown
-    std::uint8_t pad661[3];
-    std::int32_t list_height;       // 0x664
-};
-static_assert(offsetof(DropdownFields, group_vtable) == 0x38);
-static_assert(offsetof(DropdownFields, list_vbptr) == 0x1cc);
-static_assert(offsetof(DropdownFields, open) == 0x660);
-static_assert(offsetof(DropdownFields, list_height) == 0x664);
-
 struct Message {
     std::uint32_t words[5];
 };
 #pragma pack(pop)
+
 
 constexpr std::uintptr_t kElementRect = 0x004156d0;        // CScreenElement::Rect (ours)
 constexpr std::uintptr_t kElementSetRect = 0x004156e0;     // CScreenElement::SetRect (ours)
@@ -232,8 +183,8 @@ std::uint32_t Release(ButtonFields& button) {
 void CloseIfNotCurrent(std::uintptr_t element) {
     const std::uintptr_t dropdown = element - kDropdownElement;
     if (reinterpret_cast<const DropdownFields*>(dropdown)->open != 0 && g_openDropdown.get() != dropdown) {
-        reinterpret_cast<Thiscall1>(kDropdownOnArrowClicked)(dropdown, nullptr,
-                                                            static_cast<std::uint32_t>(ElementOf(dropdown)));
+        S3RE_CALL(kDropdownOnArrowClicked, CDropdown_OnArrowClicked)(reinterpret_cast<DropdownFields*>(dropdown), nullptr,
+                                                                     static_cast<std::uint32_t>(ElementOf(dropdown)));
     }
 }
 
@@ -272,7 +223,7 @@ std::uint32_t __fastcall CButton_SetChecked(ButtonFields* self, void*, std::uint
     if (self->checked == static_cast<std::uint8_t>(checked)) {
         return self->checked;
     }
-    return reinterpret_cast<Thiscall0>(kButtonClick)(reinterpret_cast<std::uintptr_t>(self), nullptr);
+    return S3RE_CALL(kButtonClick, CButton_Click)(self, nullptr);
 }
 
 // Purpose: A button loses the focus: a held button is released without a
@@ -280,7 +231,7 @@ std::uint32_t __fastcall CButton_SetChecked(ButtonFields* self, void*, std::uint
 std::uint32_t __fastcall CButton_KillFocus(std::uintptr_t self, void*) {
     ButtonFields& button = ButtonOf(self);
     const auto object = reinterpret_cast<std::uintptr_t>(&button);
-    if (static_cast<std::uint8_t>(reinterpret_cast<Thiscall0>(kButtonIsPressed)(object, nullptr)) != 0) {
+    if (static_cast<std::uint8_t>(S3RE_CALL(kButtonIsPressed, CButton_IsPressed)(&button, nullptr)) != 0) {
         Release(button);
     }
     return S3RE_CALL(kElementKillFocus, CScreenElement_KillFocus)(reinterpret_cast<void*>(ElementAt(object)), nullptr);
@@ -290,7 +241,7 @@ std::uint32_t __fastcall CButton_KillFocus(std::uintptr_t self, void*) {
 // disabled).
 std::uint32_t __fastcall CButton_OnLButtonDown(std::uintptr_t self, void*, Message message) {
     ButtonFields& button = ButtonOf(self);
-    reinterpret_cast<MessageFn>(kControlOnLButtonDown)(self - kButtonElement + kButtonControl, nullptr, message);
+    S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<void*>(self - kButtonElement + kButtonControl), nullptr, ui::AsMessage(message));
     if (button.disabled != 0) {
         return 0;
     }
@@ -311,7 +262,7 @@ std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void*, Message
         return 0;
     }
     if (button.pressed != 0) {
-        reinterpret_cast<Thiscall0>(kButtonClick)(reinterpret_cast<std::uintptr_t>(&button), nullptr);
+        S3RE_CALL(kButtonClick, CButton_Click)(&button, nullptr);
         Release(button);
     }
     return 1;
@@ -321,7 +272,7 @@ std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void*, Message
 // a click.
 std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, Message message) {
     ButtonFields& button = ButtonOf(self);
-    reinterpret_cast<MessageFn>(kControlOnMouseLeave)(self - kButtonElement + kButtonControl, nullptr, message);
+    S3RE_CALL(kControlOnMouseLeave, CControl_OnMouseLeave)(reinterpret_cast<void*>(self - kButtonElement + kButtonControl), nullptr, ui::AsMessage(message));
     if (button.pressed != 0) {
         Release(button);
     }

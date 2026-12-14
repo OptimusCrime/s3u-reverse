@@ -35,9 +35,6 @@ msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6
 namespace {
 
 using msvc6::String;
-using GetTextFn = String*(__fastcall*)(std::uintptr_t edit, void* edx, String* result);
-using EndDialogFn = std::uint32_t(__fastcall*)(std::uintptr_t element, void* edx, std::uint32_t result,
-                                               std::uint32_t argument);
 
 constexpr std::uintptr_t kEditGetText = 0x00418a10;  // CEditControl::GetText (ours)
 constexpr std::uintptr_t kEndDialog = 0x00416140;    // CScreenElement member (result, 0): ends the dialog (ours)
@@ -158,12 +155,12 @@ std::uint32_t __fastcall WrongOnOk(std::uintptr_t self, void*, std::uint32_t) {
     auto* box = reinterpret_cast<MessageBoxFields*>(self);
     if (box->inputField != 0) {
         String text;
-        reinterpret_cast<GetTextFn>(kEditGetText)(box->inputField, nullptr, &text);
+        S3RE_CALL(kEditGetText, CEditControl_GetText)(box->inputField, nullptr, &text);
         msvc6::String_AssignChars(box->input, nullptr, msvc6::detail::CStr(&text), text.len);
         msvc6::String_Destroy(&text, nullptr);
     }
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&box->vbptr) + box->vbptr[1];
-    return reinterpret_cast<EndDialogFn>(kEndDialog)(element, nullptr, kResultOk, 0);
+    return S3RE_CALL(kEndDialog, CScreenElement_PostCommand)(element, nullptr, kResultOk, 0);
 }
 
 }  // namespace

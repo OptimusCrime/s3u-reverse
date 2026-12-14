@@ -41,6 +41,8 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_misc.cpp
 std::int32_t __cdecl Crt_atoi(const char* text);
+// msvc6/thunks_adjustor.cpp
+void __cdecl AdjustorThunk_422110();  // naked
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -109,7 +111,8 @@ static_assert(offsetof(MapSelectFields, randomMap) == 0x2678);
 static_assert(offsetof(MapSelectFields, useMap2654) == 0x2690);
 
 std::int32_t Selection(std::uint8_t* combo) {
-    return reinterpret_cast<GetSelectionFn>(kGetSelection)(reinterpret_cast<std::uintptr_t>(combo), nullptr);
+    return S3RE_CALL_AS(kGetSelection, msvc6::AdjustorThunk_422110, GetSelectionFn)(reinterpret_cast<std::uintptr_t>(combo),
+                                                                                 nullptr);
 }
 
 }  // namespace

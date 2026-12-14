@@ -30,7 +30,6 @@ struct DrawThreadView {
 #pragma pack(pop)
 static_assert(offsetof(DrawThreadView, frame_done) == 0x64);
 
-using SetFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 }  // namespace
 
@@ -85,7 +84,7 @@ void CompareSignal(test::Context& ctx, SignalFrameDoneFn candidate, int cases) {
 // Wrong: sets the event at +0x60.
 std::uint32_t __fastcall WrongSignalFrameDone(void* self, void* /*edx*/) {
     void* const event = *reinterpret_cast<void**>(static_cast<std::uint8_t*>(self) + 0x60);  // raw-ok: deliberately wrong
-    return reinterpret_cast<SetFn>(kEventSet)(event, nullptr);
+    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(event, nullptr);
 }
 
 }  // namespace

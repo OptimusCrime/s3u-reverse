@@ -40,6 +40,7 @@
 #include "game/globals.h"
 #include "game/raw.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_message.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -123,16 +124,8 @@ R CallVirtual(void* self, std::size_t slot, A... args) {
 
 }  // namespace
 
-// A 20-byte input message, passed by value.
-struct Message {
-    std::uint8_t type;       // +0x00 (1, 2, 3, 0x20, 0x30, 0x40: mouse messages, see WantsMessage)
-    std::uint8_t unk01[7];
-    std::uint16_t x;         // +0x08
-    std::uint16_t y;         // +0x0a
-    std::uint32_t unk0c[2];
-};
-static_assert(sizeof(Message) == 20);
-static_assert(offsetof(Message, x) == 8 && offsetof(Message, y) == 0xa);
+// A 20-byte input message, passed by value (game/ui/ui_message.h).
+using ui::Message;
 
 using CtorFn = void*(__fastcall*)(void* self, void* edx);
 using CtorRectFn = void*(__fastcall*)(void* self, void* edx, const RECT* rect);

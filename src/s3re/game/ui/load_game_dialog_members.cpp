@@ -18,6 +18,7 @@
 
 #include "game/call.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -112,10 +113,10 @@ std::uint32_t __fastcall LoadGameDialog_OnTabButton(std::uintptr_t self, void*, 
         return checked;
     }
     dialog->campaignTab = sender == CampaignsElement(self) ? 1 : 0;
-    reinterpret_cast<Member1>(kButtonSetChecked)(reinterpret_cast<std::uintptr_t>(dialog->savedGamesButton), nullptr,
-                                                 dialog->campaignTab == 0 ? 1 : 0);
-    reinterpret_cast<Member1>(kButtonSetChecked)(reinterpret_cast<std::uintptr_t>(dialog->campaignsButton), nullptr,
-                                                 dialog->campaignTab);
+    S3RE_CALL(kButtonSetChecked, CButton_SetChecked)(reinterpret_cast<ButtonFields*>(dialog->savedGamesButton), nullptr,
+                                                     dialog->campaignTab == 0 ? 1 : 0);
+    S3RE_CALL(kButtonSetChecked, CButton_SetChecked)(reinterpret_cast<ButtonFields*>(dialog->campaignsButton), nullptr,
+                                                     dialog->campaignTab);
     return S3RE_CALL(kFillList, LoadGameDialog_FillList)(self, nullptr);
 }
 

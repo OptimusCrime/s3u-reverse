@@ -35,6 +35,8 @@
 #include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
+#include "game/ui/ui_message.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -47,6 +49,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CControl_OnLButtonDown(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_SetRect(void* self, void*, const RECT* rect);
 // ui/ui_dialog_setters.cpp
@@ -120,23 +123,20 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
 
 struct Message {  // 20 bytes, passed by value
     std::uint32_t words[5];
 };
-using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 std::uint32_t Invalidate(std::uintptr_t element) {
     return Slot<Thiscall0>(element, ui::element_slot::kInvalidate)(element, nullptr);
 }
 
 void SetScrollRange(std::uintptr_t view) {
-    reinterpret_cast<Thiscall3>(kScrollSetRange)(view + off::kScrollBar, nullptr,
-                                                 Field<std::uint32_t>(view, off::kFirstLine),
-                                                 Field<std::uint32_t>(view, off::kLines),
-                                                 Field<std::uint32_t>(view, off::kFitting));
+    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<ScrollBarFields*>(view + off::kScrollBar), nullptr,
+                                                     Field<std::int32_t>(view, off::kFirstLine),
+                                                     Field<std::int32_t>(view, off::kLines),
+                                                     Field<std::int32_t>(view, off::kFitting));
 }
 
 }  // namespace
@@ -201,7 +201,7 @@ std::uint32_t __fastcall CListBox_OnLButtonDown(std::uintptr_t self, void*, Mess
     const auto x = static_cast<LONG>(message.words[2] & 0xffff);
     const auto y = static_cast<LONG>(message.words[2] >> 16);
     const std::uint32_t handled =
-        reinterpret_cast<MessageFn>(kControlOnLButtonDown)(self + lb::kControl, nullptr, message);
+        S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<void*>(self + lb::kControl), nullptr, ui::AsMessage(message));
     if (Field<std::uint8_t>(self, lb::kDisabled) != 0) {
         return handled & 0xffffff00u;  // xor al, al over the handler's EAX
     }

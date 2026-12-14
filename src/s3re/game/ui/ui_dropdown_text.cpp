@@ -143,7 +143,6 @@ using OnListSelectFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx
 
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
 std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text) {
-    using WidenFn = std::uint32_t(__fastcall*)(WideLocal* result, std::uint32_t source);
     using DeleteFn = std::uint32_t(__cdecl*)(void* block);
     WideLocal wide;  // filled by NarrowToWideString
     const std::uint32_t widened = reinterpret_cast<std::uint32_t>(S3RE_CALL(kNarrowToWide, NarrowToWideString)(
@@ -290,11 +289,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 std::uint32_t __fastcall WrongSetText(std::uintptr_t self, void* edx, std::uint32_t text) {
-    using WidenFn = std::uint32_t(__fastcall*)(WideLocal* result, std::uint32_t source);
     WideLocal wide;
-    const std::uint32_t widened = reinterpret_cast<WidenFn>(kNarrowToWide)(&wide, text);
+    const std::uint32_t widened = reinterpret_cast<std::uint32_t>(S3RE_CALL(kNarrowToWide, NarrowToWideString)(
+        reinterpret_cast<msvc6::WString*>(&wide), reinterpret_cast<const msvc6::String*>(text)));
     (void)edx;
-    return reinterpret_cast<Thiscall1>(kEditSetTextW)(self, nullptr, widened);  // the local leaks
+    return S3RE_CALL(kEditSetTextW, CEditControl_SetTextW)(self, nullptr,
+                                                           reinterpret_cast<const msvc6::WString*>(widened));  // the local leaks
 }
 std::uint32_t __fastcall WrongSelect(std::uintptr_t self, void* edx, std::uint32_t list, std::uint32_t index) {
     Field<std::uint8_t>(self, off::kOpen) = 1;

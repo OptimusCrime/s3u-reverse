@@ -16,6 +16,7 @@
 // hashes, status, duplicates), DebugLog and the exception (a failing
 // DirectSound call ends the sequence through GetEffect's catch (...)).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/framework_layout.h"
@@ -38,7 +39,16 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl Crt_srand(std::uint32_t seed);  // msvc6/crt_random.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::int32_t __fastcall DirectX_CSoundEffect_Play(void* self, void* edx, std::int32_t volume, std::int32_t pan,
+                                                  std::uint32_t flags);  // framework/directx_sound_effect.cpp
 
 void* __fastcall CSoundData_GetEffect(void* self, void* edx, std::uint32_t id, std::uint32_t variant);
 void __fastcall CSoundData_PurgeEffects(void* self, void* edx, std::uint32_t id, std::uint32_t variant,
@@ -136,9 +146,7 @@ std::uint32_t RunStep(const Guarded* g) {
             return reinterpret_cast<std::uint32_t>(g->f->getEffect(g->sound, nullptr, g->step->id, g->step->variant));
         case StepKind::Purge: g->f->purge(g->sound, nullptr, g->step->id, g->step->variant, g->step->keep); return 0;
         case StepKind::Play: {
-            using PlayFn = void(__fastcall*)(void* self, void* edx, std::int32_t volume, std::int32_t pan,
-                                             std::uint32_t flags);
-            reinterpret_cast<PlayFn>(kEffectPlay)(g->effect, nullptr, g->step->volume, g->step->pan, g->step->flags);
+            S3RE_CALL(kEffectPlay, DirectX_CSoundEffect_Play)(g->effect, nullptr, g->step->volume, g->step->pan, g->step->flags);
             return 0;
         }
     }
@@ -289,7 +297,7 @@ Run RunSequence(const Functions& f, CSoundData* sound, const std::vector<Step>& 
     g_clock = &clock;
     const auto fakeTime = reinterpret_cast<std::uintptr_t>(&FakeTimeGetTime);
     test::PatchBytes(g_importTimeGetTime.address(), &fakeTime, 4);
-    reinterpret_cast<void(__cdecl*)(unsigned)>(kCrtSrand)(static_cast<unsigned>(seed));
+    S3RE_CALL(kCrtSrand, msvc6::Crt_srand)(static_cast<std::uint32_t>(seed));
     g_soundDuplicateCounter = 100;
     g_skipListRandomBits = 0x5a5a5a5a;
     g_skipListRandomBitsLeft = 0;

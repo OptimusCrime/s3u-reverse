@@ -20,6 +20,7 @@
 // log, the stub calls (stack addresses normalized), the DebugLog calls,
 // the drawer's fields and the globals InitSurfaces writes, EAX.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
@@ -40,6 +41,11 @@ namespace s3re::game {
 using InitSurfacesTestFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t keepGraphics);
 std::uint32_t __fastcall CDrawer_InitSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphics);
 extern InitSurfacesTestFn Original_CDrawer_InitSurfaces;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);       // framework/win32_throwers.cpp
+std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 
@@ -160,15 +166,13 @@ int __stdcall FakeReleaseSemaphore(void* handle, std::int32_t count, void* previ
 }
 
 void ThrowGameException() {
-    using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t, const msvc6::String*);
     static const msvc6::String location{};
-    reinterpret_cast<ThrowFn>(0x00610de0)("test", "test", 1, 5, &location);  // Win32::ThrowWin32Error
+    S3RE_CALL(0x00610de0, Win32_ThrowWin32Error)("test", "test", 1, 5, &location);  // Win32::ThrowWin32Error
 }
 
 // A CDirectDrawException* (DirectX::ThrowIfDDFailed 0x405d10, stdcall).
 void ThrowDirectDrawException() {
-    using ThrowIfFailedFn = void(__stdcall*)(std::uint32_t hr, const char* where);
-    reinterpret_cast<ThrowIfFailedFn>(0x00405d10)(0x88760005u, "test");  // DDERR_ALREADYINITIALIZED
+    S3RE_CALL(0x00405d10, DirectX_ThrowIfDDFailed)(static_cast<std::int32_t>(0x88760005u), "test");  // DDERR_ALREADYINITIALIZED
 }
 
 void InstallStubs(test::CalleeStubs& stubs) {

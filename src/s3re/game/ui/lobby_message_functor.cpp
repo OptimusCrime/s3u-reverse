@@ -49,11 +49,6 @@ std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void
 namespace {
 
 using msvc6::String;
-using TextAddressFn = const char*(__fastcall*)(std::uintptr_t graphics, void* edx, std::uint32_t id,
-                                               std::int32_t variant);
-using ShowMessageBoxFn = std::uint32_t(__fastcall*)(std::uintptr_t thread, void* edx, const String* text,
-                                                    std::uint32_t flag);
-using AssignCharsFn = String*(__fastcall*)(String* self, void* edx, const char* s, std::uint32_t n);
 
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress (ours)
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox (ours)
@@ -188,14 +183,15 @@ void Compare(test::Context& ctx, FunctorFn ours, int cases) {
 // Wrong: the message shown with flag 0.
 std::uint32_t __fastcall WrongFunctor(std::uintptr_t self, void*, std::uint32_t) {
     auto* owner = reinterpret_cast<LobbyMessageOwner*>(self);
-    const char* text = reinterpret_cast<TextAddressFn>(kTextAddress)(owner->graphics, nullptr, kMessageText,
-                                                                     kAllVariants);
+    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
+        reinterpret_cast<void*>(owner->graphics), nullptr, kMessageText, static_cast<std::uint32_t>(kAllVariants)));
     String message;
     Empty(&message);
     if (text != nullptr) {
-        reinterpret_cast<AssignCharsFn>(kAssignChars)(&message, nullptr, text, msvc6::detail::Length(text));
+        S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&message, nullptr, text, msvc6::detail::Length(text));
     }
-    reinterpret_cast<ShowMessageBoxFn>(kShowMessageBox)(owner->drawThread, nullptr, &message, 0);
+    S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(owner->drawThread, nullptr,
+                                                              reinterpret_cast<std::uint32_t>(&message), 0);
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
     return msvc6::detail::TidyFreeReturningEax(&message);
 }

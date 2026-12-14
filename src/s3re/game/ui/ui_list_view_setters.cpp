@@ -76,6 +76,7 @@
 #include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/ui_message.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -104,9 +105,8 @@ String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-struct Message;
 // ui/screen_element.cpp
-std::uint32_t __fastcall CControl_OnLButtonDown(void* self, void*, Message);
+std::uint32_t __fastcall CControl_OnLButtonDown(void* self, void*, ui::Message);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnLButtonDown();
 // ui/ui_dialog_setters.cpp

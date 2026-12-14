@@ -112,6 +112,8 @@ SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, v
 }  // namespace s3re::watcom
 
 namespace s3re::game {
+// Our replacement called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/controls.cpp
@@ -652,8 +654,7 @@ int g_caught = 0;  // cases whose run threw (and unwound)
 
 std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
     if (g_plan.calls++ == g_plan.throwAt) {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpCell.c_str(), texts::kDialogFile.c_str(), 1);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpCell.c_str(), texts::kDialogFile.c_str(), 1);
     }
     std::uint32_t hash = call.callee * 2654435761u;
     for (std::uint32_t i = 0; i < call.count; ++i) {

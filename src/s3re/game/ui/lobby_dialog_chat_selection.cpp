@@ -17,6 +17,7 @@
 //   +0x5e50 = found - index (the unchecked argument), 0 when not found.
 // Unwinding (funcinfo 0x635d18): state 0 destroys the player.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
@@ -26,6 +27,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::game {
+// Our replacement called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+}  // namespace s3re::game
 
 namespace s3re::game::ui {
 
@@ -155,8 +161,7 @@ std::uint32_t FindResult(int slot, std::uint32_t, std::uint32_t* args) {
         return 0;
     }
     if (rng.Chance(1, 10)) {
-        using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)("x", "y", 1);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
     }
     *reinterpret_cast<Dword*>(static_cast<std::uintptr_t>(args[2])) = rng.Below(8);
     return rng.Chance(1, 3) ? 0 : 1 + rng.Below(3);

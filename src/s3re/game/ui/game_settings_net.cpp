@@ -140,7 +140,7 @@ std::uint32_t __fastcall WrongSavedTick(std::uintptr_t self, void* edx, std::uin
     return Settings(self)->saved_tick;
 }
 std::uint32_t __fastcall WrongResize(std::uintptr_t self, void*, std::uint32_t n) {
-    const std::uint32_t resized = reinterpret_cast<Member1>(kTeamVectorBaseResize)(self, nullptr, n);
+    const std::uint32_t resized = S3RE_CALL(kTeamVectorBaseResize, TeamVector_Resize)(reinterpret_cast<watcom::VectorBase*>(self), nullptr, n);
     watcom::VectorBase* const vector = reinterpret_cast<watcom::VectorBase*>(self);
     if (resized != 0 && static_cast<std::int32_t>(vector->length) > static_cast<std::int32_t>(n)) {
         vector->length = n;

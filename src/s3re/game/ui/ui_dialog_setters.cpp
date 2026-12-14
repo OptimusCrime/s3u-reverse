@@ -97,6 +97,7 @@
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -424,7 +425,8 @@ std::uint32_t __fastcall CTextView_Clear(std::uintptr_t self, void*) {
 }
 
 std::uint32_t ScrollAndRedraw(std::uintptr_t self, std::int32_t scrollBar, std::uint32_t line) {
-    reinterpret_cast<Thiscall1>(kScrollSetPosition)(self + scrollBar, nullptr, line);
+    S3RE_CALL(kScrollSetPosition, CVScrollBar_SetPosition)(reinterpret_cast<ScrollBarFields*>(self + scrollBar), nullptr,
+                                                           static_cast<std::int32_t>(line));
     return Invalidate(VirtualBase(self, 4));
 }
 
@@ -572,7 +574,6 @@ std::uint32_t __fastcall WCValSList_bool_NewLink(std::uintptr_t self, void*, con
     return link;
 }
 
-using CheckResultFn = std::int32_t(__fastcall*)(std::uintptr_t surface, void* edx, std::int32_t hr, const char* where);
 
 // Purpose: Gets a GDI device context for a DirectDraw surface (text drawing).
 std::int32_t __fastcall DirectX_CSurface_DDGetDC(std::uintptr_t self, void*, std::uint32_t dcOut) {
@@ -1007,7 +1008,8 @@ std::int32_t __fastcall WrongReleaseDC(std::uintptr_t self, void* edx, std::uint
     const std::int32_t hr = Slot<ReleaseFn>(iface, kReleaseDCSlot)(iface, dc);  // no retry
     (void)self;
     (void)edx;
-    return reinterpret_cast<CheckResultFn>(kCheckResult)(surface, nullptr, hr, texts::kDDReleaseDC);
+    return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<void*>(surface), nullptr, hr,
+                                                                 texts::kDDReleaseDC);
 }
 
 }  // namespace

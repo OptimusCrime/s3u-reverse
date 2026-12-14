@@ -5,6 +5,7 @@
 // addresses in the two runs). AddToken runs with a real memory DC, so the
 // original TextStueck::Measure measures real fonts in both runs.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
 #include "hooks.h"
@@ -17,6 +18,11 @@
 #include <cstring>
 #include <string>
 #include <vector>
+
+namespace s3re::msvc6 {
+// Our replacement called here (S3RE_CALL, game/call.h).
+void HostCrt_Free();  // msvc6/host_crt_heap.cpp, naked
+}  // namespace s3re::msvc6
 
 namespace s3re::game::credits {
 
@@ -414,8 +420,8 @@ void CompareLoading(test::Context& ctx, FileDataConstructFn fileData, LoadFn loa
         Original_Credits_FileData_Construct(&da, nullptr, path.c_str());
         fileData(&db, nullptr, path.c_str());
         bool same = S3RE_EXPECT_EQ(da.size, db.size) && S3RE_EXPECT_MEM_EQ(da.bytes, db.bytes, da.size);
-        reinterpret_cast<void(__cdecl*)(void*)>(0x00621b7e)(da.bytes);  // the CRT's free
-        reinterpret_cast<void(__cdecl*)(void*)>(0x00621b7e)(db.bytes);
+        S3RE_CALL_AS(0x00621b7e, msvc6::HostCrt_Free, void(__cdecl*)(void*))(da.bytes);  // the CRT's free
+        S3RE_CALL_AS(0x00621b7e, msvc6::HostCrt_Free, void(__cdecl*)(void*))(db.bytes);
         // Load into two fresh texts.
         CreditsText ta{}, tb{};
         const std::int32_t width = rng.Chance(3, 4) ? 640 : rng.Range(100, 1200);

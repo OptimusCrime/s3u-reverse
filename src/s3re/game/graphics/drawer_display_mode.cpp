@@ -74,15 +74,9 @@ struct SurfaceDesc {
     std::uint32_t bit_count;   // +0x54 ddpfPixelFormat.dwRGBBitCount
     std::uint8_t unk58[0x6c - 0x58];
 };
-// The in-game options object ChangeDisplayMode reads.
-struct DisplayOptions {
-    std::uint8_t unk00[0xa0];
-    std::int32_t display_mode;  // +0xa0 1..3 (g_displayMode values)
-};
 #pragma pack(pop)
 static_assert(sizeof(SurfaceDesc) == 0x6c);
 static_assert(offsetof(SurfaceDesc, bit_count) == 0x54);
-static_assert(offsetof(DisplayOptions, display_mode) == 0xa0);
 
 // The layout globals per display mode as ChangeDisplayMode writes them.
 struct ModeLayout {

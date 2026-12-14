@@ -56,6 +56,8 @@ std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void*, game
 }  // namespace s3re::game::credits
 
 namespace s3re::game {
+// Our replacement called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
@@ -243,8 +245,7 @@ int g_throwAt = -1;
 
 std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
     if (g_calls++ == g_throwAt) {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)("x", "y", 1);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
     }
     return (call.callee * 2654435761u) ^ call.self;
 }

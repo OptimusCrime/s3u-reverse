@@ -58,8 +58,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
-
-// Our replacements called here (S3RE_CALL, game/call.h).
 // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberByte189(void* self, void*);
 // framework/game_config_fields.cpp
@@ -113,9 +111,6 @@ static_assert(offsetof(MainMenuOption, optionButton) == 0x318);
 
 using ByteFn = std::uint8_t(__fastcall*)(void* self, void* edx);
 using IsCheckedFn = std::uint32_t(__fastcall*)(void* self, void* edx);  // AL; all of EAX is passed on
-using SetByteFn = void(__fastcall*)(void* self, void* edx, std::uint32_t value);
-using ShowFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const String* text, std::uint32_t mode);
-using SetTextFn = std::uint32_t(__fastcall*)(void* self, void* edx, const String* text);
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
 
 enum class Build { Assign, Construct };
@@ -279,16 +274,19 @@ std::uint32_t __fastcall WrongOnOptionButton(std::uintptr_t self, void*, std::ui
     auto* menu = reinterpret_cast<MainMenuOption*>(self);
     void* button = menu->optionButton;
     void* config = &g_config.get();
-    reinterpret_cast<SetByteFn>(kSetByte189)(config, nullptr, reinterpret_cast<IsCheckedFn>(kIsChecked)(button, nullptr));
-    const bool set = reinterpret_cast<ByteFn>(kGetByte189)(config, nullptr) != 0;
+    S3RE_CALL(kSetByte189, GameConfig_SetByte189)(
+        reinterpret_cast<game::GameConfig*>(config), nullptr,
+        S3RE_CALL_AS(kIsChecked, CButton_IsChecked, IsCheckedFn)(button, nullptr));
+    const bool set = S3RE_CALL_AS(kGetByte189, GetMemberByte189, ByteFn)(config, nullptr) != 0;
     String message;
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);
-    reinterpret_cast<ShowFn>(kShowMessageBox)(menu->drawThread, nullptr, &message, kMessageBoxOk);
+    S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(
+        menu->drawThread, nullptr, reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
     Free(&message);
     String label;
     SetFromText(&label, Text(menu, kTextLabelSet), Build::Construct);
-    reinterpret_cast<SetTextFn>(kSetText)(button, nullptr, &label);
+    S3RE_CALL(kSetText, CTextButton_SetText)(reinterpret_cast<std::uintptr_t>(button), nullptr, &label);
     return Free(&label);
 }
 

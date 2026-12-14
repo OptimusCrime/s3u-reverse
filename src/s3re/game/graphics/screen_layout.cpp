@@ -42,6 +42,7 @@
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "hooks.h"
+#include "msvc6/crt_thread_data.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -395,9 +396,7 @@ namespace {
 std::uint8_t g_fakeEffect[16];
 
 void ComparePlayAmbient(test::Context& ctx, PlayAmbientFn candidate, int cases) {
-    using GetPtdFn = std::uint8_t*(__cdecl*)();
-    std::uint8_t* const ptd = reinterpret_cast<GetPtdFn>(0x0062293a)();  // _getptd: rand() state at +0x14
-    std::uint32_t& randState = *reinterpret_cast<std::uint32_t*>(ptd + 0x14);  // raw-ok: CRT per-thread data
+    std::uint32_t& randState = msvc6::CrtGetPtd()->holdrand;  // _getptd: rand()'s state
     const std::uint32_t savedRand = randState;
     test::WorldPair drawers(ctx, sizeof(CDrawer));
     std::vector<std::uint8_t> data(sizeof(DrawDataSounds));

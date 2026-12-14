@@ -39,6 +39,7 @@
 // takes the top byte of its own address as allocator byte in the original
 // (Init_5ebfb0); it is only assigned from, so nothing keeps it.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -54,6 +55,13 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+namespace s3re::thirdparty {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text);  // thirdparty/paintlib_errors.cpp
+std::uint32_t __fastcall CBmp_Create(void* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
+                                     std::uint32_t alpha);  // thirdparty/paintlib.cpp
+}  // namespace s3re::thirdparty
 
 namespace s3re::game::ui {
 
@@ -297,8 +305,7 @@ alignas(16) std::uint8_t g_dialogInitial[kDialogBytes];
 std::uint32_t g_throwCheck = 0;  // CheckResult throws in this run
 
 void Raise(int code) {
-    using RaiseFn = void(__cdecl*)(std::int32_t code, const char* text);
-    reinterpret_cast<RaiseFn>(0x005a4c40)(code, texts::kDDUnlock.c_str());
+    S3RE_CALL(0x005a4c40, thirdparty::CPicDecoder_raiseError)(code, texts::kDDUnlock.c_str());
 }
 
 Dword __fastcall FakeMakeBmp(std::uintptr_t decoder, void*, Dword file, Dword bmp, Dword bpp) {
@@ -313,8 +320,8 @@ Dword __fastcall FakeMakeBmp(std::uintptr_t decoder, void*, Dword file, Dword bm
     }
     const std::int32_t w = 1 + static_cast<std::int32_t>(rng.Below(8));
     const std::int32_t h = 1 + static_cast<std::int32_t>(rng.Below(8));
-    using CreateFn = Dword(__fastcall*)(Dword, void*, std::int32_t, std::int32_t, Dword, Dword);
-    reinterpret_cast<CreateFn>(0x005a4d20)(bmp, nullptr, w, h, 32, 0);  // CBmp::Create
+    S3RE_CALL(0x005a4d20, thirdparty::CBmp_Create)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(bmp)), nullptr, w,
+                                                   h, 32, 0);  // CBmp::Create
     for (std::int32_t y = 0; y < h; ++y) {
         rng.Fill(Ref<std::uint8_t**>(bmp + kBmpLines)[y], static_cast<std::size_t>(w) * 4);
     }

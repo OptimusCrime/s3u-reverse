@@ -44,6 +44,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/game_settings_new_game.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -174,11 +175,6 @@ using BoolFn = std::uint8_t(__fastcall*)(std::uintptr_t self, void* edx);
 using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using DeleteFn = void(__cdecl*)(void* block);
-using NewGameFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                             std::uint32_t a3, void* listA, void* listB, void* map,
-                                             const String* mapName, std::uint32_t a8, std::uint32_t a9,
-                                             std::uint32_t a10, std::uint32_t race, std::uint32_t a12,
-                                             std::uint32_t a13);
 
 void Destroy(String* s) { S3RE_CALL(kDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(s), nullptr); }
 void TidyUnwind(String* s) { S3RE_CALL_AS(kTidyUnwind, msvc6::String_TidyFree, TidyFn)(s, nullptr, 1); }
@@ -317,8 +313,11 @@ void StartGame(void* settings, void* map, std::int32_t mission, std::uint8_t* li
         assigned = true;  // state 9 -> 12: the unwinding changes from _Tidy to ~string
         const std::uint32_t race = S3RE_CALL(kHasAmazons, GameConfig_HasAmazons)(
             reinterpret_cast<const game::GameConfig*>(&g_config.get()), nullptr);
-        reinterpret_cast<NewGameFn>(kNewGame)(settings, nullptr, 0, 0, 0, listA, listB, map, &name, 0, 0, 0, race,
-                                              0, kNewGameLast);
+        S3RE_CALL(kNewGame, GameSettings_NewGame)(static_cast<GameSettings*>(settings), nullptr, 0, 0, 0,
+                                                  reinterpret_cast<watcom::VectorBase*>(listA),
+                                                  reinterpret_cast<watcom::VectorBase*>(listB),
+                                                  static_cast<fileformats::CMapFile*>(map), &name, 0, 0, 0, race, 0,
+                                                  kNewGameLast);
     } __finally {
         if (AbnormalTermination()) {
             if (assigned) {

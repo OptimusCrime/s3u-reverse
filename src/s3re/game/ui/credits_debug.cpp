@@ -59,6 +59,8 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
 void __cdecl Crt_sprintf();
+struct Msvc6File;
+std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);  // msvc6/host_crt_stdio.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -235,7 +237,7 @@ std::uint32_t __fastcall Credits_FileHandle_Destroy(void** self, void* /*edx*/) 
     if (file == nullptr) {
         return 0;
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<int(__cdecl*)(void*)>(kFclose)(file));
+    return static_cast<std::uint32_t>(S3RE_CALL_AS(kFclose, msvc6::HostCrt_Fclose, int(__cdecl*)(void*))(file));
 }
 
 // ---------------------------------------------------------------------------
