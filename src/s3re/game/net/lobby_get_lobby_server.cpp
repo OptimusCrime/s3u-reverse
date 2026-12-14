@@ -116,9 +116,9 @@ constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobby
 constexpr std::uintptr_t kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
 constexpr std::uintptr_t kCxxThrow = 0x0061f027;
 
-constexpr std::uint32_t kSortedVtable = vtables::kWCValSortedVector_CLobbyServer;
-constexpr std::uint32_t kBaseVtableLost = vtables::kWCSortedVectorBase_CLobbyServer;
-constexpr std::uint32_t kBaseVtableDone = vtables::kWCVectorBase_CLobbyServer;
+const std::uint32_t kSortedVtable = vtables::kWCValSortedVector_CLobbyServer;
+const std::uint32_t kBaseVtableLost = vtables::kWCSortedVectorBase_CLobbyServer;
+const std::uint32_t kBaseVtableDone = vtables::kWCVectorBase_CLobbyServer;
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
 constexpr std::uint32_t kFindPlace = 3;  // slot 3's mode: the insertion place

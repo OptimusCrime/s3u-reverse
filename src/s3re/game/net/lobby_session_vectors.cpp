@@ -133,10 +133,10 @@ struct VectorKind {
     std::uint32_t elementBytes;
 };
 
-constexpr VectorKind kChats{kChatConstruct, kChatBaseConstruct, kChatDestroy, kChatBareDestroy,
+const VectorKind kChats{kChatConstruct, kChatBaseConstruct, kChatDestroy, kChatBareDestroy,
                             vtables::kWCValOrderedVector_CChatMessage, vtables::kWCBareVectorBase_CChatMessage,
                             kChatMessageBytes};
-constexpr VectorKind kPrivateChats{kPrivateConstruct, kPrivateBaseConstruct, kPrivateDestroy, kPrivateBareDestroy,
+const VectorKind kPrivateChats{kPrivateConstruct, kPrivateBaseConstruct, kPrivateDestroy, kPrivateBareDestroy,
                                    vtables::kWCValOrderedVector_CPrivateChat,
                                    vtables::kWCBareVectorBase_CPrivateChat, kPrivateChatBytes};
 

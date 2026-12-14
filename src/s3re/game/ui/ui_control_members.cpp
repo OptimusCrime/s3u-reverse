@@ -91,6 +91,7 @@
 //   with from < to). EAX = to.
 
 #include "game/call.h"
+#include "game/debug_log.h"
 #include "game/ui/ui_message_views.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
@@ -514,7 +515,7 @@ void __stdcall WCIsvSListBase_ListDelete(std::uint32_t link) {
     if (link == 0) {
         return;
     }
-    S3RE_CALL_AS(kLinkDestroy, Hooked_DebugLog, Thiscall0)(link, nullptr);
+    S3RE_CALL_FOLDED_RET(Thiscall0)(link, nullptr);
     S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(reinterpret_cast<void*>(link));
 }
 

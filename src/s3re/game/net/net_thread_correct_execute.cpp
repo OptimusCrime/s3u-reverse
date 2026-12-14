@@ -120,10 +120,10 @@ constexpr std::uintptr_t kTypesSortedDestroy = 0x004721c0;  // ~WCPtrSortedVecto
 constexpr std::uintptr_t kIterDestroy = 0x00499620;         // ~WCIterExcept (unwinding)
 constexpr std::uintptr_t kEmptyErrorHook = 0x0059f200;   // the library's (empty) error hook
 
-constexpr std::uint32_t kIterVtable = vtables::kWCValSkipListDictIter_ULongExecuteTypes;
-constexpr std::uint32_t kStepsVtable = vtables::kWCValSortedVector_ulong;
-constexpr std::uint32_t kStepsDestroyVtable = vtables::kWCVectorBase_ulong;
-constexpr std::uint32_t kTypesDestroyVtable = vtables::kWCPtrSortedVector_CExecuteType;
+const std::uint32_t kIterVtable = vtables::kWCValSkipListDictIter_ULongExecuteTypes;
+const std::uint32_t kStepsVtable = vtables::kWCValSortedVector_ulong;
+const std::uint32_t kStepsDestroyVtable = vtables::kWCVectorBase_ulong;
+const std::uint32_t kTypesDestroyVtable = vtables::kWCPtrSortedVector_CExecuteType;
 constexpr std::uint32_t kStepsCapacity = 10;
 constexpr std::uint32_t kStepsGrow = 5;
 constexpr std::uint32_t kFindSlot = 3;   // WCValSortedVector's find(&value, mode, &index)

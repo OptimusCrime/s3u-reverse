@@ -38,7 +38,7 @@ struct AgentClass {
 };
 
 // By kind (ai::AgentKind), from the jump table 0x56fa68.
-constexpr AgentClass kAgentClasses[] = {
+const AgentClass kAgentClasses[] = {
     {8, vtables::kLocalWareRequestAgent, 0x0057ab50, 169},
     {8, vtables::kHouseGroundRequestAgent, 0x005764f0, 177},
     {8, vtables::kHouseRequestAgent, 0x005787a0, 185},

@@ -98,14 +98,14 @@ constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowBy = 5;
 
 // Vtables of the local containers.
-constexpr Dword kGroupVectorVtable = vtables::kWCValSortedVector_CGroup;
-constexpr Dword kGroupVectorBaseVtable = vtables::kWCSortedVectorBase_CGroup;
-constexpr Dword kGroupVectorBareVtable = vtables::kWCVectorBase_CGroup;
-constexpr Dword kMessageVectorVtable = vtables::kWCValOrderedVector_CChatMessage;
-constexpr Dword kMessageVectorBaseVtable = vtables::kWCOrderedVectorBase_CChatMessage;
-constexpr Dword kMessageVectorBareVtable = vtables::kWCVectorBase_CChatMessage;
-constexpr Dword kStringVectorVtable = vtables::kWCValOrderedVector_String;
-constexpr Dword kStringVectorBareVtable = vtables::kWCVectorBase_String;
+const Dword kGroupVectorVtable = vtables::kWCValSortedVector_CGroup;
+const Dword kGroupVectorBaseVtable = vtables::kWCSortedVectorBase_CGroup;
+const Dword kGroupVectorBareVtable = vtables::kWCVectorBase_CGroup;
+const Dword kMessageVectorVtable = vtables::kWCValOrderedVector_CChatMessage;
+const Dword kMessageVectorBaseVtable = vtables::kWCOrderedVectorBase_CChatMessage;
+const Dword kMessageVectorBareVtable = vtables::kWCVectorBase_CChatMessage;
+const Dword kStringVectorVtable = vtables::kWCValOrderedVector_String;
+const Dword kStringVectorBareVtable = vtables::kWCVectorBase_String;
 
 // Callees.
 constexpr std::uint32_t kGroupVectorBase = 0x00457f20;

@@ -204,7 +204,7 @@ void Unwind(int state, std::uintptr_t block) {
                 state = 5;
                 break;
             case 7:
-                S3RE_CALL_AS(kUnwindRefsInner, Hooked_DebugLog, Fn0)(block + kRefsInner, nullptr);
+                S3RE_CALL_FOLDED_RET(Fn0)(block + kRefsInner, nullptr);
                 state = 6;
                 break;
             case 8:

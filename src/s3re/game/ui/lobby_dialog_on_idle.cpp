@@ -785,7 +785,7 @@ std::uint32_t StringResult(game::CGameData*, std::uint32_t, A args) {
     PutString(args[0]);
     return args[0];
 }
-template <Dword Vtable>
+template <const Dword& Vtable>  // a reference: not a constant expression with S3RE_DIRECT_CALLS
 std::uint32_t EmptyVector(game::CGameData*, std::uint32_t, A args) {
     auto* v = reinterpret_cast<Dword*>(static_cast<std::uintptr_t>(args[0]));
     v[0] = Vtable;

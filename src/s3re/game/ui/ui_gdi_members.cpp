@@ -116,11 +116,15 @@ void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, cons
 namespace {
 
 #pragma pack(push, 1)
+}  // namespace
+
 // CStaticSurface (vtable 0x65636c): a CStaticControl with an image surface.
 struct StaticSurface {
     ui::CScreenElement element;  // 0x00
     std::uint32_t surface;       // 0x20 the CSurface it shows
 };
+
+namespace {
 static_assert(offsetof(StaticSurface, surface) == 0x20);
 
 // DDBLTFX as the fills use it (0x64 bytes; only these two fields are set).

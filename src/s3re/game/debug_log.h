@@ -22,6 +22,21 @@ void GameDebugLog(const GameText& format, Args... args) {
     S3RE_CALL(0x00428720, Hooked_DebugLog)(format.c_str(), args...);
 }
 
+// A call of 0x428720 that is not a log message: the linker folded empty
+// functions (destructors the Watcom containers and unwinding call with ECX
+// = the object, no-ops) into DebugLog's bare `ret`.
+//   S3RE_CALL_FOLDED_RET(ThisFn)(object, nullptr);
+// The injected build calls it as the original does (the tests stub that
+// address; our DebugLog skips such calls by their return addresses in
+// S3.EXE). The direct build leaves the call out: the original does nothing
+// there, and our DebugLog, called from our code, would read the caller's
+// stack as a format and its arguments.
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+#define S3RE_CALL_FOLDED_RET(FnType) ([](auto&&...) {})
+#else
+#define S3RE_CALL_FOLDED_RET(FnType) S3RE_CALL_AS(0x00428720, Hooked_DebugLog, FnType)
+#endif
+
 // For tests: while a capture is set, every DebugLog call with a format in
 // S3.EXE's data (from original code or ours) is appended to it: the format
 // address and as many argument dwords as the format has conversions. Not

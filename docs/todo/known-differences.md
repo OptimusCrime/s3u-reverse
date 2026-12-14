@@ -512,6 +512,15 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
   the anonymous five-word `Message` views outside game/ui (net files have
   their own `Message`s of other shapes), real static objects and virtual
   destructors instead of the stubs (after steps 3 and 4).
+- **Step 3 (vtables), mechanical part, 2026-12-14:** our copies of the
+  586 RTTI vtables (docs/standalone_plan.md). Left for later: the
+  vtables `game/vtables.h` doesn't name (our code never stores them; an
+  object that has one, e.g. from S3.EXE's initial data, still works in
+  the host, whose code range jumps from each slot address to its hook;
+  `tools/standalone_deps.py` lists what is left), the
+  vbtables, throw infos and type descriptors (data: steps 4-5), the
+  RTTI locator in slot -1 (S3.EXE's data until step 5), real C++
+  classes with virtual functions instead of the tables.
 - **Addresses as data** (cleanup stacks, callbacks, function tables) and
   **virtual calls**: step 3 (vtables) and later.
 - **Release-only test failures:** 34 in-process tests fail in the Release

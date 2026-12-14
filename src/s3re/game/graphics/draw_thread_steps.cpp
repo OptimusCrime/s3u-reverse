@@ -99,8 +99,8 @@ constexpr std::uintptr_t kFetchDrawData = 0x0042c780;
 constexpr std::uintptr_t kSignalFrameDone = 0x0042c810;
 constexpr std::uintptr_t kWaitTime = 0x0040d0e0;                 // App::WaitTime (fastcall, ECX = kind)
 
-constexpr std::uint32_t kDrawThreadVtable = vtables::kCDrawThread;
-constexpr std::uint32_t kDrawThreadHandleVtable = vtables::kCDrawThread_sub4;
+const std::uint32_t kDrawThreadVtable = vtables::kCDrawThread;
+const std::uint32_t kDrawThreadHandleVtable = vtables::kCDrawThread_sub4;
 constexpr std::uint32_t kDrawerSize = sizeof(CDrawer);  // 0x5f700
 constexpr std::uint32_t kDrawDataWaitKind = 3;      // App::WaitTime's kind for the draw data
 constexpr std::uint32_t kNoDrawerSleep = 60;        // ms per step without a drawer

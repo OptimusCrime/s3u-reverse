@@ -57,12 +57,14 @@ stubs), first part done (2026-12-14):** every code address the
 static-initializer stubs, deleting destructors and thunks pass on is
 named through S3RE_CALL; the host runs the C++ initializer table as our
 functions; `tools/declare_callees.py` writes the declarations (also the
-tool for step 3). **Next:** step 3 (vtables, mechanical first: our own
-vtable objects with our functions in the original's slot order; use
-declare_callees.py for the slots' declarations, moving types out of
-anonymous namespaces where it refuses); the step 2 leftovers and the 8
-step 1 leftovers are in `docs/todo/known-differences.md`; measure with
-`standalone_deps.py --build x86-direct/Release`. **User decisions 2026-12-12** (`docs/standalone_plan.md`
+tool for step 3). **Step 3 (vtables), mechanical part done (2026-12-14):** the direct
+build gives objects our copies of the 586 RTTI vtables
+(`tools/vtable_tables.py`, `S3RE_VTABLE` in game/vtables.h); host replay
+and `slot 1.sav` identical to the original. **Next:** step 4 (globals:
+our own variables, initialized from the data file), or real C++ classes
+for vtables where clearer; leftovers of steps 1-3 in
+`docs/todo/known-differences.md`; measure with `standalone_deps.py
+--build x86-direct/Release`. **User decisions 2026-12-12** (`docs/standalone_plan.md`
 "Decisions"): lobby game in the host first, then stage 3; `_INMM.dll`
 replaced by our own winmm/CD-music playback in stage 3; vtables
 mechanical first; `s3re_image.dat` is in `%LOCALAPPDATA%\s3re\` (done). Coverage leftovers in the game code are
@@ -187,6 +189,24 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   and 218/218, emulator `--changed` 0 mismatches, direct build in the
   host REPLAY OK and SAVE CHECK OK against the original. Stub code
   references in the direct build: 46,812 -> 24,493 uses.
+
+- Step 3 (vtables), mechanical part: `tools/vtable_tables.py gen` writes
+  `msvc6/vtable_tables.cpp` (586 tables, 3,300 slots, each
+  `S3RE_CALL(original, ours)`, [0] the original's RTTI locator) and
+  `msvc6/vtable_callees.h` (1,376 declarations). `S3RE_VTABLE` in
+  game/vtables.h: original address injected, our table direct (85
+  `constexpr` copies became `const`). declare_callees.py learned
+  function-like macros, `using namespace`, aliases of std/Windows types
+  and prefers the definition's own file; five types and two functions
+  left anonymous namespaces. The trace and world dumps record the world's
+  vtable pointer as the original's (`OriginalVtableOf`, hashes
+  unchanged). Bug found: calls of DebugLog's folded `ret` as an empty
+  destructor fed our DebugLog garbage in the direct build (0xC0000409
+  loading slot 1.sav); `S3RE_CALL_FOLDED_RET` drops them there. Checks:
+  three builds, VtableTables_MatchImage (+ detects-wrong), full Debug
+  `--test` 2282/2282, emulator 9 functions 0 mismatches, direct build in the host
+  REPLAY OK (3,000 ticks) and SAVE CHECK OK. Game code's vtable
+  references in the direct build: 483 (1,787 uses) -> 70 (202).
 
 ### 2026-12-12 (74): decisions, lobby game in the host
 

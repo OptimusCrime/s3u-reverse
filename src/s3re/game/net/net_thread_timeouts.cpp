@@ -98,9 +98,9 @@ constexpr std::uintptr_t kSendTime = 0x0049d8f0;            // GetMemberDword2C:
 constexpr std::uintptr_t kQueuePush = 0x004309c0;           // MessageQueue::Push(message, dwords, 0)
 constexpr std::uintptr_t kEmptyErrorHook = 0x0059f200;      // the library's (empty) error hook
 
-constexpr std::uint32_t kSortedIntVectorVtable = vtables::kWCValSortedVector_int;
-constexpr std::uint32_t kSortedIntBaseVtable = vtables::kWCSortedVectorBase_int;  // the second local's destructor's
-constexpr std::uint32_t kIntBareVtable = vtables::kWCBareVectorBase_int;          // the local's destructor's
+const std::uint32_t kSortedIntVectorVtable = vtables::kWCValSortedVector_int;
+const std::uint32_t kSortedIntBaseVtable = vtables::kWCSortedVectorBase_int;  // the second local's destructor's
+const std::uint32_t kIntBareVtable = vtables::kWCBareVectorBase_int;          // the local's destructor's
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::uint8_t kMessageSilentPlayer = 3;  // net -> logic: a player has been silent (byte 1, ms at +4)

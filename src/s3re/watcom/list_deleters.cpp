@@ -32,11 +32,15 @@ namespace {
 constexpr std::uintptr_t kLinkDestructor = 0x00428720;  // the empty destructor (folded with DebugLog)
 
 #pragma pack(push, 1)
+}  // namespace
+
 struct ValListObject {
     std::uint32_t vtable;      // +0x00
     std::uint8_t unknown[16];  // +0x04 the intrusive list base's fields
     std::uint32_t deallocate;  // +0x14 the link deallocator (0: operator delete)
 };
+
+namespace {
 #pragma pack(pop)
 static_assert(sizeof(ValListObject) == 0x18);
 

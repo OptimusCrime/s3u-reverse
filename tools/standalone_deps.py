@@ -16,9 +16,9 @@ sorted
     kit), tooling (src/s3re/tooling, the launcher options), and the hook
     machinery (hooks, Detours, counting thunks, hook registrations), and
     the compiler stubs (static initializers, atexit registrations,
-    this-adjusting thunks, deleting destructors: msvc6/static_stub_*,
-    thunks_*, deleting_destructors; a standalone build's compiler makes
-    its own).
+    this-adjusting thunks, deleting destructors, our vtable copies:
+    msvc6/static_stub_*, thunks_*, deleting_destructors, vtable_tables; a
+    standalone build's compiler makes its own).
 
 Calls through `Original_*` pointers are counted as references to the
 original function they point at.
@@ -141,7 +141,7 @@ def classify_target(address, functions, function_starts, data, data_starts):
 # Compiler-generated code replaced table-driven (static initializers, atexit
 # registrations, this-adjusting thunks, deleting destructors): in a standalone
 # build the compiler generates these itself, so they are counted apart.
-STUB_OBJECTS = re.compile(r"^(static_stub_|static_string_inits|thunks_|deleting_destructors)")
+STUB_OBJECTS = re.compile(r"^(static_stub_|static_string_inits|thunks_|deleting_destructors|vtable_tables\.)")
 TEST_OBJECTS = re.compile(r"(selftest|_tests?|test_|scene|difftest|harness)", re.I)
 
 

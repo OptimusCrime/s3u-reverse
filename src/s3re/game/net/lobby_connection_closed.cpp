@@ -316,7 +316,7 @@ void Unwind(Frame& f) {
         case kLinkServer:
         case kLinkChat:
         case kLinkChatCoded:
-            S3RE_CALL_AS(kNoOp, Hooked_DebugLog, void(__cdecl*)(std::uint32_t, std::uint32_t))(f.mem, f.mem);
+            S3RE_CALL_FOLDED_RET(void(__cdecl*)(std::uint32_t, std::uint32_t))(f.mem, f.mem);
             break;
         case kPartner:
             S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(f.partner, nullptr);

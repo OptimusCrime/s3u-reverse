@@ -26,6 +26,8 @@ namespace s3re::thirdparty {
 namespace {
 
 #pragma pack(push, 1)
+}  // namespace
+
 // CPicDecoder's fields while it decodes (paintlib.cpp has the class).
 struct DecoderState {
     const std::uintptr_t* vtable;  // +0x00
@@ -35,6 +37,8 @@ struct DecoderState {
     std::int32_t bppWanted;        // +0x10
     std::int32_t busy;             // +0x14
 };
+
+namespace {
 #pragma pack(pop)
 static_assert(offsetof(DecoderState, busy) == 0x14);
 

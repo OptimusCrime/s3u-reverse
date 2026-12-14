@@ -46,7 +46,8 @@ BUILTIN = {"void", "char", "bool", "short", "int", "long", "float", "double", "u
 STD_OK = re.compile(r"^std::(u?int(8|16|32|64)_t|uintptr_t|intptr_t|size_t|ptrdiff_t)$")
 WIN_OK = {"HWND", "HANDLE", "HINSTANCE", "HRESULT", "DWORD", "WORD", "BYTE", "BOOL", "UINT", "LPARAM", "WPARAM",
           "LRESULT", "LONG", "ULONG", "HDC", "HFONT", "HBITMAP", "RECT", "POINT", "LPCSTR", "LPSTR", "GUID",
-          "HMENU", "HKEY", "FILETIME", "SYSTEMTIME", "MSG", "va_list", "SOCKET", "LPVOID", "LPCVOID"}
+          "HMENU", "HKEY", "FILETIME", "SYSTEMTIME", "MSG", "va_list", "SOCKET", "LPVOID", "LPCVOID",
+          "WNDCLASSA", "WNDCLASSEXA", "LPRECT", "HPALETTE", "HGDIOBJ", "HICON", "HCURSOR", "HBRUSH"}
 CALLCONV = re.compile(r"\b__(fastcall|cdecl|stdcall|thiscall)\b")
 
 
@@ -160,6 +161,8 @@ def find_definition(name, path):
             continue  # a declaration
         found.append((sig, stacks[i]))
     if not found:
+        found = macro_definitions(name, path, lines, stacks)
+    if not found:
         raise NotDeclarable(f"{name}: no definition in {os.path.relpath(path, ROOT)}")
     if len({re.sub(r"\s+", "", f[0].split("{")[0]) for f in found}) > 1:
         raise NotDeclarable(f"{name}: {len(found)} definitions (overloads?) in {os.path.relpath(path, ROOT)}")
@@ -170,7 +173,42 @@ def find_definition(name, path):
     return sig, stack
 
 
+def macro_definitions(name, path, lines, stacks):
+    """Definitions made by a function-like macro of the file: `M(name, ...)` where M's body defines
+    `... __conv param(...) {` (e.g. net/lobby_message_handler.cpp's S3RE_LOBBY_UNHANDLED)."""
+    raw = text_of(path).replace("\\\n", " ")
+    macros = {m.group(1): (m.group(2).replace(" ", "").split(","), m.group(3))
+              for m in re.finditer(r"^\s*#\s*define\s+(\w+)\(([^)]*)\)(.*)$", raw, re.M)}
+    found = []
+    for i, line in enumerate(lines):
+        for m in re.finditer(r"\b(\w+)\(\s*" + re.escape(name) + r"\s*[,)]", line):
+            if m.group(1) not in macros or line.lstrip().startswith("#"):
+                continue
+            params, body = macros[m.group(1)]
+            args = line[m.end(1) + 1:].split(")")[0].split(",")
+            for param, arg in zip(params, args):
+                body = re.sub(r"\b" + re.escape(param) + r"\b", arg.strip(), body)
+            body = strip_code(body)
+            d = re.search(r"([^;{}]*\b" + re.escape(name) + r"\([^)]*\)\s*(const\s*)?)\{", body)
+            if d and CALLCONV.search(d.group(1).split(name + "(")[0]):
+                found.append((d.group(1).strip() + " {", stacks[i]))
+    return found
+
+
 _type_index = None
+_using_namespaces = None
+
+
+def using_namespaces(path):
+    """[(namespace stack where it is, named namespace)] of the `using namespace X;` lines in `path`."""
+    global _using_namespaces
+    if _using_namespaces is None:
+        _using_namespaces = {}
+    if path not in _using_namespaces:
+        lines, stacks = stripped_lines(path)
+        _using_namespaces[path] = [(stack, m.group(1).split("::")) for line, stack in zip(lines, stacks)
+                                   for m in [re.match(r"^\s*using\s+namespace\s+([\w:]+)\s*;", line)] if m]
+    return _using_namespaces[path]
 
 
 def type_index():
@@ -207,8 +245,14 @@ def resolve_type(name, stack, path, depth=0):
     parts = name.split("::")
     base = parts[-1]
     prefix = parts[:-1]
-    candidates = type_index().get(base, [])
+    if STD_OK.match(name) or name in BUILTIN or name in WIN_OK:
+        return name, None
+    # The definition's own file first: its `using a::X;` hides an X of a header it may not include.
+    candidates = sorted(type_index().get(base, []), key=lambda c: c[3] != path)
     scopes = [stack[:k] for k in range(len(stack), -1, -1)]
+    for where_used, target in using_namespaces(path):
+        if [p for p in where_used] == stack[:len(where_used)]:
+            scopes += [where_used[:k] + target for k in range(len(where_used), -1, -1)]
     for scope in scopes:
         wanted = [p for p in scope if p != "<anon>"] + prefix
         for kind, target, where, wpath in candidates:
@@ -270,6 +314,11 @@ def declaration(address, registrations):
             if token.startswith("std::"):
                 raise NotDeclarable(f"{name}: std type {token} (include its header by hand)")
             full, where = resolve_type(token, stack, path)
+            if where is None:  # an alias of a built-in, std or Windows type
+                if full in WIN_OK:
+                    includes.add("<windows.h>")
+                out.append(full)
+                continue
             if rest.startswith(("*", "&", "const*", "const *", "const&", "const &")):
                 types.add(full)
             elif where.endswith(".h"):  # used by value: needs the definition

@@ -111,6 +111,8 @@ using game::g_paintlibTraceFile;
 using game::g_paintlibTraceLevel;
 
 #pragma pack(push, 1)
+}  // namespace
+
 // CPicDecoder / CPNGDecoder's fields (paintlib.cpp, paintlib_make_bmp.cpp).
 struct PicDecoder {
     const std::uintptr_t* vtable;  // 0x00
@@ -120,6 +122,8 @@ struct PicDecoder {
     std::int32_t destBpp;          // 0x10
     std::int32_t busy;             // 0x14
 };
+
+namespace {
 // CBmp's fields DoDecode reads (paintlib.cpp).
 struct Bitmap {
     const std::uintptr_t* vtable;  // 0x00

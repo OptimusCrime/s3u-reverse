@@ -102,8 +102,8 @@ constexpr std::uintptr_t kTimeProc = 0x0060d640;   // the multimedia timer's cal
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 
-constexpr std::uint32_t kTimerVtable = vtables::kCTimer;
-constexpr std::uint32_t kHandleVtable = vtables::kCTimer_handle;
+const std::uint32_t kTimerVtable = vtables::kCTimer;
+const std::uint32_t kHandleVtable = vtables::kCTimer_handle;
 constexpr std::uint32_t kEventSize = 0x14;
 constexpr std::int64_t kHundredNsPerMs = 10000;
 constexpr std::int64_t kMaxDelay = 0x7fffffff;

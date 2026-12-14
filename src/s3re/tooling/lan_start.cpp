@@ -1010,7 +1010,7 @@ S3RE_TEST(LanTooling_OnlyDrawThreadsPauseWhileInactive) {
     S3RE_EXPECT(std::memcmp(reinterpret_cast<const void*>(0x0042c2ffu), setWait, sizeof(setWait)) == 0);
     S3RE_EXPECT(std::memcmp(reinterpret_cast<const void*>(0x0049309cu), setWait, sizeof(setWait)) == 0);
     constexpr std::uintptr_t kBaseOnActivate = 0x005b6520;
-    constexpr std::uintptr_t kThreadVtables[] = {
+    const std::uintptr_t kThreadVtables[] = {
         game::vtables::kCLogicThread,  game::vtables::kCNetThreadBase, game::vtables::kCNetBounceThread,
         game::vtables::kCNetThread,    game::vtables::kMenuCNetThread,
     };

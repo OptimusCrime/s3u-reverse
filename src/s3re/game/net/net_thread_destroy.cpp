@@ -97,11 +97,11 @@ constexpr std::uintptr_t kNetThreadBaseDestroy = 0x0046a050;  // CNetThreadBase:
 
 constexpr std::uint32_t kHandlePart = 4;
 constexpr std::uint32_t kDeleteFlag = 1;
-constexpr std::uint32_t kIteratorVtable = vtables::kWCValSkipListDictIter_ULongExecuteTypes;  // the local iterator's
-constexpr std::uint32_t kIteratorEndVtable = vtables::kWCIterExcept;  // stored into it at the end (its base's)
-constexpr std::uint32_t kExecuteCopyVtable = vtables::kWCPtrVectorBase_CExecuteType;  // the copy's before its destructor
-constexpr std::uint32_t kAcknowledgesVtable = vtables::kWCPtrVectorBase_CAcknowledgeType;  // before the base destructors
-constexpr std::uint32_t kAnnouncesVtable = vtables::kWCPtrVectorBase_CAnnounceType;
+const std::uint32_t kIteratorVtable = vtables::kWCValSkipListDictIter_ULongExecuteTypes;  // the local iterator's
+const std::uint32_t kIteratorEndVtable = vtables::kWCIterExcept;  // stored into it at the end (its base's)
+const std::uint32_t kExecuteCopyVtable = vtables::kWCPtrVectorBase_CExecuteType;  // the copy's before its destructor
+const std::uint32_t kAcknowledgesVtable = vtables::kWCPtrVectorBase_CAcknowledgeType;  // before the base destructors
+const std::uint32_t kAnnouncesVtable = vtables::kWCPtrVectorBase_CAnnounceType;
 constexpr std::uint32_t kStatCounters = 13;
 
 #pragma pack(push, 1)

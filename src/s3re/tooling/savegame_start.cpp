@@ -66,8 +66,12 @@ using LoadSaveGameFn = int(__fastcall*)(void* settings, void* edx, const msvc6::
 using DrawThreadPostFn = void(__fastcall*)(menus::CDrawThread* self, void* edx, int arg);
 using ClearStartupMapFn = void(__fastcall*)(void* config, void* edx);
 
+}  // namespace
+
 std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
                                                          std::uint32_t redraw);
+
+namespace {
 
 S3RE_HOOK_ALWAYS(0x00493880, MenuDrawThread_Update, MenuDrawThreadUpdateFn, Original_MenuDrawThread_Update,
                  MenuDrawThread_UpdateWithTooling);
@@ -75,7 +79,6 @@ S3RE_HOOK_ALWAYS(0x00493880, MenuDrawThread_Update, MenuDrawThreadUpdateFn, Orig
 const auto GameSettings_LoadSaveGame = reinterpret_cast<LoadSaveGameFn>(0x00432b00);
 const auto MenuDrawThread_Post = reinterpret_cast<DrawThreadPostFn>(0x00496c90);
 const auto Config_ClearStartupMap = reinterpret_cast<ClearStartupMapFn>(0x00413d50);
-
 
 constexpr std::uint32_t kMenuStartupMap = 0x14;
 constexpr std::uint32_t kMenuStartGame = 4;
@@ -108,6 +111,8 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
     Config_ClearStartupMap(&g_config, nullptr);
 }
 
+}  // namespace
+
 std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
                                                          std::uint32_t redraw) {
     if (!g_handled && self->menuState == kMenuStartupMap && self->unk134 == 0) {
@@ -126,7 +131,5 @@ std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* se
     }
     return MenuDrawThread_Update(self, edx, redraw);
 }
-
-}  // namespace
 
 }  // namespace s3re::game

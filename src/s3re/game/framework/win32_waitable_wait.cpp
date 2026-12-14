@@ -90,10 +90,14 @@ struct WaitableNode {
     std::uint32_t waitable;
 };
 
+}  // namespace
+
 struct Waitable {
     std::uint8_t unk00[0x10];
     WaitableBag* bag;  // +0x10 "lpBag", built on the first wait
 };
+
+namespace {
 static_assert(offsetof(Waitable, bag) == 0x10);
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);

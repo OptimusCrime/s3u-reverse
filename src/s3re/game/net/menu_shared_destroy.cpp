@@ -54,12 +54,12 @@ constexpr std::uintptr_t kSessionVectorDestroy = 0x004633d0;  // ~WCBareVectorBa
 constexpr std::uintptr_t kShortcutVectorDestroy = 0x00468420;  // ~WCBareVectorBase<CConnectionShortcut>
 
 // The vtables the destructor stores before each base destructor.
-constexpr std::uint32_t kUintVectorVtable = vtables::kWCVectorBase_uint;
-constexpr std::uint32_t kStringVector2a0Vtable = vtables::kWCOrderedVectorBase_String;
-constexpr std::uint32_t kStringVector284Vtable = vtables::kWCSortedVectorBase_String;
-constexpr std::uint32_t kPlayerVectorVtable = vtables::kWCVectorBase_voidp;
-constexpr std::uint32_t kSessionVectorVtable = vtables::kWCVectorBase_CRunningSession;
-constexpr std::uint32_t kShortcutVectorVtable = vtables::kWCVectorBase_CConnectionShortcut;
+const std::uint32_t kUintVectorVtable = vtables::kWCVectorBase_uint;
+const std::uint32_t kStringVector2a0Vtable = vtables::kWCOrderedVectorBase_String;
+const std::uint32_t kStringVector284Vtable = vtables::kWCSortedVectorBase_String;
+const std::uint32_t kPlayerVectorVtable = vtables::kWCVectorBase_voidp;
+const std::uint32_t kSessionVectorVtable = vtables::kWCVectorBase_CRunningSession;
+const std::uint32_t kShortcutVectorVtable = vtables::kWCVectorBase_CConnectionShortcut;
 
 constexpr int kSlotScalarDeletingDestructor = 0;
 constexpr std::uint32_t kDeleteFlag = 1;

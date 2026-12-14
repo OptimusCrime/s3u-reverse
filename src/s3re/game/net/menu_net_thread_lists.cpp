@@ -142,10 +142,10 @@ constexpr std::uintptr_t kSessionsResize = 0x00463510;   // WCBareVectorBase<CRu
 constexpr std::uintptr_t kSessionInit = 0x005bb040;      // NetSession::Init_5bb040 (CRunningSession)
 constexpr std::uintptr_t kStringAssign = 0x00401d60;     // std::string::assign(x, pos, n)
 
-constexpr std::uint32_t kShortcutListVtable = vtables::kWCBareVectorBase_CConnectionShortcut;  // its destructor's
-constexpr std::uint32_t kKeysVtable = vtables::kWCValOrderedVector_ushort;
-constexpr std::uint32_t kKeysDestroyVtable = vtables::kWCBareVectorBase_ushort;  // its destructor's vtable
-constexpr std::uint32_t kWCExceptVtable = vtables::kWCExcept;                     // the root class
+const std::uint32_t kShortcutListVtable = vtables::kWCBareVectorBase_CConnectionShortcut;  // its destructor's
+const std::uint32_t kKeysVtable = vtables::kWCValOrderedVector_ushort;
+const std::uint32_t kKeysDestroyVtable = vtables::kWCBareVectorBase_ushort;  // its destructor's vtable
+const std::uint32_t kWCExceptVtable = vtables::kWCExcept;                     // the root class
 constexpr std::uint32_t kShortcutBytes = 0x40;
 constexpr std::uint32_t kKeysCapacity = 10;
 constexpr std::uint32_t kKeysGrow = 5;

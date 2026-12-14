@@ -101,9 +101,9 @@ constexpr std::uintptr_t kThreadStart = 0x0060f390;        // Win32::CMessagedTh
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall, line)
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 
-constexpr std::uint32_t kHandlerVtableConstructing = vtables::kCLMMessageHandler;
-constexpr std::uint32_t kSessionVtable = vtables::kCLobbySession;
-constexpr std::uint32_t kHandlerVtable = vtables::kCLobbySession_messageHandler;
+const std::uint32_t kHandlerVtableConstructing = vtables::kCLMMessageHandler;
+const std::uint32_t kSessionVtable = vtables::kCLobbySession;
+const std::uint32_t kHandlerVtable = vtables::kCLobbySession_messageHandler;
 
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
@@ -160,19 +160,19 @@ struct Member {
     std::uintptr_t destroy;
 };
 
-constexpr Member kAddresses60{0x60, 0x005ddf90, Form::CapacityGrow, vtables::kWCValOrderedVector_CSocketAddress, 0x005dd8a0};
-constexpr Member kStrings84{0x84, 0x00428c10, Form::Bare, vtables::kWCValSortedVector_String, 0x0044c980};
-constexpr Member kStringsA0{0xa0, 0x00414510, Form::CapacityGrow, vtables::kWCValOrderedVector_String, 0x00409d50};
-constexpr Member kIdsBC{0xbc, 0x0044ce10, Form::CapacityGrow, vtables::kUIntVector, 0x0044caa0};
-constexpr Member kServersDC{0xdc, 0x005de010, Form::CapacityGrow, vtables::kWCValOrderedVector_CServerData, 0x005dd9c0};
-constexpr Member kAddressesF8{0xf8, 0x005ddf90, Form::CapacityGrow, vtables::kWCValOrderedVector_CSocketAddress, 0x005dd8a0};
-constexpr Member kGroups{0x11c, 0x00458500, Form::CapacityGrow, vtables::kWCValSortedVector_CGroup, 0x0044c580};
-constexpr Member kPrivateChats{0x138, 0x005df8d0, Form::Bare, vtables::kWCValOrderedVector_CPrivateChat, 0x0044cb20};
-constexpr Member kChatMessages{0x154, 0x0044ce90, Form::CapacityGrow, vtables::kWCValOrderedVector_CChatMessage, 0x0044cbe0};
-constexpr Member kIds170{0x170, 0x0044ce10, Form::CapacityGrow, vtables::kWCValSortedVector_uint, 0x00457a10};
-constexpr Member kStatusMessages{kStatusQueue, 0x005de110, Form::None, vtables::kWCQueue_CStatusMessage, 0x005ddaf0};
-constexpr Member kStrings1b8{0x1b8, 0x00414510, Form::CapacityGrow, vtables::kWCValOrderedVector_String, 0x00409d50};
-constexpr Member kChatMessages230{0x230, 0x0044ce90, Form::CapacityGrow, vtables::kWCValOrderedVector_CChatMessage, 0x0044cbe0};
+const Member kAddresses60{0x60, 0x005ddf90, Form::CapacityGrow, vtables::kWCValOrderedVector_CSocketAddress, 0x005dd8a0};
+const Member kStrings84{0x84, 0x00428c10, Form::Bare, vtables::kWCValSortedVector_String, 0x0044c980};
+const Member kStringsA0{0xa0, 0x00414510, Form::CapacityGrow, vtables::kWCValOrderedVector_String, 0x00409d50};
+const Member kIdsBC{0xbc, 0x0044ce10, Form::CapacityGrow, vtables::kUIntVector, 0x0044caa0};
+const Member kServersDC{0xdc, 0x005de010, Form::CapacityGrow, vtables::kWCValOrderedVector_CServerData, 0x005dd9c0};
+const Member kAddressesF8{0xf8, 0x005ddf90, Form::CapacityGrow, vtables::kWCValOrderedVector_CSocketAddress, 0x005dd8a0};
+const Member kGroups{0x11c, 0x00458500, Form::CapacityGrow, vtables::kWCValSortedVector_CGroup, 0x0044c580};
+const Member kPrivateChats{0x138, 0x005df8d0, Form::Bare, vtables::kWCValOrderedVector_CPrivateChat, 0x0044cb20};
+const Member kChatMessages{0x154, 0x0044ce90, Form::CapacityGrow, vtables::kWCValOrderedVector_CChatMessage, 0x0044cbe0};
+const Member kIds170{0x170, 0x0044ce10, Form::CapacityGrow, vtables::kWCValSortedVector_uint, 0x00457a10};
+const Member kStatusMessages{kStatusQueue, 0x005de110, Form::None, vtables::kWCQueue_CStatusMessage, 0x005ddaf0};
+const Member kStrings1b8{0x1b8, 0x00414510, Form::CapacityGrow, vtables::kWCValOrderedVector_String, 0x00409d50};
+const Member kChatMessages230{0x230, 0x0044ce90, Form::CapacityGrow, vtables::kWCValOrderedVector_CChatMessage, 0x0044cbe0};
 
 // A field of the session under construction (raw-ok: the constructor
 // writes the whole 0x24c-byte object, laid out in the comment above).

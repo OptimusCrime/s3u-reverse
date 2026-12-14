@@ -42,6 +42,8 @@ add_library(s3re SHARED
     msvc6/import_thunks.cpp
     msvc6/thunks.cpp
     msvc6/thunks_adjustor.cpp
+    msvc6/vtable_tables.cpp
+    msvc6/vtable_tables_tests.cpp
     msvc6/thunks_vtordisp.cpp
     msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp

@@ -4,6 +4,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "log.h"
+#include "msvc6/vtable_tables.h"
 
 #include <windows.h>
 
@@ -185,6 +186,27 @@ bool DumpHeadersEnabled() {
     return value;
 }
 
+// The world's first word, its vtable pointer, as the original's address: in
+// the direct build (S3RE_DIRECT_CALLS) the world gets our copy of the vtable
+// (msvc6/vtable_tables.cpp), which a trace of the original can't contain.
+// Unchanged otherwise (original mode included).
+std::uint32_t WorldVtable(const std::uint8_t* world) {
+    std::uint32_t vtable;
+    std::memcpy(&vtable, world, sizeof(vtable));
+    return game::vtables::OriginalVtableOf(vtable);
+}
+
+// world[0, size) to `file`, the vtable pointer as WorldVtable gives it.
+void WriteWorldBytes(const std::uint8_t* world, std::size_t size, FILE* file) {
+    if (size < 4) {
+        std::fwrite(world, 1, size, file);
+        return;
+    }
+    const std::uint32_t vtable = WorldVtable(world);
+    std::fwrite(&vtable, sizeof(vtable), 1, file);
+    std::fwrite(world + 4, 1, size - 4, file);
+}
+
 void AppendHeader(const std::uint8_t* world, std::uint32_t tick) {
     if (g_headerFile == nullptr) {
         char path[MAX_PATH + 32];
@@ -199,7 +221,7 @@ void AppendHeader(const std::uint8_t* world, std::uint32_t tick) {
     const std::uint32_t size = static_cast<std::uint32_t>(ReadableLength(world, kTilesBegin));
     std::fwrite(&tick, sizeof(tick), 1, g_headerFile);
     std::fwrite(&size, sizeof(size), 1, g_headerFile);
-    std::fwrite(world, 1, size, g_headerFile);
+    WriteWorldBytes(world, size, g_headerFile);
 }
 
 void DumpWorld(const std::uint8_t* world, std::uint32_t tick) {
@@ -212,7 +234,7 @@ void DumpWorld(const std::uint8_t* world, std::uint32_t tick) {
         return;
     }
     const std::size_t size = ReadableLength(world, kWorldBytes);
-    std::fwrite(world, 1, size, file);
+    WriteWorldBytes(world, size, file);
     std::fclose(file);
     S3RE_LOG("determinism trace: dumped %zu world bytes at tick %u to %s", size, tick, path);
 }
@@ -478,7 +500,16 @@ template <std::size_t H, std::size_t R>
 bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHashes* out,
                      const SkipList<H>& headerSkips, const SkipList<R>& restSkips, bool localView) {
     __try {
-        out->header = HashSkipping(kHashSeed, world, 0, ReadableLength(world, kTilesBegin), headerSkips);
+        // The first word through WorldVtable: the same hash as of the bytes
+        // themselves (Hash takes 4-byte words), and no header skip starts at 0.
+        const std::size_t headerBytes = ReadableLength(world, kTilesBegin);
+        if (headerBytes >= 4) {
+            const std::uint32_t vtable = WorldVtable(world);
+            const std::uint64_t first = Hash(kHashSeed, reinterpret_cast<const std::uint8_t*>(&vtable), 4);
+            out->header = HashSkipping(first, world, 4, headerBytes - 4, headerSkips);
+        } else {
+            out->header = HashSkipping(kHashSeed, world, 0, headerBytes, headerSkips);
+        }
 
         out->map = kHashSeed;
         if (mapSize > 0 && mapSize <= kMapRowTiles) {

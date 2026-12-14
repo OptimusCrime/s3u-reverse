@@ -419,7 +419,7 @@ std::uint32_t __fastcall SkipListUInt_DestroyNode(std::uintptr_t self, void*, st
         return 0;
     }
     const std::uint32_t block = node - kNodeElement;
-    S3RE_CALL_AS(kFoldedDestructor, Hooked_DebugLog, Member0)(block, nullptr);
+    S3RE_CALL_FOLDED_RET(Member0)(block, nullptr);
     const std::uint32_t deallocator = DwordAt(static_cast<std::uint32_t>(self + kListDeallocator));
     if (deallocator != 0) {
         return reinterpret_cast<FastFn>(deallocator)(block, level * 4 + 12);

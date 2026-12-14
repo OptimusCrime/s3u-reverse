@@ -74,12 +74,12 @@ constexpr std::uintptr_t kConfigPlayerId = 0x004120a0;           // GameConfig::
 constexpr std::uintptr_t kLobbyManagerLogon = 0x00450e60;        // CLobbyManager::Start(name, value, offline) ret 0xc
 constexpr std::uintptr_t kGroupReset = 0x005dadf0;               // LobbyClient::CGroup reset
 
-constexpr std::uint32_t kShortcutVectorVtable = vtables::kConnectionShortcutVector;
-constexpr std::uint32_t kSessionVectorVtable = vtables::kWCValSortedVector_CRunningSession;
-constexpr std::uint32_t kPlayerVectorVtable = vtables::kWCPtrSortedVector_CPlayer;
-constexpr std::uint32_t kStringVector284Vtable = vtables::kWCValSortedVector_String;
-constexpr std::uint32_t kStringVector2a0Vtable = vtables::kWCValOrderedVector_String;
-constexpr std::uint32_t kUintVectorVtable = vtables::kUIntVector;
+const std::uint32_t kShortcutVectorVtable = vtables::kConnectionShortcutVector;
+const std::uint32_t kSessionVectorVtable = vtables::kWCValSortedVector_CRunningSession;
+const std::uint32_t kPlayerVectorVtable = vtables::kWCPtrSortedVector_CPlayer;
+const std::uint32_t kStringVector284Vtable = vtables::kWCValSortedVector_String;
+const std::uint32_t kStringVector2a0Vtable = vtables::kWCValOrderedVector_String;
+const std::uint32_t kUintVectorVtable = vtables::kUIntVector;
 
 constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowStep = 5;

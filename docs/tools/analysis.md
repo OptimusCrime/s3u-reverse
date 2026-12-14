@@ -87,6 +87,12 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   defined in a `.cpp`: move those to a header first. A wrong declaration
   would fail to link in the direct-call build (`x86-direct`). Each
   generated header says how to regenerate it.
+- **Our vtables** (standalone stage 3, step 3): `python
+  tools/vtable_tables.py gen` (after a change to `game/vtables.h`'s
+  `S3RE_VTABLE` lines, re/classes.json or a slot's replacement) writes
+  `msvc6/vtable_tables.cpp` and its declarations `msvc6/vtable_callees.h`;
+  `check` fails if they are out of date. A slot function the tool can't
+  declare stops it (fix the type as for declare_callees.py).
 
 ## Function inventory
 

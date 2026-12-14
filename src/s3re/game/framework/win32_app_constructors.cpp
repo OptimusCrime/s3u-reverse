@@ -145,14 +145,14 @@ void StoreVtables(std::uint8_t* object, const ClassShape& shape) {
     Store(object + Entry(vbptr, 2), static_cast<std::uint32_t>(Entry(vbptr, 2) - shape.queueDistance));
 }
 
-constexpr ClassShape kWindowedApp{vbtables::kCWindowedApp, vbtables::kCWindowedApp_messaged, 0x20, 0x4c, vtables::kCWindowedApp, vtables::kCWindowedApp_thread,
+const ClassShape kWindowedApp{vbtables::kCWindowedApp, vbtables::kCWindowedApp_messaged, 0x20, 0x4c, vtables::kCWindowedApp, vtables::kCWindowedApp_thread,
                                   vtables::kCWindowedApp_handle, vtables::kCWindowedApp_queue, 0x1c, 0x48};
-constexpr ClassShape kDirectXApplication{vbtables::kDirectXCApplication, vbtables::kDirectXCApplication_messaged, 0x24, 0x50, vtables::kDirectXCApplication,
+const ClassShape kDirectXApplication{vbtables::kDirectXCApplication, vbtables::kDirectXCApplication_messaged, 0x24, 0x50, vtables::kDirectXCApplication,
                                          vtables::kDirectXCApplication_thread, vtables::kDirectXCApplication_handle,
                                          vtables::kDirectXCApplication_queue, 0x20, 0x4c};
-constexpr ClassShape kGameApp{vbtables::kCGameApp, vbtables::kCGameApp_messaged, 0x40, 0x6c, vtables::kCGameApp, vtables::kCGameApp_thread,
+const ClassShape kGameApp{vbtables::kCGameApp, vbtables::kCGameApp_messaged, 0x40, 0x6c, vtables::kCGameApp, vtables::kCGameApp_thread,
                               vtables::kCGameApp_handle, vtables::kCGameApp_queue, 0x3c, 0x68};
-constexpr ClassShape kGameAppDraw{vbtables::kCGameAppDraw, vbtables::kCGameAppDraw_messaged, 0x48, 0x74, vtables::kCGameAppDraw, vtables::kCGameAppDraw_thread,
+const ClassShape kGameAppDraw{vbtables::kCGameAppDraw, vbtables::kCGameAppDraw_messaged, 0x48, 0x74, vtables::kCGameAppDraw, vtables::kCGameAppDraw_thread,
                                   vtables::kCGameAppDraw_handle, vtables::kCGameAppDraw_queue, 0x44, 0x70};
 
 }  // namespace

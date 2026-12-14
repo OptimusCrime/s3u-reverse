@@ -97,8 +97,8 @@ constexpr std::uintptr_t kGameThreadStart = 0x005b6130;
 constexpr std::uintptr_t kGameThreadOnActivate = 0x005b6520;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory(name, file; line)
 
-constexpr std::uint32_t kGameDrawThreadVtable = vtables::kCGameDrawThread;
-constexpr std::uint32_t kGameDrawThreadHandleVtable = vtables::kCGameDrawThread_sub4;  // its CWin32Handle part (+4)
+const std::uint32_t kGameDrawThreadVtable = vtables::kCGameDrawThread;
+const std::uint32_t kGameDrawThreadHandleVtable = vtables::kCGameDrawThread_sub4;  // its CWin32Handle part (+4)
 constexpr std::uint32_t kStepContinuation = 0x5b66dd;            // EAX after Step's catch
 constexpr std::uint32_t kDrawerCheckLine = 506;                  // Gamebase.cpp, the lpDrawer check
 

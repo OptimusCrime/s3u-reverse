@@ -236,6 +236,26 @@ Remove the fixed addresses one kind at a time, each with a lint in
    virtual destructors (after steps 3 and 4).
 3. **Vtables:** our own vtable objects (475) with our functions in the
    original's slot order, then real C++ classes where that is practical.
+   **Mechanical part done (2026-12-14):** `tools/vtable_tables.py gen`
+   writes `msvc6/vtable_tables.cpp`, a copy of each of the 586 RTTI
+   vtables `game/vtables.h` names (3,300 slots; [0] the original's RTTI
+   locator, still S3.EXE's data, for dynamic_cast/typeid), each slot
+   `S3RE_CALL(original, ours)`, declarations by declare_callees.py in
+   `msvc6/vtable_callees.h` (1,376 functions; for it, five types and two
+   functions left their anonymous namespaces). `vtables.h` declares those
+   constants with `S3RE_VTABLE(kName, address)`: the original address in
+   the injected build, our table in the direct build (constant-initialized,
+   not constexpr: copies of them are `const`). Test
+   VtableTables_MatchImage: every table equals the image word for word.
+   The determinism trace and world dumps record the world's own vtable
+   pointer as the original's (`OriginalVtableOf`; same hashes, no trace
+   version change). Found on the way: calls of DebugLog's folded `ret` as
+   an empty destructor sent our DebugLog a garbage format in the direct
+   build (fast-fail 0xC0000409 loading `slot 1.sav`):
+   `S3RE_CALL_FOLDED_RET` leaves them out there. Direct build, game code:
+   vtable references 483 (1,787 uses) -> 70 (202), the rest virtual-base
+   tables and exception data (steps 4-5). Left: real C++ classes (class
+   by class, where it makes the code clearer).
 4. **Globals:** our own variables (2,536), initialized from the data file
    where the original had initial values.
 5. **Constant tables and texts:** loaded from the data file into memory

@@ -157,13 +157,13 @@ constexpr std::int32_t kStateTextErase = 16;
 constexpr std::int32_t kStateTextTidy = 11;
 constexpr std::int32_t kStateDone = -1;
 
-constexpr Member kMembersBeforeStream[] = {
+const Member kMembersBeforeStream[] = {
     {14, 0x230, vtables::kWCOrderedVectorBase_CChatMessage, 0x0044de40},
 };
-constexpr Member kMembersBeforeText[] = {
+const Member kMembersBeforeText[] = {
     {12, 0x1b8, vtables::kWCOrderedVectorBase_String, 0x0044cf50},
 };
-constexpr Member kMembersAfterText[] = {
+const Member kMembersAfterText[] = {
     {10, 0x18c, vtables::kWCValSList_CStatusMessage, 0x005dfe80},
     {9, 0x170, vtables::kWCSortedVectorBase_uint, 0x005de270},
     {8, 0x154, vtables::kWCOrderedVectorBase_CChatMessage, 0x0044de40},

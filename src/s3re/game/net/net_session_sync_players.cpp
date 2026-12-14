@@ -114,10 +114,10 @@ constexpr std::uintptr_t kGetPlayer = 0x005bd080;        // DirectX::CGameNetSes
 constexpr std::uintptr_t kSettingsCount = 0x0049f540;    // the settings' dword +0x6c (record count)
 constexpr std::uintptr_t kSettingsSetPlayer = 0x00437080;  // Net_sub_437080(record, player, local)
 
-constexpr std::uint32_t kSortedVtable = vtables::kWCValSortedVector_ulong;
-constexpr std::uint32_t kSortedDestroyVtable = vtables::kWCSortedVectorBase_ulong;  // its destructor's
-constexpr std::uint32_t kIterVtable = vtables::kWCValSkipListDictIter_ulong_CSyncInfo;
-constexpr std::uint32_t kIterBaseVtable = vtables::kWCIterExcept;
+const std::uint32_t kSortedVtable = vtables::kWCValSortedVector_ulong;
+const std::uint32_t kSortedDestroyVtable = vtables::kWCSortedVectorBase_ulong;  // its destructor's
+const std::uint32_t kIterVtable = vtables::kWCValSkipListDictIter_ulong_CSyncInfo;
+const std::uint32_t kIterBaseVtable = vtables::kWCIterExcept;
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
 constexpr std::uint32_t kFindSlot = 3;

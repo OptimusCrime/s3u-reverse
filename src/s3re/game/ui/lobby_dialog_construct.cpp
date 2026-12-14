@@ -565,11 +565,11 @@ struct FunctorSpec {
     std::uint32_t handler;  // a CLobbyDialog member (0x4424a0..0x446270)
 };
 
-constexpr std::uint32_t kFunctorA = vtables::kCLobbyDialog_functor1;
-constexpr std::uint32_t kFunctorB = vtables::kCLobbyDialog_functor2;
-constexpr std::uint32_t kFunctorC = vtables::kCLobbyDialog_functor2b;
+const std::uint32_t kFunctorA = vtables::kCLobbyDialog_functor1;
+const std::uint32_t kFunctorB = vtables::kCLobbyDialog_functor2;
+const std::uint32_t kFunctorC = vtables::kCLobbyDialog_functor2b;
 
-constexpr FunctorSpec kFunctors[] = {
+const FunctorSpec kFunctors[] = {
     {0x5ea8, kFunctorA, 0x4465e0}, {0x5ec0, kFunctorA, 0x4424a0}, {0x5ed8, kFunctorA, 0x4427c0},
     {0x5ef0, kFunctorA, 0x4427e0}, {0x5f08, kFunctorA, 0x442fb0}, {0x5f20, kFunctorA, 0x443340},
     {0x5f38, kFunctorA, 0x443de0}, {0x5f50, kFunctorA, 0x445f90}, {0x5f68, kFunctorB, 0x442a30},
@@ -665,7 +665,7 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     }
 
     // Step 4 (0x43feb4..0x44013b).
-    static constexpr ListSpec kGroupList = {0, 0xb18, vtables::kWCBareVectorBase_CGroup,
+    static const ListSpec kGroupList = {0, 0xb18, vtables::kWCBareVectorBase_CGroup,
                                             vtables::kWCValSortedVector_CGroup};
     for (const std::int32_t offset : {0x5d8c, 0x5da8, 0x5dc4, 0x5de0}) {
         ListSpec spec = kGroupList;

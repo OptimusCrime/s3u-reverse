@@ -193,10 +193,10 @@ struct BagVtables {
     std::uint32_t val_list;   // the list as WCValListBase
     std::uint32_t isv_list;   // the list as WCIsvSListBase
 };
-constexpr BagVtables kGameThreadBagVtables{vtables::kGameThreadBag, vtables::kGameThreadPtrSList,
+const BagVtables kGameThreadBagVtables{vtables::kGameThreadBag, vtables::kGameThreadPtrSList,
                                            vtables::kWCValListBase_CGameThreadP,
                                            vtables::kWCIsvSListBase_CGameThreadP};
-constexpr BagVtables kWaitableBagVtables{vtables::kCWin32WaitableBag, vtables::kWaitablePtrSList,
+const BagVtables kWaitableBagVtables{vtables::kCWin32WaitableBag, vtables::kWaitablePtrSList,
                                          vtables::kWaitableValListBase, vtables::kWaitableIsvSListBase};
 
 // ~CWin32WaitableBag<T> on the bag at `bag` (CGameThread's is also inlined
@@ -375,7 +375,7 @@ std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(void* self, void*
     if (link == nullptr) {
         return 0;  // the original leaves the caller's EAX (ignored)
     }
-    S3RE_CALL_AS(kElementDestroy, Hooked_DebugLog, ThisFn)(link, nullptr);
+    S3RE_CALL_FOLDED_RET(ThisFn)(link, nullptr);
     using DeallocatorFn = std::uint32_t(__fastcall*)(void* link, std::uint32_t size);
     const auto deallocator = reinterpret_cast<DeallocatorFn>(static_cast<std::uintptr_t>(Load(Bytes(self) + 0x14)));
     if (deallocator != nullptr) {
