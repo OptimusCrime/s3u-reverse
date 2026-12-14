@@ -19,18 +19,26 @@ pause 3000
 say /s3re addbot
 pause 3000
 
+# A private chat with the bot again (in channel 1000), then the server
+# puts the client into group 500 (AddGroupToGroup(0, 500): the joined
+# groups are sorted, 500 before 1000) and removes our own player from it:
+# the client drops group 500 and then, at its old index, finds channel 1000
+# and drops that group's private chats (RemoveAtChecked 0x5dfce0). (The
+# page buttons can't be used for this: each page leaves the other pages'
+# groups, and chat commands go out from the chat page only.)
+private-open Bot
+pause 3000
+say /s3re joinextra
+pause 3000
+say /s3re kickme 500
+pause 3000
+
 # The bot sends a chat line to a group the client never joined: a
 # CSyncError (ThrowSyncError 0x600170) on the bot's connection.
 say /s3re syncbot
 pause 3000
 
-# A private chat with the bot again, then our own player removed from the
-# channel: the group and its private chats dropped (RemoveAtChecked
-# 0x5dfce0); in the same burst a line to a group never joined: a CSyncError
-# on the lobby connection, the rest held back (HoldBackMessagesFrom
-# 0x605600). Server messages after it are held back too: the end.
-private-open Bot
-pause 3000
-say /s3re kickme sync
-pause 3000
-pause 3000
+# (The same line from the server on the lobby connection ends in a data
+# error that closes the lobby connection, and the script never finishes;
+# CPlayerProtocol::HoldBackMessagesFrom, the CSyncError catch's branch for
+# a known player, was not reached either way, 2026-12-14.)

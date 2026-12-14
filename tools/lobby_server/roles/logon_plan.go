@@ -22,6 +22,10 @@ import (
 //	            GetPatchInfos throws CLobbyClientError 10, text 0x90065)
 //	no-servers  an empty LobbyServerList (GetLobbyServer throws
 //	            CLobbyClientError 30, text 0x90062)
+//	close-index the index server answers GetLobbyServerList by closing
+//	            the connection (CloseConnection): the client's session
+//	            marks its server connection lost (OnConnectionClosed), and
+//	            GetLobbyServer builds its result from the empty list
 //	refuse:N    the lobby answers the Logon with Result(N) instead of 102
 //	            (N 1..6, 103..105, 109; never 7, which makes the client
 //	            clear its serial and write its settings)
@@ -35,11 +39,12 @@ type LogonPlan struct {
 
 // LogonStep names.
 const (
-	LogonHold      = "hold"
-	LogonVersion   = "version"
-	LogonNoServers = "no-servers"
-	LogonRefuse    = "refuse"
-	LogonOK        = "ok"
+	LogonHold       = "hold"
+	LogonVersion    = "version"
+	LogonNoServers  = "no-servers"
+	LogonCloseIndex = "close-index"
+	LogonRefuse     = "refuse"
+	LogonOK         = "ok"
 )
 
 // ParseLogonPlan reads a comma-separated plan ("" = none).
@@ -51,7 +56,7 @@ func ParseLogonPlan(text string) (*LogonPlan, error) {
 	for _, step := range strings.Split(text, ",") {
 		step = strings.TrimSpace(step)
 		switch {
-		case step == LogonHold, step == LogonVersion, step == LogonNoServers, step == LogonOK:
+		case step == LogonHold, step == LogonVersion, step == LogonNoServers, step == LogonCloseIndex, step == LogonOK:
 		case strings.HasPrefix(step, LogonRefuse+":"):
 			code, err := strconv.Atoi(strings.TrimPrefix(step, LogonRefuse+":"))
 			if err != nil || code <= 0 || code == 7 || code == 102 || code == 8 || code == 9 {

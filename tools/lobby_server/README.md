@@ -175,7 +175,8 @@ client's chat, chat commands and private chats. Always on: chat commands
 | `/s3re sync` | a chat line (11) to a group the client never joined (77777) on the lobby connection: a CSyncError, the rest of the block held back (later server messages too: use it last) |
 | `/s3re syncbot` | the same line from the bot (needs `-features`) |
 | `/s3re kickbot` / `/s3re addbot` | the bot removed from / added to the command's group (13 / 12; the server's bookkeeping unchanged) |
-| `/s3re kickme [sync]` | the client's own player removed from the command's group (13; bookkeeping unchanged); with `sync` the `sync` line in the same burst |
+| `/s3re kickme [GROUP] [sync]` | the client's own player removed from GROUP (default the command's group; 13; bookkeeping unchanged): the client drops it and then the private chats of the group that moved to its index (S3.EXE reuses the old index); with `sync` the `sync` line in the same burst |
+| `/s3re joinextra` | AddGroupToGroup(0, 500): the client takes group 500 into its joined groups (bookkeeping unchanged; sorts before the channels) |
 
 Each ends with `ChatCommandResponse` "done: ...". A private chat request
 to the server's member (an `AddGroupToGroup` with group 0) is accepted
@@ -216,6 +217,7 @@ attempts fail, one step per attempt (an attempt starts with the client's
 | `hold` | `CheckFileVersion` is not answered (the client's logon status dialog waits; the client cancels it or times out) |
 | `version` | `CheckFileVersion` is answered with `Result(8)` (the client's patch-info error, text 0x90065) |
 | `no-servers` | the lobby server list is empty (the client's error 30) |
+| `close-index` | `GetLobbyServerList` is answered by closing the index connection (CloseConnection): the client marks its server connection lost and `GetLobbyServer` builds its result from an empty list |
 | `refuse:N` | the logon is answered with `Result(N)` (2, 3, 5, 6 have texts of their own); 7 (wrong serial: the client clears its stored serial, a registry write), 8, 9 and 102 are refused by the parser |
 | `ok` | normal |
 

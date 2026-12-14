@@ -67,11 +67,17 @@ const (
 	CommandKickBot = "kickbot"
 	// CommandAddBot: the bot added to the command's group again (12).
 	CommandAddBot = "addbot"
-	// CommandKickMe: the client's own player removed from the command's
-	// group (13; the server's bookkeeping unchanged): the client drops the
-	// group and its private chats. "/s3re kickme sync" then sends the
-	// CommandSync line in the same burst.
+	// CommandKickMe: "/s3re kickme [GROUP] [sync]": the client's own
+	// player removed from GROUP (default: the command's group; 13, the
+	// server's bookkeeping unchanged): the client drops the group, then
+	// (OnRemovePlayerFromGroup 0x5d6af0) the private chats of the group
+	// that now sits at the dropped one's index. With "sync" the
+	// CommandSync line follows in the same burst.
 	CommandKickMe = "kickme"
+	// CommandJoinExtra: AddGroupToGroup(0, ExtraJoinedGroupID): the client
+	// takes the group into its joined groups (the server's bookkeeping
+	// unchanged; its id sorts before the chat channels).
+	CommandJoinExtra = "joinextra"
 )
 
 // The test game (the record and data of a game a host's client created,
@@ -85,14 +91,15 @@ var (
 
 // Ids and names the test commands use (outside the default tree's ids).
 const (
-	TestClanID             = 42
-	TestClanText           = "BB"
-	ExtraGroupID    uint32 = 1999
-	RichPlayer37    uint32 = 777
-	RichPlayer38    uint32 = 778
-	TestTextID      uint32 = 4711
-	UnjoinedGroupID uint32 = 77777
-	CommandPrefix          = "/s3re "
+	TestClanID                = 42
+	TestClanText              = "BB"
+	ExtraGroupID       uint32 = 1999
+	RichPlayer37       uint32 = 777
+	RichPlayer38       uint32 = 778
+	TestTextID         uint32 = 4711
+	UnjoinedGroupID    uint32 = 77777
+	ExtraJoinedGroupID uint32 = 500
+	CommandPrefix             = "/s3re "
 )
 
 // chatCommand answers a ChatCommand (34): "/s3re <word>" runs a test
@@ -238,8 +245,17 @@ func (lb *Lobby) chatCommand(p *protocol.Peer, m protocol.Message) {
 		} else {
 			p.Send(addPlayer(g.ID, lb.bot))
 		}
+	case CommandJoinExtra:
+		p.Send(messages.AddGroupToGroup{Parent: 0, Group: ExtraJoinedGroupID, Text1: "Extra joined", Text2: "s3re"}.Pack())
 	case CommandKickMe:
-		p.Send(messages.RemovePlayerFromGroup{Group: g.ID, Player: pl.ID}.Pack())
+		kick := g.ID
+		for _, a := range args[1:] {
+			var id uint32
+			if _, err := fmt.Sscanf(a, "%d", &id); err == nil {
+				kick = id
+			}
+		}
+		p.Send(messages.RemovePlayerFromGroup{Group: kick, Player: pl.ID}.Pack())
 		if parts["sync"] {
 			p.Send(messages.ChatMessage11{Group: UnjoinedGroupID, Player: from, Text: "Line to a group never joined"}.Pack())
 		}
