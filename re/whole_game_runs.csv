@@ -56,12 +56,19 @@ save:slot 1.sav,2000,e164ce1,2026-12-11,
 save:slot 2.sav,2000,e164ce1,2026-12-11,
 save:slot 3.sav,2000,e164ce1,2026-12-11,
 scripted:asian-ai-448,20000,f286287,2026-12-11,"random 448,0 seed 777, you Roman vs 3 Asian computers, 20,000 ticks; traces identical to the original"
+scripted:fault-co-create-guid,0,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
+scripted:fault-dd-display-mode,0,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
 scripted:fault-dsound-create,300,9b8e9dc,2026-12-11,"--fault dsound-create:1 (no sound), 384-2-Lakes seed 4321; traces identical to the original"
+scripted:fault-heap-alloc,0,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
 scripted:fault-mci-open,300,9b8e9dc,2026-12-11,"--fault mci-open (CD-audio open fails, the game goes on without music), 384-2-Lakes seed 4321; traces identical to the original"
 scripted:fault-mm-timer,0,9b8e9dc,2026-12-11,"--fault mm-timer: the logic thread's timer fails, the game's Error! box (same text) and exit -1, as the original"
+scripted:fault-seh-timer,0,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
 scripted:focus-loss-2,3000,9b8e9dc,2026-12-11,--focus-loss at tick 1000 (WM_ACTIVATEAPP from inside the DLL): surfaces and sound buffers restored; traces identical to the original
 scripted:ngo,928,f286287,2026-12-11,"--ngo 1 on 384-2-Lakes: objectives chosen and decided, the game ends the same way; traces identical to the original"
+scripted:no-alpha,300,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
+scripted:overlay-mouse,0,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
 scripted:overlays-slot2,400,9b8e9dc,2026-12-11,"from slot 2.sav, input script building_overlays.txt: work-area overlay of a selected building; traces and input lines identical to the original"
+scripted:registry-detach,300,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
 scripted:statistics-slot1,400,f286287,2026-12-11,slot 1.sav with the in-game statistics window driven by input script; traces identical to the original
 scripted:trade-test,6000,f286287,2026-12-11,"--trade-test 100 on random 384,0 seed 1234 (marketplace and trade route built through the game's own code), route overlay by input script; traces identical to the original"
 spells:Map\SINGLE\Goldrush.map seed 1234,1200,155f0e9,2026-12-11,--spell-test 300: every player (the map's own players on Map\SINGLE\Goldrush.map) gets mana and two priests and casts its race's 8 spells; original = ours (trace and commands)
