@@ -3,6 +3,41 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-11 (72): whole-game coverage 74.5% -> 91.3%
+
+- Counting: `S3RE_HOOK` keeps its counting thunk; Debug builds add a
+  stub on each replacement's own entry (direct calls from our code mark
+  it as run, `S3RE_NO_DIRECT_COUNT` turns them off); NAKED/ALWAYS hooks
+  get a flag stub (hooks.h `Counted`). Recounted: scripted-seed127, fun8,
+  random768, the user's full game (138,402 ticks), 3 savegames, 4 random
+  maps, LAN 2p/2p+2c/4p, lobby 2p/3p/give-up/chat: all identical.
+- Full `--test` found a real bug: std::string/std::wstring::_Copy
+  (0x402270/0x4289e0) retried a faulting copy for ever; the original's
+  catch (...) retries once and lets a second fault through. Fixed with
+  tests (`*_CopyFaultingText_*`). Second full run: 2249/2250, the one
+  failure the flaky ConsoleThreadState (backlog).
+- Agents (wt-c1..c3), all merged, all checks identical to the original:
+  lobby features (chat commands, private chats via a bot peer, groups,
+  messages 18/25/33/36/37/38; findings in re/lobby_protocol.md 3.6),
+  menus (9 scripts incl. campaign/tutorial missions and game ends; screen
+  hashes), spells/saving (`--spell-test`, `--save-at`). Tooling version 25.
+- New recording `vulcan8-seed555-ai` (20,000 ticks, 7 computers).
+- `re/whole_game_calls.csv` split (whole_game_runs.csv; no names);
+  progress.py caches its history in build/ (5.5 min -> 4 s).
+- Second round of agents, all merged, all identical to the original:
+  FTP/banners (Go FTP role, generated test PNGs; found a heap overflow
+  in the original's libpng on 16-bit grey PNGs, copied on purpose),
+  real input (`--input-script`; Alt+digit stores groups, not Ctrl),
+  rare paths (`--fault`, `--focus-loss`, overlays, setup team controls),
+  lobby leftovers (StartGame via warp; 22 base handlers proven
+  unreachable). Tooling version 29. Full `--test` 2250/2250 twice.
+- Simulation leftovers (wip/cov-sim): campaign missions 5/7/23/34/38/
+  41/56/58, tutorial walk, trade test, NGO, statistics, Asian computers,
+  computer spell casts, in-game chat; all identical to the original
+  after fixing ChatEnter (tests `CLogicThread_ProcessEvents_ChatEnter*`).
+  Tooling version 31. Evidence files switched to the wide layout (47 MB
+  -> 2.7 MB, lossless).
+
 ### 2026-12-10 (71): 3-player lobby game and a game that ends, against the original
 
 - `check_multiplayer.py --lobby --players 3 --against-original`: PASS

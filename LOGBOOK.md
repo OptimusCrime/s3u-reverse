@@ -48,15 +48,18 @@ ticks), a savegame, a random map (`check_replay.py` / `check_save.py` /
 `check_random_map.py --against-original --host`), Debug and Release;
 menus and a menu-started game run. A lobby game in the host is identical to the original too (2026-12-12);
 the host plays the CD music itself (no `_INMM.dll`). **Stage 3 step 1
-(calls) round d done (2026-12-12):** 8,736 `S3RE_CALL` sites; the
-direct-call build (`--build x86-direct/Release`) replays and loads a
-savegame in the host identical to the original. **Next:** (1) finish the
-full Debug `--test` on main (the run on the merge of d5/d3/d2/d1 stopped
-at my 50-minute timeout after 1,888 tests, 0 failures); (2) the step 1
-leftovers (`docs/todo/known-differences.md`, "Standalone stage 3, step
-1"), then step 2 (compiler stubs, incl. deleting_destructors.cpp) and
-step 3 (vtables, mechanical first); measure with `standalone_deps.py
---build x86-direct/Release`. **User decisions 2026-12-12** (`docs/standalone_plan.md`
+(calls) rounds d and e done (2026-12-14):** 9,229 `S3RE_CALL` sites, 9
+calls by address left (each with a reason, `docs/todo/known-differences.md`,
+"Standalone stage 3, step 1"); the direct-call build
+(`--build x86-direct/Release`) replays the full-game recording and loads
+`slot 1.sav` in the host identical to the original. Full Debug `--test`
+on main (before round e): 2277/2278, the one failure an uninitialized
+stack array in the original's `_setmbcp` (test fixed). **Next:** step 2
+(compiler stubs, incl. msvc6/deleting_destructors.cpp, ~196 sites), then
+step 3 (vtables, mechanical first); optionally the 9 step 1 leftovers
+and the ~3,800 untyped `S3RE_CALL_AS`/helper sites; measure with
+`standalone_deps.py --build x86-direct/Release` (game code now 3,755
+distinct original functions / 25,234 uses). **User decisions 2026-12-12** (`docs/standalone_plan.md`
 "Decisions"): lobby game in the host first, then stage 3; `_INMM.dll`
 replaced by our own winmm/CD-music playback in stage 3; vtables
 mechanical first; `s3re_image.dat` is in `%LOCALAPPDATA%\s3re\` (done). Coverage leftovers in the game code are
@@ -140,6 +143,32 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-14 (75): stage 3 step 1, round e
+
+- Full Debug `--test` on main (cd47adb3): 2277/2278. The failure,
+  HostCrtLocale_SetMbcpMatchesOriginal (`_setmbcp(0)` with
+  `__lc_codepage` 932), passes alone: the original's setSBUpLow leaves
+  part of its `types` stack array uninitialized when 932 merges lead
+  bytes; that artificial combination is skipped now (comment in the test).
+- Round e (three agents, wt-c1..c3, merged): game/net 176/180, ui +
+  graphics + sound 160/161, the rest 148/153 calls by address converted;
+  types moved out of anonymous namespaces into headers; byte-returning
+  callees masked where callers read AL; NewGame/ReadSettings name the
+  real replacement. After merging: the duplicate `TimerFields` (moved by
+  two agents) unified in framework/win32_timer.h, and
+  CNetThreadBase::SetConnections converted. 494 -> 9 left.
+- Checks on the merge: Debug/Release/direct builds, call lint (9,229
+  sites, 0 errors), inventory check, targeted `--test` (the known flaky
+  ConsoleThreadState failed once, passed twice; noted in
+  docs/todo/evidence.md), emulator `--changed` 0 mismatches (DrawPanel
+  bounded as usual), direct build in the host: REPLAY OK (full-game
+  recording, 3,000 ticks) and SAVE CHECK OK (`slot 1.sav`, 1,000 ticks)
+  against the original.
+- Answered the user: calls by address are scaffolding of the injected
+  approach, not the original's design; S3RE_CALL is a direct call in the
+  direct build and can become a plain call once the injected build is
+  retired (Phase 2).
+
 ### 2026-12-12 (74): decisions, lobby game in the host
 
 - User decisions for the standalone exe (docs/standalone_plan.md
@@ -195,38 +224,3 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   800 ticks): host and guest identical.
 - Full `--test` on main: 2277/2278; the one failure was a flaky
   comparison in the HostIos test (fixed, bcbdb133).
-
-### 2026-12-11 (72): whole-game coverage 74.5% -> 91.3%
-
-- Counting: `S3RE_HOOK` keeps its counting thunk; Debug builds add a
-  stub on each replacement's own entry (direct calls from our code mark
-  it as run, `S3RE_NO_DIRECT_COUNT` turns them off); NAKED/ALWAYS hooks
-  get a flag stub (hooks.h `Counted`). Recounted: scripted-seed127, fun8,
-  random768, the user's full game (138,402 ticks), 3 savegames, 4 random
-  maps, LAN 2p/2p+2c/4p, lobby 2p/3p/give-up/chat: all identical.
-- Full `--test` found a real bug: std::string/std::wstring::_Copy
-  (0x402270/0x4289e0) retried a faulting copy for ever; the original's
-  catch (...) retries once and lets a second fault through. Fixed with
-  tests (`*_CopyFaultingText_*`). Second full run: 2249/2250, the one
-  failure the flaky ConsoleThreadState (backlog).
-- Agents (wt-c1..c3), all merged, all checks identical to the original:
-  lobby features (chat commands, private chats via a bot peer, groups,
-  messages 18/25/33/36/37/38; findings in re/lobby_protocol.md 3.6),
-  menus (9 scripts incl. campaign/tutorial missions and game ends; screen
-  hashes), spells/saving (`--spell-test`, `--save-at`). Tooling version 25.
-- New recording `vulcan8-seed555-ai` (20,000 ticks, 7 computers).
-- `re/whole_game_calls.csv` split (whole_game_runs.csv; no names);
-  progress.py caches its history in build/ (5.5 min -> 4 s).
-- Second round of agents, all merged, all identical to the original:
-  FTP/banners (Go FTP role, generated test PNGs; found a heap overflow
-  in the original's libpng on 16-bit grey PNGs, copied on purpose),
-  real input (`--input-script`; Alt+digit stores groups, not Ctrl),
-  rare paths (`--fault`, `--focus-loss`, overlays, setup team controls),
-  lobby leftovers (StartGame via warp; 22 base handlers proven
-  unreachable). Tooling version 29. Full `--test` 2250/2250 twice.
-- Simulation leftovers (wip/cov-sim): campaign missions 5/7/23/34/38/
-  41/56/58, tutorial walk, trade test, NGO, statistics, Asian computers,
-  computer spell casts, in-game chat; all identical to the original
-  after fixing ChatEnter (tests `CLogicThread_ProcessEvents_ChatEnter*`).
-  Tooling version 31. Evidence files switched to the wide layout (47 MB
-  -> 2.7 MB, lossless).

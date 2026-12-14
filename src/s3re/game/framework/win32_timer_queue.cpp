@@ -71,8 +71,6 @@ std::uint32_t AddressOf(const void* p) {
 
 }  // namespace
 
-using framework::TimerFields;
-
 // Purpose: The message loop: handles messages until the quit message
 // comes; returns its exit code.
 std::uint32_t __fastcall Win32_CMessageQueue_Run(void* self, void*) {

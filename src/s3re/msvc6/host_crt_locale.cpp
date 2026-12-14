@@ -1548,6 +1548,16 @@ void CompareSetMbcp(test::Context& ctx, SetMbcpFn host) {
     for (std::int32_t codePage : kCodePages) {
         for (int locale = 0; locale < 2; ++locale) {
             // -4 takes LC_CTYPE's code page: once from the C locale (0), once from 932.
+            if (codePage == kSetMbcpSbcs && locale != 0) {
+                // Not comparable: setSBUpLow 0x626125 asks GetCPInfo(0) (the
+                // ANSI code page, no lead bytes) but __crtGetStringTypeA
+                // converts with __lc_codepage 932, whose lead bytes merge
+                // pairs, so fewer than 256 types are written and the rest of
+                // the original's stack array is uninitialized (the full
+                // --test of 2026-12-14 failed here at byte 0xe5, alone it
+                // passed). The game never runs with LC_CTYPE 932.
+                continue;
+            }
             const std::uint32_t savedLcCodePage = g_crtCodePage;
             g_crtCodePage = locale == 0 ? 0 : 932;
             g_crtMbCodePage = kForgetCodePage;

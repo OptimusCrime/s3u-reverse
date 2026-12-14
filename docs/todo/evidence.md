@@ -30,6 +30,9 @@ LOGBOOK session entry).
   stubs, `S3RE_NO_DIRECT_COUNT`). Timing-dependent, so probably another
   thread writing through a stale pointer. Find the writer (a hardware
   breakpoint on the image, or check which threads run in `--test`).
+  Again 2026-12-14: case 1353 (function 3), byte 356 0x4f/0xe7, in a
+  `--test "ConsoleThread|HostCrtLocale|NetThreadBase"` run; the next two
+  runs of `--test "ConsoleThread"` passed.
 - **ConnectionDialog_Destroy fails in the emulator with `--build Debug`
   only (2026-12-10):** case 0, ours reads 0x401ed4 (S3.EXE code, unmapped
   there) inside a string split; Release passes (2000 cases, 46/46

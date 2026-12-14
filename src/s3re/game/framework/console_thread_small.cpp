@@ -130,6 +130,7 @@
 #include "game/graphics/draw_data_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/menus_layout.h"
 #include "msvc6/host_crt_iostream.h"
@@ -171,6 +172,9 @@ std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void*); 
 std::uint32_t __fastcall CNetSession_CloseSession(std::uintptr_t self, void*);   // net/net_session_lifetime.cpp
 void __fastcall GameSettings_Reset(GameSettings* self, void*);                   // ui/game_settings_lifetime.cpp
 std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*);   // net/menu_shared_destroy.cpp
+void __fastcall CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, std::uint32_t session,
+                                              std::uint32_t toNetQueue, std::uint32_t fromNetQueue,
+                                              std::uint32_t gameCounter);  // net/net_thread_base.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                                // framework/win32_errors.cpp
 std::uint32_t __fastcall CNetSession_ReadConnectionSettings(std::uintptr_t self, void*);  // net/net_session_small.cpp
@@ -605,8 +609,8 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     if (self->net_a0 == 0) {
         ThrowOutOfMemory(texts::kLpNetThread, kNetThreadLine);
     }
-    reinterpret_cast<MemberFn4>(kNetSetConnections)(self->net_a0, nullptr, self->net_session, self->object4c,
-                                                     self->object50, self->step_key_b8);
+    S3RE_CALL_AS(kNetSetConnections, CNetThreadBase_SetConnections, MemberFn4)(
+        self->net_a0, nullptr, self->net_session, self->object4c, self->object50, self->step_key_b8);
     StartAndAdd(self, self->net_a0);
     self->value8c = NewObject(kDrawThreadBytes, [](std::uintptr_t b) {
         return S3RE_CALL_AS(kDrawThreadConstruct, CDrawThread_Construct, MemberFn0)(b, nullptr);

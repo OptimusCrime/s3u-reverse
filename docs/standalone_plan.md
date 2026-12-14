@@ -206,7 +206,10 @@ Remove the fixed addresses one kind at a time, each with a lint in
    original functions in the direct build 3,761 distinct / 26,650 uses
    (from 3,986 / 45,761); the direct build replays the full-game
    recording and loads `slot 1.sav` in the host identical to the
-   original. Leftovers: `docs/todo/known-differences.md`.
+   original. Round e (2026-12-14, three agents): 9,229 sites, 9 calls by
+   address left (each with a reason); game code 3,755 / 25,234; the
+   direct build again REPLAY OK and SAVE CHECK OK in the host.
+   Leftovers: `docs/todo/known-differences.md`.
 2. **Compiler stubs:** the table-driven static initializers, atexit
    registrations, thunks and deleting destructors become ordinary C++
    (static objects, virtual functions); they exist only because the

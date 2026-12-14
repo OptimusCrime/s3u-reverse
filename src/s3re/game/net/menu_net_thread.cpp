@@ -65,6 +65,7 @@
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/win32_timer.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
@@ -108,10 +109,6 @@ std::uint32_t __fastcall CMenuSharedData_Unlock(::s3re::game::MenuSharedData*,
                                                 void*);  // game/net/menu_shared_data.cpp
 std::uint32_t __fastcall CNetSession_SendAliveToPlayers(std::uintptr_t self,
                                                         void*);  // game/net/net_session_send_alive.cpp
-std::uint32_t __fastcall Win32_CTimer_Create(framework::TimerFields* self, void*, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);  // game/framework/win32_timer_queue.cpp
-std::uint32_t __fastcall Win32_CTimer_StartPeriodic(framework::TimerFields* self, void*,
-                                                    std::uint32_t ms);  // game/framework/win32_timer_queue.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct AllocatingSList;

@@ -473,7 +473,7 @@ needs a decision.
   MSVC 6 strings), Dirk::CPlayer's wstring members (0x49f620,
   0x49f750) and SendSetup 0x49fdf0. Small and medium ones first.
 
-## Standalone stage 3, step 1 (calls): leftovers (round d, 2026-12-12)
+## Standalone stage 3, step 1 (calls): leftovers (rounds d and e, 2026-12-12/14)
 
 The round converted 8,724 calls by address to `S3RE_CALL` /
 `S3RE_CALL_AS` (game/call.h). Left, from the agents' reports:
@@ -484,60 +484,39 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
   function's type. Make them typed where the replacement's signature
   allows it (careful: a change of signedness or width changes behaviour,
   e.g. `rand() % 8` became unsigned in d5 and the emulator caught it).
-- **Callees not declarable from other files:** their parameter types are
-  in an anonymous namespace (CUpDown, ButtonFields/ScrollBarFields,
-  ui_control_members types, Msvc6Tm/Msvc6File/FILE wrappers for
-  HostCrt_Fopen/Localtime/..., Win32_CTimer_*, DisplayOptions,
-  ClientArgs, DirectPlayName, GroupRecord/ChatMessage, LogicRecord24,
-  old_iostream's Ios). Move those structs to headers, then convert.
-- **Name clashes** between callee types and caller structs (`Message`,
-  `ClipRect`, `SurfaceDesc` in ui files).
+- **Round e (2026-12-14, three agents by folder)** converted 485 of the
+  494 calls by address left after round d (9,229 S3RE_CALL sites);
+  types moved out of anonymous namespaces into headers (TimerFields:
+  framework/win32_timer.h; ui::Message: ui/ui_message.h; the ui control
+  field structs: ui/ui_control_fields.h; DisplayOptions; LogicRecord24;
+  CrtTm; NetThreadBase and the net message structs; GroupRecord;
+  SlotInfo; ...). Byte-returning callees keep `static_cast<uint8>` /
+  `& 0xff` where callers read AL; NewGame and ReadSettings name the real
+  replacement (the tooling hooks stay in the injected build). **Left
+  (9):**
+  - on purpose (tests that run the original): `directx_gamebase_tests`
+    RunOriginalMain, `host_crt_eh` 0x62a9c1, `zlib_inflate_tests`
+    StartStream (and inflate, not counted);
+  - callers that return the callee's EAX while our replacement is void:
+    lobby_player_records.cpp `CallTidy` (`String_Tidy`) and
+    `~CLobbyClientError` (`Win32_CObject_Destroy`);
+  - `WaitFor` 0x463100 in menu_net_thread_step.cpp and
+    net_thread_step.cpp: only the `--fast` tooling hook is registered
+    there (tooling/fast.cpp); name a game replacement first;
+  - console_enter_state.cpp: the CLobbyClient constructor takes
+    `ClientArgs` by value, anonymous in net/lobby_client_construct.cpp;
+  - ui_group_members.cpp's test call of `CButton_OnMouseLeave`
+    (0x41ab70): its hooked signature takes ui_button_scroll.cpp's
+    anonymous words view; switch it to `ui::Message` first.
 - **msvc6/deleting_destructors.cpp** (~196 `DeletingDestructor(0x...)`
   sites) and the adjustor/jump thunks without a C++ definition: step 2
   (compiler stubs).
-- **Byte-returning getters** called by address (GameSettings IsSavegame,
-  Option2A, ...): left because a uint8 return leaves EAX's upper bytes
-  different; needs a look at what the callers use.
-- **Calls registered only by tooling hooks** (0x431ab0 NewGame,
-  0x40d700 ReadSettings, WaitFor): name the real replacement, keeping the
-  tooling hook in the injected build.
-- **game/net (round e1, 2026-12-14):** 176 of its 180 calls by address
-  converted; types moved to headers for it: `lobby::GroupRecord`
-  (lobby_client_layout.h), `framework::TimerFields` (framework_layout.h),
-  `SlotInfo` (ui/game_settings_layout.h), `net::NetThreadBase`,
-  `net::ExecuteToMessage` / `NetMessageHead` / `TickMessage`
-  (net_thread_layout.h), `ConnectionShortcutArg` / `RunningSessionArg`
-  (menu_shared_layout.h). Left: lobby_player_records.cpp `CallTidy`
-  (callers return `_Tidy`'s EAX; `String_Tidy` is void) and
-  `~CLobbyClientError` returning `~CObject`'s EAX (`Win32_CObject_Destroy`
-  is void); `WaitFor` 0x463100 in menu_net_thread_step.cpp and
-  net_thread_step.cpp (only the tooling hook is registered, see above).
 - **Addresses as data** (cleanup stacks, callbacks, function tables) and
   **virtual calls**: step 3 (vtables) and later.
-- **Round e3 (2026-12-14; framework, ai, logic, map, fileformats, world,
-  environment, watcom, msvc6, thirdparty):** 148 of the 153 counted
-  sites converted, plus 7 calls through namespace-qualified constants the
-  lint doesn't count, two sync_dump fprintf pointers and ReadSettings'
-  tooling-hook call (8,736 -> 8,894 S3RE_CALL sites). `LogicRecord24`
-  moved to `game/logic/logic_thread_layout.h` and `msvc6/crt_time.cpp`'s
-  `CrtTm` out of the anonymous namespace. Left by address on purpose:
-  `directx_gamebase_tests` RunOriginalMain (runs the original with its
-  prologue restored), `host_crt_eh` 0x62a9c1 (original against
-  HostIsReadable), `zlib_inflate_tests` StartStream and inflate (the
-  OriginalChain jumps route those addresses to the originals). Left for
-  the game/net owners: `console_enter_state` CLobbyClient constructor
-  (ClientArgs by value, anonymous in net/lobby_client_construct.cpp) and
-  `console_thread_small` CNetThreadBase::SetConnections (NetThreadBase,
-  anonymous in net/net_thread_base.cpp).
 - **Release-only test failures:** 34 in-process tests fail in the Release
   build (before and after the round: HostEh, PngGamma, DirectDrawDevices,
   SurfaceCopy, lobby readers, EventQueueOverflow, ...) and pass in Debug
   (checked for 18 of them). Find out why (uninitialized stack/heap bytes
   compared, optimizer-dependent EAX?) or document that --test is a Debug
   check.
-- **Round e2 (game/ui, game/graphics, game/sound, 2026-12-14):** all
-  161 sites converted except one: ui_group_members.cpp's test call of
-  `CButton_OnMouseLeave` (0x41ab70), whose message parameter is
-  ui_button_scroll.cpp's anonymous words view; the hooked signature would
-  have to take `ui::Message` (game/ui/ui_message.h) first.
 
