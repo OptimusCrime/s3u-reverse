@@ -76,6 +76,8 @@
 
 #include "tooling/windowed.h"
 
+#include "tooling/fault_inject.h"
+
 #include "game/globals.h"
 #include "log.h"
 
@@ -470,7 +472,19 @@ HRESULT __stdcall SurfLock(void* self, RECT* rect, DDSURFACEDESC* desc, DWORD fl
         return DDERR_SURFACELOST;
     }
     using Fn = HRESULT(__stdcall*)(void*, RECT*, DDSURFACEDESC*, DWORD, HANDLE);
-    return Original<Fn>(self, kSurfLock)(self, rect, desc, flags, event);
+    const HRESULT hr = Original<Fn>(self, kSurfLock)(self, rect, desc, flags, event);
+    if (SUCCEEDED(hr) && desc != nullptr && PixelFormatFault() && IsFront(self)) {
+        // --fault dd-pixel-format: a 16-bit format that is neither RGB 565
+        // nor 555 (the surface itself stays 565).
+        static std::atomic<bool> logged{false};
+        if (!logged.exchange(true)) {
+            S3RE_LOG("fault: Lock of the front surface reports RGB 444 (and every later one)");
+        }
+        desc->ddpfPixelFormat.dwRBitMask = 0x0f00;
+        desc->ddpfPixelFormat.dwGBitMask = 0x00f0;
+        desc->ddpfPixelFormat.dwBBitMask = 0x000f;
+    }
+    return hr;
 }
 
 HRESULT __stdcall SurfRestore(void* self) {
@@ -602,6 +616,10 @@ HRESULT __stdcall DDSetCooperativeLevel(void* self, HWND window, DWORD flags) {
 
 HRESULT __stdcall DDSetDisplayMode(void* /*self*/, DWORD width, DWORD height, DWORD bits, DWORD /*refresh*/,
                                    DWORD /*flags*/) {
+    if (TakeDisplayModeFault()) {
+        S3RE_LOG("fault: SetDisplayMode %lux%lux%lu -> DDERR_UNSUPPORTED", width, height, bits);
+        return DDERR_UNSUPPORTED;
+    }
     S3RE_LOG("windowed: SetDisplayMode %lux%lux%lu (no mode change; the window is resized)", width, height, bits);
     g_width = static_cast<LONG>(width);
     g_height = static_cast<LONG>(height);

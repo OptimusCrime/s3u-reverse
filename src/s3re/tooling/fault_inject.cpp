@@ -28,9 +28,47 @@
 //                   0x60e5e0 hands it to the application, whose
 //                   HandleUnhandledException 0x60f010 shows the error box
 //                   and ends the process (exit(-1)).
+//   seh-timer[:DELAY]  like mm-timer, but the failing timeSetEvent raises
+//                   an access violation (RaiseException, "read from 0x10")
+//                   instead of answering 0: the logic thread's SE translator
+//                   (Win32::TranslateStructuredException 0x610380) throws a
+//                   CStructuredException (constructor 0x614610, Describe
+//                   0x614870, RecordExceptionInfo: errorlog.txt), CThread::
+//                   Execute 0x60e2d0 catches it by reference (kind 1, the
+//                   static copy) and the application shows the error box and
+//                   ends the process (exit(-1)).
+//   dd-display-mode  (needs --windowed, whose IDirectDraw2::SetDisplayMode
+//                   replacement answers) the first SetDisplayMode answers
+//                   DDERR_UNSUPPORTED: CConsoleThread::EnterState throws a
+//                   CDirectDrawException (0x5be180), nobody catches it, the
+//                   error box describes it (GetDescription 0x5be4e0,
+//                   ErrorCodeToString 0x5be800) and the process ends.
+//   dd-pixel-format  (needs --windowed) every Lock of the front surface
+//                   reports RGB 444 (16 bits, neither 565 nor 555): the end
+//                   of CGraphicsData::Open 0x5f6fd0 (GfxData.cpp line 0x249)
+//                   ASSERTs: Win32::ThrowAssertmentFailed 0x6119b0
+//                   (CAssertmentFailed), uncaught, the error box, exit.
+//   co-create-guid  the first CoCreateGuid (ole32, S3.EXE's import) answers
+//                   E_FAIL: GameSettings::NewGame's game GUID (GameParams.cpp
+//                   line 171) throws through Win32::ThrowHResult 0x611050
+//                   (CHResult); nobody catches it, the error box, exit.
+//   registry-copy   (no failure) the game's registry key is a copy:
+//                   RegOpenKeyExA / RegCreateKeyExA of HKLM\SOFTWARE\
+//                   BlueByte\Siedler3... open HKCU\Software\s3re-
+//                   registry-copy\BlueByte\Siedler3... instead, which
+//                   tools/registry_copy.py makes (HKLM's values plus a
+//                   preset: patch keys, index servers, GDIMouse) for
+//                   check_scripted.py --registry-setup; the game's writes
+//                   land in the copy too.
+//   box-no          (no failure of its own) boxes with MB_YESNO are answered
+//                   IDNO instead of IDOK: e.g. RunPatches' "patch could not
+//                   be installed" question (tools/virtualstore_setup.py
+//                   preset patches), whose IDNO branch calls
+//                   DeleteDonePatchKeys 0x408f10.
 // With any kind, the game's MessageBoxA import is wrapped: every box is
 // logged ("fault: box ...", caption, text and style) and answered IDOK
-// without showing it, so a run never waits for a click.
+// (box-no: IDNO for MB_YESNO) without showing it, so a run never waits for
+// a click.
 // Every injected failure is logged ("fault: ...").
 
 #include "tooling/fault_inject.h"
@@ -58,7 +96,53 @@ bool g_mciOpen = false;
 bool g_dsound = false;
 long g_dsoundFrom = 1;
 bool g_mmTimer = false;
+bool g_boxNo = false;     // box-no: MB_YESNO boxes answer IDNO
+bool g_sehTimer = false;  // seh-timer: the failing timeSetEvent raises an access violation
 std::uint32_t g_mmTimerDelay = 64;
+std::atomic<bool> g_ddDisplayMode{false};
+bool g_ddPixelFormat = false;
+std::atomic<bool> g_coCreateGuid{false};  // co-create-guid: armed until the first call
+game::CoCreateGuidImport g_realCoCreateGuid = nullptr;
+bool g_registryCopy = false;
+game::RegOpenKeyExAImport g_realRegOpenKeyEx = nullptr;
+game::RegCreateKeyExAImport g_realRegCreateKeyEx = nullptr;
+
+constexpr std::uint32_t kHkeyLocalMachine = 0x80000002;
+constexpr std::uint32_t kHkeyCurrentUser = 0x80000001;
+constexpr char kGameKeyPrefix[] = "SOFTWARE\\BlueByte\\Siedler3";  // compared without case
+constexpr char kCopyRoot[] = "Software\\s3re-registry-copy\\";
+
+// The copy's path for a game key path under HKLM, or "" for any other key.
+std::string RegistryCopyPath(std::uint32_t key, const char* subKey) {
+    constexpr std::size_t prefixLength = sizeof(kGameKeyPrefix) - 1;
+    if (key != kHkeyLocalMachine || subKey == nullptr || _strnicmp(subKey, kGameKeyPrefix, prefixLength) != 0 ||
+        (subKey[prefixLength] != 0 && subKey[prefixLength] != '\\')) {
+        return {};
+    }
+    return std::string(kCopyRoot) + (subKey + sizeof("SOFTWARE\\") - 1);
+}
+
+std::int32_t __stdcall CopyRegOpenKeyEx(std::uint32_t key, const char* subKey, std::uint32_t options, std::uint32_t sam,
+                                        std::uint32_t* result) {
+    const std::string copy = RegistryCopyPath(key, subKey);
+    if (copy.empty()) return g_realRegOpenKeyEx(key, subKey, options, sam, result);
+    const std::int32_t status = g_realRegOpenKeyEx(kHkeyCurrentUser, copy.c_str(), options, sam, result);
+    S3RE_LOG("fault: RegOpenKeyExA %s -> the copy (%d)", subKey, status);
+    return status;
+}
+
+std::int32_t __stdcall CopyRegCreateKeyEx(std::uint32_t key, const char* subKey, std::uint32_t reserved,
+                                          const char* keyClass, std::uint32_t options, std::uint32_t sam,
+                                          const void* security, std::uint32_t* result, std::uint32_t* disposition) {
+    const std::string copy = RegistryCopyPath(key, subKey);
+    if (copy.empty()) {
+        return g_realRegCreateKeyEx(key, subKey, reserved, keyClass, options, sam, security, result, disposition);
+    }
+    const std::int32_t status = g_realRegCreateKeyEx(kHkeyCurrentUser, copy.c_str(), reserved, keyClass, options, sam,
+                                                     security, result, disposition);
+    S3RE_LOG("fault: RegCreateKeyExA %s -> the copy (%d)", subKey, status);
+    return status;
+}
 
 std::atomic<long> g_dsoundCalls{0};
 std::atomic<bool> g_mmTimerFailed{false};
@@ -120,10 +204,25 @@ void* __stdcall FaultGetProcAddress(void* module, const char* name) {
 std::uint32_t __stdcall FaultTimeSetEvent(std::uint32_t delay, std::uint32_t resolution, void* proc,
                                           std::uint32_t user, std::uint32_t flags) {
     if (delay == g_mmTimerDelay && !g_mmTimerFailed.exchange(true)) {
+        if (g_sehTimer) {
+            S3RE_LOG("fault: timeSetEvent(%u ms, resolution %u, flags 0x%x) -> access violation (read from 0x10)",
+                     delay, resolution, flags);
+            const ULONG_PTR information[2] = {0, 0x10};  // a read from address 0x10
+            RaiseException(EXCEPTION_ACCESS_VIOLATION, 0, 2, information);
+            return 0;
+        }
         S3RE_LOG("fault: timeSetEvent(%u ms, resolution %u, flags 0x%x) -> 0", delay, resolution, flags);
         return 0;
     }
     return g_realTimeSetEvent(delay, resolution, proc, user, flags);
+}
+
+std::int32_t __stdcall FaultCoCreateGuid(void* guid) {
+    if (g_coCreateGuid.exchange(false)) {
+        S3RE_LOG("fault: CoCreateGuid -> E_FAIL");
+        return static_cast<std::int32_t>(0x80004005);  // E_FAIL
+    }
+    return g_realCoCreateGuid(guid);
 }
 
 std::string OneLine(const char* text) {
@@ -135,12 +234,21 @@ std::string OneLine(const char* text) {
 }
 
 int __stdcall FaultMessageBox(void* window, const char* text, const char* caption, std::uint32_t type) {
-    S3RE_LOG("fault: box '%s': '%s' (style 0x%x, window %s) -> IDOK", OneLine(caption).c_str(), OneLine(text).c_str(),
-             type, window != nullptr ? "set" : "none");
-    return IDOK;
+    const bool no = g_boxNo && (type & MB_TYPEMASK) == MB_YESNO;
+    S3RE_LOG("fault: box '%s': '%s' (style 0x%x, window %s) -> %s", OneLine(caption).c_str(), OneLine(text).c_str(),
+             type, window != nullptr ? "set" : "none", no ? "IDNO" : "IDOK");
+    return no ? IDNO : IDOK;
 }
 
 }  // namespace
+
+bool PixelFormatFault() {
+    return g_ddPixelFormat;
+}
+
+bool TakeDisplayModeFault() {
+    return g_ddDisplayMode.exchange(false);
+}
 
 void InstallFaultInjection() {
     char value[256] = {};
@@ -167,6 +275,20 @@ void InstallFaultInjection() {
         } else if (item == "mm-timer") {
             g_mmTimer = true;
             if (!argument.empty()) g_mmTimerDelay = static_cast<std::uint32_t>(std::atol(argument.c_str()));
+        } else if (item == "seh-timer") {
+            g_mmTimer = true;
+            g_sehTimer = true;
+            if (!argument.empty()) g_mmTimerDelay = static_cast<std::uint32_t>(std::atol(argument.c_str()));
+        } else if (item == "co-create-guid") {
+            g_coCreateGuid = true;
+        } else if (item == "registry-copy") {
+            g_registryCopy = true;
+        } else if (item == "box-no") {
+            g_boxNo = true;
+        } else if (item == "dd-pixel-format") {
+            g_ddPixelFormat = true;
+        } else if (item == "dd-display-mode") {
+            g_ddDisplayMode = true;
         } else if (!item.empty()) {
             S3RE_LOG("fault: unknown kind '%s' ignored", item.c_str());
         }
@@ -182,12 +304,22 @@ void InstallFaultInjection() {
         g_realGetProcAddress =
             SwapImport<game::GetProcAddressImport>(game::g_importGetProcAddress, &FaultGetProcAddress);
     }
+    if (g_registryCopy) {
+        g_realRegOpenKeyEx = SwapImport<game::RegOpenKeyExAImport>(game::g_importRegOpenKeyExA, &CopyRegOpenKeyEx);
+        g_realRegCreateKeyEx =
+            SwapImport<game::RegCreateKeyExAImport>(game::g_importRegCreateKeyExA, &CopyRegCreateKeyEx);
+    }
+    if (g_coCreateGuid) {
+        g_realCoCreateGuid = SwapImport<game::CoCreateGuidImport>(game::g_importCoCreateGuid, &FaultCoCreateGuid);
+    }
     if (g_mmTimer) {
         g_realTimeSetEvent = SwapImport<game::TimeSetEventImport>(game::g_importTimeSetEvent, &FaultTimeSetEvent);
     }
-    S3RE_LOG("fault: %s (mci-open %d, dsound-create %d from call %ld, mm-timer %d delay %u); message boxes are "
-             "logged and answered IDOK",
-             list.c_str(), g_mciOpen, g_dsound, g_dsoundFrom, g_mmTimer, g_mmTimerDelay);
+    S3RE_LOG("fault: %s (mci-open %d, dsound-create %d from call %ld, mm-timer %d delay %u, seh-timer %d, "
+             "dd-display-mode %d, box-no %d, co-create-guid %d, registry-copy %d, dd-pixel-format %d); message boxes are logged and answered IDOK",
+             list.c_str(), g_mciOpen, g_dsound, g_dsoundFrom, g_mmTimer, g_mmTimerDelay, g_sehTimer,
+             g_ddDisplayMode.load(), g_boxNo, g_coCreateGuid.load(),
+             g_registryCopy, g_ddPixelFormat);
 }
 
 }  // namespace s3re::tooling

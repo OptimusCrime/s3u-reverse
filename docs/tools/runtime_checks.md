@@ -789,8 +789,45 @@ so that the original and our code can be compared on it.
   HandleUnhandledException -> CWindowedApp::OnException -> CApplication::
   HandleUnhandledException shows the "Error!" box ("Multimedia Error #0 at
   iTimerId != NULL, file ...Synchronize.cpp, line 389") and exit(-1)).
+  `seh-timer[:DELAY]` (2026-12-14: like mm-timer, but the failing
+  timeSetEvent raises an access violation, "read from 0x10": the SE
+  translator throws a CStructuredException (constructor, Describe,
+  RecordExceptionInfo appends to `errorlog.txt`), CThread::Execute catches
+  it, the "Error!" box, exit(-1)), `dd-display-mode` (2026-12-14, needs
+  `--windowed`: the first IDirectDraw2::SetDisplayMode answers
+  DDERR_UNSUPPORTED: CConsoleThread::EnterState throws a
+  CDirectDrawException, uncaught, the box describes it with GetDescription
+  / ErrorCodeToString, exit), `dd-pixel-format` (2026-12-14, needs
+  `--windowed`: every Lock of the front surface reports RGB 444, so the
+  end of CGraphicsData::Open ASSERTs: ThrowAssertmentFailed,
+  CAssertmentFailed, uncaught, the box, exit), `co-create-guid` (2026-12-14: the first
+  CoCreateGuid answers E_FAIL: GameSettings::NewGame throws through
+  ThrowHResult, uncaught, the box, exit), `registry-copy` (the game's
+  registry key is a copy, `--registry-setup` below), `box-no` (2026-12-14, no failure: MB_YESNO
+  boxes are answered IDNO, for RunPatches' question below).
   With any kind the MessageBoxA import is wrapped: each box is logged
-  ("fault: box 'CAPTION': 'TEXT' (style ...)") and answered IDOK unseen.
+  ("fault: box 'CAPTION': 'TEXT' (style ...)") and answered IDOK unseen
+  (box-no: IDNO for MB_YESNO).
+- **`check_scripted.py --registry-setup PRESET[,PRESET...]`** (2026-12-14,
+  `tools/registry_copy.py`, with the launcher's `--fault registry-copy`):
+  the game's key (HKLM, not writable without administrator rights; S3.EXE
+  reads it directly, the user's VirtualStore copy was not used in a test
+  run) is replaced by a copy: before each run the check copies HKLM's
+  `SOFTWARE\WOW6432Node\BlueByte\Siedler3` tree to
+  `HKCU\Software\s3re-registry-copy\BlueByte\Siedler3` and adds the
+  presets' values; the fault kind makes the game's RegOpenKeyExA /
+  RegCreateKeyExA of `HKLM\SOFTWARE\BlueByte\Siedler3...` open the copy
+  ("fault: RegOpenKeyExA ... -> the copy"), so the game's writes land
+  there too; the copy is removed after the runs ("registry copy:
+  removed"). Presets: `patches` (an "Index Server" value name, read by
+  GameConfig::ReadSettings through GetValueCount / GetValueInfo /
+  EnumValue; Patches with InPatch 1, KeyName "5" and sub keys 5, 6
+  (not installed, PatchId / Version 1, files that do not exist) and 7
+  (installed): RunPatches asks MB_YESNO, with `--fault box-no` IDNO, then
+  DeleteDonePatchKeys marks and deletes 5 and 6), `gdi-mouse-off`
+  (General\GDIMouse 0: CDrawer::InitSurfaces tries the overlay mouse,
+  Dirk::CMouseSurface). `python tools/registry_copy.py show` lists the
+  copy (serial values hidden).
   Checks: `check_scripted.py fault-mci-open --compare "fault:" -- --fault
   mci-open --fast --seed 4321 --exit-after-ticks 300 -- -map
   Map\MULTI\384-2-Lakes.map` (likewise `dsound-create:1`), and

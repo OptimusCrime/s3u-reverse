@@ -10,4 +10,12 @@ namespace s3re::tooling {
 // when the DLL loads, after the other import patches).
 void InstallFaultInjection();
 
+// --fault dd-display-mode: true once, for the first SetDisplayMode (asked by
+// the --windowed replacement of IDirectDraw2::SetDisplayMode, windowed.cpp).
+bool TakeDisplayModeFault();
+
+// --fault dd-pixel-format: every Lock of the --windowed front surface reports
+// RGB 444 (windowed.cpp).
+bool PixelFormatFault();
+
 }  // namespace s3re::tooling

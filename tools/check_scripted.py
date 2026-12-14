@@ -19,6 +19,10 @@ with ':' -> '_'), for recording the call counts later (this script never
 writes re/whole_game_calls.csv). Logs and traces:
 build/x86/bin/<build>/scripted-check/NAME-<mode>.log/.tsv.
 
+--registry-setup PRESET[,...]: a copy of the game's registry key with the
+presets' values (tools/registry_copy.py), made before each run and removed
+afterwards; the launcher arguments need --fault registry-copy.
+
 Used for the fault runs (--fault), the focus-loss runs (--focus-loss) and
 the building-overlay runs (--input-script with view-building /
 click-building); see docs/tools/runtime_checks.md.
@@ -37,6 +41,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import game_lock  # noqa: E402
+import registry_copy  # noqa: E402
 
 LINE = re.compile(r"^\d\d:\d\d:\d\d\.\d+ \[\s*\d+\] (.*)$")
 POINTER = re.compile(r"0x[0-9a-fA-F]{6,}|\b[0-9A-F]{8}\b")
@@ -107,6 +112,7 @@ def trace_ticks(path):
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")
     argv = sys.argv[1:]
     extra = []
     if "--" in argv:
@@ -126,7 +132,14 @@ def main():
     parser.add_argument("--only", choices=["original", "ours"])
     parser.add_argument("--build", default="Debug")
     parser.add_argument("--no-coverage-log", action="store_true")
+    parser.add_argument("--registry-setup", metavar="PRESET[,PRESET...]",
+                        help="before each run, a copy of the game's registry key with the presets' values "
+                             "(tools/registry_copy.py; the launcher needs --fault registry-copy); removed after the runs")
     args = parser.parse_args(argv)
+    presets = args.registry_setup.split(",") if args.registry_setup else []
+    for preset in presets:
+        if preset not in registry_copy.PRESETS:
+            parser.error(f"unknown registry preset {preset} (known: {', '.join(sorted(registry_copy.PRESETS))})")
 
     bin_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)
     launcher = os.path.join(bin_dir, "s3re_launcher.exe")
@@ -138,7 +151,16 @@ def main():
     modes = [args.only] if args.only else ["original", "ours"]
     before = save_hashes()
     with game_lock.held(f"check_scripted {args.name}"):
-        runs = {mode: run(launcher, bin_dir, work, args.name, mode, args, extra) for mode in modes}
+        try:
+            runs = {}
+            for mode in modes:
+                if presets:
+                    registry_copy.make(presets)
+                runs[mode] = run(launcher, bin_dir, work, args.name, mode, args, extra)
+        finally:
+            if presets:
+                registry_copy.remove()
+                print(f"  registry copy: {'removed' if registry_copy.save() is None else 'NOT REMOVED'}")
     after = save_hashes()
     ok = True
     if before != after:
