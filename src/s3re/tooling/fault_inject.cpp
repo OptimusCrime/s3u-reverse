@@ -44,10 +44,18 @@
 //                   error box describes it (GetDescription 0x5be4e0,
 //                   ErrorCodeToString 0x5be800) and the process ends.
 //   dd-pixel-format  (needs --windowed) every Lock of the front surface
-//                   reports RGB 444 (16 bits, neither 565 nor 555): the end
-//                   of CGraphicsData::Open 0x5f6fd0 (GfxData.cpp line 0x249)
-//                   ASSERTs: Win32::ThrowAssertmentFailed 0x6119b0
-//                   (CAssertmentFailed), uncaught, the error box, exit.
+//                   reports RGB 444 (16 bits, neither 565 nor 555). Meant
+//                   for the ASSERT at the end of CGraphicsData::Open
+//                   0x5f6fd0 (GfxData.cpp line 0x249), but the graphics
+//                   file names carry the format ("siedler3_00.f00f0f.dat"),
+//                   so Open throws Win32::CFileNotFound first (the error
+//                   box "File ... not found!", exit). Run 2026-12-14.
+//   dd-overlay-caps  (needs --windowed) IDirectDraw::GetCaps claims what
+//                   CMouseSurface::IsOverlaySupported 0x469470 asks for;
+//                   with GDIMouse 0 (registry-copy, preset gdi-mouse-off)
+//                   CDrawer::InitSurfaces creates the overlay cursor
+//                   (CMouseSurface::Create, COverlaySurface::Create), which
+//                   DirectDraw refuses: the catch hides and deletes it.
 //   co-create-guid  the first CoCreateGuid (ole32, S3.EXE's import) answers
 //                   E_FAIL: GameSettings::NewGame's game GUID (GameParams.cpp
 //                   line 171) throws through Win32::ThrowHResult 0x611050
@@ -101,6 +109,7 @@ bool g_sehTimer = false;  // seh-timer: the failing timeSetEvent raises an acces
 std::uint32_t g_mmTimerDelay = 64;
 std::atomic<bool> g_ddDisplayMode{false};
 bool g_ddPixelFormat = false;
+bool g_ddOverlayCaps = false;
 std::atomic<bool> g_coCreateGuid{false};  // co-create-guid: armed until the first call
 game::CoCreateGuidImport g_realCoCreateGuid = nullptr;
 bool g_registryCopy = false;
@@ -246,6 +255,10 @@ bool PixelFormatFault() {
     return g_ddPixelFormat;
 }
 
+bool OverlayCapsFault() {
+    return g_ddOverlayCaps;
+}
+
 bool TakeDisplayModeFault() {
     return g_ddDisplayMode.exchange(false);
 }
@@ -285,6 +298,8 @@ void InstallFaultInjection() {
             g_registryCopy = true;
         } else if (item == "box-no") {
             g_boxNo = true;
+        } else if (item == "dd-overlay-caps") {
+            g_ddOverlayCaps = true;
         } else if (item == "dd-pixel-format") {
             g_ddPixelFormat = true;
         } else if (item == "dd-display-mode") {
@@ -316,10 +331,10 @@ void InstallFaultInjection() {
         g_realTimeSetEvent = SwapImport<game::TimeSetEventImport>(game::g_importTimeSetEvent, &FaultTimeSetEvent);
     }
     S3RE_LOG("fault: %s (mci-open %d, dsound-create %d from call %ld, mm-timer %d delay %u, seh-timer %d, "
-             "dd-display-mode %d, box-no %d, co-create-guid %d, registry-copy %d, dd-pixel-format %d); message boxes are logged and answered IDOK",
+             "dd-display-mode %d, box-no %d, co-create-guid %d, registry-copy %d, dd-pixel-format %d, dd-overlay-caps %d); message boxes are logged and answered IDOK",
              list.c_str(), g_mciOpen, g_dsound, g_dsoundFrom, g_mmTimer, g_mmTimerDelay, g_sehTimer,
              g_ddDisplayMode.load(), g_boxNo, g_coCreateGuid.load(),
-             g_registryCopy, g_ddPixelFormat);
+             g_registryCopy, g_ddPixelFormat, g_ddOverlayCaps);
 }
 
 }  // namespace s3re::tooling

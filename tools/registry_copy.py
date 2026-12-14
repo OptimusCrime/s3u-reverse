@@ -31,6 +31,9 @@ DeleteDonePatchKeys / GameConfig::ReadSettings):
             key 7 is installed already and stays.
   gdi-mouse-off  General\\GDIMouse = 0: the software (overlay) mouse cursor
             is tried (CDrawer::InitSurfaces, Dirk::CMouseSurface).
+  no-alpha  General\\NoAlpha = 1, which (GameConfig::ReadSettings) clears
+            the config bytes +0x5a, +0x5b, +0x5d: a flipping primary
+            (CPrimaryFlipSurface) and the alpha shadow method.
 """
 
 import sys
@@ -55,6 +58,9 @@ PRESETS = {
     },
     "gdi-mouse-off": {
         r"1.0\General": {"GDIMouse": (winreg.REG_DWORD, 0)},
+    },
+    "no-alpha": {
+        r"1.0\General": {"NoAlpha": (winreg.REG_DWORD, 1)},
     },
 }
 

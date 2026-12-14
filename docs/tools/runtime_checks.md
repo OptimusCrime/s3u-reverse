@@ -798,9 +798,14 @@ so that the original and our code can be compared on it.
   DDERR_UNSUPPORTED: CConsoleThread::EnterState throws a
   CDirectDrawException, uncaught, the box describes it with GetDescription
   / ErrorCodeToString, exit), `dd-pixel-format` (2026-12-14, needs
-  `--windowed`: every Lock of the front surface reports RGB 444, so the
-  end of CGraphicsData::Open ASSERTs: ThrowAssertmentFailed,
-  CAssertmentFailed, uncaught, the box, exit), `co-create-guid` (2026-12-14: the first
+  `--windowed`: every Lock of the front surface reports RGB 444; meant
+  for CGraphicsData::Open's ASSERT on the format, but the graphics file
+  names carry the format, so Open throws CFileNotFound first: "File
+  siedler3_00.f00f0f.dat not found!", exit), `dd-overlay-caps`
+  (2026-12-14, needs `--windowed`: IDirectDraw::GetCaps claims overlay
+  support; with the registry preset gdi-mouse-off CDrawer::InitSurfaces
+  then creates the overlay cursor, which DirectDraw refuses, and its catch
+  hides and deletes it), `co-create-guid` (2026-12-14: the first
   CoCreateGuid answers E_FAIL: GameSettings::NewGame throws through
   ThrowHResult, uncaught, the box, exit), `registry-copy` (the game's
   registry key is a copy, `--registry-setup` below), `box-no` (2026-12-14, no failure: MB_YESNO

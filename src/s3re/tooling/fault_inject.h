@@ -18,4 +18,8 @@ bool TakeDisplayModeFault();
 // RGB 444 (windowed.cpp).
 bool PixelFormatFault();
 
+// --fault dd-overlay-caps: IDirectDraw::GetCaps claims overlay support
+// (windowed.cpp).
+bool OverlayCapsFault();
+
 }  // namespace s3re::tooling

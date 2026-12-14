@@ -109,6 +109,7 @@ constexpr GUID kRestoredTag = {0x5c3e0002, 0x7a1d, 0x4b8e, {0x9e, 0x31, 0x53, 0x
 
 // IDirectDraw2 vtable slots.
 constexpr int kDDCreateSurface = 6;
+constexpr int kDDGetCaps = 11;
 constexpr int kDDGetDisplayMode = 12;
 constexpr int kDDInitialize = 18;
 constexpr int kDDRestoreDisplayMode = 19;
@@ -588,6 +589,24 @@ HRESULT __stdcall DDCreateSurface(void* self, DDSURFACEDESC* desc, void** out, I
     return hr;
 }
 
+// --fault dd-overlay-caps: the driver caps claim what CMouseSurface::
+// IsOverlaySupported 0x469470 asks for (an overlay, one visible, no
+// alignment or stretch limits, source colour keys on overlays); creating the
+// overlay then fails in DirectDraw itself.
+HRESULT __stdcall DDGetCaps(void* self, DDCAPS* driver, DDCAPS* hel) {
+    using Fn = HRESULT(__stdcall*)(void*, DDCAPS*, DDCAPS*);
+    const HRESULT hr = Original<Fn>(self, kDDGetCaps)(self, driver, hel);
+    if (SUCCEEDED(hr) && driver != nullptr && OverlayCapsFault()) {
+        S3RE_LOG("fault: GetCaps claims overlay support (caps 0x%lx -> overlay)", driver->dwCaps);
+        driver->dwCaps = (driver->dwCaps | DDCAPS_OVERLAY) &
+                         ~static_cast<DWORD>(DDCAPS_ALIGNBOUNDARYDEST | DDCAPS_ALIGNSIZEDEST | DDCAPS_ALIGNBOUNDARYSRC |
+                                             DDCAPS_ALIGNSIZESRC | DDCAPS_OVERLAYSTRETCH);
+        driver->dwMaxVisibleOverlays = 1;
+        driver->dwCKeyCaps |= DDCKEYCAPS_SRCOVERLAY;
+    }
+    return hr;
+}
+
 HRESULT __stdcall DDGetDisplayMode(void* /*self*/, DDSURFACEDESC* desc) {
     FillMode(desc);
     return DD_OK;
@@ -641,6 +660,7 @@ struct SlotReplacement {
 
 const SlotReplacement kDirectDrawReplacements[] = {
     {kDDCreateSurface, reinterpret_cast<void*>(&DDCreateSurface)},
+    {kDDGetCaps, reinterpret_cast<void*>(&DDGetCaps)},
     {kDDGetDisplayMode, reinterpret_cast<void*>(&DDGetDisplayMode)},
     {kDDInitialize, reinterpret_cast<void*>(&DDInitialize)},
     {kDDRestoreDisplayMode, reinterpret_cast<void*>(&DDRestoreDisplayMode)},
