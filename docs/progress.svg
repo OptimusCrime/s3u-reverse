@@ -3,21 +3,21 @@
 <text x="24" y="66" font-size="56" font-weight="600" fill="#1e2924">100.0%</text>
 <text x="214" y="62" font-size="28" fill="#1e2924">of the game code is reimplemented and verified against the original</text>
 <text x="24" y="127" font-size="20" font-weight="600" fill="#1e2924">Game code</text>
-<rect x="170" y="100" width="1348.3" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 95.9%</title></rect>
-<text x="844.2" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">95.9%</text>
-<rect x="1518.3" y="100" width="57.7" height="40" fill="#4f8fc0"><title>Verified by tests only: 4.1%</title></rect>
-<text x="1547.2" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">4.1%</text>
+<rect x="170" y="100" width="1349.2" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 96.0%</title></rect>
+<text x="844.6" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">96.0%</text>
+<rect x="1519.2" y="100" width="56.8" height="40" fill="#4f8fc0"><title>Verified by tests only: 4.0%</title></rect>
+<text x="1547.6" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">4.0%</text>
 <text x="24" y="181" font-size="20" font-weight="600" fill="#1e2924">All code</text>
-<rect x="170" y="154" width="1297.3" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 92.3%</title></rect>
-<text x="818.6" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">92.3%</text>
-<rect x="1467.3" y="154" width="68.4" height="40" fill="#4f8fc0"><title>Verified by tests only: 4.9%</title></rect>
-<text x="1501.5" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">4.9%</text>
+<rect x="170" y="154" width="1297.9" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 92.3%</title></rect>
+<text x="818.9" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">92.3%</text>
+<rect x="1467.9" y="154" width="67.8" height="40" fill="#4f8fc0"><title>Verified by tests only: 4.8%</title></rect>
+<text x="1501.8" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">4.8%</text>
 <rect x="1535.7" y="154" width="40.3" height="40" fill="#7d8590"><title>C runtime, provided by the platform library: 2.9%</title></rect>
 <text x="24" y="235" font-size="20" font-weight="600" fill="#1e2924">Excl. platform</text>
-<rect x="170" y="208" width="1335.6" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 95.0%</title></rect>
-<text x="837.8" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">95.0%</text>
-<rect x="1505.6" y="208" width="70.4" height="40" fill="#4f8fc0"><title>Verified by tests only: 5.0%</title></rect>
-<text x="1540.8" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">5.0%</text>
+<rect x="170" y="208" width="1336.2" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 95.0%</title></rect>
+<text x="838.1" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">95.0%</text>
+<rect x="1506.2" y="208" width="69.8" height="40" fill="#4f8fc0"><title>Verified by tests only: 5.0%</title></rect>
+<text x="1541.1" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">5.0%</text>
 <rect x="170" y="270" width="16" height="16" fill="#3d9a50"/><text x="194" y="284" font-size="19" fill="#1e2924">Verified, identical in a whole-game check</text>
 <rect x="607.2" y="270" width="16" height="16" fill="#4f8fc0"/><text x="631.2" y="284" font-size="19" fill="#1e2924">Verified by tests only</text>
 <rect x="869.6" y="270" width="16" height="16" fill="#f2c86b"/><text x="893.6" y="284" font-size="19" fill="#1e2924">Understood, not reimplemented yet</text>
@@ -25,7 +25,7 @@
 <rect x="170" y="298" width="16" height="16" fill="#7d8590"/><text x="194" y="312" font-size="19" fill="#1e2924">C runtime, provided by the platform library</text>
 <g transform="translate(0 340)">
 <g><rect x="0" y="0" width="1167.3" height="1000" fill="#2b2f36" stroke="#ffffff" stroke-width="2"/>
-<text x="5" y="13" font-size="12" font-weight="600" fill="#ffffff">Game code (Blue Byte) — 100.0% verified (95.9% in a whole game)</text>
+<text x="5" y="13" font-size="12" font-weight="600" fill="#ffffff">Game code (Blue Byte) — 100.0% verified (96.0% in a whole game)</text>
 <g><title>CGameData: 280 functions</title><rect x="2" y="19" width="397.4" height="402.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="4" y="27.5" font-size="8.5" fill="#ffffff">CGameData</text>
 <rect x="2.5" y="30.5" width="143.8" height="309.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::UpdateSettlers @ 0x004e9670
@@ -2844,8 +2844,8 @@
 508 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="751.6" y="407.5" width="10.7" height="14.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnChar @ 0x0045b420
 272 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="751.6" y="422.3" width="10.7" height="14" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnSysKey @ 0x0045b530
-256 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="751.6" y="422.3" width="10.7" height="14" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnSysKey @ 0x0045b530
+256 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="751.6" y="436.3" width="10.7" height="9.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnKey @ 0x0045b370
 176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="762.4" y="407.5" width="9.6" height="9.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::CSiedlerMainWindow @ 0x0045aca0
@@ -2864,16 +2864,16 @@
 128 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="762.4" y="435.5" width="7.2" height="10.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::PostMouseDelta @ 0x0045cea0
 128 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="769.6" y="425.1" width="7.7" height="7.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnNcRButtonDown @ 0x0045c140
-96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="769.6" y="432.4" width="7.7" height="7.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnNcRButtonUp @ 0x0045c1a0
-96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="769.6" y="425.1" width="7.7" height="7.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnNcRButtonDown @ 0x0045c140
+96 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="769.6" y="432.4" width="7.7" height="7.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnNcRButtonUp @ 0x0045c1a0
+96 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="769.6" y="439.8" width="7.7" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::SetActiveMode @ 0x0045ae60
 80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="777.3" y="425.1" width="6.8" height="6.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnNcLButtonDown @ 0x0045c0a0
-80 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="784.1" y="425.1" width="6.8" height="6.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnNcLButtonUp @ 0x0045c0f0
-80 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="777.3" y="425.1" width="6.8" height="6.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnNcLButtonDown @ 0x0045c0a0
+80 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="784.1" y="425.1" width="6.8" height="6.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnNcLButtonUp @ 0x0045c0f0
+80 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="777.3" y="432" width="6.8" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::OnClose @ 0x0045c2c0
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="784.1" y="432" width="6.8" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CSiedlerMainWindow::WindowProc @ 0x0045c820
@@ -6025,12 +6025,12 @@
 <g><title>DirectX::CAppNotActiveException: 4 functions</title><rect x="955.7" y="881.4" width="25.6" height="23.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="956.2" y="881.9" width="15.2" height="22.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CAppNotActiveException::GetDescription @ 0x005b89e0
 544 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="971.3" y="881.9" width="9.4" height="17.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CAppNotActiveException::~CAppNotActiveException @ 0x005b88e0
-256 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="971.3" y="899.2" width="5.6" height="5.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CAppNotActiveException::CAppNotActiveException @ 0x005b8890
-48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="977" y="899.2" width="3.8" height="5.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CAppNotActiveException::scalar_deleting_destructor @ 0x005b88c0
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="971.3" y="881.9" width="9.4" height="17.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CAppNotActiveException::~CAppNotActiveException @ 0x005b88e0
+256 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="971.3" y="899.2" width="5.6" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CAppNotActiveException::CAppNotActiveException @ 0x005b8890
+48 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="977" y="899.2" width="3.8" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CAppNotActiveException::scalar_deleting_destructor @ 0x005b88c0
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>AI::WrappedPos: 9 functions</title><rect x="955.7" y="905.2" width="25.6" height="23.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="956.2" y="905.7" width="12.3" height="11.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::WrappedPos::Step @ 0x00597110
@@ -6361,8 +6361,8 @@
 192 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1079.4" y="834" width="7.1" height="9.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameMainWindow::Create @ 0x005b5d50
 112 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1067.2" y="843.9" width="7.7" height="6.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameMainWindow::OnSysCommand @ 0x005b5e50
-80 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1067.2" y="843.9" width="7.7" height="6.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameMainWindow::OnSysCommand @ 0x005b5e50
+80 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1067.2" y="850.4" width="7.7" height="3.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameMainWindow::OnPaint @ 0x005b5df0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1074.9" y="843.9" width="4.8" height="6.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameMainWindow::OnSetCursor @ 0x005b5e20

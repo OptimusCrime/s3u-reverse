@@ -64,6 +64,7 @@ scripted:evt-play,550,a4219e9,2026-12-14,coverage round 2026-12-14 (cov-net)
 scripted:evt-record,600,a4219e9,2026-12-14,coverage round 2026-12-14 (cov-net)
 scripted:fault-co-create-guid,0,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
 scripted:fault-dd-display-mode,0,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
+scripted:fault-dd-restore,1500,eee5877,2026-12-14,"coverage round 2026-12-14 (cov-errors, round 2)"
 scripted:fault-dsound-create,300,9b8e9dc,2026-12-11,"--fault dsound-create:1 (no sound), 384-2-Lakes seed 4321; traces identical to the original"
 scripted:fault-heap-alloc,0,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
 scripted:fault-mci-open,300,9b8e9dc,2026-12-11,"--fault mci-open (CD-audio open fails, the game goes on without music), 384-2-Lakes seed 4321; traces identical to the original"
@@ -77,6 +78,7 @@ scripted:overlays-slot2,400,9b8e9dc,2026-12-11,"from slot 2.sav, input script bu
 scripted:registry-detach,300,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
 scripted:statistics-slot1,400,f286287,2026-12-11,slot 1.sav with the in-game statistics window driven by input script; traces identical to the original
 scripted:trade-test,6000,f286287,2026-12-11,"--trade-test 100 on random 384,0 seed 1234 (marketplace and trade route built through the game's own code), route overlay by input script; traces identical to the original"
+scripted:window-messages,200,eee5877,2026-12-14,"coverage round 2026-12-14 (cov-errors, round 2)"
 spells:Map\SINGLE\Goldrush.map seed 1234,1200,155f0e9,2026-12-11,--spell-test 300: every player (the map's own players on Map\SINGLE\Goldrush.map) gets mana and two priests and casts its race's 8 spells; original = ours (trace and commands)
 "spells:amazon random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you amazon, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
 "spells:asian random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you asian, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
