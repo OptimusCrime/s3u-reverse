@@ -145,6 +145,11 @@
 // the slot is open again). With --lan-join: the guest clicks its own team
 // and chat cells and types a chat line there, with real input (window
 // messages to the game window, src/s3re/tooling/input_inject.cpp).
+// --lan-team-switch (guest): in the waiting room, before it is ready, the
+// guest asks for another team (a click on the team cell of a row of
+// another team) and, once the host moved it, for its own team again.
+// --lan-open-slot (host): team 0 gets an open slot for that, closed once
+// every player is ready.
 //
 // --stay-active keeps the menus running while the game is in the
 // background (inactive): two fullscreen instances on one machine, only the
@@ -632,6 +637,8 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring menuSave;    // --menu-save
     std::wstring menuMap;     // --menu-map
     bool lanCells = false;    // --lan-cells
+    bool lanTeamSwitch = false;  // --lan-team-switch (guest)
+    bool lanOpenSlot = false;    // --lan-open-slot (host)
     bool lanWarp = false;     // --lan-warp
     bool registryGuard = false;  // --registry-guard
     std::wstring lobbyLogonPlan;  // --lobby-logon-plan
@@ -840,6 +847,10 @@ int wmain(int argc, wchar_t** argv) {
             }
         } else if (arg == L"--lan-cells") {
             lanCells = true;
+        } else if (arg == L"--lan-team-switch") {
+            lanTeamSwitch = true;
+        } else if (arg == L"--lan-open-slot") {
+            lanOpenSlot = true;
         } else if (arg == L"--lan-address" && i + 1 < argc) {
             lanAddress = argv[++i];
             if (lanAddress.empty() || lanAddress.size() > 100) {
@@ -890,7 +901,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] [--spell-test <tick>] [--trade-test <tick>] [--tutorial-walk <ticks>] [--ngo <minutes>] [--computer-race <race>] [--save-at <tick> --save-dir <folder>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--lobby-logon-plan <list>] [--registry-guard] [--ftp-dir <dir>] [--fault <kinds>] [--focus-loss <tick>[,<ms>]] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] [--lan-setup-teams] [--lan-warp] | --lan-join <name> [--lan-address <ip>] [--lan-cells]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|mission|tutorial|load-save|single-player|input-single-player|game-end [--menu-save <name>] [--menu-map <name>] [--menu-mission <n>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--host] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--lobby-logon-plan <list>] [--registry-guard] [--ftp-dir <dir>] [--fault <kinds>] [--focus-loss <tick>[,<ms>]] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] [--lan-setup-teams] [--lan-warp] [--lan-open-slot] | --lan-join <name> [--lan-address <ip>] [--lan-cells] [--lan-team-switch]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|mission|tutorial|load-save|single-player|input-single-player|game-end [--menu-save <name>] [--menu-map <name>] [--menu-mission <n>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--host] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -1153,6 +1164,8 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_LAN_ADDRESS", lanAddress.empty() ? nullptr : lanAddress.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_COMPUTERS", lanComputers.empty() ? nullptr : lanComputers.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_CELLS", lanCells ? L"1" : nullptr);
+    SetEnvironmentVariableW(L"S3RE_LAN_TEAM_SWITCH", lanTeamSwitch ? L"1" : nullptr);
+    SetEnvironmentVariableW(L"S3RE_LAN_OPEN_SLOT", lanOpenSlot ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_LAN_WARP", lanWarp ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_LAN_HUMANS", lanHumans.empty() ? nullptr : lanHumans.c_str());
 
