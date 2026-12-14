@@ -7,6 +7,7 @@ lan:setup-teams,0,9b8e9dc,2026-12-11,"LAN host setup dialog team controls clicke
 lan:tcpip-2p,1500,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lan:tcpip-2p-2c,3000,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lan:tcpip-4p,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
+lan:team-switch-host-leaves,500,a4219e9,2026-12-14,"coverage round 2026-12-14 (cov-net); host side only (identical over its 500 ticks); the guest's play after the host left is not compared exactly, so its log is not recorded"
 lobby:banners,0,197e290,2026-12-11,"19 FTP banner downloads (test PNGs made by tools/lobby_server/testdata/make_banners.py) plus a missing file (550), decoded by LoadBanner/PaintLib/libpng/zlib; server logs, dumps and banner surface hashes identical to the original"
 lobby:coverage,0,66e97ef,2026-12-11,"lobby script coverage.txt with --features and --registry-guard: message board themes, options box, leave/exit, create-group third button, text messages; server logs and dumps identical to the original, registry unchanged"
 lobby:features,0,b369067,2026-12-11,"lobby features check (tools/lobby_scripts/features.txt, server -features): server logs (index, lobby, peer), 1,600 client state dump lines and the chat log identical to the original"
@@ -19,6 +20,7 @@ lobby:tcpip-3p,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host an
 lobby:warp,300,66e97ef,2026-12-11,"two-instance lobby game started with the waiting room's warp button, seed 127; host and guest traces identical, ours = original"
 menu:campaign,1000,8ee2fa9,2026-12-11,"first Roman campaign mission from the campaign dialog, seed 4321; screens and trace identical to the original"
 menu:campaign-end,601,8ee2fa9,2026-12-11,"Roman mission 1 finished at 600, statistics, campaign dialog; identical to the original"
+menu:cancels,0,a4219e9,2026-12-14,coverage round 2026-12-14 (cov-net)
 menu:game-end,601,8ee2fa9,2026-12-11,"384-2-Lakes with 1 computer, give-up 300, finish 600, statistics; identical to the original"
 menu:input-single-player,400,05b92f1,2026-12-11,"single-player menus and game driven by real window messages (input_inject, tools/input_scripts/single_player.txt), seed 4321, Beginner I; 12 screen hashes and trace identical to the original"
 menu:load-save,1000,8ee2fa9,2026-12-11,slot 1.sav chosen in the load-game dialog; screens and trace identical to the original
@@ -56,6 +58,8 @@ save:slot 1.sav,2000,e164ce1,2026-12-11,
 save:slot 2.sav,2000,e164ce1,2026-12-11,
 save:slot 3.sav,2000,e164ce1,2026-12-11,
 scripted:asian-ai-448,20000,f286287,2026-12-11,"random 448,0 seed 777, you Roman vs 3 Asian computers, 20,000 ticks; traces identical to the original"
+scripted:evt-play,550,a4219e9,2026-12-14,coverage round 2026-12-14 (cov-net)
+scripted:evt-record,600,a4219e9,2026-12-14,coverage round 2026-12-14 (cov-net)
 scripted:fault-co-create-guid,0,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
 scripted:fault-dd-display-mode,0,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
 scripted:fault-dsound-create,300,9b8e9dc,2026-12-11,"--fault dsound-create:1 (no sound), 384-2-Lakes seed 4321; traces identical to the original"
