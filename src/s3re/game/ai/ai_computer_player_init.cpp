@@ -57,6 +57,7 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall CComputerPlayer_Destroy(void* self, void* edx);  // ai/ai_computer_player.cpp
 std::uint32_t __fastcall AI_SendToolSetting10(const void* player, const void* area, const void* value);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
@@ -413,7 +414,7 @@ void CompareInit(test::Context& ctx, const InitFns& ours, int cases) {
             stubs.Take();
             // Agents and notes go with the destructor (which releases the
             // land: one reference more than before, so it stays).
-            reinterpret_cast<void(__fastcall*)(void*, void*)>(kDestructor)(object, nullptr);
+            S3RE_CALL(kDestructor, CComputerPlayer_Destroy)(object, nullptr);
             g_aiEvaLand = savedLand;
         }
         areas += static_cast<int>(outcome[0].lists.size());

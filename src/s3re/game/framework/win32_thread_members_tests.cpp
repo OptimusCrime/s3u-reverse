@@ -6,6 +6,7 @@
 // so); the objects are random bytes. Compared: the object bytes, EAX and
 // the calls (pointers into the pool as pool offsets).
 
+#include "game/call.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -16,7 +17,21 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __cdecl Crt_OperatorNew(std::uint32_t size);  // msvc6/crt_heap.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* edx, std::uint32_t a,
+                                                 std::uint32_t b);           // framework/framework_helpers.cpp
+std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* edx);      // framework/framework_small.cpp
+std::uint32_t __fastcall Win32_CEvent_Create(void* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
+                                             std::uint32_t initialState,
+                                             std::uint32_t name);            // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void* edx);       // framework/win32_thread_destructors.cpp
 
 void* __fastcall DirectX_CGameThread_Construct(void* self, void* edx);
 std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void* edx, void* parent);
@@ -346,20 +361,17 @@ int CompareConstructorThrows(test::Context& ctx, GameThreadCtorFn construct, int
 
 // Wrong: no catch (the code before 2026-12-10): the event is not deleted.
 void* __fastcall ConstructWithoutCatch(void* self, void* /*edx*/) {
-    using ThisFn = std::uint32_t(__fastcall*)(void*, void*);
     auto* const bytes = static_cast<std::uint8_t*>(self);
-    reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t)>(kThreadConstruct)(
-        self, nullptr, 0, 0);
+    S3RE_CALL(kThreadConstruct, Win32_CThread_Construct)(self, nullptr, 0, 0);
     try {
-        void* const memory = reinterpret_cast<void*(__cdecl*)(std::uint32_t)>(kOperatorNew)(0x14);
+        void* const memory = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(0x14);
         void* event = memory != nullptr ? reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                                              reinterpret_cast<ThisFn>(kEventConstruct)(memory, nullptr)))
+                                              S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)(memory, nullptr)))
                                         : nullptr;
         std::memcpy(bytes + 0x38, &event, 4);
-        reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                    std::uint32_t)>(kEventCreate)(event, nullptr, 0, 1, 1, 0);
+        S3RE_CALL(kEventCreate, Win32_CEvent_Create)(event, nullptr, 0, 1, 1, 0);
     } catch (...) {
-        reinterpret_cast<ThisFn>(kThreadPartDestruct)(bytes + 4, nullptr);
+        S3RE_CALL(kThreadPartDestruct, Win32_CThread_Destroy)(bytes + 4, nullptr);
         throw;
     }
     return self;

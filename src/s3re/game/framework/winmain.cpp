@@ -35,6 +35,7 @@
 // instead (the number of failed tests becomes the exit code); in original
 // mode the original WinMain runs.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -49,6 +50,11 @@
 #include <iterator>
 #include <cstring>
 #include <vector>
+
+namespace s3re::host {
+// Our replacement called here (S3RE_CALL, game/call.h).
+void __cdecl HostExit(int code);  // ../host/host_mode.cpp
+}  // namespace s3re::host
 
 namespace s3re::game {
 
@@ -371,7 +377,7 @@ int WINAPI WrongYearWinMain(HINSTANCE instance, HINSTANCE previous, LPSTR comman
     SYSTEMTIME now{};
     reinterpret_cast<GetSystemTimeImport>(*reinterpret_cast<void* const*>(kGetSystemTimeImport))(&now);
     if (now.wYear == 2037) {
-        reinterpret_cast<void(__cdecl*)(int)>(kExit)(-1);
+        S3RE_CALL(kExit, host::HostExit)(-1);
     }
     return S3_WinMain(instance, previous, commandLine, showCommand);
 }

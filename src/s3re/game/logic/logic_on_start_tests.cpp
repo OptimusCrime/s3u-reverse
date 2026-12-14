@@ -22,6 +22,7 @@
 // its heap pointers), the world fields OnStart writes, the globals, the
 // call log, the texts, the DebugLogs and the links.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -43,7 +44,15 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);  // ui/game_settings_players.cpp
 
 void __fastcall CLogicThread_OnStart(CLogicThread* self, void* edx);
 using OnStartFn = void(__fastcall*)(CLogicThread* self, void* edx);
@@ -117,10 +126,9 @@ void SetName(String* s, std::uint32_t name) {
 }
 
 void BuildRecords(const Case& c) {
-    using CtorFn = void*(__fastcall*)(void*, void*);
     if (!g_setupsBuilt) {
         for (DirkPlayer& setup : g_setups) {
-            reinterpret_cast<CtorFn>(0x0049e8f0)(&setup, nullptr);
+            S3RE_CALL(0x0049e8f0, DirkPlayer_Construct)(&setup, nullptr);
         }
         g_setupsBuilt = true;
     }
@@ -204,7 +212,7 @@ Log* g_log = nullptr;
 void ThrowTestException() {
     static std::uint32_t value = 0x7e57;
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&value, throw_info::kInt);
 }
 
 // OnStart with a game C++ exception caught: true when one came out.

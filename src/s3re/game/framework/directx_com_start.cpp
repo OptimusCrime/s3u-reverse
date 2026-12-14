@@ -285,7 +285,7 @@ int CompareCom(test::Context& ctx, const ComFunctions& candidate, int cases) {
 
 // Wrong: CWindowedApp::OnStart gets the subobject itself.
 std::uint32_t __fastcall WrongAppStart(void* self, void*) {
-    reinterpret_cast<ThisFn>(kWindowedAppOnStart)(self, nullptr);
+    S3RE_CALL(kWindowedAppOnStart, Win32_CWindowedApp_OnStart)(self, nullptr);
     return InitializeCom(texts::kDxbaseFile.c_str(), kLineDxbase);
 }
 

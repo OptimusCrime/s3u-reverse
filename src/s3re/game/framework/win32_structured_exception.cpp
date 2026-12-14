@@ -799,7 +799,7 @@ void __cdecl WrongTranslateStructured(std::uint32_t code, EXCEPTION_POINTERS* po
     alignas(4) std::uint8_t object[sizeof(CStructuredException)] = {};
     CallThis(kCStructuredExceptionConstruct, object, code, pointers, 0);
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(object, throw_info::kCStructuredException);
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(object, throw_info::kCStructuredException);
 }
 
 // --- the small copies and the stream destructor ---

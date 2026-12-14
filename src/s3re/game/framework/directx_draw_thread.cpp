@@ -69,6 +69,11 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -357,7 +362,7 @@ void MaybeThrow(std::uint32_t slot) {
         [] {
             void* object = g_script->thrownObject;
             using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-            reinterpret_cast<ThrowFn>(kCxxThrowException)(&object, g_script->throwInfo);
+            S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&object, g_script->throwInfo);
         },
         [] { g_script->log.push_back(0x0f1u); });
 }

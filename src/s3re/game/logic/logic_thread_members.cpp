@@ -70,14 +70,6 @@ std::uint32_t CallThread(CLogicThread* thread, Args... args) {
     return reinterpret_cast<Fn>(Address)(thread, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
-#pragma pack(push, 1)
-// The map-effect draw record (DrawData+0xc690c, 100 of them; re/logic_thread.md).
-struct LogicRecord24 {
-    std::uint32_t values[9];
-};
-#pragma pack(pop)
-static_assert(sizeof(LogicRecord24) == 0x24);
-
 }  // namespace
 
 using SetupFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t a1, std::uint32_t a2,

@@ -506,7 +506,7 @@ void __fastcall WrongClearTileOwner(CGameData* world, void* edx, std::uint32_t x
     const bool owned = TileAt(world, x, y).owner != kFree;
     CGameData_ClearTileOwner(world, edx, x, y);
     if (owned && TileAt(world, x, y).area >= layout::kTileAreaWater) {
-        reinterpret_cast<TileFn>(kSplitAreaAtTile)(world, nullptr, x, y);
+        S3RE_CALL(kSplitAreaAtTile, CGameData_SplitAreaAtTile)(world, nullptr, x, y);
     }
 }
 

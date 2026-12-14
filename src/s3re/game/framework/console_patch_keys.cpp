@@ -350,7 +350,7 @@ void ThrowPatchException(std::uintptr_t info) {
     vtable[0] = reinterpret_cast<std::uintptr_t>(&PatchDummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(info));
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(info));
 }
 
 // Logs the call, maybe throws; returns the call's hash.

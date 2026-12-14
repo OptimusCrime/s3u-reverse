@@ -715,7 +715,7 @@ void __fastcall WrongRebuildFog(CGameData* world, void*) {
     for (std::uint32_t slice = 0; slice < kSightSlices; ++slice) {
         CallSlice(fog_callee::kClearSightSlice, world, slice);
     }
-    reinterpret_cast<VoidFn>(fog_callee::kMarkRevealPointsSight)(world, nullptr);
+    S3RE_CALL(fog_callee::kMarkRevealPointsSight, CGameData_MarkRevealPointsSight)(world, nullptr);
     for (std::uint32_t first = 0; first < kFogSteps; ++first) {
         CallSlice(fog_callee::kMarkBuildingSight, world, first);
     }

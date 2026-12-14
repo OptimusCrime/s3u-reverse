@@ -113,6 +113,7 @@ void ImportThunk_5b8fb0();  // ../msvc6/import_thunks.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);  // framework/win32_throwers.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall DirectX_CGameThread_SetActive(void* self, void* /*edx*/,
                                                        std::uint32_t active);      // framework/directx_gamebase.cpp
@@ -833,8 +834,7 @@ test::Rng* g_throwRng = nullptr;
 std::uint32_t __fastcall FakeWait(void* self, void*, std::uint32_t timeout, std::uint32_t all) {
     g_log->insert(g_log->end(), {0x300, Offset(self), timeout, all});
     if (g_throwRng != nullptr && g_throwRng->Chance(1, 3)) {
-        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
-        reinterpret_cast<ThrowFn>(0x00610ba0)("wait", "test", 7);  // Win32::ThrowTimeout
+        S3RE_CALL(0x00610ba0, Win32_ThrowTimeout)("wait", "test", 7);
     }
     return 0x6300;
 }

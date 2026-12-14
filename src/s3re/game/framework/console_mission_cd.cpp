@@ -471,7 +471,7 @@ void __fastcall FakeThrowWin32Error(const char* expression, const char* file, st
     scene::Put32(kExceptionOffset, scene::ThisVtableAddress());
     scene::Put32(kExceptionOffset + 0x18, code != 0 ? (code & 0xffff) | 0x80070000u : 0);
     void* thrown = scene::ScenePtr(kExceptionOffset);
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(throw_info::kCHResultPointer));
 }
 void __cdecl FakeExit(int code) {
     MissionStep({5, static_cast<std::uint32_t>(code)});

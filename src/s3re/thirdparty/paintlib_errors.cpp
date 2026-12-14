@@ -246,7 +246,7 @@ void __cdecl OriginalPngErrorAdapter(std::int32_t, const char* text) { Original_
 void __cdecl OurPngErrorAdapter(std::int32_t, const char* text) { CPNGDecoder_PngError(nullptr, text); }
 // Wrong: raises code 1.
 void __cdecl WrongPngErrorAdapter(std::int32_t, const char* text) {
-    reinterpret_cast<RaiseErrorFn>(kRaiseError)(1, text);
+    S3RE_CALL(kRaiseError, CPicDecoder_raiseError)(1, text);
 }
 
 }  // namespace

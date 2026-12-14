@@ -23,6 +23,7 @@
 // DebugLog calls, the waits, the deleted timeouts, the thread, the queues
 // and rings, and (every `checkpoint` cases, and in Finish) the whole world.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/commands/execute_commands.h"
 #include "game/logic/logic_thread_layout.h"
@@ -43,6 +44,11 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -106,7 +112,7 @@ inline std::uint32_t __fastcall FakeWait(MessageQueue* queue, void*, std::uint32
         constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
         constexpr std::uintptr_t kTimeoutPointerThrowInfo = throw_info::kCTimeoutPointer;
         using ThrowFn = void(__stdcall*)(void* object, const void* info);
-        reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(kTimeoutPointerThrowInfo));
+        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(kTimeoutPointerThrowInfo));
     }
     return 1;
 }

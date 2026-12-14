@@ -135,6 +135,9 @@ std::int32_t __stdcall HostIsReadable(const std::uint32_t* pointer) {
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_heap.cpp,
 // the host's free, a naked function).
 void HostCrt_Free();
+// msvc6/crt_support.cpp and msvc6/crt_heap.cpp
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
+void* __cdecl Crt_Malloc(std::uint32_t size);
 
 namespace {
 
@@ -552,7 +555,7 @@ CatchAction g_catchAction = CatchAction::kNone;
 int g_catchDepth = 0;
 
 void CxxThrow(void* object, const ThrowInfo* info) {
-    reinterpret_cast<void(__stdcall*)(void*, const void*)>(kCxxThrowException)(object, info);
+    S3RE_CALL(kCxxThrowException, Crt_CxxThrowException)(object, info);
 }
 
 void __cdecl BodyThrow(Desc* desc, std::uint32_t /*frame*/) {
@@ -612,7 +615,7 @@ extern "C" void __cdecl HostEhTest_OnCatch(std::uint32_t id, std::uint32_t frame
     }
     ++g_catchDepth;
     if (g_catchAction == CatchAction::kRethrow) {
-        reinterpret_cast<void(__stdcall*)(void*, const void*)>(kCxxThrowException)(nullptr, nullptr);
+        S3RE_CALL(kCxxThrowException, Crt_CxxThrowException)(nullptr, nullptr);
     } else if (g_catchAction == CatchAction::kThrowInt) {
         std::int32_t number = 0x4321;
         CxxThrow(&number, &kThrowInt);
@@ -856,7 +859,7 @@ struct ExceptionObject {
 #pragma pack(pop)
 
 char* GameMalloc(std::uint32_t size) {
-    return reinterpret_cast<char*(__cdecl*)(std::uint32_t)>(kMalloc)(size);
+    return static_cast<char*>(S3RE_CALL(kMalloc, Crt_Malloc)(size));
 }
 
 void MakeException(ExceptionObject* object, const char* text) {

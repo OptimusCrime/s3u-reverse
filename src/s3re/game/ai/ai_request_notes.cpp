@@ -212,7 +212,6 @@ constexpr std::uintptr_t kSiteKindOf = 0x0058ed70;       // AI_SiteKindOf (fastc
 constexpr std::uint8_t kMilitarySite = 3;                // AI_SiteKindOf's kind for military buildings
 constexpr std::uint16_t kNoValue = 0xffff;
 
-using PairFn = std::uint32_t(__fastcall*)(WrappedPos* self, void* edx, std::uint32_t a, std::uint32_t b);
 using SiteKindFn = std::uint32_t(__fastcall*)(std::uint32_t type);
 
 }  // namespace
@@ -438,8 +437,8 @@ void __fastcall WrongGroundInit(void* self, void* edx, std::uint32_t buildingTyp
     // Wrong: the spiral's size is height x width.
     HOUSE_GROUND_REQUEST_NOTE_Init(self, edx, buildingType, x, y, radius);
     auto* note = static_cast<HouseGroundRequestNote*>(self);
-    reinterpret_cast<PairFn>(kSetSize)(&note->spiral, nullptr, g_aiMapSizeY, g_aiMapSizeX);
-    reinterpret_cast<PairFn>(kSetPosition)(&note->spiral, nullptr, note->request.x, note->request.y);
+    S3RE_CALL(kSetSize, AI_WrappedPos_SetSize)(&note->spiral, nullptr, g_aiMapSizeY, g_aiMapSizeX);
+    S3RE_CALL(kSetPosition, AI_WrappedPos_SetPosition)(&note->spiral, nullptr, note->request.x, note->request.y);
 }
 
 }  // namespace

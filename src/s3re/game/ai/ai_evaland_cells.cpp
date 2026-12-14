@@ -776,7 +776,7 @@ void CompareCellFunctions(test::Context& ctx, const CellFunctions& candidate, in
 // Wrong: amounts above 250 halved like the others.
 std::uint32_t __fastcall WrongEvaluateCell(void* self, void* edx, std::uint32_t cellX, std::uint32_t cellY) {
     const std::uint32_t result = AI_CEvaLand_EvaluateCell(self, edx, cellX, cellY);
-    auto* cell = reinterpret_cast<AiGridCell*>(reinterpret_cast<CellCallFn>(kGridCell)(self, nullptr, cellX, cellY));
+    auto* cell = reinterpret_cast<AiGridCell*>(S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(self, nullptr, cellX, cellY));
     if (cell->stones == kStoredMaximum) {
         cell->stones = 125;
     }

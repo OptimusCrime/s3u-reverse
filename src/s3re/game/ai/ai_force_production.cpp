@@ -827,15 +827,14 @@ void __fastcall WrongWood(const std::uint16_t* player, const std::uint16_t* area
         }
         const std::uint32_t number = id;
         using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
-        if (*area != static_cast<std::uint16_t>(reinterpret_cast<BuildingAreaFn>(kBuildingArea)(&number)) ||
+        if (*area != static_cast<std::uint16_t>(S3RE_CALL_AS(kBuildingArea, AI_BuildingArea, BuildingAreaFn)(&number)) ||
             (KeepsWorking(building->art) && building->art != Value(B::SmallTower)) ||
             building->site.boards_missing == 0) {
             continue;
         }
         const std::uint8_t working = *on == 0 ? 1 : 0;
         const auto playerByte = static_cast<std::uint8_t>(*player);
-        using Fn = std::uint32_t(__fastcall*)(const void* player, const void* building, const void* working);
-        reinterpret_cast<Fn>(kSetBuildingWorking)(&playerByte, &number, &working);
+        S3RE_CALL(kSetBuildingWorking, AI_SendSetBuildingWorking)(&playerByte, &number, &working);
     } while (error == 0);
 }
 
@@ -857,14 +856,13 @@ void __fastcall WrongStone(const std::uint16_t* player, const std::uint16_t* are
         }
         const std::uint32_t number = id;
         using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
-        if (*area != static_cast<std::uint16_t>(reinterpret_cast<BuildingAreaFn>(kBuildingArea)(&number)) ||
+        if (*area != static_cast<std::uint16_t>(S3RE_CALL_AS(kBuildingArea, AI_BuildingArea, BuildingAreaFn)(&number)) ||
             KeepsStones(building->art) || building->site.stones_missing == 0) {
             continue;
         }
         const std::uint8_t working = *on == 0 ? 1 : 0;
         const auto playerByte = static_cast<std::uint8_t>(*player);
-        using Fn = std::uint32_t(__fastcall*)(const void* player, const void* building, const void* working);
-        reinterpret_cast<Fn>(kSetBuildingWorking)(&playerByte, &number, &working);
+        S3RE_CALL(kSetBuildingWorking, AI_SendSetBuildingWorking)(&playerByte, &number, &working);
     } while (error == 0);
 }
 
@@ -903,14 +901,15 @@ std::uint32_t __fastcall WrongCheck(void* self, void* edx, RequestNote* note) {
     if (entry.tool == 0) {
         return 1;
     }
-    using AreaFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y);
-    const std::uint32_t area = reinterpret_cast<AreaFn>(kAreaAlongRow)(note->x, note->y);
+    const std::uint32_t area = S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(note->x, note->y);
     const auto goods = static_cast<std::uint8_t>(entry.tool);
     using EnsureFn = std::uint32_t(__fastcall*)(const std::uint8_t* goods, const std::uint8_t* player,
                                                 const void* area);
     (void)self;
     (void)edx;
-    return reinterpret_cast<EnsureFn>(kEnsureGoodsSupply)(&goods, &g_aiPlayerNumber.get(), &area) != 0 ? 1 : 0;
+    return S3RE_CALL_AS(kEnsureGoodsSupply, AI_EnsureGoodsSupply, EnsureFn)(&goods, &g_aiPlayerNumber.get(), &area) != 0
+               ? 1
+               : 0;
 }
 
 }  // namespace
@@ -1008,13 +1007,11 @@ void CompareWorkOnNote(test::Context& ctx, WorkOnNoteFn candidate, int cases) {
 std::uint32_t __fastcall WrongWorkOnNote(void* self, void* edx, RequestNote* note) {
     // Wrong: reports 1 instead of 100.
     using NoteFn = std::uint32_t(__fastcall*)(void* player, void* edx, RequestNote* note);
-    reinterpret_cast<NoteFn>(kDeactivateNoteOf)(g_aiPlayer, nullptr, note);
-    using FlagsFn = std::uint32_t(__fastcall*)(RequestNote* note, void* edx, std::uint32_t bits);
-    reinterpret_cast<FlagsFn>(kSetFlags)(note, nullptr, kNoteFlagWorkedOn);
-    const std::uint32_t found = reinterpret_cast<NoteCheckFn>(kCheckWorkerOrTool)(self, edx, note);
-    using ReportFn = std::uint32_t(__fastcall*)(RequestNote* note, void* edx, std::uint32_t result,
-                                                std::uint32_t value);
-    const std::uint32_t report = reinterpret_cast<ReportFn>(kReportToRequester)(note, nullptr, found != 0 ? 1 : 0, 0);
+    S3RE_CALL_AS(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf, NoteFn)(g_aiPlayer, nullptr, note);
+    S3RE_CALL(kSetFlags, BLACK_BOARD_NOTE_SetFlags)(note, nullptr, kNoteFlagWorkedOn);
+    const std::uint32_t found = S3RE_CALL(kCheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool)(self, edx, note);
+    const std::uint32_t report =
+        S3RE_CALL(kReportToRequester, BLACK_BOARD_NOTE_ReportToRequester)(note, nullptr, found != 0 ? 1 : 0, 0);
     return (report & 0xffff0000u) | kWorkOnNoteResult;
 }
 

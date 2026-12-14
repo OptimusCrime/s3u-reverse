@@ -396,25 +396,21 @@ void ComparePlaceBuilding(test::Context& ctx, PlaceFn candidate, int cases) {
 std::uint32_t __fastcall WrongPlaceBuilding(HouseGroundRequestNote* self, void* edx) {
     // Wrong: skips the small-tower check of military sites.
     const std::uint16_t type = self->request.building_type;
-    using KindFn = std::uint32_t(__fastcall*)(std::uint32_t type);
-    if (static_cast<std::uint8_t>(reinterpret_cast<KindFn>(kSiteKindOf)(type)) != kMilitarySite) {
+    if (static_cast<std::uint8_t>(S3RE_CALL(kSiteKindOf, AI_SiteKindOf)(type)) != kMilitarySite) {
         return HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(self, edx);
     }
     const std::uint32_t x = static_cast<std::uint16_t>(self->spiral.x);
     const std::uint32_t y = static_cast<std::uint16_t>(self->spiral.y);
     using OwnerFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y);
-    if (static_cast<std::uint16_t>(reinterpret_cast<OwnerFn>(kTileOwner)(&x, &y)) != g_aiPlayerNumber) {
+    if (static_cast<std::uint16_t>(S3RE_CALL_AS(kTileOwner, AI_TileOwner, OwnerFn)(&x, &y)) != g_aiPlayerNumber) {
         return 0;
     }
-    using AreaFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y);
-    const std::uint32_t area = reinterpret_cast<AreaFn>(kAreaAlongRow)(x, y);
-    if (reinterpret_cast<IsAllowedFn>(kIsAllowed)(type, area) == 0) {
+    const std::uint32_t area = S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(x, y);
+    if (S3RE_CALL(kIsAllowed, AI_IsAllowedBeforeBasicEconomy)(type, area) == 0) {
         return 0;
     }
     const auto typeByte = static_cast<std::uint8_t>(type);
-    using OrderFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y, const void* type,
-                                               const void* player);
-    return reinterpret_cast<OrderFn>(kOrderPlaceBuilding)(&x, &y, &typeByte, &g_aiPlayerNumber.get());
+    return S3RE_CALL(kOrderPlaceBuilding, AI_OrderPlaceBuilding)(&x, &y, &typeByte, &g_aiPlayerNumber.get());
 }
 
 }  // namespace

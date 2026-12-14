@@ -201,4 +201,14 @@ CLogicThread* LogicThreadOf(T* thread) {
     return reinterpret_cast<CLogicThread*>(thread);
 }
 
+#pragma pack(push, 1)
+// The map-effect draw record (DrawData+0xc690c, 100 of them; re/logic_thread.md):
+// built by LogicRecord24::LogicRecord24 (0x5437e0, logic_thread_members.cpp)
+// for MapEffect::MakeDrawRecord (0x544100, map_effect_queries.cpp).
+struct LogicRecord24 {
+    std::uint32_t values[9];
+};
+#pragma pack(pop)
+static_assert(sizeof(LogicRecord24) == 0x24);
+
 }  // namespace s3re::game

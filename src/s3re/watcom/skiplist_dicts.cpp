@@ -415,7 +415,7 @@ bool CompareKeyValue(test::Context& ctx, IterPairFn candidate, int cases) {
 // Wrong: the count not checked / the pair 4 bytes off.
 std::uint32_t __fastcall WrongDestructor(std::uint32_t self, void*) {
     Field(self, 0) = vt::kSoundUseSkipListBase;
-    const std::uint32_t result = reinterpret_cast<ThisFn>(kDictClear)(self, nullptr);
+    const std::uint32_t result = S3RE_CALL_AS(kDictClear, WCSkipNonTempBase_Clear, ThisFn)(self, nullptr);
     Field(self, 0) = vt::kWCExcept;
     return result;
 }

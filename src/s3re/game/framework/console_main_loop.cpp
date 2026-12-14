@@ -332,7 +332,7 @@ void ThrowFromFake(int which) {
     void* thrown = scene::ScenePtr(at);
     const std::uintptr_t info =
         g_mainCase.foreign[which] ? throw_info::kCHResultPointer : throw_info::kDirectInputException;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(info));
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(info));
 }
 
 bool Limited() { return g_mainCalls >= kCallLimit; }

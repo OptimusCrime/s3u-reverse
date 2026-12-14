@@ -16,6 +16,7 @@
 // is then rewritten: a detached view keeps the old bytes, a third view
 // that wasn't detached shows the new ones.
 
+#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/vtables.h"
@@ -32,6 +33,9 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CFile_Construct(void* self, void* edx);  // framework/framework_helpers.cpp
 
 std::uint32_t __fastcall Win32_CFile_Open(void* self, void* edx, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
@@ -93,7 +97,6 @@ using test::FakeWin32;
 using test::FakeWin32Config;
 
 constexpr std::uintptr_t kCFileConstruct = 0x006195c0;
-using CFileConstructFn = void*(__fastcall*)(void* self, void* edx);
 
 struct Functions {
     FileOpenFn open;
@@ -551,7 +554,7 @@ RealRun RunReal(const Functions& f, const std::string& path, std::uint32_t prote
                 std::uint32_t length) {
     RealRun run;
     void* const file = msvc6::GameOperatorNew(0xc);
-    reinterpret_cast<CFileConstructFn>(kCFileConstruct)(file, nullptr);
+    S3RE_CALL(kCFileConstruct, Win32_CFile_Construct)(file, nullptr);
     Call open{};
     open.op = Op::Open;
     open.self = file;

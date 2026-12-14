@@ -480,7 +480,7 @@ String* __fastcall WrongTimeoutDescribe(void* self, void* edx, String* result) {
 
 std::uint32_t __fastcall WrongDestroy(void* self, void* edx) {
     framework::EraseAndFree(&AsException(self)->message);  // wrong: the name is not freed
-    reinterpret_cast<ThisFn>(kObjectDestroy)(self, edx);
+    S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, edx);
     return 0;
 }
 

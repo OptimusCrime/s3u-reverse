@@ -75,8 +75,6 @@ constexpr std::uintptr_t kAreaGoodsAmount = 0x0059dc10;         // AI::AreaGoods
 constexpr std::uintptr_t kFindNode = 0x00573be0;                // AI::FindNode (fastcall)
 constexpr std::uintptr_t kGetBuilding = 0x0058e170;             // AI::GetBuilding (fastcall)
 
-using HasBuildingNearFn = std::uint32_t(__fastcall*)(std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                                     std::uint32_t distance, std::uint32_t player);
 using BuildingAreaFn = std::uint32_t(__fastcall*)(const void* building);
 using GetBuildingFn = layout::Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
 
@@ -355,8 +353,8 @@ void CompareOrders(test::Context& ctx, const OrderFunctions& candidate, int case
 
 // Wrong: the small towers looked for within 15.
 std::uint32_t __fastcall WrongNoTower(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
-    return reinterpret_cast<HasBuildingNearFn>(kHasBuildingNear)(Value(BuildingType::SmallTower), x, y,
-                                                                 kSmallTowerDistance - 1, player) == 0
+    return S3RE_CALL(kHasBuildingNear, AI_HasBuildingNear)(Value(BuildingType::SmallTower), x, y,
+                                                           kSmallTowerDistance - 1, player) == 0
                ? 1
                : 0;
 }

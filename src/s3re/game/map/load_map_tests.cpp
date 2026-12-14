@@ -16,6 +16,7 @@
 // calls, the CRT rand() state the chunk cache consumes and the CMapFile
 // objects (cached chunks, reference counts).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/objects.h"
@@ -42,6 +43,11 @@ namespace s3re::game {
 
 using fileformats::CMapFile;
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
+std::uint8_t* __fastcall CMapFile_GetChunk(CMapFile* self, void*, std::uint32_t type,
+                                           std::uint32_t subIndex);  // fileformats/map_file.cpp
+
 void __fastcall CGameData_LoadMap(CGameData* world, void* edx, CMapFile* file, const std::uint32_t* slotToPlayer);
 using LoadMapFn = void(__fastcall*)(CGameData* world, void* edx, CMapFile* file, const std::uint32_t* slotToPlayer);
 extern LoadMapFn Original_CGameData_LoadMap;
@@ -65,8 +71,7 @@ constexpr std::uint32_t kNoPlayer = 0xff;
 // it for the colours; one call before the tests makes the later ones
 // side-effect free, as they are in a game (the menus fill the vector).
 void PrepareSettings() {
-    using PlayerSetupFn = void*(__fastcall*)(GameSettings* self, void* edx, std::uint32_t index);
-    reinterpret_cast<PlayerSetupFn>(0x004351e0)(&g_gameSettings.get(), nullptr, 0);
+    S3RE_CALL(0x004351e0, GameSettings_PlayerSetup)(&g_gameSettings.get(), nullptr, 0);
 }
 
 // The slot table CLogicThread::OnStart passes: 20 entries in the game; the
@@ -543,8 +548,7 @@ void __fastcall WrongLoadMapColour(CGameData* world, void* edx, CMapFile* file, 
 // The landscape chunk left cached (one GetChunk too many).
 void __fastcall WrongLoadMapChunk(CGameData* world, void* edx, CMapFile* file, const std::uint32_t* slotToPlayer) {
     CGameData_LoadMap(world, edx, file, slotToPlayer);
-    using GetChunkFn = std::uint8_t*(__fastcall*)(CMapFile*, void*, std::uint32_t, std::uint32_t);
-    reinterpret_cast<GetChunkFn>(0x004a60f0)(file, nullptr, 6, 0);
+    S3RE_CALL(0x004a60f0, CMapFile_GetChunk)(file, nullptr, 6, 0);
 }
 
 }  // namespace

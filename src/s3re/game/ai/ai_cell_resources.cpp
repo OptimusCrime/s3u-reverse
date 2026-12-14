@@ -74,6 +74,7 @@
 #include "game/enums/terrain.h"
 #include "game/globals.h"
 #include "game/layout.h"
+#include "game/replacements.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -99,6 +100,10 @@ std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, s
 std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y);  // settlers/miner_jobs.cpp
 std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+void* __fastcall AI_CEvaLand_GridCellOfTile(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_small_helpers.cpp
 
 namespace {
 
@@ -268,7 +273,6 @@ constexpr std::uintptr_t kResourceKindAt = 0x005999e0;    // AI::ResourceKindAt 
 constexpr std::uintptr_t kTileSlope = 0x004faa70;         // CGameData::TileSlope (thiscall)
 constexpr std::uintptr_t kCountResourceInOwnersLand = 0x00599a30;
 
-using TileSlopeFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 constexpr std::uint32_t kFieldSlope = 7;  // grain and rice up to 7, wine from 7
 constexpr std::uint8_t kTileNotFree = layout::kTileBlocked | layout::kTileBuildingFootprint;
@@ -555,7 +559,8 @@ std::uint32_t __fastcall WrongHasResource(std::uint32_t cellX, std::uint32_t cel
         for (std::int32_t x = left; x < left + kCellTiles; ++x) {
             const std::uint32_t copyX = static_cast<std::uint32_t>(x), copyY = static_cast<std::uint32_t>(y);
             if (OwnedBy(x, y, static_cast<std::uint16_t>(player)) &&
-                static_cast<std::uint16_t>(reinterpret_cast<CoordFn>(kStoneAmountAt)(&copyX, &copyY)) != 0) {
+                static_cast<std::uint16_t>(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt)(
+                    reinterpret_cast<const std::uint16_t*>(&copyX), reinterpret_cast<const std::uint16_t*>(&copyY))) != 0) {
                 return 1;
             }
         }
@@ -730,7 +735,7 @@ std::uint32_t __fastcall WrongCount(std::uint32_t cellX, std::uint32_t cellY, st
     for (std::int32_t y = top; y < top + kCellTiles; ++y) {
         for (std::int32_t x = left; x < left + kCellTiles; ++x) {
             if (OwnedBy(x, y, static_cast<std::uint16_t>(player)) && IsFieldLand(x, y, false, false) &&
-                reinterpret_cast<TileSlopeFn>(kTileSlope)(g_aiWorld, nullptr, x, y) < kFieldSlope) {
+                S3RE_CALL(kTileSlope, CGameData_TileSlope)(g_aiWorld, nullptr, x, y) < kFieldSlope) {
                 ++sum;
             }
         }
@@ -822,13 +827,7 @@ bool IsFieldBuilding(std::uint8_t art) {
 
 // The shared search of 0x59a260 / 0x59a7a0.
 std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones, std::uint32_t maxDistance) {
-    using AreaFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y);
-    using GetBuildingFn = const layout::Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
-    using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
-    using DistanceFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-    using CellOfTileFn = const AiGridCell*(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t x,
-                                                        std::uint32_t y);
-    const auto area = static_cast<std::uint16_t>(reinterpret_cast<AreaFn>(kAreaAlongRow)(*x, *y));
+    const auto area = static_cast<std::uint16_t>(S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(*x, *y));
     if (area == kNoArea) {
         return 0;
     }
@@ -836,23 +835,24 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
     std::uint32_t id = 0;
     do {
         ++id;
-        const layout::Building* building = reinterpret_cast<GetBuildingFn>(kGetBuilding)(id, &error);
+        const auto* building =
+            static_cast<const layout::Building*>(S3RE_CALL(kGetBuilding, AI_GetBuilding)(id, &error));
         if (building == nullptr || building->owner != g_aiPlayerNumber || building->buildup != 0 ||
             !IsFieldBuilding(building->art)) {
             continue;
         }
         const std::uint32_t number = id;
-        if (static_cast<std::uint16_t>(reinterpret_cast<BuildingAreaFn>(kBuildingArea)(&number)) != area) {
+        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(
+                reinterpret_cast<const std::uint16_t*>(&number))) != area) {
             continue;
         }
         const std::uint32_t distance =
-            reinterpret_cast<DistanceFn>(kTileDistance)(building->work_x, building->work_y, *x, *y);
+            S3RE_CALL(kTileDistance, TileDistance)(building->work_x, building->work_y, *x, *y);
         if (distance >= maxDistance) {
             continue;
         }
-        const AiGridCell* cell =
-            reinterpret_cast<CellOfTileFn>(kGridCellOfTile)(g_aiLandEvaluation, nullptr, building->work_x,
-                                                            building->work_y);
+        const auto* cell = static_cast<const AiGridCell*>(S3RE_CALL(kGridCellOfTile, AI_CEvaLand_GridCellOfTile)(
+            reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, building->work_x, building->work_y));
         if (stones ? cell->stones_around == 0 : cell->trees_around == 0) {
             continue;
         }
@@ -860,8 +860,8 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
         *y = building->work_y;
         const std::uint8_t owner = stones ? building->owner : g_aiPlayerNumber.get();
         const std::uint32_t player = (reinterpret_cast<std::uint32_t>(cell) & 0xffff0000u) | owner;
-        if (reinterpret_cast<FindCellFn>(kFindResourceCellAround)(x, y, player, stones ? kGoodsStone : kGoodsLog) !=
-            0) {
+        if (S3RE_CALL(kFindResourceCellAround, AI_FindResourceCellAround)(x, y, player,
+                                                                    stones ? kGoodsStone : kGoodsLog) != 0) {
             return 1;
         }
     } while (error == 0);

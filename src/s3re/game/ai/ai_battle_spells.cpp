@@ -411,9 +411,6 @@ std::uint32_t AffordableSlots(const layout::Player& owner, std::uint8_t race, st
     return bits;
 }
 
-using EnemyCountFn = std::int32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                               std::uint32_t distance, std::uint32_t player);
-
 // One mage's turn (0x5953e7..0x595773).
 void CastWithMage(void* self, std::uint32_t player, std::uint32_t mage) {
     const CGameData* world = g_aiMapWorld;
@@ -864,7 +861,7 @@ void CastBattleSpellsWith(void* self, std::uint32_t player, const CastOption (&a
         if (bits == 0) {
             continue;
         }
-        const std::int32_t enemies = reinterpret_cast<EnemyCountFn>(kCountEnemySoldiersNear)(
+        const std::int32_t enemies = S3RE_CALL(kCountEnemySoldiersNear, AI_CountEnemySoldiersNear)(
             &g_aiEnemySearch.get(), nullptr, caster.x, caster.y, kEnemySearchDistance, player);
         const auto random = reinterpret_cast<RandomFn>(kRandom);
         for (std::size_t k = 0; k < raceOptions.count; ++k) {

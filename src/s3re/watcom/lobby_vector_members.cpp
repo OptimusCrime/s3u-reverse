@@ -81,6 +81,11 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h); the lobby records'
 // members in net/ and the CSocketAddress record's in framework/.
@@ -747,7 +752,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp) {
 std::uint32_t __fastcall WrongRemove(VectorBase* self, void* /*edx*/, std::uint32_t index) {
     CallVirtual(Element(self, static_cast<std::int32_t>(self->length) - 1, kGroupSize), kSlotDeletingDestructor, 0);
     for (std::int32_t i = static_cast<std::int32_t>(index); i < static_cast<std::int32_t>(self->length) - 1; ++i) {
-        reinterpret_cast<This1Fn>(kGroupAssign)(
+        S3RE_CALL(kGroupAssign, game::LobbyClient_CGroup_Assign)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(Element(self, i, kGroupSize))), nullptr,
             Element(self, i + 1, kGroupSize));
     }
@@ -1037,7 +1042,7 @@ void FindThrow() {
     vtable[0] = reinterpret_cast<std::uintptr_t>(&FindDummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(game::throw_info::kCHResultPointer));
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(game::throw_info::kCHResultPointer));
 }
 
 bool CallFind(LobbyVector2Fn fn, VectorBase* self, std::uint32_t value, std::uint32_t result, std::uint32_t* eax) {

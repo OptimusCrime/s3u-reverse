@@ -25,9 +25,8 @@ struct Msvc6Tm;
 std::uint32_t __cdecl HostCrt_Strftime(char* buffer, std::uint32_t size, const char* format, const Msvc6Tm* time,
                                        const void* names);
 
-namespace {
-
-// The C runtime's struct tm.
+// The C runtime's struct tm (outside the anonymous namespace: other files
+// declare Crt_strftime with it).
 struct CrtTm {
     std::int32_t sec;
     std::int32_t min;
@@ -40,6 +39,8 @@ struct CrtTm {
     std::int32_t isdst;
 };
 static_assert(sizeof(CrtTm) == 36);
+
+namespace {
 
 using StrftimeLocaleFn = std::uint32_t(__cdecl*)(char* buffer, std::uint32_t max, const char* format,
                                                   const CrtTm* time, void* timeNames);

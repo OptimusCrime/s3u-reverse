@@ -503,6 +503,21 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
   tooling hook in the injected build.
 - **Addresses as data** (cleanup stacks, callbacks, function tables) and
   **virtual calls**: step 3 (vtables) and later.
+- **Round e3 (2026-12-14; framework, ai, logic, map, fileformats, world,
+  environment, watcom, msvc6, thirdparty):** 148 of the 153 counted
+  sites converted, plus 7 calls through namespace-qualified constants the
+  lint doesn't count, two sync_dump fprintf pointers and ReadSettings'
+  tooling-hook call (8,736 -> 8,894 S3RE_CALL sites). `LogicRecord24`
+  moved to `game/logic/logic_thread_layout.h` and `msvc6/crt_time.cpp`'s
+  `CrtTm` out of the anonymous namespace. Left by address on purpose:
+  `directx_gamebase_tests` RunOriginalMain (runs the original with its
+  prologue restored), `host_crt_eh` 0x62a9c1 (original against
+  HostIsReadable), `zlib_inflate_tests` StartStream and inflate (the
+  OriginalChain jumps route those addresses to the originals). Left for
+  the game/net owners: `console_enter_state` CLobbyClient constructor
+  (ClientArgs by value, anonymous in net/lobby_client_construct.cpp) and
+  `console_thread_small` CNetThreadBase::SetConnections (NetThreadBase,
+  anonymous in net/net_thread_base.cpp).
 - **Release-only test failures:** 34 in-process tests fail in the Release
   build (before and after the round: HostEh, PngGamma, DirectDrawDevices,
   SurfaceCopy, lobby readers, EventQueueOverflow, ...) and pass in Debug

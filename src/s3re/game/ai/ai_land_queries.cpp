@@ -341,8 +341,8 @@ std::uint32_t __fastcall WrongAmountNear(std::uint32_t x, std::uint32_t y, std::
 
 std::uint32_t __fastcall WrongFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y) {
     // Wrong: the Asians' rice land by rice_land_around.
-    using CellFn = const AiGridCell*(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t x, std::uint32_t y);
-    const AiGridCell* cell = reinterpret_cast<CellFn>(kGridCellOfTile)(g_aiLandEvaluation, nullptr, *x, *y);
+    const auto* cell = static_cast<const AiGridCell*>(S3RE_CALL(kGridCellOfTile, AI_CEvaLand_GridCellOfTile)(
+        reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, *x, *y));
     if (static_cast<std::uint16_t>(g_aiWorld.get()->players[*player].race) == Value(Race::Asian) &&
         cell->grain_land_around <= kGrainLandAbove) {
         return cell->rice_land_around >= kRiceLandFrom ? 1 : 0;

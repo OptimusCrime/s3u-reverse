@@ -25,6 +25,7 @@
 
 #include "game/call.h"
 #include "game/layout.h"
+#include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -39,6 +40,9 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+LogicRecord24* __fastcall LogicRecord24_Construct_args(LogicRecord24* self, void*, std::uint32_t a1, std::uint32_t a2,
+                                                     std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
+                                                     std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);  // logic/logic_thread_members.cpp
 void* __fastcall MapEffect_DefaultConstruct(layout::MapEffect* self, void*);  // environment/map_effects.cpp
 // environment/map_effects.cpp
 void __fastcall MapEffect_PositionAt(layout::MapEffect* self, void*, std::int32_t tick, std::int32_t* x,
@@ -288,10 +292,7 @@ constexpr std::uintptr_t kMapEffectTileAt = 0x005441c0;
 constexpr std::uintptr_t kDrawRecordConstruct = 0x005437e0;  // LogicRecord24::LogicRecord24 (a1..a9)
 constexpr std::uint32_t kNoGraphic = 0xffffffffu;
 
-struct DrawRecord {
-    std::uint32_t values[9];
-};
-static_assert(sizeof(DrawRecord) == 0x24);
+using DrawRecord = LogicRecord24;  // game/logic/logic_thread_layout.h
 
 }  // namespace
 
@@ -320,10 +321,7 @@ DrawRecord* __fastcall MapEffect_MakeDrawRecord(MapEffect* self, void*, DrawReco
     }
     const std::uint32_t shade = self->brightness != 0 ? self->brightness : brightness;
     DrawRecord record;
-    using ConstructFn = DrawRecord*(__fastcall*)(DrawRecord*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                 std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                 std::uint32_t, std::uint32_t);
-    const DrawRecord* built = reinterpret_cast<ConstructFn>(kDrawRecordConstruct)(
+    const DrawRecord* built = S3RE_CALL(kDrawRecordConstruct, LogicRecord24_Construct_args)(
         &record, nullptr, static_cast<std::uint32_t>(pixelX), static_cast<std::uint32_t>(pixelY),
         static_cast<std::uint32_t>(tileX), static_cast<std::uint32_t>(tileY), graphic, static_cast<std::uint32_t>(frame),
         self->unk38, shade, self->unk34);
