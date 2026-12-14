@@ -556,7 +556,7 @@ Case MakeCase(test::Rng& rng, Target target) {
     c.fixture.thread.initialized = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 1 : rng.Below(2));
     c.throwInfo = 0;
     if ((target == Target::FetchDrawData || target == Target::CreateDrawer) && rng.Chance(1, 3)) {
-        static constexpr std::uintptr_t kInfos[] = {throw_info::kCTimeoutPointer, throw_info::kCTimeoutPointer,
+        static const std::uintptr_t kInfos[] = {throw_info::kCTimeoutPointer, throw_info::kCTimeoutPointer,
                                                     throw_info::kCHResultPointer, throw_info::kAppNotActiveException};
         c.throwInfo = kInfos[rng.Below(4)];
     }

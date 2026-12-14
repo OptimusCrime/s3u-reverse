@@ -19,6 +19,7 @@
 // "stubs-s1") probes the imported call; the in-process test points the
 // import slot at a recorder.
 
+#include "game/global_access.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -40,6 +41,16 @@ constexpr std::uint8_t kModrmJumpAbsolute = 0x25;  // jmp dword ptr [imm32]
 
 }  // namespace
 
+// The slot to jump through: S3.EXE's import slot; in the direct build its
+// copy in g_ourRdata (game/global_access.h), which the host's patched
+// imports (GetModuleHandleA, ...) are written to.
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+using game::g_ourRdata;
+#define S3RE_IMPORT_SLOT(slot) [g_ourRdata + ((slot) - 0x00655000)]  // raw-ok: kRdataBegin
+#else
+#define S3RE_IMPORT_SLOT(slot) ds:[slot]
+#endif
+
 // Each is the original's instruction, naked (fix wip/l3, 2026-12-09; the
 // C++ bodies before could change ECX, EDX and the flags around the call,
 // which the imported function's caller sees directly from the original
@@ -50,7 +61,7 @@ constexpr std::uint8_t kModrmJumpAbsolute = 0x25;  // jmp dword ptr [imm32]
 // Purpose: Shuts COM down for the thread (CoUninitialize), as the
 // application's OnExit when the framework thread ends.
 __declspec(naked) void ImportThunk_5b8fb0() {
-    __asm jmp dword ptr ds:[0x00655380]  // raw-ok: g_importCoUninitialize
+    __asm jmp dword ptr S3RE_IMPORT_SLOT(0x00655380)  // raw-ok: g_importCoUninitialize
 }
 static_assert(game::g_importCoUninitialize.original() == 0x00655380);  // raw-ok: the slot above
 S3RE_HOOK_NAKED(0x005b8fb0, ImportThunk_5b8fb0, NakedFn, Original_ImportThunk_5b8fb0, ImportThunk_5b8fb0);
@@ -58,14 +69,14 @@ S3RE_HOOK_NAKED(0x005b8fb0, ImportThunk_5b8fb0, NakedFn, Original_ImportThunk_5b
 // Purpose: The id of the calling thread (GetCurrentThreadId), for the
 // application object's main thread.
 __declspec(naked) void ImportThunk_622a41() {
-    __asm jmp dword ptr ds:[0x0065526c]  // raw-ok: g_importGetCurrentThreadId
+    __asm jmp dword ptr S3RE_IMPORT_SLOT(0x0065526c)  // raw-ok: g_importGetCurrentThreadId
 }
 static_assert(game::g_importGetCurrentThreadId.original() == 0x0065526c);  // raw-ok: the slot above
 S3RE_HOOK_NAKED(0x00622a41, ImportThunk_622a41, NakedFn, Original_ImportThunk_622a41, ImportThunk_622a41);
 
 // Purpose: The computer player's clock in milliseconds (GetTickCount).
 __declspec(naked) void Impuls_Now() {
-    __asm jmp dword ptr ds:[0x006550b4]  // raw-ok: g_importGetTickCount
+    __asm jmp dword ptr S3RE_IMPORT_SLOT(0x006550b4)  // raw-ok: g_importGetTickCount
 }
 static_assert(game::g_importGetTickCount.original() == 0x006550b4);  // raw-ok: the slot above
 S3RE_HOOK_NAKED(0x0059f2b0, Impuls_Now, NakedFn, Original_Impuls_Now, Impuls_Now);

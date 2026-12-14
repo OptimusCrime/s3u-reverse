@@ -27,8 +27,13 @@
 // injected build keeps the original addresses (tests, emulator). Through
 // GameGlobal this costs nothing: the address is a constant, so the
 // mapping folds away. Raw data addresses elsewhere (the generated
-// static-initializer stubs) go through S3RE_DATA(address). Texts
-// (GameText) keep the original's address for now (step 5).
+// static-initializer stubs) go through S3RE_DATA(address).
+//
+// Constant tables and texts (step 5): the same for S3.EXE's .rdata, copied
+// to g_ourRdata (its import slots included, as the host resolved and
+// patched them); GameText maps its address too. Pointers stored inside
+// the copies still hold S3.EXE's addresses (the original's image stays in
+// place for them until they are relocated).
 
 #include <cstddef>
 #include <cstdint>
@@ -38,19 +43,36 @@ namespace s3re::game {
 
 inline constexpr std::uintptr_t kDataBegin = 0x00692000;  // raw-ok: S3.EXE's .data
 inline constexpr std::uintptr_t kDataBytes = 0x00158ac8;  // its VirtualSize (initialized part 0x116000)
+inline constexpr std::uintptr_t kRdataBegin = 0x00655000;  // raw-ok: S3.EXE's .rdata (import slots first)
+inline constexpr std::uintptr_t kRdataBytes = 0x0003cb36;  // its VirtualSize
 
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-extern std::uint8_t g_ourData[kDataBytes];  // host/our_data.cpp
+extern std::uint8_t g_ourData[kDataBytes];    // host/our_data.cpp
+extern std::uint8_t g_ourRdata[kRdataBytes];  // host/our_data.cpp
 
-// The address our code uses for `address`: in .data, our copy of it.
+// The address our code uses for `address`: in .data or .rdata, our copy.
 inline std::uintptr_t OurDataAddress(std::uintptr_t address) {
-    return address - kDataBegin < kDataBytes ? reinterpret_cast<std::uintptr_t>(&g_ourData[address - kDataBegin])
-                                             : address;
+    if (address - kDataBegin < kDataBytes) {
+        return reinterpret_cast<std::uintptr_t>(&g_ourData[address - kDataBegin]);
+    }
+    if (address - kRdataBegin < kRdataBytes) {
+        return reinterpret_cast<std::uintptr_t>(&g_ourRdata[address - kRdataBegin]);
+    }
+    return address;
+}
+
+// Whether `address` is inside one of our copies.
+inline bool InOurData(std::uintptr_t address) {
+    return address - reinterpret_cast<std::uintptr_t>(g_ourData) < kDataBytes ||
+           address - reinterpret_cast<std::uintptr_t>(g_ourRdata) < kRdataBytes;
 }
 #define S3RE_DATA_CONSTEXPR
 #else
 constexpr std::uintptr_t OurDataAddress(std::uintptr_t address) {
     return address;
+}
+inline bool InOurData(std::uintptr_t) {
+    return false;
 }
 #define S3RE_DATA_CONSTEXPR constexpr
 #endif
@@ -131,9 +153,10 @@ class GameText {
 public:
     explicit constexpr GameText(std::uintptr_t address) : address_(address) {}
 
-    const char* c_str() const { return reinterpret_cast<const char*>(address_); }
+    const char* c_str() const { return reinterpret_cast<const char*>(OurDataAddress(address_)); }
     operator const char*() const { return c_str(); }
-    constexpr std::uintptr_t address() const { return address_; }
+    S3RE_DATA_CONSTEXPR std::uintptr_t address() const { return OurDataAddress(address_); }
+    constexpr std::uintptr_t original() const { return address_; }
 
 private:
     std::uintptr_t address_;

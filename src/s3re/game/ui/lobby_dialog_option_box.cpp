@@ -62,8 +62,8 @@ constexpr std::int32_t kVbPtr = 4;
 constexpr std::size_t kLockBytes = 0x10;
 
 constexpr std::uint32_t kDynamicCast = 0x0061f9f0;    // __RTDynamicCast (cdecl)
-constexpr std::uint32_t kSourceType = type_descriptor::kCScreenElement;  // the element's type
-constexpr std::uint32_t kButtonType = type_descriptor::kCButton;
+const std::uint32_t kSourceType = type_descriptor::kCScreenElement;  // the element's type
+const std::uint32_t kButtonType = type_descriptor::kCButton;
 constexpr std::uint32_t kIsChecked = 0x0041a9a0;      // CButton::IsChecked
 constexpr std::uint32_t kSetCheck = 0x0041aa20;       // CButton::SetCheck
 constexpr std::uint32_t kSetFlagBits = 0x00444b00;    // Lobby_SetFlagBits (stdcall)

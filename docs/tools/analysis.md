@@ -93,6 +93,15 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   `msvc6/vtable_tables.cpp` and its declarations `msvc6/vtable_callees.h`;
   `check` fails if they are out of date. A slot function the tool can't
   declare stops it (fix the type as for declare_callees.py).
+- **The pointers in S3.EXE's data** (standalone stage 3, step 5): `python
+  tools/data_pointers.py report` counts the words of .rdata and .data
+  that hold pointers by kind and lists the unexplained ones; `gen`
+  writes `host/data_pointers.cpp` (the list the host relocates in our
+  copies), `check` fails if it is out of date. Rerun `gen` after a change
+  to re/globals.csv (types: char/integer arrays are pointer-free),
+  re/functions.csv (new function starts) or re/classes.json. Check a
+  change with a host run under `S3RE_HOST_GUARD_DATA=1` (S3.EXE's data
+  inaccessible: a missed pointer faults; docs/standalone_plan.md, step 5).
 
 ## Function inventory
 

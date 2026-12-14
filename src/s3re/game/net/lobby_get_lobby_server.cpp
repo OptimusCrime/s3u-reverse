@@ -113,7 +113,7 @@ constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtoc
 constexpr std::uintptr_t kServerFromStrings = 0x005c46e0;  // CLobbyServer::CLobbyServer_FromStrings
 constexpr std::uintptr_t kServerUnwind = 0x005c5a70;      // ~CLobbyServer (the EH map's)
 constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobbyClientError::CLobbyClientError
-constexpr std::uintptr_t kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
+const std::uintptr_t kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
 constexpr std::uintptr_t kCxxThrow = 0x0061f027;
 
 const std::uint32_t kSortedVtable = vtables::kWCValSortedVector_CLobbyServer;

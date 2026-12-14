@@ -128,8 +128,8 @@ constexpr std::uint32_t kGetCapsGuaranteed = 1;        // DPGETCAPS_GUARANTEED
 constexpr std::uint32_t kCapsGuaranteedSupported = 0x40;  // DPCAPS_GUARANTEEDSUPPORTED
 
 // dplay.h's service provider GUIDs (S3.EXE's copies).
-constexpr std::uintptr_t kGuidModem = 0x0065b518;   // raw-ok: DPSPGUID_MODEM (code constant of 0x46fd38)
-constexpr std::uintptr_t kGuidSerial = 0x0065b508;  // raw-ok: DPSPGUID_SERIAL (code constant of 0x46fd66)
+const std::uintptr_t kGuidModem = S3RE_DATA(0x0065b518);   // raw-ok: DPSPGUID_MODEM (code constant of 0x46fd38)
+const std::uintptr_t kGuidSerial = S3RE_DATA(0x0065b508);  // raw-ok: DPSPGUID_SERIAL (code constant of 0x46fd66)
 
 #pragma pack(push, 1)
 struct DpCaps {  // DPCAPS

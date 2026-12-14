@@ -13,6 +13,8 @@ add_library(s3re SHARED
     # host's C runtime functions
     host/host_mode.cpp
     host/our_data.cpp
+    host/data_relocation.cpp
+    host/data_pointers.cpp
 
     # test/: the differential test harness
     test/difftest.cpp

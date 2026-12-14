@@ -25,7 +25,28 @@
 #define S3RE_VTABLE(name, address) inline constexpr std::uint32_t name = address
 #endif
 
+// S3RE_DATA_CONSTANT(type, kName, address) declares the address of other
+// class data (vbtables, throw infos, type descriptors; standalone stage 3,
+// step 5): in the injected build the original address; with
+// S3RE_DIRECT_CALLS the same offset in our copy of S3.EXE's .rdata or
+// .data (game/global_access.h, host/our_data.cpp; the pointers inside the
+// copy are relocated by host/data_relocation.cpp). Constant-initialized,
+// not constexpr, as S3RE_VTABLE.
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+#define S3RE_DATA_CONSTANT(type, name, address)                                                            \
+    inline const type name = static_cast<type>(reinterpret_cast<std::uintptr_t>(                         \
+        (address) >= 0x00692000 ? &::s3re::game::g_ourData[(address) - 0x00692000]                    \
+                                : &::s3re::game::g_ourRdata[(address) - 0x00655000]))
+#else
+#define S3RE_DATA_CONSTANT(type, name, address) inline constexpr type name = address
+#endif
+
 namespace s3re::game {
+
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+extern std::uint8_t g_ourData[];   // host/our_data.cpp: S3.EXE's .data (0x692000)
+extern std::uint8_t g_ourRdata[];  // and .rdata (0x655000)
+#endif
 
 namespace vtables {
 // Win32::*
@@ -64,7 +85,7 @@ S3RE_VTABLE(kMenusCDrawThread, 0x658474);          // Menus::CDrawThread
 S3RE_VTABLE(kMenusCDrawThread_handle, 0x658468);   // its CWin32Handle part (+4)
 S3RE_VTABLE(kMenusCDrawThread_screen, 0x65845c);   // its CScreen part (+0x54)
 S3RE_VTABLE(kMenusCDrawThread_element, 0x6583d8);  // its CScreenElement virtual base
-inline constexpr std::uint32_t kMenusCDrawThread_vbtable = 0x6584ec;  // the CScreen part's vbtable (+0x58)
+S3RE_DATA_CONSTANT(std::uint32_t, kMenusCDrawThread_vbtable, 0x6584ec);  // the CScreen part's vbtable (+0x58)
 // Menus::priv dialogs whose destructors restore their vtables (ui/menu_dialog_destructors.cpp).
 S3RE_VTABLE(kCMessageBox, 0x6583b8);               // Menus::priv::CMessageBox
 S3RE_VTABLE(kCMessageBox_group, 0x6583ac);         // its CScreenGroup part (+0x38)
@@ -425,12 +446,12 @@ S3RE_VTABLE(kTypeInfo, 0x65db8c);       // type_info (host: msvc6/host_crt_eh.cp
 // a virtual CSurface base have a vbtable per part and their own vtable in
 // the CSurface part.
 S3RE_VTABLE(kCDirectDraw, 0x65cd80);             // DirectX::CDirectDraw
-inline constexpr std::uint32_t kCFlipSurface_vbtable = 0x65cdc4;     // DirectX::CFlipSurface
+S3RE_DATA_CONSTANT(std::uint32_t, kCFlipSurface_vbtable, 0x65cdc4);     // DirectX::CFlipSurface
 S3RE_VTABLE(kCFlipSurface_base, 0x65cdb8);        // its CSurface part
-inline constexpr std::uint32_t kCPrimarySurface_vbtable = 0x65cddc;  // DirectX::CPrimarySurface
+S3RE_DATA_CONSTANT(std::uint32_t, kCPrimarySurface_vbtable, 0x65cddc);  // DirectX::CPrimarySurface
 S3RE_VTABLE(kCPrimarySurface_base, 0x65cdd0);     // its CSurface part
-inline constexpr std::uint32_t kCPrimaryFlipSurface_vbtable = 0x65cdfc;       // DirectX::CPrimaryFlipSurface
-inline constexpr std::uint32_t kCPrimaryFlipSurface_flipVbtable = 0x65cdf4;   // its CFlipSurface part
+S3RE_DATA_CONSTANT(std::uint32_t, kCPrimaryFlipSurface_vbtable, 0x65cdfc);       // DirectX::CPrimaryFlipSurface
+S3RE_DATA_CONSTANT(std::uint32_t, kCPrimaryFlipSurface_flipVbtable, 0x65cdf4);   // its CFlipSurface part
 S3RE_VTABLE(kCPrimaryFlipSurface_base, 0x65cde8);          // its CSurface part
 S3RE_VTABLE(kCOffscreenSurface, 0x65ce08);       // DirectX::COffscreenSurface
 S3RE_VTABLE(kCOverlaySurface, 0x65ce18);         // DirectX::COverlaySurface
@@ -715,250 +736,250 @@ S3RE_VTABLE(kOldIstream, 0x65db44);            // istream
 // Virtual-base tables (vbptr targets) of the exception classes with a
 // virtual base.
 namespace vbtables {
-inline constexpr std::uint32_t kCException = 0x65d898;         // Win32::CException
-inline constexpr std::uint32_t kCRunTimeError = 0x65d884;      // Win32::CRunTimeError
-inline constexpr std::uint32_t kCProgrammingError = 0x65d924;  // Win32::CProgrammingError
-inline constexpr std::uint32_t kCAssertmentFailed = 0x65d8d4;  // Win32::CAssertmentFailed
-inline constexpr std::uint32_t kCOutOfMemory = 0x65d8c0;       // Win32::COutOfMemory
-inline constexpr std::uint32_t kCDataError = 0x65d4c0;         // Lobby::priv::CDataError
-inline constexpr std::uint32_t kCSyncError = 0x65d4d4;         // Lobby::priv::CSyncError
-inline constexpr std::uint32_t kCReparseError = 0x65d4e8;      // Lobby::priv::CReparseError
-inline constexpr std::uint32_t kCSocketError = 0x65d398;       // Lobby::CSocketError
+S3RE_DATA_CONSTANT(std::uint32_t, kCException, 0x65d898);         // Win32::CException
+S3RE_DATA_CONSTANT(std::uint32_t, kCRunTimeError, 0x65d884);      // Win32::CRunTimeError
+S3RE_DATA_CONSTANT(std::uint32_t, kCProgrammingError, 0x65d924);  // Win32::CProgrammingError
+S3RE_DATA_CONSTANT(std::uint32_t, kCAssertmentFailed, 0x65d8d4);  // Win32::CAssertmentFailed
+S3RE_DATA_CONSTANT(std::uint32_t, kCOutOfMemory, 0x65d8c0);       // Win32::COutOfMemory
+S3RE_DATA_CONSTANT(std::uint32_t, kCDataError, 0x65d4c0);         // Lobby::priv::CDataError
+S3RE_DATA_CONSTANT(std::uint32_t, kCSyncError, 0x65d4d4);         // Lobby::priv::CSyncError
+S3RE_DATA_CONSTANT(std::uint32_t, kCReparseError, 0x65d4e8);      // Lobby::priv::CReparseError
+S3RE_DATA_CONSTANT(std::uint32_t, kCSocketError, 0x65d398);       // Lobby::CSocketError
 // The controls' (set by the most derived constructor; game/ui/controls.cpp).
-inline constexpr std::uint32_t kCControl = 0x655d2c;      // CControl
-inline constexpr std::uint32_t kCButton = 0x655f04;       // CButton
-inline constexpr std::uint32_t kCImageButton = 0x655f98;  // CImageButton
-inline constexpr std::uint32_t kCTextButton = 0x6560cc;      // CTextButton
-inline constexpr std::uint32_t kCAnimatedButton = 0x656038;  // CAnimatedButton
-inline constexpr std::uint32_t kCScreenGroup = 0x655bac;     // CScreenGroup
-inline constexpr std::uint32_t kCGroupControl = 0x655e70;          // CGroupControl
-inline constexpr std::uint32_t kCGroupControl_group = 0x655e68;    // its CScreenGroup part (+0x3c)
-inline constexpr std::uint32_t kCScreen = 0x655c98;                // CScreen
-inline constexpr std::uint32_t kCDirectSoundException = 0x65ceac;   // DirectX::CDirectSoundException
-inline constexpr std::uint32_t kCAppNotActiveException = 0x65cbb8;  // DirectX::CAppNotActiveException
+S3RE_DATA_CONSTANT(std::uint32_t, kCControl, 0x655d2c);      // CControl
+S3RE_DATA_CONSTANT(std::uint32_t, kCButton, 0x655f04);       // CButton
+S3RE_DATA_CONSTANT(std::uint32_t, kCImageButton, 0x655f98);  // CImageButton
+S3RE_DATA_CONSTANT(std::uint32_t, kCTextButton, 0x6560cc);      // CTextButton
+S3RE_DATA_CONSTANT(std::uint32_t, kCAnimatedButton, 0x656038);  // CAnimatedButton
+S3RE_DATA_CONSTANT(std::uint32_t, kCScreenGroup, 0x655bac);     // CScreenGroup
+S3RE_DATA_CONSTANT(std::uint32_t, kCGroupControl, 0x655e70);          // CGroupControl
+S3RE_DATA_CONSTANT(std::uint32_t, kCGroupControl_group, 0x655e68);    // its CScreenGroup part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCScreen, 0x655c98);                // CScreen
+S3RE_DATA_CONSTANT(std::uint32_t, kCDirectSoundException, 0x65ceac);   // DirectX::CDirectSoundException
+S3RE_DATA_CONSTANT(std::uint32_t, kCAppNotActiveException, 0x65cbb8);  // DirectX::CAppNotActiveException
 // session 58 (wip/framework-errors)
-inline constexpr std::uint32_t kCHResult = 0x65d8e8;      // Win32::CHResult
-inline constexpr std::uint32_t kCFTPThread = 0x6574ac;    // Menus::priv::CFTPThread (r20-part3)
-inline constexpr std::uint32_t kCMCIException = 0x65d910;  // Win32::CMCIException
-inline constexpr std::uint32_t kCMMException = 0x65d8fc;   // Win32::CMMException
-inline constexpr std::uint32_t kCTimeout = 0x65d938;       // Win32::CTimeout
-inline constexpr std::uint32_t kCDirectInputException = 0x65cc54;  // DirectX::CDirectInputException (wip/drawer-r9)
-inline constexpr std::uint32_t kCDirectPlayException = 0x65ce30;   // DirectX::CDirectPlayException
-inline constexpr std::uint32_t kCDirectDrawException = 0x65cd74;   // DirectX::CDirectDrawException
+S3RE_DATA_CONSTANT(std::uint32_t, kCHResult, 0x65d8e8);      // Win32::CHResult
+S3RE_DATA_CONSTANT(std::uint32_t, kCFTPThread, 0x6574ac);    // Menus::priv::CFTPThread (r20-part3)
+S3RE_DATA_CONSTANT(std::uint32_t, kCMCIException, 0x65d910);  // Win32::CMCIException
+S3RE_DATA_CONSTANT(std::uint32_t, kCMMException, 0x65d8fc);   // Win32::CMMException
+S3RE_DATA_CONSTANT(std::uint32_t, kCTimeout, 0x65d938);       // Win32::CTimeout
+S3RE_DATA_CONSTANT(std::uint32_t, kCDirectInputException, 0x65cc54);  // DirectX::CDirectInputException (wip/drawer-r9)
+S3RE_DATA_CONSTANT(std::uint32_t, kCDirectPlayException, 0x65ce30);   // DirectX::CDirectPlayException
+S3RE_DATA_CONSTANT(std::uint32_t, kCDirectDrawException, 0x65cd74);   // DirectX::CDirectDrawException
 // wip/listview-r10: the controls' vbtables (+4) and their group parts' (+0x3c).
-inline constexpr std::uint32_t kCDialog = 0x6569f4;
-inline constexpr std::uint32_t kCDialog_group = 0x6569ec;
-inline constexpr std::uint32_t kCProgressBar = 0x656804;
-inline constexpr std::uint32_t kCProgressBar_group = 0x6567fc;
-inline constexpr std::uint32_t kCUpDown = 0x65675c;
-inline constexpr std::uint32_t kCUpDown_group = 0x656754;
-inline constexpr std::uint32_t kCListView = 0x656900;
-inline constexpr std::uint32_t kCListView_group = 0x6568f8;
-inline constexpr std::uint32_t kCVScrollBar = 0x656494;
-inline constexpr std::uint32_t kCVScrollBar_group = 0x65648c;
+S3RE_DATA_CONSTANT(std::uint32_t, kCDialog, 0x6569f4);
+S3RE_DATA_CONSTANT(std::uint32_t, kCDialog_group, 0x6569ec);
+S3RE_DATA_CONSTANT(std::uint32_t, kCProgressBar, 0x656804);
+S3RE_DATA_CONSTANT(std::uint32_t, kCProgressBar_group, 0x6567fc);
+S3RE_DATA_CONSTANT(std::uint32_t, kCUpDown, 0x65675c);
+S3RE_DATA_CONSTANT(std::uint32_t, kCUpDown_group, 0x656754);
+S3RE_DATA_CONSTANT(std::uint32_t, kCListView, 0x656900);
+S3RE_DATA_CONSTANT(std::uint32_t, kCListView_group, 0x6568f8);
+S3RE_DATA_CONSTANT(std::uint32_t, kCVScrollBar, 0x656494);
+S3RE_DATA_CONSTANT(std::uint32_t, kCVScrollBar_group, 0x65648c);
 // drawer-r11
-inline constexpr std::uint32_t kCEventQueueOverflow = 0x656b2c;  // CEventQueueOverflow
+S3RE_DATA_CONSTANT(std::uint32_t, kCEventQueueOverflow, 0x656b2c);  // CEventQueueOverflow
 // wip/dialog-r11: the text controls' vbtables (+4) and their group parts' (+0x3c).
-inline constexpr std::uint32_t kCEditControl = 0x655dc0;
-inline constexpr std::uint32_t kCTextView = 0x6565f4;
-inline constexpr std::uint32_t kCTextView_group = 0x6565ec;
-inline constexpr std::uint32_t kCListBox = 0x656544;
-inline constexpr std::uint32_t kCListBox_group = 0x65653c;
-inline constexpr std::uint32_t kCDropdown = 0x6566ac;
-inline constexpr std::uint32_t kCDropdown_group = 0x6566a4;
+S3RE_DATA_CONSTANT(std::uint32_t, kCEditControl, 0x655dc0);
+S3RE_DATA_CONSTANT(std::uint32_t, kCTextView, 0x6565f4);
+S3RE_DATA_CONSTANT(std::uint32_t, kCTextView_group, 0x6565ec);
+S3RE_DATA_CONSTANT(std::uint32_t, kCListBox, 0x656544);
+S3RE_DATA_CONSTANT(std::uint32_t, kCListBox_group, 0x65653c);
+S3RE_DATA_CONSTANT(std::uint32_t, kCDropdown, 0x6566ac);
+S3RE_DATA_CONSTANT(std::uint32_t, kCDropdown_group, 0x6566a4);
 // framework-r11
-inline constexpr std::uint32_t kCFileNotFound = 0x65d8ac;  // Win32::CFileNotFound
+S3RE_DATA_CONSTANT(std::uint32_t, kCFileNotFound, 0x65d8ac);  // Win32::CFileNotFound
 // The application classes' vbptrs (+4; +0 for CMessagedThread) and their
 // CMessagedThread base's (+0xc), as the most derived constructor sets them
 // (framework/win32_app_constructors.cpp).
-inline constexpr std::uint32_t kCMessagedThread = 0x65d7dc;         // Win32::CMessagedThread
-inline constexpr std::uint32_t kWin32CApplication = 0x65d790;       // Win32::CApplication
-inline constexpr std::uint32_t kCWindowedApp = 0x65d844;            // Win32::CWindowedApp
-inline constexpr std::uint32_t kCWindowedApp_messaged = 0x65d838;
-inline constexpr std::uint32_t kDirectXCApplication = 0x65cc20;     // DirectX::CApplication
-inline constexpr std::uint32_t kDirectXCApplication_messaged = 0x65cc14;
-inline constexpr std::uint32_t kCGameApp = 0x65c90c;                // DirectX::CGameApp
-inline constexpr std::uint32_t kCGameApp_messaged = 0x65c900;
-inline constexpr std::uint32_t kCGameAppDraw = 0x65c9b8;            // DirectX::CGameAppDraw
-inline constexpr std::uint32_t kCGameAppDraw_messaged = 0x65c9ac;
+S3RE_DATA_CONSTANT(std::uint32_t, kCMessagedThread, 0x65d7dc);         // Win32::CMessagedThread
+S3RE_DATA_CONSTANT(std::uint32_t, kWin32CApplication, 0x65d790);       // Win32::CApplication
+S3RE_DATA_CONSTANT(std::uint32_t, kCWindowedApp, 0x65d844);            // Win32::CWindowedApp
+S3RE_DATA_CONSTANT(std::uint32_t, kCWindowedApp_messaged, 0x65d838);
+S3RE_DATA_CONSTANT(std::uint32_t, kDirectXCApplication, 0x65cc20);     // DirectX::CApplication
+S3RE_DATA_CONSTANT(std::uint32_t, kDirectXCApplication_messaged, 0x65cc14);
+S3RE_DATA_CONSTANT(std::uint32_t, kCGameApp, 0x65c90c);                // DirectX::CGameApp
+S3RE_DATA_CONSTANT(std::uint32_t, kCGameApp_messaged, 0x65c900);
+S3RE_DATA_CONSTANT(std::uint32_t, kCGameAppDraw, 0x65c9b8);            // DirectX::CGameAppDraw
+S3RE_DATA_CONSTANT(std::uint32_t, kCGameAppDraw_messaged, 0x65c9ac);
 // framework-r12
-inline constexpr std::uint32_t kCStructuredException = 0x65d74c;  // Win32::CStructuredException
+S3RE_DATA_CONSTANT(std::uint32_t, kCStructuredException, 0x65d74c);  // Win32::CStructuredException
 // lobbyclient-r15
-inline constexpr std::uint32_t kCHelperThread = 0x65d00c;  // LobbyClient::priv::CHelperThread (0, 0x18, 0x44)
-inline constexpr std::uint32_t kCLobbyClientError = 0x65d224;  // LobbyClient::CLobbyClientError
+S3RE_DATA_CONSTANT(std::uint32_t, kCHelperThread, 0x65d00c);  // LobbyClient::priv::CHelperThread (0, 0x18, 0x44)
+S3RE_DATA_CONSTANT(std::uint32_t, kCLobbyClientError, 0x65d224);  // LobbyClient::CLobbyClientError
 // r18-part4
-inline constexpr std::uint32_t kCCampaignEndDialog = 0x657bb8;        // Menus::priv::CCampaignEndDialog (+4)
-inline constexpr std::uint32_t kCCampaignEndDialog_group = 0x657bb0;  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCCampaignEndDialog, 0x657bb8);        // Menus::priv::CCampaignEndDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCCampaignEndDialog_group, 0x657bb0);  // its group part (+0x3c)
 // r19-part2
-inline constexpr std::uint32_t kCCreatePlayerDialog = 0x656dfc;        // Menus::priv::CCreatePlayerDialog (+4)
-inline constexpr std::uint32_t kCCreatePlayerDialog_group = 0x656df4;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCBriefingDialog = 0x657db8;        // Menus::priv::CBriefingDialog (+4; r19-part4)
-inline constexpr std::uint32_t kCBriefingDialog_group = 0x657db0;  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCCreatePlayerDialog, 0x656dfc);        // Menus::priv::CCreatePlayerDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCCreatePlayerDialog_group, 0x656df4);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCBriefingDialog, 0x657db8);        // Menus::priv::CBriefingDialog (+4; r19-part4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCBriefingDialog_group, 0x657db0);  // its group part (+0x3c)
 // r20-part4
-inline constexpr std::uint32_t kCLoadGameDialog = 0x657e90;        // Menus::priv::CLoadGameDialog (+4)
-inline constexpr std::uint32_t kCLoadGameDialog_group = 0x657e88;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCGameStatsDialog = 0x658274;        // Menus::priv::CGameStatsDialog (+4)
-inline constexpr std::uint32_t kCGameStatsDialog_group = 0x65826c;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCMainMenu = 0x657b10;        // Menus::priv::CMainMenu (+4; r21-part1)
-inline constexpr std::uint32_t kCMainMenu_group = 0x657b08;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCCampaignDialog = 0x657d10;        // Menus::priv::CCampaignDialog (+4)
-inline constexpr std::uint32_t kCCampaignDialog_group = 0x657d08;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCGameLaunchDialog = 0x6581cc;        // Menus::priv::CGameLaunchDialog (+4)
-inline constexpr std::uint32_t kCGameLaunchDialog_group = 0x6581c4;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCConnectionDialog = 0x657f48;        // Menus::priv::CConnectionDialog (+4)
-inline constexpr std::uint32_t kCConnectionDialog_group = 0x657f40;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCNationSelectDialog = 0x657c60;        // Menus::priv::CNationSelectDialog (+4)
-inline constexpr std::uint32_t kCNationSelectDialog_group = 0x657c58;  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCLoadGameDialog, 0x657e90);        // Menus::priv::CLoadGameDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCLoadGameDialog_group, 0x657e88);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCGameStatsDialog, 0x658274);        // Menus::priv::CGameStatsDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCGameStatsDialog_group, 0x65826c);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCMainMenu, 0x657b10);        // Menus::priv::CMainMenu (+4; r21-part1)
+S3RE_DATA_CONSTANT(std::uint32_t, kCMainMenu_group, 0x657b08);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCCampaignDialog, 0x657d10);        // Menus::priv::CCampaignDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCCampaignDialog_group, 0x657d08);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCGameLaunchDialog, 0x6581cc);        // Menus::priv::CGameLaunchDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCGameLaunchDialog_group, 0x6581c4);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCConnectionDialog, 0x657f48);        // Menus::priv::CConnectionDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCConnectionDialog_group, 0x657f40);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCNationSelectDialog, 0x657c60);        // Menus::priv::CNationSelectDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCNationSelectDialog_group, 0x657c58);  // its group part (+0x3c)
 // r19-part5
-inline constexpr std::uint32_t kCCreditsDialog = 0x65831c;        // Menus::priv::CCreditsDialog (+4)
-inline constexpr std::uint32_t kCCreditsDialog_group = 0x658314;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCMessageBox = 0x6583cc;        // Menus::priv::CMessageBox (+4)
-inline constexpr std::uint32_t kCMessageBox_group = 0x6583c4;  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCCreditsDialog, 0x65831c);        // Menus::priv::CCreditsDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCCreditsDialog_group, 0x658314);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCMessageBox, 0x6583cc);        // Menus::priv::CMessageBox (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCMessageBox_group, 0x6583c4);  // its group part (+0x3c)
 // r20-part1 (lobby dialogs)
-inline constexpr std::uint32_t kCLogonStatusDialog = 0x656d20;        // Menus::priv::CLogonStatusDialog (+4)
-inline constexpr std::uint32_t kCLogonStatusDialog_group = 0x656d18;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCLogonDialog = 0x656c58;        // Menus::priv::CLogonDialog (+4)
-inline constexpr std::uint32_t kCLogonDialog_group = 0x656c50;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCDownloadDialog = 0x656eac;        // Menus::priv::CDownloadDialog (+4)
-inline constexpr std::uint32_t kCDownloadDialog_group = 0x656ea4;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCCreateGroupDialog = 0x656f5c;        // Menus::priv::CCreateGroupDialog (+4)
-inline constexpr std::uint32_t kCCreateGroupDialog_group = 0x656f54;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCMapSelectDialog = 0x658000;        // Menus::priv::CMapSelectDialog (+4)
-inline constexpr std::uint32_t kCMapSelectDialog_group = 0x657ff8;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCLobbyDialog = 0x6570a4;        // Menus::priv::CLobbyDialog (+4)
-inline constexpr std::uint32_t kCLobbyDialog_group = 0x65709c;  // its group part (+0x3c)
-inline constexpr std::uint32_t kCConsoleThread = 0x655428;           // CConsoleThread (+4)
-inline constexpr std::uint32_t kCConsoleThread_messaged = 0x65541c;  // its CMessagedThread part (+0xc)
-inline constexpr std::uint32_t kCGameSetupDialog = 0x65810c;        // Menus::priv::CGameSetupDialog (+4; c3)
-inline constexpr std::uint32_t kCGameSetupDialog_group = 0x658104;  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCLogonStatusDialog, 0x656d20);        // Menus::priv::CLogonStatusDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCLogonStatusDialog_group, 0x656d18);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCLogonDialog, 0x656c58);        // Menus::priv::CLogonDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCLogonDialog_group, 0x656c50);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCDownloadDialog, 0x656eac);        // Menus::priv::CDownloadDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCDownloadDialog_group, 0x656ea4);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCCreateGroupDialog, 0x656f5c);        // Menus::priv::CCreateGroupDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCCreateGroupDialog_group, 0x656f54);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCMapSelectDialog, 0x658000);        // Menus::priv::CMapSelectDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCMapSelectDialog_group, 0x657ff8);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCLobbyDialog, 0x6570a4);        // Menus::priv::CLobbyDialog (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCLobbyDialog_group, 0x65709c);  // its group part (+0x3c)
+S3RE_DATA_CONSTANT(std::uint32_t, kCConsoleThread, 0x655428);           // CConsoleThread (+4)
+S3RE_DATA_CONSTANT(std::uint32_t, kCConsoleThread_messaged, 0x65541c);  // its CMessagedThread part (+0xc)
+S3RE_DATA_CONSTANT(std::uint32_t, kCGameSetupDialog, 0x65810c);        // Menus::priv::CGameSetupDialog (+4; c3)
+S3RE_DATA_CONSTANT(std::uint32_t, kCGameSetupDialog_group, 0x658104);  // its group part (+0x3c)
 // host-ios: the old iostream classes (msvc6/host_crt_iostream.cpp);
 // entry 1 is the offset of the virtual base ios.
-inline constexpr std::uint32_t kOldOstream = 0x65da0c;            // ostream {0, 8}
-inline constexpr std::uint32_t kOldOstreamWithassign = 0x65da1c;  // ostream_withassign {0, 8}
-inline constexpr std::uint32_t kOldOfstream = 0x65da44;           // ofstream {0, 8}
-inline constexpr std::uint32_t kOldFstream_ostream = 0x65da9c;    // fstream's ostream part (+0xc) {0, 8}
-inline constexpr std::uint32_t kOldFstream = 0x65daa4;            // fstream {0, 0x14}
-inline constexpr std::uint32_t kOldOstrstream = 0x65dae4;         // ostrstream {0, 8}
-inline constexpr std::uint32_t kOldIostream_ostream = 0x65db30;   // iostream's ostream part (+0xc) {0, 8}
-inline constexpr std::uint32_t kOldIostream = 0x65db38;           // iostream {0, 0x14}
-inline constexpr std::uint32_t kOldIstream = 0x65db48;            // istream {0, 0xc}
+S3RE_DATA_CONSTANT(std::uint32_t, kOldOstream, 0x65da0c);            // ostream {0, 8}
+S3RE_DATA_CONSTANT(std::uint32_t, kOldOstreamWithassign, 0x65da1c);  // ostream_withassign {0, 8}
+S3RE_DATA_CONSTANT(std::uint32_t, kOldOfstream, 0x65da44);           // ofstream {0, 8}
+S3RE_DATA_CONSTANT(std::uint32_t, kOldFstream_ostream, 0x65da9c);    // fstream's ostream part (+0xc) {0, 8}
+S3RE_DATA_CONSTANT(std::uint32_t, kOldFstream, 0x65daa4);            // fstream {0, 0x14}
+S3RE_DATA_CONSTANT(std::uint32_t, kOldOstrstream, 0x65dae4);         // ostrstream {0, 8}
+S3RE_DATA_CONSTANT(std::uint32_t, kOldIostream_ostream, 0x65db30);   // iostream's ostream part (+0xc) {0, 8}
+S3RE_DATA_CONSTANT(std::uint32_t, kOldIostream, 0x65db38);           // iostream {0, 0x14}
+S3RE_DATA_CONSTANT(std::uint32_t, kOldIstream, 0x65db48);            // istream {0, 0xc}
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
 namespace throw_info {
-inline constexpr std::uintptr_t kCAssertmentFailed = 0x68edf0;
-inline constexpr std::uintptr_t kCOutOfMemory = 0x682f58;
-inline constexpr std::uintptr_t kCDataError = 0x68bfd0;
-inline constexpr std::uintptr_t kCSyncError = 0x68c170;  // Lobby::priv::CSyncError*
-inline constexpr std::uintptr_t kCSocketError = 0x689b98;  // Lobby::CSocketError*
-inline constexpr std::uintptr_t kDirectDrawException = 0x66a698;
-inline constexpr std::uintptr_t kDirectPlayException = 0x681e60;
-inline constexpr std::uintptr_t kDirectSoundException = 0x682dc8;  // DirectX::CDirectSoundException*
-inline constexpr std::uintptr_t kAppNotActiveException = 0x67aee8;  // DirectX::CAppNotActiveException*
-inline constexpr std::uintptr_t kCTimeoutPointer = 0x674f38;  // Win32::CTimeout* (thrown by the queue waits)
-inline constexpr std::uintptr_t kCFileNotFoundPointer = 0x67b828;  // Win32::CFileNotFound* (CFile::Open)
-inline constexpr std::uintptr_t kCReparseErrorPointer = 0x68d148;  // Lobby::priv::CReparseError* (session-r17)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCAssertmentFailed, 0x68edf0);
+S3RE_DATA_CONSTANT(std::uintptr_t, kCOutOfMemory, 0x682f58);
+S3RE_DATA_CONSTANT(std::uintptr_t, kCDataError, 0x68bfd0);
+S3RE_DATA_CONSTANT(std::uintptr_t, kCSyncError, 0x68c170);  // Lobby::priv::CSyncError*
+S3RE_DATA_CONSTANT(std::uintptr_t, kCSocketError, 0x689b98);  // Lobby::CSocketError*
+S3RE_DATA_CONSTANT(std::uintptr_t, kDirectDrawException, 0x66a698);
+S3RE_DATA_CONSTANT(std::uintptr_t, kDirectPlayException, 0x681e60);
+S3RE_DATA_CONSTANT(std::uintptr_t, kDirectSoundException, 0x682dc8);  // DirectX::CDirectSoundException*
+S3RE_DATA_CONSTANT(std::uintptr_t, kAppNotActiveException, 0x67aee8);  // DirectX::CAppNotActiveException*
+S3RE_DATA_CONSTANT(std::uintptr_t, kCTimeoutPointer, 0x674f38);  // Win32::CTimeout* (thrown by the queue waits)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCFileNotFoundPointer, 0x67b828);  // Win32::CFileNotFound* (CFile::Open)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCReparseErrorPointer, 0x68d148);  // Lobby::priv::CReparseError* (session-r17)
 // session 58 (wip/framework-errors)
-inline constexpr std::uintptr_t kCHResultPointer = 0x68ea98;       // Win32::CHResult* (ThrowWin32Error, ThrowHResult)
-inline constexpr std::uintptr_t kCMCIExceptionPointer = 0x68ec98;  // Win32::CMCIException* (ThrowMCIError)
-inline constexpr std::uintptr_t kCMMExceptionPointer = 0x682f68;   // Win32::CMMException* (ThrowMMError)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCHResultPointer, 0x68ea98);       // Win32::CHResult* (ThrowWin32Error, ThrowHResult)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCMCIExceptionPointer, 0x68ec98);  // Win32::CMCIException* (ThrowMCIError)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCMMExceptionPointer, 0x682f68);   // Win32::CMMException* (ThrowMMError)
 // wip/logic-r8
-inline constexpr std::uintptr_t kCEventQueueOverflowPointer = 0x66ed88;  // CEventQueueOverflow* (MessageQueue::Push)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCEventQueueOverflowPointer, 0x66ed88);  // CEventQueueOverflow* (MessageQueue::Push)
 // wip/console-r9
-inline constexpr std::uintptr_t kDirectInputException = 0x681ac0;  // DirectX::CDirectInputException* (0x5b9bb0)
+S3RE_DATA_CONSTANT(std::uintptr_t, kDirectInputException, 0x681ac0);  // DirectX::CDirectInputException* (0x5b9bb0)
 // libs-r10: thrown by value by std::bitset::_Xran and the _Doraise virtuals
-inline constexpr std::uintptr_t kStdOutOfRange = 0x67ef00;  // std::out_of_range
-inline constexpr std::uintptr_t kStdLogicError = 0x67ef78;  // std::logic_error
+S3RE_DATA_CONSTANT(std::uintptr_t, kStdOutOfRange, 0x67ef00);  // std::out_of_range
+S3RE_DATA_CONSTANT(std::uintptr_t, kStdLogicError, 0x67ef78);  // std::logic_error
 // libs-r11: the credits code's cmy::exceptions::Exception, thrown by value (1 byte, never initialized)
-inline constexpr std::uintptr_t kCmyException = 0x680a10;
-inline constexpr std::uintptr_t kStdLengthError = 0x690650;  // std::length_error (its _Doraise)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCmyException, 0x680a10);
+S3RE_DATA_CONSTANT(std::uintptr_t, kStdLengthError, 0x690650);  // std::length_error (its _Doraise)
 // libs-r13: PaintLib's CTextException, thrown by value (CPicDecoder::raiseError)
-inline constexpr std::uintptr_t kCTextException = 0x680e88;
+S3RE_DATA_CONSTANT(std::uintptr_t, kCTextException, 0x680e88);
 // framework-r11: what CWindowedApp::OnException rethrows (framework/win32_app_start.cpp)
-inline constexpr std::uintptr_t kCExceptionPointer = 0x68e728;  // Win32::CException*
-inline constexpr std::uintptr_t kInt = 0x68e718;                // int
-inline constexpr std::uintptr_t kChar = 0x68e708;               // char
+S3RE_DATA_CONSTANT(std::uintptr_t, kCExceptionPointer, 0x68e728);  // Win32::CException*
+S3RE_DATA_CONSTANT(std::uintptr_t, kInt, 0x68e718);                // int
+S3RE_DATA_CONSTANT(std::uintptr_t, kChar, 0x68e708);               // char
 // framework-r12: Win32::TranslateStructuredException throws a CStructuredException by value
-inline constexpr std::uintptr_t kCStructuredException = 0x68e880;
+S3RE_DATA_CONSTANT(std::uintptr_t, kCStructuredException, 0x68e880);
 // libs-r12: the RTTI runtime's errors, thrown by value (msvc6/crt_rtti.cpp)
-inline constexpr std::uintptr_t kNonRttiObject = 0x690750;  // __non_rtti_object
-inline constexpr std::uintptr_t kBadCast = 0x6907b0;        // bad_cast
-inline constexpr std::uintptr_t kBadTypeid = 0x690770;      // bad_typeid
+S3RE_DATA_CONSTANT(std::uintptr_t, kNonRttiObject, 0x690750);  // __non_rtti_object
+S3RE_DATA_CONSTANT(std::uintptr_t, kBadCast, 0x6907b0);        // bad_cast
+S3RE_DATA_CONSTANT(std::uintptr_t, kBadTypeid, 0x690770);      // bad_typeid
 // lobbyclient-r15: Lobby::CSocketError* (caught by the lobby client's helper thread)
-inline constexpr std::uintptr_t kCSocketErrorPointer = 0x689b98;
+S3RE_DATA_CONSTANT(std::uintptr_t, kCSocketErrorPointer, 0x689b98);
 // r20-part5: CLobbySession::GetLobbyServer's throw
-inline constexpr std::uintptr_t kCLobbyClientErrorPointer = 0x683540;  // LobbyClient::CLobbyClientError*
+S3RE_DATA_CONSTANT(std::uintptr_t, kCLobbyClientErrorPointer, 0x683540);  // LobbyClient::CLobbyClientError*
 }  // namespace throw_info
 
 // Type descriptors (catch types).
 namespace type_descriptor {
-inline constexpr std::uintptr_t kCTimeoutPointer = 0x698e98;  // ".PAVCTimeout@Win32@@" (ExecuteCommands' catch)
-inline constexpr std::uintptr_t kCAppNotActiveExceptionPointer = 0x698dd0;  // ".PAVCAppNotActiveException@DirectX@@" (CGameDrawThread::Step's catch)
-inline constexpr std::uintptr_t kCHResultPointer = 0x6968d8;  // ".PAVCHResult@Win32@@" (CMapFileStream's catches)
-inline constexpr std::uintptr_t kCFileNotFoundPointer = 0x69f908;  // ".PAVCFileNotFound@Win32@@" (CMapFileStream::Open)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCTimeoutPointer, 0x698e98);  // ".PAVCTimeout@Win32@@" (ExecuteCommands' catch)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCAppNotActiveExceptionPointer, 0x698dd0);  // ".PAVCAppNotActiveException@DirectX@@" (CGameDrawThread::Step's catch)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCHResultPointer, 0x6968d8);  // ".PAVCHResult@Win32@@" (CMapFileStream's catches)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCFileNotFoundPointer, 0x69f908);  // ".PAVCFileNotFound@Win32@@" (CMapFileStream::Open)
 // ".PAVCDirectSoundException@DirectX@@" (CSoundData::Open's and Restore's catches)
-inline constexpr std::uintptr_t kCDirectSoundExceptionPointer = 0x697510;
+S3RE_DATA_CONSTANT(std::uintptr_t, kCDirectSoundExceptionPointer, 0x697510);
 // wip/ui-gdi batch: ".?AVCDropdown@@" (CListBox::FillBackground 0x420340 asks typeid(*parent) == it)
-inline constexpr std::uintptr_t kCDropdown = 0x6985a8;
+S3RE_DATA_CONSTANT(std::uintptr_t, kCDropdown, 0x6985a8);
 // wip/dialog-r8 batch: dynamic_cast operands of the CListView cell getters and CScreenGroup::PushModal.
-inline constexpr std::uintptr_t kCScreenElement = 0x6976a0;  // ".?AVCScreenElement@@"
-inline constexpr std::uintptr_t kCEditControl = 0x697ce0;    // ".?AVCEditControl@@"
-inline constexpr std::uintptr_t kCStaticText = 0x697fa8;     // ".?AVCStaticText@@"
-inline constexpr std::uintptr_t kCImageButton = 0x697e60;    // ".?AVCImageButton@@"
-inline constexpr std::uintptr_t kCStaticFrame = 0x698230;    // ".?AVCStaticFrame@@"
-inline constexpr std::uintptr_t kCUpDown = 0x698750;         // ".?AVCUpDown@@"
-inline constexpr std::uintptr_t kCScreenGroup = 0x697960;    // ".?AVCScreenGroup@@"
-inline constexpr std::uintptr_t kCControl = 0x697cb8;        // ".?AVCControl@@"
-inline constexpr std::uintptr_t kCProgressBar = 0x6987f0;    // ".?AVCProgressBar@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCScreenElement, 0x6976a0);  // ".?AVCScreenElement@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCEditControl, 0x697ce0);    // ".?AVCEditControl@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCStaticText, 0x697fa8);     // ".?AVCStaticText@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCImageButton, 0x697e60);    // ".?AVCImageButton@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCStaticFrame, 0x698230);    // ".?AVCStaticFrame@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCUpDown, 0x698750);         // ".?AVCUpDown@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCScreenGroup, 0x697960);    // ".?AVCScreenGroup@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCControl, 0x697cb8);        // ".?AVCControl@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCProgressBar, 0x6987f0);    // ".?AVCProgressBar@@"
 // wip/landscape-r8: ".PAVCDirectDrawException@DirectX@@" (CDrawer::DoFlip's catch around the vertical-blank wait)
-inline constexpr std::uintptr_t kCDirectDrawExceptionPointer = 0x695e78;
+S3RE_DATA_CONSTANT(std::uintptr_t, kCDirectDrawExceptionPointer, 0x695e78);
 // wip/dialog-r12: ".PAVCException@Win32@@" (CDrawThread::OnStart's third catch)
-inline constexpr std::uintptr_t kCWin32ExceptionPointer = 0x695e30;
+S3RE_DATA_CONSTANT(std::uintptr_t, kCWin32ExceptionPointer, 0x695e30);
 // wip/console-r9: the catches of GameConfig::DetectDirectX 0x411540
-inline constexpr std::uintptr_t kCDirectInputExceptionPointer = 0x695ce8;  // ".PAVCDirectInputException@DirectX@@"
-inline constexpr std::uintptr_t kCDirectPlayExceptionPointer = 0x697540;   // ".PAVCDirectPlayException@DirectX@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCDirectInputExceptionPointer, 0x695ce8);  // ".PAVCDirectInputException@DirectX@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCDirectPlayExceptionPointer, 0x697540);   // ".PAVCDirectPlayException@DirectX@@"
 // wip/drawer-r9: ".PAPAVCAppNotActiveException@DirectX@@" (CMouseSurface::SetPosition's catch)
-inline constexpr std::uintptr_t kCAppNotActiveExceptionPointerPointer = 0x69c3a0;
+S3RE_DATA_CONSTANT(std::uintptr_t, kCAppNotActiveExceptionPointerPointer, 0x69c3a0);
 // wip/listview-r10: dynamic_cast operands of the CListView cell setters.
-inline constexpr std::uintptr_t kCTextButton = 0x697eb0;               // ".?AVCTextButton@@"
-inline constexpr std::uintptr_t kCStaticImage = 0x698210;              // ".?AVCStaticImage@@"
-inline constexpr std::uintptr_t kCStaticColorIndexedFrame = 0x698250;  // ".?AVCStaticColorIndexedFrame@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCTextButton, 0x697eb0);               // ".?AVCTextButton@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCStaticImage, 0x698210);              // ".?AVCStaticImage@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCStaticColorIndexedFrame, 0x698250);  // ".?AVCStaticColorIndexedFrame@@"
 // wip/drawer-r10: CDrawer::InitSurfaces' dynamic_cast of its back surface
-inline constexpr std::uintptr_t kCSimpleSurface = 0x699168;     // ".?AVCSimpleSurface@DirectX@@"
-inline constexpr std::uintptr_t kCOffscreenSurface = 0x699190;  // ".?AVCOffscreenSurface@DirectX@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCSimpleSurface, 0x699168);     // ".?AVCSimpleSurface@DirectX@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCOffscreenSurface, 0x699190);  // ".?AVCOffscreenSurface@DirectX@@"
 // wip/dialog-r11: CStaticSurface's dynamic_cast of the dialog surface's DirectDraw object.
-inline constexpr std::uintptr_t kCDirectDraw = 0x698298;  // ".?AVCDirectDraw@DirectX@@"
-inline constexpr std::uintptr_t kCGameDrawer = 0x6982c0;  // ".?AVCGameDrawer@DirectX@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCDirectDraw, 0x698298);  // ".?AVCDirectDraw@DirectX@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCGameDrawer, 0x6982c0);  // ".?AVCGameDrawer@DirectX@@"
 // framework-r12: the dynamic_cast of CThread::HandleUnhandledException 0x60e5e0.
-inline constexpr std::uintptr_t kCThread = 0x695bd0;               // ".?AVCThread@Win32@@"
-inline constexpr std::uintptr_t kCMessagedThread = 0x695b18;       // ".?AVCMessagedThread@Win32@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCThread, 0x695bd0);               // ".?AVCThread@Win32@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCMessagedThread, 0x695b18);       // ".?AVCMessagedThread@Win32@@"
 // wip/net-r14: CNetSession_RememberRemotePlayer 0x4714d0's dynamic_cast.
-inline constexpr std::uintptr_t kDirectXCPlayer = 0x69d010;            // ".?AVCPlayer@DirectX@@"
-inline constexpr std::uintptr_t kDirectXCGameRemotePlayer = 0x69d608;  // ".?AVCGameRemotePlayer@DirectX@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kDirectXCPlayer, 0x69d010);            // ".?AVCPlayer@DirectX@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kDirectXCGameRemotePlayer, 0x69d608);  // ".?AVCGameRemotePlayer@DirectX@@"
 // wip/netdialogs-r15: dynamic_cast operand of the menu thread.
-inline constexpr std::uintptr_t kMenusCDrawer = 0x69f640;  // ".?AVCDrawer@priv@Menus@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kMenusCDrawer, 0x69f640);  // ".?AVCDrawer@priv@Menus@@"
 // lobbyclient-r15: the catches of CHelperThread::OnIdle 0x5c4520.
-inline constexpr std::uintptr_t kCSocketErrorPointer = 0x697570;  // ".PAVCSocketError@Lobby@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCSocketErrorPointer, 0x697570);  // ".PAVCSocketError@Lobby@@"
 // netdialogs-r17: CLoadGameDialog::OnTabButton 0x47a7d0's dynamic_cast.
-inline constexpr std::uintptr_t kCButton = 0x697e48;  // ".?AVCButton@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCButton, 0x697e48);  // ".?AVCButton@@"
 // r18-part7
-inline constexpr std::uintptr_t kCMCIExceptionPointer = 0x7a45a0;  // Win32::CMCIException* (catch in CCDAudio::Init)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCMCIExceptionPointer, 0x7a45a0);  // Win32::CMCIException* (catch in CCDAudio::Init)
 // r19-part6: CLobbySession::OnConnectionClosed 0x5cc840's dynamic_cast.
-inline constexpr std::uintptr_t kLobbyCAddress = 0x7a1ce0;        // ".?AVCAddress@Lobby@@"
-inline constexpr std::uintptr_t kLobbyCSocketAddress = 0x7a1d00;  // ".?AVCSocketAddress@Lobby@@"
-inline constexpr std::uintptr_t kCLobbyClientErrorPointer = 0x6998d8;  // ".PAVCLobbyClientError@LobbyClient@@" (CLogonStatusDialog::OnPoll)
+S3RE_DATA_CONSTANT(std::uintptr_t, kLobbyCAddress, 0x7a1ce0);        // ".?AVCAddress@Lobby@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kLobbyCSocketAddress, 0x7a1d00);  // ".?AVCSocketAddress@Lobby@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCLobbyClientErrorPointer, 0x6998d8);  // ".PAVCLobbyClientError@LobbyClient@@" (CLogonStatusDialog::OnPoll)
 // r20-part3: CNetThread::UpdatePlayerPresence 0x46e290's dynamic_cast target.
-inline constexpr std::uintptr_t kDirectXCRemotePlayer = 0x69d030;  // ".?AVCRemotePlayer@DirectX@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kDirectXCRemotePlayer, 0x69d030);  // ".?AVCRemotePlayer@DirectX@@"
 // r20-part2: CLobbyDialog::LoadBanner 0x4489d0's catch (by value).
-inline constexpr std::uintptr_t kCTextException = 0x69a4b0;  // ".?AVCTextException@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCTextException, 0x69a4b0);  // ".?AVCTextException@@"
 // r21-part4: the catches of CLobbyProtocol::ReceiveData 0x6075b0.
-inline constexpr std::uintptr_t kCDataErrorPointer = 0x7a3380;     // ".PAVCDataError@priv@Lobby@@"
-inline constexpr std::uintptr_t kCSyncErrorPointer = 0x7a33a8;     // ".PAVCSyncError@priv@Lobby@@"
-inline constexpr std::uintptr_t kCReparseErrorPointer = 0x7a3cc8;  // ".PAVCReparseError@priv@Lobby@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCDataErrorPointer, 0x7a3380);     // ".PAVCDataError@priv@Lobby@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCSyncErrorPointer, 0x7a33a8);     // ".PAVCSyncError@priv@Lobby@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kCReparseErrorPointer, 0x7a3cc8);  // ".PAVCReparseError@priv@Lobby@@"
 // u1: the catch clauses of Win32::CThread::Execute 0x60e2d0 (besides kCWin32ExceptionPointer).
-inline constexpr std::uintptr_t kCStructuredException = 0x7a4330;  // ".?AVCStructuredException@Win32@@"
-inline constexpr std::uintptr_t kStdException = 0x7313f0;          // ".?AVexception@@" (MSVC 6.0's exception)
-inline constexpr std::uintptr_t kUnsignedInt = 0x7a4320;           // ".I" (unsigned int)
+S3RE_DATA_CONSTANT(std::uintptr_t, kCStructuredException, 0x7a4330);  // ".?AVCStructuredException@Win32@@"
+S3RE_DATA_CONSTANT(std::uintptr_t, kStdException, 0x7313f0);          // ".?AVexception@@" (MSVC 6.0's exception)
+S3RE_DATA_CONSTANT(std::uintptr_t, kUnsignedInt, 0x7a4320);           // ".I" (unsigned int)
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

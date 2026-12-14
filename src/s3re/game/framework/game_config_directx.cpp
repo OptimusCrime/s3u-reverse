@@ -98,10 +98,10 @@ struct Catch {
     std::uintptr_t descriptor;
     const char* name;
 };
-constexpr Catch kInputCatch{type_descriptor::kCDirectInputExceptionPointer, ".PAVCDirectInputException@DirectX@@"};
-constexpr Catch kDrawCatch{type_descriptor::kCDirectDrawExceptionPointer, ".PAVCDirectDrawException@DirectX@@"};
-constexpr Catch kPlayCatch{type_descriptor::kCDirectPlayExceptionPointer, ".PAVCDirectPlayException@DirectX@@"};
-constexpr Catch kSoundCatch{type_descriptor::kCDirectSoundExceptionPointer, ".PAVCDirectSoundException@DirectX@@"};
+const Catch kInputCatch{type_descriptor::kCDirectInputExceptionPointer, ".PAVCDirectInputException@DirectX@@"};
+const Catch kDrawCatch{type_descriptor::kCDirectDrawExceptionPointer, ".PAVCDirectDrawException@DirectX@@"};
+const Catch kPlayCatch{type_descriptor::kCDirectPlayExceptionPointer, ".PAVCDirectPlayException@DirectX@@"};
+const Catch kSoundCatch{type_descriptor::kCDirectSoundExceptionPointer, ".PAVCDirectSoundException@DirectX@@"};
 
 int Filter(const EXCEPTION_RECORD* record, const Catch& clause, void** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, clause.descriptor, clause.name);
@@ -318,7 +318,7 @@ int CompareDetect(test::Context& ctx, DetectFn candidate, int cases) {
     constexpr std::uintptr_t kThrowers[] = {kInputCreate, kInputRelease, kDrawConnect, kDrawDisconnect,
                                             kPlayOpen,    kPlayVersion,  kPlayClose,   kSoundConnect,
                                             kSoundDisconnect};
-    constexpr std::uintptr_t kInfos[] = {throw_info::kDirectInputException, throw_info::kDirectInputException,
+    const std::uintptr_t kInfos[] = {throw_info::kDirectInputException, throw_info::kDirectInputException,
                                          throw_info::kDirectDrawException,  throw_info::kDirectDrawException,
                                          throw_info::kDirectPlayException,  throw_info::kDirectPlayException,
                                          throw_info::kDirectPlayException,  throw_info::kDirectSoundException,

@@ -529,6 +529,22 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
   and GameGlobal objects kept in our data as "global" references: make
   it tell them apart; (3) real C++ variables (per variable, typed)
   instead of offsets into one copy of the section.
+- **Step 5 (constant tables and texts), parts 1 and 2, 2026-12-14:** our
+  copy of .rdata, texts and tables mapped; the pointers inside both
+  copies relocated (tools/data_pointers.py, host/data_relocation.cpp);
+  checked with S3.EXE's data made inaccessible (`S3RE_HOST_GUARD_DATA=1`;
+  docs/standalone_plan.md). Left:
+  - the copies are still filled from the image as the host mapped it,
+    not from the data file;
+  - 13 code pointers keep S3.EXE's address (starts the host's breakpoint
+    handler dispatches: too close to the next start for a jump);
+  - pointers into the middle of functions (the exception tables' catch
+    blocks, about 12,000 words) are not relocated: dead code;
+  - win32_thread_execute.cpp's `kHandlers` (catch table with type
+    descriptors) is no longer `constinit` and gets a dynamic initializer
+    in the direct build (runs at DLL load, before any game code);
+  - the guard is a manual check (environment variable), not part of the
+    check scripts.
 - **Addresses as data** (cleanup stacks, callbacks, function tables) and
   **virtual calls**: step 3 (vtables) and later.
 - **Release-only test failures:** 34 in-process tests fail in the Release

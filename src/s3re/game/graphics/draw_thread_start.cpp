@@ -239,7 +239,7 @@ S3RE_HOOK(0x0042c390, CDrawThread_OnStart, OnStartFn, Original_CDrawThread_OnSta
 namespace {
 
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-constexpr std::uintptr_t kIntThrowInfo = throw_info::kInt;
+const std::uintptr_t kIntThrowInfo = throw_info::kInt;
 
 struct Fake {
     void* const* vtable;

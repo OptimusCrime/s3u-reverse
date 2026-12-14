@@ -110,7 +110,7 @@ constexpr std::uint32_t kDrawerSlotInitialize = 7;   // CGameDrawer (window)
 constexpr std::uint32_t kDrawerSlotShutdown = 8;     // CGameDrawer
 
 constexpr char kAppNotActiveName[] = ".PAVCAppNotActiveException@DirectX@@";
-constexpr std::uintptr_t kAppNotActiveDescriptor = type_descriptor::kCAppNotActiveExceptionPointer;
+const std::uintptr_t kAppNotActiveDescriptor = type_descriptor::kCAppNotActiveExceptionPointer;
 
 #pragma pack(push, 1)
 struct GameDrawThread {
@@ -560,7 +560,7 @@ Case MakeCase(test::Rng& rng, Target target) {
     if (rng.Chance(1, 3)) {
         c.plan.throwSlot = target == Target::Step ? kSlotDraw
                                                   : (rng.Chance(1, 2) ? kSlotCreateDrawer : 0x100 + kDrawerSlotInitialize);
-        static constexpr std::uintptr_t kInfos[] = {throw_info::kAppNotActiveException, throw_info::kCTimeoutPointer,
+        static const std::uintptr_t kInfos[] = {throw_info::kAppNotActiveException, throw_info::kCTimeoutPointer,
                                                     throw_info::kCHResultPointer};
         c.plan.throwInfo = kInfos[rng.Below(3)];
     }

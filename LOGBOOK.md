@@ -13,6 +13,18 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
+**Coverage round (user decision 2026-12-14, before anything else):**
+raise the share of all code that is identical in a whole-game check from
+91.3% to about 93-94% (`python tools/progress.py`; tests-only functions:
+`python tools/whole_game.py summary`), so more code is proven against
+the original before stage 3 continues and Stage 4 (idiomatic C++,
+`docs/standalone_plan.md`) ends function-level comparison. Time-boxed to
+one session (about 3.5 hours, 2026-12-14 evening). Approach: split the
+1,056 tests-only functions into dead (no path from code that runs) and
+reachable, then checks (fault injection, scripts, savegames, recordings)
+for the reachable ones, largest first. After the round: stage 3 again
+(fill the copies from the data file, standalone_deps texts vs variables).
+
 **Session 72 (2026-12-11): whole-game coverage 74.5% -> 91.3%** of the
 bytes identical in a whole-game check (`python tools/progress.py`;
 target 90-93% reached; 100% verified without the C runtime). Every
@@ -63,11 +75,15 @@ build gives objects our copies of the 586 RTTI vtables
 and `slot 1.sav` identical to the original. **Step 4 (globals), first part done (2026-12-14):** in the direct build
 the game's variables live in `g_ourData`, our copy of S3.EXE's .data
 (`GameGlobal`, `S3RE_DATA`; filled at DLL startup in the host); replay
-and savegame identical. **Next:** step 4's leftovers (poison the moved
-variables' original copies to catch stale readers; teach
-`standalone_deps.py` texts vs variables), then step 5 (constant tables
-and texts from the data file, with their pointers relocated); details
-in `docs/todo/known-differences.md`. **User decisions 2026-12-12** (`docs/standalone_plan.md`
+and savegame identical. **Step 5 (constant tables and texts), parts 1
+and 2 done (2026-12-14):** .rdata copied too (`g_ourRdata`), texts and
+tables mapped, the 15,102 pointers inside both copies relocated
+(`tools/data_pointers.py`, `host/data_relocation.cpp`); with S3.EXE's
+data made inaccessible (`S3RE_HOST_GUARD_DATA=1`) replay, savegame and
+random map are identical to the original. **Next:** fill the copies
+from the data file instead of the mapped image (stage 3's data file),
+teach `standalone_deps.py` texts vs variables, then real C++
+variables; details in `docs/todo/known-differences.md`. **User decisions 2026-12-12** (`docs/standalone_plan.md`
 "Decisions"): lobby game in the host first, then stage 3; `_INMM.dll`
 replaced by our own winmm/CD-music playback in stage 3; vtables
 mechanical first; `s3re_image.dat` is in `%LOCALAPPDATA%\s3re\` (done). Coverage leftovers in the game code are
@@ -224,6 +240,26 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   the first run). Checks: direct build in the host REPLAY OK (3,000
   ticks), SAVE CHECK OK; injected build's machine code unchanged except
   one function (emulator 0 mismatches); full Debug `--test` 2282/2282.
+- **Stage 3 step 5 (constant tables and texts), parts 1 and 2** (user's
+  request): .rdata copied as well (`g_ourRdata`; `OurDataAddress` maps
+  both sections), `GameText` mapped, the GUIDs, the naked import thunks
+  (`S3RE_IMPORT_SLOT`), DebugLog accepts formats in our copies. Then
+  the relocation: `tools/data_pointers.py` finds the 15,102 pointer
+  words (compiler structures, function/global/string targets; text
+  runs, pointer-free arrays and the import directory excluded),
+  `host/data_relocation.cpp` rewrites them in the copies after the
+  host's jumps (data -> our copy, code -> the jump's target), plus our
+  vtables' RTTI locators and the mouse data format in the code section;
+  vtables.h's vbtables/throw infos/type descriptors via
+  `S3RE_DATA_CONSTANT`. New check `S3RE_HOST_GUARD_DATA=1` (S3.EXE's
+  .rdata/.data NOACCESS after the relocation; AVs logged with the
+  address): it found the vtables.h constants, two hand-written
+  initializer guards without `S3RE_DATA`, catchable types of pointer
+  types (descriptors now found by shape) and the mouse format. With the
+  guard: REPLAY OK (3,000 ticks), SAVE CHECK OK, RANDOM MAP CHECK OK
+  (also unguarded). Injected build: emulator `--changed` nothing
+  changed; full Debug `--test` 2282/2282. The replay's "live command
+  differs" lines are the known AI header byte 3 (re/computer_players.md).
 
 ### 2026-12-12 (74): decisions, lobby game in the host
 

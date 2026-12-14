@@ -85,10 +85,10 @@ constexpr std::size_t kOutSlot = 0x740;
 constexpr std::size_t kObjectBytes = 0x100;
 
 // The real vbtables (vbtable[1] = the CSurface's offset: 0x10, 4, 0x14).
-constexpr std::uint32_t kFlipVbtable = vtables::kCFlipSurface_vbtable;
-constexpr std::uint32_t kPrimaryVbtable = vtables::kCPrimarySurface_vbtable;
-constexpr std::uint32_t kPrimaryFlipVbtable = vtables::kCPrimaryFlipSurface_vbtable;
-constexpr std::uint32_t kPrimaryFlipFlipVbtable = vtables::kCPrimaryFlipSurface_flipVbtable;
+const std::uint32_t kFlipVbtable = vtables::kCFlipSurface_vbtable;
+const std::uint32_t kPrimaryVbtable = vtables::kCPrimarySurface_vbtable;
+const std::uint32_t kPrimaryFlipVbtable = vtables::kCPrimaryFlipSurface_vbtable;
+const std::uint32_t kPrimaryFlipFlipVbtable = vtables::kCPrimaryFlipSurface_flipVbtable;
 
 template <typename T>
 const void* Fn(T f) {

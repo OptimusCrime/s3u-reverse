@@ -92,9 +92,9 @@ constexpr std::uintptr_t kChecksumModuleCode = 0x0061b6e0;  // Win32::ChecksumMo
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 
 // ThrowInfo of the rethrown objects.
-constexpr std::uintptr_t kThrowExceptionPointer = throw_info::kCExceptionPointer;
-constexpr std::uintptr_t kThrowInt = throw_info::kInt;
-constexpr std::uintptr_t kThrowChar = throw_info::kChar;
+const std::uintptr_t kThrowExceptionPointer = throw_info::kCExceptionPointer;
+const std::uintptr_t kThrowInt = throw_info::kInt;
+const std::uintptr_t kThrowChar = throw_info::kChar;
 
 constexpr std::uint32_t kMessagedThreadSubobject = 0xc;  // `this` of the thunked members, from the object
 constexpr std::uint32_t kWindowedAppThreadPart = 0x10;   // CWindowedApp::OnStart's `this` minus the CThread part

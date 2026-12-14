@@ -42,6 +42,12 @@ constexpr std::uintptr_t kGameCodeBegin = 0x00401000;
 constexpr std::uintptr_t kGameCodeEnd = 0x0063a000;    // raw-ok: section bound
 constexpr std::uintptr_t kGameDataBegin = 0x0063a000;  // .rdata and .data; raw-ok: section bound
 constexpr std::uintptr_t kGameDataEnd = 0x007ed000;
+// A format string of the game's: in S3.EXE's data, or (direct build) in
+// our copy of it (game/global_access.h).
+bool IsGameFormat(std::uintptr_t address) {
+    return (address >= kGameDataBegin && address < kGameDataEnd) || InOurData(address);
+}
+
 constexpr int kPerSite = 5;
 constexpr int kSites = 1024;
 
@@ -190,7 +196,7 @@ void LogMessageGuarded(const std::uint32_t* stack) {
     if (IsFoldedDestructorCall(site)) {
         return;
     }
-    if (g_capture != nullptr && formatAddress >= kGameDataBegin && formatAddress < kGameDataEnd) {
+    if (g_capture != nullptr && IsGameFormat(formatAddress)) {
         DebugLogCall call{};
         call.format = static_cast<std::uint32_t>(formatAddress);
         call.count = CountConversions(reinterpret_cast<const char*>(formatAddress));
@@ -204,8 +210,7 @@ void LogMessageGuarded(const std::uint32_t* stack) {
     }
     const bool fromGame = site >= kGameCodeBegin && site < kGameCodeEnd;
     const bool fromOurs = site >= Own().begin && site < Own().end;
-    if ((!fromGame && !fromOurs) || formatAddress < kGameDataBegin ||
-        formatAddress >= kGameDataEnd) {
+    if ((!fromGame && !fromOurs) || !IsGameFormat(formatAddress)) {
         return;
     }
     // Replacements reach DebugLog through GameDebugLog's few template

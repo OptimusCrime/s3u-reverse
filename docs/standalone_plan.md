@@ -281,10 +281,84 @@ Remove the fixed addresses one kind at a time, each with a lint in
    at any address, with the pointers inside them relocated (S3.EXE has
    no relocations: we find them, as for vtables, from the code that
    reads them).
+   **First part done (2026-12-14):** the direct build copies .rdata too
+   (`g_ourRdata`, import slots included as the host resolved and patched
+   them) and maps every address our code names there: constant tables
+   (`GameGlobal`), texts (`GameText`), the GUIDs, the three naked import
+   thunks (`S3RE_IMPORT_SLOT`); DebugLog takes formats in our copies.
+   Evidence: direct build in the host REPLAY OK, SAVE CHECK OK, RANDOM
+   MAP CHECK OK. Left (part 2): the pointers stored inside the copies
+   still hold S3.EXE's addresses (string tables, RTTI locators and
+   descriptors, throw infos, vbtables, function-pointer tables), so the
+   original image stays mapped. Measured 2026-12-14 in .rdata/.data:
+   about 25,000 pointer-like words, most into code (compiler EH tables:
+   dead now that no original function runs, and the initializer table).
+   **Second part done (2026-12-14), the relocation:**
+   `tools/data_pointers.py` decides which words of S3.EXE's .rdata and
+   .data hold pointers: fields of the compiler's structures (vtables,
+   RTTI locators/hierarchies/base classes, every type descriptor, the
+   exception tables: function infos, unwind and try maps, handlers,
+   throw infos, catchable type arrays and types) and words whose value
+   starts something known (a function of re/functions.csv, a global of
+   re/globals.csv, a string), never inside pointer-free data (char,
+   integer and float arrays of re/globals.csv, texts) or a text run, nor
+   in the import directory. 15,102 words (report: `python
+   tools/data_pointers.py report`); generated into
+   `host/data_pointers.cpp`. In the direct build the host
+   (`host/data_relocation.cpp`, after its jumps are written) rewrites
+   them in our copies: data addresses to our copy, code addresses to the
+   target of the host's jump there (our function; 13 starts the
+   breakpoint handler dispatches keep S3.EXE's address); our vtable
+   copies' RTTI locators and the mouse data format kept in the code
+   section (its GUID pointers) too. The class-data constants of
+   game/vtables.h (vbtables, throw infos, type descriptors) point at
+   our copies (`S3RE_DATA_CONSTANT`). Left out on purpose: about 12,000
+   words pointing into the middle of functions (the exception tables'
+   catch blocks and funclets, dead because no original function runs).
+   **The check:** `S3RE_HOST_GUARD_DATA=1` makes S3.EXE's own .rdata and
+   .data inaccessible after the relocation, so any read of the
+   original's data faults (and the host logs the address and the
+   s3re.dll return addresses). It found four leftovers (the vtables.h
+   constants, two hand-written initializer guards, catchable types of
+   pointer types, the mouse data format). With it on: REPLAY OK (3,000
+   ticks), SAVE CHECK OK, RANDOM MAP CHECK OK. This also covers step 4's
+   stale readers of moved variables. Left for step 5: the data file
+   (load the copies from it, not from the mapped image), then the image
+   range is no longer needed for data.
 
 After this the fixed-address range is no longer needed and the game is
 an ordinary program; Phase 2 (64-bit, a portable layer instead of
 DirectX, macOS) starts from there.
+
+### Stage 4: idiomatic C++ (user decision, 2026-12-14)
+
+The user wants every address-shaped access gone eventually: the game
+written as ordinary C++, calling functions on objects and their
+instances. Stage 3 removes the dependence on S3.EXE's memory but keeps
+the injected-era style (counted 2026-12-14 in game code, tests and
+generated files left out: about 14,700 `S3RE_CALL` sites, 10,600
+`reinterpret_cast`, 700 `GameGlobal`, 400 hand-written vtable slot
+calls, 220 `CallThis`; 69 `virtual` declarations). Stage 4 replaces it,
+class by class:
+- real class declarations with `virtual` methods instead of our vtable
+  tables; calls `obj->Method()` instead of slot or address calls;
+- members instead of offsets and casts; typed pointers instead of
+  `uint32_t` addresses (also needed for 64-bit);
+- globals and constant tables as typed C++ variables instead of offsets
+  into the copied sections;
+- `S3RE_CALL` sites become plain calls once the injected build is no
+  longer needed for a class.
+
+Order: after stage 3, because stage 3 keeps every layout byte-identical
+and every function 1:1 with the original, which the function-level
+evidence (emulator, in-process tests) needs. Stage 4 ends that, so it
+rests on the whole-game checks (recordings, savegames, random maps,
+lobby games, menu scripts) and a determinism trace that hashes the
+simulation's state by meaning, not raw layout (to be written first).
+Self-contained classes first (UI controls, file formats, containers),
+the world (`CGameData`) last. Raise whole-game coverage before stage 4
+starts: afterwards the original can no longer be compared function by
+function.
 
 ## Order and checks
 

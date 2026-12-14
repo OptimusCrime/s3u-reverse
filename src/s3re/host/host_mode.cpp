@@ -20,8 +20,10 @@
 // today's C runtime.
 
 #include "host/host_mode.h"
+#include "host/data_relocation.h"
 #include "host/image_data.h"
 
+#include "game/global_access.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "msvc6/host_crt.h"
@@ -89,6 +91,10 @@ void LogException(const EXCEPTION_RECORD* record) {
     }
     S3RE_LOG("host: exception 0x%08lx at %p %s (thread %lu)", record->ExceptionCode, record->ExceptionAddress, type,
              GetCurrentThreadId());
+    if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && record->NumberParameters >= 2) {
+        S3RE_LOG("host:   %s 0x%08x (s3re.dll at %p)", record->ExceptionInformation[0] == 0 ? "reading" : "writing",
+                 static_cast<unsigned>(record->ExceptionInformation[1]), GetModuleHandleA("s3re.dll"));
+    }
     if (*type != '\0') {
         const auto* object = reinterpret_cast<const std::uint32_t*>(record->ExceptionInformation[1]);
         S3RE_LOG("host:   thrown object %08x %08x %08x %08x (s3re.dll at %p)", object[0], object[1], object[2],
@@ -100,8 +106,8 @@ void LogException(const EXCEPTION_RECORD* record) {
             constexpr std::uint32_t kDataStart = 0x00655000;  // raw-ok: S3.EXE's .rdata, where its texts begin
             constexpr std::uint32_t kDataEnd = 0x007ed000;    // raw-ok: the end of its image
             for (int k = 0; k < 8; ++k) {
-                if (pointee[k] >= kDataStart && pointee[k] < kDataEnd &&
-                    !IsBadStringPtrA(reinterpret_cast<const char*>(pointee[k]), 64)) {
+                const bool inData = (pointee[k] >= kDataStart && pointee[k] < kDataEnd) || game::InOurData(pointee[k]);
+                if (inData && !IsBadStringPtrA(reinterpret_cast<const char*>(pointee[k]), 64)) {
                     S3RE_LOG("host:   +%02x -> \"%.60s\"", k * 4, reinterpret_cast<const char*>(pointee[k]));
                 }
             }
@@ -404,6 +410,16 @@ bool InstallJumps(std::vector<Jump> jumps) {
     FlushInstructionCache(GetCurrentProcess(), nullptr, 0);
     AddVectoredExceptionHandler(1, OnBreakpoint);
     PatchImports();
+    RelocateOurData();
+    // The kept data in the code section points into .rdata (the mouse
+    // object formats' GUIDs): to our copy (direct build; standalone stage
+    // 3, step 5). Its words are sizes, flags and those pointers.
+    for (const KeptRange& k : kept) {
+        auto* const words = reinterpret_cast<std::uint32_t*>(k.address);
+        for (std::size_t i = 0; i < k.bytes / 4; ++i) {
+            words[i] = static_cast<std::uint32_t>(game::OurDataAddress(words[i]));
+        }
+    }
     S3RE_LOG("host: code section filled with int 3; %u jumps, %u starts sent on by the breakpoint handler "
              "(%u host C runtime functions)",
              written, static_cast<unsigned>(g_dispatch.size()), static_cast<unsigned>(CrtRegistry().size()));

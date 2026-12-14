@@ -273,7 +273,9 @@ constinit const UnwindMapEntry kUnwindMap[] = {
     {-1, 0},                    // 1: a catch block
     {1, kUnwindCaughtStatic},   // 2: the static's message being assigned
 };
-constinit const HandlerType kHandlers[] = {
+// Not constinit: the type descriptors are addresses in our data copy in the
+// direct build (game/vtables.h, S3RE_DATA_CONSTANT).
+const HandlerType kHandlers[] = {
     {0, type_descriptor::kCWin32ExceptionPointer, -0x1c, &ThreadExecute_CatchExceptionBlock},
     {kByReference, type_descriptor::kCStructuredException, -0x20, &ThreadExecute_CatchStructuredBlock},
     {kByReference, type_descriptor::kStdException, -0x24, &ThreadExecute_CatchStdExceptionBlock},

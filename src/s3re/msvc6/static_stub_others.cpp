@@ -248,8 +248,8 @@ S3RE_HOOK(0x0061d677, StaticDtor_at_61d677, StubFn, Original_StaticDtor_at_61d67
 // destructors: marks each as constructed (guard bits 0x7e9724 / 0x7e9725)
 // and registers its destructor (0x61e6ca, then a tail call of 0x61e6d6).
 std::uint32_t __cdecl StaticInitEntry_at_61e6a0() {
-    GuardThenJump(0x7e9724, CallAddress(S3RE_CALL(0x0061e6ca, AtexitReg_61e6ca)));         // raw-ok
-    return GuardThenJump(0x7e9725, CallAddress(S3RE_CALL(0x0061e6d6, AtexitReg_61e6d6)));  // raw-ok
+    GuardThenJump(S3RE_DATA(0x7e9724), CallAddress(S3RE_CALL(0x0061e6ca, AtexitReg_61e6ca)));         // raw-ok
+    return GuardThenJump(S3RE_DATA(0x7e9725), CallAddress(S3RE_CALL(0x0061e6d6, AtexitReg_61e6d6)));  // raw-ok
 }
 S3RE_HOOK(0x0061e6a0, StaticInitEntry_at_61e6a0, StubFn, Original_StaticInitEntry_at_61e6a0,
           StaticInitEntry_at_61e6a0);
