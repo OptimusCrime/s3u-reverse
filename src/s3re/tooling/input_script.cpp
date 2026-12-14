@@ -70,6 +70,12 @@
 // world, not whatever frame the draw thread last finished.
 // Safety: a click into the sidebar while the save/load menu (menu 7) is
 // open is skipped (logged), so a script can never save a game into Save\.
+// The one exception is the action `open-save-list` (coverage round
+// 2026-12-14): in a single-player game, on menu 7's first page only, a
+// click on its "save" button (panel cell 20,25: columns 3..37, rows
+// 22..29), which only reads the slots' captions (ReadSaveSlotInfo) and
+// shows page 2, the slot list (CDrawer::PanelCaption); the slot buttons
+// there stay blocked like every other click in menu 7. Leave it by a key.
 // Every action is logged ("input: tick T: ..."), with the UI state before
 // it (open menu, special page, selected building).
 // Tooling, not a reimplementation: runs in --original mode too.
@@ -450,6 +456,23 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         return true;
     };
     if (a == "note") {
+        return;
+    }
+    if (a == "open-save-list") {
+        using IsMultiplayerFn = std::uint32_t(__fastcall*)(void* settings, void* edx);
+        constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;  // GameSettings::IsMultiplayer (AL)
+        constexpr std::uintptr_t kGameSettings = 0x007a7a18;   // g_gameSettings
+        const bool multiplayer = (reinterpret_cast<IsMultiplayerFn>(kIsMultiplayer)(
+                                      reinterpret_cast<void*>(kGameSettings), nullptr) &
+                                  0xff) != 0;
+        if (world == nullptr || menu != kMenuSaveLoad || world->ui_special_menu != 0 || multiplayer) {
+            Bad(line, "open-save-list needs a single-player game with menu 7's first page open");
+            return;
+        }
+        if (!ParsePoint("panel:20,25", &x, &y)) return;
+        InjectMouse(WM_MOUSEMOVE, 0, x, y);
+        InjectMouse(WM_LBUTTONDOWN, MK_LBUTTON, x, y);
+        InjectMouse(WM_LBUTTONUP, 0, x, y);
         return;
     }
     if (a == "buildings") {

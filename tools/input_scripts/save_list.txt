@@ -1,0 +1,12 @@
+# Menu 7's save slot list (CDrawer::PanelCaption) for check_scripted.py
+# (s3re_launcher --input-script; src/s3re/tooling/input_script.cpp). Opens
+# the save/load menu (the button below the menus, panel 3,100), its slot
+# list with the only allowed menu-7 click (open-save-list: single player,
+# page 0's "save" button; reads the slots' captions only), then leaves it
+# with key a (statistics). Never clicks a slot.
++10 note open the save/load menu
++12 click panel:3,100
++20 open-save-list
++40 note the slot list is drawn
++60 key a
++80 note statistics again
