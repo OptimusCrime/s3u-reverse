@@ -597,7 +597,13 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   players up-down + 1 before the setup's OK, and once every filled slot's
   player is ready the open slots are closed (OnCloseSlotCell) so the game
   can start. After the switch the guest types 120 characters into its
-  chat cell (real input; TypeChatKey keeps the last 100).
+  chat cell (real input; TypeChatKey keeps the last 100, but its cut,
+  std::wstring::erase, did not run on 2026-12-14: probably the edit's
+  own length limit). 2026-12-14: `check_multiplayer.py --against-original
+  --team-switch --host-ticks 500 --ticks 900 --no-record --coverage-log
+  lan:team-switch-host-leaves` PASS (host = guest for both, our host = the
+  original's over 500 ticks; the guests differ from tick 567 on, after the
+  host left).
   **`check_multiplayer.py --host-ticks N`**: the host gets
   `--exit-after-ticks N` (a normal shutdown, it leaves the session), the
   guests play on to `--ticks`: the player-left path on the guests
