@@ -906,6 +906,18 @@ so that the original and our code can be compared on it.
   exit -1 on both sides, the same box text), `scripted:overlay-mouse`
   (`--registry-setup gdi-mouse-off --no-trace --expect-exit -1 -- --fault
   registry-copy,dd-overlay-caps -- -map ...`).
+  Round 2 (2026-12-14, PASS): `scripted:window-messages` (`--compare
+  "input: tick" -- --input-script tools/input_scripts/window-messages.txt
+  --fast --seed 4321 --exit-after-ticks 200 -- -map ...`; 200 ticks,
+  traces identical; compare "input: tick", since the subclass line names
+  the thread id), `scripted:fault-dd-restore` (`--compare "fault:"
+  --require "focus-loss: every surface" -- --fault dd-restore
+  --focus-loss 100,1500 --fast --seed 4321 --exit-after-ticks 1500 --
+  -map ...`; 1,500 ticks). `scripted:no-alpha-ai` (no-alpha on a
+  `--random-map 448,0 --computers 3` game, 4,000 ticks) passed but did
+  not reach the masked spans (MaskedSpan16_Level*). Not reachable in a
+  run: CWindowBase::Destroy (CGameAppDraw::Shutdown runs, but the window
+  is not the application's own, +0x40 = 0).
   Checks: `check_scripted.py fault-mci-open --compare "fault:" -- --fault
   mci-open --fast --seed 4321 --exit-after-ticks 300 -- -map
   Map\MULTI\384-2-Lakes.map` (likewise `dsound-create:1`), and
