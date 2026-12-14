@@ -21,6 +21,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -31,6 +32,20 @@
 #include <cstring>
 #include <string>
 #include <vector>
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+VectorBase* __fastcall VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity,
+                                                std::uint32_t grow);                     // watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_4145f0(VectorBase* self, void*);              // watcom/bare_vectors.cpp
+std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);  // watcom/string_vector.cpp
+}  // namespace s3re::watcom
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall GameConfig_SetCampaignId(GameConfig* self, void*, std::int32_t id,
+                                         std::uint32_t add);  // framework/game_config_members.cpp
+}  // namespace s3re::game
 
 namespace s3re::game::config_registry {
 
@@ -83,7 +98,7 @@ void ThrowTestException(std::uintptr_t info) {
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(info));
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(info));
 }
 
 std::string TextOf(std::uint32_t text) {
@@ -316,13 +331,12 @@ RegistryRun RunRegistry(ConfigFn fn, const ConfigStart& start) {
     SetText(&config->serial, start.serial);
     SetText(&config->player_name, start.playerName);
     SetText(&config->font_name, start.fontName);
-    using VectorConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t capacity, std::uint32_t grow);
-    reinterpret_cast<VectorConstructFn>(kIntVectorConstruct)(config->campaign_ids, nullptr, 10, 5);
+    S3RE_CALL(kIntVectorConstruct, watcom::VectorConstructor_414410)(
+        reinterpret_cast<watcom::VectorBase*>(config->campaign_ids), nullptr, 10, 5);
     auto* ids = reinterpret_cast<watcom::VectorBase*>(config->campaign_ids);
     ids->vtable = vtables::kWCValSortedVector_int;
-    using SetIdFn = void(__fastcall*)(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add);
     for (const std::int32_t id : start.ids) {
-        reinterpret_cast<SetIdFn>(kSetCampaignId)(config, nullptr, id, 1);
+        S3RE_CALL(kSetCampaignId, GameConfig_SetCampaignId)(config, nullptr, id, 1);
     }
     config->campaign_ids_changed = start.bytes[offsetof(GameConfig, campaign_ids_changed)];
     auto* servers = reinterpret_cast<watcom::VectorBase*>(config->object3c);
@@ -361,8 +375,8 @@ RegistryRun RunRegistry(ConfigFn fn, const ConfigStart& start) {
         }
         run.servers.push_back(Hex(servers->capacity) + " " + Hex(static_cast<std::uint32_t>(servers->filled)) + " " +
                               Hex(servers->length));
-        using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t n);
-        reinterpret_cast<ResizeFn>(kStringVectorResize)(servers, nullptr, 0);
+        S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(servers),
+                                                                    nullptr, 0);
         servers->data = 0;
         run.groupSet = g_gfxGroupSet;
     }
@@ -375,9 +389,8 @@ RegistryRun RunRegistry(ConfigFn fn, const ConfigStart& start) {
     for (std::uint32_t i = 0; data != nullptr && i < ids->length && i < ids->capacity; ++i) {
         run.idFields.push_back(static_cast<std::uint32_t>(data[i]));
     }
-    using VectorDestructFn = void(__fastcall*)(void* self, void* edx);
     ids->vtable = vtables::kWCSortedVectorBase_int;
-    reinterpret_cast<VectorDestructFn>(kIntVectorDestruct)(config->campaign_ids, nullptr);
+    S3RE_CALL(kIntVectorDestruct, watcom::VectorDestructor_4145f0)(ids, nullptr);
     ids->data = 0;
     run.config = buffer;
     return run;

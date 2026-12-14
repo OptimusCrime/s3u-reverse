@@ -54,6 +54,7 @@ void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::events {
@@ -699,8 +700,8 @@ void SendMove(Run& run, CommandId id, std::int32_t group, std::int32_t outcome) 
 // 0x5346f4: a unit of type 0x17 can't attack an allied player: the message.
 void ShowAlliedMessage(Run& run) {
     using TextFn = const char*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
-    const char* text = reinterpret_cast<TextFn>(callee::kTextAddress)(g_gfxData.get(), nullptr, kTextAlliedTile,
-                                                                      kCurrentLanguage);
+    const char* text = S3RE_CALL_AS(callee::kTextAddress, CGraphicsData_TextAddress, TextFn)(
+        g_gfxData.get(), nullptr, kTextAlliedTile, kCurrentLanguage);
     char* buffer = run.frame->text;
     using SprintfFn = int(__cdecl*)(char*, const char*, ...);
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, text);

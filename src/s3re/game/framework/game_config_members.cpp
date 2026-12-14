@@ -372,7 +372,8 @@ void CompareMembers(test::Context& ctx, const ConfigMembers& candidate, int case
 void __fastcall WrongSetCampaignId(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add) {
     watcom::VectorBase* ids = CampaignIds(self);
     if ((add & 0xff) != 0 && GameConfig_HasCampaignId(self, edx, id) == 0) {
-        reinterpret_cast<InsertAtFn>(kInsertAt)(ids, nullptr, static_cast<std::int32_t>(ids->length), &id);
+        S3RE_CALL_AS(kInsertAt, watcom::WordVectorInsertAt, InsertAtFn)(ids, nullptr, static_cast<std::int32_t>(ids->length),
+                                                                        &id);
         self->campaign_ids_changed = 1;
         return;
     }

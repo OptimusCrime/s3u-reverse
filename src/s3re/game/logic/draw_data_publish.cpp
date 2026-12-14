@@ -99,8 +99,7 @@ void ComparePublish(test::Context& ctx, PublishFn candidate, int cases) {
 std::uint32_t __fastcall WrongPublish(CLogicThread* self, void*) {
     *static_cast<volatile std::uint32_t*>(self->draw_slot) =
         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_data));
-    using SetFn = std::uint32_t(__fastcall*)(void*, void*);
-    return reinterpret_cast<SetFn>(kEventSet)(self->draw_event, nullptr);
+    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(self->draw_event, nullptr);
 }
 
 }  // namespace

@@ -372,8 +372,6 @@ bool CompareAccessors(test::Context& ctx, const ConfigFunctions& ours, int cases
     return true;
 }
 
-using FromCharsFn = msvc6::String*(__fastcall*)(msvc6::String* self, void* edx, const char* s, std::uint32_t n);
-
 // A string member that is `text` (empty: no buffer) with the given
 // reference count byte.
 void MakeMember(msvc6::String& s, const char* text, std::uint8_t count) {
@@ -381,17 +379,16 @@ void MakeMember(msvc6::String& s, const char* text, std::uint8_t count) {
     s.len = 0;
     s.res = 0;
     if (text[0] != 0) {
-        reinterpret_cast<FromCharsFn>(0x00401a10)(&s, nullptr, text, 0xffffffff);
+        S3RE_CALL(0x00401a10, msvc6::String_FromChars)(&s, nullptr, text, 0xffffffff);
         s.ptr[-1] = static_cast<char>(count);
     }
 }
 
 void FreeString(msvc6::String* s) {
-    using DestroyFn = void(__fastcall*)(msvc6::String* self, void* edx);
     if (s->ptr != nullptr) {
         s->ptr[-1] = 0;  // unshared: the destructor frees it
     }
-    reinterpret_cast<DestroyFn>(0x00401b60)(s, nullptr);
+    S3RE_CALL(0x00401b60, msvc6::String_Destroy)(s, nullptr);
 }
 
 // A string's allocator byte relative to the low byte of its own address

@@ -300,7 +300,8 @@ std::uint64_t __fastcall WrongChecksumModule(const void* module) {
     for (std::uint32_t i = 0; i < Read<std::uint16_t>(nt, kSectionCount); ++i) {
         const std::uint8_t* section = nt + kFirstSection + Read<std::uint16_t>(nt, kOptionalSize) + i * kSectionSize;
         const std::uint32_t size = Read<std::uint32_t>(section, kSectionVirtualSize);
-        if ((reinterpret_cast<SectionFlagFn>(kGetSectionDetachFlag)(section, nt) & kDetachExecutable) != 0 &&
+        if ((S3RE_CALL_AS(kGetSectionDetachFlag, Win32_GetSectionDetachFlag, SectionFlagFn)(section, nt) &
+             kDetachExecutable) != 0 &&
             size >= kMinimumCodeSize) {
             const auto* code =
                 reinterpret_cast<const std::uint32_t*>(base + Read<std::uint32_t>(section, kSectionAddress));
@@ -336,7 +337,8 @@ namespace s3re::game {
 // address as CConsoleThread::OnStart does (via 0x60eff0).
 S3RE_TEST(Win32Checksum_UnmodifiedGameCode) {
     constexpr std::uintptr_t kChecksumModuleCode = 0x0061b6e0;  // Win32::ChecksumModuleCode (hooked)
-    const std::uint64_t checksum = reinterpret_cast<ChecksumModuleCodeFn>(kChecksumModuleCode)(GetModuleHandleW(nullptr));
+    const std::uint64_t checksum =
+        S3RE_CALL(kChecksumModuleCode, Win32_ChecksumModuleCode)(GetModuleHandleW(nullptr));
     S3RE_EXPECT_EQ(static_cast<std::uint32_t>(checksum), 0x3c44fe57u);
     S3RE_EXPECT_EQ(static_cast<std::uint32_t>(checksum >> 32), 0x3d439f21u);
 }

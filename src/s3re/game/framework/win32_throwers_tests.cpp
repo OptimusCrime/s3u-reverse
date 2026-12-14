@@ -12,6 +12,7 @@
 // info. The Describe results' allocator byte is not compared (see the
 // header of win32_throwers.cpp).
 
+#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/vtables.h"
@@ -26,6 +27,11 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -762,7 +768,7 @@ void __fastcall LeakingThrowTimeout(const char* text, const char* file, std::int
     void* const block = msvc6::GameOperatorNew(0x18);
     void* thrown = block != nullptr ? Win32_CTimeout_Construct(block, nullptr, &message, 1) : nullptr;
     using ThrowFn = void(__stdcall*)(void* object, const void* info);
-    reinterpret_cast<ThrowFn>(0x0061f027)(&thrown, reinterpret_cast<const void*>(throw_info::kCTimeoutPointer));
+    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(throw_info::kCTimeoutPointer));
 }
 
 UnwindFunctions OurThrowers() {

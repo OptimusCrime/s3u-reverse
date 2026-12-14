@@ -665,7 +665,7 @@ const std::vector<MemberCase>& MemberCases() {
 
 // Wrong: the pointer form without dereferencing / AL not zero-extended.
 std::uint32_t __stdcall WrongPointerCallback(std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<MemberCompareFn>(0x0049d990)(a, nullptr, b);
+    return S3RE_CALL(0x0049d990, game::CExecuteType_Equal)(a, nullptr, b);
 }
 std::uint32_t __stdcall WrongByteCallback(std::uint32_t a, std::uint32_t b) {
     return ComparePointees(reinterpret_cast<MemberCompareFn>(0x005c0f80), a, b);
@@ -712,8 +712,8 @@ bool CompareKeyCallback(test::Context& ctx, VectorCallbackFn candidate, int case
 
 // Wrong: the keys read in the other order.
 std::uint32_t __stdcall WrongKeyCallback(std::uint32_t a, std::uint32_t b) {
-    const std::uint32_t keyB = reinterpret_cast<KeyFn>(kMessageBlockKey)(b, nullptr);
-    return keyB == reinterpret_cast<KeyFn>(kMessageBlockKey)(a, nullptr) ? 1 : 0;
+    const std::uint32_t keyB = S3RE_CALL_AS(kMessageBlockKey, game::Lobby_GetMemberOfPartAt4, KeyFn)(b, nullptr);
+    return keyB == S3RE_CALL_AS(kMessageBlockKey, game::Lobby_GetMemberOfPartAt4, KeyFn)(a, nullptr) ? 1 : 0;
 }
 
 S3RE_TEST(WatcomMemberCallbacks_MatchOriginal) {

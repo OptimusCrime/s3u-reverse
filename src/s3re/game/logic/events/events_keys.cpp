@@ -43,6 +43,7 @@
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 }  // namespace s3re::game
@@ -140,7 +141,7 @@ std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index) {
 void ShowWideMessage(Run& run, const msvc6::WString& text) {
     const std::uint32_t colour = g_playerColourIndex[run.world()->local_player];
     using Fn = void(__fastcall*)(CLogicThread*, void*, WString, std::uint32_t);
-    reinterpret_cast<Fn>(callee::kShowMessage)(run.thread, nullptr, text, colour);
+    S3RE_CALL_AS(callee::kShowMessage, CLogicThread_ShowMessage, Fn)(run.thread, nullptr, text, colour);
 }
 
 namespace {

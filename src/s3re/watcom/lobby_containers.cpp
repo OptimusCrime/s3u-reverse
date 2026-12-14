@@ -593,7 +593,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases) {
 
 // Wrong: the resize clamps with a signed compare.
 std::uint32_t __fastcall WrongResize(void* self, void* /*edx*/, std::uint32_t n) {
-    const std::uint32_t result = reinterpret_cast<Watcom1Fn>(0x005e1460)(self, nullptr, n);
+    const std::uint32_t result = S3RE_CALL_AS(0x005e1460, LobbyPairVector_BareResize, Watcom1Fn)(self, nullptr, n);
     VectorBase* const vector = static_cast<VectorBase*>(self);
     if (result != 0 && static_cast<std::int32_t>(vector->length) > static_cast<std::int32_t>(n)) {
         vector->length = n;

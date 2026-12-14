@@ -36,6 +36,7 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(ai::EconomyAgent* agent, void* edx);  // ai/ai_economy_conditions.cpp
 void __fastcall T_ECONOMY_AGENT_ConsiderResidences(ai::EconomyAgent* agent, void*);  // ai/ai_economy_conditions.cpp
 
 namespace {
@@ -254,7 +255,7 @@ void CompareConsider(test::Context& ctx, ConsiderBuildingsFn ours, int cases) {
 void __fastcall WrongConsider(EconomyAgent* self, void* edx) {
     // Wrong: the Asians' second temple slot is the small pagoda's.
     if (self->race == Value(Race::Asian) && TypeFree(B::SmallPagoda) && !TypeFree(B::Pyramid)) {
-        reinterpret_cast<void(__fastcall*)(EconomyAgent*, void*)>(kLargeTemple)(self, nullptr);
+        S3RE_CALL(kLargeTemple, T_ECONOMY_AGENT_ConsiderLargeTemple)(self, nullptr);
     }
     T_ECONOMY_AGENT_ConsiderBuildings(self, edx);
 }

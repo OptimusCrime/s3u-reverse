@@ -87,7 +87,7 @@ std::uint32_t __stdcall WrongTimeProc(std::uint32_t, std::uint32_t, std::uintptr
                                       std::uintptr_t) {
     const auto* timer = reinterpret_cast<const framework::CTimer*>(user);
     using SetFn = std::uint32_t(__fastcall*)(std::uintptr_t event, void* edx);
-    return reinterpret_cast<SetFn>(kEventSet)(timer->timer_id, nullptr);
+    return S3RE_CALL_AS(kEventSet, Win32_CEvent_Set, SetFn)(timer->timer_id, nullptr);
 }
 
 }  // namespace

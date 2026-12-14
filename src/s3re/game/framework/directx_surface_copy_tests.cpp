@@ -20,6 +20,8 @@
 // SurfaceCopy_SelectFastest_MatchOriginal: Cpu_Detect and MeasureTime are
 // stubs giving the MMX flag and the times (ties, NaN, negative).
 
+#include "game/call.h"
+#include "game/framework/directx_draw.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -36,6 +38,10 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);  // framework/win32_throwers.cpp
 
 struct SurfaceCopyRect;
 using CopyRect = SurfaceCopyRect;
@@ -196,12 +202,10 @@ std::uint32_t __fastcall FakeRowCopy(std::uint8_t* srcBits, std::int32_t srcPitc
                                          static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(s)),
                                          static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(d))});
     if (g_throwInCopy) {
-        using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t,
-                                          const msvc6::String*);
         static const msvc6::String location{};
         // From a frame whose unwinding is logged: both unlocks must follow it.
         test::ThrowUnwinding(
-            [] { reinterpret_cast<ThrowFn>(0x00610de0)("test", "test", 1, 5, &location); },  // Win32::ThrowWin32Error
+            [] { S3RE_CALL(0x00610de0, Win32_ThrowWin32Error)("test", "test", 1, 5, &location); },
             [] { g_copyLog->push_back(9); });
     }
     return 0x1234;
@@ -287,11 +291,10 @@ std::uint32_t __fastcall WrongLockedCopy(void* src, void* dst, std::uint32_t cou
     if (g_throwInCopy) {
         // run the copy without any unlock on the way out
         std::uint8_t desc[0x6c];
-        using LockFn = std::uint32_t(__fastcall*)(void*, void*, void*, void*, std::uint32_t);
         std::memset(desc, 0, sizeof(desc));
-        reinterpret_cast<LockFn>(0x005bf050)(dst, nullptr, nullptr, desc, 0);
+        S3RE_CALL(0x005bf050, DirectX_CSurface_Lock)(dst, nullptr, nullptr, desc, 0);
         std::memset(desc, 0, sizeof(desc));
-        reinterpret_cast<LockFn>(0x005bf050)(src, nullptr, nullptr, desc, 0);
+        S3RE_CALL(0x005bf050, DirectX_CSurface_Lock)(src, nullptr, nullptr, desc, 0);
         return reinterpret_cast<RowCopyTestFn>(rowCopy)(nullptr, 0, nullptr, 0, 0, count, srcRects, dstRects);
     }
     return SurfaceCopy_LockedCopy(src, dst, count, srcRects, dstRects, rowCopy);

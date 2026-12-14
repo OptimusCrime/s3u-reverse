@@ -348,7 +348,7 @@ SkipNonTempBase* __fastcall WrongConstruct(SkipNonTempBase* self, void* edx, std
     return self;
 }
 std::uint32_t __fastcall WrongInsert(std::uint32_t self, void*, std::uint32_t value) {
-    return reinterpret_cast<InsertFn>(kBaseInsert)(self, nullptr, value - 0x28);
+    return S3RE_CALL_AS(kBaseInsert, WCSkipNonTempBase_BaseInsert, InsertFn)(self, nullptr, value - 0x28);
 }
 
 }  // namespace

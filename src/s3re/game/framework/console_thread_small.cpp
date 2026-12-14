@@ -937,7 +937,7 @@ constexpr std::uintptr_t kOperatorDeleteAddress = 0x0061e4ef;
 void ThrowTestException() {
     static std::uint32_t value = 0x7e57;
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&value, throw_info::kInt);
 }
 
 // EnterMenus with a game C++ exception caught (EAX 0x7e57 then, else 0);

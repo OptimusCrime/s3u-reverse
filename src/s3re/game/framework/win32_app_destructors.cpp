@@ -85,6 +85,7 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
 void __cdecl JmpThunk_5befd0();  // ../msvc6/thunks_adjustor.cpp
+void HostCrt_Free();             // ../msvc6/host_crt_heap.cpp (the host's free, a naked function)
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -467,7 +468,7 @@ void __cdecl FakeOperatorDelete(void* block) {
         ++g_deletedCount;
         return;
     }
-    reinterpret_cast<void(__cdecl*)(void*)>(0x00621b7e)(block);
+    S3RE_CALL_AS(0x00621b7e, msvc6::HostCrt_Free, void(__cdecl*)(void*))(block);
 }
 
 struct Functions {

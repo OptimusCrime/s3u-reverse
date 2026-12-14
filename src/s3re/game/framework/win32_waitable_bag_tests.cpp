@@ -10,6 +10,7 @@
 // handle arrays' contents), the DebugLog calls and the thrown exception
 // (CTimeout, CHResult with its code; caught and deleted).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -28,6 +29,9 @@
 namespace s3re::game {
 
 using framework::PtrSList;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall WCIsvList_Insert(void* self, void* edx, std::uint32_t node);  // framework/framework_small.cpp
 
 std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void* self, void* edx,
                                                                             std::uint32_t queue,
@@ -89,8 +93,8 @@ void BuildBag(test::Rng& rng, TestBag* t, std::uint32_t n) {
         rng.Fill(&t->waitables[i], sizeof(Waitable));
         t->links[i].next = 0;
         t->links[i].element = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&t->waitables[i]));
-        using InsertFn = std::uint32_t(__fastcall*)(void* list, void* edx, LinkNode* link);
-        reinterpret_cast<InsertFn>(kListInsert)(&t->bag.list, nullptr, &t->links[i]);
+        S3RE_CALL(kListInsert, WCIsvList_Insert)(&t->bag.list, nullptr,
+                                                 static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&t->links[i])));
     }
 }
 

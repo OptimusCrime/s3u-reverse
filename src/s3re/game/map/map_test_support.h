@@ -4,6 +4,7 @@
 // load_map_tests.cpp): fresh worlds as a new game has them, random maps,
 // and the S3.EXE globals a function writes.
 
+#include "game/call.h"
 #include "game/world.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -16,6 +17,13 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+CGameData* __fastcall CGameData_Construct(CGameData* self, void*);  // world/game_data_ctor.cpp
+std::uint32_t __fastcall CGameData_GenerateRandomMap(CGameData* world, void*, std::uint32_t seed, std::int32_t mapSize,
+                                                     std::uint32_t symmetry);  // mapgen/world_create.cpp
+}  // namespace s3re::game
+
 namespace s3re::game::map_test {
 
 // A world as CLogicThread::OnStart has it right after `new CGameData`:
@@ -23,15 +31,12 @@ namespace s3re::game::map_test {
 // 0x4fc990: offset table, free records, effect table, statistics).
 inline void ConstructWorld(CGameData* world) {
     std::memset(world, 0, sizeof(CGameData));  // raw-ok: the whole test buffer, as operator new + zeroing
-    using ConstructFn = CGameData*(__fastcall*)(CGameData* self, void* edx);
-    reinterpret_cast<ConstructFn>(0x004fc990)(world, nullptr);
+    S3RE_CALL(0x004fc990, CGameData_Construct)(world, nullptr);
 }
 
 // CGameData::GenerateRandomMap (0x5166d0, replaced and verified) on a world.
 inline void GenerateRandomMap(CGameData* world, std::uint32_t seed, std::int32_t size, std::uint32_t symmetry) {
-    using GenerateFn = std::uint32_t(__fastcall*)(CGameData* self, void* edx, std::uint32_t seed, std::int32_t size,
-                                                  std::uint32_t symmetry);
-    reinterpret_cast<GenerateFn>(0x005166d0)(world, nullptr, seed, size, symmetry);
+    S3RE_CALL(0x005166d0, CGameData_GenerateRandomMap)(world, nullptr, seed, size, symmetry);
 }
 
 // The writable sections of S3.EXE (its globals).

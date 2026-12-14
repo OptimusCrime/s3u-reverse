@@ -64,6 +64,14 @@ std::uint32_t __fastcall CComputerPlayer_DeactivateNoteOf(void* self, void* edx,
 std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(void* self, void*);  // ai/ai_ground_request.cpp
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(void* self, void*);  // ai/ai_ground_request.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t __fastcall CComputerPlayer_AddNoteUnder(void* self, void* edx, std::uint32_t note, std::uint32_t parent, std::uint32_t requester);  // ai/ai_computer_player.cpp
+std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(void* self, void* edx, std::uint32_t record);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall HOUSE_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
+void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);  // ai/ai_request_notes.cpp
+std::uint32_t __fastcall LOCAL_WARE_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y);  // ai/ai_request_notes.cpp
+ai::WrappedPos* __fastcall AI_WrappedPos_Construct(ai::WrappedPos* self, void* edx);  // ai/ai_wrapped_pos.cpp
+std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -535,18 +543,18 @@ static_assert(sizeof(HouseRequestNote) == kHouseRequestNoteBytes);
 static_assert(sizeof(HouseGroundRequestNote) == kGroundRequestNoteBytes);
 
 void* NewNote(std::uint32_t size) {
-    using Fn = void*(__cdecl*)(std::uint32_t size);
-    return reinterpret_cast<Fn>(kOperatorNew)(size);
+    return S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(size);
 }
 
 void ThrowOutOfMemory(const GameText& file, std::uint32_t line) {
-    using Fn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-    reinterpret_cast<Fn>(kThrowOutOfMemory)(texts::kNotePtr.c_str(), file.c_str(), line);
+    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNotePtr.c_str(), file.c_str(),
+                                                         static_cast<std::int32_t>(line));
 }
 
 std::uint32_t AddNoteUnder(void* child, RequestNote* parent, void* agent) {
-    using Fn = std::uint32_t(__fastcall*)(ComputerPlayer* player, void* edx, void* note, void* parent, void* agent);
-    return reinterpret_cast<Fn>(kAddNoteUnder)(g_aiPlayer, nullptr, child, parent, agent);
+    return S3RE_CALL(kAddNoteUnder, CComputerPlayer_AddNoteUnder)(g_aiPlayer, nullptr, reinterpret_cast<std::uint32_t>(child),
+                                                                  reinterpret_cast<std::uint32_t>(parent),
+                                                                  reinterpret_cast<std::uint32_t>(agent));
 }
 
 void TakeNote(void* self, RequestNote* note) {
@@ -563,10 +571,8 @@ std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(void* self, void* /*edx
     void* request = NewNote(kHouseRequestNoteBytes);
     if (request != nullptr) {
         *static_cast<std::uint32_t*>(request) = vtables::kHouseRequestNote;
-        using InitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t type, std::uint32_t x,
-                                                  std::uint32_t y, std::uint32_t value);
-        reinterpret_cast<InitFn>(kHouseRequestInit)(request, nullptr, note->building_type, note->x, note->y,
-                                                    note->value22);
+        S3RE_CALL(kHouseRequestInit, HOUSE_REQUEST_NOTE_Init)(request, nullptr, note->building_type, note->x, note->y,
+                                                              note->value22);
     } else {
         ThrowOutOfMemory(texts::kBuildHouseSourceFile, kBuildHouseNewLine);
     }
@@ -582,13 +588,11 @@ std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(void* self, void* /*edx*/,
     void* ground = NewNote(kGroundRequestNoteBytes);
     if (ground != nullptr) {
         *static_cast<std::uint32_t*>(ground) = vtables::kBlackBoardNote;  // the base constructor, inlined
-        using PosFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-        reinterpret_cast<PosFn>(kWrappedPosConstruct)(&static_cast<HouseGroundRequestNote*>(ground)->spiral, nullptr);
+        S3RE_CALL(kWrappedPosConstruct, AI_WrappedPos_Construct)(&static_cast<HouseGroundRequestNote*>(ground)->spiral,
+                                                                 nullptr);
         *static_cast<std::uint32_t*>(ground) = vtables::kHouseGroundRequestNote;
-        using InitFn = void(__fastcall*)(void* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                         std::uint32_t radius);
-        reinterpret_cast<InitFn>(kGroundRequestInit)(ground, nullptr, note->building_type, note->x, note->y,
-                                                     note->value22);
+        S3RE_CALL(kGroundRequestInit, HOUSE_GROUND_REQUEST_NOTE_Init)(ground, nullptr, note->building_type, note->x,
+                                                                      note->y, note->value22);
     } else {
         ThrowOutOfMemory(texts::kHouseRequestSourceFile, kGroundRequestNewLine);
     }
@@ -596,9 +600,8 @@ std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(void* self, void* /*edx*/,
     void* ware = NewNote(kWareRequestNoteBytes);
     if (ware != nullptr) {
         *static_cast<std::uint32_t*>(ware) = vtables::kLocalWareRequestNote;
-        using InitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t type, std::uint32_t x,
-                                                  std::uint32_t y);
-        reinterpret_cast<InitFn>(kLocalWareRequestInit)(ware, nullptr, note->building_type, note->x, note->y);
+        S3RE_CALL(kLocalWareRequestInit, LOCAL_WARE_REQUEST_NOTE_Init)(ware, nullptr, note->building_type, note->x,
+                                                                       note->y);
     } else {
         ThrowOutOfMemory(texts::kHouseRequestSourceFile, kWareRequestNewLine);
     }
@@ -773,8 +776,7 @@ std::uint32_t CallAgentSlot(BlackBoardAgent* agent, std::size_t slot, RequestNot
 
 // 0x565617: the order's building type may be tried again in the area.
 void UnblockTypeInArea(const RequestNote* note) {
-    using AreaFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y);
-    const auto area = static_cast<std::uint16_t>(reinterpret_cast<AreaFn>(kAreaAlongRow)(note->x, note->y));
+    const auto area = static_cast<std::uint16_t>(S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(note->x, note->y));
     const auto* land = reinterpret_cast<const AiLandEvaluation*>(g_aiLandEvaluation.get());
     const AiListNode* head = land->lists[g_aiPlayerNumber].head;
     for (auto* node = reinterpret_cast<AiPlayerData*>(head->next);
@@ -794,7 +796,7 @@ void UnblockTypeInArea(const RequestNote* note) {
 // building type again.
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(BlackBoardAgent* self, void* edx, RequestNote* note) {
     using NoteFn = std::uint32_t(__fastcall*)(ComputerPlayer* player, void* edx, RequestNote* note);
-    reinterpret_cast<NoteFn>(kDeactivateNoteOf)(g_aiPlayer, edx, note);
+    S3RE_CALL_AS(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf, NoteFn)(g_aiPlayer, edx, note);
     bool success = false;
     if ((note->state & kBuildPlaced) != 0 &&
         static_cast<std::uint16_t>(CallAgentSlot(self, agent_slot::kExecute, note)) != 0) {
@@ -809,7 +811,7 @@ std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(BlackBoardAgent* self
         }
         UnblockTypeInArea(note);
     }
-    reinterpret_cast<NoteFn>(kDoomNoteOf)(g_aiPlayer, nullptr, note);
+    S3RE_CALL_AS(kDoomNoteOf, CComputerPlayer_DoomNoteOf, NoteFn)(g_aiPlayer, nullptr, note);
     const std::uint32_t result = success ? kSucceeded : 0;
     Report(&note->base, result, 0);
     return result;

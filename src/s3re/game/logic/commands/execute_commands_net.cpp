@@ -689,7 +689,7 @@ String* __fastcall FakePlayerName(void* setup, void*, String* out) {
     std::snprintf(name, sizeof(name), "Name%u", static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(setup)) - 0x1000);
     Log("name of %s", name);
     using FromCharsFn = String*(__fastcall*)(String*, void*, const char*, std::uint32_t);
-    reinterpret_cast<FromCharsFn>(kStringFromChars)(out, nullptr, name, kWholeString);
+    S3RE_CALL_AS(kStringFromChars, msvc6::String_FromChars, FromCharsFn)(out, nullptr, name, kWholeString);
     return out;
 }
 

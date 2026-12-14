@@ -70,6 +70,14 @@ const unsigned char* __cdecl HostCrt_Mbsrchr(const unsigned char* text,
                                              std::uint32_t character);  // ../msvc6/host_crt_locale.cpp
 }  // namespace s3re::msvc6
 
+// Our replacement called here (S3RE_CALL, game/call.h). Its registration is
+// the --lobby tooling hook (tooling/lobby_start.cpp, S3RE_HOOK_ALWAYS): the
+// injected build still calls the address and so the tooling; the direct
+// build calls the replacement itself.
+namespace s3re::game::config_registry {
+std::uint32_t __fastcall GameConfig_ReadSettings(GameConfig* self, void*);  // framework/console_config_read_settings.cpp
+}  // namespace s3re::game::config_registry
+
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -330,8 +338,7 @@ void BuildTestRunText() {
                         [&] { TidyFreeOnUnwind(&prefix); });
                     framework::UndoOnUnwind(  // state 21
                         [&] {
-                            using ConcatFn = String*(__fastcall*)(String* self, const String* left, const String* right);
-                            reinterpret_cast<ConcatFn>(kConcat)(&message, &prefix, &day);
+                            S3RE_CALL(kConcat, msvc6::String_ConcatString)(&message, &prefix, &day);
                             EraseAndFreeUnwinding(&message);  // state 22
                         },
                         [&] { DestroyOnUnwind(&prefix); });
@@ -365,7 +372,7 @@ void LogVersion() {
 std::uint32_t __fastcall CConsoleThread_OnStart(std::uint8_t* base, void*) {
     auto* thread = reinterpret_cast<ConsoleThreadStart*>(base - offsetof(ConsoleThreadStart, thread));
     CreateSynchronization(thread);
-    CallThis(kReadSettings, &g_config.get());
+    CallThis(S3RE_CALL(kReadSettings, config_registry::GameConfig_ReadSettings), &g_config.get());
     SetGameFolder();
     ParseCommandLines(thread);
     BuildTestRunText();
@@ -429,7 +436,7 @@ Case g_case;
 void ThrowTestException() {
     static std::uint32_t value = 0x7e57;
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&value, throw_info::kInt);
 }
 
 std::uint32_t Hash(const char* text) {

@@ -34,6 +34,7 @@
 //    each saved player record and the records past the setup count;
 //  - chunk 0x1a (SaveSetup, stack): +0x22..+0x23.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/map_file_test_support.h"
@@ -60,6 +61,9 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
 
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
@@ -139,8 +143,7 @@ private:
 // GameSettings::PlayerSetup (0x4351e0) grows an empty player-setup vector
 // to one record on its first call; SaveSetup then saves that record.
 void PrepareSettings() {
-    using PlayerSetupFn = void*(__fastcall*)(GameSettings* self, void* edx, std::uint32_t index);
-    reinterpret_cast<PlayerSetupFn>(0x004351e0)(&g_gameSettings.get(), nullptr, 0);
+    S3RE_CALL(0x004351e0, GameSettings_PlayerSetup)(&g_gameSettings.get(), nullptr, 0);
 }
 
 // A logic thread object with the fields SaveGame reads.

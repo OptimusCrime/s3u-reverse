@@ -18,6 +18,7 @@
 //   when the list was full). EAX: callers don't use it. ret 0x10.
 // thiscall (ECX = world).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/replacements.h"
 #include "game/tables.h"
@@ -31,6 +32,14 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+layout::MapEffectTable* __fastcall MapEffects_Construct(layout::MapEffectTable* self, void*);  // environment/map_effect_queries.cpp
+std::int32_t __fastcall MapEffects_SetMapSize(layout::MapEffectTable* self, void* edx, std::int32_t a,
+                                              std::int32_t b);  // environment/map_effects.cpp
+std::uint32_t __fastcall MapEffects_Spawn_5450d0(layout::MapEffectTable* self, void* edx, std::uint32_t a1,
+                                                 std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
+                                                 std::uint32_t a5);  // environment/map_effects.cpp
 
 std::uint32_t __fastcall GetMemberDword64(void* self, void* edx);
 
@@ -257,11 +266,9 @@ std::uint32_t __fastcall CGameData_GoToNotification(CGameData* world, void*, std
     const std::int32_t y = entries[0].y;
     const std::uint32_t screenY = Call<callee::kTileScreenY>(world, x, y);
     const std::uint32_t screenX = Call<callee::kTileScreenX>(world, x, y);
-    using SpawnFn = std::uint32_t(__fastcall*)(layout::MapEffectTable*, void*, std::uint32_t, std::uint32_t,
-                                               std::uint32_t, std::uint32_t, std::uint32_t);
-    reinterpret_cast<SpawnFn>(callee::kSpawnMarker)(&world->map_effects, nullptr, g_gameTick, screenX, screenY,
-                                                    static_cast<std::uint32_t>(x + kMarkerOffsetX),
-                                                    static_cast<std::uint32_t>(y + kMarkerOffsetY));
+    S3RE_CALL(callee::kSpawnMarker, MapEffects_Spawn_5450d0)(&world->map_effects, nullptr, g_gameTick, screenX, screenY,
+                                                             static_cast<std::uint32_t>(x + kMarkerOffsetX),
+                                                             static_cast<std::uint32_t>(y + kMarkerOffsetY));
     for (std::uint32_t k = 0; k + 1 < kListEntries && entries[k].type != 0; ++k) {
         entries[k] = entries[k + 1];
     }
@@ -274,8 +281,6 @@ S3RE_HOOK(0x004fee90, CGameData_GoToNotification, GoToFn, Original_CGameData_GoT
 
 namespace {
 
-using MapEffectsCtorFn = layout::MapEffectTable*(__fastcall*)(layout::MapEffectTable*, void*);
-using SetMapSizeFn = std::int32_t(__fastcall*)(layout::MapEffectTable*, void*, std::int32_t, std::int32_t);
 
 void CompareGoTo(test::Context& ctx, GoToFn candidate, int cases) {
     const std::uint32_t savedTick = g_gameTick;
@@ -284,8 +289,8 @@ void CompareGoTo(test::Context& ctx, GoToFn candidate, int cases) {
     // An empty effect table with the grid of the largest map (the markers
     // are added to it).
     full.Both([](CGameData* w) {
-        reinterpret_cast<MapEffectsCtorFn>(0x005442c0)(&w->map_effects, nullptr);
-        reinterpret_cast<SetMapSizeFn>(0x00544320)(&w->map_effects, nullptr, 384, 200);
+        S3RE_CALL(0x005442c0, MapEffects_Construct)(&w->map_effects, nullptr);
+        S3RE_CALL(0x00544320, MapEffects_SetMapSize)(&w->map_effects, nullptr, 384, 200);
     });
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t list = 1 + ctx.rng().Below(4);

@@ -305,7 +305,7 @@ bool CompareSList(test::Context& ctx, const SListPair& pair, int cases) {
 // Wrong: clearAndDestroy also for an empty list.
 std::uint32_t __fastcall WrongSListDestructor(SListObject* self, void*) {
     self->vtable = vt::kWCValListBase_bool;
-    reinterpret_cast<ThisFn>(kClearAndDestroy)(self, nullptr);
+    S3RE_CALL_AS(kClearAndDestroy, WCIsvSListBase_ClearAndDestroy, ThisFn)(self, nullptr);
     return DestroyIsvSList(self, vt::kWCIsvSListBase_bool);
 }
 // Wrong: the other list's base vtable.

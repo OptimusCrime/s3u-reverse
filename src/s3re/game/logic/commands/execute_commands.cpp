@@ -25,6 +25,7 @@
 // the frame and the simple world commands, the spell, and the ship
 // commands.
 
+#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/debug_log.h"
@@ -46,7 +47,17 @@
 
 #include <cstring>
 
+namespace s3re::replay {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const std::uint32_t* dwords, std::int32_t count,
+                                         std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
+                                                                // MessageQueue::Push, recorder and replay)
+}  // namespace s3re::replay
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
 
 namespace commands {
 
@@ -120,7 +131,8 @@ bool IsMilitaryBuilding(BuildingType type) {
 
 void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCount) {
     using PushFn = std::uint32_t(__fastcall*)(MessageQueue*, void*, const void*, std::uint32_t, std::uint32_t);
-    reinterpret_cast<PushFn>(callee::kPushMessage)(thread->toNet, nullptr, message, dwordCount, 1);
+    S3RE_CALL_AS(callee::kPushMessage, replay::Hooked_MessageQueue_Push, PushFn)(thread->toNet, nullptr, message,
+                                                                                 dwordCount, 1);
 }
 
 void RefreshIfBuildingShown(Run& run, std::uint32_t building) {
@@ -654,7 +666,7 @@ namespace {
 void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
     using WaitTimeFn = std::uint32_t(__fastcall*)(std::uint32_t kind, void* edx);
     constexpr std::uint32_t kWaitKind = 5;
-    const std::uint32_t timeout = reinterpret_cast<WaitTimeFn>(callee::kWaitTime)(kWaitKind, nullptr);
+    const std::uint32_t timeout = S3RE_CALL_AS(callee::kWaitTime, App_WaitTime, WaitTimeFn)(kWaitKind, nullptr);
     MessageQueue* queue = thread->fromNet;
     using WaitFn = std::uint32_t(__fastcall*)(MessageQueue*, void*, std::uint32_t timeout, std::uint32_t flag);
     constexpr std::size_t kWaitSlot = 3;

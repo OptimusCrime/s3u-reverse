@@ -329,7 +329,7 @@ std::uint32_t __fastcall WrongShutdown(void* self, void* /*edx*/) {
     PtrSList* const list = &drawer->palettes;
     while (list->last != nullptr) {
         auto* const link = reinterpret_cast<Link*>(static_cast<std::uintptr_t>(
-            reinterpret_cast<Member1Fn>(kListGet)(list, nullptr, 0)));
+            S3RE_CALL_AS(kListGet, watcom::WCIsvSListBase_Get, Member1Fn)(list, nullptr, 0)));
         if (link == nullptr) {
             continue;
         }
@@ -338,8 +338,9 @@ std::uint32_t __fastcall WrongShutdown(void* self, void* /*edx*/) {
         }
         CallSlot(list, kListSlotDestroyLink, reinterpret_cast<std::uint32_t>(link));
     }
-    reinterpret_cast<MemberFn>(kListClearAndDestroy)(list, nullptr);
-    const std::uint32_t result = reinterpret_cast<Member1Fn>(kDeviceVectorResize)(&drawer->devices, nullptr, 0);
+    S3RE_CALL_AS(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy, MemberFn)(list, nullptr);
+    const std::uint32_t result = S3RE_CALL_AS(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize,
+                                              Member1Fn)(&drawer->devices, nullptr, 0);
     drawer->devices.entries = 0;
     return result;
 }

@@ -67,6 +67,7 @@ namespace s3re::game {
 std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(void* self,
                                                       void* /*edx*/);       // framework/directx_drawer_lifetime.cpp
 std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void* /*edx*/);  // framework/framework_small.cpp
+std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 
@@ -223,8 +224,7 @@ DestroyOutcome RunDestroy(DestroyFn fn, const std::uint8_t* start, std::uint64_t
         auto value = [&](CGameData*, std::uint32_t, const std::uint32_t*) { return rng.Next32(); };
         stubs.Install<0, kShutdown>([&](CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
             if (shutdownThrows) {
-                using ThrowFn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
-                reinterpret_cast<ThrowFn>(kThrowIfDDFailed)(static_cast<std::int32_t>(0x88760002), "shutdown");
+                S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(static_cast<std::int32_t>(0x88760002), "shutdown");
             }
             return rng.Next32();
         });
@@ -308,7 +308,7 @@ std::uint32_t __fastcall WrongDestroy(void* self, void* /*edx*/) {
     drawer->devices.vtable = vtables::kWCBareVectorBase_CDirectDrawDevice;
     if (drawer->devices.data != nullptr) {
         for (std::int32_t i = 0; i < drawer->devices.unk10; ++i) {
-            reinterpret_cast<Member1Fn>(kDeviceDeletingDestroy)(
+            S3RE_CALL_AS(kDeviceDeletingDestroy, msvc6::ScalarDeletingDestructor_5b8540, Member1Fn)(
                 static_cast<std::uint8_t*>(drawer->devices.data) + kDeviceBytes * i, nullptr, 1);
         }
         msvc6::GameOperatorDelete(drawer->devices.data);

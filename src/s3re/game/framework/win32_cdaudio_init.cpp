@@ -58,6 +58,8 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CCDAudio_Open(void* self, void* /*edx*/);               // framework/win32_cdaudio.cpp
 std::uint32_t __fastcall Win32_CCDAudio_Close(void* self, void* /*edx*/);              // framework/win32_cdaudio.cpp
 std::uint32_t __fastcall Win32_CCDAudio_SetTimeFormatTMSF(void* self, void* /*edx*/);  // framework/win32_cdaudio.cpp
+void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
+                                    std::uint32_t code);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -195,8 +197,6 @@ S3RE_HOOK(0x00615520, Win32_CCDAudio_Init, CDInitFn, Original_Win32_CCDAudio_Ini
 
 namespace {
 
-using ThrowMCIErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                          std::uint32_t error);
 constexpr std::uintptr_t kThrowMCIError = 0x006114f0;
 constexpr std::uint32_t kForeignCode = 0xE0003333;  // a non-C++ exception
 
@@ -218,8 +218,8 @@ void ThrowUnwinding(std::uint32_t outcome) {
     test::ThrowUnwinding(
         [outcome] {
             if (outcome == 1) {
-                reinterpret_cast<ThrowMCIErrorFn>(kThrowMCIError)(texts::kErrorCheck.c_str(),
-                                                                  texts::kCDAudioFile.c_str(), 83, g_plan.error);
+                S3RE_CALL(kThrowMCIError, Win32_ThrowMCIError)(texts::kErrorCheck.c_str(), texts::kCDAudioFile.c_str(),
+                                                               83, g_plan.error);
             } else {
                 RaiseException(kForeignCode, 0, 0, nullptr);
             }

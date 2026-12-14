@@ -23,6 +23,7 @@
 // the temporaries and `local` by DestroyStringMember14 (0x411980), which is
 // the inline destroy (String_Destroy of the host name at +0x14).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
@@ -51,6 +52,8 @@ std::uint32_t __fastcall Lobby_Winsock_socket(std::uint32_t family, std::uint32_
 std::uint32_t __fastcall Lobby_Winsock_bind(std::uint32_t s, std::uint32_t name, std::uint32_t length);
 std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uint32_t s, std::uint32_t name, std::uint32_t length);
 std::uint32_t __stdcall Lobby_Winsock_WSACleanup();
+void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
+                                       std::int32_t code);  // net/lobby_socket_error.cpp
 
 namespace {
 
@@ -200,8 +203,6 @@ struct Answers {
 };
 Answers g_answers;
 
-using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line, std::uint32_t code);
-
 std::uint32_t __stdcall FakeStartup(std::uint32_t version, std::uint32_t data) {
     test::scene::Log({0x57a0u, version, test::scene::Norm(data)});
     std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(data)), 0x5a, kWsaDataBytes);
@@ -224,7 +225,7 @@ std::uint32_t __stdcall FakeBind(std::uint32_t s, std::uint32_t name, std::uint3
     // (see AssignFromTemporary's caller); not compared.
     test::scene::Log({0xb1edu, s, words[0], words[1], length});
     if (g_answers.bindThrows) {
-        reinterpret_cast<ThrowFn>(kThrowSocketError)("bind", "file", 77, 10048);
+        S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)("bind", "file", 77, 10048);
     }
     return g_answers.bind;
 }

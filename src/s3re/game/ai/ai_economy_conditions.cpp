@@ -106,6 +106,7 @@
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
+#include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
@@ -118,11 +119,17 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_building_queries.cpp
 std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
@@ -1328,11 +1335,9 @@ constexpr B kResidences[] = {B::SmallResidence, B::MediumResidence, B::LargeResi
 
 // AI::CountSitesOfType(&g_aiPlayerNumber, &type, &agent.area) != 0 (AX).
 bool HasSiteOfType(Agent& agent, B type) {
-    using Fn = std::uint32_t(__fastcall*)(const std::uint8_t* player, const std::uint8_t* type,
-                                          const std::uint16_t* area);
     const std::uint8_t typeByte = Value(type);
-    return static_cast<std::uint16_t>(
-               reinterpret_cast<Fn>(kCountSitesOfType)(&g_aiPlayerNumber.get(), &typeByte, &agent.area)) != 0;
+    return static_cast<std::uint16_t>(S3RE_CALL(kCountSitesOfType, AI_CountSitesOfType)(
+               &g_aiPlayerNumber.get(), &typeByte, &agent.area)) != 0;
 }
 
 // The carriers wanted for the population (0x5688f4..0x568990): the stage's
@@ -1401,13 +1406,12 @@ void __fastcall T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* /*edx*/) 
         }
         return;
     }
-    using RandomFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-    const std::uint32_t draw = (reinterpret_cast<RandomFn>(kRandom)(g_aiWorld, nullptr) & 0xffff) % 100;
+    const std::uint32_t draw =
+        static_cast<std::uint32_t>(S3RE_CALL(kRandom, CGameData_Random)(g_aiWorld, nullptr) & 0xffff) % 100;
     char text[kTextBytes];
     using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-    reinterpret_cast<SprintfFn>(kSprintf)(text, texts::kAiResidentialRandom.c_str(), draw);
-    using DebugLogFn = void(__cdecl*)(const char* text);
-    reinterpret_cast<DebugLogFn>(kDebugLog)(text);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, texts::kAiResidentialRandom.c_str(), draw);
+    S3RE_CALL(kDebugLog, Hooked_DebugLog)(text);
     const B type = ResidenceFor(agent->population, draw);
     Request(type, static_cast<std::uint16_t>(agent->last_priority));
 }

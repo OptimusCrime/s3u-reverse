@@ -340,7 +340,7 @@ void CompareFinished(test::Context& ctx, FinishedFn candidate, int cases) {
 void __fastcall WrongFinished(std::uint32_t id) {
     // Wrong: the castle gets no garrison order.
     const auto* building =
-        reinterpret_cast<const layout::Building*(__fastcall*)(std::uint32_t)>(kBuildingIfUsed)(id);
+        static_cast<const layout::Building*>(S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id));
     if (building != nullptr && building->art == Value(BuildingType::Castle) &&
         g_aiWorld.get()->players[building->owner].active == kComputerControlled) {
         return;

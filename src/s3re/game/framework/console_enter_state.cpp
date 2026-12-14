@@ -658,7 +658,7 @@ std::uint32_t StateHash(std::uint32_t k) {
     scene::Put32(kExceptionOffset, scene::ThisVtableAddress());
     scene::Put32(kExceptionOffset + 0x18, code);
     void* thrown = scene::ScenePtr(kExceptionOffset);
-    reinterpret_cast<ThrowFn>(0x0061f027)(&thrown, reinterpret_cast<const void*>(info));
+    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(info));
     __assume(0);
 }
 

@@ -489,7 +489,6 @@ bool HelpsAgainstWoodShortage(std::uint32_t type) {
 //   0x58ecb0 (fastcall: type): moves g_aiPlayerData->best[type] to
 //     best[57 + type] and clears it (the candidate is handed on).
 using CountSitesFn = std::uint32_t(__fastcall*)(const std::uint8_t* player, const std::uint32_t* area);
-using CommitCandidateFn = std::uint32_t(__fastcall*)(std::uint32_t type);
 constexpr std::uintptr_t kCountSitesInArea = 0x0059dbb0;
 constexpr std::uintptr_t kCommitCandidate = 0x0058ecb0;
 
@@ -1790,7 +1789,7 @@ void __fastcall WrongStartBestBuilding(void* self, void* /*edx*/) {
     const ComputerPlayer* player = AsPlayer(self);
     const auto playerNumber = static_cast<std::uint8_t>(player->player);
     const std::uint32_t area = player->area & 0xffff;
-    if (static_cast<std::uint16_t>(reinterpret_cast<CountSitesFn>(kCountSitesInArea)(&playerNumber, &area)) >=
+    if (static_cast<std::uint16_t>(S3RE_CALL_AS(kCountSitesInArea, AI_CountSitesInArea, CountSitesFn)(&playerNumber, &area)) >=
         kMaxConstructionSites) {
         return;
     }
@@ -1808,7 +1807,7 @@ void __fastcall WrongStartBestBuilding(void* self, void* /*edx*/) {
         (data->short_of_wood != 0 && !HelpsAgainstWoodShortage(bestType))) {
         return;
     }
-    reinterpret_cast<CommitCandidateFn>(kCommitCandidate)(bestType);
+    S3RE_CALL(kCommitCandidate, AI_TakeBestCandidate)(bestType);
 }
 
 // Wrong: a first child gets next_sibling = kNoNote.

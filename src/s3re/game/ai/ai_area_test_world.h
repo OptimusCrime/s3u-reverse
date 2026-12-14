@@ -4,6 +4,7 @@
 // random site trees, CEvaLand objects with per-player lists.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "msvc6/game_heap.h"
@@ -12,6 +13,16 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+
+namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+ai::SiteTree* __fastcall AI_SiteTree_Construct(ai::SiteTree* self, void*, const std::uint8_t* pred, const std::uint8_t* alloc);  // ai/ai_site_tree.cpp
+ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
+void __fastcall AI_CEvaLand_Area_Destruct(ai::AiArea* self, void*);  // ai/ai_area_records.cpp
+ai::AiAreaNode** __fastcall AI_AreaList_insert(ai::AiList* self, void*, ai::AiAreaNode** out, ai::AiAreaNode* where, const ai::AiArea* value);  // ai/ai_area_records.cpp
+
+}  // namespace s3re::game
 
 namespace s3re::game::ai_test {
 
@@ -89,8 +100,7 @@ inline std::vector<std::uint8_t> TreeValues(const SiteTree& tree) {
 
 inline void ConstructSiteTree(SiteTree* tree) {
     const std::uint8_t bytes[2] = {0, 0};
-    using Fn = SiteTree*(__fastcall*)(SiteTree*, void*, const std::uint8_t*, const std::uint8_t*);
-    reinterpret_cast<Fn>(0x005590a0)(tree, nullptr, &bytes[0], &bytes[1]);
+    S3RE_CALL(0x005590a0, AI_SiteTree_Construct)(tree, nullptr, &bytes[0], &bytes[1]);
 }
 
 inline void MakeRecord(test::Rng& rng, AiArea* record, std::uint16_t area) {
@@ -104,14 +114,13 @@ inline void MakeRecord(test::Rng& rng, AiArea* record, std::uint16_t area) {
             rng.Fill(&value, sizeof(value));
             value.pad = 0;
             SiteTreeInsertResult result;
-            using InsertFn = SiteTreeInsertResult*(__fastcall*)(SiteTree*, void*, SiteTreeInsertResult*, const SiteValue*);
-            reinterpret_cast<InsertFn>(0x00559270)(&tree, nullptr, &result, &value);
+            S3RE_CALL(0x00559270, AI_SiteTree_insert)(&tree, nullptr, &result, &value);
         }
     }
 }
 
 inline void DestroyRecord(AiArea* record) {
-    reinterpret_cast<void(__fastcall*)(AiArea*, void*)>(0x00556080)(record, nullptr);
+    S3RE_CALL(0x00556080, AI_CEvaLand_Area_Destruct)(record, nullptr);
 }
 
 // A CEvaLand with an empty list per player and the grid.
@@ -139,9 +148,8 @@ struct TestLand {
     }
     void Append(std::uint32_t player, const AiArea* record) {
         AiAreaNode* out;
-        using Fn = AiAreaNode**(__fastcall*)(AiList*, void*, AiAreaNode**, AiAreaNode*, const AiArea*);
-        reinterpret_cast<Fn>(0x005594f0)(&land.lists[player], nullptr, &out,
-                                         reinterpret_cast<AiAreaNode*>(land.lists[player].head), record);
+        S3RE_CALL(0x005594f0, AI_AreaList_insert)(&land.lists[player], nullptr, &out,
+                                                  reinterpret_cast<AiAreaNode*>(land.lists[player].head), record);
     }
 };
 

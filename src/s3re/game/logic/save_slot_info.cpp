@@ -48,6 +48,11 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
+struct Msvc6Tm;
+struct CrtTm;
+Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // msvc6/host_crt_time.cpp
+std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format,
+                                   const CrtTm* time);  // msvc6/crt_time.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -129,8 +134,8 @@ void AssignText(String* target, const char* text) {
 
 // 0x50b8f0..0x50bb2a: date = the "%c" text without its seconds.
 void ReadDate(char* buffer, const SaveHeaderChunk* header, String* date) {
-    const void* time = reinterpret_cast<LocaltimeFn>(kLocaltime)(&header->save_time);
-    reinterpret_cast<StrftimeFn>(kStrftime)(buffer, kTextBuffer, texts::kDateFormat.c_str(), time);
+    const void* time = S3RE_CALL_AS(kLocaltime, msvc6::HostCrt_Localtime, LocaltimeFn)(&header->save_time);
+    S3RE_CALL_AS(kStrftime, msvc6::Crt_strftime, StrftimeFn)(buffer, kTextBuffer, texts::kDateFormat.c_str(), time);
     const std::uint8_t allocator = 0;
     String text;
     MakeEmpty(&text, allocator);

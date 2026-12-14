@@ -27,6 +27,7 @@
 // text). The stack below the caller is zeroed before each call, so the
 // never-written allocator byte [ebp-0x11] is the same in both frames.
 
+#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/structured_exception.h"
 #include "game/globals.h"
@@ -48,6 +49,12 @@
 #include <iterator>
 #include <string>
 #include <vector>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Bitset_Xran(const void* self, void* edx);  // msvc6/exceptions.cpp
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -185,7 +192,7 @@ using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
 [[noreturn]] void ThrowStructured(std::uint32_t code) {
     alignas(4) std::uint8_t object[sizeof(CStructuredException)];
     MakeStructured(reinterpret_cast<CStructuredException*>(object), code);
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(object, throw_info::kCStructuredException);
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(object, throw_info::kCStructuredException);
     __assume(false);
 }
 
@@ -200,30 +207,29 @@ void Throw() {
     switch (plan.thrown) {
         case Thrown::kPointer: {
             std::uint32_t pointer = plan.pointer;
-            reinterpret_cast<ThrowFn>(kCxxThrowException)(&pointer, plan.pointerThrowInfo);
+            S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&pointer, plan.pointerThrowInfo);
             break;
         }
         case Thrown::kStructured: ThrowStructured(plan.code);
         case Thrown::kWindowsException: RaiseException(plan.code, 0, 0, nullptr); break;
         case Thrown::kBreakpoint: RaiseException(EXCEPTION_BREAKPOINT, 0, 0, nullptr); break;
         case Thrown::kStdOutOfRange: {
-            using XranFn = void(__fastcall*)(const void* self, void* edx);
-            reinterpret_cast<XranFn>(kBitsetXran)(&g_thread, nullptr);
+            S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran)(&g_thread, nullptr);
             break;
         }
         case Thrown::kUnsignedInt: {
             std::uint32_t value = plan.value;
-            reinterpret_cast<ThrowFn>(kCxxThrowException)(&value, reinterpret_cast<std::uintptr_t>(&kUnsignedIntThrowInfo));
+            S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&value, reinterpret_cast<std::uintptr_t>(&kUnsignedIntThrowInfo));
             break;
         }
         case Thrown::kInt: {
             std::uint32_t value = plan.value;
-            reinterpret_cast<ThrowFn>(kCxxThrowException)(&value, throw_info::kInt);
+            S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&value, throw_info::kInt);
             break;
         }
         case Thrown::kChar: {
             char value = static_cast<char>(plan.value);
-            reinterpret_cast<ThrowFn>(kCxxThrowException)(&value, throw_info::kChar);
+            S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&value, throw_info::kChar);
             break;
         }
         case Thrown::kCount: break;
@@ -262,7 +268,7 @@ void __fastcall SlotHandleUnhandled(void* self, void*, std::uint32_t kind, const
     }
     if (plan.handlerThrows) {
         std::uint32_t pointer = plan.handlerPointer;
-        reinterpret_cast<ThrowFn>(kCxxThrowException)(&pointer, throw_info::kCHResultPointer);
+        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&pointer, throw_info::kCHResultPointer);
     }
 }
 

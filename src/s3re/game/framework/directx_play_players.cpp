@@ -824,7 +824,7 @@ Outcome RunOne(std::uintptr_t fn, const std::uint8_t* initial, std::uint64_t see
     if (!IsRemote(args.op) && args.op != kOpLocalConstruct) {
         if (args.event) {
             event = msvc6::GameOperatorNew(0x14);
-            reinterpret_cast<void*(__fastcall*)(void*, void*)>(0x0060c510)(event, nullptr);  // CEvent::CEvent
+            S3RE_CALL(0x0060c510, Win32_CEvent_Construct)(event, nullptr);  // CEvent::CEvent
             auto* handle = reinterpret_cast<framework::CWin32Handle*>(static_cast<std::uint8_t*>(event) + 4);
             handle->handle = args.eventHandle;
             handle->owned = args.eventOwned;

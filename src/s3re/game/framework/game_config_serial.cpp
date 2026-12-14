@@ -37,6 +37,9 @@ std::int32_t __cdecl Crt_atoi(const char* text);                                
 
 namespace s3re::game {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall GameConfig_SerialCheckDigit(const void* self, void*, const char* text);  // framework/game_config.cpp
+
 namespace {
 
 constexpr std::uint32_t kSerialLength = 24;
@@ -183,7 +186,7 @@ std::uint32_t __fastcall WrongIsValidSerial(const void* self, void* edx, const m
         char* text = serial->ptr;
         char first[std::size(kSecondPart) + 1];
         CopyPart(serial, kSecondPart, first);
-        text[kSecondCheckPosition] = static_cast<char>(reinterpret_cast<CheckDigitFn>(kCheckDigit)(self, edx, first));
+        text[kSecondCheckPosition] = static_cast<char>(S3RE_CALL(kCheckDigit, GameConfig_SerialCheckDigit)(self, edx, first));
         const std::uint32_t result = GameConfig_IsValidSerial(self, edx, serial);
         text[kSecondCheckPosition] = saved;
         return result;

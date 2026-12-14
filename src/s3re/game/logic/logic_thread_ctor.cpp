@@ -511,8 +511,8 @@ CLogicThread* __fastcall WrongExtraUnwind(CLogicThread* self, void* edx) {
         result = CLogicThread_Construct(self, edx);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<MemberFn>(kGameThreadDestroy)(reinterpret_cast<std::uint8_t*>(self) + kHandlePart,
-                                                          nullptr);
+            S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(reinterpret_cast<std::uint8_t*>(self) + kHandlePart,
+                                                                       nullptr);
         }
     }
     return result;
