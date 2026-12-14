@@ -305,7 +305,10 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   the line on the open connection (a known player) in an unguaranteed
   block (Endpoint.SendUnguaranteed: the client hands out sequenced blocks
   with its take flag set, and a CSyncError there closes the connection),
-  for CPlayerProtocol::HoldBackMessagesFrom.
+  after a private line in a block whose id skips one
+  (Endpoint.SkipSequenceID: the catch holds back only when the protocol
+  has ids received ahead of sequence, IsIdle_606550 +0x170), for
+  CPlayerProtocol::HoldBackMessagesFrom.
 - **`python tools/check_lobby.py --logon-plan error
   --server-option=-logon-plan=close-index --seconds 200 --coverage-log
   lobby:index-closed`** (2026-12-14): the index server answers the first

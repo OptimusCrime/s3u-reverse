@@ -94,6 +94,13 @@ func (b *Bot) Poll(ep *protocol.Endpoint, now time.Time) {
 					// with its "take" flag set (a CSyncError then closes the
 					// connection); an unguaranteed block is delivered after
 					// it, where the catch holds the rest back.
+					// First a private line in a block whose id skips one:
+					// taken out of order, so the client's protocol has an
+					// id ahead of sequence, which the catch requires
+					// (IsIdle_606550 0 only then).
+					ep.SkipSequenceID(p)
+					p.Send(messages.ChatMessage2{Group: 0, Player: b.ID, Text: "Out of order"}.Pack())
+					ep.Flush(now)
 					ep.SendUnguaranteed(p, line)
 					b.note(p, "bot %d sends a chat line to group %d (unguaranteed, open connection)", b.ID, r.group)
 					continue

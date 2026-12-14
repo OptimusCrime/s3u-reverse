@@ -3,8 +3,10 @@
 # open, the bot sends a chat line to a group the client never joined on
 # that connection in an unguaranteed block (/s3re syncbot): the player is
 # known and the block delivered after the sequenced ones (whose errors
-# close the connection), so the receive's catch (CSyncError*) holds the
-# rest of the block back (CPlayerProtocol::HoldBackMessagesFrom 0x605600).
+# close the connection); a private line just before it, in a block whose
+# id skips one, leaves an id ahead of sequence, so the receive's catch
+# (CSyncError*) holds the rest of the block back
+# (CPlayerProtocol::HoldBackMessagesFrom 0x605600).
 private-open Bot
 pause 3000
 say /s3re syncbot
