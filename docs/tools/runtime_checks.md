@@ -850,7 +850,8 @@ so that the original and our code can be compared on it.
   run for the graphics, sound and module), `scripted:no-alpha`
   (`--registry-setup no-alpha`, `--fault registry-copy`, otherwise the
   same; 300 ticks), `scripted:fault-seh-timer` / `fault-dd-display-mode`
-  / `fault-co-create-guid` / `fault-dd-pixel-format` (`--no-trace
+  / `fault-co-create-guid` / `fault-dd-pixel-format` / `fault-heap-alloc`
+  (`--no-trace
   --compare "fault:" -- --fault KIND -- -map Map\MULTI\384-2-Lakes.map`;
   exit -1 on both sides, the same box text), `scripted:overlay-mouse`
   (`--registry-setup gdi-mouse-off --no-trace --expect-exit -1 -- --fault
