@@ -22,4 +22,8 @@ bool PixelFormatFault();
 // (windowed.cpp).
 bool OverlayCapsFault();
 
+// --fault dd-restore: true once, for the first Restore of a lost surface
+// (windowed.cpp, with --focus-loss).
+bool TakeRestoreFault();
+
 }  // namespace s3re::tooling

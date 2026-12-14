@@ -66,6 +66,11 @@
 //                   new fails, CLogicThread::OnStart reports it through
 //                   Win32::ThrowOutOfMemory 0x610960 (COutOfMemory),
 //                   uncaught, the error box, exit.
+//   dd-restore      (needs --windowed --focus-loss) the first Restore of a
+//                   lost surface answers DDERR_NOEXCLUSIVEMODE: CSurface::
+//                   DDRestore 0x5bf400 throws a CAppNotActiveException,
+//                   which CGameDrawThread::Step 0x5b66a0 catches and
+//                   deletes; the next frame restores.
 //   co-create-guid  the first CoCreateGuid (ole32, S3.EXE's import) answers
 //                   E_FAIL: GameSettings::NewGame's game GUID (GameParams.cpp
 //                   line 171) throws through Win32::ThrowHResult 0x611050
@@ -120,6 +125,7 @@ std::uint32_t g_mmTimerDelay = 64;
 std::atomic<bool> g_ddDisplayMode{false};
 bool g_ddPixelFormat = false;
 bool g_ddOverlayCaps = false;
+std::atomic<bool> g_ddRestore{false};  // dd-restore: armed until the first restore of a lost surface
 std::atomic<bool> g_coCreateGuid{false};  // co-create-guid: armed until the first call
 game::CoCreateGuidImport g_realCoCreateGuid = nullptr;
 bool g_registryCopy = false;
@@ -277,6 +283,10 @@ bool PixelFormatFault() {
     return g_ddPixelFormat;
 }
 
+bool TakeRestoreFault() {
+    return g_ddRestore.exchange(false);
+}
+
 bool OverlayCapsFault() {
     return g_ddOverlayCaps;
 }
@@ -323,6 +333,8 @@ void InstallFaultInjection() {
             g_registryCopy = true;
         } else if (item == "box-no") {
             g_boxNo = true;
+        } else if (item == "dd-restore") {
+            g_ddRestore = true;
         } else if (item == "dd-overlay-caps") {
             g_ddOverlayCaps = true;
         } else if (item == "dd-pixel-format") {

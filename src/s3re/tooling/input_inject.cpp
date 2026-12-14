@@ -230,6 +230,10 @@ bool InjectChar(unsigned ch) {
     return Send(WM_CHAR, ch, 1);
 }
 
+bool InjectMessage(unsigned message, std::uintptr_t wParam, std::intptr_t lParam) {
+    return Send(message, static_cast<WPARAM>(wParam), static_cast<LPARAM>(lParam));
+}
+
 void InjectClick(int x, int y, bool right) {
     InjectMouse(WM_MOUSEMOVE, 0, x, y);
     InjectMouse(right ? WM_RBUTTONDOWN : WM_LBUTTONDOWN, right ? MK_RBUTTON : MK_LBUTTON, x, y);

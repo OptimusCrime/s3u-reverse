@@ -29,6 +29,9 @@ bool InjectKey(unsigned vk, bool down);
 // WM_CHAR with the character `ch`.
 bool InjectChar(unsigned ch);
 
+// Any window message, as given (input-script action `msg`).
+bool InjectMessage(unsigned message, std::uintptr_t wParam, std::intptr_t lParam);
+
 // A left (or right) click at (x, y): WM_MOUSEMOVE, button down, button up.
 void InjectClick(int x, int y, bool right);
 

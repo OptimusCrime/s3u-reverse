@@ -583,7 +583,10 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   ticks: lines `TICK ACTION ARGS` (TICK absolute or `+N` from the first
   tick seen), actions `move`, `click`, `dclick`, `ldown`/`lup`,
   `rclick`, `rdown`/`rup`, `drag P1 P2` (box selection), `key K...`
-  (`ctrl+1`, `shift+x`, names), `keydown`/`keyup`, `type TEXT`, `note`;
+  (`ctrl+1`, `shift+x`, names), `keydown`/`keyup`, `type TEXT`, `note`,
+  `msg MESSAGE WPARAM LPARAM` (2026-12-14: any window message, numbers
+  with 0x for hex; `tools/input_scripts/window-messages.txt` sends the
+  non-client mouse buttons, Alt+B, SC_KEYMENU and WM_SETCURSOR);
   points `X,Y`, `panel:C,R` (sidebar grid cell), `minimap:C,R` (grid cell from the
   minimap's origin: the buttons left of it, `minimap:3,3` the players menu) or `map:DX,DY` (from the
   map view's centre). The logic step hook sends the due lines before the
@@ -894,7 +897,10 @@ so that the original and our code can be compared on it.
   (CDirectDrawException); its catch hides the cursor, and
   COverlaySurface::Hide -> DDUpdateOverlay on the never-created overlay
   reads address 0: a CStructuredException, the box, exit -1, on both
-  sides), `heap-alloc[:BYTES]` (2026-12-14: the first HeapAlloc of exactly
+  sides), `dd-restore` (2026-12-14, with `--windowed --focus-loss`: the
+  first Restore of a lost surface answers DDERR_NOEXCLUSIVEMODE, so
+  CSurface::DDRestore throws a CAppNotActiveException, which the draw
+  thread's Step catches and deletes), `heap-alloc[:BYTES]` (2026-12-14: the first HeapAlloc of exactly
   BYTES, default 22258992, the world's block, answers null: CLogicThread::
   OnStart's ThrowOutOfMemory, COutOfMemory, uncaught, the box, exit),
   `co-create-guid` (2026-12-14: the first
@@ -941,6 +947,18 @@ so that the original and our code can be compared on it.
   exit -1 on both sides, the same box text), `scripted:overlay-mouse`
   (`--registry-setup gdi-mouse-off --no-trace --expect-exit -1 -- --fault
   registry-copy,dd-overlay-caps -- -map ...`).
+  Round 2 (2026-12-14, PASS): `scripted:window-messages` (`--compare
+  "input: tick" -- --input-script tools/input_scripts/window-messages.txt
+  --fast --seed 4321 --exit-after-ticks 200 -- -map ...`; 200 ticks,
+  traces identical; compare "input: tick", since the subclass line names
+  the thread id), `scripted:fault-dd-restore` (`--compare "fault:"
+  --require "focus-loss: every surface" -- --fault dd-restore
+  --focus-loss 100,1500 --fast --seed 4321 --exit-after-ticks 1500 --
+  -map ...`; 1,500 ticks). `scripted:no-alpha-ai` (no-alpha on a
+  `--random-map 448,0 --computers 3` game, 4,000 ticks) passed but did
+  not reach the masked spans (MaskedSpan16_Level*). Not reachable in a
+  run: CWindowBase::Destroy (CGameAppDraw::Shutdown runs, but the window
+  is not the application's own, +0x40 = 0).
   Checks: `check_scripted.py fault-mci-open --compare "fault:" -- --fault
   mci-open --fast --seed 4321 --exit-after-ticks 300 -- -map
   Map\MULTI\384-2-Lakes.map` (likewise `dsound-create:1`), and
