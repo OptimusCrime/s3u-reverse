@@ -78,7 +78,18 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game::ui {
+std::uint32_t __fastcall CLobbyManager_Update(std::uintptr_t self, void* edx,
+                                              std::uint32_t unused);  // game/ui/lobby_manager_update.cpp
+}  // namespace s3re::game::ui
 namespace s3re::game {
+std::uint32_t __fastcall MenuCNetThread_OpenConnection(
+    std::uint32_t self, void* edx, ConnectionShortcutArg shortcut);  // game/net/menu_net_thread_requests.cpp
+std::uint32_t __fastcall MenuCNetThread_SelectSession(std::uint32_t self, void* edx,
+                                                      RunningSessionArg session);  // menu_net_thread_requests.cpp
+std::uint32_t __fastcall MenuCNetThread_OpenSession(std::uint32_t self, void* edx, RunningSessionArg session,
+                                                    std::uint32_t playerName, const msvc6::String* password,
+                                                    std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
                                                           void*);  // game/framework/directx_play_players.cpp
 std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(std::uint32_t self,
@@ -191,14 +202,8 @@ enum SetupMessage : std::uint32_t {
 
 // DirectX::CConnectionShortcut and DirectX::CRunningSession, as passed by
 // value (no member points into the object, so a bitwise move is a move).
-struct Shortcut {
-    std::uint8_t bytes[0x40];
-};
-struct RunningSession {
-    std::uint8_t desc[0x50];
-    String name;  // +0x50
-};
-static_assert(sizeof(RunningSession) == 0x60);
+using Shortcut = ConnectionShortcutArg;
+using RunningSession = RunningSessionArg;
 
 #pragma pack(push, 1)
 struct MenuNetThread {
@@ -218,15 +223,9 @@ struct EventView {
 static_assert(offsetof(MenuNetThread, bag) == 0x50);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
-using OpenConnectionFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, Shortcut shortcut);
-using SelectSessionFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, RunningSession session);
-using OpenSessionFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, RunningSession session,
-                                                 const String* playerName, const String* password,
-                                                 std::uint32_t lobby);
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
@@ -328,13 +327,14 @@ void OpenConnection(MenuNetThread& thread, const Shortcut& from) {
     Shortcut copy;
     S3RE_CALL(kShortcutCopy, DirectX_CConnectionShortcut_CopyConstruct)(
         &copy, nullptr, reinterpret_cast<const framework::CConnectionShortcut*>(&from));
-    reinterpret_cast<OpenConnectionFn>(kOpenConnection)(Word(&thread), nullptr, copy);
+    S3RE_CALL(kOpenConnection, MenuCNetThread_OpenConnection)(Word(&thread), nullptr, copy);
 }
 
 void OpenSession(MenuNetThread& thread, Locals& l, std::uint32_t lobby) {
     RunningSession copy;
     S3RE_CALL(kSessionCopy, RunningSession_Copy)(Word(&copy), nullptr, Word(&l.session));
-    reinterpret_cast<OpenSessionFn>(kOpenSession)(Word(&thread), nullptr, copy, &l.player_name, &l.password, lobby);
+    S3RE_CALL(kOpenSession, MenuCNetThread_OpenSession)(Word(&thread), nullptr, copy, Word(&l.player_name),
+                                                        &l.password, lobby);
 }
 
 // 0x45f729..0x45f8e8: one step up toward the request.
@@ -353,7 +353,7 @@ void StepUp(MenuNetThread& thread, Locals& l, const Snapshot& s) {
         std::memcpy(copy.desc, l.session.desc, sizeof(copy.desc));
         MakeEmpty(&copy.name, s.error_flag);
         msvc6::String_AssignSubstr(&copy.name, nullptr, &l.session.name, 0, kAllChars);
-        reinterpret_cast<SelectSessionFn>(kSelectSession)(Word(&thread), nullptr, copy);
+        S3RE_CALL(kSelectSession, MenuCNetThread_SelectSession)(Word(&thread), nullptr, copy);
         break;
     }
     case static_cast<std::int32_t>(MenuNetState::kJoin):
@@ -459,7 +459,7 @@ void UpdateSession(MenuNetThread& thread) {
         if (shared.online != 0 &&
             static_cast<std::uint8_t>(S3RE_CALL(kIsLoggedIn, LobbyClient_CLobbyClient_IsLoggedIn)(
                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(shared.lobby_client)), nullptr)) != 0) {
-            reinterpret_cast<Member1>(kLobbyManagerUpdate)(SharedOf(thread).lobby_manager, nullptr, 1);
+            S3RE_CALL(kLobbyManagerUpdate, ui::CLobbyManager_Update)(SharedOf(thread).lobby_manager, nullptr, 1);
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 17

@@ -397,9 +397,9 @@ int CompareDispatch(test::Context& ctx, DispatchFn candidate, int cases) {
 
 // Wrong: id 19 goes to slot 5 instead of the base dispatcher.
 std::uint32_t __fastcall WrongDispatch(void* self, void* /*edx*/, void* sender, void* message) {
-    const auto key = reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*)>(kGetMemberDword14)(sender, nullptr);
+    const auto key = S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr);
     const std::uint32_t id =
-        reinterpret_cast<std::uint8_t(__fastcall*)(void*, void*)>(kMessageId)(message, nullptr);
+        static_cast<std::uint8_t>(S3RE_CALL(kMessageId, Lobby_CLMGeneric_GetId)(message, nullptr));
     const auto* vtable = *static_cast<HandlerFn* const*>(self);
     if (id == 19) {
         return vtable[5](self, nullptr, key, message);
@@ -407,7 +407,8 @@ std::uint32_t __fastcall WrongDispatch(void* self, void* /*edx*/, void* sender, 
     if (id >= kFirstId && id <= kLastId) {
         return vtable[kHandlerSlots[id - kFirstId]](self, nullptr, key, message);
     }
-    return reinterpret_cast<DispatchFn>(kBaseDispatch)(self, nullptr, sender, message);
+    return S3RE_CALL_AS(kBaseDispatch, Lobby_CLMMessageHandler_OnInvalidMessage, DispatchFn)(self, nullptr, sender,
+                                                                                             message);
 }
 
 }  // namespace

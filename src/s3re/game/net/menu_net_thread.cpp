@@ -108,6 +108,10 @@ std::uint32_t __fastcall CMenuSharedData_Unlock(::s3re::game::MenuSharedData*,
                                                 void*);  // game/net/menu_shared_data.cpp
 std::uint32_t __fastcall CNetSession_SendAliveToPlayers(std::uintptr_t self,
                                                         void*);  // game/net/net_session_send_alive.cpp
+std::uint32_t __fastcall Win32_CTimer_Create(framework::TimerFields* self, void*, std::uint32_t a, std::uint32_t b,
+                                             std::uint32_t c);  // game/framework/win32_timer_queue.cpp
+std::uint32_t __fastcall Win32_CTimer_StartPeriodic(framework::TimerFields* self, void*,
+                                                    std::uint32_t ms);  // game/framework/win32_timer_queue.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct AllocatingSList;
@@ -356,8 +360,8 @@ std::uint32_t __fastcall MenuCNetThread_OnStart(std::uintptr_t self, void*) {
     MenuNetThread* const thread = AsThread(self);
     S3RE_CALL(kGameThreadOnStart, DirectX_CGameThread_OnStart)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
-    reinterpret_cast<Member3>(kTimerCreate)(thread->timer, nullptr, 0, 0, 0);
-    reinterpret_cast<Member1>(kTimerStartPeriodic)(thread->timer, nullptr, kTimerPeriodMs);
+    S3RE_CALL_AS(kTimerCreate, Win32_CTimer_Create, Member3)(thread->timer, nullptr, 0, 0, 0);
+    S3RE_CALL_AS(kTimerStartPeriodic, Win32_CTimer_StartPeriodic, Member1)(thread->timer, nullptr, kTimerPeriodMs);
     std::uint32_t lock = 0;  // a Win32::CLock on the stack
     S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
         &lock, nullptr,

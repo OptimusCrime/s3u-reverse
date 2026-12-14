@@ -60,6 +60,18 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+namespace rtti {
+struct TypeDescriptor;
+}  // namespace rtti
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::TypeDescriptor* srcType,
+                               const rtti::TypeDescriptor* targetType,
+                               std::int32_t isReference);  // msvc6/crt_rtti.cpp
+}  // namespace s3re::msvc6
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
@@ -329,7 +341,7 @@ std::uint32_t Body(Frame& f, LobbySession* session, std::uint32_t address, std::
         f.stage = kPlayer;
         using CastFn = std::uint32_t(__cdecl*)(std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t,
                                                std::uint32_t);
-        const std::uint32_t socket = reinterpret_cast<CastFn>(kDynamicCast)(
+        const std::uint32_t socket = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, CastFn)(
             address, 0, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress, 0);
         const auto* const text = static_cast<const msvc6::String*>(
             AsPointer(Address(S3RE_CALL(kAddressText, Lobby_CSocketAddress_GetText)(
@@ -412,14 +424,14 @@ void MaybeThrow() {
     if (++g_test.calls != g_test.throwAt) {
         return;
     }
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown,
+        reinterpret_cast<const void*>(throw_info::kCHResultPointer));
 }
 
 std::uint32_t __cdecl FakeDynamicCast(std::uint32_t object, std::uint32_t, std::uintptr_t, std::uintptr_t,

@@ -93,6 +93,7 @@ std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
 std::uint32_t __fastcall Lobby_MessageBlockNode_Construct(void* self, void*);  // game/net/protocol_players.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
+void __cdecl Lobby_DestroyMessageBlockAt4();  // game/framework/forwarding_thunks.cpp (naked)
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -191,7 +192,7 @@ void Unwind(int state, std::uintptr_t block) {
                 state = 2;
                 break;
             case 4:
-                reinterpret_cast<Fn0>(kUnwindBlocksInner)(block + kBlocksInner, nullptr);
+                S3RE_CALL_AS(kUnwindBlocksInner, Lobby_DestroyMessageBlockAt4, Fn0)(block + kBlocksInner, nullptr);
                 state = 3;
                 break;
             case 5:

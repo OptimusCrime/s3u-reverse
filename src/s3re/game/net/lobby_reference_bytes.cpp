@@ -28,6 +28,24 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(
     void* self, void*, const void* message);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(
     void* self, void*, std::uint32_t id);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMOpenConnection_Construct(void* self, void* edx,
+                                                           std::uint32_t value);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(void* self, void* edx);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(void* self,
+                                                                void* edx);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
+    void* self, void* edx, std::uint32_t value);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void*,
+                                                     std::uint32_t value);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(void* self,
+                                                               void* edx);  // game/net/lobby_client_objects.cpp
+void* __fastcall Lobby_CLMCheckFileVersion_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+                                                     std::uint32_t c);  // game/net/lobby_messages.cpp
+void* __fastcall Lobby_CLMLogon_Construct(void* self, void*, const ::s3re::msvc6::String* user,
+                                          const ::s3re::msvc6::String* password, std::uint32_t version,
+                                          const ::s3re::msvc6::String* serial);  // game/net/lobby_messages.cpp
+void* __fastcall Lobby_CLMResult_Construct(void* self, void*, std::uint32_t a,
+                                           std::uint32_t b);  // game/net/lobby_messages.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -48,13 +66,6 @@ constexpr std::uintptr_t kCheckFileVersion = 0x005e8380;      // CLMCheckFileVer
 constexpr std::uintptr_t kGetLobbyServerList = 0x005e16f0;    // CLMGetLobbyServerList()
 constexpr std::uintptr_t kLogonConstruct = 0x005e1d50;                // CLMLogon(name, password, flags, serial)
 constexpr std::uintptr_t kResult = 0x005e1dd0;                // CLMResult(code, value)
-
-using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uintptr_t a);
-using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uintptr_t a, std::uintptr_t b);
-using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uintptr_t a, std::uintptr_t b, std::uintptr_t c);
-using Fn4 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uintptr_t a, std::uintptr_t b, std::uintptr_t c,
-                                       std::uintptr_t d);
 
 // A CLMGeneric (vtable, CMemoryBlock) and a CLMMessageBlock (0x24 bytes).
 using Generic = framework::CLMGeneric;
@@ -146,8 +157,8 @@ S3RE_TEST(LobbyServer_ReferenceBytes) {
     {
         BlockObject block(1);
         Message open, check;
-        reinterpret_cast<Fn1>(kOpenConnection)(&open.object, nullptr, 42);
-        reinterpret_cast<Fn3>(kCheckFileVersion)(&check.object, nullptr, 271, 1, 2);
+        S3RE_CALL(kOpenConnection, Lobby_CLMOpenConnection_Construct)(&open.object, nullptr, 42);
+        S3RE_CALL(kCheckFileVersion, Lobby_CLMCheckFileVersion_Construct)(&check.object, nullptr, 271, 1, 2);
         block.Append(open);
         block.Append(check);
         SameBytes(ctx, "index block 1", block.object, kIndexOpen, sizeof(kIndexOpen));
@@ -155,14 +166,14 @@ S3RE_TEST(LobbyServer_ReferenceBytes) {
     {
         BlockObject block(2);
         Message request;
-        reinterpret_cast<Fn0>(kGetLobbyServerList)(&request.object, nullptr);
+        S3RE_CALL(kGetLobbyServerList, Lobby_CLMGetLobbyServerList_Construct)(&request.object, nullptr);
         block.Append(request);
         SameBytes(ctx, "server list request", block.object, kGetServers, sizeof(kGetServers));
     }
     {
         BlockObject block(3);
         Message close;
-        reinterpret_cast<Fn0>(kCloseConnection)(&close.object, nullptr);
+        S3RE_CALL(kCloseConnection, Lobby_CLMCloseConnection_Construct)(&close.object, nullptr);
         block.Append(close);
         SameBytes(ctx, "close", block.object, kClose, sizeof(kClose));
     }
@@ -170,11 +181,11 @@ S3RE_TEST(LobbyServer_ReferenceBytes) {
         BlockObject block(0);
         block.AppendId(3);
         Message acks, minMissing;
-        reinterpret_cast<Fn0>(kAcknowledge)(&acks.object, nullptr);
-        reinterpret_cast<Fn1>(kWriteDword)(&acks.object, nullptr, 1);
-        reinterpret_cast<Fn1>(kWriteDword)(&acks.object, nullptr, 2);
-        reinterpret_cast<Fn1>(kMinMissing)(&minMissing.object, nullptr, 0);
-        reinterpret_cast<Fn1>(kWriteDword)(&minMissing.object, nullptr, 4);
+        S3RE_CALL(kAcknowledge, Lobby_CLMAcknowledgeMessages_Construct)(&acks.object, nullptr);
+        S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword)(&acks.object, nullptr, 1);
+        S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword)(&acks.object, nullptr, 2);
+        S3RE_CALL(kMinMissing, Lobby_CLMMinMissingAcknowledge_Construct)(&minMissing.object, nullptr, 0);
+        S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword)(&minMissing.object, nullptr, 4);
         block.Append(acks);
         block.Append(minMissing);
         SameBytes(ctx, "acknowledgements", block.object, kAcks, sizeof(kAcks));
@@ -185,9 +196,8 @@ S3RE_TEST(LobbyServer_ReferenceBytes) {
         msvc6::String name = Text("Tester");
         msvc6::String password = Text("pw");
         msvc6::String serial = Text("0000");
-        reinterpret_cast<Fn1>(kOpenConnection)(&open.object, nullptr, 43);
-        reinterpret_cast<Fn4>(kLogonConstruct)(&logon.object, nullptr, BlockObject::Addr(&name), BlockObject::Addr(&password), 5,
-                                      BlockObject::Addr(&serial));
+        S3RE_CALL(kOpenConnection, Lobby_CLMOpenConnection_Construct)(&open.object, nullptr, 43);
+        S3RE_CALL(kLogonConstruct, Lobby_CLMLogon_Construct)(&logon.object, nullptr, &name, &password, 5, &serial);
         block.Append(open);
         block.Append(logon);
         SameBytes(ctx, "lobby block 1", block.object, kLogonBlock, sizeof(kLogonBlock));
@@ -195,7 +205,7 @@ S3RE_TEST(LobbyServer_ReferenceBytes) {
     {
         BlockObject block(0);
         Message result;
-        reinterpret_cast<Fn2>(kResult)(&result.object, nullptr, 9, 0);
+        S3RE_CALL(kResult, Lobby_CLMResult_Construct)(&result.object, nullptr, 9, 0);
         block.Append(result);
         SameBytes(ctx, "result", block.object, kResult9, sizeof(kResult9));
     }

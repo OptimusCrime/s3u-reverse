@@ -369,7 +369,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
         if (g_capsCalls++ == g_capsThrowAt) {
             static std::uint32_t value = 0x7e57;
             using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-            reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+            S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&value, throw_info::kInt);
         }
         auto* const caps = reinterpret_cast<DpCaps*>(static_cast<std::uintptr_t>(args[0]));
         caps->flags |= (g_capsFlags & 1) != 0 ? kCapsGuaranteedSupported : 0x80;

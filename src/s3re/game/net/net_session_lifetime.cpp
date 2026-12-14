@@ -37,6 +37,7 @@
 // are an uninitialized byte of the original's frame ([esp+0xf]); ours
 // stores 0. The byte is never read (MSVC 6 std::string's empty allocator).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -50,6 +51,18 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+struct SkipNonTempBase;  // watcom/skiplist_base.cpp
+SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void* edx, std::uint32_t probability,
+                                                        std::uint32_t levels,
+                                                        std::uint32_t allocatorArg);  // watcom/skiplist_base.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
+                                                const char* where);  // game/graphics/directx_surface.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -161,9 +174,9 @@ std::uint32_t __fastcall CNetSession_Construct(std::uintptr_t self, void*) {
     ResetPlayerFields(session);
     MakeEmpty(&session->long_name);
     MakeEmpty(&session->short_name);
-    reinterpret_cast<Member3>(kSkipNonTempConstruct)(reinterpret_cast<std::uintptr_t>(&session->sync_list),
-                                                     nullptr, kSkipListProbability, kSkipListLevels,
-                                                     kSkipListDuplicates);
+    S3RE_CALL_AS(kSkipNonTempConstruct, watcom::WCSkipNonTempBase_Construct, Member3)(
+        reinterpret_cast<std::uintptr_t>(&session->sync_list), nullptr, kSkipListProbability, kSkipListLevels,
+        kSkipListDuplicates);
     session->sync_list.unk07c = 0;
     session->sync_list.unk080 = 0;
     session->sync_list.vtable = vtables::kWCValSkipListDict_ULongSyncInfo;
@@ -304,8 +317,8 @@ constexpr std::uint32_t kConnectionLost = 0x887700a0;   // an HRESULT < 0 (DPERR
 std::uint32_t ThrowInDPClose(const kit::Call& call, const std::uint32_t*) {
     if (call.callee == kDPClose) {
         if (g_dpCloseThrows == DPCloseThrows::DirectPlayException) {
-            using ThrowFn = std::uint32_t(__stdcall*)(std::uint32_t hr, const char* where);
-            reinterpret_cast<ThrowFn>(kThrowIfDPFailed)(kConnectionLost, texts::kNetCloseSession.c_str());
+            S3RE_CALL(kThrowIfDPFailed, DirectX_ThrowIfDPFailed)(static_cast<std::int32_t>(kConnectionLost),
+                                                                 texts::kNetCloseSession.c_str());
         }
         throw DPCloseFailed{};
     }

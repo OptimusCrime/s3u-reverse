@@ -825,11 +825,10 @@ std::uint32_t N(std::uint32_t value) { return scene::Norm(value); }
 std::uint32_t N(const void* p) { return scene::Norm(Word(p)); }
 
 [[noreturn]] void ThrowSceneObject(std::uintptr_t info, std::uint32_t code) {
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     scene::Put32(kException, scene::SceneAt(kExceptionVtable));
     scene::Put32(kException + 0x18, code);
     void* thrown = scene::ScenePtr(kException);
-    reinterpret_cast<ThrowFn>(0x0061f027)(&thrown, reinterpret_cast<const void*>(info));
+    S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(info));
     __assume(0);
 }
 

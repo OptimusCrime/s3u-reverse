@@ -26,6 +26,7 @@
 // the empty allocator carries no behaviour. CreateLocalPlayer's string
 // arguments are compared without that byte.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
@@ -40,6 +41,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall CNetSession_CreateLocalPlayer(std::uintptr_t self, void* edx, const void* name,
+                                                       std::uint32_t clan,
+                                                       std::uint32_t text);  // game/net/net_session_local_player.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -83,11 +91,6 @@ static_assert(offsetof(MenuNetThreadEnterView, countdown) == 0xf4);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -107,18 +110,18 @@ void MakeEmptyString(msvc6::String& result) {
     const char* const empty = texts::kEmpty.c_str();
     msvc6::String chars{};
     Call1(kStringTidy, Word(&chars), 0);
-    reinterpret_cast<Member2>(kStringAssignChars)(Word(&chars), nullptr, Word(empty),
-                                                  static_cast<std::uint32_t>(std::strlen(empty)));
+    S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars)(&chars, nullptr, empty,
+                                                             static_cast<std::uint32_t>(std::strlen(empty)));
     msvc6::String copy;
-    const std::uint32_t made = reinterpret_cast<Member4>(kStringSubstr)(Word(&copy), nullptr, Word(&chars), 0,
-                                                                        0xffffffffu, Word(&allocator));
-    reinterpret_cast<Member3>(kStringAssign)(Word(&result), nullptr, made, 0, g_stringNpos.get());
+    const msvc6::String* const made =
+        S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr)(&copy, nullptr, &chars, 0, 0xffffffffu, &allocator);
+    S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(&result, nullptr, made, 0, g_stringNpos.get());
     Call1(kStringTidy, Word(&copy), 1);
     Call1(kStringTidy, Word(&chars), 1);
 }
 
 void DestroyString(msvc6::String& s) {
-    reinterpret_cast<Member2>(kStringErase)(Word(&s), nullptr, 0, g_stringNpos.get());
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(&s, nullptr, 0, g_stringNpos.get());
     Call1(kStringTidy, Word(&s), 1);
 }
 
@@ -143,8 +146,8 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) 
     MakeEmptyString(first);
     msvc6::String second;
     MakeEmptyString(second);
-    thread->local_player = reinterpret_cast<Member3>(kCreateLocalPlayer)(thread->session, nullptr, Word(&second), 0,
-                                                                          Word(&first));
+    thread->local_player =
+        S3RE_CALL(kCreateLocalPlayer, CNetSession_CreateLocalPlayer)(thread->session, nullptr, &second, 0, Word(&first));
     DestroyString(second);
     DestroyString(first);
 

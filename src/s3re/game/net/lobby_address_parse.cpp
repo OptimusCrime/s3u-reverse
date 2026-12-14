@@ -36,6 +36,13 @@
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, std::uint32_t pos,
+                                     std::uint32_t n);  // ../msvc6/string_search.cpp
+std::int32_t __cdecl Crt_atoi(const char* text);       // ../msvc6/crt_misc.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void* edx);
@@ -122,12 +129,10 @@ void* __fastcall Lobby_CSocketAddress_ConstructFromText(void* self, void* /*edx*
                 String separator;
                 const std::uint8_t uninitialized = 0;  // (an uninitialized byte of the original's frame; the string is freed)
                 msvc6::String_FromRepeat(&separator, nullptr, 1, static_cast<std::uint8_t>(kSeparator), &uninitialized);
-                using FindFn = std::uint32_t(__fastcall*)(const String* self, void* edx, const char* s,
-                                                           std::uint32_t pos, std::uint32_t n);
                 std::uint32_t pos = 0;
                 WithStringLive(&separator, [&] {  // state 3
-                    pos = reinterpret_cast<FindFn>(kFind)(text, nullptr, msvc6::detail::CStr(&separator), 0,
-                                                          separator.len);
+                    pos = S3RE_CALL(kFind, msvc6::String_Find)(text, nullptr, msvc6::detail::CStr(&separator), 0,
+                                                               separator.len);
                 });
                 EraseAndFree(&separator);  // state 4
 
@@ -135,8 +140,7 @@ void* __fastcall Lobby_CSocketAddress_ConstructFromText(void* self, void* /*edx*
                 AssignPart(&portText, text, pos + 1, kLiteralNpos, &textByte);
 
                 a->family = kAfInet;
-                using AtoiFn = std::int32_t(__cdecl*)(const char*);
-                const std::int32_t port = reinterpret_cast<AtoiFn>(kAtoi)(msvc6::detail::CStr(&portText));
+                const std::int32_t port = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(msvc6::detail::CStr(&portText));
                 a->port = static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(port)));
                 const std::uint32_t address = Lobby_Winsock_inet_addr(Word(msvc6::detail::CStr(&hostText)));
                 if (address == kInaddrNone) {

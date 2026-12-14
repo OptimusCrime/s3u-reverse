@@ -139,6 +139,14 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+namespace rtti {
+struct TypeDescriptor;
+}  // namespace rtti
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::TypeDescriptor* srcType,
+                               const rtti::TypeDescriptor* targetType,
+                               std::int32_t isReference);  // msvc6/crt_rtti.cpp
+}  // namespace s3re::msvc6
 namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
@@ -481,7 +489,7 @@ std::uint32_t __fastcall CNetSession_vf11(std::uintptr_t self, void*, std::uint3
 std::uint32_t __fastcall CNetSession_RememberRemotePlayer(std::uintptr_t self, void*, std::uint32_t player) {
     NetSession* const session = As<NetSession>(self);
     if (session->remote_player == 0) {
-        session->remote_player = reinterpret_cast<DynamicCastFn>(kDynamicCast)(
+        session->remote_player = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
             player, 0, type_descriptor::kDirectXCPlayer, type_descriptor::kDirectXCGameRemotePlayer, 0);
     }
     return session->remote_player;

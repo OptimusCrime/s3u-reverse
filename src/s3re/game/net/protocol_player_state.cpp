@@ -164,6 +164,7 @@ std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void*,
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 std::uint32_t __cdecl Crt_rand();                                           // msvc6/crt_random.cpp
+void __cdecl Crt_srand(std::uint32_t seed);                                 // msvc6/crt_random.cpp
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
@@ -978,7 +979,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
             const test::scene::Result result = test::scene::Run(
                 initial.data(), options,
                 [&] {
-                    reinterpret_cast<void(__cdecl*)(std::uint32_t)>(kCrtSrand)(g_srand);
+                    S3RE_CALL(kCrtSrand, msvc6::Crt_srand)(g_srand);
                     void* const object = test::scene::ScenePtr(kSelf);
                     switch (op.args) {
                         case 0:

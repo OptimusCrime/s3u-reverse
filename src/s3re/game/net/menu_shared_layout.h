@@ -76,4 +76,19 @@ static_assert(offsetof(MenuSharedData, strings284) == 0x284);
 static_assert(offsetof(MenuSharedData, uints2bc) == 0x2bc);
 static_assert(sizeof(MenuSharedData) == 0x2dc, "operator new(0x2dc) in CConsoleThread::EnterMenus");
 
+// DirectX::CConnectionShortcut and DirectX::CRunningSession (a
+// DPSESSIONDESC2 and its name) as Menus::CNetThread's OpenConnection,
+// SelectSession and OpenSession take them, by value (no member points into
+// the object, so a bitwise move is a move). Here so that their callers
+// (menu_net_thread_step.cpp) can declare them.
+struct ConnectionShortcutArg {
+    std::uint32_t words[0x40 / 4];
+};
+static_assert(sizeof(ConnectionShortcutArg) == 0x40);
+struct RunningSessionArg {
+    std::uint8_t desc[0x50];
+    msvc6::String name;  // +0x50
+};
+static_assert(sizeof(RunningSessionArg) == 0x60);
+
 }  // namespace s3re::game

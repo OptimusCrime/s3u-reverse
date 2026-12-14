@@ -83,8 +83,6 @@ constexpr std::uint32_t kStatusListCount = 0x0c;     // its entry count
 constexpr std::uint32_t kSlotDestroyLink = 1;        // the list's virtual slot that destroys a link
 
 using This0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using This3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
@@ -299,17 +297,18 @@ void Compare(test::Context& ctx, const Session1Fn ours[3], int cases) {
 std::uint32_t __fastcall WrongReport(void* self, void* /*edx*/, std::uint32_t error) {
     LobbySession* const session = static_cast<LobbySession*>(self);
     session->connectionLost = 1;
-    const std::uint32_t code = reinterpret_cast<This0Fn>(kGetErrorCode)(Pointer(error), nullptr);
+    const std::uint32_t code = S3RE_CALL(kGetErrorCode, GetMemberDword18)(Pointer(error), nullptr);
     Triple message;
-    reinterpret_cast<This3Fn>(kStatusMessageConstruct)(&message, nullptr, kStatusDetailError,
-                                                       kStatusConnectionError, code);
+    S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
+        &message, nullptr, kStatusDetailError, kStatusConnectionError, code);
     void* const list = session->statusList;
-    const std::uint32_t link = reinterpret_cast<Session1Fn>(kStatusListNewLink)(list, nullptr, Word(&message));
+    const std::uint32_t link =
+        S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, Word(&message));
     if (link == 0) {
-        reinterpret_cast<This0Fn>(kListErrorHook)(list, nullptr);
+        S3RE_CALL_AS(kListErrorHook, NoOp, This0Fn)(list, nullptr);
         return 0;  // the null link (the hook is a bare `ret`)
     }
-    const std::uint32_t result = reinterpret_cast<Session1Fn>(kIsvListInsert)(list, nullptr, link);
+    const std::uint32_t result = S3RE_CALL(kIsvListInsert, WCIsvList_Insert)(list, nullptr, link);
     ListWord(session, kStatusListLast) = link;
     return result;
 }

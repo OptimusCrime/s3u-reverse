@@ -47,6 +47,20 @@ struct SocketAddressRecord {
 };
 static_assert(sizeof(SocketAddressRecord) == 0x24);
 
+// A group record (CGroupInfo; CGroupEntry adds +0x40, +0x44), as far as the
+// lobby message constructors read it (net/lobby_messages.cpp; in this
+// header so that callers can declare those constructors).
+struct GroupRecord {
+    std::uint8_t address[0x24];  // CSocketAddress
+    std::uint8_t guid[16];       // +0x24
+    std::uint32_t a;             // +0x34
+    std::uint32_t b;             // +0x38
+    std::uint32_t c;             // +0x3c
+    std::uint32_t d;             // +0x40 (CGroupEntry)
+    std::uint32_t e;             // +0x44 (CGroupEntry)
+};
+static_assert(sizeof(GroupRecord) == 0x48);
+
 // LobbyClient::CPlayer (0x54 bytes; vtable 0x65d230).
 struct Player {
     std::uint32_t vtable;        // +0x00

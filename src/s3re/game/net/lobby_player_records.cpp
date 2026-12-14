@@ -52,6 +52,7 @@
 //   allocator byte is an uninitialized byte of the original's frame (ours
 //   0; docs/reimplementation_notes.md); the test leaves it out.
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -68,6 +69,19 @@
 #include <cstring>
 #include <vector>
 
+// Our replacement called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+void __cdecl Crt_sprintf();                                                 // msvc6/crt_format.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::game {
+void* __fastcall Lobby_CSocketAddress_Copy(void* self, void*, const void* other);  // lobby_socket_address.cpp
+void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);  // game/framework/string_members.cpp
+void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
+                                               std::uint32_t mostDerived);  // game/framework/win32_exceptions.cpp
+}  // namespace s3re::game
+
 namespace s3re::game {
 
 using lobby::Player;
@@ -76,7 +90,6 @@ using msvc6::String;
 
 using Record0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Record1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Record2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Record3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 using PlayerFullFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t unk08,
@@ -139,8 +152,8 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
     s->res = 0;
 }
 
-std::uint32_t CallAssignSubstr(String* s, const String* x) {
-    return reinterpret_cast<Record3Fn>(kAssignSubstr)(s, nullptr, Word(x), 0, msvc6::detail::Npos());
+void CallAssignSubstr(String* s, const String* x) {
+    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(s, nullptr, x, 0, msvc6::detail::Npos());
 }
 
 std::uint32_t CallTidy(String* s, std::uint32_t built) {
@@ -215,7 +228,7 @@ void BuildPlayerText(Player* player, const String* text, std::uint8_t allocator,
     MakeEmpty(&player->text1c, allocator);
     CallAssignSubstr(&player->text1c, text);
     __try {
-        reinterpret_cast<Record1Fn>(kAddressCopy)(player->address, nullptr, Word(address));
+        S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy)(player->address, nullptr, address);
     } __finally {
         if (AbnormalTermination()) {
             Call0(kStringDestroy, &player->text1c);
@@ -263,7 +276,7 @@ void CopyPlayerRest(Player* player, const Player* other) {
     MakeEmpty(&player->text1c, player->name.allocator);
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &other->text1c, 0, msvc6::detail::Npos());
     __try {
-        reinterpret_cast<Record1Fn>(kAddressCopy)(player->address, nullptr, Word(other->address));
+        S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy)(player->address, nullptr, other->address);
     } __finally {
         if (AbnormalTermination()) {
             Call0(kStringDestroy, &player->text1c);
@@ -275,7 +288,7 @@ void CopyPlayerRest(Player* player, const Player* other) {
 // and dropped.
 void DescribeAndDrop(void* self) {
     String local;  // its fields are written by Describe
-    reinterpret_cast<Record1Fn>(kDescribe)(self, nullptr, Word(&local));
+    S3RE_CALL(kDescribe, LobbyClient_CLobbyClientError_Describe)(self, nullptr, Word(&local));
     __try {
         EraseAll(&local);
     } __finally {
@@ -313,7 +326,7 @@ void DestroyErrorText(ClientError* error) {
 // the copy.
 void AssignThroughCopies(String* result, const char* buffer) {
     String local{};
-    reinterpret_cast<Record2Fn>(kAssignChars)(&local, nullptr, Word(buffer), msvc6::detail::Length(buffer));
+    S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&local, nullptr, buffer, msvc6::detail::Length(buffer));
     __try {
         String copy{};
         CallTidy(&copy, 0);
@@ -426,7 +439,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_Assign(void* self, void* /*edx*/, s
     player->unk08 = source->unk08;
     msvc6::String_AssignSubstr(&player->name, nullptr, &source->name, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &source->text1c, 0, msvc6::detail::Npos());
-    reinterpret_cast<Record1Fn>(kAddressAssign)(player->address, nullptr, Word(source->address));
+    S3RE_CALL(kAddressAssign, LobbyRecord_Assign_5ed590)(player->address, nullptr, source->address);
     player->unk50 = source->unk50;
     return Word(self);
 }
@@ -442,7 +455,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(void* self, voi
     if (mostDerived != 0) {
         error->vbtable = vbtables::kCLobbyClientError;
     }
-    reinterpret_cast<Record2Fn>(kRunTimeErrorConstruct)(self, nullptr, text, 0);
+    S3RE_CALL(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct)(self, nullptr, AsPointer<const String>(text), 0);
     error->code = code;
     error->vtable = vtables::kCLobbyClientError;
     DescribeAndDropGuarded(self);
@@ -467,8 +480,8 @@ std::uint32_t __fastcall LobbyClient_CLobbyClientError_Describe(void* self, void
     const ClientError* const error = static_cast<const ClientError*>(self);
     char buffer[kDescribeBytes];
     using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    reinterpret_cast<SprintfFn>(kSprintf)(buffer, texts::kLobbyClientErrorFormat.c_str(), error->code,
-                                          msvc6::detail::CStr(&error->text));
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kLobbyClientErrorFormat.c_str(), error->code,
+                                                          msvc6::detail::CStr(&error->text));
     String* const out = AsPointer<String>(result);
     out->allocator = 0;  // the original's: an uninitialized byte of its frame (see the header)
     CallTidy(out, 0);
@@ -567,15 +580,14 @@ void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
 
 void Tick() {
     if (++g_callIndex == g_case.throwAt) {
-        using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
         constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
         static std::uintptr_t vtable[1] = {};
         static std::uintptr_t object[2] = {};
         vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
         object[0] = reinterpret_cast<std::uintptr_t>(vtable);
         void* thrown = object;
-        reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown,
-                                                      reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+        S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown,
+            reinterpret_cast<const void*>(throw_info::kCHResultPointer));
     }
 }
 
@@ -765,7 +777,7 @@ std::uint32_t __fastcall WrongAssign(void* self, void* /*edx*/, std::uint32_t ot
     player->unk08 = source->unk08;
     msvc6::String_AssignSubstr(&player->name, nullptr, &source->name, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &source->text1c, 0, msvc6::detail::Npos());
-    reinterpret_cast<Record1Fn>(kAddressAssign)(player->address, nullptr, Word(source->address));
+    S3RE_CALL(kAddressAssign, LobbyRecord_Assign_5ed590)(player->address, nullptr, source->address);
     player->unk50 = source->unk50;
     return Word(self);
 }

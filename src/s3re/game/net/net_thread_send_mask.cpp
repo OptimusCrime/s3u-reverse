@@ -18,6 +18,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -72,18 +73,12 @@ constexpr std::uint32_t kSendSlot = 4;  // the sender object (+0x98)
 constexpr std::size_t kFrameBuffer = 0x400;
 
 #pragma pack(push, 1)
-struct NetMessageHead {
-    std::uint8_t unk00[2];
-    std::uint8_t size;  // +2 bytes of the whole message
-    std::uint8_t unk03[5];
-    std::uint32_t players;  // +8 bit i: player i
-};
 struct NetThreadSendView {
     std::uint8_t unk000[0x98];
     std::uint32_t sender;  // +0x98 an object (slot 4: send to a net player)
 };
 #pragma pack(pop)
-static_assert(offsetof(NetMessageHead, players) == 8);
+using net::NetMessageHead;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);

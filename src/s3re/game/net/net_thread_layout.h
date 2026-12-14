@@ -96,4 +96,46 @@ static_assert(offsetof(NetThread, bad_packet_times) == 0xe20);
 static_assert(offsetof(NetThread, last_status) == 0xe74);
 static_assert(offsetof(NetThread, crc_table) == 0xe78);
 
+// CNetThreadBase's own fields (net_thread_base.cpp; in this header so that
+// the derived threads' constructors can declare its constructor).
+#pragma pack(push, 1)
+struct NetThreadBase {
+    std::uint32_t vtable;          // +0x00
+    std::uint32_t handle_vtable;   // +0x04
+    std::uint8_t unk08[0x44 - 0x08];
+    std::uint32_t session;         // +0x44 the net session (CConsoleThread +0x9c)
+    std::uint32_t to_net_queue;    // +0x48 logic -> net messages
+    std::uint32_t from_net_queue;  // +0x4c net -> logic messages
+    std::uint32_t game_counter;    // +0x50 CConsoleThread +0xb8
+};
+#pragma pack(pop)
+static_assert(offsetof(NetThreadBase, session) == 0x44);
+static_assert(offsetof(NetThreadBase, game_counter) == 0x50);
+
+// Net messages as the CNetThread members that take them read them (in
+// this header so that their callers can declare those members):
+// CorrectExecuteTo 0x46d820 (net_thread_correct_execute.cpp), SendToPlayerMask
+// 0x46c6e0 (net_thread_send_mask.cpp), OnLogicCurrentStep 0x46c170
+// (net_thread_tick_message.cpp).
+#pragma pack(push, 1)
+struct ExecuteToMessage {
+    std::uint8_t header[4];
+    std::uint32_t step;  // +4
+};
+struct NetMessageHead {
+    std::uint8_t unk00[2];
+    std::uint8_t size;  // +2 bytes of the whole message
+    std::uint8_t unk03[5];
+    std::uint32_t players;  // +8 bit i: player i
+};
+struct TickMessage {
+    std::uint8_t type;
+    std::uint8_t unk1;
+    std::uint8_t size;
+    std::uint8_t unk3;
+    std::uint32_t value;
+};
+#pragma pack(pop)
+static_assert(offsetof(NetMessageHead, players) == 8);
+
 }  // namespace s3re::game::net

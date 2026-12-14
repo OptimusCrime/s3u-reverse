@@ -62,6 +62,11 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+void __cdecl JmpThunk_5befd0();                                             // msvc6/thunks_adjustor.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
 void* __fastcall Win32_CMessageQueue_Construct(void* self, void*,
@@ -99,7 +104,6 @@ using lobby::HelperThread;
 
 using Thread0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Thread1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Thread2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Thread4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c, std::uint32_t d);
 
@@ -166,7 +170,7 @@ void SetBaseVtables(std::uint8_t* object) {
 // The constructor's unwind actions for the bases built so far.
 void DestroyBuiltBases(std::uint8_t* object, std::uint32_t built) {
     if ((built & kQueueBuilt) != 0) {
-        reinterpret_cast<Thread0Fn>(kQueueMemberDestroy)(object + kQueueBaseOffset, nullptr);
+        S3RE_CALL_AS(kQueueMemberDestroy, msvc6::JmpThunk_5befd0, Thread0Fn)(object + kQueueBaseOffset, nullptr);
     }
     if ((built & kThreadBuilt) != 0) {
         S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(object + kThreadDestroyAt, nullptr);
@@ -381,14 +385,13 @@ std::uint32_t Relative(std::uint32_t value) {
 void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
 
 void ThrowTestException(std::uintptr_t info) {
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(info));
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(info));
 }
 
 // Every stub and fake: counts the call, maybe throws.
@@ -595,7 +598,7 @@ std::uint32_t __fastcall WrongConstruct(void* self, void* /*edx*/, std::uint32_t
     std::uint32_t built = 0;
     if (mostDerived != 0) {
         At(object, 0) = vbtables::kCHelperThread;
-        reinterpret_cast<Thread2Fn>(kThreadConstruct)(object + kThreadBaseOffset, nullptr, 0, 0);
+        S3RE_CALL(kThreadConstruct, Win32_CThread_Construct)(object + kThreadBaseOffset, nullptr, 0, 0);
         BuildQueueBase(object);
         built = kQueueBuilt;
     }

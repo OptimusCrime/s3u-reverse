@@ -5,11 +5,17 @@
 // throw per run), random strings over scene buffers, a recording
 // CPlayer_full (14 dwords, beyond CalleeStubs; installed through a jump).
 
+#include "game/call.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/vtables.h"
 #include "test/scene.h"
 
 #include <cstdint>
+
+// Our replacement called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game::lobby_handlers::testing {
 
@@ -24,15 +30,14 @@ inline void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return s
 
 inline void ThrowGameException() {
     g_throwAt = 0;
-    using CxxThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    reinterpret_cast<CxxThrowFn>(kCxxThrowException)(&thrown,
-                                                     reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown,
+        reinterpret_cast<const void*>(throw_info::kCHResultPointer));
 }
 
 inline void MaybeThrow() {

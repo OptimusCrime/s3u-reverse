@@ -501,6 +501,17 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
 - **Calls registered only by tooling hooks** (0x431ab0 NewGame,
   0x40d700 ReadSettings, WaitFor): name the real replacement, keeping the
   tooling hook in the injected build.
+- **game/net (round e1, 2026-12-14):** 176 of its 180 calls by address
+  converted; types moved to headers for it: `lobby::GroupRecord`
+  (lobby_client_layout.h), `framework::TimerFields` (framework_layout.h),
+  `SlotInfo` (ui/game_settings_layout.h), `net::NetThreadBase`,
+  `net::ExecuteToMessage` / `NetMessageHead` / `TickMessage`
+  (net_thread_layout.h), `ConnectionShortcutArg` / `RunningSessionArg`
+  (menu_shared_layout.h). Left: lobby_player_records.cpp `CallTidy`
+  (callers return `_Tidy`'s EAX; `String_Tidy` is void) and
+  `~CLobbyClientError` returning `~CObject`'s EAX (`Win32_CObject_Destroy`
+  is void); `WaitFor` 0x463100 in menu_net_thread_step.cpp and
+  net_thread_step.cpp (only the tooling hook is registered, see above).
 - **Addresses as data** (cleanup stacks, callbacks, function tables) and
   **virtual calls**: step 3 (vtables) and later.
 - **Release-only test failures:** 34 in-process tests fail in the Release

@@ -60,6 +60,8 @@ std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void*,
 ::s3re::msvc6::String* __fastcall Lobby_CLMGeneric_ReadString(
     void* self, void*, ::s3re::msvc6::String* result, std::int32_t* offset);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);  // game/framework/framework_helpers.cpp
+::s3re::msvc6::String* __fastcall Lobby_CLMMessage21_GetText(void* self, void*,
+                                                             ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_5ddf10(::s3re::watcom::VectorBase* self, void*,
@@ -244,8 +246,7 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(void* self, void* /*edx*/, 
     __try {
         std::uint32_t cursor = kFirstField;
         tempLive = true;
-        const auto* first = reinterpret_cast<const String*>(
-            static_cast<std::uintptr_t>(reinterpret_cast<Fn1>(kGetText)(self, nullptr, Word(&temp))));
+        const String* first = S3RE_CALL(kGetText, Lobby_CLMMessage21_GetText)(self, nullptr, &temp);
         cursor += first->len + 1;
         tempLive = false;
         DestroyWithCall(&temp);

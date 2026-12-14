@@ -26,6 +26,7 @@
 //     MinActivePlayerStep + 300.
 //   EH map 0x675e18: the new block deleted when the constructor throws.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -42,6 +43,11 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacement called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -246,15 +252,14 @@ void MaybeThrow() {
     if (++g_play.calls != g_play.throwAt) {
         return;
     }
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
     constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown,
-                                                  reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown,
+        reinterpret_cast<const void*>(throw_info::kCHResultPointer));
 }
 
 std::uint32_t __fastcall FakeFind(std::uint32_t self, void*, std::uint32_t element, std::uint32_t mode,

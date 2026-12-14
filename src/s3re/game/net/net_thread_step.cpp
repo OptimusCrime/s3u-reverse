@@ -81,7 +81,17 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+std::uint32_t __fastcall CNetThread_CorrectExecuteTo(
+    std::uint32_t self, void* edx, const net::ExecuteToMessage* message);  // game/net/net_thread_correct_execute.cpp
+std::uint32_t __fastcall CNetThread_SendToPlayerMask(
+    std::uint32_t self, void* edx, const net::NetMessageHead* message);  // game/net/net_thread_send_mask.cpp
+std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(
+    std::uint32_t self, void* edx, const net::TickMessage* message);  // game/net/net_thread_tick_message.cpp
 std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*,
                                                   const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
@@ -324,10 +334,10 @@ std::uint32_t __fastcall CNetThread_ProcessLogicMessages(std::uintptr_t self, vo
                 S3RE_CALL(kMarkPlayerAndUpdate, CNetThread_MarkPlayerAndUpdate)(self, nullptr, at);
                 break;
             case LogicMessage::Type6:
-                reinterpret_cast<Member1>(kNet46c6e0)(self, nullptr, at);
+                S3RE_CALL_AS(kNet46c6e0, CNetThread_SendToPlayerMask, Member1)(self, nullptr, at);
                 break;
             case LogicMessage::Type32:
-                reinterpret_cast<Member1>(kNet46c170)(self, nullptr, at);
+                S3RE_CALL_AS(kNet46c170, CNetThread_OnLogicCurrentStep, Member1)(self, nullptr, at);
                 break;
             case LogicMessage::Type33:
                 S3RE_CALL(kNet46c3d0, tooling::OnLogicRequestWithTooling)(
@@ -380,7 +390,7 @@ void DispatchPacket(std::uintptr_t self, const std::uint8_t* packet, std::uint32
                 S3RE_CALL(kNet46d7c0, CNetThread_OnMaxExecuteTo)(self, nullptr, at, sender);
                 break;
             case NetMessage::CorrectExecuteTo:
-                reinterpret_cast<Member1>(kCorrectExecuteTo)(self, nullptr, at);
+                S3RE_CALL_AS(kCorrectExecuteTo, CNetThread_CorrectExecuteTo, Member1)(self, nullptr, at);
                 break;
             case NetMessage::CurrentStep:
                 S3RE_CALL(kOnNetCurrentStep, CNetThread_OnNetCurrentStep)(self, nullptr, at, sender);
@@ -592,14 +602,14 @@ std::uint32_t Effects(const kit::Call& call, const std::uint32_t* raw) {
         if ((flags & 0x30) == 0x30) {
             void* object = Buffer() + kThrown;
             using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-            reinterpret_cast<ThrowFn>(0x0061f027)(&object, throw_info::kCTimeoutPointer);
+            S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&object, throw_info::kCTimeoutPointer);
         }
         return 0;
     case kBagWaitFor:
         if ((flags & 2) != 0) {
             void* object = Buffer() + kThrown;
             using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-            reinterpret_cast<ThrowFn>(0x0061f027)(&object, throw_info::kCTimeoutPointer);
+            S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&object, throw_info::kCTimeoutPointer);
         }
         return 0;
     case kit::kVirtualId + 4 * kSlotHasPackets: {

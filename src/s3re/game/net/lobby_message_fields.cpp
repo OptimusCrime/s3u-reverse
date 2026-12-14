@@ -80,6 +80,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/vector_base.h"
 
 #include <windows.h>
 
@@ -110,6 +111,10 @@ std::uint32_t __fastcall Lobby_ReadMessageDword8(void* self, void*);           /
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
 void* __fastcall Lobby_CSocketAddress_Copy(void* self, void*,
                                            const void* other);  // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Write(void* self, void*, const void* p,
+                                                std::uint32_t n);  // game/net/protocol_messages.cpp
+::s3re::watcom::VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(
+    void* self, void*, ::s3re::watcom::VectorBase* result, std::uint32_t* cursor);  // game/net/lobby_read_text_list.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -799,8 +804,7 @@ void BuildMessage(test::Context& ctx, MessageObject* message) {
         bytes[k] = ctx.rng().Chance(1, zeroOdds) ? 0 : static_cast<std::uint8_t>(1 + ctx.rng().Below(255));
     }
     if (payload != 0) {
-        reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, const void*, std::uint32_t)>(kAppendField)(
-            message, nullptr, bytes, payload);
+        S3RE_CALL(kAppendField, Lobby_CLMGeneric_Write)(message, nullptr, bytes, payload);
     }
 }
 
@@ -869,7 +873,7 @@ int CompareGetters(test::Context& ctx, const std::vector<Getter>& getters, int r
                     const Kind kind = getters[g].kind;
                     const bool checked = kind == Kind::kGroupInfoChecked || kind == Kind::kGroupEntryChecked;
                     const bool read =
-                        !checked || (reinterpret_cast<DwordGetterFn>(kReadFlags)(&message, nullptr) & kHasAddress);
+                        !checked || (S3RE_CALL(kReadFlags, Lobby_ReadMessageDword8)(&message, nullptr) & kHasAddress);
                     same &= S3RE_EXPECT_MEM_EQ(&results[0], &results[1], read ? 0x14 : 0xc);
                     // The host name's allocator byte: below the caller's
                     // return address in both (Run's frame is the same).
@@ -980,9 +984,9 @@ S3RE_HOOK(0x005e2cf0, Lobby_CLMMessage35_GetTexts, TextListFn, Original_Lobby_CL
 // Purpose: Reads the list of texts of a lobby message (id 35; the texts
 // after its first dword), probably a list of names.
 void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void* /*edx*/, void* result) {
-    std::int32_t cursor = kTextsCursor;
-    using ReadFn = void*(__fastcall*)(const void* self, void* edx, void* result, std::int32_t* cursor);
-    reinterpret_cast<ReadFn>(kReadTextList)(self, nullptr, result, &cursor);
+    std::uint32_t cursor = kTextsCursor;
+    S3RE_CALL(kReadTextList, Lobby_CLMGeneric_ReadTextList)(const_cast<void*>(self), nullptr,
+                                                           static_cast<watcom::VectorBase*>(result), &cursor);
     return result;
 }
 
@@ -1000,9 +1004,9 @@ struct TextListCall {
 TextListCall g_textListCall;
 
 void* __fastcall WrongTexts(const void* self, void*, void* result) {
-    std::int32_t cursor = 4;
-    using ReadFn = void*(__fastcall*)(const void* self, void* edx, void* result, std::int32_t* cursor);
-    reinterpret_cast<ReadFn>(kReadTextList)(self, nullptr, result, &cursor);
+    std::uint32_t cursor = 4;
+    S3RE_CALL(kReadTextList, Lobby_CLMGeneric_ReadTextList)(const_cast<void*>(self), nullptr,
+                                                           static_cast<watcom::VectorBase*>(result), &cursor);
     return result;
 }
 

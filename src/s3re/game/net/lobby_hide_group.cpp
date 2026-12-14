@@ -64,7 +64,6 @@ constexpr std::uintptr_t kFromSubstr = 0x004078a0;      // string(x, pos, n, all
 
 using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const void* value, std::uint32_t mode,
                                           std::int32_t* at);
-using RemoveAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
 
 std::uint32_t Find(VectorBase* v, const void* value, std::uint32_t mode, std::int32_t* at) {
     const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(v->vtable));
@@ -184,7 +183,7 @@ void __fastcall WrongHideGroup(void* self, void* /*edx*/, const void* group) {
     }
     std::int32_t index = 0;
     if (groups->length != 0 && Find(groups, group, kFindIndex, &index) != 0) {
-        reinterpret_cast<RemoveAtFn>(kRemoveAt)(groups, nullptr, index + 1);
+        S3RE_CALL(kRemoveAt, watcom::GroupVector_RemoveAt)(groups, nullptr, static_cast<std::uint32_t>(index + 1));
     }
 }
 

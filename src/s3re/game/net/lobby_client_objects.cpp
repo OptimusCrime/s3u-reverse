@@ -71,7 +71,11 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);     // game/framework/win32_locks.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
+void LobbyClient_CLobbySession_Construct();                 // game/net/lobby_session_construct.cpp (naked)
 }  // namespace s3re::game
+namespace s3re::msvc6 {
+void __cdecl JmpThunk_5befd0();  // msvc6/thunks_adjustor.cpp
+}  // namespace s3re::msvc6
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
                                                     std::uint32_t value);  // watcom/lobby_vector_members.cpp
@@ -168,7 +172,7 @@ void* NewSession() {
     }
     void* session = nullptr;
     __try {
-        session = Pointer(reinterpret_cast<Obj0Fn>(kSessionConstruct)(block, nullptr));
+        session = Pointer(S3RE_CALL_AS(kSessionConstruct, LobbyClient_CLobbySession_Construct, Obj0Fn)(block, nullptr));
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
@@ -199,7 +203,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self
                                                                      std::uint32_t flags) {
     std::uint8_t* const object = Bytes(self) - kHelperThreadBase;
     S3RE_CALL(kHelperThreadDestroy, LobbyClient_CHelperThread_Destroy)(self, nullptr);
-    reinterpret_cast<Obj0Fn>(kMember44Destroy)(object + kHelperThreadMember44, nullptr);
+    S3RE_CALL_AS(kMember44Destroy, msvc6::JmpThunk_5befd0, Obj0Fn)(object + kHelperThreadMember44, nullptr);
     S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(self, nullptr);
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(object);

@@ -552,11 +552,13 @@ void __fastcall WrongResolve(void* self, void*) {
         return;
     }
     const char* name = address->host.ptr;
-    const auto* host = reinterpret_cast<const HostEnt*(__fastcall*)(const char*)>(kGetHostByName)(name);
+    const auto* host = reinterpret_cast<const HostEnt*>(
+        static_cast<std::uintptr_t>(S3RE_CALL(kGetHostByName, Lobby_Winsock_gethostbyname)(
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(name)))));
     if (host == nullptr) {
-        const auto error = reinterpret_cast<std::int32_t(__stdcall*)()>(kWSAGetLastError)();
-        reinterpret_cast<ThrowFn>(kThrowSocketError)(texts::kHostNotNull.c_str(), texts::kLobbyFile.c_str(),
-                                                    kLineResolve, error);
+        const auto error = static_cast<std::int32_t>(S3RE_CALL(kWSAGetLastError, Lobby_Winsock_WSAGetLastError)());
+        S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(texts::kHostNotNull.c_str(),
+                                                             texts::kLobbyFile.c_str(), kLineResolve, error);
     }
     std::memcpy(address->address, host->addresses[0], 4);
     msvc6::String_AssignTextOrEmpty(&address->host, nullptr, texts::kEmpty.c_str());

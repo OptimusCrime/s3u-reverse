@@ -110,6 +110,8 @@ std::uint32_t __fastcall Lobby_Winsock_sendto(std::uint32_t s, std::uint32_t buf
                                               std::uint32_t toLength);  // game/net/lobby_winsock.cpp
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file,
                                    std::int32_t line);  // game/framework/win32_throwers.cpp
+std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void* edx,
+                                                     std::uint32_t address);  // game/net/lobby_udp_senders.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall VectorDestructor_5f3de0(::s3re::watcom::VectorBase* self,
@@ -204,8 +206,6 @@ CUDPSession* AsSession(void* self) {
 }
 
 using WrapperFn = std::int32_t(__fastcall*)(std::uint32_t, std::uint32_t);
-using ThisArgFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t);
-using ThisTwoFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t, std::uint32_t);
 
 std::uint32_t Ptr(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -513,7 +513,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Wait(void* self, void* /*edx*/, std::
 
 namespace {
 
-constexpr std::uintptr_t kAddSender = 0x005ee8a0;  // CUDPSession::AddSender (not replaced yet)
+constexpr std::uintptr_t kAddSender = 0x005ee8a0;  // CUDPSession::AddSender
 
 enum : int { kEntrySocket, kEntryBind, kEntryGetSockName, kEntryHtonl, kEntryHtons, kEntryLastError = 8,
              kEntryStartup = 10, kEntryCleanup, kEntryClose, kEntryShutdown, kEntrySendTo, kEntrySelect = 16 };
@@ -799,8 +799,8 @@ int CompareSessions(test::Context& ctx, const Functions& ours, int cases, int* r
     constexpr int kPool = 6;
     SocketAddress pool[kPool];
     for (int k = 0; k < kPool; ++k) {
-        reinterpret_cast<ThisTwoFn>(kAddressConstruct)(&pool[k], nullptr, 0x7F000001u + static_cast<std::uint32_t>(k % 3),
-                                                       2000u + static_cast<std::uint32_t>(k / 3));
+        S3RE_CALL(kAddressConstruct, Lobby_CSocketAddress_Construct)(
+            &pool[k], nullptr, 0x7F000001u + static_cast<std::uint32_t>(k % 3), 2000u + static_cast<std::uint32_t>(k / 3));
     }
     std::uint8_t payload[64];
     for (int i = 0; i < cases && failures < 3; ++i) {
@@ -818,8 +818,8 @@ int CompareSessions(test::Context& ctx, const Functions& ours, int cases, int* r
         const std::uint32_t senders = ctx.rng().Below(6);
         for (std::uint32_t k = 0; k < senders; ++k) {
             SocketAddress* address = PoolAddress(ctx, pool, kPool);
-            reinterpret_cast<ThisArgFn>(kAddSender)(a, nullptr, Ptr(address));
-            reinterpret_cast<ThisArgFn>(kAddSender)(b, nullptr, Ptr(address));
+            S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender)(a, nullptr, Ptr(address));
+            S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender)(b, nullptr, Ptr(address));
         }
         a->socket = b->socket = ctx.rng().Chance(1, 4) ? kInvalidSocket : 100 + ctx.rng().Below(9);
         // The call.
