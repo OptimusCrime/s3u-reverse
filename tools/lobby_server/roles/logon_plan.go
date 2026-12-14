@@ -23,9 +23,9 @@ import (
 //	no-servers  an empty LobbyServerList (GetLobbyServer throws
 //	            CLobbyClientError 30, text 0x90062)
 //	close-index the index server answers GetLobbyServerList by closing
-//	            the connection (CloseConnection): the client's session
-//	            marks its server connection lost (OnConnectionClosed), and
-//	            GetLobbyServer builds its result from the empty list
+//	            the connection (CloseConnection); the client does not tell
+//	            its session (no OnConnectionClosed), its logon status
+//	            dialog times out after 80 s (text 0x90062)
 //	refuse:N    the lobby answers the Logon with Result(N) instead of 102
 //	            (N 1..6, 103..105, 109; never 7, which makes the client
 //	            clear its serial and write its settings)

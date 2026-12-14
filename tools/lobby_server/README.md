@@ -217,7 +217,7 @@ attempts fail, one step per attempt (an attempt starts with the client's
 | `hold` | `CheckFileVersion` is not answered (the client's logon status dialog waits; the client cancels it or times out) |
 | `version` | `CheckFileVersion` is answered with `Result(8)` (the client's patch-info error, text 0x90065) |
 | `no-servers` | the lobby server list is empty (the client's error 30) |
-| `close-index` | `GetLobbyServerList` is answered by closing the index connection (CloseConnection): the client marks its server connection lost and `GetLobbyServer` builds its result from an empty list |
+| `close-index` | `GetLobbyServerList` is answered by closing the index connection (CloseConnection): the client does not tell its session (2026-12-14): its logon status dialog times out after 80 s ("The lobby server could not be found") |
 | `refuse:N` | the logon is answered with `Result(N)` (2, 3, 5, 6 have texts of their own); 7 (wrong serial: the client clears its stored serial, a registry write), 8, 9 and 102 are refused by the parser |
 | `ok` | normal |
 

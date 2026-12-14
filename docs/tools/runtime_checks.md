@@ -307,11 +307,14 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
 - **`python tools/check_lobby.py --logon-plan error
   --server-option=-logon-plan=close-index --seconds 200 --coverage-log
   lobby:index-closed`** (2026-12-14): the index server answers the first
-  attempt's GetLobbyServerList by closing the connection; the client's
-  session marks its server connection lost and GetLobbyServer builds its
-  result from an empty list, the logon status dialog waits in state 2
-  until its 80 s time-out (text 0x90062), the box is confirmed and the
-  second attempt logs on.
+  attempt's GetLobbyServerList by closing the connection. PASS
+  (2026-12-14), but the client does not report the peer's close to its
+  session (no OnConnectionClosed until it closes the connection itself),
+  so GetLobbyServer's connection-lost branch was not reached: the logon
+  status dialog waits in state 2 until its 80 s time-out (text 0x90062,
+  "The lobby server could not be found"), the box is confirmed and the
+  second attempt logs on. Note: without `--script`, check_lobby writes
+  re/whole_game_calls.csv itself.
 - **FTP runs: the lobby banner and patch downloads** (2026-12-11):
   `python tools/check_lobby.py --all-banners
   --coverage-log lobby:banner-<name>` and `python tools/check_lobby.py
