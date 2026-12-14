@@ -176,7 +176,14 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     else:
         host_role = ["--lan-host", "Host"]
         guest_role = lambda name: ["--lan-join", name]  # noqa: E731
-    host = [os.path.join(host_dir, "s3re_launcher.exe")] + flags + common + [
+    if args.host_ticks:
+        # The host leaves the game early (a normal shutdown at that tick); the
+        # guests play on: the player-left path, a new time server (OnNetNewHost).
+        common_host = [a if i == 0 or common[i - 1] != "--exit-after-ticks" else str(args.host_ticks)
+                       for i, a in enumerate(common)]
+    else:
+        common_host = common
+    host = [os.path.join(host_dir, "s3re_launcher.exe")] + flags + common_host + [
         "--window-pos", "0,0", "--window-title", f"S3 host ({mode})"] + host_role + [
         "--exit-after-seconds", str(args.seconds)]
     if args.computers:
@@ -203,6 +210,10 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
             # Not in a lobby game: it is a ladder game, whose team cell only says
             # so with a message box ("not possible to switch Teams").
             guests[-1] += ["--lan-cells"]
+        if args.team_switch and k == 1:
+            guests[-1] += ["--lan-team-switch"]
+    if args.team_switch:
+        host += ["--lan-open-slot"]
     folders = {"host": host_dir, **dict(zip(roles, guest_dirs))}
     before = {role: traces(folder) for role, folder in folders.items()}
     host_log = os.path.join(host_dir, "s3re.log")
@@ -341,6 +352,13 @@ def main():
                         help="the host clicks the waiting room's race button and an open slot's close-slot "
                              "and remove-player cells (twice each) first, the first guest clicks its team and "
                              "chat cells and types a chat line with real input (launcher --lan-cells)")
+    parser.add_argument("--team-switch", action="store_true",
+                        help="the first guest asks for another team in the waiting room and, once moved, for "
+                             "its own team again (launcher --lan-team-switch; the host gets --lan-open-slot: team 0 one open "
+                             "slot to move into, closed once every player is ready)")
+    parser.add_argument("--host-ticks", type=int, default=0,
+                        help="the host's --exit-after-ticks (default: --ticks): the host leaves early and the "
+                             "guests play on to --ticks")
     parser.add_argument("--computers", type=int, default=0,
                         help="computer players the host adds in the waiting room (--lan-computers; default none)")
     parser.add_argument("--name", default=None,
@@ -412,6 +430,10 @@ def main():
                   "(command timing differs between runs)")
         else:
             ok &= same
+        if args.host_ticks:
+            # After the host left, the step at which each guest notices it depends on timing.
+            compare("ours vs original (guest, informational: the host leaves at a timing-dependent step)",
+                    results["ours"]["guest"][1], results["original"]["guest"][1], args)
     print(f"check_multiplayer: {'PASS' if ok else 'FAIL'}")
     if ok and "ours" in results and not args.no_record and not args.standalone:
         record_calls([results["ours"][role][0] for role in ["host"] + guest_roles(args)], args)

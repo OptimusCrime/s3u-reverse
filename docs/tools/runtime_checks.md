@@ -582,6 +582,37 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   0x48d620 -> Dirk::CPlayer::TypeChatKey 0x49f750); "lan: join: cells:"
   lines.
 
+  **`--lan-team-switch`** (guest of a LAN game, tooling/lan_start.cpp;
+  `check_multiplayer.py --team-switch`, first guest; coverage round
+  2026-12-14): before it is ready, the guest calls the team cell functor
+  (OnTeamCell, as `--lan-cells` calls the host's cells: a real click on
+  another player's row does not reach it) for the first row of another
+  team (RequestParty with that team: NextRequestStamp; on the host
+  ResolveTeamRequests moves it: MissingFreeSlots, TakePlayer /
+  AddWaitingPlayer, PlaceWaitingPlayers), waits until its team changed
+  (at most 4 tooling rounds of about 10 s), then asks for its own team
+  again the same way ("lan: join: team switch:" lines). A player only
+  moves into an open slot, and the default two-player setup has none, so
+  check_multiplayer passes the host **`--lan-open-slot`**: team 0's
+  players up-down + 1 before the setup's OK, and once every filled slot's
+  player is ready the open slots are closed (OnCloseSlotCell) so the game
+  can start.
+  **`check_multiplayer.py --host-ticks N`**: the host gets
+  `--exit-after-ticks N` (a normal shutdown, it leaves the session), the
+  guests play on to `--ticks`: the player-left path on the guests
+  (UpdatePlayerPresence -> BroadcastCorrectExecuteTo -> CorrectExecuteTo;
+  a new time server, OnNetNewHost). Host vs guest is compared on the
+  host's ticks; our guest vs the original guest is printed as
+  informational only (the step at which a guest notices the host leaving
+  depends on timing).
+- **The game's `-record` / `-play` (event file, coverage round
+  2026-12-14):** `check_scripted.py NAME -- <launcher args> -- -record`
+  writes `siedler3.evt` into the game folder (the working directory;
+  CNetBounceThread: CEventFile Open (write), WriteEvent, SetHeaderValue,
+  Close), a second run with `-- -play` reads it (Open (read), ReadEvent;
+  the file's commands are added to the live ones, the same in both runs).
+  Delete `Settlers3Ultimate\siedler3.evt` afterwards.
+
 ## Determinism, recording and replay
 
 - **Unattended determinism check:** `python tools/check_determinism.py

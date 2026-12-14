@@ -160,6 +160,7 @@ constexpr std::uintptr_t kPlayerOwner = 0x0049f4d0;         // GetMemberDword10:
 constexpr std::uintptr_t kPlayerValue58 = 0x0049f4e0;       // Dirk::CPlayer::Value58 (0: synchronized)
 constexpr std::uintptr_t kPlayerReady = 0x0049f600;         // Dirk::CPlayer::Flag54 (AL; 1 unless local)
 constexpr std::uintptr_t kPlayerFilled = 0x0049f350;        // GetMemberDword5C (0: an open slot)
+constexpr std::uintptr_t kPlayerParty = 0x0049f590;         // GetMemberDword14: Dirk::CPlayer +0x14 (its team)
 constexpr std::uintptr_t kAppIsActive = 0x005b8c40;         // DirectX::CApplication::IsActive (AL)
 
 constexpr std::uint32_t kStateMainMenu = 0;
@@ -224,6 +225,11 @@ struct LanState {
     bool cells = false;       // --lan-cells (host): the waiting room's cells and race button once
                               // (guest: its team and chat cells with real input, guestCellsStage)
     int guestCellsStage = 0;
+    bool openSlot = false;    // --lan-open-slot (host): team 0 gets an open slot, closed once all are ready
+    bool teamSwitch = false;  // --lan-team-switch (guest): another team and back, teamSwitchStage
+    int teamSwitchStage = 0;
+    int teamSwitchWait = 0;
+    std::uint32_t teamSwitchHome = 0;
     bool setupTeams = false;  // --lan-setup-teams (host): the setup's team controls with real input before OK
     int setupTeamsStage = 0;
     bool cellsDone = false;
@@ -401,6 +407,20 @@ void AddComputerPlayers(LanState& s, std::uintptr_t dialog) {
     LogTeams(dialog);
 }
 
+// --lan-open-slot (host): team 0 gets one more player slot, so a team
+// switch (a guest's --lan-team-switch) has an open slot to move into; the
+// waiting room closes it once every player is ready (CloseOpenSlots).
+void AddOpenSlot(std::uintptr_t dialog) {
+    const std::uintptr_t players = TeamUpDown(dialog, 0, kColumnPlayers);
+    if (players == 0) {
+        S3RE_LOG("lan: host: team 0 has no players up-down; no open slot");
+        return;
+    }
+    Call1(kUpDownSetValue, players, Call0(kUpDownGetValue, players) + 1);
+    S3RE_LOG("lan: host: one more slot asked for in team 0; now:");
+    LogTeams(dialog);
+}
+
 // --lan-humans N: the setup's two teams have one human player each; team 1
 // gets N - 2 more (the guests beyond the first).
 void AddHumanPlayers(LanState& s, std::uintptr_t dialog) {
@@ -506,6 +526,69 @@ bool GuestCells(LanState& s, std::uintptr_t dialog) {
     return true;
 }
 
+// --lan-team-switch (a guest, S3RE_LAN_TEAM_SWITCH=1): before it is
+// ready, the guest uses the team cell of the first row whose player is in
+// another team (the cell's functor called as the host's --lan-cells calls
+// its cells: a click on another player's row does not reach it), OnTeamCell
+// 0x48d9e0 -> Dirk::CPlayer::
+// RequestParty 0x49f5a0 with that team: GameSettings::NextRequestStamp
+// 0x435e90; on the host GameSettings::ResolveTeamRequests 0x4360e0 moves
+// it: CTeam::MissingFreeSlots, Dirk::CPlayer::TakePlayer on an open slot
+// or CTeam::AddWaitingPlayer / PlaceWaitingPlayers). Once its team
+// changed (at most 4 tooling rounds later, about 10 s each) it uses the
+// team cell of a row of its own team, and waits for the move back the same
+// way. A team moves a player only into an open slot: the host's
+// --lan-open-slot gives team 0 one. True while it acts or waits.
+constexpr std::uintptr_t kOnTeamCell = 0x0048d9e0;  // CGameLaunchDialog::OnTeamCell(column, row, c)
+
+std::uint32_t RowParty(std::uintptr_t dialog, std::uint32_t row) {
+    const std::uint32_t player = Call1(kPlayerIdForRow, dialog, row);
+    return player == kNoPlayer ? kNoPlayer : Call0(kPlayerParty, Call1(kPlayerSetup, Settings(), player));
+}
+
+bool GuestTeamSwitch(LanState& s, std::uintptr_t dialog) {
+    if (s.teamSwitchStage >= 4) {
+        return false;
+    }
+    const int row = LocalPlayerRow(dialog);
+    if (row < 0) {
+        return false;
+    }
+    const std::uint32_t party = RowParty(dialog, static_cast<std::uint32_t>(row));
+    if (s.teamSwitchStage == 1 || s.teamSwitchStage == 3) {
+        const bool moved = s.teamSwitchStage == 1 ? party != s.teamSwitchHome : party == s.teamSwitchHome;
+        if (!moved && ++s.teamSwitchWait < 4) {
+            return true;
+        }
+        S3RE_LOG("lan: join: team switch: %s, now in team %u (row %d) after %d updates",
+                 moved ? "moved" : "not moved", party, row, s.teamSwitchWait);
+        s.teamSwitchWait = 0;
+        ++s.teamSwitchStage;
+        return true;
+    }
+    if (s.teamSwitchStage == 0) {
+        s.teamSwitchHome = party;
+    }
+    int target = -1;
+    for (std::uint32_t r = 0; r < kLaunchRows && target < 0; ++r) {
+        const std::uint32_t p = RowParty(dialog, r);
+        if (p != kNoPlayer && static_cast<int>(r) != row &&
+            (s.teamSwitchStage == 0 ? p != s.teamSwitchHome : p == s.teamSwitchHome)) {
+            target = static_cast<int>(r);
+        }
+    }
+    if (target < 0) {
+        S3RE_LOG("lan: join: team switch: no row to use (stage %d, team %u)", s.teamSwitchStage, party);
+        s.teamSwitchStage = 4;
+        return false;
+    }
+    S3RE_LOG("lan: join: team switch: in team %u (row %d), the team cell of row %d (team %u)", party, row, target,
+             RowParty(dialog, static_cast<std::uint32_t>(target)));
+    reinterpret_cast<Thiscall3>(kOnTeamCell)(dialog, nullptr, kColumnTeam, static_cast<std::uint32_t>(target), 0);
+    ++s.teamSwitchStage;
+    return true;
+}
+
 // Steps 4 and 5 in the waiting room.
 void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
     const char* role = s.role == Role::Host ? "host" : "join";
@@ -530,6 +613,9 @@ void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
     if (s.cells && s.role != Role::Host && !s.ready && GuestCells(s, dialog)) {
         return;
     }
+    if (s.teamSwitch && s.role != Role::Host && !s.ready && GuestTeamSwitch(s, dialog)) {
+        return;
+    }
     if (!s.ready) {
         if (LocalPlayerReady()) {
             S3RE_LOG("lan: %s: the local player is ready", role);
@@ -546,7 +632,28 @@ void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
     if (s.role != Role::Host) {
         return;
     }
-    const std::vector<LanPlayerState> players = PlayerStates();
+    std::vector<LanPlayerState> players = PlayerStates();
+    if (s.openSlot) {
+        // --lan-open-slot: once every filled slot's player is ready and
+        // synchronized, the open slots are closed (OnCloseSlotCell).
+        bool allReady = true;
+        bool open = false;
+        for (const LanPlayerState& p : players) {
+            open |= p.filled == 0;
+            allReady &= p.filled == 0 || (p.ready != 0 && p.value58 == 0);
+        }
+        if (open && allReady && players.size() >= 3) {
+            for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
+                const std::uint32_t player = Call1(kPlayerIdForRow, dialog, row);
+                if (player != kNoPlayer && Call0(kPlayerFilled, Call1(kPlayerSetup, Settings(), player)) == 0) {
+                    S3RE_LOG("lan: host: open slot: closing row %u (player %u)", row, player);
+                    reinterpret_cast<Thiscall3>(kOnCloseSlotCell)(dialog, nullptr, 0, row, 0);
+                }
+            }
+            LogSlotTypes(dialog, "after closing");
+            return;
+        }
+    }
     const StartBlocker blocker = FirstStartBlocker(players.data(), players.size());
     if (blocker != StartBlocker::None) {
         if (s.launchRounds++ % 10 == 0) {
@@ -771,6 +878,8 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
             s.humansWanted = humans;
         }
         s.cells = EnvironmentText("S3RE_LAN_CELLS") == "1";
+        s.teamSwitch = EnvironmentText("S3RE_LAN_TEAM_SWITCH") == "1";
+        s.openSlot = EnvironmentText("S3RE_LAN_OPEN_SLOT") == "1";
         s.setupTeams = EnvironmentText("S3RE_LAN_SETUP_TEAMS") == "1";
         s.warp = EnvironmentText("S3RE_LAN_WARP") == "1";
     }
@@ -870,6 +979,9 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         }
         if (s.computersWanted > 0) {
             AddComputerPlayers(s, screen);
+        }
+        if (s.openSlot) {
+            AddOpenSlot(screen);
         }
         if (s.humansWanted > 2) {
             AddHumanPlayers(s, screen);
