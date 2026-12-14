@@ -13,17 +13,14 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Coverage round (user decision 2026-12-14, before anything else):**
-raise the share of all code that is identical in a whole-game check from
-91.3% to about 93-94% (`python tools/progress.py`; tests-only functions:
-`python tools/whole_game.py summary`), so more code is proven against
-the original before stage 3 continues and Stage 4 (idiomatic C++,
-`docs/standalone_plan.md`) ends function-level comparison. Time-boxed to
-one session (about 3.5 hours, 2026-12-14 evening). Approach: split the
-1,056 tests-only functions into dead (no path from code that runs) and
-reachable, then checks (fault injection, scripts, savegames, recordings)
-for the reachable ones, largest first. After the round: stage 3 again
-(fill the copies from the data file, standalone_deps texts vs variables).
+**Coverage round done (user decision 2026-12-14):** whole-game coverage
+91.34% -> 92.45% of all code (15,820 functions identical in a whole-game
+check; `python tools/progress.py`). The user's 93-94% was not reached in
+the time box: most of what is left is dead in practice (see the session
+entry). **Next:** stage 3 again (fill our data copies from the data file
+instead of the mapped image, `standalone_deps.py` texts vs variables, then
+real C++ variables), then Stage 4 (idiomatic C++,
+`docs/standalone_plan.md`).
 
 **Session 72 (2026-12-11): whole-game coverage 74.5% -> 91.3%** of the
 bytes identical in a whole-game check (`python tools/progress.py`;
@@ -167,6 +164,44 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-14 (76): coverage round
+
+- **Whole-game coverage round** (user's decision, time-boxed to one
+  evening, target 93-94%): 91.34% -> **92.45%** of all code (+82
+  functions, about 25 KB). Analysis first: of the 1,056 tests-only
+  functions, 190 (51.7 KB) are called directly by code that runs and 615
+  (42.8 KB) are reached through tables, but much of that is dead in
+  practice: libpng's gamma/background/shift transforms (PaintLib never
+  asks for them), the 22 CLMMessageHandler base handlers (CLobbySession
+  overrides every id that reaches them), container error paths. Three
+  agents in worktrees (cov-errors, cov-net, cov-lobby; merged and
+  recorded from build/coverage-logs/round with tools/record_log.py):
+  - error paths: new `--fault` kinds seh-timer, dd-display-mode,
+    dd-pixel-format, dd-overlay-caps, co-create-guid, heap-alloc[:BYTES],
+    box-no, registry-copy, dd-restore; `check_scripted.py
+    --registry-setup` (tools/registry_copy.py: a copy of the game's
+    registry key in HKCU, presets patches, gdi-mouse-off, no-alpha);
+    input-script action `msg`. Checks: registry-detach, no-alpha,
+    fault-seh-timer (appends to Settlers3Ultimate\errorlog.txt as any
+    crash does), fault-dd-display-mode, fault-co-create-guid,
+    overlay-mouse, fault-heap-alloc, window-messages, fault-dd-restore.
+  - net and menus: the game's own -record/-play event file
+    (scripted:evt-record/evt-play), `--lan-team-switch`,
+    `--lan-open-slot`, `check_multiplayer.py --host-ticks N
+    --compare-guests` (lan:host-leaves-540: the guest compared exactly
+    over 540 ticks including the host's leave; timing-dependent, a rerun
+    could fail; the round-1 team-switch run is recorded host side only),
+    menu script `cancels`, input action `open-save-list`
+    (scripted:save-list: CDrawer::PanelCaption).
+  - lobby: server test commands spam/sync/syncbot/kickbot/addbot/kickme/
+    joinextra, logon-plan close-index, scripts coverage2.txt and
+    holdback.txt (ThrowSyncError, CSyncError, HoldBackMessagesFrom).
+  - Left, needs new tooling: a DirectPlay-lobby launch (EnterSession,
+    ReadConnectionSettings), the desync dump (writes to d:\), the
+    campaign-end dialog, priest value bars, mouse mode 1 handlers,
+    CheckLobbyConnections (a lobby game with a player dropping).
+  - Tooling version 36 (both branches had bumped).
+
 ### 2026-12-14 (75): stage 3 step 1, round e
 
 - Full Debug `--test` on main (cd47adb3): 2277/2278. The failure,
@@ -294,25 +329,3 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   device id as its flags (wParam/lParam swapped in CCDAudio's window
   procedure), so the id must be 257 like GOG's.
 
-### 2026-12-11 (73): standalone exe, stages 1 and 2
-
-- Host C runtime by three parallel agents (iostream, heap/stdio/time/
-  files/locale/threads, float internals and exception runtime; 167 host
-  versions with differential tests), merged.
-- Host fixes found by running it: registry virtualization like S3.EXE
-  (`/MANIFESTUAC:NO`), DirectInputCreateA with the host's module,
-  dinput.lib's mouse data format inside `.text` kept, the C runtime's
-  empty atexit destructor 0x61e6e2, a 7 MB reservation (Release puts it
-  lower). Exceptions are logged with C++ type and message.
-- First standalone game: REPLAY OK in the host; then the AI recording,
-  savegame and random map checks (`--host` for check_save /
-  check_random_map; host runs merge no call counts), the menus script and
-  a single-player game from the menus.
-- The host starts without the launcher; stage 2: the image data file
-  (`s3re/host/image_data.h`), import run and data run both identical.
-- 75 C runtime / iostream inventory names from their host versions;
-  0x622543 is `_mbsnbcnt` (was `_mbstrlen`).
-- A LAN game of two host instances (`check_multiplayer.py --standalone`,
-  800 ticks): host and guest identical.
-- Full `--test` on main: 2277/2278; the one failure was a flaky
-  comparison in the HostIos test (fixed, bcbdb133).

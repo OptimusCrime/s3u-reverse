@@ -656,6 +656,25 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   host's ticks; our guest vs the original guest is printed as
   informational only (the step at which a guest notices the host leaving
   depends on timing).
+- **Input-script action `open-save-list`** (tooling version 34, coverage
+  round 2026-12-14): the one allowed click while menu 7 is open: in a
+  single-player game on menu 7's first page, its "save" button (panel
+  20,25), which only reads the slots' captions and shows the slot list
+  (page 2, CDrawer::PanelCaption); clicks on the slot list stay blocked.
+  `tools/input_scripts/save_list.txt` opens menu 7 (panel 3,100), the
+  list, and leaves with key a; `check_scripted.py scripted:save-list
+  --compare "input:" -- --random-map 384 --seed 1234 --exit-after-ticks
+  150 --input-script tools/input_scripts/save_list.txt` (2026-12-14:
+  PASS, traces identical over 150 ticks, Save\ unchanged; PanelCaption
+  32 calls).
+- **`check_multiplayer.py --compare-guests`** (with `--host-ticks`): our
+  guest's trace must equal the original guest's; give the guests a
+  `--ticks` that ends them before the dropped host becomes a computer
+  player ("Neuer Computer 0 bei step N", N depends on timing; 509 / 512
+  on 2026-12-14, the traces then differed from tick 567). 2026-12-14:
+  `--against-original --host-ticks 500 --ticks 540 --compare-guests
+  --coverage-log lan:host-leaves-540` PASS (our guest = the original's
+  over 540 ticks, with the leave and OnNetNewHost on the guest).
 - **Menu script `cancels`** (`check_menus.py --scripts cancels --seconds
   120`; coverage round 2026-12-14): the single-player dialogs' Cancel
   buttons: the map selection's (back to the main menu: the setup dialog

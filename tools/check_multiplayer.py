@@ -359,6 +359,9 @@ def main():
     parser.add_argument("--host-ticks", type=int, default=0,
                         help="the host's --exit-after-ticks (default: --ticks): the host leaves early and the "
                              "guests play on to --ticks")
+    parser.add_argument("--compare-guests", action="store_true",
+                        help="with --host-ticks: our guest's trace must equal the original guest's (use a --ticks "
+                             "that ends the guests before the dropped host becomes a computer player)")
     parser.add_argument("--computers", type=int, default=0,
                         help="computer players the host adds in the waiting room (--lan-computers; default none)")
     parser.add_argument("--name", default=None,
@@ -430,7 +433,12 @@ def main():
                   "(command timing differs between runs)")
         else:
             ok &= same
-        if args.host_ticks:
+        if args.host_ticks and args.compare_guests:
+            # Guests that end soon after the host left (before the dropped player becomes a
+            # computer player at a timing-dependent step): our guest must equal the original's.
+            ok &= compare("ours vs original (guest)", results["ours"]["guest"][1],
+                          results["original"]["guest"][1], args)
+        elif args.host_ticks:
             # After the host left, the step at which each guest notices it depends on timing.
             compare("ours vs original (guest, informational: the host leaves at a timing-dependent step)",
                     results["ours"]["guest"][1], results["original"]["guest"][1], args)

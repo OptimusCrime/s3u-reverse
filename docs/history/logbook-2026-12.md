@@ -3,6 +3,29 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-11 (73): standalone exe, stages 1 and 2
+
+- Host C runtime by three parallel agents (iostream, heap/stdio/time/
+  files/locale/threads, float internals and exception runtime; 167 host
+  versions with differential tests), merged.
+- Host fixes found by running it: registry virtualization like S3.EXE
+  (`/MANIFESTUAC:NO`), DirectInputCreateA with the host's module,
+  dinput.lib's mouse data format inside `.text` kept, the C runtime's
+  empty atexit destructor 0x61e6e2, a 7 MB reservation (Release puts it
+  lower). Exceptions are logged with C++ type and message.
+- First standalone game: REPLAY OK in the host; then the AI recording,
+  savegame and random map checks (`--host` for check_save /
+  check_random_map; host runs merge no call counts), the menus script and
+  a single-player game from the menus.
+- The host starts without the launcher; stage 2: the image data file
+  (`s3re/host/image_data.h`), import run and data run both identical.
+- 75 C runtime / iostream inventory names from their host versions;
+  0x622543 is `_mbsnbcnt` (was `_mbstrlen`).
+- A LAN game of two host instances (`check_multiplayer.py --standalone`,
+  800 ticks): host and guest identical.
+- Full `--test` on main: 2277/2278; the one failure was a flaky
+  comparison in the HostIos test (fixed, bcbdb133).
+
 ### 2026-12-11 (72): whole-game coverage 74.5% -> 91.3%
 
 - Counting: `S3RE_HOOK` keeps its counting thunk; Debug builds add a
