@@ -61,6 +61,10 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_CUDPSession_Open(void* self, void*,
                                                 std::uint32_t port);  // game/net/lobby_udp_session.cpp
@@ -400,8 +404,8 @@ void ThrowSocketError() {
     Field<std::uint32_t>(test::scene::SceneAt(kErrorVtableAt), 0) = Address(reinterpret_cast<void*>(&LoggingDelete));
     Field<std::uint32_t>(error, 0x18) = rng.Chance(2, 3) ? kAddressInUse : rng.Next32();
     void* thrown = Pointer(error);
-    using CxxThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-    reinterpret_cast<CxxThrowFn>(0x0061f027)(&thrown, reinterpret_cast<const void*>(throw_info::kCSocketErrorPointer));
+    S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(&thrown,
+        reinterpret_cast<const void*>(throw_info::kCSocketErrorPointer));
 }
 
 template <std::uintptr_t Address_>

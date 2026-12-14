@@ -133,8 +133,20 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+void __cdecl JmpThunk_434680();                                             // msvc6/thunks_adjustor.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 void* __fastcall Lobby_CLMLogout_Construct(void* self, void*);  // game/net/lobby_messages.cpp
+void* __fastcall Lobby_CLMAddGroupToGroup2_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+                                                     const ::s3re::msvc6::String* text1,
+                                                     const ::s3re::msvc6::String* text2,
+                                                     const ::s3re::msvc6::String* text3, std::uint32_t flags,
+                                                     std::uint32_t d,
+                                                     const lobby::GroupRecord* group);  // game/net/lobby_messages.cpp
+void __cdecl Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp (naked)
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
@@ -375,7 +387,7 @@ void SendLogout(LobbySession* session) {
             AsPointer(session->connection), nullptr, session->connectionArg, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<Fn0>(kGenericDestroyThunk)(Address(message), nullptr);
+            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
         }
     }
     S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
@@ -491,7 +503,7 @@ void RequestText(LobbySession* session, std::uint32_t id) {
             AsPointer(session->connection), nullptr, session->connectionArg, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<Fn0>(kGenericDestroyThunk)(Address(message), nullptr);
+            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
         }
     }
     S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
@@ -673,7 +685,7 @@ void SendAddPlayer(LobbySession* session, std::uint32_t group, std::uint32_t a2,
             AsPointer(session->connection), nullptr, session->connectionArg, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<Fn0>(kGenericDestroyThunk)(Address(message), nullptr);
+            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
         }
     }
     S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
@@ -732,8 +744,8 @@ void SendAddGroup(LobbySession* session, const GameGroupArgs& g, GroupEntryValue
                   volatile GroupStage* stage) {
     std::uint8_t message[0x14];
     const std::uint32_t parentId = S3RE_CALL(kGetId, Folded_GetMember4)(AsPointer(g.parent), nullptr);
-    reinterpret_cast<Fn8>(kAddGroupConstruct)(Address(message), nullptr, parentId, kNoParent, g.a2, g.a3, g.a5,
-                                              g.flags, g.a6, Address(entry));
+    S3RE_CALL_AS(kAddGroupConstruct, Lobby_CLMAddGroupToGroup2_Construct, Fn8)(
+        Address(message), nullptr, parentId, kNoParent, g.a2, g.a3, g.a5, g.flags, g.a6, Address(entry));
     *stage = GroupStage::Message;
     __try {
         if ((g.flags & kFlagSizedBlock) != 0) {
@@ -743,7 +755,7 @@ void SendAddGroup(LobbySession* session, const GameGroupArgs& g, GroupEntryValue
                                                                      session->connectionArg, message, kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<Fn0>(kGenericDestroyThunk)(Address(message), nullptr);
+            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
         }
     }
     *stage = GroupStage::Copy;
@@ -849,7 +861,8 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void* 
         return LogDropped(message);
     }
     const std::uint32_t size = S3RE_CALL(kMessageSize, Lobby_CLMMessageBlock_GetSize)(AsPointer(message), nullptr);
-    const std::uint32_t target = reinterpret_cast<Fn0>(kMessageTargetId)(message, nullptr);
+    const std::uint32_t target =
+        S3RE_CALL_AS(kMessageTargetId, Lobby_GetMemberOfPartAt4, Fn0)(message, nullptr);
     const std::uint32_t address = S3RE_CALL(kMessageAddress, GetMemberDword14)(AsPointer(message), nullptr);
     const std::uint32_t session = Address(self) - offsetof(LobbySession, vtable48);
     return static_cast<std::uint32_t>(S3RE_CALL(kSendTo, Lobby_CUDPSession_SendTo)(
@@ -926,7 +939,7 @@ void SendLogon(LobbySession* session, std::uint32_t sender, const std::uint32_t*
                                                                      sender, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<Fn0>(kGenericDestroyThunk)(Address(message), nullptr);
+            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
         }
     }
     S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
@@ -1030,14 +1043,14 @@ void MaybeThrow() {
     if (++g_calls != g_throwAt) {
         return;
     }
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown,
+        reinterpret_cast<const void*>(throw_info::kCHResultPointer));
 }
 
 // A random string over the scene buffer at `bufferAt` (count byte, text,

@@ -66,6 +66,7 @@
 //   write the description first) or by RequestJoinLobbyGame, both of which
 //   overwrite it. The tests mask these bytes.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
@@ -83,6 +84,16 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void* __fastcall DirectX_CTCPConnectionShortcut_Construct(
+    void* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);  // game/framework/win32_throwers.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -120,9 +131,6 @@ constexpr std::uint32_t kVectorSlotGrow = 1;     // the shortcut list's vtable s
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using TcpShortcutFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, String name);
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* location);
 
 std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(Addr(p)); }
@@ -207,9 +215,10 @@ void PulseNetThread(MenuSharedData& shared, PulseFrame& f, FirstCopy how, volati
         f.flags = 1;
         state = thrownState;
         const std::uint32_t error = g_importGetLastError.get()();
-        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kVerifyPulseEvent.c_str(),
-                                                              texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error,
-                                                              &f.location);
+        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(),
+                                                           texts::kSynchronizeIpp.c_str(),
+                                                           static_cast<std::int32_t>(kLinePulseEvent), error,
+                                                           &f.location);
     }
     state = -1;
     if ((f.flags & 1) != 0) {  // only after ThrowWin32Error returned
@@ -328,8 +337,8 @@ std::uint32_t RequestOpenConnection(std::uintptr_t self, std::uint32_t providerI
             String name;
             MakeEmpty(&name);
             msvc6::String_AssignSubstr(&name, nullptr, address, 0, kAllChars);
-            const std::uint32_t made = reinterpret_cast<TcpShortcutFn>(kTcpShortcutConstruct)(Addr(f.local), nullptr,
-                                                                                               name);
+            const std::uint32_t made = Word(
+                S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(f.local, nullptr, name));
             state = 0;
             Call1(kShortcutAssign, Addr(shared.shortcut), made);
             state = -1;
@@ -432,8 +441,8 @@ std::uint32_t RequestCreateSession(std::uintptr_t self, const String* gameName, 
             String name;
             BuildEmptyArgument(f, &name, state);
             state = -1;
-            const std::uint32_t made = reinterpret_cast<TcpShortcutFn>(kTcpShortcutConstruct)(Addr(f.local), nullptr,
-                                                                                               name);
+            const std::uint32_t made = Word(
+                S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(f.local, nullptr, name));
             state = 3;
             Call1(kShortcutAssign, Addr(shared.shortcut), made);
             state = -1;
@@ -517,8 +526,8 @@ std::uint32_t RequestJoinLobbyGame(std::uintptr_t self, std::uintptr_t game, con
         String name;
         MakeEmpty(&name);
         msvc6::String_AssignSubstr(&name, nullptr, host, 0, kAllChars);
-        const std::uint32_t made = reinterpret_cast<TcpShortcutFn>(kTcpShortcutConstruct)(Addr(f.local), nullptr,
-                                                                                           name);
+        const std::uint32_t made = Word(
+            S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(f.local, nullptr, name));
         state = 1;
         Call1(kShortcutAssign, Addr(shared.shortcut), made);
         state = 0;
@@ -650,8 +659,7 @@ int g_throwAt = -1;
 
 void Step() {
     if (g_fakeCalls++ == g_throwAt) {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)("x", "y", 1);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
     }
 }
 
@@ -729,8 +737,7 @@ std::uint32_t __fastcall FakeThrowWin32Error(const char* expression, const char*
     scene::Log({0x610de0u, N(Word(expression)), N(Word(file)), line, error, N(Word(location->ptr)), location->len,
                 location->res, Contents(location)});
     if (scene::Current().rng.Chance(1, 2)) {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)("x", "y", 2);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 2);
     }
     return 0;
 }

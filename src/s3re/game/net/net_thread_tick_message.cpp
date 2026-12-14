@@ -19,6 +19,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/message_queue.h"
+#include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -81,14 +82,8 @@ struct NetThreadTickView {
     std::uint8_t unk144[0x224 - 0x144];
     std::uint32_t limit;         // +0x224
 };
-struct TickMessage {
-    std::uint8_t type;
-    std::uint8_t unk1;
-    std::uint8_t size;
-    std::uint8_t unk3;
-    std::uint32_t value;
-};
 #pragma pack(pop)
+using net::TickMessage;
 static_assert(offsetof(NetThreadTickView, map_key) == 0x140);
 static_assert(offsetof(NetThreadTickView, limit) == 0x224);
 

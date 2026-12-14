@@ -54,6 +54,7 @@
 // inner frames, as the original's unwind action).
 
 #include "game/call.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -87,6 +88,8 @@ namespace s3re::game {
 
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* edx);
+
+using lobby::GroupRecord;
 
 namespace {
 
@@ -135,21 +138,6 @@ static_assert(sizeof(GamePlayerStatus) == 0x18);
 
 constexpr std::uintptr_t kCopySockAddr = 0x005ed1d0;  // CSocketAddress::CopySockAddr(result) (resolves first)
 constexpr std::uint32_t kGroupHasAddress = 0x400;     // flags: the group record follows
-
-// A group record (CGroupInfo; CGroupEntry adds +0x40, +0x44), as far as the
-// constructors read it.
-#pragma pack(push, 1)
-struct GroupRecord {
-    std::uint8_t address[0x24];  // CSocketAddress
-    std::uint8_t guid[16];       // +0x24
-    std::uint32_t a;             // +0x34
-    std::uint32_t b;             // +0x38
-    std::uint32_t c;             // +0x3c
-    std::uint32_t d;             // +0x40 (CGroupEntry)
-    std::uint32_t e;             // +0x44 (CGroupEntry)
-};
-#pragma pack(pop)
-static_assert(sizeof(GroupRecord) == 0x48);
 
 void AppendField(void* self, const void* bytes, std::uint32_t size) {
     S3RE_CALL(kAppendField, Lobby_CLMGeneric_Write)(self, nullptr, bytes, size);

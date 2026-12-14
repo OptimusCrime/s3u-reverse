@@ -515,4 +515,18 @@ static_assert(sizeof(CTimer) == 0x30);
 static_assert(offsetof(CTimer, resolution) == 0x14);
 static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 
+// The fields of a Win32::CTimer as Create and StartPeriodic see them
+// (framework/win32_timer_queue.cpp; in this header so that callers in other
+// files can declare those two, net/menu_net_thread.cpp).
+#pragma pack(push, 1)
+struct TimerFields {
+    std::uint32_t vtable;    // +0x00
+    std::uint32_t handle_part[6];  // +0x04 the CWin32Handle part (Set's this)
+    std::uint32_t event;     // +0x1c the CEvent the timer signals without a callback
+    std::uint32_t creator;   // +0x20 a callback that creates the timer's handle (stdcall (a, b, c)), or 0
+};
+#pragma pack(pop)
+static_assert(offsetof(TimerFields, event) == 0x1c);
+static_assert(offsetof(TimerFields, creator) == 0x20);
+
 }  // namespace s3re::game::framework

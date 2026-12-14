@@ -88,8 +88,6 @@ constexpr std::uint32_t kStringBytes = 16;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -278,8 +276,8 @@ std::uint32_t __fastcall WrongSkipsSession(std::uint32_t self, void*) {
     Call1(kLockConstruct, Word(&lock), Call0(kGetLock, self));
     AssignLocal(servers, Call0(kConfigServers, g_config.address()));
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
-    reinterpret_cast<Member3>(kManagerLogon)(shared->lobby_manager, nullptr, Word(&shared->player_name), value,
-                                             1);
+    S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(shared->lobby_manager, nullptr, &shared->player_name,
+                                                            value, 1);
     shared->online = 1;
     Call0(kGroupClear, Word(shared->lobby_group));
     Call0(kLockDestroy, Word(&lock));
@@ -296,8 +294,8 @@ std::uint32_t __fastcall WrongLeaks(std::uint32_t self, void* edx) {
     AssignLocal(servers, Call0(kConfigServers, g_config.address()));
     Call0(kNewSession, shared->lobby_client);
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
-    reinterpret_cast<Member3>(kManagerLogon)(shared->lobby_manager, nullptr, Word(&shared->player_name), value,
-                                             1);
+    S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(shared->lobby_manager, nullptr, &shared->player_name,
+                                                            value, 1);
     shared->online = 1;
     Call0(kGroupClear, Word(shared->lobby_group));
     Call0(kLockDestroy, Word(&lock));

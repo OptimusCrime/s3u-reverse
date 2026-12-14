@@ -41,8 +41,15 @@
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+std::int32_t __fastcall String_CompareText(const String* self, void* /*edx*/, const char* s);  // ../msvc6/string.cpp
+char* __cdecl Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);         // ../msvc6/crt_convert.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
+void __fastcall Lobby_CSocketAddress_Resolve(void* self, void* edx);  // lobby_socket_error.cpp
 std::uint32_t __fastcall Lobby_Winsock_ntohs(std::uint32_t value);
 std::uint32_t __stdcall Lobby_Winsock_inet_ntoa(std::uint32_t address);
 
@@ -98,8 +105,7 @@ void EraseAndFree(String* s) {
 
 // The address part of the text (inside state 1).
 void SetAddressText(TextSocketAddress* a, String* text, std::uint8_t u1) {
-    using CompareFn = std::int32_t(__fastcall*)(const String* self, void* edx, const char* s);
-    if (reinterpret_cast<CompareFn>(kCompareText)(&a->host, nullptr, texts::kEmpty.c_str()) != 0) {
+    if (S3RE_CALL(kCompareText, msvc6::String_CompareText)(&a->host, nullptr, texts::kEmpty.c_str()) != 0) {
         msvc6::String_AssignSubstr(text, nullptr, &a->host, 0, msvc6::detail::Npos());
         return;
     }
@@ -143,9 +149,8 @@ void AppendPort(TextSocketAddress* a, String* text, std::uint8_t u1, std::uint8_
     framework::UndoOnUnwind(  // state 6
         [&] {
             char digits[20];
-            using LtoaFn = char*(__cdecl*)(std::int32_t value, char* buffer, std::int32_t radix);
-            const char* const port = reinterpret_cast<LtoaFn>(kLtoa)(
-                static_cast<std::int32_t>(Lobby_Winsock_ntohs(a->port) & 0xFFFFu), digits, kRadix);
+            const char* const port =
+                S3RE_CALL(kLtoa, msvc6::Crt_ltoa)(Lobby_Winsock_ntohs(a->port) & 0xFFFFu, digits, kRadix);
             String joined;
             msvc6::String_ConcatChars(&joined, &colon, port);
             framework::UndoOnUnwind(  // state 7
@@ -163,7 +168,7 @@ String* GetText(TextSocketAddress* a, String* result, std::uint32_t withPort, St
     MakeEmpty(text, u1);
     framework::UndoOnUnwind(  // state 1
         [&] {
-            reinterpret_cast<void(__fastcall*)(void*, void*)>(kResolve)(a, nullptr);
+            S3RE_CALL(kResolve, Lobby_CSocketAddress_Resolve)(a, nullptr);
             SetAddressText(a, text, u1);
             if (static_cast<std::uint8_t>(withPort) != 0) {
                 AppendPort(a, text, u1, u2);
@@ -300,8 +305,7 @@ const char* __stdcall FakeInetNtoa(std::uint32_t) {
 }
 char* __cdecl ThrowingLtoa(std::int32_t, char*, std::int32_t) {
     static std::uint32_t value = 0x7e57;
-    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+    S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(&value, reinterpret_cast<const void*>(throw_info::kInt));
     return nullptr;
 }
 bool CallGuarded(AddressTextFn fn, void* object, String* result) {
@@ -353,7 +357,7 @@ bool CompareThrowing(test::Context& ctx, AddressTextFn fn, int cases) {
 String* __fastcall WrongUnwindGetText(void* self, void*, String* result, std::uint32_t withPort) {
     String text;
     MakeEmpty(&text, 0);
-    reinterpret_cast<void(__fastcall*)(void*, void*)>(kResolve)(self, nullptr);
+    S3RE_CALL(kResolve, Lobby_CSocketAddress_Resolve)(self, nullptr);
     SetAddressText(static_cast<TextSocketAddress*>(self), &text, 0);
     if (static_cast<std::uint8_t>(withPort) != 0) {
         AppendPort(static_cast<TextSocketAddress*>(self), &text, 0, 0);

@@ -50,6 +50,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
+#include "game/net/net_thread_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/logic/message_queue.h"
 #include "game/texts.h"
@@ -65,6 +66,10 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+net::NetThreadBase* __fastcall CNetThreadBase_Construct(net::NetThreadBase* self,
+                                                        void*);  // game/net/net_thread_base.cpp
+}  // namespace s3re::game
 namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -277,7 +282,7 @@ S3RE_HOOK(0x0046f6f0, CNetBounceThread_Step, StepFn, Original_CNetBounceThread_S
 // Purpose: Builds the single-player network thread and opens the event file
 // of the -record / -play options.
 std::uint32_t __fastcall CNetBounceThread_Construct(std::uint32_t self, void*) {
-    reinterpret_cast<Member0>(kNetThreadBaseConstruct)(self, nullptr);
+    S3RE_CALL_AS(kNetThreadBaseConstruct, CNetThreadBase_Construct, Member0)(self, nullptr);
     BounceThread* const thread = reinterpret_cast<BounceThread*>(static_cast<std::uintptr_t>(self));
     thread->event_file = 0;
     thread->netmon = g_optionNetMon.get();

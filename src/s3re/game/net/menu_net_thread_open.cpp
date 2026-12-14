@@ -63,6 +63,13 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
+std::uint32_t __fastcall CNetSession_OpenGame(std::uint32_t self, void* edx, std::uint32_t session,
+                                              const msvc6::String* name, const msvc6::String* password,
+                                              std::uint32_t isPrivate);  // game/net/net_session_open.cpp
+msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(
+    msvc6::String* result, std::int32_t code);  // game/framework/directx_input.cpp
+std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
+                                                const char* where);  // game/graphics/directx_surface.cpp
 std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const ::s3re::game::MenuSharedData* self,
                                                              void*);  // game/net/menu_shared_data.cpp
 }  // namespace s3re::game
@@ -140,10 +147,8 @@ struct MenuNetThreadOpenView {
     std::uint32_t countdown;     // +0xf4
 };
 // DirectX::CRunningSession: a DPSESSIONDESC2 and its name.
-struct RunningSession {
-    std::uint8_t desc[kSessionDescBytes];
-    String name;
-};
+using RunningSession = RunningSessionArg;
+static_assert(sizeof(RunningSession::desc) == kSessionDescBytes);
 struct SessionDesc {  // DPSESSIONDESC2
     std::uint32_t size;
     std::uint32_t flags;
@@ -268,8 +273,8 @@ std::int32_t CheckLobbySession(const MenuNetThreadOpenView* thread, RunningSessi
 std::int32_t OpenGame(MenuNetThreadOpenView* thread, const String* name) {
     void* caught = nullptr;
     __try {
-        reinterpret_cast<Member4>(kOpenGame)(thread->session, nullptr, Word(thread->desc), Word(name),
-                                             Word(&thread->password), 0);
+        S3RE_CALL_AS(kOpenGame, CNetSession_OpenGame, Member4)(thread->session, nullptr, Word(thread->desc),
+                                                               Word(name), Word(&thread->password), 0);
         return 0;
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
         return TakeHResult(caught);
@@ -292,8 +297,8 @@ std::int32_t OpenTheSession(MenuNetThreadOpenView* thread, const RunningSession*
     Call2(kStringFromText, Word(&text), Word(texts::kEmpty.c_str()), Word(passwordTopByte));
     String copy;
     std::uint8_t frameByte = 0;  // the original's is a never-written frame byte
-    const std::uint32_t made = reinterpret_cast<Member4>(kStringSubstr)(Word(&copy), nullptr, Word(&text), 0,
-                                                                        0xffffffffu, Word(&frameByte));
+    const std::uint32_t made = S3RE_CALL_AS(kStringSubstr, msvc6::String_FromSubstr, Member4)(
+        Word(&copy), nullptr, Word(&text), 0, 0xffffffffu, Word(&frameByte));
     Assign(&name, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
     Call1(kStringTidy, Word(&copy), 1);
     Call1(kStringTidy, Word(&text), 1);
@@ -370,8 +375,8 @@ void PublishJoined(MenuNetThreadOpenView* thread, std::int32_t hr, std::uint8_t 
         MakeFromText(&chars, allocator, texts::kEmpty.c_str());
         String copy;
         std::uint8_t allocatorByte = allocator;
-        const std::uint32_t made = reinterpret_cast<Member4>(kStringSubstr)(Word(&copy), nullptr, Word(&chars), 0,
-                                                                            0xffffffffu, Word(&allocatorByte));
+        const std::uint32_t made = S3RE_CALL_AS(kStringSubstr, msvc6::String_FromSubstr, Member4)(
+            Word(&copy), nullptr, Word(&chars), 0, 0xffffffffu, Word(&allocatorByte));
         Assign(&text, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
         Call1(kStringTidy, Word(&copy), 1);
         Call1(kStringTidy, Word(&chars), 1);
@@ -447,7 +452,8 @@ std::uint32_t __fastcall MenuCNetThread_OpenSession(std::uint32_t self, void*, R
 
     String result{};
     const auto* const text = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        reinterpret_cast<ErrorTextFn>(kErrorCodeToString)(Word(&result), static_cast<std::uint32_t>(hr))));
+        S3RE_CALL_AS(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString, ErrorTextFn)(
+            Word(&result), static_cast<std::uint32_t>(hr))));
     GameDebugLog(texts::kNetLeaveOpenSession, hr, TextOrEmpty(text));
     DestroyString(&result);
     DestroyString(&lobbyName);
@@ -504,7 +510,8 @@ std::uint32_t StringHash(std::uint32_t address) {
     return Mix(TextHash(s->ptr), s->len);
 }
 [[noreturn]] void Throw() {
-    reinterpret_cast<ThrowFn>(kThrowIfDPFailed)(g_case.hr, texts::kNetCaughtDPlayException.c_str());
+    S3RE_CALL_AS(kThrowIfDPFailed, DirectX_ThrowIfDPFailed, ThrowFn)(g_case.hr,
+                                                                     texts::kNetCaughtDPlayException.c_str());
     std::abort();
 }
 

@@ -104,15 +104,6 @@ static_assert(offsetof(MenuNetThreadView, chosen) == 0x70);
 
 }  // namespace
 
-struct ConnectionShortcutArg {  // DirectX::CConnectionShortcut, by value
-    std::uint32_t words[0x40 / 4];
-};
-struct RunningSessionArg {  // DirectX::CRunningSession, by value
-    std::uint8_t bytes[0x50];
-    msvc6::String name;  // +0x50
-};
-static_assert(sizeof(RunningSessionArg) == 0x60);
-
 namespace {
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
@@ -231,7 +222,7 @@ std::uint32_t __fastcall MenuCNetThread_SelectSession(std::uint32_t self, void*,
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
             reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr)))));
     __try {
-        std::memcpy(thread->chosen, session.bytes, kSessionCopyBytes);
+        std::memcpy(thread->chosen, session.desc, kSessionCopyBytes);
         S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(
             reinterpret_cast<msvc6::String*>(thread->chosen + kSessionStringOffset), nullptr,
             reinterpret_cast<const msvc6::String*>(&session.name), 0, g_stringNpos.get());

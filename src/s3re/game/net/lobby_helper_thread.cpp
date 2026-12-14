@@ -53,8 +53,6 @@ constexpr std::uint32_t kThreadBase = 1;             // vbtable entries: the vir
 constexpr std::uint32_t kMessageQueueBase = 2;       // ... and CMessageQueue
 constexpr std::uint32_t kHelperPriority = 2;         // THREAD_PRIORITY_HIGHEST
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using ThisArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 std::uint8_t* At(void* self, std::int32_t offset) { return static_cast<std::uint8_t*>(self) + offset; }
 
@@ -154,10 +152,10 @@ void Compare(test::Context& ctx, HelperThreadFn original, HelperThreadFn ours, i
 
 // Wrong: the priority goes to the CMessageQueue base.
 std::uint32_t __fastcall WrongOnStart(void* self, void* /*edx*/) {
-    reinterpret_cast<ThisFn>(kMessagedThreadOnStart)(At(self, -static_cast<std::int32_t>(kMessagedThreadPart)),
-                                                     nullptr);
-    return reinterpret_cast<ThisArgFn>(kThreadSetPriority)(VirtualBase(self, kMessageQueueBase), nullptr,
-                                                           kHelperPriority);
+    S3RE_CALL(kMessagedThreadOnStart, Win32_CMessagedThread_OnStart)(
+        At(self, -static_cast<std::int32_t>(kMessagedThreadPart)), nullptr);
+    return S3RE_CALL(kThreadSetPriority, Win32_CThread_SetPriority)(VirtualBase(self, kMessageQueueBase), nullptr,
+                                                                    kHelperPriority);
 }
 
 }  // namespace

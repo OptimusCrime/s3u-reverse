@@ -187,6 +187,26 @@ static_assert(offsetof(GameSettings, randomRaceAmazons) == 0xcc);
 static_assert(offsetof(GameSettings, goods_objective) == 0xcd);
 static_assert(offsetof(GameSettings, ngo_timeout) == 0xd0);
 
+// The slot message's data as the caller copies it onto the stack: the
+// by-value argument of GameSettings_ApplySlotInfo 0x437080
+// (ui/game_settings_slot_info.cpp; called from net/net_session_sync_players.cpp).
+struct SlotInfo {
+    std::uint32_t netId;    // +0x00 AttachNetPlayer's second argument
+    std::uint8_t id;        // +0x04 the player id (AttachNetPlayer's first; the local player id)
+    std::uint8_t slot;      // +0x05 the player setup's index
+    std::uint8_t party;     // +0x06 the team
+    std::uint8_t type;      // +0x07 Set's type
+    std::uint8_t race;      // +0x08
+    std::uint8_t byte09;    // +0x09 Set's fifth argument is the dword at +0x09 (this byte and the next three)
+    std::uint8_t colour;    // +0x0a
+    std::uint8_t unk0b;
+    std::uint32_t a;        // +0x0c Set's arguments 6..8
+    std::uint32_t b;        // +0x10
+    std::uint32_t c;        // +0x14
+};
+static_assert(sizeof(SlotInfo) == 24);
+static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa && offsetof(SlotInfo, a) == 0xc);
+
 #pragma pack(pop)
 
 }  // namespace s3re::game

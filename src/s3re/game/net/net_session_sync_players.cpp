@@ -43,6 +43,7 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -78,6 +79,8 @@ std::uint32_t __fastcall VectorDestructor_473060(::s3re::watcom::VectorBase* sel
                                                  void*);  // watcom/bare_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
+std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, std::uint32_t netPlayer,
+                                                    std::uint32_t isLocal);  // game/ui/game_settings_slot_info.cpp
 std::uint32_t __fastcall Net_IsvListFirst0c(std::uintptr_t self, void*);        // game/net/net_small.cpp
 std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void*, std::uint32_t a,
@@ -266,8 +269,8 @@ std::uint32_t __fastcall CNetSession_SyncPlayerList(std::uintptr_t self, void*, 
         }
         SettingsRecord record;
         std::memcpy(&record, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(entry)), sizeof(record));
-        reinterpret_cast<SetPlayerFn>(kSettingsSetPlayer)(Settings(), nullptr, record, player,
-                                                          player == session->local_player ? 1 : 0);
+        S3RE_CALL_AS(kSettingsSetPlayer, GameSettings_ApplySlotInfo, SetPlayerFn)(
+            Settings(), nullptr, record, player, player == session->local_player ? 1 : 0);
     }
     for (std::uint32_t i = 0; i < gone.length; ++i) {
         if (SyncHas(session, id)) {

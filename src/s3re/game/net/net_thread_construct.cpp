@@ -39,6 +39,10 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
+net::NetThreadBase* __fastcall CNetThreadBase_Construct(net::NetThreadBase* self,
+                                                        void*);  // game/net/net_thread_base.cpp
+}  // namespace s3re::game
+namespace s3re::game {
 void* __fastcall Win32_CObject_Construct(void* self, void*);                // game/framework/win32_classes.cpp
 std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -199,7 +203,7 @@ S3RE_HOOK(0x0046a0d0, CNetThread_Construct, NetThreadConstructFn, Original_CNetT
 // Purpose: builds the network thread object (the lockstep command queues,
 // the per-player timing tables and, with -record / -play, the event file).
 std::uint32_t __fastcall CNetThread_Construct(std::uintptr_t self, void*) {
-    reinterpret_cast<Member0>(kNetThreadBaseConstruct)(self, nullptr);
+    S3RE_CALL_AS(kNetThreadBaseConstruct, CNetThreadBase_Construct, Member0)(self, nullptr);
     auto* const thread = reinterpret_cast<NetThreadInit*>(self);
     thread->flag88 = 0;
     thread->record = 0;

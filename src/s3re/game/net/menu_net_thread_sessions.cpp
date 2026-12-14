@@ -73,6 +73,12 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
+struct SessionDescValue;  // the by-value DPSESSIONDESC2, game/framework/directx_netsession_game.cpp
+::s3re::watcom::VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(
+    void* self, void*, ::s3re::watcom::VectorBase* result, SessionDescValue desc,
+    std::uint32_t flags);  // game/framework/directx_netsession_game.cpp
+std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
+                                                const char* where);  // game/graphics/directx_surface.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
 void* __fastcall CMenuSharedData_GetLock(::s3re::game::MenuSharedData*, void*);  // game/net/menu_shared_data.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
@@ -272,8 +278,8 @@ std::int32_t EnumerateSessions(const MenuNetThreadView* thread, SessionDesc* des
         DescValue value;
         std::memcpy(&value, desc, sizeof(value));
         const auto* const found = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
-            reinterpret_cast<EnumSessionsFn>(kEnumSessions)(thread->session, nullptr, Word(&result), value,
-                                                           kEnumFlags)));
+            S3RE_CALL_AS(kEnumSessions, DirectX_CDirectPlay_EnumSessions, EnumSessionsFn)(
+                thread->session, nullptr, Word(&result), value, kEnumFlags)));
         if (found != list) {
             S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(Word(list), nullptr, 0);
             S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(Word(list), nullptr, Word(found));
@@ -551,7 +557,8 @@ std::uint32_t __fastcall PlayerVectorCtorStub(std::uint32_t self, void*, std::ui
     return self;
 }
 [[noreturn]] void Throw() {
-    reinterpret_cast<ThrowFn>(kThrowIfDPFailed)(g_case.hr, texts::kNetCaughtDPlayException.c_str());
+    S3RE_CALL_AS(kThrowIfDPFailed, DirectX_ThrowIfDPFailed, ThrowFn)(g_case.hr,
+                                                                     texts::kNetCaughtDPlayException.c_str());
     std::abort();
 }
 // EnumSessions(result, desc by value, flags): the description hashed (its

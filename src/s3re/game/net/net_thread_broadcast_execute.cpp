@@ -40,6 +40,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
+std::uint32_t __fastcall CNetThread_CorrectExecuteTo(
+    std::uint32_t self, void* edx, const net::ExecuteToMessage* message);  // game/net/net_thread_correct_execute.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
                                                std::uint32_t b);  // game/framework/framework_small.cpp
 watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
@@ -138,7 +140,7 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
     }
     if (allReported) {
         message[1] = step;
-        reinterpret_cast<Member1>(kCorrectExecuteTo)(Word(self), nullptr, Word(message));
+        S3RE_CALL_AS(kCorrectExecuteTo, CNetThread_CorrectExecuteTo, Member1)(Word(self), nullptr, Word(message));
         std::uint32_t packet[1 + kMessageDwords] = {0, message[0], message[1]};
         packet[0] = S3RE_CALL(kCrc32, CNetThread_Crc32)(Word(self), nullptr, Word(&packet[1]), kMessageDwords);
         const std::uint32_t player = self->local_player;

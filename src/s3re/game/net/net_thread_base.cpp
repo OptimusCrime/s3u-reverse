@@ -25,6 +25,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
+#include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -64,20 +65,7 @@ constexpr std::uint32_t kMessageThreadStarted = 0x800;     // to the application
 constexpr std::uint32_t kAppMessageThread = 0x0c;          // g_app's CMessagedThread part
 constexpr std::uint32_t kHandlePart = 4;                   // the CWin32Handle part (the virtual base)
 
-#pragma pack(push, 1)
-struct NetThreadBase {
-    std::uint32_t vtable;          // +0x00
-    std::uint32_t handle_vtable;   // +0x04
-    std::uint8_t unk08[0x44 - 0x08];
-    std::uint32_t session;         // +0x44 the net session (CConsoleThread +0x9c)
-    std::uint32_t to_net_queue;    // +0x48 logic -> net messages
-    std::uint32_t from_net_queue;  // +0x4c net -> logic messages
-    std::uint32_t game_counter;    // +0x50 CConsoleThread +0xb8
-};
-#pragma pack(pop)
-static_assert(offsetof(NetThreadBase, session) == 0x44);
-static_assert(offsetof(NetThreadBase, game_counter) == 0x50);
-
+using net::NetThreadBase;
 
 std::uintptr_t Address(const void* p) {
     return reinterpret_cast<std::uintptr_t>(p);

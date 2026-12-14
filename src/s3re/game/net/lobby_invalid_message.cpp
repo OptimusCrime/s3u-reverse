@@ -48,7 +48,6 @@ constexpr std::uintptr_t kFromSubstr = 0x004078a0;      // string(x, pos, n, all
 constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;  // Lobby::ThrowDataError(text, file; line)
 constexpr std::int32_t kLineInvalid = 821;
 
-using Fn0 = std::uint32_t(__fastcall*)(const void* self, void* edx);
 
 void FromText(String* s, const char* text, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -146,7 +145,7 @@ void Compare(test::Context& ctx, InvalidMessageFn ours, int cases) {
 
 // Wrong: the id is not masked to its low byte.
 void __fastcall WrongInvalid(void* self, void* edx, const void* block, const void* message) {
-    GameDebugLog(texts::kInvalidMessage, reinterpret_cast<Fn0>(kGetId)(message, nullptr));
+    GameDebugLog(texts::kInvalidMessage, S3RE_CALL(kGetId, Lobby_CLMGeneric_GetId)(const_cast<void*>(message), nullptr));
     Lobby_CLMMessageHandler_OnInvalidMessage(self, edx, block, message);
 }
 

@@ -104,6 +104,8 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(
     void* self, void*, std::uint32_t message);  // game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall Lobby_CServerData_Equal(const void* self, void*,
                                                  const void* other);  // game/net/lobby_address_compare.cpp
+void LobbyClient_CLobbySession_SendChatMessage();  // game/net/lobby_send_chat.cpp (naked)
+void LobbyClient_CLobbySession_OpenPrivateChat();  // game/net/lobby_open_private_chat.cpp (naked)
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -254,7 +256,8 @@ S3RE_HOOK(0x005dd4e0, LobbyClient_CLobbyClient_SendChatMessage, ThisFn<2>,
 
 // Purpose: sends a chat message to the players of a group.
 std::uint32_t __fastcall LobbyClient_CLobbyClient_SendChatMessage(void* self, void* /*edx*/, D a0, D a1) {
-    return reinterpret_cast<ThisFn<2>>(kSessionSendChatMessage)(Session(self), nullptr, a0, a1);
+    return S3RE_CALL_AS(kSessionSendChatMessage, LobbyClient_CLobbySession_SendChatMessage, ThisFn<2>)(
+        Session(self), nullptr, a0, a1);
 }
 
 S3RE_HOOK(0x005dd500, LobbyClient_CLobbyClient_JoinGroup, ThisFn<2>, Original_LobbyClient_CLobbyClient_JoinGroup,
@@ -339,7 +342,8 @@ S3RE_HOOK(0x005dd650, LobbyClient_CLobbyClient_OpenPrivateChat, ThisFn<3>,
 
 // Purpose: opens a private chat with a player.
 std::uint32_t __fastcall LobbyClient_CLobbyClient_OpenPrivateChat(void* self, void* /*edx*/, D a0, D a1, D a2) {
-    return reinterpret_cast<ThisFn<3>>(kSessionOpenPrivateChat)(Session(self), nullptr, a0, a1, a2);
+    return S3RE_CALL_AS(kSessionOpenPrivateChat, LobbyClient_CLobbySession_OpenPrivateChat, ThisFn<3>)(
+        Session(self), nullptr, a0, a1, a2);
 }
 
 S3RE_HOOK(0x005dd670, LobbyClient_CLobbyClient_AnswerPrivateChat, ThisFn<2>,

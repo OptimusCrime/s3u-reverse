@@ -160,11 +160,8 @@ struct CorrectView {
     std::uint8_t unk228[0x30c - 0x228];
     std::uint8_t ttp_refused;          // +0x30c
 };
-struct ExecuteToMessage {
-    std::uint8_t header[4];
-    std::uint32_t step;  // +4
-};
 #pragma pack(pop)
+using net::ExecuteToMessage;
 static_assert(sizeof(DictIterator) == 0x14);
 static_assert(offsetof(CorrectView, debug_log) == 0x88);
 static_assert(offsetof(CorrectView, local_index) == 0x9c);

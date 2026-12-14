@@ -246,8 +246,7 @@ void* __fastcall WrongConstruct(void* self, void*, const String* name, std::uint
 String* __fastcall WrongGetName(void* self, void*, String* result) {
     String text;
     std::int32_t cursor = 8;
-    reinterpret_cast<String*(__fastcall*)(void*, void*, String*, std::int32_t*)>(kReadString)(self, nullptr, &text,
-                                                                                            &cursor);
+    S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(self, nullptr, &text, &cursor);
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::String_Tidy(result, nullptr, 0);
     msvc6::String_AssignSubstr(result, nullptr, &text, 0, kStringAll);

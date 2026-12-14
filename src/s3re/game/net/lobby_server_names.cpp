@@ -73,6 +73,7 @@ std::uint32_t __fastcall StringVectorDestructor_414770(::s3re::watcom::VectorBas
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CLobbyServer_GetSecond(void* self, void*);  // game/net/lobby_server.cpp
+void LobbyClient_CLobbySession_GetLobbyServer();  // game/net/lobby_get_lobby_server.cpp (naked)
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -152,7 +153,7 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
         [&] {
             VectorBase temp;
             const auto* fresh = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
-                reinterpret_cast<Fn1>(kGetLobbyServer)(
+                S3RE_CALL_AS(kGetLobbyServer, LobbyClient_CLobbySession_GetLobbyServer, Fn1)(
                     reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->session)), nullptr, Word(&temp))));
             VectorBase* const servers = &self->servers;
             framework::UndoOnUnwind(  // state 2

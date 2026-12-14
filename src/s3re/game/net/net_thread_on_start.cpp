@@ -61,6 +61,9 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
+std::uint32_t __fastcall CNetThreadBase_OnStart(net::NetThreadBase* self, void*);  // game/net/net_thread_base.cpp
+}  // namespace s3re::game
+namespace s3re::game {
 std::uint32_t __fastcall GameSettings_NetIdOfPlayer(::s3re::game::GameSettings* self, void*,
                                                     std::uint32_t id);  // game/ui/game_settings_player_update.cpp
 std::uint32_t __fastcall CNetThread_InitCrcTable(std::uintptr_t self, void*);   // game/net/net_small.cpp
@@ -311,7 +314,7 @@ void __fastcall CNetThread_OnStart(std::uintptr_t self, void*) {
             }
             OpenEventFile(thread, view);
             view->silence_timeout = SilenceTimeout();
-            reinterpret_cast<Member0>(kNetThreadBaseOnStart)(Word(thread), nullptr);
+            S3RE_CALL_AS(kNetThreadBaseOnStart, CNetThreadBase_OnStart, Member0)(Word(thread), nullptr);
             if (thread->debug_log != 0) {
                 GameDebugLog(texts::kNetPlayerCount, ids.length);
             }

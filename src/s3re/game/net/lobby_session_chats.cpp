@@ -73,6 +73,11 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+void __cdecl JmpThunk_434680();                                             // msvc6/thunks_adjustor.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(void* self, void*);  // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(void* self, void*,
@@ -279,7 +284,7 @@ void SendToServer(LobbySession* session, void* chat, std::uint32_t text) {
                                                                      AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<This0Fn>(kGenericDestroyThunk)(message, nullptr);
+            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, This0Fn)(message, nullptr);
         }
     }
     S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
@@ -390,7 +395,7 @@ void SendResult(LobbySession* session, std::uint32_t code, Pick pick) {
                                                                      AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<This0Fn>(kGenericDestroyThunk)(message, nullptr);
+            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, This0Fn)(message, nullptr);
         }
     }
     S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
@@ -471,7 +476,7 @@ void LeaveUnderSection(LobbySession* session, std::uint32_t group) {
                 AsPointer(session->connection), nullptr, session->connectionArg, AsPointer(built), kSendLast);
         } __finally {
             if (AbnormalTermination()) {
-                reinterpret_cast<This0Fn>(kGenericDestroyThunk)(message, nullptr);
+                S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, This0Fn)(message, nullptr);
             }
         }
         S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
@@ -553,14 +558,14 @@ void Tick() {
     if (++g_callIndex != g_throwAt) {
         return;
     }
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = object;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown,
+        reinterpret_cast<const void*>(throw_info::kCHResultPointer));
 }
 
 std::uint32_t Log(std::uintptr_t callee, std::uint32_t self, const std::uint32_t* a, int count, std::uint32_t result) {

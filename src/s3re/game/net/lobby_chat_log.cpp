@@ -125,6 +125,9 @@ std::uint32_t __fastcall LobbyChatMessageVector_BareResize(::s3re::watcom::Vecto
 namespace s3re::msvc6 {
 void __cdecl Crt_sprintf();                                            // msvc6/crt_format.cpp
 std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);                // msvc6/host_crt_time.cpp
+struct Msvc6Tm;                                                        // msvc6/host_crt_time.cpp
+Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);         // msvc6/host_crt_time.cpp
+char* __cdecl HostCrt_Asctime(const Msvc6Tm* time);                    // msvc6/host_crt_time.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
 
@@ -181,8 +184,6 @@ constexpr std::uint32_t kNewline = '\n';
 constexpr std::uint32_t kFindPlayerMode = 1;
 
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-using LocaltimeFn = std::uint32_t(__cdecl*)(const std::uint32_t* now);
-using AsctimeFn = const char*(__cdecl*)(std::uint32_t calendar);
 
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
@@ -338,8 +339,9 @@ enum class StampStart { Default, Tidy };
 template <class Message>
 void WriteLine(Cleanups& c, std::uint32_t stream, Message message, const std::uint32_t* now, StampStart start,
                const String* groupName, const String* sender, bool whispered) {
-    const std::uint32_t calendar = reinterpret_cast<LocaltimeFn>(kLocaltime)(now);
-    const char* const asctime = reinterpret_cast<AsctimeFn>(kAsctime)(calendar);
+    const msvc6::Msvc6Tm* const calendar =
+        S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(reinterpret_cast<const std::int32_t*>(now));
+    const char* const asctime = S3RE_CALL(kAsctime, msvc6::HostCrt_Asctime)(calendar);
     String stamp{};
     const std::uint8_t allocator = 0;
     if (start == StampStart::Default) {

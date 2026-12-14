@@ -401,8 +401,8 @@ void ThrowSocketError() {
     static const std::uint32_t kCodes[] = {kHostNotFound, kTryAgain, 10060};
     error[0x18 / 4] = kCodes[rng.Below(3)];
     void* thrown = error;
-    using CxxThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-    reinterpret_cast<CxxThrowFn>(kCxxThrow)(&thrown, reinterpret_cast<const void*>(throw_info::kCSocketErrorPointer));
+    S3RE_CALL(kCxxThrow, msvc6::Crt_CxxThrowException)(&thrown,
+        reinterpret_cast<const void*>(throw_info::kCSocketErrorPointer));
 }
 
 void InstallStubs(test::CalleeStubs& stubs) {

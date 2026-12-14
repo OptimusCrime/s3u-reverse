@@ -77,7 +77,6 @@ constexpr std::uint8_t kSharedRefMax = 0xff;      // reference count byte: share
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -113,7 +112,6 @@ void DestroyInline(msvc6::String& s) {
 
 }  // namespace
 
-using TcpShortcutConstructFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, msvc6::String name);
 using RequestCreateSessionTcpFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t gameName,
                                                              std::uint32_t playerName);
 
@@ -224,10 +222,12 @@ std::uint32_t __fastcall WrongOrder(std::uint32_t self, void*, std::uint32_t gam
     Call0(kLock, self);
     msvc6::String name = NewString(static_cast<std::uint8_t>(playerName & 0xff));
     Call1(kStringTidy, Word(&name), 0);
-    reinterpret_cast<Member2>(kRequestCreateSession)(self, nullptr, gameName, playerName);
+    S3RE_CALL(kRequestCreateSession, CMenuSharedData_RequestCreateSession)(
+        self, nullptr, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),
+        reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(playerName)));
     alignas(4) std::uint8_t shortcut[kShortcutBytes] = {};
     const std::uint32_t made =
-        reinterpret_cast<TcpShortcutConstructFn>(kTcpShortcutConstruct)(Word(shortcut), nullptr, name);
+        Word(S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(shortcut, nullptr, name));
     Call1(kShortcutAssign, self + kCurrentShortcut, made);
     Call0(kShortcutDestroy, Word(shortcut));
     return Call0(kUnlock, self);

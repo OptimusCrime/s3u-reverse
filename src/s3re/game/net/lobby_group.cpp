@@ -127,6 +127,10 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);           // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);    // game/framework/framework_helpers.cpp
@@ -604,8 +608,6 @@ std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void* /*edx*/, s
 
 namespace {
 
-using Group3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                            std::uint32_t c);
 using GroupFullFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t unk28,
                                                std::uint32_t name, std::uint32_t text, std::uint32_t unk2c,
                                                std::uint32_t entry, std::uint32_t data, std::uint32_t size);
@@ -825,7 +827,7 @@ void AssignFromEmptyLocal(String* target) {
     const char* const empty = texts::kEmpty.c_str();
     Call2(kAssignChars, &local, Word(empty), msvc6::detail::Length(empty));
     __try {
-        reinterpret_cast<Group3Fn>(kAssignSubstr)(target, nullptr, Word(&local), 0, msvc6::detail::Npos());
+        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(target, nullptr, &local, 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
             Call0(kTidyFree, &local);
@@ -1041,15 +1043,14 @@ void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
 
 void Tick() {
     if (++g_callIndex == g_case.throwAt) {
-        using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
         constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
         static std::uintptr_t vtable[1] = {};
         static std::uintptr_t object[2] = {};
         vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
         object[0] = reinterpret_cast<std::uintptr_t>(vtable);
         void* thrown = object;
-        reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown,
-                                                      reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+        S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown,
+            reinterpret_cast<const void*>(throw_info::kCHResultPointer));
     }
 }
 

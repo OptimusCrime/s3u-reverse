@@ -134,6 +134,18 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+namespace rtti {
+struct TypeDescriptor;
+}  // namespace rtti
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::TypeDescriptor* srcType,
+                               const rtti::TypeDescriptor* targetType,
+                               std::int32_t isReference);  // msvc6/crt_rtti.cpp
+}  // namespace s3re::msvc6
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void*,
                                                         std::uint32_t key);  // game/net/protocol_index.cpp
@@ -182,6 +194,11 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_IsIdle_606550(void* self, void*);
 void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(
     void* self, void*, void* block, std::uint32_t index);                   // game/net/protocol_block_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(void* self, void*, std::uint32_t key,
+                                                         std::uint32_t messageId);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(void* self, void* edx, std::uint32_t key,
+                                                                  const void* p,
+                                                                  std::uint32_t n);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
@@ -279,10 +296,8 @@ constexpr std::int32_t kLineFilterEnd = 2017;
 constexpr std::int32_t kLineGuaranteed = 1910;
 constexpr std::int32_t kLineFirstIdIs1 = 1911;
 
-using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -663,7 +678,7 @@ void ReceiveOnce(ReceiveFrame* f) {
 void OnDataError(ReceiveFrame* f) {
     using DynamicCastFn = void*(__cdecl*)(void* object, std::int32_t vfDelta, std::uintptr_t source,
                                           std::uintptr_t target, std::int32_t isReference);
-    void* const address = reinterpret_cast<DynamicCastFn>(kDynamicCast)(
+    void* const address = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
         Ptr(f->key), 0, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress, 0);
     String text;
     const auto* const result =
@@ -739,9 +754,9 @@ void RunReceive(ReceiveFrame* f) {
     } __finally {
         if (!completed) {
             // The original's unwinding: the blocks, then vMsgs (0x609940).
-            reinterpret_cast<Fn0>(kBlockDestroy)(f->held, nullptr);
-            reinterpret_cast<Fn0>(kBlockDestroy)(f->block, nullptr);
-            reinterpret_cast<Fn0>(kMessagesUnwind)(f->messages, nullptr);
+            S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy)(f->held, nullptr);
+            S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy)(f->block, nullptr);
+            S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(f->messages, nullptr);
         }
     }
     DestroyLocals(f);
@@ -765,17 +780,18 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_ReceiveData(void* self, void* /*ed
     alignas(4) std::uint8_t held[kBlockBytes];
     ReceiveFrame frame{self, key, &messages, block, held, 0, false};
     __try {
-        reinterpret_cast<Fn3>(kBlockConstructData)(block, nullptr, key, data, size);
+        S3RE_CALL(kBlockConstructData, Lobby_CLMMessageBlock_ConstructFromBytes)(block, nullptr, key, Ptr(data),
+                                                                                  size);
         __try {
-            reinterpret_cast<Fn2>(kBlockConstruct)(held, nullptr, 0, 0);
+            S3RE_CALL(kBlockConstruct, Lobby_CLMMessageBlock_Construct)(held, nullptr, 0, 0);
         } __finally {
             if (AbnormalTermination()) {
-                reinterpret_cast<Fn0>(kBlockDestroy)(block, nullptr);
+                S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy)(block, nullptr);
             }
         }
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<Fn0>(kMessagesUnwind)(&messages, nullptr);
+            S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(&messages, nullptr);
         }
     }
     RunReceive(&frame);
@@ -1059,7 +1075,8 @@ void CompareHandle(test::Context& ctx, HandleBlockMessagesFn ours, int cases) {
                     // block may throw here already).
                     if (Low(haveMessages) || prefill) {
                         const std::size_t from = Low(haveMessages) ? kBlock : kSecondBlock;
-                        reinterpret_cast<Fn1>(kGetMessages)(test::scene::ScenePtr(from), nullptr, Word(messages));
+                        S3RE_CALL(kGetMessages, Lobby_CLMMessageBlock_GetMessages)(test::scene::ScenePtr(from),
+                                                                                    nullptr, messages);
                     }
                     return f(test::scene::ScenePtr(kProtocol), nullptr, key, test::scene::ScenePtr(kBlock),
                              messages, haveMessages, updatePlayer,
@@ -1140,7 +1157,6 @@ void* __fastcall LoggedDelete(void* self, void*, std::uint32_t flags) {
 }
 
 void ThrowFake(ThrowKind kind) {
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[4] = {};
@@ -1154,7 +1170,7 @@ void ThrowFake(ThrowKind kind) {
     case ThrowKind::Other: info = throw_info::kCHResultPointer; break;
     default: break;
     }
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(info));
+    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(info));
 }
 
 // Every stub call counts; the listed ones throw.
