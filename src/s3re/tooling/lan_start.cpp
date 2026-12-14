@@ -634,15 +634,18 @@ void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
     }
     std::vector<LanPlayerState> players = PlayerStates();
     if (s.openSlot) {
-        // --lan-open-slot: once every filled slot's player is ready and
-        // synchronized, the open slots are closed (OnCloseSlotCell).
+        // --lan-open-slot: once every human (--lan-humans, default 2) has
+        // joined and every filled slot's player is ready and synchronized,
+        // the open slots are closed (OnCloseSlotCell).
         bool allReady = true;
         bool open = false;
+        std::size_t filled = 0;
         for (const LanPlayerState& p : players) {
             open |= p.filled == 0;
+            filled += p.filled != 0 ? 1 : 0;
             allReady &= p.filled == 0 || (p.ready != 0 && p.value58 == 0);
         }
-        if (open && allReady && players.size() >= 3) {
+        if (open && allReady && filled >= static_cast<std::size_t>(s.humansWanted)) {
             for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
                 const std::uint32_t player = Call1(kPlayerIdForRow, dialog, row);
                 if (player != kNoPlayer && Call0(kPlayerFilled, Call1(kPlayerSetup, Settings(), player)) == 0) {
