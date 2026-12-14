@@ -82,12 +82,20 @@ func (b *Bot) Poll(ep *protocol.Endpoint, now time.Time) {
 	for {
 		select {
 		case r := <-b.requests:
-			p := ep.Open(r.client, now)
 			if r.sync {
+				// On the open connection when there is one (a private
+				// chat's): the client knows the player, and a CSyncError in
+				// an in-sequence block holds the rest of it back
+				// (CPlayerProtocol::HoldBackMessagesFrom); else a new one.
+				p := ep.Peer(r.client)
+				if p == nil || p.State != protocol.StateOpen {
+					p = ep.Open(r.client, now)
+				}
 				p.Send(messages.ChatMessage11{Group: r.group, Player: b.ID, Text: "Bot line to a group never joined"}.Pack())
 				b.note(p, "bot %d sends a chat line to group %d", b.ID, r.group)
 				continue
 			}
+			p := ep.Open(r.client, now)
 			if r.bad != 0 {
 				p.Send(protocol.Message{ID: r.bad, Payload: badPayload(r.bad)})
 				b.note(p, "bot %d sends message id %d", b.ID, r.bad)

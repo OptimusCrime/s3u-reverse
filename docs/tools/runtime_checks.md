@@ -299,6 +299,11 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   0x65d01c) overrides every one of those ids, and Dispatch never calls
   slot 5; only ids 4, 5, 7, 8, 10, 17, 22..24, 29, 31, 34 reach a base
   handler (coverage.txt, features.txt).
+- **`python tools/check_lobby.py --script tools/lobby_scripts/holdback.txt
+  --features --registry-guard --coverage-log lobby:holdback`**
+  (2026-12-14): `/s3re syncbot` with a private chat open: the bot sends
+  the line on the open connection (a known player, a block in sequence),
+  for CPlayerProtocol::HoldBackMessagesFrom.
 - **`python tools/check_lobby.py --logon-plan error
   --server-option=-logon-plan=close-index --seconds 200 --coverage-log
   lobby:index-closed`** (2026-12-14): the index server answers the first

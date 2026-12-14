@@ -1,0 +1,13 @@
+# A CSyncError on an open private-chat connection (tools/check_lobby.py
+# --script, server option -features; 2026-12-14). With a private chat
+# open, the bot sends a chat line to a group the client never joined on
+# that connection (/s3re syncbot reuses an open connection): the player is
+# known and the block in sequence, so the receive's catch (CSyncError*)
+# holds the rest of the block back (CPlayerProtocol::HoldBackMessagesFrom
+# 0x605600) instead of closing the connection.
+private-open Bot
+pause 3000
+say /s3re syncbot
+pause 3000
+box?
+pause 3000
