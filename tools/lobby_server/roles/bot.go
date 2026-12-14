@@ -84,14 +84,22 @@ func (b *Bot) Poll(ep *protocol.Endpoint, now time.Time) {
 		case r := <-b.requests:
 			if r.sync {
 				// On the open connection when there is one (a private
-				// chat's): the client knows the player, and a CSyncError in
-				// an in-sequence block holds the rest of it back
-				// (CPlayerProtocol::HoldBackMessagesFrom); else a new one.
-				p := ep.Peer(r.client)
-				if p == nil || p.State != protocol.StateOpen {
-					p = ep.Open(r.client, now)
+				// chat's), in an unguaranteed block: the client knows the
+				// player, and the CSyncError holds the rest of the block
+				// back (CPlayerProtocol::HoldBackMessagesFrom); else on a
+				// new connection.
+				line := messages.ChatMessage11{Group: r.group, Player: b.ID, Text: "Bot line to a group never joined"}.Pack()
+				if p := ep.Peer(r.client); p != nil && p.State == protocol.StateOpen {
+					// Unguaranteed: the client hands out blocks in sequence
+					// with its "take" flag set (a CSyncError then closes the
+					// connection); an unguaranteed block is delivered after
+					// it, where the catch holds the rest back.
+					ep.SendUnguaranteed(p, line)
+					b.note(p, "bot %d sends a chat line to group %d (unguaranteed, open connection)", b.ID, r.group)
+					continue
 				}
-				p.Send(messages.ChatMessage11{Group: r.group, Player: b.ID, Text: "Bot line to a group never joined"}.Pack())
+				p := ep.Open(r.client, now)
+				p.Send(line)
 				b.note(p, "bot %d sends a chat line to group %d", b.ID, r.group)
 				continue
 			}

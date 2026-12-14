@@ -302,7 +302,9 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
 - **`python tools/check_lobby.py --script tools/lobby_scripts/holdback.txt
   --features --registry-guard --coverage-log lobby:holdback`**
   (2026-12-14): `/s3re syncbot` with a private chat open: the bot sends
-  the line on the open connection (a known player, a block in sequence),
+  the line on the open connection (a known player) in an unguaranteed
+  block (Endpoint.SendUnguaranteed: the client hands out sequenced blocks
+  with its take flag set, and a CSyncError there closes the connection),
   for CPlayerProtocol::HoldBackMessagesFrom.
 - **`python tools/check_lobby.py --logon-plan error
   --server-option=-logon-plan=close-index --seconds 200 --coverage-log

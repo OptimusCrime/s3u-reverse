@@ -173,7 +173,7 @@ client's chat, chat commands and private chats. Always on: chat commands
 | `/s3re vanish` | the server closes its lobby socket 2 s later (`server.VanishDelay`): the client's next datagram gets an ICMP port unreachable, its receive fails, and the lobby session reports the lost connection |
 | `/s3re spam N` | N chat lines (11, 1..200) from the server's member: past the client's 100-line chat backlog |
 | `/s3re sync` | a chat line (11) to a group the client never joined (77777) on the lobby connection: a CSyncError, the rest of the block held back (later server messages too: use it last) |
-| `/s3re syncbot` | the same line from the bot (needs `-features`), on its open connection to the client when there is one (a private chat's), else on a new one |
+| `/s3re syncbot` | the same line from the bot (needs `-features`), on its open connection to the client in an unguaranteed block when there is one (a private chat's), else on a new one |
 | `/s3re kickbot` / `/s3re addbot` | the bot removed from / added to the command's group (13 / 12; the server's bookkeeping unchanged) |
 | `/s3re kickme [GROUP] [sync]` | the client's own player removed from GROUP (default the command's group; 13; bookkeeping unchanged): the client drops it and then the private chats of the group that moved to its index (S3.EXE reuses the old index); with `sync` the `sync` line in the same burst |
 | `/s3re joinextra` | AddGroupToGroup(0, 500): the client takes group 500 into its joined groups (bookkeeping unchanged; sorts before the channels) |
