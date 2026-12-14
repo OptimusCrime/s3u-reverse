@@ -82,6 +82,11 @@ func (ix *Index) Deliver(p *protocol.Peer, m protocol.Message) {
 		p.Send(messages.Result{Code: messages.ResultUpToDate}.Pack())
 		ix.note(p, "version %d edition %d language %d: up to date (no patch)", v.Version, v.Edition, v.Language)
 	case messages.IDGetLobbyServerList:
+		if step := ix.Plan.Current(); step == LogonCloseIndex {
+			p.Close()
+			ix.note(p, "logon plan: %s: the connection closed instead of the lobby server list", step)
+			return
+		}
 		if step := ix.Plan.Current(); step == LogonNoServers {
 			p.Send(messages.LobbyServerList{}.Pack())
 			ix.note(p, "logon plan: %s: an empty lobby server list", step)

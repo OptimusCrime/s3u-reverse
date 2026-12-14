@@ -400,6 +400,21 @@ func (e *Endpoint) flushPeer(p *Peer, now time.Time) {
 	e.maybeForget(p)
 }
 
+// SendUnguaranteed sends m to p's address at once in a block without a
+// MessageId (an unguaranteed block: never acknowledged or resent; the
+// client delivers it outside its sequence). Test equipment
+// (roles/bot.go "syncbot").
+func (e *Endpoint) SendUnguaranteed(p *Peer, m Message) {
+	e.emit(Event{Kind: EvSend, Peer: p.Addr, Contact: p.contact, Seq: 0, Msg: &m})
+	e.Transmit(p.Addr, EncodeBlock([]Message{m}))
+}
+
+// SkipSequenceID makes p's next guaranteed block skip one id (never sent):
+// the client takes that block out of order and keeps its id among the ids
+// received ahead of sequence (CPlayerProtocol +0x15c). Test equipment
+// (roles/bot.go "syncbot").
+func (e *Endpoint) SkipSequenceID(p *Peer) { p.lastSent++ }
+
 // sendAcks sends [MessageId(last sent)][Ack(ids)][MinMissingAck] like
 // SendAcknowledgements 0x604e70; it doubles as the keepalive.
 func (e *Endpoint) sendAcks(p *Peer, now time.Time) {

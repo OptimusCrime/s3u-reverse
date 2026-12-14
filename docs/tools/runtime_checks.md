@@ -281,6 +281,47 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   script confirms the boxes on the way out. The configuration changes on
   these paths are in memory only (Lobby_ForgetLogin, SetLobbyLogin);
   `Result(7)` (Lobby_ClearSerial, a registry write) is never used.
+- **`python tools/check_lobby.py --script tools/lobby_scripts/coverage2.txt
+  --features --registry-guard --coverage-log lobby:coverage2`**
+  (2026-12-14, coverage round): the server's test commands `/s3re spam
+  N`, `sync`, `syncbot`, `kickbot`, `addbot`, `kickme [sync]`
+  (tools/lobby_server/README.md "Features"): 105 chat lines past the
+  chat backlog's 100 (removeAt), a private chat closed because the bot
+  left the channel (RemoveAt), a CSyncError from the bot's connection
+  and our own player removed from group 500 (which `joinextra` put
+  before the channel in the sorted joined groups: S3.EXE then drops the
+  private chats of the group at the old index, the channel:
+  RemoveAtChecked). HoldBackMessagesFrom was not reached (the same line
+  from the server ends in a data error that closes the lobby
+  connection). PASS 2026-12-14 (with the server of commit 9b4bca13;
+  `syncbot` later moved to the open connection, see holdback.txt). The
+  base handlers
+  CLMMessageHandler::OnMessage06/09/11..16/18/20/21/25..28/30/32/33/35..38
+  and vf05 are dead: CLobbySession (the only derived class, vtable
+  0x65d01c) overrides every one of those ids, and Dispatch never calls
+  slot 5; only ids 4, 5, 7, 8, 10, 17, 22..24, 29, 31, 34 reach a base
+  handler (coverage.txt, features.txt).
+- **`python tools/check_lobby.py --script tools/lobby_scripts/holdback.txt
+  --features --registry-guard --coverage-log lobby:holdback`**
+  (2026-12-14): `/s3re syncbot` with a private chat open: the bot sends
+  the line on the open connection (a known player) in an unguaranteed
+  block (Endpoint.SendUnguaranteed: the client hands out sequenced blocks
+  with its take flag set, and a CSyncError there closes the connection),
+  after a private line in a block whose id skips one
+  (Endpoint.SkipSequenceID: the catch holds back only when the protocol
+  has ids received ahead of sequence, IsIdle_606550 +0x170), for
+  CPlayerProtocol::HoldBackMessagesFrom.
+- **`python tools/check_lobby.py --logon-plan error
+  --server-option=-logon-plan=close-index --seconds 200 --coverage-log
+  lobby:index-closed`** (2026-12-14): the index server answers the first
+  attempt's GetLobbyServerList by closing the connection. PASS
+  (2026-12-14), but the client does not report the peer's close to its
+  session (no OnConnectionClosed until it closes the connection itself),
+  so GetLobbyServer's connection-lost branch was not reached: the logon
+  status dialog waits in state 2 until its 80 s time-out (text 0x90062,
+  "The lobby server could not be found"), the box is confirmed and the
+  second attempt logs on. Note: without `--script`, check_lobby writes
+  re/whole_game_calls.csv itself.
 - **FTP runs: the lobby banner and patch downloads** (2026-12-11):
   `python tools/check_lobby.py --all-banners
   --coverage-log lobby:banner-<name>` and `python tools/check_lobby.py
