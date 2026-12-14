@@ -596,7 +596,8 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   check_multiplayer passes the host **`--lan-open-slot`**: team 0's
   players up-down + 1 before the setup's OK, and once every filled slot's
   player is ready the open slots are closed (OnCloseSlotCell) so the game
-  can start.
+  can start. After the switch the guest types 120 characters into its
+  chat cell (real input; TypeChatKey keeps the last 100).
   **`check_multiplayer.py --host-ticks N`**: the host gets
   `--exit-after-ticks N` (a normal shutdown, it leaves the session), the
   guests play on to `--ticks`: the player-left path on the guests
@@ -605,6 +606,12 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   host's ticks; our guest vs the original guest is printed as
   informational only (the step at which a guest notices the host leaving
   depends on timing).
+- **Menu script `cancels`** (`check_menus.py --scripts cancels --seconds
+  120`; coverage round 2026-12-14): the single-player dialogs' Cancel
+  buttons: the map selection's (back to the main menu: the setup dialog
+  that opened it closes too), the setup dialog's (main menu), the launch
+  dialog's; the script ends after the last one, `--exit-after-seconds`
+  ends the run.
 - **The game's `-record` / `-play` (event file, coverage round
   2026-12-14):** `check_scripted.py NAME -- <launcher args> -- -record`
   writes `siedler3.evt` into the game folder (the working directory;

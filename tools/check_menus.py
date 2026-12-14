@@ -84,6 +84,10 @@ SCRIPTS = {
                           ["map-select-chosen", "game-launch", "briefing", "game-stats", "main-menu-after-game"]),
     "game-end": (["--menu-script", "game-end", "--seed", "4321", "--computers", "1"], True,
                  ["game-stats", "main-menu-after-game"]),
+    # the single-player dialogs' Cancel buttons (map selection, setup, launch); no game runs.
+    "cancels": (["--menu-script", "cancels"], False,
+                ["main-menu", "map-select", "main-menu-after-map-cancel", "map-select-chosen", "game-setup",
+                 "main-menu-after-setup-cancel", "game-launch", "after-launch-cancel"]),
     # single-player with real input (window messages, src/s3re/tooling/input_inject.cpp): mouse
     # clicks on the buttons, keys and characters in the edits, list box / list view / up-down /
     # dropdown clicks; then the game with tools/input_scripts/single_player.txt (clicks,

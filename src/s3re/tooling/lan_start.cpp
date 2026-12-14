@@ -538,7 +538,8 @@ bool GuestCells(LanState& s, std::uintptr_t dialog) {
 // changed (at most 4 tooling rounds later, about 10 s each) it uses the
 // team cell of a row of its own team, and waits for the move back the same
 // way. A team moves a player only into an open slot: the host's
-// --lan-open-slot gives team 0 one. True while it acts or waits.
+// --lan-open-slot gives team 0 one. Then it types 120 characters into its
+// chat cell (real input). True while it acts or waits.
 constexpr std::uintptr_t kOnTeamCell = 0x0048d9e0;  // CGameLaunchDialog::OnTeamCell(column, row, c)
 
 std::uint32_t RowParty(std::uintptr_t dialog, std::uint32_t row) {
@@ -547,12 +548,34 @@ std::uint32_t RowParty(std::uintptr_t dialog, std::uint32_t row) {
 }
 
 bool GuestTeamSwitch(LanState& s, std::uintptr_t dialog) {
-    if (s.teamSwitchStage >= 4) {
+    if (s.teamSwitchStage >= 6) {
         return false;
     }
     const int row = LocalPlayerRow(dialog);
     if (row < 0) {
         return false;
+    }
+    if (s.teamSwitchStage >= 4) {
+        // Then a chat line longer than the 100 characters the chat keeps
+        // (Dirk::CPlayer::TypeChatKey 0x49f750 cuts its front off), typed
+        // into its own chat cell with real input like --lan-cells.
+        int x = 0;
+        int y = 0;
+        if (!ListViewCellCenter(dialog + kLaunchPlayerList, static_cast<std::uint32_t>(row), kColumnChat, &x, &y)) {
+            S3RE_LOG("lan: join: team switch: no chat cell in row %d", row);
+            s.teamSwitchStage = 6;
+            return false;
+        }
+        if (s.teamSwitchStage++ == 4) {
+            S3RE_LOG("lan: join: team switch: click into the chat cell of row %d at %d,%d", row, x, y);
+            InjectClick(x, y, false);
+        } else {
+            S3RE_LOG("lan: join: team switch: typing 120 characters into the chat cell");
+            for (int i = 0; i < 120; ++i) {
+                InjectChar(static_cast<unsigned char>('a' + i % 26));
+            }
+        }
+        return true;
     }
     const std::uint32_t party = RowParty(dialog, static_cast<std::uint32_t>(row));
     if (s.teamSwitchStage == 1 || s.teamSwitchStage == 3) {
@@ -579,7 +602,7 @@ bool GuestTeamSwitch(LanState& s, std::uintptr_t dialog) {
     }
     if (target < 0) {
         S3RE_LOG("lan: join: team switch: no row to use (stage %d, team %u)", s.teamSwitchStage, party);
-        s.teamSwitchStage = 4;
+        s.teamSwitchStage = 6;
         return false;
     }
     S3RE_LOG("lan: join: team switch: in team %u (row %d), the team cell of row %d (team %u)", party, row, target,

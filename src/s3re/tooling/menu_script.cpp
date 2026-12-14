@@ -324,6 +324,40 @@ const std::vector<Step> kSinglePlayerScript = {
     {"briefing: start", kBriefing, kCBriefingDialog, kIdle, Op::Click, kBriefingStart},
 };
 
+// The single-player dialogs' Cancel buttons (coverage round 2026-12-14):
+// CMapSelectDialog +0x3ac (OnCancel 0x482c10: the dialog hands back the map
+// it started with; the setup dialog it was opened by closes too, back to
+// the main menu), CGameSetupDialog +0x2fc4 (OnCancel 0x4882e0: back to the
+// main menu), CGameLaunchDialog +0x90c (OnCancel 0x48c550). The script ends
+// after the last one (--exit-after-seconds ends the run).
+constexpr std::uint32_t kMapSelectCancel = 0x3ac;
+constexpr std::uint32_t kSetupCancel = 0x2fc4;
+constexpr std::uint32_t kLaunchCancel = 0x90c;
+
+const std::vector<Step> kCancelsScript = {
+    {"main-menu", kMain, kCMainMenu, kIdle, Op::Screen, 0},
+    {"single player", kMain, kCMainMenu, kIdle, Op::Click, kMainSinglePlayer},
+    {"map-select", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
+    {"map selection: Cancel", kSetup, kCGameSetupDialog, kModal, Op::Click, kMapSelectCancel},
+    {"main-menu-after-map-cancel", kMain, kCMainMenu, kIdle, Op::Screen, 0},
+    {"single player again", kMain, kCMainMenu, kIdle, Op::Click, kMainSinglePlayer},
+    {"single maps tab", kSetup, kCGameSetupDialog, kModal, Op::Click, kMapSelectSingleTab},
+    {"choose the map", kSetup, kCGameSetupDialog, kModal, Op::ChooseMap, 0},
+    {"map-select-chosen", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
+    {"map selection: OK", kSetup, kCGameSetupDialog, kModal, Op::Click, kMapSelectOk},
+    {"game-setup", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
+    {"game setup: Cancel", kSetup, kCGameSetupDialog, kIdle, Op::Click, kSetupCancel},
+    {"main-menu-after-setup-cancel", kMain, kCMainMenu, kIdle, Op::Screen, 0},
+    {"single player a third time", kMain, kCMainMenu, kIdle, Op::Click, kMainSinglePlayer},
+    {"single maps tab again", kSetup, kCGameSetupDialog, kModal, Op::Click, kMapSelectSingleTab},
+    {"choose the map again", kSetup, kCGameSetupDialog, kModal, Op::ChooseMap, 0},
+    {"map selection: OK again", kSetup, kCGameSetupDialog, kModal, Op::Click, kMapSelectOk},
+    {"game setup: OK", kSetup, kCGameSetupDialog, kIdle, Op::Click, kSetupOk},
+    {"game-launch", kLaunch, kCGameLaunchDialog, kIdle, Op::Screen, 0},
+    {"game launch: Cancel", kLaunch, kCGameLaunchDialog, kIdle, Op::Click, kLaunchCancel},
+    {"after-launch-cancel", kAnyState, 0, kIdle, Op::Screen, 0},
+};
+
 // CGameSetupDialog members (game_setup_dialog_construct.cpp): the game name
 // edit, the team setup dropdown, the team count up-down, the team list.
 constexpr std::uint32_t kSetupNameEdit = 0x154;
@@ -483,6 +517,7 @@ const std::vector<Step>* ScriptNamed(const std::string& name) {
     if (name == "tutorial-end") return &kTutorialEndScript;
     if (name == "single-player-end") return &kSinglePlayerEndScript;
     if (name == "input-single-player") return &kInputSinglePlayerScript;
+    if (name == "cancels") return &kCancelsScript;
     return nullptr;
 }
 
