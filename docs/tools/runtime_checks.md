@@ -293,7 +293,9 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   private chats of the group at the old index, the channel:
   RemoveAtChecked). HoldBackMessagesFrom was not reached (the same line
   from the server ends in a data error that closes the lobby
-  connection). The base handlers
+  connection). PASS 2026-12-14 (with the server of commit 9b4bca13;
+  `syncbot` later moved to the open connection, see holdback.txt). The
+  base handlers
   CLMMessageHandler::OnMessage06/09/11..16/18/20/21/25..28/30/32/33/35..38
   and vf05 are dead: CLobbySession (the only derived class, vtable
   0x65d01c) overrides every one of those ids, and Dispatch never calls
