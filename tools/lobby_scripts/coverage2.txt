@@ -1,0 +1,36 @@
+# The second lobby coverage script (tools/check_lobby.py --script; steps:
+# src/s3re/tooling/lobby_script.cpp; the server's test commands:
+# tools/lobby_server/roles/features.go). Runs in channel 1000 after the
+# chat line, with the server option -features (the bot member "Bot").
+# What features.txt and coverage.txt leave out (2026-12-14).
+
+# 105 chat lines: with the chat log off the backlog keeps the last 100
+# (AddChatMessage 0x5cbd00 -> removeAt 0x5e0ab0).
+say /s3re spam 105
+pause 3000
+
+# A private chat with the bot, then the bot removed from the channel: the
+# chat is closed ("PrivateChat partner left the group",
+# OnRemovePlayerFromGroup -> RemoveAt 0x5e0a30). The bot added again.
+private-open Bot
+pause 3000
+say /s3re kickbot
+pause 3000
+say /s3re addbot
+pause 3000
+
+# The bot sends a chat line to a group the client never joined: a
+# CSyncError (ThrowSyncError 0x600170) on the bot's connection.
+say /s3re syncbot
+pause 3000
+
+# A private chat with the bot again, then our own player removed from the
+# channel: the group and its private chats dropped (RemoveAtChecked
+# 0x5dfce0); in the same burst a line to a group never joined: a CSyncError
+# on the lobby connection, the rest held back (HoldBackMessagesFrom
+# 0x605600). Server messages after it are held back too: the end.
+private-open Bot
+pause 3000
+say /s3re kickme sync
+pause 3000
+pause 3000

@@ -48,6 +48,30 @@ const (
 	// the client's lost-connection path, CLobbySession::
 	// ReportConnectionError 0x5c4fe0).
 	CommandVanish = "vanish"
+	// CommandSpam: "/s3re spam N" (1..200): N chat lines (Message11) from
+	// the server's member, so the client's chat backlog (kept while its
+	// chat log is off) passes its 100 lines (AddChatMessage's removeAt).
+	CommandSpam = "spam"
+	// CommandSync: a chat line (Message11) to a group the client never
+	// joined (UnjoinedGroupID) on the lobby connection: the client's
+	// ASSERT(vJoinedGroups.contains ...) throws a CSyncError, and for the
+	// known player the rest of the block is held back
+	// (CPlayerProtocol::HoldBackMessagesFrom): later server messages are
+	// held back too, so it ends a script.
+	CommandSync = "sync"
+	// CommandSyncBot: the same chat line from the bot (its own connection).
+	CommandSyncBot = "syncbot"
+	// CommandKickBot: the bot removed from the command's group (13; the
+	// server's bookkeeping unchanged): a private chat with it in that
+	// group is closed (OnRemovePlayerFromGroup, "PrivateChat partner left").
+	CommandKickBot = "kickbot"
+	// CommandAddBot: the bot added to the command's group again (12).
+	CommandAddBot = "addbot"
+	// CommandKickMe: the client's own player removed from the command's
+	// group (13; the server's bookkeeping unchanged): the client drops the
+	// group and its private chats. "/s3re kickme sync" then sends the
+	// CommandSync line in the same burst.
+	CommandKickMe = "kickme"
 )
 
 // The test game (the record and data of a game a host's client created,
@@ -61,13 +85,14 @@ var (
 
 // Ids and names the test commands use (outside the default tree's ids).
 const (
-	TestClanID           = 42
-	TestClanText         = "BB"
-	ExtraGroupID  uint32 = 1999
-	RichPlayer37  uint32 = 777
-	RichPlayer38  uint32 = 778
-	TestTextID    uint32 = 4711
-	CommandPrefix        = "/s3re "
+	TestClanID             = 42
+	TestClanText           = "BB"
+	ExtraGroupID    uint32 = 1999
+	RichPlayer37    uint32 = 777
+	RichPlayer38    uint32 = 778
+	TestTextID      uint32 = 4711
+	UnjoinedGroupID uint32 = 77777
+	CommandPrefix          = "/s3re "
 )
 
 // chatCommand answers a ChatCommand (34): "/s3re <word>" runs a test
@@ -178,6 +203,46 @@ func (lb *Lobby) chatCommand(p *protocol.Peer, m protocol.Message) {
 			return
 		}
 		lb.Bot.Bad(p.Addr, uint8(id))
+	case CommandSpam:
+		var n int
+		if len(args) != 2 {
+			n = 0
+		} else if _, err := fmt.Sscanf(args[1], "%d", &n); err != nil {
+			n = 0
+		}
+		if n <= 0 || n > 200 {
+			p.Send(messages.ChatCommandResponse{Group: g.ID, Texts: []string{"spam: no count"}}.Pack())
+			lb.note(p, "player %d: test command spam without a count", pl.ID)
+			return
+		}
+		for i := 1; i <= n; i++ {
+			p.Send(messages.ChatMessage11{Group: g.ID, Player: from, Text: fmt.Sprintf("Spam line %d", i)}.Pack())
+		}
+	case CommandSync:
+		p.Send(messages.ChatMessage11{Group: UnjoinedGroupID, Player: from, Text: "Line to a group never joined"}.Pack())
+	case CommandSyncBot:
+		if lb.Bot == nil {
+			p.Send(messages.ChatCommandResponse{Group: g.ID, Texts: []string{"no bot (server option -features)"}}.Pack())
+			lb.note(p, "player %d: test command syncbot without a bot", pl.ID)
+			return
+		}
+		lb.Bot.Sync(p.Addr, UnjoinedGroupID)
+	case CommandKickBot, CommandAddBot:
+		if lb.bot == nil {
+			p.Send(messages.ChatCommandResponse{Group: g.ID, Texts: []string{"no bot (server option -features)"}}.Pack())
+			lb.note(p, "player %d: test command %s without a bot", pl.ID, word)
+			return
+		}
+		if word == CommandKickBot {
+			p.Send(messages.RemovePlayerFromGroup{Group: g.ID, Player: lb.bot.ID}.Pack())
+		} else {
+			p.Send(addPlayer(g.ID, lb.bot))
+		}
+	case CommandKickMe:
+		p.Send(messages.RemovePlayerFromGroup{Group: g.ID, Player: pl.ID}.Pack())
+		if parts["sync"] {
+			p.Send(messages.ChatMessage11{Group: UnjoinedGroupID, Player: from, Text: "Line to a group never joined"}.Pack())
+		}
 	case CommandPrivate:
 		// The partner's line in the private chat the client opened with our
 		// member (privateChat); the client requires the sender to be the

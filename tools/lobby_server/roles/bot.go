@@ -34,6 +34,7 @@ type botRequest struct {
 	client netip.AddrPort
 	group  uint32
 	bad    uint8 // non-zero: send a message of this id instead (Bad)
+	sync   bool  // send a chat line to group instead (Sync)
 }
 
 // NewBot creates the peer role.
@@ -56,6 +57,16 @@ func (b *Bot) Invite(client netip.AddrPort, group uint32) {
 	}
 }
 
+// Sync makes the bot open a connection to the client at addr and send a
+// chat line (Message11) to group, one the client never joined: its
+// ASSERT(vJoinedGroups.contains ...) throws a CSyncError.
+func (b *Bot) Sync(client netip.AddrPort, group uint32) {
+	select {
+	case b.requests <- botRequest{client: client, group: group, sync: true}:
+	default:
+	}
+}
+
 // Bad makes the bot open a connection to the client at addr and send a
 // message the client never accepts (id: its handler is the base class's
 // ASSERT(false), a data error that closes the connection).
@@ -72,6 +83,11 @@ func (b *Bot) Poll(ep *protocol.Endpoint, now time.Time) {
 		select {
 		case r := <-b.requests:
 			p := ep.Open(r.client, now)
+			if r.sync {
+				p.Send(messages.ChatMessage11{Group: r.group, Player: b.ID, Text: "Bot line to a group never joined"}.Pack())
+				b.note(p, "bot %d sends a chat line to group %d", b.ID, r.group)
+				continue
+			}
 			if r.bad != 0 {
 				p.Send(protocol.Message{ID: r.bad, Payload: badPayload(r.bad)})
 				b.note(p, "bot %d sends message id %d", b.ID, r.bad)

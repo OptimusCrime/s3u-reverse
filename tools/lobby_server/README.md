@@ -171,6 +171,11 @@ client's chat, chat commands and private chats. Always on: chat commands
 | `/s3re invite` | the bot asks for a private chat (needs `-features`) |
 | `/s3re bad N` | the bot sends a message with id N (one the client never accepts: a data error closes the bot's connection) |
 | `/s3re vanish` | the server closes its lobby socket 2 s later (`server.VanishDelay`): the client's next datagram gets an ICMP port unreachable, its receive fails, and the lobby session reports the lost connection |
+| `/s3re spam N` | N chat lines (11, 1..200) from the server's member: past the client's 100-line chat backlog |
+| `/s3re sync` | a chat line (11) to a group the client never joined (77777) on the lobby connection: a CSyncError, the rest of the block held back (later server messages too: use it last) |
+| `/s3re syncbot` | the same line from the bot (needs `-features`) |
+| `/s3re kickbot` / `/s3re addbot` | the bot removed from / added to the command's group (13 / 12; the server's bookkeeping unchanged) |
+| `/s3re kickme [sync]` | the client's own player removed from the command's group (13; bookkeeping unchanged); with `sync` the `sync` line in the same burst |
 
 Each ends with `ChatCommandResponse` "done: ...". A private chat request
 to the server's member (an `AddGroupToGroup` with group 0) is accepted

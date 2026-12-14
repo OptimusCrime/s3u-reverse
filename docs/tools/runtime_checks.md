@@ -281,6 +281,21 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   script confirms the boxes on the way out. The configuration changes on
   these paths are in memory only (Lobby_ForgetLogin, SetLobbyLogin);
   `Result(7)` (Lobby_ClearSerial, a registry write) is never used.
+- **`python tools/check_lobby.py --script tools/lobby_scripts/coverage2.txt
+  --features --registry-guard --coverage-log lobby:coverage2`**
+  (2026-12-14, coverage round): the server's test commands `/s3re spam
+  N`, `sync`, `syncbot`, `kickbot`, `addbot`, `kickme [sync]`
+  (tools/lobby_server/README.md "Features"): 105 chat lines past the
+  chat backlog's 100 (removeAt), a private chat closed because the bot
+  left the channel (RemoveAt), a CSyncError from the bot's connection
+  and, last, our own player removed from the channel with a line to a
+  group never joined on the lobby connection (RemoveAtChecked,
+  ThrowSyncError, HoldBackMessagesFrom). The base handlers
+  CLMMessageHandler::OnMessage06/09/11..16/18/20/21/25..28/30/32/33/35..38
+  and vf05 are dead: CLobbySession (the only derived class, vtable
+  0x65d01c) overrides every one of those ids, and Dispatch never calls
+  slot 5; only ids 4, 5, 7, 8, 10, 17, 22..24, 29, 31, 34 reach a base
+  handler (coverage.txt, features.txt).
 - **FTP runs: the lobby banner and patch downloads** (2026-12-11):
   `python tools/check_lobby.py --all-banners
   --coverage-log lobby:banner-<name>` and `python tools/check_lobby.py
