@@ -76,6 +76,17 @@ Moved out of `CLAUDE.md` on 2026-11-24.
 - **Very large decompilations** (e.g. `UpdateSettlers`, 340k characters) are
   too big for the context window. Analyze the saved tool output with a
   script (callees, strings, field offsets) instead of reading it whole.
+- **Declarations of our replacements by address** (standalone stage 3,
+  2026-12-14): `python tools/declare_callees.py --out HEADER --scan
+  FILE.cpp` writes a header declaring every function the `S3RE_CALL`
+  sites of FILE name (or give addresses; `--name ADDRESS` prints the
+  qualified name). It reads each registration's definition, resolves
+  aliases and qualified types where the definition sees them,
+  forward-declares pointer types and includes the header of a type
+  passed by value; it refuses (exit 1) types in anonymous namespaces or
+  defined in a `.cpp`: move those to a header first. A wrong declaration
+  would fail to link in the direct-call build (`x86-direct`). Each
+  generated header says how to regenerate it.
 
 ## Function inventory
 

@@ -214,6 +214,26 @@ Remove the fixed addresses one kind at a time, each with a lint in
    registrations, thunks and deleting destructors become ordinary C++
    (static objects, virtual functions); they exist only because the
    original's compiler made them.
+   **How (2026-12-14), first part: name the callees.** The stubs keep
+   their shape (their globals still live at S3.EXE's addresses until step
+   4, so "static objects" has to wait for it), but every code address
+   they pass on becomes `CallAddress(S3RE_CALL(address, ourFunction))`:
+   the generators (`tools/static_inits.py gen`, `tools/thunks.py gen`)
+   name the callees, the declarations come from generated headers
+   (`msvc6/static_stub_decls.h`; `msvc6/thunk_callees.h` and
+   `msvc6/deleting_destructor_callees.h` by the new
+   `tools/declare_callees.py`, which finds each replacement's definition
+   and writes an exact declaration, forward-declaring pointer types and
+   refusing types it can't see; hand-written:
+   `msvc6/static_stub_callees.h`). The host runs the C++ initializer
+   table as our functions (`ForEachCppInitializer`, generated
+   `msvc6/static_init_table.cpp`; test StaticInitTable_MatchesImage). The
+   UI message views passed by value moved to
+   `game/ui/ui_message_views.h` for this. Left: the import thunks (jumps
+   through S3.EXE's import table: step 4), the small C initializer and
+   terminator tables (C runtime functions the host skips but reads from
+   S3.EXE's data), and turning the stubs into real static objects and
+   virtual destructors (after steps 3 and 4).
 3. **Vtables:** our own vtable objects (475) with our functions in the
    original's slot order, then real C++ classes where that is practical.
 4. **Globals:** our own variables (2,536), initialized from the data file

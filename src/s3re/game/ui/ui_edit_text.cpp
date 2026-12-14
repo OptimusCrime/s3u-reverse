@@ -75,6 +75,7 @@
 //   two texts are destroyed while unwinding should a VERIFY throw.
 
 #include "game/call.h"
+#include "game/ui/ui_message_views.h"
 #include "game/tables.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "msvc6/string.h"
@@ -535,16 +536,7 @@ std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint
     return S3RE_CALL_AS(kWideTidy, msvc6::WString_Tidy, WideTidyResultFn)(&visible, nullptr, 1);
 }
 
-#pragma pack(push, 1)
-struct KeyMessage {
-    std::uint8_t type;  // 0x00
-    std::uint8_t pad01[3];
-    std::int8_t key;    // 0x04 the virtual key
-    std::uint8_t pad05[3];
-    std::uint32_t rest[3];
-};
-#pragma pack(pop)
-static_assert(sizeof(KeyMessage) == 0x14);
+// KeyMessage: game/ui/ui_message_views.h.
 
 // Purpose: Moves the edit control's cursor with End/Home/Left/Right and
 // deletes the character under it (or the whole text) with Delete.

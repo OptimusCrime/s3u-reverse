@@ -141,8 +141,28 @@ def cmd_list():
     print(len(thunks), "thunks:", dict(Counter(t.shape for t in thunks)))
 
 
+# Standalone stage 3, step 2: each thunk names its target through S3RE_CALL
+# (src/s3re/game/call.h), so the direct-call build jumps to our function;
+# the declarations are in msvc6/thunk_callees.h (tools/declare_callees.py).
+CALLEES_HEADER = "src/s3re/msvc6/thunk_callees.h"
+_names = None
+
+
+def target_name(address):
+    global _names
+    if _names is None:
+        import call_lint
+        import declare_callees
+        _names = (declare_callees, call_lint.scan()[3])
+    module, registrations = _names
+    try:
+        return module.declaration(address, registrations)[3]
+    except module.NotDeclarable as e:
+        raise SystemExit(f"thunks gen: target 0x{address:08x}: {e}")
+
+
 def macro_line(t):
-    target = f"0x{t.target:08x}"
+    target = f"CallAddress(S3RE_CALL(0x{t.target:08x}, {target_name(t.target)}))"
     if t.shape == "vtordisp":
         return f"S3RE_THUNK_VTORDISP({t.cpp}, {t.vtordisp}, {target});"
     if t.shape == "vtordisp_adjust":
@@ -161,7 +181,9 @@ def write_cpp(filename, table, description, thunks):
         "// own instructions (vtordisp offset, add/sub and its constant) and its",
         "// target, read from its bytes (raw-ok: S3.EXE code addresses).",
         "",
+        '#include "game/call.h"',
         '#include "hooks.h"',
+        '#include "msvc6/thunk_callees.h"',
         '#include "msvc6/thunks.h"',
         "",
         "#include <cstdint>",
@@ -214,6 +236,11 @@ def cmd_gen():
     with open(SPECS_FILE, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     print(f"spec table written to {os.path.relpath(SPECS_FILE, ROOT)}")
+    import declare_callees
+    scans = [arg for f in FILES for arg in ("--scan", f"src/s3re/msvc6/{f[0]}")]
+    declare_callees.main(["--out", CALLEES_HEADER] + scans
+                         + ["--title", "The targets of the this-adjusting thunks (msvc6/thunks_*.cpp), named",
+                            "--title", "through S3RE_CALL (standalone stage 3, step 2)."])
 
 
 def cmd_apply_verified():

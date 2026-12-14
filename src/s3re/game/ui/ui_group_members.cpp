@@ -63,6 +63,7 @@
 //   (probably the dialog's default control). EAX = SetFocus's.
 
 #include "game/call.h"
+#include "game/ui/ui_message_views.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/ui/ui_message.h"
@@ -114,9 +115,8 @@ using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 
-struct Message {
-    std::uint32_t words[5];
-};
+// The message as five words (by value): game/ui/ui_message_views.h.
+using Message = ControlMessage;
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 constexpr std::uintptr_t kRemoveChild = 0x00416fe0;      // CScreenGroup::RemoveChild (slot 1 of 0x655b70)
@@ -171,6 +171,7 @@ std::uint32_t __fastcall CColumn_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CLine_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void* edx, Message message);
 std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* edx, Message message);
+std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, Message message);  // ui/ui_button_scroll.cpp
 std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* edx, std::uint32_t parent);
 
 using Thiscall0Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
@@ -383,7 +384,7 @@ std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void* /*
 // handling.
 std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* /*edx*/, Message message) {
     InvalidateIfHoverImage(self);
-    return reinterpret_cast<MessageFn>(kButtonOnMouseLeave)(self - 0x10, nullptr, message);
+    return S3RE_CALL(kButtonOnMouseLeave, CButton_OnMouseLeave)(self - 0x10, nullptr, message);
 }
 
 // Purpose: Attaches a dialog to its parent, then gives the focus to its

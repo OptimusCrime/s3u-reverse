@@ -9,6 +9,7 @@
 // CScreenElement::ReleaseDC and GetClippedDC run for real.
 
 #include "game/ui/member_test_kit.h"
+#include "game/ui/ui_message_views.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "test/difftest.h"
@@ -34,15 +35,6 @@ std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void* edx, std::uint
                                        std::uint32_t b);
 std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
                                       std::uint32_t b);
-#pragma pack(push, 1)
-struct KeyMessage {
-    std::uint8_t type;
-    std::uint8_t pad01[3];
-    std::int8_t key;
-    std::uint8_t pad05[3];
-    std::uint32_t rest[3];
-};
-#pragma pack(pop)
 std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void* edx, KeyMessage message);
 using OnKeyDownFn = decltype(&CEditControl_OnKeyDown);
 extern OnKeyDownFn Original_CEditControl_OnKeyDown;

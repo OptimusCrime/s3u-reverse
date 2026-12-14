@@ -93,6 +93,7 @@
 //     screen", dialog.cpp, 434). EAX = the call's.
 
 #include "game/call.h"
+#include "game/ui/ui_message_views.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -238,9 +239,8 @@ using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
-struct Message {  // 20 bytes, passed by value
-    std::uint32_t words[5];
-};
+// The message as five words (by value): game/ui/ui_message_views.h.
+using Message = ControlMessage;
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 std::uint32_t Invalidate(std::uintptr_t element) {

@@ -118,6 +118,7 @@
 // framework::UndoOnUnwind per state.
 
 #include "game/call.h"
+#include "game/ui/ui_message_views.h"
 #include "watcom/vector_base.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -255,9 +256,8 @@ struct ScreenQueueFields {
 static_assert(sizeof(ScreenQueueFields) == 0x18);
 #pragma pack(pop)
 
-struct Message {
-    std::uint32_t words[5];
-};
+// The message as five words (by value): game/ui/ui_message_views.h.
+using Message = ControlMessage;
 
 // Where each class's element part (its "this") sits in the object.
 constexpr std::uint32_t kControlElement = 0x3c;

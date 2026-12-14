@@ -63,6 +63,7 @@
 //   (this - 0x5b4). EAX = Draw's.
 
 #include "game/call.h"
+#include "game/ui/ui_message_views.h"
 #include "game/globals.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -96,11 +97,8 @@ void CScreenElement_OnFocusChanged();
 
 namespace {
 
-#pragma pack(push, 1)
-struct Message {
-    std::uint32_t words[5];
-};
-#pragma pack(pop)
+// The message as five words (by value): game/ui/ui_message_views.h.
+using Message = ControlMessage;
 
 
 constexpr std::uintptr_t kElementRect = 0x004156d0;        // CScreenElement::Rect (ours)

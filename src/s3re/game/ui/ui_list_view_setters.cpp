@@ -74,6 +74,7 @@
 //   then LayoutLines 0x4252c0 and LayoutCells.
 
 #include "game/call.h"
+#include "game/ui/ui_message_views.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/ui_message.h"
@@ -155,14 +156,8 @@ constexpr std::uint32_t kNextLineKey = 0x10000;    // the key step from one line
 constexpr std::int32_t kElementRect = -0xbc;       // from the element part: the element's rect
 constexpr std::int32_t kControlFromElement = -0x560;  // from the element part: the CControl base
 
-// The message of the element handlers (5 dwords by value).
-struct ListMessage {
-    std::uint32_t unk00[2];
-    std::uint16_t x;  // +0x08
-    std::uint16_t y;  // +0x0a
-    std::uint32_t unk0c[2];
-};
-static_assert(sizeof(ListMessage) == 20);
+// The message of the element handlers (5 dwords by value): ListMessage,
+// game/ui/ui_message_views.h.
 
 // The inlined WCValSkipListDictIter (watcom/list_iterators.cpp).
 struct CellsIter {

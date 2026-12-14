@@ -493,7 +493,7 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
   SlotInfo; ...). Byte-returning callees keep `static_cast<uint8>` /
   `& 0xff` where callers read AL; NewGame and ReadSettings name the real
   replacement (the tooling hooks stay in the injected build). **Left
-  (9):**
+  (8; CButton_OnMouseLeave converted in step 2, 2026-12-14):**
   - on purpose (tests that run the original): `directx_gamebase_tests`
     RunOriginalMain, `host_crt_eh` 0x62a9c1, `zlib_inflate_tests`
     StartStream (and inflate, not counted);
@@ -505,12 +505,13 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
     there (tooling/fast.cpp); name a game replacement first;
   - console_enter_state.cpp: the CLobbyClient constructor takes
     `ClientArgs` by value, anonymous in net/lobby_client_construct.cpp;
-  - ui_group_members.cpp's test call of `CButton_OnMouseLeave`
-    (0x41ab70): its hooked signature takes ui_button_scroll.cpp's
-    anonymous words view; switch it to `ui::Message` first.
-- **msvc6/deleting_destructors.cpp** (~196 `DeletingDestructor(0x...)`
-  sites) and the adjustor/jump thunks without a C++ definition: step 2
-  (compiler stubs).
+- **Step 2 (compiler stubs), 2026-12-14:** callees named (static
+  initializer stubs, deleting destructors, thunks; docs/standalone_plan.md).
+  Left for later: the import thunks (S3.EXE's import table, step 4), the
+  C initializer/terminator tables the host still reads from S3.EXE's data,
+  the anonymous five-word `Message` views outside game/ui (net files have
+  their own `Message`s of other shapes), real static objects and virtual
+  destructors instead of the stubs (after steps 3 and 4).
 - **Addresses as data** (cleanup stacks, callbacks, function tables) and
   **virtual calls**: step 3 (vtables) and later.
 - **Release-only test failures:** 34 in-process tests fail in the Release

@@ -91,6 +91,7 @@
 //   with from < to). EAX = to.
 
 #include "game/call.h"
+#include "game/ui/ui_message_views.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
@@ -184,9 +185,8 @@ T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: fields before a
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
-struct Message {
-    std::uint32_t words[5];
-};
+// The message as five words (by value): game/ui/ui_message_views.h.
+using Message = ControlMessage;
 using MessageHandlerFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 constexpr std::uintptr_t kDrawRect = 0x00415af0;              // CScreenElement::DrawRect (ours)

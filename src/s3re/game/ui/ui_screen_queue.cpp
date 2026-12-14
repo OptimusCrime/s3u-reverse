@@ -25,6 +25,7 @@
 //   the list was empty).
 
 #include "game/call.h"
+#include "game/ui/ui_message_views.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -84,9 +85,8 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
-struct Message {  // 20 bytes, passed by value
-    std::uint32_t words[5];
-};
+// The message as five words (by value): game/ui/ui_message_views.h.
+using Message = ControlMessage;
 
 std::uint32_t TakeFirst(std::uintptr_t list) {
     return reinterpret_cast<std::uint32_t>(

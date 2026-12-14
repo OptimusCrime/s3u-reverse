@@ -40,6 +40,7 @@
 //   other key (upper bytes left over: mask 0xff).
 
 #include "game/ui/list_view_access.h"
+#include "game/ui/ui_message_views.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -111,17 +112,7 @@ void __fastcall CGroupControl_SetEnabled(std::uintptr_t self, void*, std::uint32
     }
 }
 
-#pragma pack(push, 1)
-struct DialogKeyMessage {
-    std::uint8_t type;     // 0x00
-    std::uint8_t flags;    // 0x01 bit 0: backwards (probably Shift)
-    std::uint8_t pad02[2];
-    std::uint8_t key;      // 0x04 the virtual key
-    std::uint8_t pad05[3];
-    std::uint32_t rest[3];
-};
-#pragma pack(pop)
-static_assert(sizeof(DialogKeyMessage) == 0x14);
+// DialogKeyMessage: game/ui/ui_message_views.h.
 
 namespace {
 

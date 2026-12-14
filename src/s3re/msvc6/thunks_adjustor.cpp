@@ -7,7 +7,9 @@
 // own instructions (vtordisp offset, add/sub and its constant) and its
 // target, read from its bytes (raw-ok: S3.EXE code addresses).
 
+#include "game/call.h"
 #include "hooks.h"
+#include "msvc6/thunk_callees.h"
 #include "msvc6/thunks.h"
 
 #include <cstdint>
@@ -19,112 +21,112 @@ namespace s3re::msvc6 {
 // an object: moves `this` (ECX) from that part to the object the function
 // expects, then continues in the function with everything else untouched.
 // 0x0040a7d0: add ecx,0FFFFFFF0h; jmp 0060F000
-S3RE_THUNK_ADJUST(AdjustorThunk_40a7d0, add, 0xfffffff0, 0x0060f000);  // raw-ok
+S3RE_THUNK_ADJUST(AdjustorThunk_40a7d0, add, 0xfffffff0, CallAddress(S3RE_CALL(0x0060f000, s3re::msvc6::CThread_ExecuteVbase)));  // raw-ok
 S3RE_HOOK_NAKED(0x0040a7d0, AdjustorThunk_40a7d0, ThunkFn, Original_AdjustorThunk_40a7d0, AdjustorThunk_40a7d0);
 // 0x0041b630: add ecx,0FFFFFFF0h; jmp 0041A900
-S3RE_THUNK_ADJUST(AdjustorThunk_41b630, add, 0xfffffff0, 0x0041a900);  // raw-ok
+S3RE_THUNK_ADJUST(AdjustorThunk_41b630, add, 0xfffffff0, CallAddress(S3RE_CALL(0x0041a900, s3re::game::CButton_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x0041b630, AdjustorThunk_41b630, ThunkFn, Original_AdjustorThunk_41b630, AdjustorThunk_41b630);
 // 0x0041d9b0: jmp 004156B0
-S3RE_THUNK_JUMP(JmpThunk_41d9b0, 0x004156b0);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_41d9b0, CallAddress(S3RE_CALL(0x004156b0, s3re::game::CScreenElement_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x0041d9b0, JmpThunk_41d9b0, ThunkFn, Original_JmpThunk_41d9b0, JmpThunk_41d9b0);
 // 0x00422110: add ecx,1C8h; jmp 0041F3A0
-S3RE_THUNK_ADJUST(AdjustorThunk_422110, add, 0x1c8, 0x0041f3a0);  // raw-ok
+S3RE_THUNK_ADJUST(AdjustorThunk_422110, add, 0x1c8, CallAddress(S3RE_CALL(0x0041f3a0, s3re::game::CListBox_GetSelection)));  // raw-ok
 S3RE_HOOK_NAKED(0x00422110, AdjustorThunk_422110, ThunkFn, Original_AdjustorThunk_422110, AdjustorThunk_422110);
 // 0x00425140: add ecx,198h; jmp 0041E400
-S3RE_THUNK_ADJUST(AdjustorThunk_425140, add, 0x198, 0x0041e400);  // raw-ok
+S3RE_THUNK_ADJUST(AdjustorThunk_425140, add, 0x198, CallAddress(S3RE_CALL(0x0041e400, s3re::game::CVScrollBar_GetPosition)));  // raw-ok
 S3RE_HOOK_NAKED(0x00425140, AdjustorThunk_425140, ThunkFn, Original_AdjustorThunk_425140, AdjustorThunk_425140);
 // 0x00429d90: jmp 00417680
-S3RE_THUNK_JUMP(JmpThunk_429d90, 0x00417680);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_429d90, CallAddress(S3RE_CALL(0x00417680, s3re::game::UiGroup_KillFocus)));  // raw-ok
 S3RE_HOOK_NAKED(0x00429d90, JmpThunk_429d90, ThunkFn, Original_JmpThunk_429d90, JmpThunk_429d90);
 // 0x00429db0: add ecx,0FFFFFF84h; jmp 00418800
-S3RE_THUNK_ADJUST(AdjustorThunk_429db0, add, 0xffffff84, 0x00418800);  // raw-ok
+S3RE_THUNK_ADJUST(AdjustorThunk_429db0, add, 0xffffff84, CallAddress(S3RE_CALL(0x00418800, s3re::game::CControl_AcceptsFocus)));  // raw-ok
 S3RE_HOOK_NAKED(0x00429db0, AdjustorThunk_429db0, ThunkFn, Original_AdjustorThunk_429db0, AdjustorThunk_429db0);
 // 0x0042a280: add ecx,0FFFFFFE8h; jmp 0041A900
-S3RE_THUNK_ADJUST(AdjustorThunk_42a280, add, 0xffffffe8, 0x0041a900);  // raw-ok
+S3RE_THUNK_ADJUST(AdjustorThunk_42a280, add, 0xffffffe8, CallAddress(S3RE_CALL(0x0041a900, s3re::game::CButton_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x0042a280, AdjustorThunk_42a280, ThunkFn, Original_AdjustorThunk_42a280, AdjustorThunk_42a280);
 // 0x0042c340: jmp 005B65A0
-S3RE_THUNK_JUMP(JmpThunk_42c340, 0x005b65a0);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_42c340, CallAddress(S3RE_CALL(0x005b65a0, s3re::game::DirectX_CGameDrawThread_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x0042c340, JmpThunk_42c340, ThunkFn, Original_JmpThunk_42c340, JmpThunk_42c340);
 // 0x00434680: jmp 00602190
-S3RE_THUNK_JUMP(JmpThunk_434680, 0x00602190);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_434680, CallAddress(S3RE_CALL(0x00602190, s3re::game::Lobby_CLMGeneric_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x00434680, JmpThunk_434680, ThunkFn, Original_JmpThunk_434680, JmpThunk_434680);
 // 0x00460110: jmp 005BA7B0
-S3RE_THUNK_JUMP(JmpThunk_460110, 0x005ba7b0);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_460110, CallAddress(S3RE_CALL(0x005ba7b0, s3re::game::DirectX_CConnectionShortcut_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x00460110, JmpThunk_460110, ThunkFn, Original_JmpThunk_460110, JmpThunk_460110);
 // 0x00463ff0: sub ecx,4; jmp 004639A0
-S3RE_THUNK_ADJUST(Win32_CWin32WaitableBag_Win32_CWin32Waitable_vf00_sub4_thunk, sub, 0x4, 0x004639a0);  // raw-ok
+S3RE_THUNK_ADJUST(Win32_CWin32WaitableBag_Win32_CWin32Waitable_vf00_sub4_thunk, sub, 0x4, CallAddress(S3RE_CALL(0x004639a0, s3re::msvc6::ScalarDeletingDestructor_4639a0)));  // raw-ok
 S3RE_HOOK_NAKED(0x00463ff0, Win32_CWin32WaitableBag_Win32_CWin32Waitable_vf00_sub4_thunk, ThunkFn, Original_Win32_CWin32WaitableBag_Win32_CWin32Waitable_vf00_sub4_thunk, Win32_CWin32WaitableBag_Win32_CWin32Waitable_vf00_sub4_thunk);
 // 0x00464de0: jmp 00618560
-S3RE_THUNK_JUMP(JmpThunk_464de0, 0x00618560);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_464de0, CallAddress(S3RE_CALL(0x00618560, s3re::game::Win32_CInternetHandle_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x00464de0, JmpThunk_464de0, ThunkFn, Original_JmpThunk_464de0, JmpThunk_464de0);
 // 0x004663b0: sub ecx,24h; jmp 00466240
-S3RE_THUNK_ADJUST(Menus_priv_CFTPThread_vf00_subd0_thunk, sub, 0x24, 0x00466240);  // raw-ok
+S3RE_THUNK_ADJUST(Menus_priv_CFTPThread_vf00_subd0_thunk, sub, 0x24, CallAddress(S3RE_CALL(0x00466240, s3re::game::CFTPThread_ScalarDeletingDestructor)));  // raw-ok
 S3RE_HOOK_NAKED(0x004663b0, Menus_priv_CFTPThread_vf00_subd0_thunk, ThunkFn, Original_Menus_priv_CFTPThread_vf00_subd0_thunk, Menus_priv_CFTPThread_vf00_subd0_thunk);
 // 0x00497e40: jmp 005B6D70
-S3RE_THUNK_JUMP(JmpThunk_497e40, 0x005b6d70);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_497e40, CallAddress(S3RE_CALL(0x005b6d70, s3re::game::DirectX_CGameDrawer_Destroy_5b6d70)));  // raw-ok
 S3RE_HOOK_NAKED(0x00497e40, JmpThunk_497e40, ThunkFn, Original_JmpThunk_497e40, JmpThunk_497e40);
 // 0x0054be60: jmp 005BF240
-S3RE_THUNK_JUMP(JmpThunk_54be60, 0x005bf240);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_54be60, CallAddress(S3RE_CALL(0x005bf240, s3re::game::DirectX_CSurface_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x0054be60, JmpThunk_54be60, ThunkFn, Original_JmpThunk_54be60, JmpThunk_54be60);
 // 0x005b53c0: add ecx,0FFFFFFFCh; jmp 0060F7C0
-S3RE_THUNK_ADJUST(AdjustorThunk_5b53c0, add, 0xfffffffc, 0x0060f7c0);  // raw-ok
+S3RE_THUNK_ADJUST(AdjustorThunk_5b53c0, add, 0xfffffffc, CallAddress(S3RE_CALL(0x0060f7c0, s3re::game::Win32_CWindowedApp_Destructor)));  // raw-ok
 S3RE_HOOK_NAKED(0x005b53c0, AdjustorThunk_5b53c0, ThunkFn, Original_AdjustorThunk_5b53c0, AdjustorThunk_5b53c0);
 // 0x005b86d0: sub ecx,4; jmp 005B8440
-S3RE_THUNK_ADJUST(Win32_CWin32WaitableBag_DirectX_CGameThread_vf00_sub4_thunk, sub, 0x4, 0x005b8440);  // raw-ok
+S3RE_THUNK_ADJUST(Win32_CWin32WaitableBag_DirectX_CGameThread_vf00_sub4_thunk, sub, 0x4, CallAddress(S3RE_CALL(0x005b8440, s3re::msvc6::ScalarDeletingDestructor_5b8440)));  // raw-ok
 S3RE_HOOK_NAKED(0x005b86d0, Win32_CWin32WaitableBag_DirectX_CGameThread_vf00_sub4_thunk, ThunkFn, Original_Win32_CWin32WaitableBag_DirectX_CGameThread_vf00_sub4_thunk, Win32_CWin32WaitableBag_DirectX_CGameThread_vf00_sub4_thunk);
 // 0x005b8710: add ecx,0FFFFFFF8h; jmp 0060F470
-S3RE_THUNK_ADJUST(AdjustorThunk_5b8710, add, 0xfffffff8, 0x0060f470);  // raw-ok
+S3RE_THUNK_ADJUST(AdjustorThunk_5b8710, add, 0xfffffff8, CallAddress(S3RE_CALL(0x0060f470, s3re::game::Win32_CMessagedThread_Main)));  // raw-ok
 S3RE_HOOK_NAKED(0x005b8710, AdjustorThunk_5b8710, ThunkFn, Original_AdjustorThunk_5b8710, AdjustorThunk_5b8710);
 // 0x005ba2e0: sub ecx,8; jmp 005B9E00
-S3RE_THUNK_ADJUST(DirectX_CDirectInputDevice_vf00_sub8_thunk, sub, 0x8, 0x005b9e00);  // raw-ok
+S3RE_THUNK_ADJUST(DirectX_CDirectInputDevice_vf00_sub8_thunk, sub, 0x8, CallAddress(S3RE_CALL(0x005b9e00, s3re::msvc6::ScalarDeletingDestructor_5b9e00)));  // raw-ok
 S3RE_HOOK_NAKED(0x005ba2e0, DirectX_CDirectInputDevice_vf00_sub8_thunk, ThunkFn, Original_DirectX_CDirectInputDevice_vf00_sub8_thunk, DirectX_CDirectInputDevice_vf00_sub8_thunk);
 // 0x005ba2f0: sub ecx,8; jmp 005BA1A0
-S3RE_THUNK_ADJUST(DirectX_CDIMouse_vf00_sub8_thunk, sub, 0x8, 0x005ba1a0);  // raw-ok
+S3RE_THUNK_ADJUST(DirectX_CDIMouse_vf00_sub8_thunk, sub, 0x8, CallAddress(S3RE_CALL(0x005ba1a0, s3re::msvc6::ScalarDeletingDestructor_5ba1a0)));  // raw-ok
 S3RE_HOOK_NAKED(0x005ba2f0, DirectX_CDIMouse_vf00_sub8_thunk, ThunkFn, Original_DirectX_CDIMouse_vf00_sub8_thunk, DirectX_CDIMouse_vf00_sub8_thunk);
 // 0x005bd9e0: jmp 005C0D20
-S3RE_THUNK_JUMP(JmpThunk_5bd9e0, 0x005c0d20);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_5bd9e0, CallAddress(S3RE_CALL(0x005c0d20, s3re::game::DirectX_CPlayer_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x005bd9e0, JmpThunk_5bd9e0, ThunkFn, Original_JmpThunk_5bd9e0, JmpThunk_5bd9e0);
 // 0x005be160: sub ecx,30h; jmp 005BD2A0
-S3RE_THUNK_ADJUST(DirectX_CGameLocalPlayer_vf00_sub30_thunk, sub, 0x30, 0x005bd2a0);  // raw-ok
+S3RE_THUNK_ADJUST(DirectX_CGameLocalPlayer_vf00_sub30_thunk, sub, 0x30, CallAddress(S3RE_CALL(0x005bd2a0, s3re::game::DirectX_CGameLocalPlayer_ScalarDeletingDestructor)));  // raw-ok
 S3RE_HOOK_NAKED(0x005be160, DirectX_CGameLocalPlayer_vf00_sub30_thunk, ThunkFn, Original_DirectX_CGameLocalPlayer_vf00_sub30_thunk, DirectX_CGameLocalPlayer_vf00_sub30_thunk);
 // 0x005be170: sub ecx,30h; jmp 005BD330
-S3RE_THUNK_ADJUST(DirectX_CGameLocalPlayer_vf01_sub30_thunk, sub, 0x30, 0x005bd330);  // raw-ok
+S3RE_THUNK_ADJUST(DirectX_CGameLocalPlayer_vf01_sub30_thunk, sub, 0x30, CallAddress(S3RE_CALL(0x005bd330, s3re::game::DirectX_CGameLocalPlayer_Clear)));  // raw-ok
 S3RE_HOOK_NAKED(0x005be170, DirectX_CGameLocalPlayer_vf01_sub30_thunk, ThunkFn, Original_DirectX_CGameLocalPlayer_vf01_sub30_thunk, DirectX_CGameLocalPlayer_vf01_sub30_thunk);
 // 0x005befd0: jmp 00610330
-S3RE_THUNK_JUMP(JmpThunk_5befd0, 0x00610330);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_5befd0, CallAddress(S3RE_CALL(0x00610330, s3re::game::Win32_CObject_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x005befd0, JmpThunk_5befd0, ThunkFn, Original_JmpThunk_5befd0, JmpThunk_5befd0);
 // 0x005c15b0: sub ecx,30h; jmp 005C1200
-S3RE_THUNK_ADJUST(DirectX_CLocalPlayer_vf00_sub30_thunk, sub, 0x30, 0x005c1200);  // raw-ok
+S3RE_THUNK_ADJUST(DirectX_CLocalPlayer_vf00_sub30_thunk, sub, 0x30, CallAddress(S3RE_CALL(0x005c1200, s3re::game::DirectX_CLocalPlayer_ScalarDeletingDestructor)));  // raw-ok
 S3RE_HOOK_NAKED(0x005c15b0, DirectX_CLocalPlayer_vf00_sub30_thunk, ThunkFn, Original_DirectX_CLocalPlayer_vf00_sub30_thunk, DirectX_CLocalPlayer_vf00_sub30_thunk);
 // 0x005c15c0: sub ecx,30h; jmp 005C1350
-S3RE_THUNK_ADJUST(DirectX_CLocalPlayer_vf01_sub30_thunk, sub, 0x30, 0x005c1350);  // raw-ok
+S3RE_THUNK_ADJUST(DirectX_CLocalPlayer_vf01_sub30_thunk, sub, 0x30, CallAddress(S3RE_CALL(0x005c1350, s3re::game::DirectX_CLocalPlayer_Clear)));  // raw-ok
 S3RE_HOOK_NAKED(0x005c15c0, DirectX_CLocalPlayer_vf01_sub30_thunk, ThunkFn, Original_DirectX_CLocalPlayer_vf01_sub30_thunk, DirectX_CLocalPlayer_vf01_sub30_thunk);
 // 0x005c27a0: jmp 005C23D0
-S3RE_THUNK_JUMP(JmpThunk_5c27a0, 0x005c23d0);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_5c27a0, CallAddress(S3RE_CALL(0x005c23d0, s3re::game::DirectX_CSoundFile_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x005c27a0, JmpThunk_5c27a0, ThunkFn, Original_JmpThunk_5c27a0, JmpThunk_5c27a0);
 // 0x005c28d0: jmp 005C1FE0
-S3RE_THUNK_JUMP(JmpThunk_5c28d0, 0x005c1fe0);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_5c28d0, CallAddress(S3RE_CALL(0x005c1fe0, s3re::game::DirectX_CDirectSoundBuffer_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x005c28d0, JmpThunk_5c28d0, ThunkFn, Original_JmpThunk_5c28d0, JmpThunk_5c28d0);
 // 0x005dc1a0: add ecx,0F0h; jmp 00601270
-S3RE_THUNK_ADJUST(AdjustorThunk_5dc1a0, add, 0xf0, 0x00601270);  // raw-ok
+S3RE_THUNK_ADJUST(AdjustorThunk_5dc1a0, add, 0xf0, CallAddress(S3RE_CALL(0x00601270, s3re::game::Lobby_MemoryBlock_Size)));  // raw-ok
 S3RE_HOOK_NAKED(0x005dc1a0, AdjustorThunk_5dc1a0, ThunkFn, Original_AdjustorThunk_5dc1a0, AdjustorThunk_5dc1a0);
 // 0x005dc1b0: add ecx,0F0h; jmp 00618250
-S3RE_THUNK_ADJUST(AdjustorThunk_5dc1b0, add, 0xf0, 0x00618250);  // raw-ok
+S3RE_THUNK_ADJUST(AdjustorThunk_5dc1b0, add, 0xf0, CallAddress(S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)));  // raw-ok
 S3RE_HOOK_NAKED(0x005dc1b0, AdjustorThunk_5dc1b0, ThunkFn, Original_AdjustorThunk_5dc1b0, AdjustorThunk_5dc1b0);
 // 0x0060c790: jmp 0060BFE0
-S3RE_THUNK_JUMP(JmpThunk_60c790, 0x0060bfe0);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_60c790, CallAddress(S3RE_CALL(0x0060bfe0, s3re::game::Win32_CWin32Waitable_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x0060c790, JmpThunk_60c790, ThunkFn, Original_JmpThunk_60c790, JmpThunk_60c790);
 // 0x0060e5d0: jmp 00610370
-S3RE_THUNK_JUMP(JmpThunk_60e5d0, 0x00610370);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_60e5d0, CallAddress(S3RE_CALL(0x00610370, s3re::game::Win32_CThread_OnStart)));  // raw-ok
 S3RE_HOOK_NAKED(0x0060e5d0, JmpThunk_60e5d0, ThunkFn, Original_JmpThunk_60e5d0, JmpThunk_60e5d0);
 // 0x006100c0: jmp 0060FE90
-S3RE_THUNK_JUMP(JmpThunk_6100c0, 0x0060fe90);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_6100c0, CallAddress(S3RE_CALL(0x0060fe90, s3re::game::Win32_CWindow_Destructor)));  // raw-ok
 S3RE_HOOK_NAKED(0x006100c0, JmpThunk_6100c0, ThunkFn, Original_JmpThunk_6100c0, JmpThunk_6100c0);
 // 0x00610250: sub ecx,24h; jmp 00610210
-S3RE_THUNK_ADJUST(Win32_CMessagedThread_vf00_sub34_thunk, sub, 0x24, 0x00610210);  // raw-ok
+S3RE_THUNK_ADJUST(Win32_CMessagedThread_vf00_sub34_thunk, sub, 0x24, CallAddress(S3RE_CALL(0x00610210, s3re::game::Win32_CMessagedThread_DeletingDestructor)));  // raw-ok
 S3RE_HOOK_NAKED(0x00610250, Win32_CMessagedThread_vf00_sub34_thunk, ThunkFn, Original_Win32_CMessagedThread_vf00_sub34_thunk, Win32_CMessagedThread_vf00_sub34_thunk);
 // 0x00619600: jmp 0060BEB0
-S3RE_THUNK_JUMP(JmpThunk_619600, 0x0060beb0);  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_619600, CallAddress(S3RE_CALL(0x0060beb0, s3re::game::Win32_CWin32Handle_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x00619600, JmpThunk_619600, ThunkFn, Original_JmpThunk_619600, JmpThunk_619600);
 
 namespace {

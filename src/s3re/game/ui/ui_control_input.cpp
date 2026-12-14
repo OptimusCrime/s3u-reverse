@@ -27,6 +27,7 @@
 //   Invalidate (vbptr this - 0x64); AL = 1 over its EAX.
 
 #include "game/call.h"
+#include "game/ui/ui_message_views.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -97,9 +98,8 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
-struct Message {  // 20 bytes, passed by value
-    std::uint32_t words[5];
-};
+// The message as five words (by value): game/ui/ui_message_views.h.
+using Message = ControlMessage;
 
 std::uint32_t Invalidate(std::uintptr_t element) {
     return Slot<Thiscall0>(element, ui::element_slot::kInvalidate)(element, nullptr);
