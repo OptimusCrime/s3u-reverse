@@ -804,8 +804,15 @@ so that the original and our code can be compared on it.
   siedler3_00.f00f0f.dat not found!", exit), `dd-overlay-caps`
   (2026-12-14, needs `--windowed`: IDirectDraw::GetCaps claims overlay
   support; with the registry preset gdi-mouse-off CDrawer::InitSurfaces
-  then creates the overlay cursor, which DirectDraw refuses, and its catch
-  hides and deletes it), `co-create-guid` (2026-12-14: the first
+  then creates the overlay cursor (CMouseSurface::Create,
+  COverlaySurface::Create), which DirectDraw refuses
+  (CDirectDrawException); its catch hides the cursor, and
+  COverlaySurface::Hide -> DDUpdateOverlay on the never-created overlay
+  reads address 0: a CStructuredException, the box, exit -1, on both
+  sides), `heap-alloc[:BYTES]` (2026-12-14: the first HeapAlloc of exactly
+  BYTES, default 22258992, the world's block, answers null: CLogicThread::
+  OnStart's ThrowOutOfMemory, COutOfMemory, uncaught, the box, exit),
+  `co-create-guid` (2026-12-14: the first
   CoCreateGuid answers E_FAIL: GameSettings::NewGame throws through
   ThrowHResult, uncaught, the box, exit), `registry-copy` (the game's
   registry key is a copy, `--registry-setup` below), `box-no` (2026-12-14, no failure: MB_YESNO
@@ -831,8 +838,23 @@ so that the original and our code can be compared on it.
   (installed): RunPatches asks MB_YESNO, with `--fault box-no` IDNO, then
   DeleteDonePatchKeys marks and deletes 5 and 6), `gdi-mouse-off`
   (General\GDIMouse 0: CDrawer::InitSurfaces tries the overlay mouse,
-  Dirk::CMouseSurface). `python tools/registry_copy.py show` lists the
-  copy (serial values hidden).
+  Dirk::CMouseSurface), `no-alpha` (General\NoAlpha 1, which clears the
+  config bytes +0x5a, +0x5b, +0x5d: a flipping primary, CPrimaryFlipSurface,
+  and the dithered shadows, ShadowSpan_Dither). `python
+  tools/registry_copy.py show` lists the copy (serial values hidden).
+- 2026-12-14 results (cov-errors, Debug, original against ours, all PASS):
+  `scripted:registry-detach` (`--registry-setup patches,gdi-mouse-off
+  --compare "fault:" -- --fault box-no,registry-copy --fast --seed 4321
+  --exit-after-ticks 300 -- -map Map\MULTI\384-2-Lakes.map -detach`;
+  300 ticks, traces identical; the game's `-detach` makes DetachMemory
+  run for the graphics, sound and module), `scripted:no-alpha`
+  (`--registry-setup no-alpha`, `--fault registry-copy`, otherwise the
+  same; 300 ticks), `scripted:fault-seh-timer` / `fault-dd-display-mode`
+  / `fault-co-create-guid` / `fault-dd-pixel-format` (`--no-trace
+  --compare "fault:" -- --fault KIND -- -map Map\MULTI\384-2-Lakes.map`;
+  exit -1 on both sides, the same box text), `scripted:overlay-mouse`
+  (`--registry-setup gdi-mouse-off --no-trace --expect-exit -1 -- --fault
+  registry-copy,dd-overlay-caps -- -map ...`).
   Checks: `check_scripted.py fault-mci-open --compare "fault:" -- --fault
   mci-open --fast --seed 4321 --exit-after-ticks 300 -- -map
   Map\MULTI\384-2-Lakes.map` (likewise `dsound-create:1`), and

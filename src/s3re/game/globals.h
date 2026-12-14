@@ -617,6 +617,10 @@ inline constexpr GameGlobal<RpcStringFreeAImport> g_importRpcStringFreeA{0x65529
 // ---- wip/settings-load (session 58): GameSettings::LoadSaveGame's GUID for a savegame without chunk 0x1a.
 using CoCreateGuidImport = std::int32_t(__stdcall*)(void* guid);
 inline constexpr GameGlobal<CoCreateGuidImport> g_importCoCreateGuid{0x655378};  // ole32.dll
+// The C runtime's _heap_alloc 0x6217c2 allocates blocks above the small-block
+// heap's threshold with it (tooling: --fault heap-alloc).
+using HeapAllocImport = void*(__stdcall*)(void* heap, std::uint32_t flags, std::uint32_t bytes);
+inline constexpr GameGlobal<HeapAllocImport> g_importHeapAlloc{0x655254};  // KERNEL32.dll
 using MciSendCommandAImport = std::uint32_t(__stdcall*)(std::uint32_t device, std::uint32_t message,
                                                          std::uint32_t flags, void* parameters);
 using PostMessageAImport = int(__stdcall*)(void* window, std::uint32_t message, std::uint32_t wParam,

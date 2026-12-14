@@ -55,7 +55,17 @@
 //                   with GDIMouse 0 (registry-copy, preset gdi-mouse-off)
 //                   CDrawer::InitSurfaces creates the overlay cursor
 //                   (CMouseSurface::Create, COverlaySurface::Create), which
-//                   DirectDraw refuses: the catch hides and deletes it.
+//                   DirectDraw refuses (CDirectDrawException); the catch
+//                   hides it, and Hide's DDUpdateOverlay on the overlay
+//                   that was never made reads address 0 (the original
+//                   too): a CStructuredException, the error box, exit.
+//   heap-alloc[:BYTES]  the first HeapAlloc (the C runtime's _heap_alloc
+//                   0x6217c2, through S3.EXE's import) of exactly BYTES
+//                   (default 22258992 = 0x153a130: the world, CGameData's
+//                   0x153a128 bytes rounded to 16) answers null: operator
+//                   new fails, CLogicThread::OnStart reports it through
+//                   Win32::ThrowOutOfMemory 0x610960 (COutOfMemory),
+//                   uncaught, the error box, exit.
 //   co-create-guid  the first CoCreateGuid (ole32, S3.EXE's import) answers
 //                   E_FAIL: GameSettings::NewGame's game GUID (GameParams.cpp
 //                   line 171) throws through Win32::ThrowHResult 0x611050
@@ -113,6 +123,18 @@ bool g_ddOverlayCaps = false;
 std::atomic<bool> g_coCreateGuid{false};  // co-create-guid: armed until the first call
 game::CoCreateGuidImport g_realCoCreateGuid = nullptr;
 bool g_registryCopy = false;
+bool g_heapAlloc = false;
+std::uint32_t g_heapAllocBytes = 0x153a130;  // the world: 0x153a128 rounded up to 16
+std::atomic<bool> g_heapAllocFailed{false};
+game::HeapAllocImport g_realHeapAlloc = nullptr;
+
+void* __stdcall FaultHeapAlloc(void* heap, std::uint32_t flags, std::uint32_t bytes) {
+    if (bytes == g_heapAllocBytes && !g_heapAllocFailed.exchange(true)) {
+        S3RE_LOG("fault: HeapAlloc(%u bytes) -> null", bytes);
+        return nullptr;
+    }
+    return g_realHeapAlloc(heap, flags, bytes);
+}
 game::RegOpenKeyExAImport g_realRegOpenKeyEx = nullptr;
 game::RegCreateKeyExAImport g_realRegCreateKeyEx = nullptr;
 
@@ -294,6 +316,9 @@ void InstallFaultInjection() {
             if (!argument.empty()) g_mmTimerDelay = static_cast<std::uint32_t>(std::atol(argument.c_str()));
         } else if (item == "co-create-guid") {
             g_coCreateGuid = true;
+        } else if (item == "heap-alloc") {
+            g_heapAlloc = true;
+            if (!argument.empty()) g_heapAllocBytes = static_cast<std::uint32_t>(std::atol(argument.c_str()));
         } else if (item == "registry-copy") {
             g_registryCopy = true;
         } else if (item == "box-no") {
@@ -319,6 +344,9 @@ void InstallFaultInjection() {
         g_realGetProcAddress =
             SwapImport<game::GetProcAddressImport>(game::g_importGetProcAddress, &FaultGetProcAddress);
     }
+    if (g_heapAlloc) {
+        g_realHeapAlloc = SwapImport<game::HeapAllocImport>(game::g_importHeapAlloc, &FaultHeapAlloc);
+    }
     if (g_registryCopy) {
         g_realRegOpenKeyEx = SwapImport<game::RegOpenKeyExAImport>(game::g_importRegOpenKeyExA, &CopyRegOpenKeyEx);
         g_realRegCreateKeyEx =
@@ -331,10 +359,12 @@ void InstallFaultInjection() {
         g_realTimeSetEvent = SwapImport<game::TimeSetEventImport>(game::g_importTimeSetEvent, &FaultTimeSetEvent);
     }
     S3RE_LOG("fault: %s (mci-open %d, dsound-create %d from call %ld, mm-timer %d delay %u, seh-timer %d, "
-             "dd-display-mode %d, box-no %d, co-create-guid %d, registry-copy %d, dd-pixel-format %d, dd-overlay-caps %d); message boxes are logged and answered IDOK",
+             "dd-display-mode %d, box-no %d, co-create-guid %d, registry-copy %d, dd-pixel-format %d, "
+             "dd-overlay-caps %d, heap-alloc %d (%u bytes)); message boxes are logged and answered IDOK",
              list.c_str(), g_mciOpen, g_dsound, g_dsoundFrom, g_mmTimer, g_mmTimerDelay, g_sehTimer,
              g_ddDisplayMode.load(), g_boxNo, g_coCreateGuid.load(),
-             g_registryCopy, g_ddPixelFormat, g_ddOverlayCaps);
+             g_registryCopy, g_ddPixelFormat, g_ddOverlayCaps,
+             g_heapAlloc, g_heapAllocBytes);
 }
 
 }  // namespace s3re::tooling

@@ -568,6 +568,7 @@ address,name,type,status,notes
 0x007a4804,texts::kMultimediaError,char[],identified,"String ""Multimedia Error #"" Declared in src/s3re/game/texts.h; used by win32_throwers.cpp."
 0x0079ec70,texts::kSpaceAt,char[],identified,"String "" at "" Declared in src/s3re/game/texts.h; used by win32_throwers.cpp."
 0x00655378,g_importCoCreateGuid,CoCreateGuidImport,classified,S3.EXE's import slot of CoCreateGuid (ole32); GameSettings::LoadSaveGame calls through it for a savegame without chunk 0x1a. Declared in src/s3re/game/globals.h (session 58).
+0x00655254,g_importHeapAlloc,HeapAllocImport,classified,S3.EXE's import slot of HeapAlloc (KERNEL32); the C runtime's _heap_alloc 0x6217c2 calls through it for blocks above the small-block threshold. Declared in src/s3re/game/globals.h; used by tooling/fault_inject.cpp (--fault heap-alloc).
 0x007a8248,g_setupWideText,const uint16_t[1],classified,A 16-bit text Dirk::CPlayer::SetType / AttachNetPlayer reset a setup's +0x28 string to (zero in the image). Declared in src/s3re/game/tables.h (session 58).
 0x00699514,texts::kLpMapFile,char[],identified,"String ""lpMapFile"" (LoadSaveGame). Declared in src/s3re/game/texts.h."
 0x00699498,texts::kGameParamsFile,char[],identified,"String ""E:\Siedler3\Dirk\GameParams.cpp"". Declared in src/s3re/game/texts.h."
