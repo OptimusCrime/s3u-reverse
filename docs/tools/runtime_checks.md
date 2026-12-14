@@ -856,7 +856,10 @@ so that the original and our code can be compared on it.
   (CDirectDrawException); its catch hides the cursor, and
   COverlaySurface::Hide -> DDUpdateOverlay on the never-created overlay
   reads address 0: a CStructuredException, the box, exit -1, on both
-  sides), `heap-alloc[:BYTES]` (2026-12-14: the first HeapAlloc of exactly
+  sides), `dd-restore` (2026-12-14, with `--windowed --focus-loss`: the
+  first Restore of a lost surface answers DDERR_NOEXCLUSIVEMODE, so
+  CSurface::DDRestore throws a CAppNotActiveException, which the draw
+  thread's Step catches and deletes), `heap-alloc[:BYTES]` (2026-12-14: the first HeapAlloc of exactly
   BYTES, default 22258992, the world's block, answers null: CLogicThread::
   OnStart's ThrowOutOfMemory, COutOfMemory, uncaught, the box, exit),
   `co-create-guid` (2026-12-14: the first

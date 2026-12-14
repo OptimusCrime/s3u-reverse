@@ -491,6 +491,12 @@ HRESULT __stdcall SurfLock(void* self, RECT* rect, DDSURFACEDESC* desc, DWORD fl
 HRESULT __stdcall SurfRestore(void* self) {
     const bool wasLost = IsSurfaceLost(self);
     using Fn = HRESULT(__stdcall*)(void*);
+    if (wasLost && TakeRestoreFault()) {
+        // --fault dd-restore: this restore of a lost surface fails as in a
+        // full-screen game without the exclusive mode; the next one works.
+        S3RE_LOG("fault: Restore of a lost surface -> DDERR_NOEXCLUSIVEMODE");
+        return DDERR_NOEXCLUSIVEMODE;
+    }
     const HRESULT hr = Original<Fn>(self, kSurfRestore)(self);
     if (wasLost) {
         MarkRestored(self);
