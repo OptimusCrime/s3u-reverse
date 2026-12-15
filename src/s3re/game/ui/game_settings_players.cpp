@@ -134,7 +134,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file_io.cpp
 // framework/framework_helpers.cpp
-void __fastcall DirkPlayer_Destruct(void* self, void*);
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);
 DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
@@ -150,11 +149,10 @@ namespace {
 // except the destructor, framework_helpers.cpp).
 using VectorNotifyFn = void(__fastcall*)(PlayerSetupVector* self, void* edx, std::uint32_t argument);
 constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPlayer
-constexpr std::uintptr_t kSetupDestroy = 0x0049ec80;      // Dirk::CPlayer::~CPlayer (ours)
 
 // The destructor through its S3.EXE address (our hook in the game; the
 // emulator tests probe the address).
-void DestroySetup(DirkPlayer* setup) { S3RE_CALL(kSetupDestroy, DirkPlayer_Destruct)(setup, nullptr); }
+void DestroySetup(DirkPlayer* setup) { setup->Destruct(); }
 
 DirkPlayer* ElementAt(DirkPlayer* data, std::int32_t index) {
     return reinterpret_cast<DirkPlayer*>(reinterpret_cast<std::uintptr_t>(data) +

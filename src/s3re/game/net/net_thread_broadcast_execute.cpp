@@ -45,8 +45,6 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
                                                std::uint32_t b);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
-std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
-                                          std::int32_t dwords);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
@@ -136,7 +134,7 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
         message[1] = step;
         S3RE_CALL_AS(kCorrectExecuteTo, CNetThread_CorrectExecuteTo, Member1)(Word(self), nullptr, Word(message));
         std::uint32_t packet[1 + kMessageDwords] = {0, message[0], message[1]};
-        packet[0] = S3RE_CALL(kCrc32, CNetThread_Crc32)(Word(self), nullptr, Word(&packet[1]), kMessageDwords);
+        packet[0] = self->Crc32(Word(&packet[1]), kMessageDwords);
         const std::uint32_t player = self->local_player;
         const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(player));
         const std::uint32_t send = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable))[kSendSlot];

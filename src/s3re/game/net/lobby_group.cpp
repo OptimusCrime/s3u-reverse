@@ -360,7 +360,7 @@ void BuildGroup(Group* group, volatile std::int32_t* state) {
     BuildVector(group, offsetof(Group, vector100), kImagesBare, vtables::kWCValOrderedVector_CImageDescription);
     *state = 7;
     group->vtable = vtables::kLobbyClientCGroup;
-    S3RE_CALL(kGroupInit, LobbyClient_CGroup_Clear)(group, nullptr);
+    group->Clear();
 }
 
 // ~CGroup's body; EAX of the name's inlined _Tidy(true).

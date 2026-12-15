@@ -48,7 +48,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
 // framework/framework_helpers.cpp
-void __fastcall DirkPlayer_Destruct(void* self, void*);
 
 using SettingsGetterFn = std::uint32_t(__fastcall*)(const GameSettings* self, void* edx);
 
@@ -123,13 +122,12 @@ std::uint32_t __fastcall GameSettings_RandomMapSymmetry(const GameSettings* self
 }
 
 using SetupDeletingDestructorFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t flags);
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;  // Dirk::CPlayer::~CPlayer (ours)
 
 // Purpose: Destroys a player setup and frees it when asked (the deleting
 // destructor the vector code calls).
 DirkPlayer* __fastcall DirkPlayer_ScalarDeletingDestructor(DirkPlayer* self, void*,
                                                                      std::uint32_t flags) {
-    S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct)(self, nullptr);
+    self->Destruct();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

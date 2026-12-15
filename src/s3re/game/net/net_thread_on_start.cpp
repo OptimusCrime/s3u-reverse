@@ -64,7 +64,6 @@ namespace s3re::game {
 std::uint32_t __fastcall CNetThreadBase_OnStart(net::NetThreadBase* self, void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-std::uint32_t __fastcall CNetThread_InitCrcTable(std::uintptr_t self, void*);   // game/net/net_small.cpp
 std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*);    // game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CNetSession_RemotePlayer(std::uintptr_t self, void*);  // game/net/net_small.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
@@ -165,7 +164,7 @@ std::uint32_t& Element(const VectorBase& v, std::uint32_t index) {
 
 // 0x46a749..0x46a7d7: the local player, which player is the time server.
 void FindPlayers(NetThread* thread) {
-    S3RE_CALL(kInitCrcTable, CNetThread_InitCrcTable)(Word(thread), nullptr);
+    thread->InitCrcTable();
     thread->local_player = S3RE_CALL(kSessionLocalPlayer, CListView_GetLineCount)(thread->session, nullptr);
     thread->local_index = PlayerNetId(thread->local_player);
     std::uint32_t reported;

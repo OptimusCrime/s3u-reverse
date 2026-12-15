@@ -225,7 +225,7 @@ void DestroyMember(std::uint8_t* object, const Member& member, volatile std::int
 // *state.
 void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
     LobbySession* const session = reinterpret_cast<LobbySession*>(object);
-    S3RE_CALL(kStopHelperThread, LobbyClient_CLobbySession_StopHelperThread)(object, nullptr);
+    session->StopHelperThread();
     S3RE_CALL(kGroupsClear, watcom::LobbyGroupVector_BareResize)(
         reinterpret_cast<watcom::VectorBase*>(object + kGroups), nullptr, 0);
     At(object, kGroups + kGroupsCountOffset) = 0;
