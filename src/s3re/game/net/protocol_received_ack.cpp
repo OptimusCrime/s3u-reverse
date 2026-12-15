@@ -30,6 +30,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
+#include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -74,36 +75,9 @@ using watcom::VectorBase;
 constexpr std::uint32_t kDictKeySlot = 0x78;  // a WCValSkipListDict's key slot (the key looked for)
 
 #pragma pack(push, 1)
-struct SkipDict {
-    std::uint8_t unk00[kDictKeySlot];
-    std::uint32_t key;  // +0x78
-    std::uint8_t unk7c[4];
-};
-// Lobby::priv::CPlayerProtocol: the fields used here.
-struct PlayerAckFields {
-    std::uint8_t unk000[0x20];
-    SkipDict unacknowledged;      // +0x020 WCValSkipListDict<uint, CLMMessageBlock> (vNonAckMessages)
-    std::uint8_t unk0a0[0x20];
-    SkipDict sends;               // +0x0c0 WCValSkipListDict<uint, uint>: how often each block was sent
-    VectorBase outOfOrder;        // +0x140 WCValSortedVector<uint>: ids acknowledged ahead of +0x198
-    std::uint8_t unk15c[0x3c];
-    std::uint32_t acknowledged;   // +0x198 the last id acknowledged in sequence
-    std::uint8_t unk19c[0xdc];
-    std::int32_t state;           // +0x278
-    std::uint8_t unk27c[0xc];
-    std::uint32_t ackedSends;     // +0x288 the sends of the acknowledged blocks
-    std::uint32_t ackedBlocks;    // +0x28c the blocks acknowledged
-    std::int32_t maxSends;        // +0x290 the most sends of one block
-    std::uint32_t ackedBytes;     // +0x294 bytes sent of the acknowledged blocks (resends included)
-};
+using lobby_protocol::PlayerProtocol;
+using lobby_protocol::SkipDict;
 #pragma pack(pop)
-static_assert(offsetof(PlayerAckFields, unacknowledged) == 0x20);
-static_assert(offsetof(PlayerAckFields, sends) == 0xc0);
-static_assert(offsetof(PlayerAckFields, outOfOrder) == 0x140);
-static_assert(offsetof(PlayerAckFields, acknowledged) == 0x198);
-static_assert(offsetof(PlayerAckFields, state) == 0x278);
-static_assert(offsetof(PlayerAckFields, ackedSends) == 0x288);
-static_assert(offsetof(PlayerAckFields, ackedBytes) == 0x294);
 
 constexpr std::uintptr_t kInsertAt = 0x00428d10;      // insertAt(index, &value)
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;      // Lobby_DwordVector_RemoveAt_60b1e0
@@ -157,23 +131,23 @@ std::uint32_t FindInVector(VectorBase* v, std::uint32_t* value, std::uint32_t mo
 }
 
 // The ids acknowledged so far; false: msgid was acknowledged before.
-bool RecordAcknowledged(PlayerAckFields* p, std::uint32_t* msgid) {
-    VectorBase* const ids = &p->outOfOrder;
-    if (*msgid == p->acknowledged + 1) {
-        p->acknowledged = *msgid;
+bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
+    VectorBase* const ids = &p->acknowledgedAhead;
+    if (*msgid == p->acknowledgedInOrder + 1) {
+        p->acknowledgedInOrder = *msgid;
         while (ids->length != 0) {
             const std::uint32_t first = reinterpret_cast<watcom::PtrVector*>(ids)->Index(0);
-            if (static_cast<const std::uint32_t*>(Ptr(ids->data))[first] != p->acknowledged + 1) {
+            if (static_cast<const std::uint32_t*>(Ptr(ids->data))[first] != p->acknowledgedInOrder + 1) {
                 break;
             }
             S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(
                 ids, nullptr,
                 reinterpret_cast<watcom::PtrVector*>(ids)->Index(0));
-            p->acknowledged += 1;
+            p->acknowledgedInOrder += 1;
         }
         return true;
     }
-    if (*msgid <= p->acknowledged + 1) {
+    if (*msgid <= p->acknowledgedInOrder + 1) {
         return false;
     }
     std::uint32_t index = 0;
@@ -191,25 +165,25 @@ bool RecordAcknowledged(PlayerAckFields* p, std::uint32_t* msgid) {
 
 }  // namespace
 
-using ReceivedAcknowledgeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t msgid);
+using ReceivedAcknowledgeFn = std::uint32_t(__fastcall*)(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid);
 
 // Purpose: Handles the acknowledgement of a sent message block: advances
 // the in-sequence acknowledgement counter, adds the block's sends and bytes
 // to the statistics and forgets the block.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(void* self, void* /*edx*/, std::uint32_t msgid) {
-    auto* const p = static_cast<PlayerAckFields*>(self);
+std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t msgid) {
+    PlayerProtocol* const p = self;
     if (!RecordAcknowledged(p, &msgid)) {
         return 0;
     }
     if (p->state == kStateAnswered && msgid == kOpeningMessageId) {
         p->state = kStateOpen;
     }
-    if (Find(&p->unacknowledged, msgid) == 0) {
+    if (Find(&p->sentBlocks, msgid) == 0) {
         protocol::CheckFailedFormatted(texts::kNonAckContainsMsgid, kLineContains, texts::kInvalidId, msgid);
     }
     const std::uint32_t* const sends =
         static_cast<const std::uint32_t*>(Ptr(ValueBefore(FindOrInsertNode(&p->sends, msgid), kCountBeforeNode)));
-    void* const block = Ptr(ValueBefore(FindOrInsertNode(&p->unacknowledged, msgid), kBlockBeforeNode));
+    void* const block = Ptr(ValueBefore(FindOrInsertNode(&p->sentBlocks, msgid), kBlockBeforeNode));
     p->ackedBytes += S3RE_CALL(kBlockSize, Lobby_CLMMessageBlock_GetSize)(reinterpret_cast<framework::CLMMessageBlock*>(block), nullptr) * *sends;
     p->ackedSends += *static_cast<const std::uint32_t*>(
         Ptr(ValueBefore(FindOrInsertNode(&p->sends, msgid), kCountBeforeNode)));
@@ -221,10 +195,10 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(void* self, v
             Ptr(S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, Word(&msgid))));
     }
     S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sends, nullptr, Word(&msgid));
-    return S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->unacknowledged, nullptr, Word(&msgid));
+    return S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sentBlocks, nullptr, Word(&msgid));
 }
 
-S3RE_HOOK(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge, ReceivedAcknowledgeFn,
+S3RE_HOOK(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge, decltype(&Lobby_CPlayerProtocol_ReceivedAcknowledge),
           Original_Lobby_CPlayerProtocol_ReceivedAcknowledge, Lobby_CPlayerProtocol_ReceivedAcknowledge);
 
 #if S3RE_WITH_TESTS
@@ -252,7 +226,7 @@ constexpr std::size_t kBlockBytes = 0x2400;
 bool g_sendsFound = true;
 
 std::uint32_t FindEffect(CGameData*, std::uint32_t self, const std::uint32_t*) {
-    if (self == kPlayer + offsetof(PlayerAckFields, unacknowledged)) {
+    if (self == kPlayer + offsetof(PlayerProtocol, sentBlocks)) {
         return test::scene::SceneAt(kBlock + kBlockBeforeNode);
     }
     return g_sendsFound ? test::scene::SceneAt(kCount + kCountBeforeNode) : 0;
@@ -271,15 +245,15 @@ void Compare(test::Context& ctx, ReceivedAcknowledgeFn ours, int cases) {
     std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
     for (int n = 0; n < cases; ++n) {
         std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kPlayer, sizeof(PlayerAckFields));
+        rng.Fill(initial.data() + kPlayer, sizeof(PlayerProtocol));
         rng.Fill(initial.data() + kCount, 4);
         rng.Fill(initial.data() + kInsertedCount, 4);
         if (rng.Chance(1, 2)) {
             initial[kCount + 1] = initial[kCount + 2] = initial[kCount + 3] = 0;
         }
-        auto* p = reinterpret_cast<PlayerAckFields*>(initial.data() + kPlayer);
+        auto* p = reinterpret_cast<PlayerProtocol*>(initial.data() + kPlayer);
         const std::uint32_t base = rng.Chance(1, 4) ? rng.Next32() : rng.Below(50);
-        p->acknowledged = base;
+        p->acknowledgedInOrder = base;
         if (rng.Chance(1, 3)) {
             p->state = rng.Chance(1, 2) ? kStateAnswered : rng.Below(8);
         }
@@ -311,14 +285,14 @@ void Compare(test::Context& ctx, ReceivedAcknowledgeFn ours, int cases) {
             return test::scene::Run(
                 initial.data(), options,
                 [&] {
-                    auto* q = reinterpret_cast<PlayerAckFields*>(test::scene::ScenePtr(kPlayer));
-                    q->outOfOrder.vtable = vtables::kWCValSortedVector_uint;
-                    q->outOfOrder.unk04 = 0x6a;
-                    q->outOfOrder.data = test::scene::SceneAt(kIds);
-                    q->outOfOrder.capacity = 16;
-                    q->outOfOrder.filled = static_cast<std::int32_t>(count);
-                    q->outOfOrder.length = count;
-                    q->outOfOrder.grow = 5;
+                    auto* q = reinterpret_cast<PlayerProtocol*>(test::scene::ScenePtr(kPlayer));
+                    q->acknowledgedAhead.vtable = vtables::kWCValSortedVector_uint;
+                    q->acknowledgedAhead.unk04 = 0x6a;
+                    q->acknowledgedAhead.data = test::scene::SceneAt(kIds);
+                    q->acknowledgedAhead.capacity = 16;
+                    q->acknowledgedAhead.filled = static_cast<std::int32_t>(count);
+                    q->acknowledgedAhead.length = count;
+                    q->acknowledgedAhead.grow = 5;
                     for (std::uint32_t i = 0; i < count; ++i) {
                         test::scene::Put32(kIds + 4 * i, ids[i]);
                     }
@@ -340,10 +314,10 @@ void Compare(test::Context& ctx, ReceivedAcknowledgeFn ours, int cases) {
 }
 
 // Wrong: the blocks counter is not counted.
-std::uint32_t __fastcall WrongReceivedAcknowledge(void* self, void* edx, std::uint32_t msgid) {
-    const std::uint32_t before = static_cast<PlayerAckFields*>(self)->ackedBlocks;
+std::uint32_t __fastcall WrongReceivedAcknowledge(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid) {
+    const std::uint32_t before = self->ackedBlocks;
     const std::uint32_t r = Lobby_CPlayerProtocol_ReceivedAcknowledge(self, edx, msgid);
-    static_cast<PlayerAckFields*>(self)->ackedBlocks = before;
+    self->ackedBlocks = before;
     return r;
 }
 

@@ -21,6 +21,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/protocol_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -39,9 +40,6 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 
 namespace s3re::game {
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
-    void* self, void*, std::uint32_t key, void* message,
-    std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -109,8 +107,9 @@ std::uint32_t ConstructMessage(void* message, const MessageArgs& m) {
 // The message handed to the connection; destroyed when that throws.
 void SendBuilt(LobbySession* session, void* message, std::uint32_t built) {
     __try {
-        S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(Pointer(session->connection), nullptr,
-                                                                     session->connectionArg, Pointer(built), 0);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(
+            reinterpret_cast<lobby_protocol::LobbyProtocol*>(session->connection))
+            ->SendMessage(session->connectionArg, Pointer(built), 0);
     } __finally {
         if (AbnormalTermination()) {
             reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();

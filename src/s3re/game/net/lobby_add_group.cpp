@@ -60,6 +60,7 @@
 // search strings' and the temporaries' allocator bytes are uninitialized
 // frame bytes in the original, 0 in ours (as the other handlers).
 
+#include "game/net/protocol_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/call.h"
@@ -294,7 +295,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
     if (known) {
         Assert(kFromChars, texts::kNotPrivateChatsContain, kFromChars, kThrowSyncError, h.firstLine + 41);
     }
-    Call(kAnswerPlayer, session->connection, sender);
+    reinterpret_cast<lobby_protocol::LobbyProtocol*>(session->connection)->AnswerPlayer(sender);
     std::uint8_t chat[kPrivateChatBytes] = {};
     const std::uint32_t made = Call(kChatConstruct, chat, Address(group), Address(player), sender, 0);
     c.Push(kChatDestroy, chat);

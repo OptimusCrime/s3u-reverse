@@ -51,6 +51,8 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
+#include "game/net/protocol_layout.h"
+#include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -77,15 +79,13 @@ std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
     void* self, void*, std::uint32_t text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
-    void* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
+    lobby::SocketAddress* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void*,
                                                      std::uint32_t address);  // game/net/lobby_udp_senders.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void*,
-                                                         std::uint32_t key);  // game/net/protocol_index.cpp
 void* __fastcall Lobby_CLMCheckFileVersion_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
                                                      std::uint32_t c);  // game/net/lobby_messages.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
-    void* self, void*, std::uint32_t key, void* message,
+    lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);  // game/framework/win32_locks.cpp
@@ -196,8 +196,7 @@ void ResolveAddresses(Cleanups& c, LobbySession* session) {
     auto* const addresses = reinterpret_cast<VectorBase*>(session->vector60);
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
         String text{};
-        Call(S3RE_CALL(kAddressGetText, Lobby_CSocketAddress_GetText), AddressAt(session, i), Address(&text),
-             kWithPort);
+        reinterpret_cast<lobby::SocketAddress*>(AddressAt(session, i))->GetText(&text, kWithPort);
         c.Push(kStringTidyFree, &text);
         text.Erase(0, Npos());
         c.Pop();
@@ -246,7 +245,7 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
         EraseAndFree(c, &host);
         const std::uint32_t sender =
             Call(S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender), session, AddressAt(session, i));
-        Call(S3RE_CALL(kOpenPlayer, Lobby_CLobbyProtocol_OpenPlayer), session->connection, sender);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(session->connection)->OpenPlayer(sender);
         std::uint8_t request[0x20] = {};
         const std::uint32_t made = Call(S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct), request,
                                         args[0], args[1], args[2]);

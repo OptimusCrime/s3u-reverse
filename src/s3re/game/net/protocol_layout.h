@@ -1,0 +1,181 @@
+#pragma once
+// The lobby protocol's objects (Dirk\protocol.cpp): Lobby::CLobbyProtocol,
+// which holds every player's connection, and Lobby::priv::CPlayerProtocol,
+// one player's connection. Constructors: protocol_lifetime.cpp.
+
+#include "watcom/vector_base.h"
+
+#include <cstddef>
+#include <cstdint>
+
+namespace s3re::game::lobby_protocol {
+
+#pragma pack(push, 1)
+// A WCValSkipListDict up to the key of its last lookup; the value of the
+// last lookup follows.
+struct SkipDict {
+    std::uint8_t list[0x74];  // +0x00 the WCSkipNonTempBase (vtable first)
+    std::uint32_t count;      // +0x74 entries
+    std::uint32_t key;        // +0x78
+};
+static_assert(sizeof(SkipDict) == 0x7c);
+
+// Lobby::priv::CPlayerProtocol (0x2ac bytes).
+struct PlayerProtocol {
+    std::uint32_t vtable;                // +0x000
+    watcom::VectorBase sendQueue;        // +0x004 WCValOrderedVector<CLMGeneric> (length at +0x18)
+    SkipDict sentBlocks;                 // +0x020 <uint, CLMMessageBlock>: sent, not acknowledged
+    std::uint8_t sentLookup[0x24];       // +0x09c its CLMMessageBlock
+    SkipDict sends;                      // +0x0c0 <uint, int>: how often each block was sent
+    std::uint32_t sendsLookup;           // +0x13c its value
+    watcom::VectorBase acknowledgedAhead;  // +0x140 ids acknowledged ahead of +0x198, sorted
+    watcom::VectorBase receivedAhead;      // +0x15c ids received ahead of sequence, sorted
+    watcom::VectorBase pending;          // +0x178 the ids waiting for an acknowledgement (length +0x18c)
+    std::uint32_t nextReceived;          // +0x194 the last id received in sequence
+    std::uint32_t acknowledgedInOrder;   // +0x198 the last id of ours acknowledged in sequence
+    std::uint32_t acknowledged;          // +0x19c
+    std::uint8_t closeRequested;         // +0x1a0 set by ReceiveBlock's flag
+    std::uint8_t unknown1a1[3];          // +0x1a1
+    std::uint8_t blocks[0x74];           // +0x1a4 WCValSkipListDict<uint, CLMMessageBlock> (head at +0x70 of it)
+    std::uint32_t blockCount;            // +0x218 the dictionary's +0x74 (probably its entry count)
+    std::uint8_t blocksNode[0x28];       // +0x21c its node
+    std::uint32_t pendingBlocks;         // +0x244 the highest id of a block held back
+    std::uint32_t sinceStamp;            // +0x248
+    std::uint32_t unk24c;                // +0x24c
+    std::uint32_t stamp250;              // +0x250
+    std::uint32_t timer;                 // +0x254
+    std::uint32_t cleared258[6];         // +0x258
+    std::uint32_t maxReceivedAhead;      // +0x270 the most ids received ahead of sequence
+    std::uint32_t unk274;                // +0x274
+    std::int32_t state;                  // +0x278 0 idle .. 8 (the list: protocol_player_state.cpp, re/structs.md)
+    std::uint32_t arg27c;                // +0x27c
+    std::uint32_t key;                   // +0x280 the player's key, the receiver of the blocks it builds
+    std::uint32_t connection;            // +0x284 the object blocks are sent through (slot 0)
+    std::uint32_t ackedSends;            // +0x288 the sends of the acknowledged blocks
+    std::uint32_t ackedBlocks;           // +0x28c the blocks acknowledged
+    std::int32_t maxSends;               // +0x290 the most sends of one block
+    std::uint32_t ackedBytes;            // +0x294 bytes sent of the acknowledged blocks (resends included)
+    std::uint32_t sentBytes;             // +0x298 the size of every block sent
+    std::uint8_t unk29c;                 // +0x29c
+    std::uint8_t unknown29d[3];          // +0x29d
+    std::uint32_t randomId;              // +0x2a0 rand() % 255 + 1
+    std::uint32_t unk2a4;                // +0x2a4
+    std::uint32_t timeout;               // +0x2a8
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t AcknowledgeUpTo(std::uint32_t value);
+    std::uint32_t AdjustConnectionTimeout(std::uint32_t value);
+    std::uint32_t Answer(std::uint32_t accept, std::uint32_t value);
+    std::uint32_t Close();
+    std::uint32_t CloseKind();
+    std::uint32_t GetState();
+    void HoldBackMessagesFrom(void* block, std::uint32_t index);
+    std::uint32_t IsClosedOrIdle();
+    std::uint32_t IsIdle_606550();
+    std::uint32_t Open();
+    std::uint32_t ReceiveBlock(std::uint32_t block, std::uint32_t flag);
+    std::uint32_t ReceivedAcknowledge(std::uint32_t msgid);
+    std::uint32_t ReceivedCloseConnection();
+    std::uint32_t ReceivedOpenConnection(std::uint32_t value, std::uint32_t flag);
+    std::uint32_t Reset();
+    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    std::uint32_t Send(std::uint32_t message);
+    std::uint32_t SendAcknowledgements();
+    std::uint32_t SendQueuedMessages(std::uint32_t value);
+    std::uint32_t SetClosed();
+    std::uint32_t SetTimer_6062f0(std::uint32_t value);
+    std::uint32_t TakeInSequence(std::uint32_t msgid);
+    std::uint32_t TakeNextBlock(std::uint32_t out);
+    std::uint32_t Update(std::uint32_t now);
+    // </generated methods>
+};
+static_assert(offsetof(PlayerProtocol, sendQueue) == 0x4);
+static_assert(offsetof(PlayerProtocol, sentBlocks) == 0x20);
+static_assert(offsetof(PlayerProtocol, sends) == 0xc0);
+static_assert(offsetof(PlayerProtocol, receivedAhead) == 0x15c);
+static_assert(offsetof(PlayerProtocol, maxReceivedAhead) == 0x270);
+static_assert(offsetof(PlayerProtocol, ackedBytes) == 0x294);
+static_assert(offsetof(PlayerProtocol, acknowledgedAhead) == 0x140);
+static_assert(offsetof(PlayerProtocol, pending) == 0x178);
+static_assert(offsetof(PlayerProtocol, key) == 0x280);
+static_assert(offsetof(PlayerProtocol, nextReceived) == 0x194);
+static_assert(offsetof(PlayerProtocol, closeRequested) == 0x1a0);
+static_assert(offsetof(PlayerProtocol, blocks) == 0x1a4);
+static_assert(offsetof(PlayerProtocol, blockCount) == 0x218);
+static_assert(offsetof(PlayerProtocol, pendingBlocks) == 0x244);
+static_assert(offsetof(PlayerProtocol, timer) == 0x254);
+static_assert(offsetof(PlayerProtocol, timeout) == 0x2a8);
+static_assert(offsetof(PlayerProtocol, state) == 0x278);
+static_assert(offsetof(PlayerProtocol, ackedSends) == 0x288);
+static_assert(offsetof(PlayerProtocol, randomId) == 0x2a0);
+static_assert(sizeof(PlayerProtocol) == 0x2ac);
+
+// Lobby::priv::CPlayerIndex (12 bytes): an entry of CLobbyProtocol's players.
+struct PlayerIndex {
+    std::uint32_t vtable;    // +0 0x65d5ec
+    std::uint32_t key;       // +4
+    std::uint32_t protocol;  // +8 the player's CPlayerProtocol (owned)
+};
+static_assert(sizeof(PlayerIndex) == 12);
+
+constexpr std::size_t kMessageIds = 256;
+
+// Lobby::CLobbyProtocol (0x854 bytes; a Win32::CObject).
+struct LobbyProtocol {
+    std::uint32_t vtable;                  // +0x000
+    std::uint8_t record[0x1c];             // +0x004 (reset by 0x603ef0)
+    watcom::VectorBase players;            // +0x020 WCValOrderedVector<CPlayerIndex>, sorted by key
+    std::uint32_t listener;                // +0x03c the message handler (Lobby::CLMMessageHandler)
+    std::uint32_t unk40;                   // +0x040 passed on to each player's protocol, as the listener is
+    std::uint32_t unk44;                   // +0x044 likewise
+    std::uint32_t bytesSent;               // +0x048 all bytes sent
+    std::uint32_t bytesById[kMessageIds];  // +0x04c per message id
+    std::uint32_t directBytes;             // +0x44c the bytes sent directly (as blocks)
+    std::uint32_t countById[kMessageIds];  // +0x450 messages per id
+    std::uint32_t directCount;             // +0x850 the blocks sent directly
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t AnswerPlayer(std::uint32_t key);
+    std::uint32_t FilterReceivedBlock(std::uint32_t key, void* msg, s3re::watcom::VectorBase* messages);
+    std::uint32_t GetPlayer(std::uint32_t key);
+    std::uint32_t GetPlayerCount();
+    std::uint32_t GetPlayerKeyAt(std::uint32_t index);
+    std::uint32_t HandleBlockMessages(std::uint32_t key, void* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
+    std::uint32_t HasPlayer(std::uint32_t key);
+    std::uint32_t OnCloseConnection(std::uint32_t index, std::uint32_t unused);
+    std::uint32_t OnMinMissingAcknowledge(std::uint32_t index, std::uint32_t message);
+    std::uint32_t OnOpenConnection(std::uint32_t key, void* message, std::uint32_t accept);
+    std::uint32_t OpenPlayer(std::uint32_t key);
+    std::uint32_t ReceiveData(std::uint32_t key, std::uint32_t data, std::uint32_t size);
+    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    std::uint32_t SendMessage(std::uint32_t key, void* message, std::uint32_t direct);
+    std::uint32_t UpdatePlayers();
+    std::uint32_t Update_608ea0(std::uint32_t index);
+    std::uint32_t Update_608ec0(std::uint32_t index);
+    // </generated methods>
+};
+static_assert(offsetof(LobbyProtocol, players) == 0x20);
+static_assert(offsetof(LobbyProtocol, listener) == 0x3c);
+static_assert(offsetof(LobbyProtocol, bytesById) == 0x4c);
+static_assert(offsetof(LobbyProtocol, countById) == 0x450);
+static_assert(sizeof(LobbyProtocol) == 0x854);
+
+// The dictionary's head (+0x70 of it): its first node.
+struct SkipListHead {
+    std::uint32_t first;
+};
+
+// WCValSkipListDictIter<unsigned int, CLMMessageBlock> (a local).
+struct BlockIterator {
+    std::uint32_t vtable;  // 0x65d5d8
+    std::uint32_t unk04;   // 0
+    std::uint32_t dict;    // the dictionary
+    std::uint32_t node;    // the current node (0: none)
+    std::uint32_t atEnd;   // 1 after running past the end
+};
+#pragma pack(pop)
+
+}  // namespace s3re::game::lobby_protocol
+
+#include "game/net/player_protocol_methods.h"
+#include "game/net/lobby_protocol_methods.h"

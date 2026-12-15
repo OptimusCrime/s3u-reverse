@@ -72,6 +72,7 @@
 // The code after the noreturn ThrowDataError (the check strings' cleanup)
 // is dead.
 
+#include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/tables.h"
@@ -96,12 +97,8 @@
 namespace s3re::game {
 ::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
     framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
-void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(
-    void* self, void*, const void* sockaddr);  // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword8(void* self, void*);           // game/net/lobby_socket_address.cpp
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
-void* __fastcall Lobby_CSocketAddress_Copy(void* self, void*,
-                                           const void* other);  // game/net/lobby_socket_address.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -115,7 +112,6 @@ namespace {
 using msvc6::String;
 
 constexpr std::uintptr_t kGetData = 0x00602580;          // CLMGeneric::GetData
-constexpr std::uintptr_t kAddressFromSockAddr = 0x005ecd00;  // CSocketAddress(const sockaddr*)
 constexpr std::uint32_t kStringAll = 0xFFFFFFFF;          // the -1 the copies pass as length
 constexpr std::uint32_t kAddressLocalBelowReturn = 0x1c;  // the original's sockaddr copy, below its return address
 
@@ -186,20 +182,16 @@ String* TextField(void* self, String* result, const SizeCheck& check, std::uint3
 }
 
 #pragma pack(push, 1)
-struct SocketAddress {
-    std::uint32_t vtable;
-    std::uint8_t sockaddr[16];
-    String host;
-};
+using lobby::SocketAddress;
+
 #pragma pack(pop)
-static_assert(sizeof(SocketAddress) == 0x24);
 
 void* AddressField(void* self, void* result, const SizeCheck& check, std::uint32_t offset,
                    std::uintptr_t returnAddressSlot) {
     AssertSize(self, check);
     std::uint8_t sockaddr[16];
     std::memcpy(sockaddr, FieldAt(self, offset), sizeof(sockaddr));
-    S3RE_CALL(kAddressFromSockAddr, Lobby_CSocketAddress_ConstructFromSockAddr)(result, nullptr, sockaddr);
+    reinterpret_cast<lobby::SocketAddress*>(result)->ConstructFromSockAddr(sockaddr);
     // The original passes its own local: the host name's allocator byte is
     // the low byte of that address.
     static_cast<SocketAddress*>(result)->host.allocator =
@@ -424,7 +416,6 @@ namespace {
 
 constexpr std::uintptr_t kReadFlags = 0x005eb180;          // ReadMessageDword8: the record's flags
 constexpr std::uintptr_t kAddressAssign = 0x005ed590;      // CSocketAddress::operator=
-constexpr std::uintptr_t kAddressCopy = 0x005ecd50;        // CSocketAddress(const CSocketAddress&)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupInfoConstruct = S3RE_CODE(0x005e2d20, Lobby_CGroupInfo_Construct);   // CGroupInfo()
 S3RE_CODE_CONSTANT std::uintptr_t kGroupEntryConstruct = S3RE_CODE(0x005e3aa0, Lobby_CGroupEntry_Construct);  // CGroupEntry()
 constexpr std::uint32_t kHasAddress = 0x400;    // flags: the record holds an address
@@ -518,7 +509,7 @@ void* GroupRecordField(void* self, void* result, const std::uintptr_t (&getters)
         std::uint8_t sockaddr[16];
         ReadBytes(self, sockaddr, sizeof(sockaddr), &cursor);
         SocketAddress address;
-        S3RE_CALL(kAddressFromSockAddr, Lobby_CSocketAddress_ConstructFromSockAddr)(&address, nullptr, sockaddr);
+        address.ConstructFromSockAddr(sockaddr);
         S3RE_CALL(kAddressAssign, LobbyRecord_Assign_5ed590)(&local.address, nullptr, &address);
         msvc6::String_Erase(&address.host, nullptr, 0, g_stringNpos.get());
         msvc6::String_Tidy(&address.host, nullptr, 1);
@@ -532,7 +523,7 @@ void* GroupRecordField(void* self, void* result, const std::uintptr_t (&getters)
         }
     }
     auto* out = static_cast<GroupRecord*>(result);
-    S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy)(out, nullptr, &local.address);
+    reinterpret_cast<lobby::SocketAddress*>(out)->Copy(&local.address);
     out->address.host.allocator = static_cast<std::uint8_t>(
         returnAddressSlot - (record == Record::kInfo ? kInfoBelowReturn : kEntryBelowReturn));
     std::memcpy(out->guid, local.guid, sizeof(out->guid));

@@ -33,6 +33,7 @@
 // check at line 1620. Without other+8, +8 keeps the deleted pointer. EAX =
 // this.
 
+#include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/texts.h"
@@ -101,13 +102,8 @@ namespace s3re::game {
 namespace {
 
 #pragma pack(push, 1)
-struct PlayerIndex {
-    std::uint32_t vtable;    // +0
-    std::uint32_t key;       // +4
-    std::uint32_t protocol;  // +8 CPlayerProtocol*
-};
+using lobby_protocol::PlayerIndex;
 #pragma pack(pop)
-static_assert(sizeof(PlayerIndex) == 12);
 
 constexpr std::uint32_t kProtocolSize = 0x2ac;
 constexpr std::int32_t kLineProtocol = 1573;

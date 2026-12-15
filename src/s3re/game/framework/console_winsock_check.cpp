@@ -26,6 +26,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/socket_address.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
@@ -44,7 +45,7 @@ namespace s3re::game {
 // net/lobby_socket_address.cpp, net/lobby_winsock.cpp, framework/string_members.cpp
 void* __fastcall Lobby_CSocketAddress_Construct(void* self, void* edx, std::uint32_t address, std::uint32_t port);
 void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(void* self, void* edx, const void* sockaddr);
-void* __fastcall Lobby_CSocketAddress_GetSockAddr(void* self, void* edx);
+void* __fastcall Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self, void* edx);
 void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void* edx);
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
 std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, std::uint32_t data);
@@ -57,7 +58,7 @@ void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, 
 
 namespace {
 
-using lobby::SocketAddressRecord;
+using lobby::SocketAddress;
 
 // The part of CConsoleThread this function uses.
 #pragma pack(push, 1)
@@ -93,7 +94,7 @@ int CatchSocketError(const EXCEPTION_RECORD* record, void** caught) {
 
 // local = temp, then the temporary destroyed (also when the assignment
 // throws: the original's unwind action 0x411980).
-void AssignFromTemporary(SocketAddressRecord* local, SocketAddressRecord* temp) {
+void AssignFromTemporary(SocketAddress* local, SocketAddress* temp) {
     __try {
         LobbyRecord_Assign_5ed590(local, nullptr, temp);
     } __finally {
@@ -102,13 +103,13 @@ void AssignFromTemporary(SocketAddressRecord* local, SocketAddressRecord* temp) 
 }
 
 // 0x41172f..0x4118a4: the try block (states 1..5).
-void OpenTestSocket(ConsoleWinsockFields* console, SocketAddressRecord* local) {
+void OpenTestSocket(ConsoleWinsockFields* console, SocketAddress* local) {
     std::uint32_t s = 0;
     if (console->winsock_ok != 0) {
         // The constructor leaves sin_zero (+0x0c..+0x13) alone: in the
         // original, uninitialized bytes of its frame, copied into `local`
         // and passed to bind (which ignores them); ours 0.
-        SocketAddressRecord any{};
+        SocketAddress any{};
         Lobby_CSocketAddress_Construct(&any, nullptr, 0, 0);
         AssignFromTemporary(local, &any);
         if (console->winsock_ok != 0) {
@@ -133,12 +134,12 @@ void OpenTestSocket(ConsoleWinsockFields* console, SocketAddressRecord* local) {
         console->winsock_ok = 0;
         return;
     }
-    SocketAddressRecord bound;
+    SocketAddress bound;
     Lobby_CSocketAddress_ConstructFromSockAddr(&bound, nullptr, name);
     AssignFromTemporary(local, &bound);
 }
 
-void TryOpenTestSocket(ConsoleWinsockFields* console, SocketAddressRecord* local) {
+void TryOpenTestSocket(ConsoleWinsockFields* console, SocketAddress* local) {
     void* caught = nullptr;
     __try {
         OpenTestSocket(console, local);
@@ -155,7 +156,7 @@ void TryOpenTestSocket(ConsoleWinsockFields* console, SocketAddressRecord* local
 // the internet lobby can be offered; the result is the flag at +0x39.
 void __fastcall CConsoleThread_CheckWinsock(void* self, void*) {
     auto* console = static_cast<ConsoleWinsockFields*>(self);
-    SocketAddressRecord local;
+    SocketAddress local;
     Lobby_CSocketAddress_Construct(&local, nullptr, 0, 0);
     __try {
         std::uint32_t loader = 0;  // the CWinsockLoader (an empty object)

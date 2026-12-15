@@ -45,6 +45,7 @@
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
+#include "game/net/protocol_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -73,7 +74,7 @@ void* __fastcall Lobby_CLMChatMessage2_Construct(void* self, void*, std::uint32_
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
-    void* self, void*, std::uint32_t key, void* message,
+    lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game

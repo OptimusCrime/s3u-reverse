@@ -39,6 +39,7 @@
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
+#include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -57,12 +58,10 @@ namespace s3re::game {
 void* __fastcall Lobby_CGroupInfo_Construct(void* self, void*);             // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
-    void* self, void*, std::uint32_t key, void* message,
+    lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void*,
                                                      std::uint32_t address);  // game/net/lobby_udp_senders.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void*,
-                                                         std::uint32_t key);  // game/net/protocol_index.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);  // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);      // game/framework/win32_locks.cpp
 }  // namespace s3re::game
@@ -208,7 +207,7 @@ std::uint32_t __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* f
             const std::uint32_t peer =
                 Call(S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender), session,
                      local->GetAddress());
-            Call(S3RE_CALL(kOpenPlayer, Lobby_CLobbyProtocol_OpenPlayer), session->connection, peer);
+            reinterpret_cast<lobby_protocol::LobbyProtocol*>(session->connection)->OpenPlayer(peer);
             SendOpenMessage(c, frame, session, peer, group, args[2]);
             std::uint8_t* const chat = FrameAt<std::uint8_t>(frame, kChatAt);
             const std::uint32_t made =

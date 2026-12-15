@@ -38,9 +38,11 @@
 //   lobbyclient.cpp, 2730). Then its SetVector60 (0x5c5040) with +8. EAX:
 //   SetVector60's (no caller reads it).
 
+#include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/protocol_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -57,13 +59,11 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void* __fastcall Lobby_CSocketAddress_Construct(void* self, void*, std::uint32_t address,
-                                                std::uint32_t port);  // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall LobbyClient_CHelperThread_Destroy(void* self,
                                                            void*);  // game/net/lobby_helper_thread_lifetime.cpp
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(
-    void* self, void* edx, std::uint32_t key, std::uint32_t value);  // game/net/protocol_lifetime.cpp
+    lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, std::uint32_t value);  // game/net/protocol_lifetime.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 void LobbyClient_CLobbySession_Construct();                 // game/net/lobby_session_construct.cpp (naked)
@@ -147,7 +147,7 @@ std::uint32_t BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocat
     EmptyString(player->name, allocator);
     EmptyString(player->text1c, allocator);
     __try {
-        S3RE_CALL(kAddressConstruct, Lobby_CSocketAddress_Construct)(player->address, nullptr, 0, 0);
+        reinterpret_cast<lobby::SocketAddress*>(player->address)->Construct(0, 0);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::String_Destroy(&player->text1c, nullptr);
@@ -218,8 +218,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::Lobby
     __try {
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) == 0) {
-            S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_AdjustPlayerTimeout)(
-                Pointer(session->connection), nullptr, session->connectionArg, message);
+            S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_AdjustPlayerTimeout)(reinterpret_cast<lobby_protocol::LobbyProtocol*>(session->connection), nullptr, session->connectionArg, message);
         }
     } __finally {
         if (AbnormalTermination()) {

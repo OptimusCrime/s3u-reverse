@@ -22,6 +22,7 @@
 //   list is not empty; found: EAX = the entry at the index, else 0.
 
 #include "game/call.h"
+#include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -38,8 +39,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void* __fastcall Lobby_CSocketAddress_Copy(void* self, void*,
-                                           const void* other);  // game/net/lobby_socket_address.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
@@ -50,7 +49,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kAddressCopy = 0x005ecd50;       // CSocketAddress(const CSocketAddress&)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uint32_t kSocketAddressBytes = 0x24;
 constexpr std::uint32_t kSendersAt = 0x2c;
@@ -85,8 +83,8 @@ std::uint32_t NewCopy(std::uint32_t address) {
     std::uint32_t copy = 0;
     __try {
         copy = static_cast<std::uint32_t>(
-            reinterpret_cast<std::uintptr_t>(S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy)(
-                block, nullptr, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(address)))));
+            reinterpret_cast<std::uintptr_t>(reinterpret_cast<lobby::SocketAddress*>(block)->Copy(
+                reinterpret_cast<const void*>(static_cast<std::uintptr_t>(address)))));
     } __finally {
         if (AbnormalTermination()) {
             FreeAndPass(block);

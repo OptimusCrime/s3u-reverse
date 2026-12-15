@@ -57,6 +57,7 @@
 //   to itself (0x600e80), the local and the argument destroyed (0x602190).
 //   EAX: the last destructor's.
 
+#include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/vtables.h"
@@ -103,31 +104,11 @@ namespace s3re::game {
 namespace {
 
 #pragma pack(push, 1)
-// Lobby::priv::CPlayerIndex (12 bytes).
-struct PlayerIndexEntry {
-    std::uint32_t vtable;    // +0 0x65d5ec
-    std::uint32_t key;       // +4
-    std::uint32_t protocol;  // +8 the player's CPlayerProtocol (owned)
-};
-static_assert(sizeof(PlayerIndexEntry) == 12);
+using lobby_protocol::PlayerIndex;
 
-// Lobby::CLobbyProtocol: the index vector.
-struct LobbyProtocolIndex {
-    std::uint8_t unknown00[0x20];  // +0x00
-    watcom::VectorBase index;      // +0x20 sorted by key (its length at +0x34)
-    std::uint32_t openArgs[3];     // +0x3c the arguments OpenPlayer passes to 0x606970
-};
-static_assert(offsetof(LobbyProtocolIndex, index) == 0x20);
+using lobby_protocol::LobbyProtocol;
 
-// Lobby::priv::CPlayerProtocol: the acknowledgement fields.
-struct PlayerProtocolAcks {
-    std::uint8_t unknown000[0x178];  // +0x000
-    watcom::VectorBase pending;      // +0x178 a dword vector (ids waiting for their acknowledgement)
-    std::uint8_t unknown194[8];      // +0x194
-    std::uint32_t acknowledged;      // +0x19c the last value acknowledged
-};
-static_assert(offsetof(PlayerProtocolAcks, pending) == 0x178);
-static_assert(offsetof(PlayerProtocolAcks, acknowledged) == 0x19c);
+using lobby_protocol::PlayerProtocol;
 
 // A skip-list dictionary element as base_insert takes it.
 struct MessageBlockElement {
@@ -201,20 +182,20 @@ std::uint32_t ScalarDelete(void* self, std::uint32_t flags, std::uintptr_t destr
 }
 
 // The index vector's find (slot 3).
-std::uint32_t FindIndex(watcom::VectorBase* index, const PlayerIndexEntry* entry, std::uint32_t start,
+std::uint32_t FindIndex(watcom::VectorBase* index, const PlayerIndex* entry, std::uint32_t start,
                         std::int32_t* at) {
-    using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase*, void*, const PlayerIndexEntry*, std::uint32_t,
+    using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase*, void*, const PlayerIndex*, std::uint32_t,
                                               std::int32_t*);
     const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(index->vtable));
     return vtable[kFindSlot](index, nullptr, entry, start, at);
 }
 
-PlayerIndexEntry* EntryAt(const watcom::VectorBase* index, std::uint32_t at);
+PlayerIndex* EntryAt(const watcom::VectorBase* index, std::uint32_t at);
 
 // The entry of a key as GetPlayer finds it (an unknown key: position -1,
 // checked; an empty index first gets an entry).
-PlayerIndexEntry* FindEntry(watcom::VectorBase* players, std::uint32_t key) {
-    PlayerIndexEntry probe;
+PlayerIndex* FindEntry(watcom::VectorBase* players, std::uint32_t key) {
+    PlayerIndex probe;
     S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&probe, nullptr, key);
     std::int32_t at = 0;
     std::int32_t position = -1;
@@ -227,8 +208,8 @@ PlayerIndexEntry* FindEntry(watcom::VectorBase* players, std::uint32_t key) {
     return EntryAt(players, checked);
 }
 
-PlayerIndexEntry* EntryAt(const watcom::VectorBase* index, std::uint32_t at) {
-    return reinterpret_cast<PlayerIndexEntry*>(static_cast<std::uintptr_t>(index->data)) + at;
+PlayerIndex* EntryAt(const watcom::VectorBase* index, std::uint32_t at) {
+    return reinterpret_cast<PlayerIndex*>(static_cast<std::uintptr_t>(index->data)) + at;
 }
 
 }  // namespace
@@ -236,12 +217,12 @@ PlayerIndexEntry* EntryAt(const watcom::VectorBase* index, std::uint32_t at) {
 std::uint32_t __fastcall Lobby_CMemoryBlock_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void* edx, std::uint32_t key);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(void* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(void* self, void* edx, std::uint32_t key);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void* edx, std::uint32_t key);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_AnswerPlayer(void* self, void* edx, std::uint32_t key);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(void* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
+std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
+std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
+std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
+std::uint32_t __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
+std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* edx, std::uint32_t key,
                                                        std::uint32_t value);
 std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* edx, std::uint32_t result);
@@ -260,17 +241,17 @@ S3RE_HOOK(0x00603f00, Lobby_CPlayerProtocol_ScalarDeletingDestructor, DeletingFn
           Original_Lobby_CPlayerProtocol_ScalarDeletingDestructor, Lobby_CPlayerProtocol_ScalarDeletingDestructor);
 S3RE_HOOK(0x00606ed0, Lobby_CLobbyProtocol_ScalarDeletingDestructor, DeletingFn,
           Original_Lobby_CLobbyProtocol_ScalarDeletingDestructor, Lobby_CLobbyProtocol_ScalarDeletingDestructor);
-S3RE_HOOK(0x00608ee0, Lobby_CLobbyProtocol_HasPlayer, This1Fn, Original_Lobby_CLobbyProtocol_HasPlayer,
+S3RE_HOOK(0x00608ee0, Lobby_CLobbyProtocol_HasPlayer, decltype(&Lobby_CLobbyProtocol_HasPlayer), Original_Lobby_CLobbyProtocol_HasPlayer,
           Lobby_CLobbyProtocol_HasPlayer);
-S3RE_HOOK(0x00608f80, Lobby_CLobbyProtocol_GetPlayerKeyAt, This1Fn, Original_Lobby_CLobbyProtocol_GetPlayerKeyAt,
+S3RE_HOOK(0x00608f80, Lobby_CLobbyProtocol_GetPlayerKeyAt, decltype(&Lobby_CLobbyProtocol_GetPlayerKeyAt), Original_Lobby_CLobbyProtocol_GetPlayerKeyAt,
           Lobby_CLobbyProtocol_GetPlayerKeyAt);
-S3RE_HOOK(0x00609010, Lobby_CLobbyProtocol_GetPlayer, This1Fn, Original_Lobby_CLobbyProtocol_GetPlayer,
+S3RE_HOOK(0x00609010, Lobby_CLobbyProtocol_GetPlayer, decltype(&Lobby_CLobbyProtocol_GetPlayer), Original_Lobby_CLobbyProtocol_GetPlayer,
           Lobby_CLobbyProtocol_GetPlayer);
-S3RE_HOOK(0x00608a80, Lobby_CLobbyProtocol_OpenPlayer, This1Fn, Original_Lobby_CLobbyProtocol_OpenPlayer,
+S3RE_HOOK(0x00608a80, Lobby_CLobbyProtocol_OpenPlayer, decltype(&Lobby_CLobbyProtocol_OpenPlayer), Original_Lobby_CLobbyProtocol_OpenPlayer,
           Lobby_CLobbyProtocol_OpenPlayer);
-S3RE_HOOK(0x00608c90, Lobby_CLobbyProtocol_AnswerPlayer, This1Fn, Original_Lobby_CLobbyProtocol_AnswerPlayer,
+S3RE_HOOK(0x00608c90, Lobby_CLobbyProtocol_AnswerPlayer, decltype(&Lobby_CLobbyProtocol_AnswerPlayer), Original_Lobby_CLobbyProtocol_AnswerPlayer,
           Lobby_CLobbyProtocol_AnswerPlayer);
-S3RE_HOOK(0x00605d90, Lobby_CPlayerProtocol_AcknowledgeUpTo, This1Fn, Original_Lobby_CPlayerProtocol_AcknowledgeUpTo,
+S3RE_HOOK(0x00605d90, Lobby_CPlayerProtocol_AcknowledgeUpTo, decltype(&Lobby_CPlayerProtocol_AcknowledgeUpTo), Original_Lobby_CPlayerProtocol_AcknowledgeUpTo,
           Lobby_CPlayerProtocol_AcknowledgeUpTo);
 S3RE_HOOK(0x00609b10, Lobby_MessageBlockDict_Insert, This2Fn, Original_Lobby_MessageBlockDict_Insert,
           Lobby_MessageBlockDict_Insert);
@@ -299,9 +280,9 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(void* sel
 }
 
 // Purpose: Whether the lobby protocol has a player with this key.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void* /*edx*/, std::uint32_t key) {
-    watcom::VectorBase* const index = &static_cast<LobbyProtocolIndex*>(self)->index;
-    PlayerIndexEntry probe;
+std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key) {
+    watcom::VectorBase* const index = &reinterpret_cast<LobbyProtocol*>(self)->players;
+    PlayerIndex probe;
     S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&probe, nullptr, key);
     std::int32_t at = 0;  // (the original reuses the argument's stack slot)
     const bool found = index->length != 0 && FindIndex(index, &probe, 0, &at) != 0;
@@ -311,8 +292,8 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void* /*edx*
 
 // Purpose: The key of the player at a position of the lobby protocol's
 // index (positions outside are clamped).
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(void* self, void* /*edx*/, std::uint32_t index) {
-    watcom::VectorBase* const players = &static_cast<LobbyProtocolIndex*>(self)->index;
+std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t index) {
+    watcom::VectorBase* const players = &reinterpret_cast<LobbyProtocol*>(self)->players;
     const std::uint32_t at = watcom::CheckedIndex(players, static_cast<std::int32_t>(index), [&] {
         return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
             reinterpret_cast<watcom::VectorBase*>(players), nullptr, 1);
@@ -322,17 +303,17 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(void* self, void* /
 
 // Purpose: The protocol state of the player with this key (an unknown key
 // gives the first entry's; an empty index first gets an entry).
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(void* self, void* /*edx*/, std::uint32_t key) {
-    return FindEntry(&static_cast<LobbyProtocolIndex*>(self)->index, key)->protocol;
+std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key) {
+    return FindEntry(&reinterpret_cast<LobbyProtocol*>(self)->players, key)->protocol;
 }
 
 namespace {
 
 // The entry of a key, added to the index first when it is new.
-PlayerIndexEntry* AddOrFindEntry(void* self, std::uint32_t key) {
-    watcom::VectorBase* const players = &static_cast<LobbyProtocolIndex*>(self)->index;
-    if ((S3RE_CALL(kHasPlayer, Lobby_CLobbyProtocol_HasPlayer)(self, nullptr, key) & 0xFF) == 0) {
-        PlayerIndexEntry entry;
+PlayerIndex* AddOrFindEntry(void* self, std::uint32_t key) {
+    watcom::VectorBase* const players = &static_cast<LobbyProtocol*>(self)->players;
+    if ((reinterpret_cast<lobby_protocol::LobbyProtocol*>(self)->HasPlayer(key) & 0xFF) == 0) {
+        PlayerIndex entry;
         S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&entry, nullptr, key);
         S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
             reinterpret_cast<watcom::VectorBase*>(players), nullptr, players->length, Address(&entry));
@@ -345,26 +326,26 @@ PlayerIndexEntry* AddOrFindEntry(void* self, std::uint32_t key) {
 
 // Purpose: Opens the protocol of the player with this key, adding the
 // player to the index first when it is new.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void* /*edx*/, std::uint32_t key) {
-    const LobbyProtocolIndex* const lobby = static_cast<LobbyProtocolIndex*>(self);
-    PlayerIndexEntry* const entry = AddOrFindEntry(self, key);
-    return S3RE_CALL(kPlayerIndexOpen, Lobby_CPlayerIndex_Open)(entry, nullptr, lobby->openArgs[0],
-                                                                lobby->openArgs[1], lobby->openArgs[2]);
+std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key) {
+    const LobbyProtocol* const lobby = reinterpret_cast<LobbyProtocol*>(self);
+    PlayerIndex* const entry = AddOrFindEntry(self, key);
+    return S3RE_CALL(kPlayerIndexOpen, Lobby_CPlayerIndex_Open)(entry, nullptr, lobby->listener,
+                                                                lobby->unk40, lobby->unk44);
 }
 
 // Purpose: Answers the connection request of the player with this key
 // (probably), adding the player to the index first when it is new.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_AnswerPlayer(void* self, void* /*edx*/, std::uint32_t key) {
-    const LobbyProtocolIndex* const lobby = static_cast<LobbyProtocolIndex*>(self);
-    PlayerIndexEntry* const entry = AddOrFindEntry(self, key);
+std::uint32_t __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key) {
+    const LobbyProtocol* const lobby = reinterpret_cast<LobbyProtocol*>(self);
+    PlayerIndex* const entry = AddOrFindEntry(self, key);
     return S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(
-        entry, nullptr, lobby->openArgs[0], lobby->openArgs[1], lobby->openArgs[2], kAnswerArg4, kAnswerArg5);
+        entry, nullptr, lobby->listener, lobby->unk40, lobby->unk44, kAnswerArg4, kAnswerArg5);
 }
 
 // Purpose: Takes an acknowledgement up to `value`: the ids below it leave
 // the front of the list of ids waiting for one.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(void* self, void* /*edx*/, std::uint32_t value) {
-    PlayerProtocolAcks* const player = static_cast<PlayerProtocolAcks*>(self);
+std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value) {
+    PlayerProtocol* const player = reinterpret_cast<PlayerProtocol*>(self);
     if (value < player->acknowledged) {
         return value;
     }
@@ -480,8 +461,8 @@ std::uintptr_t Raw(Fn fn) {
 // Wrong versions: GetPlayer passes 0 as the find's start; the
 // acknowledgement keeps the old value when the list empties.
 std::uint32_t __fastcall WrongGetPlayer(void* self, void* edx, std::uint32_t key) {
-    watcom::VectorBase* const players = &static_cast<LobbyProtocolIndex*>(self)->index;
-    PlayerIndexEntry probe;
+    watcom::VectorBase* const players = &static_cast<LobbyProtocol*>(self)->players;
+    PlayerIndex probe;
     Call(kPlayerIndexConstruct, Address(&probe), key);
     std::int32_t at = 0;
     std::int32_t position = -1;
@@ -496,10 +477,10 @@ std::uint32_t __fastcall WrongGetPlayer(void* self, void* edx, std::uint32_t key
 }
 
 std::uint32_t __fastcall WrongAcknowledge(void* self, void* edx, std::uint32_t value) {
-    const std::uint32_t old = static_cast<PlayerProtocolAcks*>(self)->acknowledged;
-    const std::uint32_t result = Lobby_CPlayerProtocol_AcknowledgeUpTo(self, edx, value);
+    const std::uint32_t old = static_cast<PlayerProtocol*>(self)->acknowledged;
+    const std::uint32_t result = Lobby_CPlayerProtocol_AcknowledgeUpTo(reinterpret_cast<lobby_protocol::PlayerProtocol*>(self), edx, value);
     if (result == 0) {
-        static_cast<PlayerProtocolAcks*>(self)->acknowledged = old;
+        static_cast<PlayerProtocol*>(self)->acknowledged = old;
     }
     return result;
 }

@@ -56,6 +56,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
+#include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -75,11 +76,9 @@ std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(lobby::PrivateChat* self,
                                                                    void*);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(void* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(void* self, void*,
+std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void*);  // game/net/protocol_players.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void*,
                                                              std::uint32_t index);  // game/net/protocol_index.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(void* self, void*,
-                                                            std::uint32_t index);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);  // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(lobby::PrivateChat* self,
                                                             void*);      // game/net/lobby_client_records.cpp
@@ -221,8 +220,8 @@ std::uint32_t UpdatePlayers(LobbySession* session, std::uint32_t sender, bool ke
     do {
         if (!keepSender ||
             Call(S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt), protocol, i) != sender) {
-            Call(S3RE_CALL(kProtocolUpdatePlayer, Lobby_CLobbyProtocol_Update_608ea0), protocol,
-                 Call(S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt), protocol, i));
+            reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->Update_608ea0(
+                Call(S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt), protocol, i));
         }
         ++i;
         count = Call(S3RE_CALL(kPlayerCount, Lobby_CLobbyProtocol_GetPlayerCount), protocol);

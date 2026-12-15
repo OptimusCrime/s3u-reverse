@@ -11,6 +11,7 @@
 #include "game/framework/netsession_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/net/net_thread_layout.h"
+#include "game/net/socket_address.h"
 #include "game/sound/sound_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/menus_layout.h"
@@ -449,7 +450,7 @@ std::uint32_t __fastcall Lobby_CLMMessageHandler_OnMessage25(void* self, void* e
 std::uint32_t __fastcall Lobby_CLMMessageHandler_OnMessage33(void* self, void* edx, std::uint32_t key, const void* message);  // 0x5f2ed0 game/net/lobby_message_handler.cpp
 std::uint32_t __fastcall Lobby_CLMMessageHandler_OnMessage28(void* self, void* edx, std::uint32_t key, const void* message);  // 0x5f3790 game/net/lobby_message_handler.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Describe(void* self, void*, std::uint32_t result);  // 0x5d9cc0 game/net/lobby_player_records.cpp
-std::uint32_t __fastcall Lobby_CSocketAddress_vf00(void* self, void*, std::uint32_t a);  // 0x5ed210 game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_CSocketAddress_vf00(lobby::SocketAddress* self, void*, std::uint32_t a);  // 0x5ed210 game/net/lobby_socket_address.cpp
 void* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x5ed970 game/net/lobby_socket_error.cpp
 s3re::msvc6::String* __fastcall Lobby_CSocketError_Describe(void* self, void*, s3re::msvc6::String* result);  // 0x5eda90 game/net/lobby_socket_error.cpp
 void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x5ee0c0 game/net/lobby_udp_session.cpp

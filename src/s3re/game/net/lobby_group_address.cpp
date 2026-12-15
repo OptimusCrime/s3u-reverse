@@ -11,6 +11,7 @@
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/socket_address.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -24,8 +25,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
-    void* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::lobby {
@@ -39,7 +38,6 @@ S3RE_HOOK(0x005db390, LobbyClient_CGroup_GetAddressText, GroupAddressTextFn, Ori
 
 namespace {
 
-constexpr std::uintptr_t kAddressText = 0x005ecee0;  // CSocketAddress: the address as text (result, withPort)
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the copy passes a literal -1
 
 void CopyText(String* result, String* local) {
@@ -62,7 +60,8 @@ void CopyText(String* result, String* local) {
 // probably for joining its game.
 String* __fastcall LobbyClient_CGroup_GetAddressText(Group* self, void* /*edx*/, String* result) {
     String local;
-    S3RE_CALL(kAddressText, Lobby_CSocketAddress_GetText)(self->record30, nullptr, &local, 0);
+    reinterpret_cast<lobby::SocketAddress*>(reinterpret_cast<lobby::SocketAddress*>(self->record30))
+        ->GetText(&local, 0);
     CopyText(result, &local);
     msvc6::detail::Erase(&local, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&local);

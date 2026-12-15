@@ -38,6 +38,7 @@
 #include "game/debug_log.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
+#include "game/net/socket_address.h"
 #include "game/tables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -54,14 +55,14 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_ReadMessageDword4(void* self, void*);  // game/net/lobby_socket_address.cpp
-void* __fastcall Lobby_CSocketAddress_Copy(void* self, void*,
+void* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void*,
                                            const void* other);       // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);  // game/net/lobby_socket_address.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
     void* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
-    const msvc6::String* text, lobby::SocketAddressRecord address,
+    const msvc6::String* text, lobby::SocketAddress address,
     std::uint32_t unk50);  // game/net/lobby_player_records.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp

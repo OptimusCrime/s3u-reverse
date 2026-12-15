@@ -40,6 +40,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/protocol_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -106,12 +107,7 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void*, std::uint32_t flags
                                        std::uint32_t e, const void* record, const void* bytes,
                                        std::uint32_t count);  // game/net/lobby_session_set_fields.cpp
 void __fastcall Lobby_HideGroup(void* self, void*, const void* group);       // game/net/lobby_hide_group.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ec0(void* self, void*,
-                                                            std::uint32_t index);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(void* self, void*);   // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(void* self, void*,
-                                                            std::uint32_t index);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(void* self, void*,
+std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void*,
                                                              std::uint32_t index);  // game/net/protocol_index.cpp
 void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void*,
                                              void* result);  // game/net/lobby_message_fields.cpp
@@ -1355,19 +1351,18 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf22_sub48(void* self, void* 
     if (session->answerReceived != 0) {
         AssertWithCStringCondition(texts::kNotAnswerReceived.c_str(), kThrowDataError, kAnswerReceivedLine);
     }
-    S3RE_CALL(kProtocolUpdateSender, Lobby_CLobbyProtocol_Update_608ec0)(AsPointer(session->connection), nullptr,
-                                                                         sender);
+    reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->Update_608ec0(sender);
     session->answerReceived = 1;
     TakeServers(session, message);
     std::uint32_t count =
-        S3RE_CALL(kPlayerCount, Lobby_CLobbyProtocol_GetPlayerCount)(AsPointer(session->connection), nullptr);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->GetPlayerCount();
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(count); ++i) {
-        S3RE_CALL(kProtocolUpdatePlayer, Lobby_CLobbyProtocol_Update_608ea0)(
-            AsPointer(session->connection), nullptr,
-            S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt)(AsPointer(session->connection), nullptr,
-                                                                         static_cast<std::uint32_t>(i)));
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+            ->Update_608ea0(S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt)(
+                reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection)), nullptr,
+                static_cast<std::uint32_t>(i)));
         count =
-            S3RE_CALL(kPlayerCount, Lobby_CLobbyProtocol_GetPlayerCount)(AsPointer(session->connection), nullptr);
+            reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->GetPlayerCount();
     }
     session->connectionArg = 0;
     return count;
@@ -1477,8 +1472,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf29_sub48(void* self, void* 
     if (session->answerReceived != 0) {
         AssertBothCStrings(texts::kNotAnswerReceived.c_str(), kThrowDataError, kLogonAnsweredLine);
     }
-    S3RE_CALL(kProtocolUpdateSender, Lobby_CLobbyProtocol_Update_608ec0)(AsPointer(session->connection), nullptr,
-                                                                         sender);
+    reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->Update_608ec0(sender);
     session->answerReceived = 1;
     session->answerCode = kLogonAnswerState;
     session->patchDword = S3RE_CALL(kAnswerDword4, Lobby_CLMMessage18_GetDword4)(AsPointer(message), nullptr);
@@ -1487,18 +1481,18 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf29_sub48(void* self, void* 
     TakeList(VectorOf(session->patchIds), message, kListBc);
     session->connectionArg = sender;
     std::uint32_t count =
-        S3RE_CALL(kPlayerCount, Lobby_CLobbyProtocol_GetPlayerCount)(AsPointer(session->connection), nullptr);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->GetPlayerCount();
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(count); ++i) {
         const std::uint32_t at = static_cast<std::uint32_t>(i);
-        if (session->patchDword != 0 || S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt)(
-                                            AsPointer(session->connection), nullptr, at) != sender) {
-            S3RE_CALL(kProtocolUpdatePlayer, Lobby_CLobbyProtocol_Update_608ea0)(
-                AsPointer(session->connection), nullptr,
-                S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt)(AsPointer(session->connection),
-                                                                             nullptr, at));
+        if (session->patchDword != 0 ||
+            reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->GetPlayerKeyAt(at) !=
+                sender) {
+            reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+                ->Update_608ea0(S3RE_CALL(kPlayerKeyAt, Lobby_CLobbyProtocol_GetPlayerKeyAt)(
+                    reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection)), nullptr, at));
         }
         count =
-            S3RE_CALL(kPlayerCount, Lobby_CLobbyProtocol_GetPlayerCount)(AsPointer(session->connection), nullptr);
+            reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->GetPlayerCount();
     }
     return count;
 }

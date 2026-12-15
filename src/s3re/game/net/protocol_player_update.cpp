@@ -47,7 +47,7 @@
 #include "game/globals.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
-#include "game/net/protocol_player.h"
+#include "game/net/protocol_layout.h"
 #include "game/tables.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -68,16 +68,11 @@ std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(void* self,
                                                                 void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
     void* self, void*, std::uint32_t value);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(
-    void* self, void*, std::uint32_t value);  // game/net/protocol_player_state.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_IsClosedOrIdle(void* self, void*);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void*,
                                                           std::uint32_t result);  // game/net/protocol_index.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);        // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void*,
                                                       const void* other);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(void* self,
-                                                                    void*);  // game/net/protocol_player_state.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipListIterBase;
@@ -107,7 +102,7 @@ namespace {
 
 using namespace lobby_frames;
 using lobby_protocol::BlockIterator;
-using lobby_protocol::PlayerState;
+using lobby_protocol::PlayerProtocol;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kIteratorConstruct = 0x00609fd0;   // WCSkipListIterBase(dict)
@@ -161,9 +156,9 @@ using DeleteFn = std::uint32_t(__cdecl*)(std::uint32_t block);
 
 // The counting skip list's entry for the block's first message id (found
 // or inserted), counted up.
-void CountResend(PlayerState* p, std::uint32_t block) {
-    const std::uint32_t list = Address(p->skipList0c0);
-    auto* const key = reinterpret_cast<std::uint32_t*>(p->skipList0c0 + kCountKeyOffset);
+void CountResend(PlayerProtocol* p, std::uint32_t block) {
+    const std::uint32_t list = Address(p->sends.list);
+    auto* const key = reinterpret_cast<std::uint32_t*>(p->sends.list + kCountKeyOffset);
     *key = reinterpret_cast<framework::CLMMessageBlock*>(block)->FirstMessageId();
     std::uint32_t entry = Call(S3RE_CALL(kCountFind, watcom::WCSkipNonTempBase_BaseFind), list, Address(key));
     if (entry == 0) {
@@ -184,8 +179,8 @@ std::uint32_t ResendAt(VectorBase* resend, std::uint32_t index) {
 
 }  // namespace
 
-using UpdateFn = std::uint32_t(__fastcall*)(PlayerState* self, void* edx, std::uint32_t now);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* self, void* edx, std::uint32_t now);
+using UpdateFn = std::uint32_t(__fastcall*)(PlayerProtocol* self, void* edx, std::uint32_t now);
+std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* self, void* edx, std::uint32_t now);
 
 S3RE_HOOK(0x006049c0, Lobby_CPlayerProtocol_Update, UpdateFn, Original_Lobby_CPlayerProtocol_Update,
           Lobby_CPlayerProtocol_Update);
@@ -193,7 +188,7 @@ S3RE_HOOK(0x006049c0, Lobby_CPlayerProtocol_Update, UpdateFn, Original_Lobby_CPl
 // Purpose: the per-player protocol tick: sends queued messages, resends
 // blocks the other side has not acknowledged, sends acknowledgements, and
 // marks the connection timed out when nothing has come back for too long.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*edx*/, std::uint32_t now) {
+std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, std::uint32_t now) {
     BlockIterator it{};
     VectorBase resend{};
     std::uint8_t block[kBlockBytes] = {};
@@ -203,7 +198,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
     std::uint32_t eax = 0;
     Guarded(c, [&] {
         Call(S3RE_CALL(kIteratorConstruct, watcom::SkipListIterConstructor_609fd0), &it,
-             Address(&p->sendConnection));
+             Address(p->sentBlocks.list));
         it.vtable = vtables::kWCValSkipListDictIter_MessageBlock;
         c.Push(kIteratorUnwind, &it);
         Call(S3RE_CALL(kResendConstruct, watcom::VectorConstructor_609ff0), &resend, kResendCapacity, kResendGrow);
@@ -218,9 +213,9 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
 
         bool idle = false;
         if (p->sendQueue.length != 0) {
-            Call(S3RE_CALL(kSendQueued, Lobby_CPlayerProtocol_SendQueuedMessages), p, now);
+            p->SendQueuedMessages(now);
         }
-        if (p->sentBlockCount == 0 && p->pending.length == 0 && p->acknowledged == p->nextReceived + 1) {
+        if (p->sentBlocks.count == 0 && p->pending.length == 0 && p->acknowledged == p->nextReceived + 1) {
             idle = true;
         }
 
@@ -238,8 +233,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
 
         bool stamp = false;
         if (static_cast<std::int32_t>(now - p->sinceStamp) >= static_cast<std::int32_t>(p->stamp250) &&
-            static_cast<std::uint8_t>(Call(S3RE_CALL(kIsClosedOrIdle, Lobby_CPlayerProtocol_IsClosedOrIdle), p)) ==
-                0) {
+            static_cast<std::uint8_t>(p->IsClosedOrIdle()) == 0) {
             bool resent = false;
             if (static_cast<std::int32_t>(p->unk24c) < kResendSteps) {
                 const TimeGetTimeImport clock = g_importTimeGetTime.get();
@@ -290,7 +284,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
                     }
                     reinterpret_cast<framework::CLMMessageBlock*>(block)->AppendMessage(acknowledge);
                 }
-                reinterpret_cast<framework::CLMGeneric*>(minMissing)->WriteDword(p->unk198 + 1);
+                reinterpret_cast<framework::CLMGeneric*>(minMissing)->WriteDword(p->acknowledgedInOrder + 1);
                 reinterpret_cast<framework::CLMMessageBlock*>(block)->AppendMessage(minMissing);
                 auto send = [&](std::uint32_t what) {
                     const auto* const vtable = static_cast<const std::uintptr_t*>(
@@ -320,7 +314,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
                     sendAcknowledgements = idle ? since >= kIdleAcknowledgeDelay : since >= delays[p->unk24c];
                 }
                 if (sendAcknowledgements) {
-                    Call(S3RE_CALL(kSendAcknowledgements, Lobby_CPlayerProtocol_SendAcknowledgements), p);
+                    p->SendAcknowledgements();
                     stamp = true;
                 }
             }
@@ -498,10 +492,10 @@ void Compare(test::Context& ctx, UpdateFn original, UpdateFn ours, int cases) {
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
-        auto* const p = reinterpret_cast<PlayerState*>(initial.data());
+        auto* const p = reinterpret_cast<PlayerProtocol*>(initial.data());
         const std::uint32_t now = rng.Next32();
         p->sendQueue.length = rng.Chance(1, 2) ? 0 : 1 + rng.Below(3);
-        p->sentBlockCount = rng.Chance(1, 2) ? 0 : rng.Next32();
+        p->sentBlocks.count = rng.Chance(1, 2) ? 0 : rng.Next32();
         p->pending.length = rng.Chance(1, 2) ? 0 : rng.Below(4);
         p->pending.data = test::scene::SceneAt(kIdsAt);
         p->nextReceived = rng.Next32();
@@ -539,7 +533,7 @@ void Compare(test::Context& ctx, UpdateFn original, UpdateFn ours, int cases) {
             const void* fake = reinterpret_cast<const void*>(&FakeClock);
             test::PatchBytes(g_importTimeGetTime.address(), &fake, sizeof(fake));
             test::scene::Result result = test::scene::Run(initial.data(), options, [&] {
-                return f(reinterpret_cast<PlayerState*>(test::scene::ScenePtr(0)), nullptr, now);
+                return f(reinterpret_cast<PlayerProtocol*>(test::scene::ScenePtr(0)), nullptr, now);
             }, &stubs);
             test::UnpatchBytes(g_importTimeGetTime.address());
             return result;
@@ -553,7 +547,7 @@ void Compare(test::Context& ctx, UpdateFn original, UpdateFn ours, int cases) {
 }
 
 // Wrong: a clock one millisecond later.
-std::uint32_t __fastcall WrongUpdate(PlayerState* self, void* edx, std::uint32_t now) {
+std::uint32_t __fastcall WrongUpdate(PlayerProtocol* self, void* edx, std::uint32_t now) {
     return Lobby_CPlayerProtocol_Update(self, edx, now + 1);
 }
 

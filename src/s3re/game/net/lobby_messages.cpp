@@ -56,6 +56,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/socket_address.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -71,8 +72,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void* __fastcall Lobby_CSocketAddress_CopySockAddr(void* self, void*,
-                                                   void* result);  // game/net/lobby_socket_address.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall GamePlayerStatusIndex(::s3re::watcom::VectorBase* self, void*,
@@ -128,7 +127,6 @@ struct GamePlayerStatus {
 #pragma pack(pop)
 static_assert(sizeof(GamePlayerStatus) == 0x18);
 
-constexpr std::uintptr_t kCopySockAddr = 0x005ed1d0;  // CSocketAddress::CopySockAddr(result) (resolves first)
 constexpr std::uint32_t kGroupHasAddress = 0x400;     // flags: the group record follows
 
 void AppendField(void* self, const void* bytes, std::uint32_t size) {
@@ -146,8 +144,9 @@ void AppendString(void* self, const String* text) {
 // The sockaddr of a CSocketAddress (resolved first), copied once more.
 void AppendSockAddr(void* self, const void* address) {
     std::uint8_t resolved[16];
-    const auto* p = static_cast<const std::uint8_t*>(S3RE_CALL(kCopySockAddr, Lobby_CSocketAddress_CopySockAddr)(
-        const_cast<void*>(address), nullptr, resolved));
+    const auto* p = static_cast<const std::uint8_t*>(
+        reinterpret_cast<lobby::SocketAddress*>(reinterpret_cast<lobby::SocketAddress*>(const_cast<void*>(address)))
+            ->CopySockAddr(resolved));
     std::uint8_t copy[16];
     std::memcpy(copy, p, sizeof(copy));
     AppendField(self, copy, sizeof(copy));

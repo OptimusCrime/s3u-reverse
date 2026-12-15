@@ -25,6 +25,7 @@
 // _Tidy. The original's unwinding (FuncInfo 0x68a1d0) destroys a live
 // temporary's string; ours does the same in __finally blocks.
 
+#include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -47,8 +48,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(
-    void* self, void*, const void* sockaddr);  // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uint32_t s, std::uint32_t buffer, std::uint32_t length,
                                                 std::uint32_t flags, std::uint32_t from,
                                                 std::uint32_t fromLength);  // game/net/lobby_winsock.cpp
@@ -75,19 +74,15 @@ struct UdpReceiveFields {
     std::uint32_t socket;  // +0x28
     VectorBase senders;    // +0x2c WCPtrSortedVector<CSocketAddress>
 };
-struct SocketAddressTemp {  // Lobby::CSocketAddress (0x24 bytes)
-    std::uint8_t bytes[0x14];
-    std::uint8_t text[0x10];  // +0x14 a string (empty)
-};
+using lobby::SocketAddress;
+
 #pragma pack(pop)
 static_assert(offsetof(UdpReceiveFields, senders) == 0x2c);
-static_assert(sizeof(SocketAddressTemp) == 0x24);
 
 constexpr std::uintptr_t kRecvFrom = 0x005ec990;         // CWinsockLoader::recvfrom (fastcall)
 constexpr std::uintptr_t kLastError = 0x005ec8c0;        // WSAGetLastError wrapper
 constexpr std::uintptr_t kThrowSocketError = 0x005edd80;  // (fastcall text, file; line, error)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall text, file; line)
-constexpr std::uintptr_t kAddressConstruct = 0x005ecd00;  // CSocketAddress(const sockaddr*)
 constexpr std::uintptr_t kInsertAt = 0x00428d10;         // insertAt(index, &value)
 constexpr std::uint32_t kSockAddrBytes = 16;
 constexpr std::uint32_t kSocketError = 0xffffffffu;
@@ -111,9 +106,9 @@ void* Ptr(std::uint32_t p) {
 
 constexpr std::uint32_t kNpos = 0xffffffffu;
 
-void DestroyText(SocketAddressTemp* address) {
-    reinterpret_cast<msvc6::String*>(address->text)->Erase(0, kNpos);
-    reinterpret_cast<msvc6::String*>(address->text)->Tidy(1);
+void DestroyText(SocketAddress* address) {
+    address->host.Erase(0, kNpos);
+    address->host.Tidy(1);
 }
 
 std::uint32_t Find(VectorBase* senders, std::uint32_t* key, std::uint32_t mode, std::uint32_t* index) {
@@ -124,8 +119,8 @@ std::uint32_t Find(VectorBase* senders, std::uint32_t* key, std::uint32_t mode, 
 // Whether the sender list holds an address equal to `from` (through a
 // temporary CSocketAddress).
 bool IsKnownSender(VectorBase* senders, const std::uint8_t* from) {
-    SocketAddressTemp temporary;
-    S3RE_CALL(kAddressConstruct, Lobby_CSocketAddress_ConstructFromSockAddr)(&temporary, nullptr, from);
+    SocketAddress temporary;
+    temporary.ConstructFromSockAddr(from);
     bool found = false;
     __try {
         std::uint32_t key = Word(&temporary);
@@ -138,8 +133,8 @@ bool IsKnownSender(VectorBase* senders, const std::uint8_t* from) {
 }
 
 std::uint32_t SenderIndex(VectorBase* senders, const std::uint8_t* from) {
-    SocketAddressTemp temporary;
-    S3RE_CALL(kAddressConstruct, Lobby_CSocketAddress_ConstructFromSockAddr)(&temporary, nullptr, from);
+    SocketAddress temporary;
+    temporary.ConstructFromSockAddr(from);
     std::uint32_t result = 0;
     __try {
         std::uint32_t key = Word(&temporary);
@@ -187,11 +182,11 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(void* self, void* /*edx*/, ch
     }
     VectorBase* const senders = &p->senders;
     if (!IsKnownSender(senders, from)) {
-        void* const block = msvc6::GameOperatorNew(sizeof(SocketAddressTemp));
+        void* const block = msvc6::GameOperatorNew(sizeof(SocketAddress));
         std::uint32_t address = 0;
         if (block != nullptr) {
             address = Word(
-                S3RE_CALL(kAddressConstruct, Lobby_CSocketAddress_ConstructFromSockAddr)(block, nullptr, from));
+                reinterpret_cast<lobby::SocketAddress*>(block)->ConstructFromSockAddr(from));
         }
         *lplpFrom = address;
         if (address == 0) {

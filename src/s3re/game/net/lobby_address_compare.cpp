@@ -22,6 +22,7 @@
 //   network byte order as stored), ties broken by the port (+6, unsigned):
 //   EAX = 1 or 0.
 
+#include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "game/tables.h"
 #include "hooks.h"
@@ -52,15 +53,8 @@ struct CServerData {
 };
 static_assert(sizeof(CServerData) == 0x20);
 
-struct SocketAddress {
-    std::uint32_t vtable;   // +0x00
-    std::uint16_t family;   // +0x04
-    std::uint16_t port;     // +0x06
-    std::uint32_t address;  // +0x08
-    std::uint8_t padding[8];  // +0x0c
-    String host;            // +0x14
-};
-static_assert(sizeof(SocketAddress) == 0x24);
+using lobby::SocketAddress;
+
 #pragma pack(pop)
 
 // The inlined std::string::compare(other): <0, 0 or >0 (as -1, 0, 1).
@@ -98,15 +92,15 @@ std::uint32_t HostNameLess(const SocketAddress& self, const SocketAddress& other
 }  // namespace
 
 std::uint32_t __fastcall Lobby_CServerData_Equal(const void* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_CSocketAddress_Equal(const void* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_CSocketAddress_Less(const void* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_CSocketAddress_Less(lobby::SocketAddress* self, void* edx, const void* other);
 
 using CompareFn = std::uint32_t(__fastcall*)(const void*, void*, const void*);
 
 S3RE_HOOK(0x005e1cb0, Lobby_CServerData_Equal, CompareFn, Original_Lobby_CServerData_Equal, Lobby_CServerData_Equal);
-S3RE_HOOK(0x005ed220, Lobby_CSocketAddress_Equal, CompareFn, Original_Lobby_CSocketAddress_Equal,
+S3RE_HOOK(0x005ed220, Lobby_CSocketAddress_Equal, decltype(&Lobby_CSocketAddress_Equal), Original_Lobby_CSocketAddress_Equal,
           Lobby_CSocketAddress_Equal);
-S3RE_HOOK(0x005ed3e0, Lobby_CSocketAddress_Less, CompareFn, Original_Lobby_CSocketAddress_Less,
+S3RE_HOOK(0x005ed3e0, Lobby_CSocketAddress_Less, decltype(&Lobby_CSocketAddress_Less), Original_Lobby_CSocketAddress_Less,
           Lobby_CSocketAddress_Less);
 
 // Purpose: Tells whether two entries of the lobby's server list are the
@@ -121,8 +115,8 @@ std::uint32_t __fastcall Lobby_CServerData_Equal(const void* self, void* /*edx*/
 // find a player's or server's address in the lobby's lists). Unresolved
 // addresses (with a host name) are compared by name, with the original's
 // "less than" instead of "equal".
-std::uint32_t __fastcall Lobby_CSocketAddress_Equal(const void* self, void* /*edx*/, const void* other) {
-    const auto& a = *static_cast<const SocketAddress*>(self);
+std::uint32_t __fastcall Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, void* /*edx*/, const void* other) {
+    const auto& a = *reinterpret_cast<const SocketAddress*>(self);
     const auto& b = *static_cast<const SocketAddress*>(other);
     if (HasHostName(a) || HasHostName(b)) {
         return HostNameLess(a, b);
@@ -133,8 +127,8 @@ std::uint32_t __fastcall Lobby_CSocketAddress_Equal(const void* self, void* /*ed
 // Purpose: The order of lobby network addresses in the lobby's sorted
 // address lists: by host name when unresolved, else by IP address, then
 // port.
-std::uint32_t __fastcall Lobby_CSocketAddress_Less(const void* self, void* /*edx*/, const void* other) {
-    const auto& a = *static_cast<const SocketAddress*>(self);
+std::uint32_t __fastcall Lobby_CSocketAddress_Less(lobby::SocketAddress* self, void* /*edx*/, const void* other) {
+    const auto& a = *reinterpret_cast<const SocketAddress*>(self);
     const auto& b = *static_cast<const SocketAddress*>(other);
     if (HasHostName(a) || HasHostName(b)) {
         return HostNameLess(a, b);
@@ -198,13 +192,13 @@ int Compare(test::Context& ctx, CompareFn serverEqual, CompareFn addressEqual, C
         for (int order = 0; order < 2; ++order) {
             const void* s1 = order == 0 ? &sa : &sb;
             const void* s2 = order == 0 ? &sb : &sa;
-            const void* a1 = order == 0 ? &aa : &ab;
-            const void* a2 = order == 0 ? &ab : &aa;
+            SocketAddress* a1 = order == 0 ? &aa : &ab;
+            SocketAddress* a2 = order == 0 ? &ab : &aa;
             same &= S3RE_EXPECT_EQ(Original_Lobby_CServerData_Equal(s1, nullptr, s2), serverEqual(s1, nullptr, s2));
             same &= S3RE_EXPECT_EQ(Original_Lobby_CServerData_Equal(s1, nullptr, s1), serverEqual(s1, nullptr, s1));
-            same &= S3RE_EXPECT_EQ(Original_Lobby_CSocketAddress_Equal(a1, nullptr, a2), addressEqual(a1, nullptr, a2));
-            same &= S3RE_EXPECT_EQ(Original_Lobby_CSocketAddress_Equal(a1, nullptr, a1), addressEqual(a1, nullptr, a1));
-            same &= S3RE_EXPECT_EQ(Original_Lobby_CSocketAddress_Less(a1, nullptr, a2), addressLess(a1, nullptr, a2));
+            same &= S3RE_EXPECT_EQ(Original_Lobby_CSocketAddress_Equal(reinterpret_cast<lobby::SocketAddress*>(a1), nullptr, a2), addressEqual(a1, nullptr, a2));
+            same &= S3RE_EXPECT_EQ(Original_Lobby_CSocketAddress_Equal(reinterpret_cast<lobby::SocketAddress*>(a1), nullptr, a1), addressEqual(a1, nullptr, a1));
+            same &= S3RE_EXPECT_EQ(Original_Lobby_CSocketAddress_Less(reinterpret_cast<lobby::SocketAddress*>(a1), nullptr, a2), addressLess(a1, nullptr, a2));
         }
         Free(&sa.first);
         Free(&sa.second);
@@ -250,14 +244,14 @@ std::uint32_t __fastcall WrongServerEqual(const void* self, void*, const void* o
 }  // namespace
 
 S3RE_TEST(LobbyAddressCompare_MatchOriginal) {
-    Compare(ctx, &Lobby_CServerData_Equal, &Lobby_CSocketAddress_Equal, &Lobby_CSocketAddress_Less, 4000);
+    Compare(ctx, &Lobby_CServerData_Equal, reinterpret_cast<CompareFn>(&Lobby_CSocketAddress_Equal), reinterpret_cast<CompareFn>(&Lobby_CSocketAddress_Less), 4000);
 }
 
 S3RE_TEST(LobbyAddressCompare_ComparisonDetectsWrongImplementation) {
     const CompareFn wrongs[3][3] = {
-        {&WrongServerEqual, &Lobby_CSocketAddress_Equal, &Lobby_CSocketAddress_Less},
-        {&Lobby_CServerData_Equal, &WrongAddressEqual, &Lobby_CSocketAddress_Less},
-        {&Lobby_CServerData_Equal, &Lobby_CSocketAddress_Equal, &WrongAddressLess},
+        {&WrongServerEqual, reinterpret_cast<CompareFn>(&Lobby_CSocketAddress_Equal), reinterpret_cast<CompareFn>(&Lobby_CSocketAddress_Less)},
+        {&Lobby_CServerData_Equal, &WrongAddressEqual, reinterpret_cast<CompareFn>(&Lobby_CSocketAddress_Less)},
+        {&Lobby_CServerData_Equal, reinterpret_cast<CompareFn>(&Lobby_CSocketAddress_Equal), &WrongAddressLess},
     };
     for (const auto& wrong : wrongs) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);

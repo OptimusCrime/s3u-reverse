@@ -41,6 +41,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/socket_address.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -80,8 +81,6 @@ std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);        // game/framework/framework_small.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
-::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
-    void* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall StatusLink_Construct(void* self, void*,
@@ -328,8 +327,8 @@ std::uint32_t Body(Frame& f, LobbySession* session, std::uint32_t address, std::
         const std::uint32_t socket = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, CastFn)(
             address, 0, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress, 0);
         const auto* const text = static_cast<const msvc6::String*>(
-            AsPointer(Address(S3RE_CALL(kAddressText, Lobby_CSocketAddress_GetText)(
-                AsPointer(socket), nullptr, reinterpret_cast<msvc6::String*>(&f.text), 1))));
+            AsPointer(Address(reinterpret_cast<lobby::SocketAddress*>(AsPointer(socket))
+                                  ->GetText(reinterpret_cast<msvc6::String*>(&f.text), 1))));
         f.stage = kText;
         const char* chars = text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get();
         using DebugLogFn = void(__cdecl*)(const char* format, ...);

@@ -42,6 +42,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/net/socket_address.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -56,7 +57,7 @@
 
 namespace s3re::game {
 // Our replacement called here (S3RE_CALL, game/call.h; net/lobby_socket_address.cpp).
-void* __fastcall Lobby_CSocketAddress_Copy(void* self, void* edx, const void* other);
+void* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const void* other);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
@@ -181,7 +182,7 @@ void DestroyPair(std::uint32_t element) {
 // A CSocketAddress copied into an unbuilt slot (DebugLog if that throws).
 void CopyAddress(std::uint32_t to, std::uint32_t from, std::uint32_t logArg) {
     __try {
-        S3RE_CALL(kAddressCopy, game::Lobby_CSocketAddress_Copy)(AsPointer<void>(to), nullptr,
+        S3RE_CALL(kAddressCopy, game::Lobby_CSocketAddress_Copy)(reinterpret_cast<game::lobby::SocketAddress*>(AsPointer<void>(to)), nullptr,
                                                                  AsPointer<const void>(from));
     } __finally {
         if (AbnormalTermination()) {

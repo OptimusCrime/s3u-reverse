@@ -60,6 +60,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/protocol_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -80,15 +81,10 @@ void __cdecl JmpThunk_434680();                                             // m
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(void* self, void*,
-                                                            std::uint32_t index);  // game/net/protocol_players.cpp
 void* __fastcall Lobby_CLMChatMessage2_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);  // game/net/lobby_messages.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);      // game/framework/folded_getters.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
-    void* self, void*, std::uint32_t key, void* message,
-    std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 void NoOp();                                                                 // game/ai/ai_constant_slots.cpp
 void* __fastcall Lobby_CLMResult_Construct(void* self, void*, std::uint32_t a,
                                            std::uint32_t b);             // game/net/lobby_messages.cpp
@@ -225,7 +221,7 @@ void CloseUnderSection(LobbySession* session, std::uint32_t key, void* chat) {
     FindChat(reinterpret_cast<ChatVector*>(session->privateChats), key, chat);
     const auto* const id = static_cast<const std::uint32_t*>(
         AsPointer((reinterpret_cast<lobby::PrivateChat*>(chat))->GetUnk178Address()));
-    S3RE_CALL(kProtocolClose, Lobby_CLobbyProtocol_Update_608ea0)(AsPointer(session->connection), nullptr, *id);
+    reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->Update_608ea0(*id);
     (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
 }
 
@@ -261,8 +257,8 @@ void SendToServer(LobbySession* session, void* chat, std::uint32_t text) {
     __try {
         const auto* const id = static_cast<const std::uint32_t*>(
             AsPointer((reinterpret_cast<lobby::PrivateChat*>(chat))->GetUnk178Address()));
-        S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(AsPointer(session->connection), nullptr, *id,
-                                                                     AsPointer(built), kSendLast);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+            ->SendMessage(*id, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, This0Fn)(message, nullptr);
@@ -369,8 +365,8 @@ void SendResult(LobbySession* session, std::uint32_t code, Pick pick) {
         void* const chat = pick();
         const auto* const id = static_cast<const std::uint32_t*>(
             AsPointer((reinterpret_cast<lobby::PrivateChat*>(chat))->GetUnk178Address()));
-        S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(AsPointer(session->connection), nullptr, *id,
-                                                                     AsPointer(built), kSendLast);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+            ->SendMessage(*id, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, This0Fn)(message, nullptr);
@@ -448,8 +444,8 @@ void LeaveUnderSection(LobbySession* session, std::uint32_t group) {
         const std::uint32_t built = Word(S3RE_CALL(
             kRemovePlayerConstruct, Lobby_CLMRemovePlayerFromGroup_Construct)(message, nullptr, groupId, own));
         __try {
-            S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(
-                AsPointer(session->connection), nullptr, session->connectionArg, AsPointer(built), kSendLast);
+            reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+                ->SendMessage(session->connectionArg, AsPointer(built), kSendLast);
         } __finally {
             if (AbnormalTermination()) {
                 S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, This0Fn)(message, nullptr);

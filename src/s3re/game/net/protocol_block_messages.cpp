@@ -41,6 +41,7 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
+#include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -359,14 +360,6 @@ constexpr std::uintptr_t kDictInsert = 0x0060bbe0;        // WCSkipNonTempBase::
 constexpr std::uintptr_t kPairUnwind = 0x0060b2d0;        // the pair's destructor (unwinding)
 constexpr std::uintptr_t kBareListUnwind = 0x00423a10;    // the list's destructor while destroyed inline
 
-// The CPlayerProtocol fields used here (layout in protocol_player_state.cpp).
-struct HoldBackFields {
-    std::uint8_t unknown000[0x1a4];
-    std::uint8_t blocks[0xa0];    // +0x1a4 WCValSkipListDict<uint, CLMMessageBlock>
-    std::uint32_t pendingBlocks;  // +0x244 the highest id of a block held back
-};
-static_assert(offsetof(HoldBackFields, blocks) == 0x1a4);
-static_assert(offsetof(HoldBackFields, pendingBlocks) == 0x244);
 
 // The dictionary's key/value pair.
 struct BlockPair {
@@ -394,14 +387,14 @@ void DestroyListInline(VectorBase* list) {
 
 }  // namespace
 
-using HoldBackFn = void(__fastcall*)(void* self, void* edx, void* block, std::uint32_t index);
+using HoldBackFn = void(__fastcall*)(lobby_protocol::PlayerProtocol* self, void* edx, void* block, std::uint32_t index);
 
 // Purpose: Keeps the messages of a received block from `index` on as a
 // block of their own, stored under its first message number until the
 // messages before it have arrived (probably: an out-of-order block).
-void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(void* self, void* /*edx*/, void* block,
+void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* self, void* /*edx*/, void* block,
                                                            std::uint32_t index) {
-    auto* const fields = static_cast<HoldBackFields*>(self);
+    auto* const fields = self;
     framework::CLMMessageBlock out;
     VectorBase list;
     VectorBase temporary;
@@ -457,7 +450,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(void* self, void* /*e
     }
 }
 
-S3RE_HOOK(0x00605600, Lobby_CPlayerProtocol_HoldBackMessagesFrom, HoldBackFn,
+S3RE_HOOK(0x00605600, Lobby_CPlayerProtocol_HoldBackMessagesFrom, decltype(&Lobby_CPlayerProtocol_HoldBackMessagesFrom),
           Original_Lobby_CPlayerProtocol_HoldBackMessagesFrom, Lobby_CPlayerProtocol_HoldBackMessagesFrom);
 
 // ---------------------------------------------------------------------------
@@ -533,7 +526,7 @@ void CompareHoldBack(test::Context& ctx, HoldBackFn ours, int cases) {
                     test::scene::Put32(kHoldBlock + 8, test::scene::SceneAt(kHoldBuffer));
                     test::scene::Put32(kHoldBlock + 0xc, used);
                     test::scene::Put32(kHoldBlock + 0x10, used);
-                    f(test::scene::ScenePtr(kHoldPlayer), nullptr, test::scene::ScenePtr(kHoldBlock), index);
+                    f(reinterpret_cast<lobby_protocol::PlayerProtocol*>(test::scene::ScenePtr(kHoldPlayer)), nullptr, test::scene::ScenePtr(kHoldBlock), index);
                     return 0u;
                 },
                 &stubs);
@@ -547,9 +540,9 @@ void CompareHoldBack(test::Context& ctx, HoldBackFn ours, int cases) {
 }
 
 // Wrong: +0x244 off by one.
-void __fastcall WrongHoldBack(void* self, void* edx, void* block, std::uint32_t index) {
+void __fastcall WrongHoldBack(lobby_protocol::PlayerProtocol* self, void* edx, void* block, std::uint32_t index) {
     Lobby_CPlayerProtocol_HoldBackMessagesFrom(self, edx, block, index);
-    static_cast<HoldBackFields*>(self)->pendingBlocks += 1;
+    self->pendingBlocks += 1;
 }
 
 }  // namespace
@@ -560,7 +553,7 @@ S3RE_TEST(LobbyHoldBackMessages_MatchOriginal) {
 
 S3RE_TEST(LobbyHoldBackMessages_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareHoldBack(probe, &WrongHoldBack, 200);
+    CompareHoldBack(probe, reinterpret_cast<HoldBackFn>(&WrongHoldBack), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

@@ -26,6 +26,7 @@
 // constructor of the inlined resize throwing, cannot happen: 0x606630 does
 // not throw.) The library's empty error-hook calls (0x59f200) are left out.
 
+#include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -49,14 +50,10 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
 std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
 void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
                                          const void* otherPtr);  // game/net/protocol_player_index_copy.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void*,
-                                                        std::uint32_t key);  // game/net/protocol_index.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);          // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(
-    void* self, void*, std::uint32_t value, std::uint32_t flag);  // game/net/protocol_player_state.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self, void*,
@@ -73,21 +70,10 @@ namespace {
 using watcom::VectorBase;
 
 #pragma pack(push, 1)
-struct OpenEntry {  // Lobby::priv::CPlayerIndex
-    std::uint32_t vtable;
-    std::uint32_t key;
-    std::uint32_t protocol;  // the player's CPlayerProtocol
-};
-struct LobbyProtocolOpen {
-    std::uint8_t unk00[0x20];
-    VectorBase players;          // +0x20 (length +0x34)
-    std::uint32_t openArgs[3];   // +0x3c the arguments of CPlayerIndex::Open / Answer
-};
+using lobby_protocol::PlayerIndex;
+using lobby_protocol::LobbyProtocol;
 #pragma pack(pop)
-static_assert(sizeof(OpenEntry) == 12);
-static_assert(offsetof(LobbyProtocolOpen, openArgs) == 0x3c);
 
-constexpr std::uintptr_t kHasPlayer = 0x00608ee0;            // CLobbyProtocol::HasPlayer(key) -> AL
 constexpr std::uintptr_t kPlayerIndexConstruct = 0x006065f0; // CPlayerIndex(key)
 constexpr std::uintptr_t kPlayerIndexCopy = 0x00606630;      // CPlayerIndex copy constructor
 constexpr std::uintptr_t kPlayerIndexDestroy = 0x00606950;   // ~CPlayerIndex
@@ -114,7 +100,7 @@ void* Ptr(std::uint32_t p) {
 
 // The index of the player `key` (-1: none), through a probe CPlayerIndex.
 std::int32_t FindPlayer(VectorBase* players, std::uint32_t key) {
-    OpenEntry probe;
+    PlayerIndex probe;
     std::int32_t found = -1;
     S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&probe, nullptr, key);
     __try {
@@ -148,17 +134,17 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
     }
     if (players->capacity == 0) {
         const std::int32_t keep = players->filled < 1 ? players->filled : 1;
-        void* const block = msvc6::GameOperatorNew(sizeof(OpenEntry));
+        void* const block = msvc6::GameOperatorNew(sizeof(PlayerIndex));
         if (block == nullptr) {
             return 0;
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            const std::uint32_t offset = static_cast<std::uint32_t>(i) * sizeof(OpenEntry);
+            const std::uint32_t offset = static_cast<std::uint32_t>(i) * sizeof(PlayerIndex);
             S3RE_CALL(kPlayerIndexCopy, Lobby_CPlayerIndex_Copy)(static_cast<std::uint8_t*>(block) + offset,
                                                                  nullptr, Ptr(players->data + offset));
         }
         for (std::int32_t i = 0; i < players->filled; ++i) {
-            void* const element = Ptr(players->data + static_cast<std::uint32_t>(i) * sizeof(OpenEntry));
+            void* const element = Ptr(players->data + static_cast<std::uint32_t>(i) * sizeof(PlayerIndex));
             const auto* vtable = static_cast<const Fn1*>(Ptr(*static_cast<const std::uint32_t*>(element)));
             vtable[0](element, nullptr, 0);
         }
@@ -175,26 +161,26 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
     return 0;
 }
 
-const OpenEntry* EntryAt(const VectorBase* players, std::uint32_t index) {
-    return static_cast<const OpenEntry*>(Ptr(players->data + index * sizeof(OpenEntry)));
+const PlayerIndex* EntryAt(const VectorBase* players, std::uint32_t index) {
+    return static_cast<const PlayerIndex*>(Ptr(players->data + index * sizeof(PlayerIndex)));
 }
 
 }  // namespace
 
-using OnOpenConnectionFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, void* message,
+using OnOpenConnectionFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* message,
                                                       std::uint32_t accept);
 
 // Purpose: Handles a lobby player's request to open a connection: a new
 // player (when accepted) is added to the index and answered; a known one's
 // protocol takes the request.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_OnOpenConnection(void* self, void* /*edx*/, std::uint32_t key,
+std::uint32_t __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key,
                                                                void* message, std::uint32_t accept) {
-    auto* const p = static_cast<LobbyProtocolOpen*>(self);
+    auto* const p = reinterpret_cast<LobbyProtocol*>(self);
     VectorBase* const players = &p->players;
     const bool known =
-        static_cast<std::uint8_t>(S3RE_CALL(kHasPlayer, Lobby_CLobbyProtocol_HasPlayer)(self, nullptr, key)) != 0;
+        static_cast<std::uint8_t>(self->HasPlayer(key)) != 0;
     if (!known && static_cast<std::uint8_t>(accept) != 0) {
-        OpenEntry probe;
+        PlayerIndex probe;
         S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&probe, nullptr, key);
         __try {
             S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
@@ -207,21 +193,21 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_OnOpenConnection(void* self, void*
             return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
                 reinterpret_cast<watcom::VectorBase*>(players), nullptr, 1);
         });
-        const OpenEntry* const entry = EntryAt(players, index);
+        const PlayerIndex* const entry = EntryAt(players, index);
         const std::uint32_t value = S3RE_CALL(kReadMessageDword, Lobby_ReadMessageDword)(message, nullptr);
-        return S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(const_cast<OpenEntry*>(entry), nullptr,
-                                                                        p->openArgs[0], p->openArgs[1],
-                                                                        p->openArgs[2], kAnswerAccept, value);
+        return S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(const_cast<PlayerIndex*>(entry), nullptr,
+                                                                        p->listener, p->unk40,
+                                                                        p->unk44, kAnswerAccept, value);
     }
     const std::int32_t found = FindPlayer(players, key);
     const std::uint32_t index = CheckedIndexInlineResize(players, found);
-    const OpenEntry* const entry = EntryAt(players, index);
+    const PlayerIndex* const entry = EntryAt(players, index);
     const std::uint32_t value = S3RE_CALL(kReadMessageDword, Lobby_ReadMessageDword)(message, nullptr);
-    return S3RE_CALL(kReceivedOpenConnection, Lobby_CPlayerProtocol_ReceivedOpenConnection)(
-        Ptr(entry->protocol), nullptr, value, accept);
+    return reinterpret_cast<lobby_protocol::PlayerProtocol*>(Ptr(entry->protocol))
+        ->ReceivedOpenConnection(value, accept);
 }
 
-S3RE_HOOK(0x00609600, Lobby_CLobbyProtocol_OnOpenConnection, OnOpenConnectionFn,
+S3RE_HOOK(0x00609600, Lobby_CLobbyProtocol_OnOpenConnection, decltype(&Lobby_CLobbyProtocol_OnOpenConnection),
           Original_Lobby_CLobbyProtocol_OnOpenConnection, Lobby_CLobbyProtocol_OnOpenConnection);
 
 #if S3RE_WITH_TESTS
@@ -250,7 +236,7 @@ void Compare(test::Context& ctx, OnOpenConnectionFn ours, int cases) {
     std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
     for (int n = 0; n < cases; ++n) {
         std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kProtocol, sizeof(LobbyProtocolOpen));
+        rng.Fill(initial.data() + kProtocol, sizeof(LobbyProtocol));
         const std::uint32_t count = rng.Below(6);
         std::vector<std::uint32_t> keys;
         for (std::uint32_t i = 0; i < count; ++i) {
@@ -274,7 +260,7 @@ void Compare(test::Context& ctx, OnOpenConnectionFn ours, int cases) {
             return test::scene::Run(
                 initial.data(), options,
                 [&] {
-                    auto* p = reinterpret_cast<LobbyProtocolOpen*>(test::scene::ScenePtr(kProtocol));
+                    auto* p = reinterpret_cast<LobbyProtocol*>(test::scene::ScenePtr(kProtocol));
                     p->players.vtable = vtables::kWCValOrderedVector_LobbyPlayerIndex;
                     p->players.unk04 = 0;
                     p->players.data = noCapacity ? 0 : test::scene::SceneAt(kEntries);
@@ -283,7 +269,7 @@ void Compare(test::Context& ctx, OnOpenConnectionFn ours, int cases) {
                     p->players.length = count;
                     p->players.grow = 5;
                     for (std::int32_t i = 0; i < filled; ++i) {
-                        auto* e = reinterpret_cast<OpenEntry*>(test::scene::ScenePtr(kEntries + i * 12));
+                        auto* e = reinterpret_cast<PlayerIndex*>(test::scene::ScenePtr(kEntries + i * 12));
                         e->vtable = vtables::kCPlayerIndex;
                         e->key = static_cast<std::uint32_t>(i) < count ? keys[i] : 99;
                         e->protocol = 0x7000 + i;
@@ -312,10 +298,10 @@ void Compare(test::Context& ctx, OnOpenConnectionFn ours, int cases) {
 }
 
 // Wrong: the index vector's grow field changed.
-std::uint32_t __fastcall WrongOnOpenConnection(void* self, void* edx, std::uint32_t key, void* message,
+std::uint32_t __fastcall WrongOnOpenConnection(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* message,
                                                std::uint32_t accept) {
     const std::uint32_t r = Lobby_CLobbyProtocol_OnOpenConnection(self, edx, key, message, accept);
-    static_cast<LobbyProtocolOpen*>(self)->players.grow += 1;
+    static_cast<LobbyProtocol*>(self)->players.grow += 1;
     return r;
 }
 

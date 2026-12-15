@@ -35,6 +35,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
+#include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -68,7 +69,7 @@ namespace s3re::game {
 std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(void* self,
                                                                void*);  // game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
-    void* self, void*, std::uint32_t key, void* message,
+    lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
     void* self, void*, std::uint32_t text, std::uint32_t code,

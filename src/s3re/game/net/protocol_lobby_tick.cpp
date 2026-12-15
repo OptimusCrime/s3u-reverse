@@ -18,7 +18,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
-#include "game/net/protocol_player.h"
+#include "game/net/protocol_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -34,10 +34,6 @@
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(void* self, void*,
                                                                std::uint32_t x);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(::s3re::game::lobby_protocol::PlayerState* p, void*,
-                                                      std::uint32_t now);  // game/net/protocol_player_update.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_IsClosedOrIdle(void* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_CloseKind(void* self, void*);       // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(
     void* self, void*, std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
@@ -55,19 +51,9 @@ namespace {
 using watcom::VectorBase;
 
 #pragma pack(push, 1)
-struct IndexEntry {  // Lobby::priv::CPlayerIndex
-    std::uint32_t vtable;
-    std::uint32_t key;
-    std::uint32_t protocol;
-};
-struct LobbyProtocolPlayers {
-    std::uint8_t unk00[0x20];
-    VectorBase players;  // +0x20 (length +0x34)
-    std::uint32_t listener;  // +0x3c
-};
+using lobby_protocol::PlayerIndex;
+using lobby_protocol::LobbyProtocol;
 #pragma pack(pop)
-static_assert(sizeof(IndexEntry) == 12);
-static_assert(offsetof(LobbyProtocolPlayers, listener) == 0x3c);
 
 constexpr std::uintptr_t kIndexCheck = 0x0060a940;     // WCValOrderedVector<CPlayerIndex>::IndexCheck
 constexpr std::uintptr_t kUpdatePlayer = 0x006049c0;   // CPlayerProtocol member (now)
@@ -106,19 +92,18 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
     return 0;
 }
 
-const IndexEntry& Entry(const VectorBase* v, std::uint32_t index) {
-    return reinterpret_cast<const IndexEntry*>(static_cast<std::uintptr_t>(v->data))[index];
+const PlayerIndex& Entry(const VectorBase* v, std::uint32_t index) {
+    return reinterpret_cast<const PlayerIndex*>(static_cast<std::uintptr_t>(v->data))[index];
 }
 
 }  // namespace
 
-using UpdatePlayersFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using UpdatePlayersFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx);
 
 // Purpose: The lobby protocol's periodic step over its players: updates
 // each player's connection with the current time and drops the players
 // whose connection closed (telling the listener how it closed).
-std::uint32_t __fastcall Lobby_CLobbyProtocol_UpdatePlayers(void* selfPtr, void* /*edx*/) {
-    auto* self = static_cast<LobbyProtocolPlayers*>(selfPtr);
+std::uint32_t __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
     VectorBase* const players = &self->players;
     const TimeGetTimeImport timeGetTimeImport = g_importTimeGetTime;
     const std::uint32_t now = timeGetTimeImport();
@@ -126,13 +111,12 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_UpdatePlayers(void* selfPtr, void*
     while (i < players->length) {
         const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::LobbyPlayerIndexVector_IndexCheck)(
             reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(Address(players))), nullptr, i);
-        S3RE_CALL(kUpdatePlayer, Lobby_CPlayerProtocol_Update)(
-            reinterpret_cast<lobby_protocol::PlayerState*>(
-                static_cast<std::uintptr_t>(Entry(players, at).protocol)),
-            nullptr, now);
+        reinterpret_cast<lobby_protocol::PlayerProtocol*>(reinterpret_cast<lobby_protocol::PlayerProtocol*>(
+                static_cast<std::uintptr_t>(Entry(players, at).protocol)))->Update(now);
         const std::uint32_t idle = IndexNoClamp(players, static_cast<std::int32_t>(i));
-        if ((S3RE_CALL(kIsClosedOrIdle, Lobby_CPlayerProtocol_IsClosedOrIdle)(
-                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(Entry(players, idle).protocol)), nullptr) &
+        if ((reinterpret_cast<lobby_protocol::PlayerProtocol*>(
+                 reinterpret_cast<lobby_protocol::PlayerProtocol*>(Entry(players, idle).protocol))
+                 ->IsClosedOrIdle() &
              0xFF) == 0) {
             ++i;
             continue;
@@ -142,14 +126,15 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_UpdatePlayers(void* selfPtr, void*
             return S3RE_CALL(kResizeOne, watcom::LobbyPlayerIndexVector_BareResize)(
                 reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(Address(players))), nullptr, 1);
         });
-        const IndexEntry* const closed =
-            reinterpret_cast<const IndexEntry*>(static_cast<std::uintptr_t>(players->data)) + q;
+        const PlayerIndex* const closed =
+            reinterpret_cast<const PlayerIndex*>(static_cast<std::uintptr_t>(players->data)) + q;
         const std::uintptr_t listener = self->listener;
         const auto* vtable = reinterpret_cast<const Fn3*>(static_cast<std::uintptr_t>(
             *reinterpret_cast<const std::uint32_t*>(listener)));
         const Fn3 notify = vtable[kSlotPlayerClosed];
-        const std::uint32_t kind = S3RE_CALL(kCloseKind, Lobby_CPlayerProtocol_CloseKind)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Entry(players, p).protocol)), nullptr);
+        const std::uint32_t kind = reinterpret_cast<lobby_protocol::PlayerProtocol*>(
+                                       reinterpret_cast<lobby_protocol::PlayerProtocol*>(Entry(players, p).protocol))
+                                       ->CloseKind();
         notify(listener, nullptr, closed->key, 1, kind);
         if (players->length != 0) {
             const auto last = static_cast<std::int32_t>(players->length - 1);
@@ -227,7 +212,7 @@ void Compare(test::Context& ctx, UpdatePlayersFn ours, int cases) {
             const test::scene::Result result = test::scene::Run(
                 initial.data(), test::scene::RunOptions{},
                 [&] {
-                    f(test::scene::ScenePtr(kSelf), nullptr);
+                    f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kSelf)), nullptr);
                     return 0u;
                 },
                 &stubs);
@@ -243,13 +228,13 @@ void Compare(test::Context& ctx, UpdatePlayersFn ours, int cases) {
 }
 
 // Wrong: the last entry is skipped.
-std::uint32_t __fastcall WrongUpdate(void* self, void* edx) {
-    auto* p = static_cast<LobbyProtocolPlayers*>(self);
+std::uint32_t __fastcall WrongUpdate(lobby_protocol::LobbyProtocol* self, void* edx) {
+    auto* p = static_cast<LobbyProtocol*>(self);
     const std::uint32_t length = p->players.length;
     if (length > 1) {
         p->players.length = length - 1;
     }
-    Lobby_CLobbyProtocol_UpdatePlayers(self, edx);
+    Lobby_CLobbyProtocol_UpdatePlayers(reinterpret_cast<lobby_protocol::LobbyProtocol*>(self), edx);
     return 0;
 }
 

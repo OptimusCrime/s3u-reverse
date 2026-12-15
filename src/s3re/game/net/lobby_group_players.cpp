@@ -57,7 +57,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);    // g
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
     void* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
-    const msvc6::String* text, lobby::SocketAddressRecord address,
+    const msvc6::String* text, lobby::SocketAddress address,
     std::uint32_t unk50);  // game/net/lobby_player_records.cpp
 }  // namespace s3re::game
 

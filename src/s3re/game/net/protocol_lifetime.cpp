@@ -98,6 +98,7 @@
 // byte block is freed while the exception unwinds, as the originals' EH
 // frames do (ConstructProtocol).
 
+#include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
@@ -130,14 +131,6 @@ std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, vo
                                             const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void*,
-                                                        std::uint32_t key);  // game/net/protocol_index.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(void* self, void*,
-                                                        std::uint32_t key);  // game/net/protocol_index.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(
-    void* self, void*, std::uint32_t value);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(
-    void* self, void*, std::uint32_t msgid);  // game/net/protocol_received_ack.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, std::uint32_t connection,
                                                          std::uint32_t arg27c, std::uint32_t key,
                                                          std::uint32_t arg250);  // game/net/protocol_lifetime.cpp
@@ -146,12 +139,8 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
 std::uint32_t __fastcall Lobby_MessageBlockNode_Construct(void* self, void*);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_ResetRecord_603ef0(void* self, void*);          // game/net/protocol_messages.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);        // game/framework/framework_small.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Open(void* self, void*);  // game/net/protocol_player_state.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(void* self, void*, std::uint32_t accept,
-                                                      std::uint32_t value);  // game/net/protocol_player_state.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void*);                 // game/framework/win32_classes.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void*);                    // game/framework/win32_classes.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_IsIdle_606550(void* self, void*);  // game/net/protocol_players.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipNonTempBase;
@@ -180,68 +169,11 @@ namespace s3re::game {
 namespace {
 
 #pragma pack(push, 1)
-// Lobby::priv::CPlayerProtocol (0x2ac bytes) as its constructor writes it.
-struct PlayerProtocolObject {
-    std::uint32_t vtable;               // +0x000 0x65d564
-    std::uint8_t sendQueue[0x1c];       // +0x004 WCValOrderedVector<CLMGeneric>
-    std::uint8_t received[0x7c];        // +0x020 WCValSkipListDict<uint, CLMMessageBlock> (its block at +0x7c)
-    std::uint8_t receivedBlock[0x24];   // +0x09c its CLMMessageBlock
-    std::uint8_t references[0x80];      // +0x0c0 WCValSkipListDict<uint, int>
-    std::uint8_t sorted140[0x1c];       // +0x140 WCValSortedVector<uint>
-    std::uint8_t sorted15c[0x1c];       // +0x15c WCValSortedVector<uint>
-    std::uint8_t pending[0x1c];         // +0x178 WCValSortedVector<uint>
-    std::uint32_t nextReceived;         // +0x194
-    std::uint32_t unk198;               // +0x198
-    std::uint32_t acknowledged;         // +0x19c
-    std::uint8_t closeRequested;        // +0x1a0
-    std::uint8_t unknown1a1[3];         // +0x1a1
-    std::uint8_t blocks[0x78];          // +0x1a4 WCValSkipListDict<uint, CLMMessageBlock> (its node at +0x78)
-    std::uint8_t blocksNode[0x28];      // +0x21c
-    std::uint32_t pendingBlocks;        // +0x244
-    std::uint32_t sinceStamp;           // +0x248
-    std::uint32_t unk24c;               // +0x24c
-    std::uint32_t stamp250;             // +0x250
-    std::uint32_t timer;                // +0x254
-    std::uint32_t cleared258[7];        // +0x258
-    std::uint32_t unk274;               // +0x274
-    std::int32_t state;                 // +0x278
-    std::uint32_t arg27c;               // +0x27c
-    std::uint32_t blockArg280;          // +0x280 the player's key
-    std::uint32_t connection;           // +0x284
-    std::uint32_t unk288[5];            // +0x288..+0x298
-    std::uint8_t unk29c;                // +0x29c
-    std::uint8_t unknown29d[3];         // +0x29d
-    std::uint32_t randomId;             // +0x2a0
-    std::uint32_t unk2a4;               // +0x2a4
-    std::uint32_t timeout;              // +0x2a8
-};
-static_assert(sizeof(PlayerProtocolObject) == 0x2ac);
-static_assert(offsetof(PlayerProtocolObject, blocks) == 0x1a4);
-static_assert(offsetof(PlayerProtocolObject, pendingBlocks) == 0x244);
-static_assert(offsetof(PlayerProtocolObject, cleared258) == 0x258);
-static_assert(offsetof(PlayerProtocolObject, timeout) == 0x2a8);
+using lobby_protocol::PlayerProtocol;
 
-// Lobby::priv::CPlayerIndex (12 bytes).
-struct PlayerIndexObject {
-    std::uint32_t vtable;    // +0
-    std::uint32_t key;       // +4
-    std::uint32_t protocol;  // +8 the player's CPlayerProtocol (owned)
-};
+using lobby_protocol::PlayerIndex;
 
-// Lobby::CLobbyProtocol (0x854 bytes).
-struct LobbyProtocolObject {
-    std::uint32_t vtable;                // +0x000 0x65d5f4 (a Win32::CObject)
-    std::uint8_t record[0x1c];           // +0x004 (0x603ef0)
-    watcom::VectorBase index;            // +0x020 WCValOrderedVector<CPlayerIndex>
-    std::uint32_t args[3];               // +0x03c
-    std::uint8_t unknown048[4];          // +0x048
-    std::uint32_t table04c[257];         // +0x04c
-    std::uint32_t table450[257];         // +0x450
-};
-static_assert(offsetof(LobbyProtocolObject, index) == 0x20);
-static_assert(offsetof(LobbyProtocolObject, args) == 0x3c);
-static_assert(offsetof(LobbyProtocolObject, table450) == 0x450);
-static_assert(sizeof(LobbyProtocolObject) == 0x854);
+using lobby_protocol::LobbyProtocol;
 #pragma pack(pop)
 
 constexpr std::uintptr_t kGenericVectorConstruct = 0x0060a070;   // WCVectorBase<CLMGeneric>(capacity, grow)
@@ -335,7 +267,7 @@ std::uint32_t ConstructProtocol(void* block, std::uint32_t a, std::uint32_t b, s
 
 // The block of a player's CPlayerProtocol, made on first use (CPlayerIndex
 // open / answer).
-void EnsureProtocol(PlayerIndexObject* self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+void EnsureProtocol(PlayerIndex* self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                     std::int32_t checkLine) {
     if (self->protocol != 0) {
         return;
@@ -373,32 +305,32 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, 
                                                          std::uint32_t arg27c, std::uint32_t key,
                                                          std::uint32_t arg250) {
     static_cast<void>(edx);
-    auto* const p = static_cast<PlayerProtocolObject*>(self);
+    auto* const p = static_cast<PlayerProtocol*>(self);
     S3RE_CALL(kGenericVectorConstruct, watcom::VectorConstructor_60a070)(
-        reinterpret_cast<watcom::VectorBase*>(p->sendQueue), nullptr, kListCapacity, kListGrow);
+        &p->sendQueue, nullptr, kListCapacity, kListGrow);
     std::uint32_t vtable = vtables::kWCValOrderedVector_CLMGeneric;
-    std::memcpy(p->sendQueue, &vtable, 4);
+    p->sendQueue.vtable = vtable;
     S3RE_CALL(kBlockDictConstruct, watcom::SkipListConstructor_609ed0)(
-        reinterpret_cast<watcom::SkipNonTempBase*>(p->received), nullptr, kSkipListArgA, kSkipListArgB, 0);
-    reinterpret_cast<framework::CLMMessageBlock*>(p->receivedBlock)->Construct(0, 0);
+        reinterpret_cast<watcom::SkipNonTempBase*>(p->sentBlocks.list), nullptr, kSkipListArgA, kSkipListArgB, 0);
+    reinterpret_cast<framework::CLMMessageBlock*>(p->sentLookup)->Construct(0, 0);
     vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
-    std::memcpy(p->received, &vtable, 4);
+    std::memcpy(p->sentBlocks.list, &vtable, 4);
     S3RE_CALL(kReferenceDictConstruct, watcom::SkipListConstructor_609f20)(
-        reinterpret_cast<watcom::SkipNonTempBase*>(p->references), nullptr, kSkipListArgA, kSkipListArgB, 0);
+        reinterpret_cast<watcom::SkipNonTempBase*>(p->sends.list), nullptr, kSkipListArgA, kSkipListArgB, 0);
     vtable = vtables::kReferenceDict;
-    std::memcpy(p->references, &vtable, 4);
+    std::memcpy(p->sends.list, &vtable, 4);
     vtable = vtables::kWCValSortedVector_uint;
     S3RE_CALL(kSortedVectorConstruct, watcom::VectorConstructor_609f50)(
-        reinterpret_cast<watcom::VectorBase*>(p->sorted140), nullptr, kListCapacity, kListGrow);
-    std::memcpy(p->sorted140, &vtable, 4);
+        &p->acknowledgedAhead, nullptr, kListCapacity, kListGrow);
+    p->acknowledgedAhead.vtable = vtable;
     S3RE_CALL(kSortedVectorConstruct, watcom::VectorConstructor_609f50)(
-        reinterpret_cast<watcom::VectorBase*>(p->sorted15c), nullptr, kListCapacity, kListGrow);
-    std::memcpy(p->sorted15c, &vtable, 4);
+        &p->receivedAhead, nullptr, kListCapacity, kListGrow);
+    p->receivedAhead.vtable = vtable;
     S3RE_CALL(kSortedVectorConstruct, watcom::VectorConstructor_609f50)(
-        reinterpret_cast<watcom::VectorBase*>(p->pending), nullptr, kListCapacity, kListGrow);
-    std::memcpy(p->pending, &vtable, 4);
+        &p->pending, nullptr, kListCapacity, kListGrow);
+    p->pending.vtable = vtable;
     p->nextReceived = 0;
-    p->unk198 = 0;
+    p->acknowledgedInOrder = 0;
     p->acknowledged = 0;
     p->closeRequested = 0;
     S3RE_CALL(kBlockDictConstruct, watcom::SkipListConstructor_609ed0)(
@@ -416,35 +348,32 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, 
     p->unk274 = 0;
     p->state = 0;
     p->arg27c = arg27c;
-    p->blockArg280 = key;
-    for (std::uint32_t& field : p->unk288) {
-        field = 0;
-    }
+    p->key = key;
+    p->ackedSends = 0;
+    p->ackedBlocks = 0;
+    p->maxSends = 0;
+    p->ackedBytes = 0;
+    p->sentBytes = 0;
     p->unk29c = 0;
     p->unk2a4 = 0;
     p->timeout = kDefaultTimeout;
     p->vtable = vtables::kCPlayerProtocol;
     // The +4 field of the first five members.
-    std::memcpy(p->received + 4, &kMemberMark, 4);
-    std::memcpy(p->pending + 4, &kMemberMark, 4);
-    std::memcpy(p->sorted15c + 4, &kMemberMark, 4);
-    std::memcpy(p->sorted140 + 4, &kMemberMark, 4);
-    std::memcpy(p->sendQueue + 4, &kMemberMark, 4);
+    std::memcpy(p->sentBlocks.list + 4, &kMemberMark, 4);
+    p->pending.unk04 = kMemberMark;
+    p->receivedAhead.unk04 = kMemberMark;
+    p->acknowledgedAhead.unk04 = kMemberMark;
+    p->sendQueue.unk04 = kMemberMark;
     for (std::uint32_t& field : p->cleared258) {
         field = 0;
     }
+    p->maxReceivedAhead = 0;
     return Address(self);
 }
 
 namespace {
 
 void SetVtable(std::uint8_t* member, std::uint32_t vtable) { std::memcpy(member, &vtable, 4); }
-
-// A member vector's length (+0x14) set to 0.
-void ClearLength(std::uint8_t* member) {
-    constexpr std::uint32_t kZero = 0;
-    std::memcpy(member + offsetof(watcom::VectorBase, length), &kZero, 4);
-}
 
 // The destructor of a WCValSkipListDict<uint, CLMMessageBlock> member
 // (its block at +0x7c); the empty error hook is left out.
@@ -468,30 +397,30 @@ void DestroyBlockDict(std::uint8_t* dict, bool destroyBase) {
 // lists).
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Destroy(void* self, void* edx) {
     static_cast<void>(edx);
-    auto* const p = static_cast<PlayerProtocolObject*>(self);
+    auto* const p = static_cast<PlayerProtocol*>(self);
     p->vtable = vtables::kCPlayerProtocol;
     S3RE_CALL(kGenericVectorBareResize, watcom::LobbyMessageVector_BareResize)(
-        reinterpret_cast<watcom::VectorBase*>(p->sendQueue), nullptr, 0);
-    ClearLength(p->sendQueue);
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->received, nullptr);
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->references, nullptr);
-    for (std::uint8_t* vector : {p->sorted140, p->sorted15c, p->pending}) {
+        &p->sendQueue, nullptr, 0);
+    p->sendQueue.length = 0;
+    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->sentBlocks.list, nullptr);
+    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->sends.list, nullptr);
+    for (watcom::VectorBase* vector : {&p->acknowledgedAhead, &p->receivedAhead, &p->pending}) {
         reinterpret_cast<watcom::PtrVector*>(vector)->Resize(0);
-        ClearLength(vector);
+        vector->length = 0;
     }
     DestroyBlockDict(p->blocks, false);
-    for (std::uint8_t* vector : {p->pending, p->sorted15c, p->sorted140}) {
-        SetVtable(vector, vtables::kWCVectorBase_uint);
+    for (watcom::VectorBase* vector : {&p->pending, &p->receivedAhead, &p->acknowledgedAhead}) {
+        vector->vtable = vtables::kWCVectorBase_uint;
         S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(vector, nullptr);
     }
-    SetVtable(p->references, vtables::kReferenceSkipListBase);
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->references, nullptr);
+    SetVtable(p->sends.list, vtables::kReferenceSkipListBase);
+    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->sends.list, nullptr);
     S3RE_CALL(kSkipListBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(
-        reinterpret_cast<std::uint32_t*>(p->references), nullptr);
-    DestroyBlockDict(p->received, true);
-    SetVtable(p->sendQueue, vtables::kWCVectorBase_CLMGeneric);
+        reinterpret_cast<std::uint32_t*>(p->sends.list), nullptr);
+    DestroyBlockDict(p->sentBlocks.list, true);
+    p->sendQueue.vtable = vtables::kWCVectorBase_CLMGeneric;
     return S3RE_CALL(kGenericVectorDestroy, watcom::ElementVectorDestructor_60a130)(
-        reinterpret_cast<watcom::VectorBase*>(p->sendQueue), nullptr);
+        &p->sendQueue, nullptr);
 }
 
 // Purpose: opens the connection to a lobby player, creating the player's
@@ -499,10 +428,11 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Destroy(void* self, void* edx) {
 std::uint32_t __fastcall Lobby_CPlayerIndex_Open(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                  std::uint32_t c) {
     static_cast<void>(edx);
-    auto* const entry = static_cast<PlayerIndexObject*>(self);
+    auto* const entry = static_cast<PlayerIndex*>(self);
     EnsureProtocol(entry, a, b, c, kOpenCheckLine);
-    return S3RE_CALL(kPlayerProtocolOpen, Lobby_CPlayerProtocol_Open)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(entry->protocol)), nullptr);
+    return reinterpret_cast<lobby_protocol::PlayerProtocol*>(
+               reinterpret_cast<lobby_protocol::PlayerProtocol*>(entry->protocol))
+        ->Open();
 }
 
 // Purpose: answers a lobby player's connection request (accept or refuse),
@@ -510,10 +440,11 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Open(void* self, void* edx, std::uin
 std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t accept, std::uint32_t value) {
     static_cast<void>(edx);
-    auto* const entry = static_cast<PlayerIndexObject*>(self);
+    auto* const entry = static_cast<PlayerIndex*>(self);
     EnsureProtocol(entry, a, b, c, kAnswerCheckLine);
-    return S3RE_CALL(kPlayerProtocolAnswer, Lobby_CPlayerProtocol_Answer)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(entry->protocol)), nullptr, accept, value);
+    return reinterpret_cast<lobby_protocol::PlayerProtocol*>(
+               reinterpret_cast<lobby_protocol::PlayerProtocol*>(entry->protocol))
+        ->Answer(accept, value);
 }
 
 // Purpose: builds the lobby protocol object (the player index and its
@@ -521,10 +452,10 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(void* self, void* edx, std::u
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Construct(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                         std::uint32_t c) {
     static_cast<void>(edx);
-    auto* const p = static_cast<LobbyProtocolObject*>(self);
+    auto* const p = static_cast<LobbyProtocol*>(self);
     S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(self, nullptr);
     S3RE_CALL(kResetRecord, Lobby_ResetRecord_603ef0)(p->record, nullptr);
-    watcom::VectorBase& index = p->index;
+    watcom::VectorBase& index = p->players;
     index.unk04 = 0;
     index.vtable = vtables::kWCBareVectorBase_LobbyPlayerIndex;
     index.capacity = kListCapacity;
@@ -536,14 +467,17 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_Construct(void* self, void* edx, s
     index.length = 0;
     index.grow = kListGrow;
     index.vtable = vtables::kWCValOrderedVector_LobbyPlayerIndex;
-    p->args[0] = a;
-    p->args[1] = b;
-    p->args[2] = c;
+    p->listener = a;
+    p->unk40 = b;
+    p->unk44 = c;
     p->vtable = vtables::kCLobbyProtocol;
     index.unk04 = kIndexMark;
-    for (std::size_t i = 0; i < 257; ++i) {
-        p->table04c[i] = 0;
-        p->table450[i] = 0;
+    // Each table with the total that follows it.
+    std::uint32_t* const bytes = p->bytesById;
+    std::uint32_t* const counts = p->countById;
+    for (std::size_t i = 0; i < lobby_protocol::kMessageIds + 1; ++i) {
+        bytes[i] = 0;
+        counts[i] = 0;
     }
     return Address(self);
 }
@@ -551,9 +485,9 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_Construct(void* self, void* edx, s
 // Purpose: destroys the lobby protocol object and every player's entry.
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Destroy(void* self, void* edx) {
     static_cast<void>(edx);
-    auto* const p = static_cast<LobbyProtocolObject*>(self);
+    auto* const p = static_cast<LobbyProtocol*>(self);
     p->vtable = vtables::kCLobbyProtocol;
-    watcom::VectorBase& index = p->index;
+    watcom::VectorBase& index = p->players;
     // WCValOrderedVector<CPlayerIndex>::clear, inlined.
     const std::int32_t keptFilled = index.filled < 0 ? index.filled : 0;
     DestroyEntries(&index);
@@ -583,20 +517,19 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBloc
 
 // Purpose: changes the connection timeout of a lobby player (probably),
 // checking that the player is known.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(void* self, void* edx, std::uint32_t key,
+std::uint32_t __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key,
                                                                   std::uint32_t value) {
     static_cast<void>(edx);
-    if ((S3RE_CALL(kHasPlayer, Lobby_CLobbyProtocol_HasPlayer)(self, nullptr, key) & 0xFF) == 0) {
+    if ((self->HasPlayer(key) & 0xFF) == 0) {
         protocol::CheckFailed(texts::kIsPlayerContained, kPlayerContainedLine);
     }
-    const std::uint32_t player = S3RE_CALL(kGetPlayer, Lobby_CLobbyProtocol_GetPlayer)(self, nullptr, key);
-    return S3RE_CALL(kAdjustConnectionTimeout, Lobby_CPlayerProtocol_AdjustConnectionTimeout)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(player)), nullptr, value);
+    auto* player = reinterpret_cast<lobby_protocol::PlayerProtocol*>(self->GetPlayer(key));
+    return reinterpret_cast<lobby_protocol::PlayerProtocol*>(player)->AdjustConnectionTimeout(value);
 }
 
 // Purpose: applies the message ids of a lobby message to a player's
 // protocol state (probably the acknowledgements it carries).
-std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(void* self, void* edx, std::uint32_t key,
+std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key,
                                                                     std::uint32_t message) {
     static_cast<void>(edx);
     watcom::VectorBase local{};
@@ -634,10 +567,8 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(void* self, 
                 });
                 const std::uint32_t id =
                     reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.data))[at];
-                const std::uint32_t player =
-                    S3RE_CALL(kGetPlayer, Lobby_CLobbyProtocol_GetPlayer)(self, nullptr, key);
-                S3RE_CALL(kAcknowledgeId, Lobby_CPlayerProtocol_ReceivedAcknowledge)(
-                    reinterpret_cast<void*>(static_cast<std::uintptr_t>(player)), nullptr, id);
+                auto* player = reinterpret_cast<lobby_protocol::PlayerProtocol*>(self->GetPlayer(key));
+                reinterpret_cast<lobby_protocol::PlayerProtocol*>(player)->ReceivedAcknowledge(id);
             }
         },
         [&] {
@@ -661,9 +592,9 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(void* self, 
 
 // Purpose: asserts that a lobby player's connection is idle (throws the
 // lobby's sync error otherwise).
-std::uint32_t __fastcall Lobby_CPlayerProtocol_CheckIdle(void* self, void* edx) {
+std::uint32_t __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx) {
     static_cast<void>(edx);
-    const std::uint32_t idle = S3RE_CALL(kIsIdle, Lobby_CPlayerProtocol_IsIdle_606550)(self, nullptr);
+    const std::uint32_t idle = self->IsIdle_606550();
     if ((idle & 0xFF) == 0) {
         protocol::CheckFailedThrowing(kThrowSyncError, texts::kFalse, kIdleCheckLine);
     }
@@ -688,11 +619,11 @@ S3RE_HOOK(0x00606ef0, Lobby_CLobbyProtocol_Destroy, DtorFn, Original_Lobby_CLobb
           Lobby_CLobbyProtocol_Destroy);
 S3RE_HOOK(0x00604120, Lobby_CPlayerProtocol_Destroy, DtorFn, Original_Lobby_CPlayerProtocol_Destroy,
           Lobby_CPlayerProtocol_Destroy);
-S3RE_HOOK(0x006091c0, Lobby_CLobbyProtocol_AdjustPlayerTimeout, Fn2Hook,
+S3RE_HOOK(0x006091c0, Lobby_CLobbyProtocol_AdjustPlayerTimeout, decltype(&Lobby_CLobbyProtocol_AdjustPlayerTimeout),
           Original_Lobby_CLobbyProtocol_AdjustPlayerTimeout, Lobby_CLobbyProtocol_AdjustPlayerTimeout);
-S3RE_HOOK(0x00609420, Lobby_CLobbyProtocol_AcknowledgeMessageIds, Fn2Hook,
+S3RE_HOOK(0x00609420, Lobby_CLobbyProtocol_AcknowledgeMessageIds, decltype(&Lobby_CLobbyProtocol_AcknowledgeMessageIds),
           Original_Lobby_CLobbyProtocol_AcknowledgeMessageIds, Lobby_CLobbyProtocol_AcknowledgeMessageIds);
-S3RE_HOOK(0x00606310, Lobby_CPlayerProtocol_CheckIdle, DtorFn, Original_Lobby_CPlayerProtocol_CheckIdle,
+S3RE_HOOK(0x00606310, Lobby_CPlayerProtocol_CheckIdle, decltype(&Lobby_CPlayerProtocol_CheckIdle), Original_Lobby_CPlayerProtocol_CheckIdle,
           Lobby_CPlayerProtocol_CheckIdle);
 S3RE_HOOK(0x00601550, Lobby_CLMMessageBlock_GetSize, decltype(&Lobby_CLMMessageBlock_GetSize), Original_Lobby_CLMMessageBlock_GetSize,
           Lobby_CLMMessageBlock_GetSize);
@@ -733,7 +664,7 @@ std::uintptr_t Raw(Fn fn) {
 // Wrong version: the index mark one off.
 std::uint32_t __fastcall WrongLobbyCtor(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     const std::uint32_t result = Lobby_CLobbyProtocol_Construct(self, edx, a, b, c);
-    static_cast<LobbyProtocolObject*>(self)->index.unk04 = kIndexMark - 1;
+    static_cast<LobbyProtocol*>(self)->players.unk04 = kIndexMark - 1;
     return result;
 }
 
@@ -767,7 +698,7 @@ void Setup(test::Rng& rng, const Op& op) {
     }
     void* const self = test::scene::ScenePtr(kSelf);
     if (op.kind == Kind::Open || op.kind == Kind::Answer) {
-        auto* const entry = static_cast<PlayerIndexObject*>(self);
+        auto* const entry = static_cast<PlayerIndex*>(self);
         entry->protocol = rng.Chance(1, 2) ? 0u : test::scene::SceneAt(0x2000);
     }
     if (op.kind == Kind::BlockSize) {
@@ -777,12 +708,12 @@ void Setup(test::Rng& rng, const Op& op) {
                                                                                      : rng.Next32()));
     }
     if (op.kind == Kind::LobbyDtor) {
-        auto* const p = static_cast<LobbyProtocolObject*>(self);
-        p->index.data = rng.Chance(1, 6) ? 0u : test::scene::SceneAt(kEntries);
-        p->index.filled = rng.Chance(1, 6) ? static_cast<std::int32_t>(rng.Next32()) | INT32_MIN
+        auto* const p = static_cast<LobbyProtocol*>(self);
+        p->players.data = rng.Chance(1, 6) ? 0u : test::scene::SceneAt(kEntries);
+        p->players.filled = rng.Chance(1, 6) ? static_cast<std::int32_t>(rng.Next32()) | INT32_MIN
                                            : static_cast<std::int32_t>(rng.Below(7));
-        if (p->index.data == 0) {
-            p->index.filled = rng.Chance(1, 2) ? 0 : -static_cast<std::int32_t>(rng.Below(3));
+        if (p->players.data == 0) {
+            p->players.filled = rng.Chance(1, 2) ? 0 : -static_cast<std::int32_t>(rng.Below(3));
         }
         for (std::uint32_t k = 0; k < 8; ++k) {
             test::scene::Put32(kEntries + k * kPlayerIndexSize, test::scene::ThisVtableAddress());

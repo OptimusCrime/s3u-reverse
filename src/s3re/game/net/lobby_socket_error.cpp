@@ -40,6 +40,7 @@
 //   copied to the address (+8) and the host name set to "" (0x413d70). EAX:
 //   none (callers ignore it).
 
+#include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/tables.h"
@@ -104,13 +105,8 @@ struct CSocketError {
 };
 static_assert(sizeof(CSocketError) == kSocketErrorBytes);
 
-struct SocketAddress {
-    std::uint32_t vtable;    // +0x00
-    std::uint8_t family[4];  // +0x04 family, port
-    std::uint8_t address[12];  // +0x08 the IPv4 address and the padding
-    String host;             // +0x14
-};
-static_assert(sizeof(SocketAddress) == 0x24);
+using lobby::SocketAddress;
+
 
 struct HostEnt {
     char* name;
@@ -136,13 +132,13 @@ void* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(void* self, void* e
 String* __fastcall Lobby_CSocketError_Describe(void* self, void* edx, String* result);
 void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                                        std::int32_t code);
-void __fastcall Lobby_CSocketAddress_Resolve(void* self, void* edx);
+void __fastcall Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* edx);
 
 using ConstructFn = void*(__fastcall*)(void*, void*, const String*, std::int32_t, std::uint32_t);
 using DestroyFn = std::uint32_t(__fastcall*)(void*, void*);
 using DeletingFn = void*(__fastcall*)(void*, void*, std::uint32_t);
 using ThrowFn = void(__fastcall*)(const char*, const char*, std::int32_t, std::int32_t);
-using ResolveFn = void(__fastcall*)(void*, void*);
+using ResolveFn = void(__fastcall*)(lobby::SocketAddress*, void*);
 
 S3RE_HOOK(0x005ed800, Lobby_CSocketError_Construct, ConstructFn, Original_Lobby_CSocketError_Construct,
           Lobby_CSocketError_Construct);
@@ -153,7 +149,7 @@ S3RE_HOOK(0x005ed970, Lobby_CSocketError_ScalarDeletingDestructor, DeletingFn,
 S3RE_HOOK(0x005eda90, Lobby_CSocketError_Describe, DescribeFn, Original_Lobby_CSocketError_Describe,
           Lobby_CSocketError_Describe);
 S3RE_HOOK(0x005edd80, Lobby_ThrowSocketError, ThrowFn, Original_Lobby_ThrowSocketError, Lobby_ThrowSocketError);
-S3RE_HOOK(0x005ed710, Lobby_CSocketAddress_Resolve, ResolveFn, Original_Lobby_CSocketAddress_Resolve,
+S3RE_HOOK(0x005ed710, Lobby_CSocketAddress_Resolve, decltype(&Lobby_CSocketAddress_Resolve), Original_Lobby_CSocketAddress_Resolve,
           Lobby_CSocketAddress_Resolve);
 
 // Purpose: Constructor of the exception thrown when a WinSock call of the
@@ -244,8 +240,8 @@ void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, 
 // Purpose: Resolves the host name of a lobby network address (a name given
 // instead of an IP address) with gethostbyname, once, before the address is
 // used; throws the WinSock exception when the name is unknown.
-void __fastcall Lobby_CSocketAddress_Resolve(void* self, void* /*edx*/) {
-    auto* address = static_cast<SocketAddress*>(self);
+void __fastcall Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* /*edx*/) {
+    auto* address = reinterpret_cast<SocketAddress*>(self);
     const char* const empty = texts::kEmpty.c_str();
     if (msvc6::String_CompareChars(&address->host, nullptr, 0, address->host.len, empty,
                                    static_cast<std::uint32_t>(std::strlen(empty))) == 0) {
@@ -260,7 +256,7 @@ void __fastcall Lobby_CSocketAddress_Resolve(void* self, void* /*edx*/) {
         S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(texts::kHostNotNull.c_str(),
                                                              texts::kLobbyFile.c_str(), kLineResolve, error);
     }
-    std::memcpy(address->address, host->addresses[0], static_cast<std::size_t>(host->length));
+    std::memcpy(&address->address, host->addresses[0], static_cast<std::size_t>(host->length));
     msvc6::String_AssignTextOrEmpty(&address->host, nullptr, texts::kEmpty.c_str());
 }
 
@@ -352,7 +348,7 @@ Thrown GuardedThrow(ThrowFn fn, const char* condition, const char* file, std::in
 Thrown GuardedResolve(ResolveFn fn, void* address) {
     Thrown out;
     __try {
-        fn(address, nullptr);
+        fn(static_cast<SocketAddress*>(address), nullptr);
     } __except (CaptureThrow(GetExceptionInformation(), &out)) {
     }
     return out;
@@ -547,7 +543,7 @@ String* __fastcall WrongSocketErrorDescribe(void* self, void*, String* result) {
 }
 
 // Wrong: copies 4 bytes whatever the hostent's length.
-void __fastcall WrongResolve(void* self, void*) {
+void __fastcall WrongResolve(lobby::SocketAddress* self, void*) {
     auto* address = static_cast<SocketAddress*>(self);
     if (address->host.len == 0) {
         return;
@@ -561,7 +557,7 @@ void __fastcall WrongResolve(void* self, void*) {
         S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(texts::kHostNotNull.c_str(),
                                                              texts::kLobbyFile.c_str(), kLineResolve, error);
     }
-    std::memcpy(address->address, host->addresses[0], 4);
+    std::memcpy(&address->address, host->addresses[0], 4);
     msvc6::String_AssignTextOrEmpty(&address->host, nullptr, texts::kEmpty.c_str());
 }
 

@@ -8,6 +8,7 @@
 // CPrivateChat) and the accessors in lobby_client_records.cpp.
 
 #include "game/class_types.h"
+#include "game/net/socket_address.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
@@ -38,15 +39,6 @@ struct TripleNode {
 };
 static_assert(sizeof(TripleNode) == 0x10);
 
-// Lobby::CSocketAddress (0x24 bytes; net/lobby_socket_address.cpp): the
-// vtable, a sockaddr_in, and the host name (destroyed inline by the
-// records that hold one).
-struct SocketAddressRecord {
-    std::uint32_t vtable;        // +0x00
-    std::uint8_t sockaddr[0x10]; // +0x04
-    msvc6::String host;          // +0x14
-};
-static_assert(sizeof(SocketAddressRecord) == 0x24);
 
 // A group record (CGroupInfo; CGroupEntry adds +0x40, +0x44), as far as the
 // lobby message constructors read it (net/lobby_messages.cpp; in this

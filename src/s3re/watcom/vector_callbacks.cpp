@@ -69,6 +69,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/socket_address.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -119,9 +120,9 @@ std::uint32_t __fastcall Lobby_CGamePlayerStatus_Less(const void* self, void*,
 std::uint32_t __fastcall Lobby_CImageDescription_Equal(const void* self, void*,
                                                        const void* other);              // net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(game::framework::CLMGeneric* self, void*, const void* other);  // net/lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_CSocketAddress_Equal(const void* self, void*,
+std::uint32_t __fastcall Lobby_CSocketAddress_Equal(game::lobby::SocketAddress* self, void*,
                                                     const void* other);  // net/lobby_address_compare.cpp
-std::uint32_t __fastcall Lobby_CSocketAddress_Less(const void* self, void*,
+std::uint32_t __fastcall Lobby_CSocketAddress_Less(game::lobby::SocketAddress* self, void*,
                                                    const void* other);                  // net/lobby_address_compare.cpp
 std::uint32_t __fastcall DirectX_CPlayer_Equals(game::framework::CPlayer* self, void*, const void* other);  // framework/directx_play.cpp
 std::uint32_t __fastcall DirectX_CPlayer_Less(game::framework::CPlayer* self, void*, const void* other);    // framework/directx_play.cpp

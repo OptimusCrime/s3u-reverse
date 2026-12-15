@@ -110,10 +110,12 @@
 // (0x450ae0); during the inline destructions 0x401d20 on the string (and
 // the entry after the copy's).
 
+#include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/protocol_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -148,15 +150,8 @@ void* __fastcall Lobby_CLMAddGroupToGroup2_Construct(void* self, void*, std::uin
                                                      std::uint32_t d,
                                                      const lobby::GroupRecord* group);  // game/net/lobby_messages.cpp
 void __cdecl Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp (naked)
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
-    void* self, void*, std::uint32_t key, void* message,
-    std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(void* self, void*,
-                                                            std::uint32_t index);  // game/net/protocol_players.cpp
 void* __fastcall Lobby_CLMGetTextMessage_Construct(void* self, void*,
                                                    std::uint32_t id);  // game/net/lobby_messages.cpp
-::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
-    void* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // game/framework/folded_getters.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // game/framework/folded_getters.cpp
@@ -168,10 +163,6 @@ std::uint32_t __fastcall Lobby_AppendSizedBlock(void* self, void*, const void* b
 void __fastcall DestroyStringMember14_411980(void* self, void*);      // game/framework/string_members.cpp
 void __fastcall DestroyStringMember14_450ae0(void* self, void*);      // game/framework/string_members.cpp
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);      // game/net/lobby_socket_address.cpp
-void* __fastcall Lobby_CSocketAddress_Copy(void* self, void*,
-                                           const void* other);  // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_CSocketAddress_SetPort(void* self, void*,
-                                                      std::uint32_t port);     // game/net/lobby_socket_address.cpp
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
 std::int32_t __fastcall Lobby_CUDPSession_SendTo(void* self, void*, void* to, const void* data,
                                                  std::uint32_t size);  // game/net/lobby_udp_session.cpp
@@ -181,8 +172,6 @@ void* __fastcall Lobby_CLMLogon_Construct(void* self, void*, const ::s3re::msvc6
                                           const ::s3re::msvc6::String* serial);  // game/net/lobby_messages.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void*,
                                                      std::uint32_t address);  // game/net/lobby_udp_senders.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void*,
-                                                         std::uint32_t key);  // game/net/protocol_index.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
@@ -246,15 +235,11 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetTextMessage(lobby::LobbySe
 
 namespace {
 
-// Lobby::CSocketAddress and Lobby::CGroupEntry (as in lobby_socket_address.cpp).
-struct SocketAddressValue {
-    std::uint8_t unk00[0x14];
-    msvc6::String host;  // +0x14
-};
-static_assert(sizeof(SocketAddressValue) == 0x24);
+using lobby::SocketAddress;
+
 
 struct GroupEntryValue {
-    SocketAddressValue address;  // +0x00
+    SocketAddress address;  // +0x00
     std::uint32_t guid[4];       // +0x24
     std::uint32_t a34;           // +0x34
     std::uint32_t a38;           // +0x38
@@ -373,16 +358,16 @@ void SendLogout(LobbySession* session) {
     std::uint8_t message[0x14];
     const std::uint32_t built = Address(S3RE_CALL(kLogoutConstruct, Lobby_CLMLogout_Construct)(message, nullptr));
     __try {
-        S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(
-            AsPointer(session->connection), nullptr, session->connectionArg, AsPointer(built), kSendLast);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+            ->SendMessage(session->connectionArg, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
         }
     }
     reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
-    S3RE_CALL(kProtocolClose, Lobby_CLobbyProtocol_Update_608ea0)(AsPointer(session->connection), nullptr,
-                                                                  session->connectionArg);
+    reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+        ->Update_608ea0(session->connectionArg);
 }
 
 // name = "" through a temporary string (with the given allocator byte;
@@ -487,8 +472,8 @@ void RequestText(LobbySession* session, std::uint32_t id) {
     const std::uint32_t built =
         Address(S3RE_CALL(kGetTextConstruct, Lobby_CLMGetTextMessage_Construct)(message, nullptr, id));
     __try {
-        S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(
-            AsPointer(session->connection), nullptr, session->connectionArg, AsPointer(built), kSendLast);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+            ->SendMessage(session->connectionArg, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
@@ -628,9 +613,10 @@ std::uint32_t LogDropped(std::uint32_t message) {
     std::uint32_t eax = 0;
     __try {
         const auto* const string = static_cast<const msvc6::String*>(
-            AsPointer(Address(S3RE_CALL(kAddressText, Lobby_CSocketAddress_GetText)(
-                AsPointer(S3RE_CALL(kMessageAddress, GetMemberDword14)(AsPointer(message), nullptr)), nullptr,
-                reinterpret_cast<msvc6::String*>(&text), 1))));
+            AsPointer(Address(reinterpret_cast<lobby::SocketAddress*>(
+                                  reinterpret_cast<lobby::SocketAddress*>(AsPointer(
+                                      S3RE_CALL(kMessageAddress, GetMemberDword14)(AsPointer(message), nullptr))))
+                                  ->GetText(reinterpret_cast<msvc6::String*>(&text), 1))));
         stage = Stage::Built;
         const char* const chars = string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get();
         GameDebugLog(texts::kDroppedBytes,
@@ -662,8 +648,8 @@ void SendAddPlayer(LobbySession* session, std::uint32_t group, std::uint32_t a2,
         message, nullptr, groupId, own, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(a2)),
         AsPointer(address), reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text))));
     __try {
-        S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(
-            AsPointer(session->connection), nullptr, session->connectionArg, AsPointer(built), kSendLast);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+            ->SendMessage(session->connectionArg, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
@@ -732,8 +718,8 @@ void SendAddGroup(LobbySession* session, const GameGroupArgs& g, GroupEntryValue
         if ((g.flags & kFlagSizedBlock) != 0) {
             S3RE_CALL(kAppendSizedBlock, Lobby_AppendSizedBlock)(message, nullptr, AsPointer(g.a13), g.a14);
         }
-        S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(AsPointer(session->connection), nullptr,
-                                                                     session->connectionArg, message, kSendLast);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+            ->SendMessage(session->connectionArg, message, kSendLast);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
@@ -744,7 +730,7 @@ void SendAddGroup(LobbySession* session, const GameGroupArgs& g, GroupEntryValue
 }
 
 // The EH map's unwinding from `stage` on.
-void UnwindGroupLocals(GroupStage stage, GroupEntryValue* entry, SocketAddressValue* copy) {
+void UnwindGroupLocals(GroupStage stage, GroupEntryValue* entry, SocketAddress* copy) {
     switch (stage) {
     case GroupStage::None:
         return;
@@ -766,16 +752,15 @@ void UnwindGroupLocals(GroupStage stage, GroupEntryValue* entry, SocketAddressVa
 
 void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
     GroupEntryValue entry;
-    SocketAddressValue copy;
+    SocketAddress copy;
     volatile GroupStage stage = GroupStage::None;
     __try {
         S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(&entry, nullptr);
         stage = GroupStage::Entry;
-        S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy)(
-            &copy, nullptr,
-            AsPointer(Address(session) + sizeof(std::uint32_t)));  // the CUDPSession's address (+4)
+        reinterpret_cast<lobby::SocketAddress*>(reinterpret_cast<lobby::SocketAddress*>(&copy))
+            ->Copy(AsPointer(Address(session) + sizeof(std::uint32_t)));  // the CUDPSession's address (+4)
         stage = GroupStage::Copy;
-        S3RE_CALL(kAddressSetPort, Lobby_CSocketAddress_SetPort)(&copy, nullptr, 0);
+        reinterpret_cast<lobby::SocketAddress*>(reinterpret_cast<lobby::SocketAddress*>(&copy))->SetPort(0);
         S3RE_CALL(kEntryAssignAddress, LobbyRecord_Assign_5ed590)(
             &entry, nullptr,
             AsPointer(
@@ -880,8 +865,8 @@ void LogLogonTarget(std::uint32_t element) {
     volatile Stage stage = Stage::None;
     __try {
         const auto* const string = static_cast<const msvc6::String*>(
-            AsPointer(Address(S3RE_CALL(kAddressText, Lobby_CSocketAddress_GetText)(
-                AsPointer(element), nullptr, reinterpret_cast<msvc6::String*>(&text), 1))));
+            AsPointer(Address(reinterpret_cast<lobby::SocketAddress*>(AsPointer(element))
+                                  ->GetText(reinterpret_cast<msvc6::String*>(&text), 1))));
         stage = Stage::Built;
         GameDebugLog(texts::kSearchingLobbyServer, string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get());
         stage = Stage::Erasing;
@@ -913,8 +898,8 @@ void SendLogon(LobbySession* session, std::uint32_t sender, const std::uint32_t*
         reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(a[1])), a[2],
         reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(a[3]))));
     __try {
-        S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(AsPointer(session->connection), nullptr,
-                                                                     sender, AsPointer(built), kSendLast);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))
+            ->SendMessage(sender, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
@@ -947,8 +932,7 @@ void LogonUnderSection(LobbySession* session, std::uint32_t addresses, const std
             reinterpret_cast<watcom::VectorBase*>(list), nullptr, i);
         const std::uint32_t sender = S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender)(
             session, nullptr, list->data + checked * kAddressBytes);
-        S3RE_CALL(kProtocolOpenPlayer, Lobby_CLobbyProtocol_OpenPlayer)(AsPointer(session->connection), nullptr,
-                                                                        sender);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(AsPointer(session->connection))->OpenPlayer(sender);
         const std::int32_t at = AddressIndexInline(list, static_cast<std::int32_t>(i));
         LogLogonTarget(list->data + static_cast<std::uint32_t>(at) * kAddressBytes);
         SendLogon(session, sender, a);
@@ -1109,7 +1093,7 @@ void InstallStubs(test::CalleeStubs& stubs, std::uint32_t lost) {
     });
     stubs.Install<1, kAddressCopy>([](CGameData* w, std::uint32_t self, A) {
         MaybeThrow();
-        PutRandomString(&static_cast<SocketAddressValue*>(AsPointer(Address(w) + self))->host, kHostBAt);
+        PutRandomString(&static_cast<SocketAddress*>(AsPointer(Address(w) + self))->host, kHostBAt);
         return Address(w) + self;
     });
     stubs.Install<8, kAddGroupConstruct>([](CGameData*, std::uint32_t, A a) {

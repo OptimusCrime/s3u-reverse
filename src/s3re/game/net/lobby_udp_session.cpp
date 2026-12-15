@@ -59,6 +59,7 @@
 //   on socket", Lobby.cpp, 2558) (0x610ba0); else AL = 1. EAX's upper bytes
 //   are select's result's.
 
+#include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -83,7 +84,6 @@ namespace s3re::game {
 std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError();  // game/net/lobby_winsock.cpp
 void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                                        std::int32_t code);                     // game/net/lobby_socket_error.cpp
-void* __fastcall Lobby_CSocketAddress_GetSockAddr(void* self, void*);          // game/net/lobby_socket_address.cpp
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
 void __fastcall DestroyStringMember14_411980(void* self, void*);               // game/framework/string_members.cpp
 std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version,
@@ -101,8 +101,6 @@ std::uint32_t __fastcall Lobby_Winsock_bind(std::uint32_t s, std::uint32_t name,
                                             std::uint32_t length);  // game/net/lobby_winsock.cpp
 std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uint32_t s, std::uint32_t name,
                                                    std::uint32_t length);  // game/net/lobby_winsock.cpp
-void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(
-    void* self, void*, const void* sockaddr);  // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_Winsock_shutdown(std::uint32_t s, std::uint32_t how);  // game/net/lobby_winsock.cpp
 std::uint32_t __fastcall Lobby_Winsock_closesocket(std::uint32_t s);                  // game/net/lobby_winsock.cpp
 std::uint32_t __fastcall Lobby_Winsock_sendto(std::uint32_t s, std::uint32_t buffer, std::uint32_t length,
@@ -127,9 +125,7 @@ using msvc6::String;
 constexpr std::uintptr_t kWinsockLoaderConstruct = 0x005ec550;  // Lobby::CWinsockLoader::CWinsockLoader
 constexpr std::uintptr_t kSessionDestroy = 0x005ee0e0;          // Lobby::CUDPSession::~CUDPSession (hooked: ours)
 constexpr std::uintptr_t kAddressConstruct = 0x005ec9f0;        // CSocketAddress(address, port)
-constexpr std::uintptr_t kAddressFromSockAddr = 0x005ecd00;     // CSocketAddress(const sockaddr*)
 constexpr std::uintptr_t kAddressAssign = 0x005ed590;           // CSocketAddress::operator=
-constexpr std::uintptr_t kGetSockAddr = 0x005ed200;             // CSocketAddress::GetSockAddr (resolves)
 constexpr std::uintptr_t kSocket = 0x005ec7b0;                  // the WinSock loader's wrappers
 constexpr std::uintptr_t kBind = 0x005ec7d0;
 constexpr std::uintptr_t kGetSockName = 0x005ec7f0;
@@ -174,12 +170,8 @@ constexpr std::int32_t kLineWait = 2552;
 constexpr std::int32_t kLineNoData = 2558;
 
 #pragma pack(push, 1)
-struct SocketAddress {
-    std::uint32_t vtable;        // +0x00
-    std::uint8_t sockaddr[16];   // +0x04
-    String host;                 // +0x14
-};
-static_assert(sizeof(SocketAddress) == 0x24);
+using lobby::SocketAddress;
+
 
 struct CUDPSession {
     std::uint32_t vtable;          // +0x00
@@ -219,7 +211,7 @@ void ThrowSocketError(const GameText& condition, std::int32_t line, std::int32_t
 }
 
 std::uint32_t SockAddrOf(SocketAddress* address) {
-    return Ptr(S3RE_CALL(kGetSockAddr, Lobby_CSocketAddress_GetSockAddr)(address, nullptr));
+    return Ptr(address->GetSockAddr());
 }
 
 // The local address = temporary (operator=), then the temporary's host
@@ -324,7 +316,7 @@ void* __fastcall Lobby_CUDPSession_Construct(void* self, void* /*edx*/) {
     CUDPSession* const session = AsSession(self);
     session->vtable = vtables::kCWaitable;
     S3RE_CALL(kWinsockLoaderConstruct, Lobby_CWinsockLoader_Construct)(&session->local, nullptr);
-    S3RE_CALL(kAddressConstruct, Lobby_CSocketAddress_Construct)(&session->local, nullptr, 0, 0);
+    static_cast<lobby::SocketAddress*>(&session->local)->Construct(0, 0);
     session->socket = kInvalidSocket;
     watcom::ConstructVector(&session->senders, kSendersCapacity, kSendersGrow, sizeof(std::uint32_t),
                             vtables::kWCBareVectorBase_voidp, vtables::kWCPtrSortedVector_CSocketAddress);
@@ -378,7 +370,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Open(void* self, void* /*edx*/, std::
     // getsockname's address replaces it, i.e. only after a failed socket /
     // bind); ours zeroes it (deterministic; bind ignores sin_zero).
     SocketAddress requested{};
-    S3RE_CALL(kAddressConstruct, Lobby_CSocketAddress_Construct)(&requested, nullptr, 0, port);
+    requested.Construct(0, port);
     AssignLocal(session, &requested);
     session->socket = static_cast<std::uint32_t>(
         static_cast<std::int32_t>(S3RE_CALL(kSocket, Lobby_Winsock_socket)(kAfInet, kSockDgram, 0)));
@@ -397,7 +389,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Open(void* self, void* /*edx*/, std::
         ThrowSocketError(texts::kRetvalZero, kLineGetSockName, LastError());
     }
     SocketAddress actual;
-    S3RE_CALL(kAddressFromSockAddr, Lobby_CSocketAddress_ConstructFromSockAddr)(&actual, nullptr, bound);
+    actual.ConstructFromSockAddr(bound);
     AssignLocal(session, &actual);
     return 0;
 }
@@ -733,7 +725,7 @@ bool SameString(test::Context& ctx, const String& a, const String& b) {
 // uninitialized temporary.
 bool SameAddress(test::Context& ctx, const SocketAddress& a, const SocketAddress& b, std::size_t bytes = 16) {
     bool same = S3RE_EXPECT_EQ(a.vtable, b.vtable);
-    same &= S3RE_EXPECT_MEM_EQ(a.sockaddr, b.sockaddr, bytes);
+    same &= S3RE_EXPECT_MEM_EQ(&a.family, &b.family, bytes);
     same &= SameString(ctx, a.host, b.host);
     return same;
 }

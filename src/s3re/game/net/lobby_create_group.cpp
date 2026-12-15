@@ -27,6 +27,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
+#include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -46,7 +47,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::Lobby
 void* __fastcall Lobby_CGroupInfo_Construct(void* self, void*);              // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // game/framework/folded_getters.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
-    void* self, void*, std::uint32_t key, void* message,
+    lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 }  // namespace s3re::game
 

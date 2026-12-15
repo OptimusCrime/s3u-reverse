@@ -70,7 +70,7 @@ namespace {
 
 using namespace lobby_frames;
 using lobby::LobbyClient;
-using lobby::SocketAddressRecord;
+using lobby::SocketAddress;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kAddressesResize = 0x005deca0;   // WCValOrderedVector<CSocketAddress>::bare_resize
@@ -130,7 +130,7 @@ std::uint32_t ServerAt(VectorBase* servers, std::uint32_t i) {
     return servers->data + at * kServerBytes;
 }
 
-void AppendAddress(VectorBase* addresses, std::uint32_t server, SocketAddressRecord* local) {
+void AppendAddress(VectorBase* addresses, std::uint32_t server, SocketAddress* local) {
     Cleanups c;
     Guarded(c, [&] {
         const std::uint32_t made = Call(S3RE_CALL(kAddressFromText, Lobby_CSocketAddress_ConstructFromText), local,
@@ -187,7 +187,7 @@ std::uint32_t __fastcall LogonToServerBody(std::uint32_t self, std::uint8_t* fra
             const auto* const name = static_cast<const String*>(
                 Pointer(reinterpret_cast<framework::CLobbyServer*>(servers->data + at * kServerBytes)->GetSecond()));
             if (SameText(*name, *server)) {
-                AppendAddress(addresses, ServerAt(servers, i), FrameAt<SocketAddressRecord>(frame, kLocalAt));
+                AppendAddress(addresses, ServerAt(servers, i), FrameAt<SocketAddress>(frame, kLocalAt));
             }
         }
     }
@@ -238,11 +238,9 @@ void InstallStubs(test::CalleeStubs& stubs) {
     });
     stubs.Install<1, kAddressFromText>([](CGameData* w, std::uint32_t s, A) {
         MaybeThrow();
-        auto* const local = static_cast<SocketAddressRecord*>(Pointer(Address(w) + s));
+        auto* const local = static_cast<SocketAddress*>(Pointer(Address(w) + s));
         local->vtable = test::scene::Current().rng.Next32();
-        for (auto& byte : local->sockaddr) {
-            byte = static_cast<std::uint8_t>(test::scene::Current().rng.Next32());
-        }
+        test::scene::Current().rng.Fill(&local->family, offsetof(SocketAddress, host) - offsetof(SocketAddress, family));
         PutRandomString(&local->host, 0x3600);
         return Address(local);
     });

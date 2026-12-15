@@ -1,6 +1,6 @@
 // LobbyClient::CPlayer's constructors, destructor, name getter and
 // assignment, and LobbyClient::CLobbyClientError (Dirk\lobbyclient.cpp;
-// layouts lobby::Player and lobby::SocketAddressRecord in
+// layouts lobby::Player and lobby::SocketAddress in
 // lobby_client_layout.h). All thiscall; names are ours. The strings are
 // MSVC 6.0 std::strings; "inlined assign" is string::assign(x, 0, npos)
 // inlined (msvc6::String_AssignSubstr does the same steps), "inlined
@@ -54,6 +54,7 @@
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -76,7 +77,6 @@ void __cdecl Crt_sprintf();                                                 // m
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-void* __fastcall Lobby_CSocketAddress_Copy(void* self, void*, const void* other);  // lobby_socket_address.cpp
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);  // game/framework/string_members.cpp
 void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);  // game/framework/win32_exceptions.cpp
@@ -85,7 +85,7 @@ void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc
 namespace s3re::game {
 
 using lobby::Player;
-using lobby::SocketAddressRecord;
+using lobby::SocketAddress;
 using msvc6::String;
 
 using Record0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -93,12 +93,12 @@ using Record1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 using Record3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 using PlayerFullFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t unk08,
-                                                const String* name, const String* text, SocketAddressRecord address,
+                                                const String* name, const String* text, SocketAddress address,
                                                 std::uint32_t unk50);
 
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(void* self, void* edx, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
-                                                          const String* text, SocketAddressRecord address,
+                                                          const String* text, SocketAddress address,
                                                           std::uint32_t unk50);
 std::uint32_t __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void* edx);
@@ -222,11 +222,12 @@ std::uint32_t DestroyPlayerStrings(std::uint8_t* object, volatile std::int32_t* 
 
 // The full constructor's steps after id and unk08, with its unwind states
 // as nested __finally blocks.
-void BuildPlayerText(Player* player, const String* text, std::uint8_t allocator, const SocketAddressRecord* address) {
+void BuildPlayerText(Player* player, const String* text, std::uint8_t allocator, const SocketAddress* address) {
     MakeEmpty(&player->text1c, allocator);
     CallAssignSubstr(&player->text1c, text);
     __try {
-        S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy)(player->address, nullptr, address);
+        reinterpret_cast<lobby::SocketAddress*>(reinterpret_cast<lobby::SocketAddress*>(player->address))
+            ->Copy(address);
     } __finally {
         if (AbnormalTermination()) {
             static_cast<msvc6::String*>(&player->text1c)->Destroy();
@@ -235,7 +236,7 @@ void BuildPlayerText(Player* player, const String* text, std::uint8_t allocator,
 }
 
 void BuildPlayerStrings(Player* player, const String* name, const String* text, std::uint8_t allocator,
-                        const SocketAddressRecord* address) {
+                        const SocketAddress* address) {
     MakeEmpty(&player->name, allocator);
     CallAssignSubstr(&player->name, name);
     __try {
@@ -248,7 +249,7 @@ void BuildPlayerStrings(Player* player, const String* name, const String* text, 
 }
 
 void BuildPlayerFromParameter(Player* player, const String* name, const String* text, std::uint8_t allocator,
-                              SocketAddressRecord* address) {
+                              SocketAddress* address) {
     __try {
         BuildPlayerStrings(player, name, text, allocator, address);
     } __finally {
@@ -259,7 +260,7 @@ void BuildPlayerFromParameter(Player* player, const String* name, const String* 
 }
 
 // The by-value address's destruction at the end of the full constructor.
-void DestroyAddressParameter(SocketAddressRecord* address) {
+void DestroyAddressParameter(SocketAddress* address) {
     __try {
         EraseAll(&address->host);
     } __finally {
@@ -274,7 +275,8 @@ void CopyPlayerRest(Player* player, const Player* other) {
     MakeEmpty(&player->text1c, player->name.allocator);
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &other->text1c, 0, msvc6::detail::Npos());
     __try {
-        S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy)(player->address, nullptr, other->address);
+        reinterpret_cast<lobby::SocketAddress*>(reinterpret_cast<lobby::SocketAddress*>(player->address))
+            ->Copy(other->address);
     } __finally {
         if (AbnormalTermination()) {
             static_cast<msvc6::String*>(&player->text1c)->Destroy();
@@ -354,12 +356,12 @@ S3RE_HOOK(0x005d9f40, LobbyClient_CPlayer_ConstructFull, PlayerFullFn, Original_
 // a text, the address and a value).
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(void* self, void* /*edx*/, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
-                                                          const String* text, SocketAddressRecord /*address*/,
+                                                          const String* text, SocketAddress /*address*/,
                                                           std::uint32_t unk50) {
     // The by-value address is used in its argument slot (the original copies
     // from it and destroys its host name there; an optimized build may work
     // on a copy of a by-value parameter): the fifth stack argument.
-    auto* const address = reinterpret_cast<SocketAddressRecord*>(
+    auto* const address = reinterpret_cast<SocketAddress*>(
         reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) + kAddressArgumentAboveReturn);
     Player* const player = static_cast<Player*>(self);
     player->id = id;
@@ -617,7 +619,7 @@ bool RunGuarded(void* fn, int op, std::uint8_t* base, std::uint32_t* eax) {
         case kFull: {
             // The by-value address: the other record's bytes with a host
             // name of its own (the callee destroys it).
-            SocketAddressRecord address;
+            SocketAddress address;
             std::memcpy(&address, base + kOtherAt + 0x2c, sizeof(address));
             Build(&address.host, g_case.specs[7]);
             *eax = reinterpret_cast<PlayerFullFn>(fn)(self, nullptr, g_case.args[0], g_case.args[1],

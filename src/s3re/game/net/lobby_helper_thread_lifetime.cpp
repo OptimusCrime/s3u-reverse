@@ -49,6 +49,7 @@
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -81,14 +82,8 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
 std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(void* self, void*);  // game/net/lobby_udp_session.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_Receive(void* self, void*, char* buffer, std::uint32_t length,
                                                    std::uint32_t* lplpFrom);  // game/net/lobby_udp_receive.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_ReceiveData(void* self, void*, std::uint32_t key, std::uint32_t data,
-                                                          std::uint32_t size);  // game/net/protocol_receive.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void*,
-                                                        std::uint32_t key);  // game/net/protocol_index.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(void* self, void*,
                                                         void* address);  // game/net/lobby_udp_session.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_UpdatePlayers(void* selfPtr,
-                                                            void*);  // game/net/protocol_lobby_tick.cpp
 std::uint32_t __fastcall Win32_CThread_Construct(void* self, void*, std::uint32_t a,
                                                  std::uint32_t b);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Destructor(void* self,
@@ -250,9 +245,9 @@ void ReceiveFrames(HelperThread* thread, std::uint8_t* buffer) {
         std::uint32_t id;  // written by the receive
         const std::uint32_t length = S3RE_CALL(kSessionReceive, Lobby_CUDPSession_Receive)(
             session, nullptr, reinterpret_cast<char*>(buffer), capacity, reinterpret_cast<std::uint32_t*>(&id));
-        S3RE_CALL(kProtocolTake, Lobby_CLobbyProtocol_ReceiveData)(protocol, nullptr, id, Word(buffer), length);
+        reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->ReceiveData(id, Word(buffer), length);
         if (static_cast<std::uint8_t>(
-                S3RE_CALL(kProtocolKeeps, Lobby_CLobbyProtocol_HasPlayer)(protocol, nullptr, id)) == 0) {
+                reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->HasPlayer(id)) == 0) {
             S3RE_CALL(kSessionRelease, Lobby_CUDPSession_RemoveSender)(session, nullptr, Pointer(id));
         }
     }
@@ -263,7 +258,7 @@ void ReceiveFramesLocked(HelperThread* thread, framework::CLock* lock, std::uint
         void* error = nullptr;
         __try {
             ReceiveFrames(thread, buffer);
-            S3RE_CALL(kProtocolIdle, Lobby_CLobbyProtocol_UpdatePlayers)(Pointer(thread->protocol), nullptr);
+            reinterpret_cast<lobby_protocol::LobbyProtocol*>(Pointer(thread->protocol))->UpdatePlayers();
         } __except (CatchSocketError(GetExceptionInformation(), &error)) {
             ReportSocketError(thread, error);
         }

@@ -24,6 +24,7 @@
 // Known difference: the failed check leaks its two strings (as the other
 // protocol checks); the test does not generate it.
 
+#include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
@@ -56,19 +57,7 @@ namespace {
 using watcom::VectorBase;
 
 #pragma pack(push, 1)
-struct SequenceState {
-    std::uint8_t unk000[0x15c];
-    VectorBase outOfOrder;      // +0x15c sorted ids received ahead of sequence
-    VectorBase pending;         // +0x178 ids waiting for an acknowledgement
-    std::uint32_t nextReceived;  // +0x194 the last id taken in sequence
-    std::uint8_t unk198[0x270 - 0x198];
-    std::uint32_t maxOutOfOrder;  // +0x270
-};
 #pragma pack(pop)
-static_assert(offsetof(SequenceState, outOfOrder) == 0x15c);
-static_assert(offsetof(SequenceState, pending) == 0x178);
-static_assert(offsetof(SequenceState, nextReceived) == 0x194);
-static_assert(offsetof(SequenceState, maxOutOfOrder) == 0x270);
 
 constexpr std::uint32_t kMaxId = 0xFFFFFFFFu;  // UINT_MAX
 constexpr std::int32_t kLineMsgId = 1430;
@@ -104,20 +93,19 @@ void InsertSorted(VectorBase* v, const std::uint32_t* value) {
 
 }  // namespace
 
-using TakeInSequenceFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t msgid);
+using TakeInSequenceFn = std::uint32_t(__fastcall*)(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid);
 
 // Purpose: Records a received message id of a lobby player connection:
 // advances the in-sequence counter (also over ids that arrived early),
 // remembers ids that arrived ahead of sequence, and queues the id for
 // acknowledgement; tells whether the id was new.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(void* selfPtr, void* /*edx*/, std::uint32_t msgid) {
-    auto* self = static_cast<SequenceState*>(selfPtr);
+std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t msgid) {
     const std::uint32_t id = msgid;
     if (id >= kMaxId) {
         protocol::CheckFailed(texts::kMsgIdBelowMax, kLineMsgId);
     }
     bool taken = false;
-    VectorBase* const early = &self->outOfOrder;
+    VectorBase* const early = &self->receivedAhead;
     if (id == self->nextReceived + 1) {
         self->nextReceived = id;
         taken = true;
@@ -142,8 +130,8 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(void* selfPtr, voi
             taken = true;
         }
     }
-    if (self->maxOutOfOrder <= early->length) {
-        self->maxOutOfOrder = early->length;
+    if (self->maxReceivedAhead <= early->length) {
+        self->maxReceivedAhead = early->length;
     }
     if (taken) {
         InsertSorted(&self->pending, &id);
@@ -218,7 +206,7 @@ void Compare(test::Context& ctx, TakeInSequenceFn ours, int cases) {
         options.seed = rng.Next64();
         auto run = [&](TakeInSequenceFn f) {
             return test::scene::Run(initial.data(), options,
-                                    [&] { return f(test::scene::ScenePtr(kSelf), nullptr, msgid); });
+                                    [&] { return f(reinterpret_cast<lobby_protocol::PlayerProtocol*>(test::scene::ScenePtr(kSelf)), nullptr, msgid); });
         };
         const test::scene::Result a = run(Original_Lobby_CPlayerProtocol_TakeInSequence);
         const test::scene::Result b = run(ours);
@@ -230,10 +218,10 @@ void Compare(test::Context& ctx, TakeInSequenceFn ours, int cases) {
 }
 
 // Wrong: +0x270 is not updated.
-std::uint32_t __fastcall WrongTake(void* self, void* edx, std::uint32_t msgid) {
-    const std::uint32_t saved = static_cast<SequenceState*>(self)->maxOutOfOrder;
+std::uint32_t __fastcall WrongTake(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid) {
+    const std::uint32_t saved = self->maxReceivedAhead;
     const std::uint32_t result = Lobby_CPlayerProtocol_TakeInSequence(self, edx, msgid);
-    static_cast<SequenceState*>(self)->maxOutOfOrder = saved;
+    self->maxReceivedAhead = saved;
     return result;
 }
 
