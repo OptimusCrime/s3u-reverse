@@ -9,14 +9,14 @@
 //   Otherwise, with debug logging DebugLog "NET: OnNetAnnounce %i %i %i %i"
 //   (sender +4, sequence +5, ExecuteStep +6, command +1); announces (+0x6c)
 //   + 1.
-//   1. Our own packet (status_zero +0xa4 clear and the sender == the local
+//   1. Our own packet (is_host +0xa4 clear and the sender == the local
 //      index +0x9c): a CRequestType(sender, sequence) (new 0x14, 0x49d7b0;
 //      null: ThrowOutOfMemory("lpReq", Net.cpp, 1226)) is looked up in the
 //      sent requests (+0x160, a pointer vector; its slot 3 find(&value, 1,
 //      &index) on a non-empty one). Found: the entry removed (the later
 //      pointers moved down, signed compare with length - 1; length and
 //      filled - 1); a non-null entry: the ping
-//      OnPingTimeReceived(status_player +0xa8, now +0x378 - its send time
+//      OnPingTimeReceived(host_index +0xa8, now +0x378 - its send time
 //      +0x10 (0x49f4d0)) 0x46ec90 and the entry appended to the
 //      acknowledged requests (+0x17c, PtrVector::insertAt(length, &entry)
 //      0x428d10). Not found or a null entry: `missed` set and the misses
@@ -45,7 +45,7 @@
 //      nothing).
 //   6. The acknowledge: a block of 8 bytes (null: ThrowOutOfMemory("ack",
 //      1289)): byte 0 = 0x13, 2 = 8, 3 = 0, 4/5 the sender and sequence
-//      (1, 6, 7 not written). With status_zero: OnNetAcknowledge(block,
+//      (1, 6, 7 not written). With is_host: OnNetAcknowledge(block,
 //      local index) 0x46d190 and the block deleted. Otherwise a
 //      NetSession pair (new 8, 0x5bd200(block, ExecuteStep); null:
 //      ThrowOutOfMemory("temp2", 1304)) appended to the outgoing list
@@ -130,28 +130,7 @@ constexpr std::size_t kPacketStep = 6;  // unaligned dword
 
 #pragma pack(push, 1)
 // The members of CNetThread used here besides net_thread_layout.h's.
-struct AnnounceView {
-    std::uint8_t unk000[0x6c];
-    std::uint32_t announces;      // +0x6c OnNetAnnounce calls (not refused)
-    std::uint8_t unk070[0x78 - 0x70];
-    std::uint32_t misses;         // +0x78 own announces without a sent request, repeats from others
-    std::uint8_t unk07c[0xc8 - 0x7c];
-    std::uint8_t steps[0x78];     // +0xc8 WCSkipNonTempBase: the commands per ExecuteStep
-    std::uint32_t step_key;       // +0x140 the key the skip list is searched with
-    std::uint8_t unk144[0x160 - 0x144];
-    watcom::VectorBase sent;      // +0x160 our announces not seen back yet (CRequestType*)
-    watcom::VectorBase answered;  // +0x17c our announces seen back (PtrVector)
-    std::uint8_t unk198[0x1b4 - 0x198];
-    watcom::VectorBase outgoing;  // +0x1b4 the acknowledges to send (NetSession pairs)
-};
 #pragma pack(pop)
-static_assert(offsetof(AnnounceView, announces) == 0x6c);
-static_assert(offsetof(AnnounceView, misses) == 0x78);
-static_assert(offsetof(AnnounceView, steps) == 0xc8);
-static_assert(offsetof(AnnounceView, step_key) == 0x140);
-static_assert(offsetof(AnnounceView, sent) == 0x160);
-static_assert(offsetof(AnnounceView, answered) == 0x17c);
-static_assert(offsetof(AnnounceView, outgoing) == 0x1b4);
 
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
@@ -248,11 +227,11 @@ void InsertAt(watcom::VectorBase* v, std::int32_t index, std::uint32_t value) {
 
 // The list of the commands for `step` (the skip list's entry; found or
 // inserted).
-watcom::VectorBase* StepList(AnnounceView* view, std::uint32_t step) {
-    view->step_key = step;
-    std::uint32_t node = Call(kSkipFind, Address(view->steps), Address(&view->step_key));
+watcom::VectorBase* StepList(net::NetThread* view, std::uint32_t step) {
+    view->execute_key = step;
+    std::uint32_t node = Call(kSkipFind, Address(view->execute_types), Address(&view->execute_key));
     if (node == 0) {
-        node = Call(kSkipInsert, Address(view->steps), Address(&view->step_key));
+        node = Call(kSkipInsert, Address(view->execute_types), Address(&view->execute_key));
     }
     return node != 0 ? reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(node - kSkipNodeToEntry))
                      : nullptr;
@@ -266,7 +245,7 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
 
 // 1. Our own announce came back: its sent request is answered. Returns
 // whether none was found (`missed`).
-bool MatchSentRequest(net::NetThread* self, AnnounceView* view, const std::uint8_t* packet) {
+bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uint8_t* packet) {
     const std::uint32_t request =
         NewObject(kRequestTypeBytes, kRequestTypeConstruct, packet[kPacketSender], packet[kPacketSequence]);
     if (request == 0) {
@@ -274,18 +253,18 @@ bool MatchSentRequest(net::NetThread* self, AnnounceView* view, const std::uint8
     }
     std::uint32_t entry = 0;
     std::int32_t index = 0;
-    if (view->sent.length > 0) {
+    if (view->outgoing.length > 0) {
         std::uint32_t value = request;
-        if (VectorFind(&view->sent, &value, kFindExact, &index) != 0) {
-            entry = RemoveAt(&view->sent, index);
+        if (VectorFind(&view->outgoing, &value, kFindExact, &index) != 0) {
+            entry = RemoveAt(&view->outgoing, index);
         }
     }
     bool missed = false;
     if (entry != 0) {
         const std::uint32_t sent = Call(kSendTime, entry);
-        Call(kPingReceived, Address(self), self->status_player, self->now - sent);
+        Call(kPingReceived, Address(self), self->host_index, self->now - sent);
         std::uint32_t value = entry;
-        Call(kPtrVectorInsertAt, Address(&view->answered), view->answered.length, Address(&value));
+        Call(kPtrVectorInsertAt, Address(&view->requests_sorted), view->requests_sorted.length, Address(&value));
     } else {
         missed = true;
         ++view->misses;
@@ -316,7 +295,7 @@ std::uint32_t NewCommandBlock(const std::uint8_t* packet) {
 // into the queue of its ExecuteStep, records it with -record, matches our
 // own announces with their sent requests and acknowledges the packet.
 std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, const std::uint8_t* packet) {
-    auto* const view = reinterpret_cast<AnnounceView*>(self);
+    auto* const view = reinterpret_cast<net::NetThread*>(self);
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetAnnounceRefused);
@@ -330,7 +309,7 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
     }
     ++view->announces;
     bool missed = false;
-    if (self->status_zero == 0 && packet[kPacketSender] == self->local_index) {
+    if (self->is_host == 0 && packet[kPacketSender] == self->local_index) {
         missed = MatchSentRequest(self, view, packet);
     }
 
@@ -389,7 +368,7 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
     acknowledge[3] = 0;
     acknowledge[4] = packet[kPacketSender];
     acknowledge[5] = packet[kPacketSequence];
-    if (self->status_zero != 0) {
+    if (self->is_host != 0) {
         Call(kOnNetAcknowledge, Address(self), Address(acknowledge), self->local_index);
         return msvc6::GameOperatorDelete(acknowledge);
     }
@@ -397,12 +376,12 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
     if (pair == 0) {
         ThrowOutOfMemory(texts::kNetTemp2, kLinePair);
     }
-    auto at = static_cast<std::int32_t>(view->outgoing.length);
+    auto at = static_cast<std::int32_t>(view->acknowledge_vector.length);
     if (at < 0) {
-        Call(kErrorHook, Address(&view->outgoing));
+        Call(kErrorHook, Address(&view->acknowledge_vector));
         at = 0;
     }
-    InsertAt(&view->outgoing, at, pair);
+    InsertAt(&view->acknowledge_vector, at, pair);
     self->step_changed = 1;
     return 0;
 }
@@ -559,15 +538,15 @@ void CompareAnnounce(test::Context& ctx, OnNetAnnounceFn ours, int cases) {
         thread->ttp_refused = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 1 + rng.Below(255) : 0);
         thread->debug_log = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(255));
         thread->recording = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1);
-        thread->status_zero = static_cast<std::uint8_t>(rng.Chance(2, 3) ? 0 : 1);
+        thread->is_host = static_cast<std::uint8_t>(rng.Chance(2, 3) ? 0 : 1);
         thread->local_index = rng.Chance(1, 8) ? rng.Next32() : rng.Below(4);
         std::uint8_t* const packet = initial.data() + kPacketAt;
         packet[kPacketSize] = static_cast<std::uint8_t>(12 + rng.Below(29));
         packet[kPacketSender] = static_cast<std::uint8_t>(rng.Below(4));
-        auto* const view = reinterpret_cast<AnnounceView*>(initial.data());
-        PutVector(rng, &view->sent, kSentBlock);
-        PutVector(rng, &view->answered, kAnsweredBlock);
-        PutVector(rng, &view->outgoing, kOutgoingBlock);
+        auto* const view = reinterpret_cast<net::NetThread*>(initial.data());
+        PutVector(rng, &view->outgoing, kSentBlock);
+        PutVector(rng, &view->requests_sorted, kAnsweredBlock);
+        PutVector(rng, &view->acknowledge_vector, kOutgoingBlock);
         auto* const step = reinterpret_cast<watcom::VectorBase*>(initial.data() + kStepEntry);
         PutVector(rng, step, kStepBlock);
         test::scene::RunOptions options;
@@ -594,10 +573,10 @@ void CompareAnnounce(test::Context& ctx, OnNetAnnounceFn ours, int cases) {
                     table[kFindSlot] = Address(reinterpret_cast<const void*>(&FakeFind));
                     auto* const requestTable = reinterpret_cast<std::uint32_t*>(scene + kRequestVtableAt);
                     requestTable[0] = Address(reinterpret_cast<const void*>(&FakeRequestDelete));
-                    auto* const v = reinterpret_cast<AnnounceView*>(scene);
-                    v->sent.vtable = Address(table);
-                    v->answered.vtable = Address(table);
+                    auto* const v = reinterpret_cast<net::NetThread*>(scene);
                     v->outgoing.vtable = Address(table);
+                    v->requests_sorted.vtable = Address(table);
+                    v->acknowledge_vector.vtable = Address(table);
                     reinterpret_cast<watcom::VectorBase*>(scene + kStepEntry)->vtable = Address(table);
                     for (std::uint32_t k = 0; k < 16; ++k) {
                         const bool null = ((nullEntries >> k) & 3) == 0;
@@ -618,7 +597,7 @@ void CompareAnnounce(test::Context& ctx, OnNetAnnounceFn ours, int cases) {
 
 // Wrong: a repeat from another player is not counted as a miss.
 std::uint32_t __fastcall WrongAnnounce(net::NetThread* self, void* edx, const std::uint8_t* packet) {
-    auto* const view = reinterpret_cast<AnnounceView*>(self);
+    auto* const view = reinterpret_cast<net::NetThread*>(self);
     const std::uint32_t misses = view->misses;
     const std::uint32_t result = CNetThread_OnNetAnnounce(self, edx, packet);
     if (view->misses == misses + 1 && packet[kPacketSender] != self->local_index) {

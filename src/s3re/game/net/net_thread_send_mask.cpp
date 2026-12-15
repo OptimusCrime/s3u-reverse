@@ -39,8 +39,6 @@ namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*,
                                                    std::uint32_t capacity);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
-                                          std::int32_t dwords);  // game/net/net_small.cpp
 std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -68,10 +66,6 @@ constexpr std::uint32_t kSendSlot = 4;  // the sender object (+0x98)
 constexpr std::size_t kFrameBuffer = 0x400;
 
 #pragma pack(push, 1)
-struct NetThreadSendView {
-    std::uint8_t unk000[0x98];
-    std::uint32_t sender;  // +0x98 an object (slot 4: send to a net player)
-};
 #pragma pack(pop)
 using net::NetMessageHead;
 
@@ -108,16 +102,16 @@ std::uint32_t DestroyIntVector(watcom::VectorBase& v) {
 
 }  // namespace
 
-using SendToPlayerMaskFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const NetMessageHead* message);
+using SendToPlayerMaskFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const NetMessageHead* message);
 
-std::uint32_t __fastcall CNetThread_SendToPlayerMask(std::uint32_t self, void* edx, const NetMessageHead* message);
+std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void* edx, const NetMessageHead* message);
 
-S3RE_HOOK(0x0046c6e0, CNetThread_SendToPlayerMask, SendToPlayerMaskFn, Original_CNetThread_SendToPlayerMask,
+S3RE_HOOK(0x0046c6e0, CNetThread_SendToPlayerMask, decltype(&CNetThread_SendToPlayerMask), Original_CNetThread_SendToPlayerMask,
           CNetThread_SendToPlayerMask);
 
 // Purpose: Probably sends a message, with a checksum in front, to each
 // player named in its player mask who is a network player of the game.
-std::uint32_t __fastcall CNetThread_SendToPlayerMask(std::uint32_t self, void*, const NetMessageHead* message) {
+std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*, const NetMessageHead* message) {
     watcom::VectorBase ids{};
     S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&ids, nullptr, kLocalCapacity);
     ids.grow = kLocalGrow;
@@ -131,7 +125,7 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(std::uint32_t self, void*, 
     } packet;
     const std::uint32_t size = message->size;
     std::memcpy(packet.bytes, message, size);
-    packet.crc = S3RE_CALL(kCrc32, CNetThread_Crc32)(self, nullptr, Word(packet.bytes), size >> 2);
+    packet.crc = self->Crc32(Word(packet.bytes), size >> 2);
 
     // 0x46c759: ids = GameSettings::SortedPlayerIdsOfType1().
     watcom::VectorBase found;
@@ -149,7 +143,7 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(std::uint32_t self, void*, 
     DestroyIntVector(found);
 
     // 0x46c7dd: the players in the mask.
-    const auto* const thread = reinterpret_cast<const NetThreadSendView*>(static_cast<std::uintptr_t>(self));
+    const auto* const thread = reinterpret_cast<const net::NetThread*>(reinterpret_cast<std::uintptr_t>(self));
     std::uint32_t bit = 1;
     for (int player = 0; player < kPlayers; ++player, bit <<= 1) {
         if ((message->players & bit) == 0) {
@@ -163,12 +157,12 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(std::uint32_t self, void*, 
                                                                    Word(&where)) == 0) {
             continue;
         }
-        const std::uint32_t sender = thread->sender;
+        const std::uint32_t sender = thread->local_player;
         const std::uint32_t setup =
             Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
                      ->PlayerSetupById(static_cast<std::uint32_t>(player)));
         const std::uint32_t netPlayer = S3RE_CALL(kNetPlayer, DirkPlayer_NetPlayer)(setup, nullptr);
-        reinterpret_cast<Member4>(Slot(sender, kSendSlot))(thread->sender, nullptr, netPlayer, 0, Word(&packet),
+        reinterpret_cast<Member4>(Slot(sender, kSendSlot))(thread->local_player, nullptr, netPlayer, 0, Word(&packet),
                                                            size + 4);
     }
     return DestroyIntVector(ids);
@@ -258,11 +252,11 @@ int CompareAll(test::Context& ctx, SendToPlayerMaskFn ours, int cases) {
     kit::Compare(
         ctx, "SendToPlayerMask", cases, Setup,
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_SendToPlayerMask(static_cast<std::uint32_t>(base + kThis), nullptr,
+            return Original_CNetThread_SendToPlayerMask(reinterpret_cast<net::NetThread*>(base + kThis), nullptr,
                                                         reinterpret_cast<const NetMessageHead*>(base + kMessage));
         },
         [&](std::uintptr_t base, test::Rng&) {
-            return ours(static_cast<std::uint32_t>(base + kThis), nullptr,
+            return ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr,
                         reinterpret_cast<const NetMessageHead*>(base + kMessage));
         },
         /*eaxMask=*/0);
@@ -270,14 +264,14 @@ int CompareAll(test::Context& ctx, SendToPlayerMaskFn ours, int cases) {
 }
 
 // Wrong: an extra send to player 0 when its bit is set.
-std::uint32_t __fastcall WrongSize(std::uint32_t self, void* edx, const NetMessageHead* message) {
+std::uint32_t __fastcall WrongSize(net::NetThread* self, void* edx, const NetMessageHead* message) {
     NetMessageHead copy;
     std::memcpy(&copy, message, sizeof(copy));
     (void)edx;
-    const auto* const thread = reinterpret_cast<const NetThreadSendView*>(static_cast<std::uintptr_t>(self));
+    const auto* const thread = reinterpret_cast<const net::NetThread*>(reinterpret_cast<std::uintptr_t>(self));
     if ((message->players & 1) != 0) {
         const std::uint32_t netPlayer = Call0(kNetPlayer, Call1(kPlayerSetupById, g_gameSettings.address(), 0));
-        reinterpret_cast<Member4>(Slot(thread->sender, kSendSlot))(thread->sender, nullptr, netPlayer, 0, 0, 0);
+        reinterpret_cast<Member4>(Slot(thread->local_player, kSendSlot))(thread->local_player, nullptr, netPlayer, 0, 0, 0);
     }
     return CNetThread_SendToPlayerMask(self, nullptr, message);
 }

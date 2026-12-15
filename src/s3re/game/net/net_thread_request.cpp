@@ -75,18 +75,7 @@ constexpr std::uint32_t kModeInsert = 3;
 
 #pragma pack(push, 1)
 // The members of CNetThread used here besides net_thread_layout.h's.
-struct RequestView {
-    std::uint8_t unk000[0x68];
-    std::uint32_t requests;    // +0x68 OnNetRequest calls (not refused)
-    std::uint8_t unk06c[0x74 - 0x6c];
-    std::uint32_t duplicates;  // +0x74 requests already pending
-    std::uint8_t unk078[0x198 - 0x78];
-    VectorBase pending;        // +0x198 WCValOrderedVector<NetPendingPacket*>
-};
 #pragma pack(pop)
-static_assert(offsetof(RequestView, requests) == 0x68);
-static_assert(offsetof(RequestView, duplicates) == 0x74);
-static_assert(offsetof(RequestView, pending) == 0x198);
 
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
@@ -103,7 +92,7 @@ std::uint32_t AheadStep(NetThread* self) {
 }
 
 // 0x46ca47..0x46cb8b: the request turned into a pending announce.
-void Announce(NetThread* self, RequestView* view, const std::uint8_t* message) {
+void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message) {
     const std::uint32_t packet = Word(msvc6::GameOperatorNew(message[2] + kAnnounceExtra));
     if (packet == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpNew.c_str(), texts::kNetCppFile.c_str(),
@@ -162,7 +151,7 @@ extern OnNetRequestFn Original_CNetThread_OnNetRequest;
 // like an announce.
 std::uint32_t __fastcall CNetThread_OnNetRequest(NetThread* self, void*, const std::uint8_t* message,
                                                  std::uint32_t player) {
-    auto* const view = reinterpret_cast<RequestView*>(self);
+    auto* const view = reinterpret_cast<net::NetThread*>(self);
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetOnNetRequest, player, static_cast<std::uint32_t>(message[1]),
                      static_cast<std::uint32_t>(message[2]));
@@ -249,7 +238,7 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
 void Setup(test::Rng& r, std::uint8_t* b) {
     const auto base = reinterpret_cast<std::uintptr_t>(b);
     auto* const self = reinterpret_cast<NetThread*>(b + kThis);
-    auto* const view = reinterpret_cast<RequestView*>(b + kThis);
+    auto* const view = reinterpret_cast<net::NetThread*>(b + kThis);
     self->ttp_refused = r.Chance(1, 6) ? 1 : 0;
     self->debug_log = r.Chance(1, 2) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
     self->last_step = 100 + r.Below(10);

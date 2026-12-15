@@ -69,19 +69,11 @@ constexpr std::uint32_t kDeleting = 1;  // slot 0's flag
 
 #pragma pack(push, 1)
 // The members of CNetThread used here besides net_thread_layout.h's.
-struct ExecuteView {
-    std::uint8_t unk000[0x17c];
-    VectorBase requests;  // +0x17c WCPtrSortedVector<CRequestType>
-    std::uint8_t unk198[0x1b4 - 0x198];
-    VectorBase executes;  // +0x1b4 WCPtrOrderedVector<CExecuteType>
-};
 struct ExecuteEntry {
     std::uint32_t data;  // the packet data (+4 player index, +5 number)
     std::uint32_t step;
 };
 #pragma pack(pop)
-static_assert(offsetof(ExecuteView, requests) == 0x17c);
-static_assert(offsetof(ExecuteView, executes) == 0x1b4);
 
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
@@ -99,7 +91,7 @@ void DeleteObject(std::uint32_t object) {
 }
 
 // 0x46d482..0x46d56c: the local player's request for this entry dropped.
-void DropRequest(ExecuteView* view, const ExecuteEntry* entry) {
+void DropRequest(net::NetThread* view, const ExecuteEntry* entry) {
     const std::uint32_t block = Word(msvc6::GameOperatorNew(kRequestBytes));
     const std::uint32_t key = block == 0 ? 0
                                          : S3RE_CALL(kRequestConstruct, CRequestType_ConstructKey)(
@@ -109,7 +101,7 @@ void DropRequest(ExecuteView* view, const ExecuteEntry* entry) {
                                                              kLineRequest);
     }
     bool dropped = false;
-    VectorBase* const requests = &view->requests;
+    VectorBase* const requests = &view->requests_sorted;
     std::int32_t pos = 0;
     std::uint32_t value = key;
     if (requests->length != 0 &&
@@ -146,7 +138,7 @@ S3RE_HOOK(0x0046d370, CNetThread_OnNetExecuteTo, OnNetExecuteToFn, Original_CNet
 // the step the simulation may run to and drops the queued execute entries
 // (and the local player's matching requests) that step covers.
 std::uint32_t __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const std::uint8_t* message) {
-    auto* const view = reinterpret_cast<ExecuteView*>(self);
+    auto* const view = reinterpret_cast<net::NetThread*>(self);
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetExecuteToRefused);
@@ -160,7 +152,7 @@ std::uint32_t __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetExecuteTo, *reinterpret_cast<const std::uint32_t*>(message + 4));
     }
-    VectorBase* const executes = &view->executes;
+    VectorBase* const executes = &view->acknowledge_vector;
     std::uint32_t i = 0;
     while (i < executes->length) {
         const std::uint32_t entryAddress = Words(executes->data)[i];
@@ -251,17 +243,17 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
 void Setup(test::Rng& r, std::uint8_t* b) {
     const auto base = reinterpret_cast<std::uintptr_t>(b);
     auto* const self = reinterpret_cast<NetThread*>(b + kThis);
-    auto* const view = reinterpret_cast<ExecuteView*>(b + kThis);
+    auto* const view = reinterpret_cast<net::NetThread*>(b + kThis);
     self->ttp_refused = r.Chance(1, 6) ? 1 : 0;
     self->debug_log = r.Chance(1, 2) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
     self->last_step = 100 + r.Below(10);
     self->local_index = r.Below(3);
     kit::Put(b, kMessage + 4, 95 + r.Below(20));
     const std::uint32_t entries = r.Chance(1, 6) ? 0 : r.Below(7);
-    view->executes.data = static_cast<std::uint32_t>(base + kExecuteBlock);
-    view->executes.length = entries;
-    view->executes.filled = static_cast<std::int32_t>(entries);
-    view->executes.capacity = 8;
+    view->acknowledge_vector.data = static_cast<std::uint32_t>(base + kExecuteBlock);
+    view->acknowledge_vector.length = entries;
+    view->acknowledge_vector.filled = static_cast<std::int32_t>(entries);
+    view->acknowledge_vector.capacity = 8;
     for (std::uint32_t i = 0; i < 8; ++i) {
         kit::Link(b, kExecuteBlock + 4 * i, kEntries + 8 * i);
         kit::Link(b, kEntries + 8 * i, kEntryData + 8 * i);
@@ -270,11 +262,11 @@ void Setup(test::Rng& r, std::uint8_t* b) {
         b[kEntryData + 8 * i + 5] = static_cast<std::uint8_t>(r.Below(256));
     }
     const std::uint32_t requests = r.Chance(1, 5) ? 0 : r.Below(7);
-    view->requests.vtable = static_cast<std::uint32_t>(base + kVectorVtable);
+    view->requests_sorted.vtable = static_cast<std::uint32_t>(base + kVectorVtable);
     kit::Put(b, kVectorVtable + 4 * kFindSlot, Word(reinterpret_cast<const void*>(&FindStub)));
-    view->requests.data = static_cast<std::uint32_t>(base + kRequestBlock);
-    view->requests.length = requests;
-    view->requests.filled = static_cast<std::int32_t>(requests + r.Below(2));
+    view->requests_sorted.data = static_cast<std::uint32_t>(base + kRequestBlock);
+    view->requests_sorted.length = requests;
+    view->requests_sorted.filled = static_cast<std::int32_t>(requests + r.Below(2));
     for (std::uint32_t i = 0; i < 8; ++i) {
         if (r.Chance(1, 6)) {
             kit::Put(b, kRequestBlock + 4 * i, 0);

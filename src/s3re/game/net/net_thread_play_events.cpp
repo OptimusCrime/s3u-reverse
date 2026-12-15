@@ -28,6 +28,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -66,27 +67,7 @@ constexpr std::uint32_t kFindSlot = 3;
 constexpr std::uint32_t kFindMode = 3;
 
 #pragma pack(push, 1)
-struct NetThreadPlayView {
-    std::uint8_t unk000[0x88];
-    std::uint8_t debug_log;       // +0x88
-    std::uint8_t recording;       // +0x89
-    std::uint8_t playing;         // +0x8a
-    std::uint8_t unk08b[0x90 - 0x8b];
-    std::uint32_t play_next_step;  // +0x90 the ExecuteStep of the last packet played
-    std::uint32_t event_file;     // +0x94 the CEventFile
-    std::uint8_t unk098[0x198 - 0x98];
-    watcom::VectorBase pending;   // +0x198 the pending packets (sorted pointer vector)
-    std::uint8_t unk1b4[0x23c - 0x1b4];
-    std::uint8_t step_changed;    // +0x23c
-    std::uint8_t player_active[20];  // +0x23d
-    std::uint8_t unk251[0x378 - 0x251];
-    std::uint32_t now;            // +0x378
-};
 #pragma pack(pop)
-static_assert(offsetof(NetThreadPlayView, play_next_step) == 0x90);
-static_assert(offsetof(NetThreadPlayView, pending) == 0x198);
-static_assert(offsetof(NetThreadPlayView, step_changed) == 0x23c);
-static_assert(offsetof(NetThreadPlayView, now) == 0x378);
 
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
@@ -108,7 +89,7 @@ std::uint32_t* Data(const watcom::VectorBase& v) {
 
 // operator new + NetPendingPacket(packet, now, flags); the block deleted
 // when the constructor throws.
-std::uint32_t NewPendingPacket(NetThreadPlayView* thread, std::uint32_t packet) {
+std::uint32_t NewPendingPacket(net::NetThread* thread, std::uint32_t packet) {
     void* const block = msvc6::GameOperatorNew(kPendingPacketBytes);
     if (block == nullptr) {
         return 0;
@@ -174,40 +155,39 @@ void InsertSorted(watcom::VectorBase& v, std::uint32_t element) {
 
 }  // namespace
 
-using PlayEventsFn = void(__fastcall*)(std::uint32_t self, void* edx);
+using PlayEventsFn = void(__fastcall*)(net::NetThread* self, void* edx);
 
-void __fastcall CNetThread_PlayEventsFromFile(std::uint32_t self, void* edx);
+void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046b080, CNetThread_PlayEventsFromFile, PlayEventsFn, Original_CNetThread_PlayEventsFromFile,
+S3RE_HOOK(0x0046b080, CNetThread_PlayEventsFromFile, decltype(&CNetThread_PlayEventsFromFile), Original_CNetThread_PlayEventsFromFile,
           CNetThread_PlayEventsFromFile);
 
 // Purpose: The -play option: replays the packets recorded by -record, each
 // handed to the network code as if it had just arrived, up to 300 steps
 // ahead of the slowest player.
-void __fastcall CNetThread_PlayEventsFromFile(std::uint32_t self, void*) {
-    auto* const thread = reinterpret_cast<NetThreadPlayView*>(static_cast<std::uintptr_t>(self));
-    if (thread->playing == 0) {
+void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
+    if (self->playing == 0) {
         return;
     }
-    if (thread->play_next_step != 0) {
-        const std::uint32_t step = Call(kMinActivePlayerStep, self);
-        if (thread->play_next_step - step <= kLookAheadSteps) {
+    if (self->play_next_step != 0) {
+        const std::uint32_t step = self->MinActivePlayerStep();
+        if (self->play_next_step - step <= kLookAheadSteps) {
             return;
         }
     }
     for (;;) {
-        const std::uint32_t packet = Call(kReadEvent, thread->event_file);
+        const std::uint32_t packet = Call(kReadEvent, self->event_file);
         if (packet == 0) {
             return;
         }
-        thread->play_next_step = ExecuteStepOf(packet);
-        if (thread->debug_log != 0) {
+        self->play_next_step = ExecuteStepOf(packet);
+        if (self->debug_log != 0) {
             GameDebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
         }
-        InsertSorted(thread->pending, NewPendingPacket(thread, packet));
-        Call(kOnNetAnnounce, self, packet);
-        thread->step_changed = 1;
-        const std::uint32_t limit = Call(kMinActivePlayerStep, self) + kLookAheadSteps;
+        InsertSorted(self->pending, NewPendingPacket(self, packet));
+        Call(kOnNetAnnounce, Address(self), packet);
+        self->step_changed = 1;
+        const std::uint32_t limit = self->MinActivePlayerStep() + kLookAheadSteps;
         if (ExecuteStepOf(packet) > limit) {
             return;
         }
@@ -316,7 +296,7 @@ void ComparePlay(test::Context& ctx, PlayEventsFn ours, int cases) {
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
-        auto* const thread = reinterpret_cast<NetThreadPlayView*>(initial.data());
+        auto* const thread = reinterpret_cast<net::NetThread*>(initial.data());
         const std::uint32_t current = rng.Chance(1, 2) ? rng.Below(1000) : rng.Next32();
         thread->playing = static_cast<std::uint8_t>(rng.Chance(7, 8) ? 1 + rng.Below(255) : 0);
         thread->debug_log = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1);
@@ -343,14 +323,14 @@ void ComparePlay(test::Context& ctx, PlayEventsFn ours, int cases) {
             return test::scene::Run(
                 initial.data(), options,
                 [&] {
-                    auto* const t = reinterpret_cast<NetThreadPlayView*>(test::scene::ScenePtr(0));
+                    auto* const t = reinterpret_cast<net::NetThread*>(test::scene::ScenePtr(0));
                     auto* const table = reinterpret_cast<std::uint32_t*>(test::scene::ScenePtr(kVtableAt));
                     for (std::uint32_t s = 0; s < 8; ++s) {
                         table[s] = 0;
                     }
                     table[kFindSlot] = Address(reinterpret_cast<const void*>(&FakeFind));
                     t->pending.vtable = Address(table);
-                    fn(Address(t), nullptr);
+                    fn(t, nullptr);
                     return 0u;
                 },
                 &stubs);
@@ -364,8 +344,8 @@ void ComparePlay(test::Context& ctx, PlayEventsFn ours, int cases) {
 }
 
 // Wrong: the look-ahead off by one.
-void __fastcall WrongPlay(std::uint32_t self, void* edx) {
-    auto* const thread = reinterpret_cast<NetThreadPlayView*>(static_cast<std::uintptr_t>(self));
+void __fastcall WrongPlay(net::NetThread* self, void* edx) {
+    auto* const thread = self;
     if (thread->play_next_step != 0) {
         ++thread->play_next_step;
     }

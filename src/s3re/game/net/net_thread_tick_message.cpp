@@ -61,29 +61,8 @@ constexpr std::uint32_t kNodeValue = 0x1c;             // a map node's value lie
 constexpr std::uint32_t kHistory = 0x1d4;
 
 #pragma pack(push, 1)
-struct NetThreadTickView {
-    std::uint8_t unk000[0x4c];
-    std::uint32_t queue;  // +0x4c the logic message queue
-    std::uint8_t unk050[0x80 - 0x50];
-    std::uint32_t late_ticks;   // +0x80
-    std::uint32_t tick_count;   // +0x84
-    std::uint8_t log_ticks;     // +0x88
-    std::uint8_t unk089;
-    std::uint8_t ack_enabled;   // +0x8a
-    std::uint8_t unk08b;
-    std::uint32_t ack_tick;     // +0x8c
-    std::uint8_t unk090[0x9c - 0x90];
-    std::uint32_t history_slot;  // +0x9c
-    std::uint8_t unk0a0[0xc8 - 0xa0];
-    std::uint8_t map[0x78];      // +0xc8 the skip map (tick -> vector of messages)
-    std::uint32_t map_key;       // +0x140
-    std::uint8_t unk144[0x224 - 0x144];
-    std::uint32_t limit;         // +0x224
-};
 #pragma pack(pop)
 using net::TickMessage;
-static_assert(offsetof(NetThreadTickView, map_key) == 0x140);
-static_assert(offsetof(NetThreadTickView, limit) == 0x224);
 
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
@@ -96,13 +75,13 @@ std::uint32_t Push(std::uint32_t queue, std::uint32_t data, std::uint32_t dwords
 }
 
 // The map entry of `key` (find, else insert); null when both fail.
-watcom::VectorBase* Entry(NetThreadTickView* thread, std::uint32_t key) {
-    thread->map_key = key;
+watcom::VectorBase* Entry(net::NetThread* thread, std::uint32_t key) {
+    thread->execute_key = key;
     std::uint32_t node =
-        S3RE_CALL(kMapFind, watcom::WCSkipNonTempBase_BaseFind)(thread->map, nullptr, Word(&thread->map_key));
+        S3RE_CALL(kMapFind, watcom::WCSkipNonTempBase_BaseFind)(thread->execute_types, nullptr, Word(&thread->execute_key));
     if (node == 0) {
-        node = S3RE_CALL(kMapInsert, watcom::WCSkipNonTempBase_BaseInsert)(thread->map, nullptr,
-                                                                           Word(&thread->map_key));
+        node = S3RE_CALL(kMapInsert, watcom::WCSkipNonTempBase_BaseInsert)(thread->execute_types, nullptr,
+                                                                           Word(&thread->execute_key));
         if (node == 0) {
             return nullptr;
         }
@@ -119,47 +98,46 @@ std::uint32_t* Element(watcom::VectorBase* v, std::uint32_t index) {
 
 }  // namespace
 
-using OnLogicCurrentStepFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const TickMessage* message);
+using OnLogicCurrentStepFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const TickMessage* message);
 
-std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(std::uint32_t self, void* edx, const TickMessage* message);
+std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void* edx, const TickMessage* message);
 
-S3RE_HOOK(0x0046c170, CNetThread_OnLogicCurrentStep, OnLogicCurrentStepFn, Original_CNetThread_OnLogicCurrentStep,
+S3RE_HOOK(0x0046c170, CNetThread_OnLogicCurrentStep, decltype(&CNetThread_OnLogicCurrentStep), Original_CNetThread_OnLogicCurrentStep,
           CNetThread_OnLogicCurrentStep);
 
 // Purpose: Probably the net thread's handling of a "tick" message: passes
 // the commands stored for the next tick on to the logic and acknowledges.
-std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(std::uint32_t self, void*, const TickMessage* message) {
-    auto* const thread = reinterpret_cast<NetThreadTickView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const TickMessage* message) {
     TickMessage ack{4, 0, 4, 1, 0};
     TickMessage done{2, 0, 8, 1, 0};
     const std::uint32_t tick = message->value;
     ack.value = tick;
-    ++thread->tick_count;
-    reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(thread) + kHistory)[thread->history_slot] =
+    ++self->tick_count;
+    reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(self) + kHistory)[self->local_index] =
         tick;  // raw-ok: the tick history array
-    if (thread->log_ticks != 0) {
+    if (self->debug_log != 0) {
         S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, void(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t))(
-            kTickLogFormat, tick, thread->limit);
+            kTickLogFormat, tick, self->last_step);
     }
-    if (tick < thread->limit) {
-        thread->map_key = tick + 1;
-        if (S3RE_CALL(kMapFind, watcom::WCSkipNonTempBase_BaseFind)(thread->map, nullptr,
-                                                                    Word(&thread->map_key)) != 0) {
+    if (tick < self->last_step) {
+        self->execute_key = tick + 1;
+        if (S3RE_CALL(kMapFind, watcom::WCSkipNonTempBase_BaseFind)(self->execute_types, nullptr,
+                                                                    Word(&self->execute_key)) != 0) {
             // 0x46c21d: pass each stored message on.
             for (std::uint32_t j = 0;; ++j) {
-                watcom::VectorBase* const v = Entry(thread, tick + 1);
+                watcom::VectorBase* const v = Entry(self, tick + 1);
                 if (j >= v->length) {
                     break;
                 }
-                const std::uint32_t* const first = Element(Entry(thread, tick + 1), j);
-                const std::uint32_t* const second = Element(Entry(thread, tick + 1), j);
+                const std::uint32_t* const first = Element(Entry(self, tick + 1), j);
+                const std::uint32_t* const second = Element(Entry(self, tick + 1), j);
                 const std::uint32_t inner = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(*first));
                 const std::uint32_t dwords = reinterpret_cast<const TickMessage*>(static_cast<std::uintptr_t>(inner))->size >> 2;
                 const std::uint32_t data = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(*second));
-                Push(thread->queue, data, dwords, 0);
+                Push(self->from_net_queue, data, dwords, 0);
             }
             // 0x46c2e7: delete them and forget the tick.
-            watcom::VectorBase* const v = Entry(thread, tick + 1);
+            watcom::VectorBase* const v = Entry(self, tick + 1);
             for (std::uint32_t k = 0; k < v->length; ++k) {
                 const std::uint32_t object = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v->data))[k];
                 if (object != 0) {
@@ -170,19 +148,19 @@ std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(std::uint32_t self, void*
             }
             reinterpret_cast<watcom::PtrVector*>(v)->Resize(0);
             v->length = 0;
-            thread->map_key = tick + 1;
-            S3RE_CALL(kMapRemove, watcom::WCSkipNonTempBase_BaseRemove)(thread->map, nullptr,
-                                                                        Word(&thread->map_key));
+            self->execute_key = tick + 1;
+            S3RE_CALL(kMapRemove, watcom::WCSkipNonTempBase_BaseRemove)(self->execute_types, nullptr,
+                                                                        Word(&self->execute_key));
         }
     }
-    if (tick >= thread->limit) {
-        ++thread->late_ticks;
+    if (tick >= self->last_step) {
+        ++self->late_ticks;
     }
-    if (thread->ack_enabled != 0 && tick + 1 == thread->ack_tick) {
-        Push(thread->queue, Word(&ack), 1, 0);
+    if (self->playing != 0 && tick + 1 == self->play_last_step) {
+        Push(self->from_net_queue, Word(&ack), 1, 0);
     }
-    done.value = thread->limit;
-    return Push(thread->queue, Word(&done), done.size >> 2, 1);
+    done.value = self->last_step;
+    return Push(self->from_net_queue, Word(&done), done.size >> 2, 1);
 }
 
 #if S3RE_WITH_TESTS
@@ -274,20 +252,20 @@ int CompareAll(test::Context& ctx, OnLogicCurrentStepFn ours, int cases) {
     kit::Compare(
         ctx, "OnLogicCurrentStep", cases, Setup,
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_OnLogicCurrentStep(static_cast<std::uint32_t>(base + kThis), nullptr,
+            return Original_CNetThread_OnLogicCurrentStep(reinterpret_cast<net::NetThread*>(base + kThis), nullptr,
                                                          reinterpret_cast<const TickMessage*>(base + kMessage));
         },
         [&](std::uintptr_t base, test::Rng&) {
-            return ours(static_cast<std::uint32_t>(base + kThis), nullptr,
+            return ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr,
                         reinterpret_cast<const TickMessage*>(base + kMessage));
         });
     return ctx.failures() - before;
 }
 
 // Wrong: the late counter counts the in-time ticks.
-std::uint32_t __fastcall WrongLate(std::uint32_t self, void* edx, const TickMessage* message) {
-    auto* const thread = reinterpret_cast<NetThreadTickView*>(static_cast<std::uintptr_t>(self));
-    const bool late = message->value >= thread->limit;
+std::uint32_t __fastcall WrongLate(net::NetThread* self, void* edx, const TickMessage* message) {
+    auto* const thread = self;
+    const bool late = message->value >= thread->last_step;
     const std::uint32_t result = CNetThread_OnLogicCurrentStep(self, edx, message);
     if (!late) {
         ++thread->late_ticks;

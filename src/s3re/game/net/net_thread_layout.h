@@ -6,6 +6,7 @@
 // net_small.cpp in wip/net-r15.
 
 #include "game/class_types.h"
+#include "watcom/vector_base.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -15,28 +16,56 @@ inline constexpr int kNetPlayers = 20;  // the per-player arrays
 
 #pragma pack(push, 1)
 struct NetThread {
-    std::uint8_t unk000[0x44];
+    std::uint32_t vtable;           // +0x00
+    std::uint32_t handle_vtable;    // +0x04 the Win32 handle base
+    std::uint8_t unk008[0x44 - 0x08];
     std::uint32_t session;          // +0x44 the CNetSession
     std::uint32_t to_net_queue;     // +0x48 logic -> net messages (a MessageQueue; +0x24 its count)
     std::uint32_t from_net_queue;   // +0x4c net -> logic messages (CNetThreadBase)
     std::uint8_t unk050[0x54 - 0x50];
     std::uint32_t packets_received;  // +0x54 packets accepted from players
     std::uint32_t bytes_received;   // +0x58 their bytes
-    std::uint8_t unk05c[0x60 - 0x5c];
+    std::uint32_t bytes_sent;       // +0x5c
     std::uint32_t bad_packets;      // +0x60 packets with a wrong CRC
-    std::uint8_t unk064[0x88 - 0x64];
+    std::uint32_t bundles_sent;     // +0x64
+    std::uint32_t requests;         // +0x68 counters of messages, for the debug log
+    std::uint32_t announces;        // +0x6c
+    std::uint32_t acknowledges;     // +0x70
+    std::uint32_t duplicates;       // +0x74
+    std::uint32_t misses;           // +0x78
+    std::uint32_t unmatched;        // +0x7c
+    std::uint32_t late_ticks;       // +0x80
+    std::uint32_t tick_count;       // +0x84
     std::uint8_t debug_log;         // +0x88 network debug logging on
     std::uint8_t recording;         // +0x89 the game's -record option
     std::uint8_t playing;           // +0x8a the game's -play option
-    std::uint8_t unk08b[0x94 - 0x8b];
+    std::uint8_t unk08b;
+    std::uint32_t play_last_step;   // +0x8c -play: the event file's header value (its last step)
+    std::uint32_t play_next_step;   // +0x90 -play: the ExecuteStep of the last packet played
     std::uint32_t event_file;       // +0x94 the CEventFile
-    std::uint32_t local_player;     // +0x98 the DirectX::CLocalPlayer (slot 5: pending packets, slot 7: receive)
+    std::uint32_t local_player;     // +0x98 the DirectX::CLocalPlayer (slot 4: send to a net player, slot 5: pending
+                                    //       packets, slot 7: receive)
     std::uint32_t local_index;      // +0x9c the local player's index in the per-player arrays
-    std::uint32_t unk0a0;           // +0xa0 the host's player record (OnNetNewHost; Step transfers when it or +0xa4 is set)
-    std::uint8_t status_zero;       // +0xa4 PostStatus sends 0 / 0 (FillPingInfo: message byte 1)
+    std::uint32_t host_player;      // +0xa0 the host's player record (OnNetNewHost; Step transfers when it or is_host
+                                    //       is set)
+    std::uint8_t is_host;           // +0xa4 we are the host (the log's "time server"): requests are handled locally,
+                                    //       PostStatus sends 0 / 0 (was status_zero)
     std::uint8_t unk0a5[3];
-    std::uint32_t status_player;    // +0xa8 the player PostStatus reports
-    std::uint8_t bag[0x1d4 - 0xac];  // +0xac a Win32::CWin32WaitableBag (Step waits on it)
+    std::uint32_t host_index;       // +0xa8 the host's index (-1: none); PostStatus reports it (was status_player)
+    std::uint8_t bag[4];            // +0xac a Win32::CWin32WaitableBag (Step waits on it): its vtable
+    std::uint8_t waitables[0x10];   // +0xb0 its list
+    std::uint32_t link_allocator;   // +0xc0 the list's allocator
+    std::uint8_t unk0c4[4];
+    std::uint8_t execute_types[0x140 - 0xc8];  // +0xc8 WCValSkipListDict<unsigned long, WCPtrSortedVector<CExecuteType>>:
+                                    //       the commands per ExecuteStep
+    std::uint32_t execute_key;      // +0x140 the key it is searched with
+    watcom::VectorBase execute_types_vector;  // +0x144 its value member
+    watcom::VectorBase outgoing;    // +0x160 CRequestType*: requests to send, our announces not seen back yet
+    watcom::VectorBase requests_sorted;  // +0x17c WCPtrSortedVector<CRequestType>
+    watcom::VectorBase pending;     // +0x198 NetPendingPacket*: sent, not yet acknowledged by everyone
+    watcom::VectorBase acknowledge_vector;  // +0x1b4
+    std::uint8_t sequence;          // +0x1d0 of the requests we send (OnLogicRequest counts it up)
+    std::uint8_t unk1d1[3];
     std::uint32_t player_steps[kNetPlayers];  // +0x1d4 each player's current step (net)
     std::uint32_t last_step;        // +0x224 the last ExecuteStep
     std::int32_t ping_steps228;     // +0x228 clamp(2.4 * ping, 500, 6500) / 68 (SetTimesFromPing 0x46f100)
@@ -50,7 +79,7 @@ struct NetThread {
     std::uint8_t unk265[0x268 - 0x265];
     std::uint32_t player_times[kNetPlayers];  // +0x268 per player: when its last packet came (PostStatus: now - it)
     std::uint32_t player_misses[kNetPlayers];  // +0x2b8 per player: zeroed by every packet from it
-    std::uint8_t unk308[0x30c - 0x308];
+    std::uint32_t silence_timeout;  // +0x308 ms, by GameSettings::ValueC8 (probably when a player counts as silent)
     std::uint8_t ttp_refused;       // +0x30c (log: "CurrentStep due to TTP not accepted")
     std::uint8_t unk30d[0x310 - 0x30d];
     std::uint32_t new_host_time;    // +0x310 OnNetNewHost: `now` when the host changed
@@ -59,9 +88,12 @@ struct NetThread {
     std::uint32_t now;              // +0x378 the current time (ms; timeGetTime at each Step)
     std::uint32_t ping;             // +0x37c the measured ping time (ms; CNetThread::OnPingTimeReceived 0x46ec90)
     std::uint32_t average_ping[kNetPlayers];  // +0x380 per player: the average ping (OnPingTimeReceived 0x46ec90 writes it, PostStatus reports it; was status_steps)
-    std::uint8_t unk3d0[0xe20 - 0x3d0];
+    std::uint32_t ping_sum[kNetPlayers];      // +0x3d0 of the ring (OnPingTimeReceived)
+    std::uint32_t ping_next[kNetPlayers];     // +0x420 the ring's next place
+    std::uint32_t ping_ring[kNetPlayers][30];  // +0x470 per player: the last ping times
+    std::uint32_t ping_count[kNetPlayers];    // +0xdd0 how many there are
     std::uint32_t bad_packet_times[kNetPlayers];  // +0xe20 per player: when a bad packet was last reported
-    std::uint8_t unke70[0xe74 - 0xe70];
+    std::uint32_t last_overdue;     // +0xe70 CheckPlayersOverdue: when it last reported; set at the start
     std::uint32_t last_status;      // +0xe74 when PostStatus last posted
     std::uint32_t crc_table[256];   // +0xe78
 
@@ -107,8 +139,15 @@ static_assert(offsetof(NetThread, recording) == 0x89);
 static_assert(offsetof(NetThread, event_file) == 0x94);
 static_assert(offsetof(NetThread, local_player) == 0x98);
 static_assert(offsetof(NetThread, local_index) == 0x9c);
-static_assert(offsetof(NetThread, status_zero) == 0xa4);
-static_assert(offsetof(NetThread, status_player) == 0xa8);
+static_assert(offsetof(NetThread, is_host) == 0xa4);
+static_assert(offsetof(NetThread, host_index) == 0xa8);
+static_assert(offsetof(NetThread, execute_key) == 0x140);
+static_assert(offsetof(NetThread, outgoing) == 0x160);
+static_assert(offsetof(NetThread, pending) == 0x198);
+static_assert(offsetof(NetThread, player_steps) == 0x1d4);
+static_assert(offsetof(NetThread, silence_timeout) == 0x308);
+static_assert(offsetof(NetThread, ping_sum) == 0x3d0);
+static_assert(offsetof(NetThread, crc_table) == 0xe78);
 static_assert(offsetof(NetThread, bag) == 0xac);
 static_assert(offsetof(NetThread, player_steps) == 0x1d4);
 static_assert(offsetof(NetThread, last_step) == 0x224);

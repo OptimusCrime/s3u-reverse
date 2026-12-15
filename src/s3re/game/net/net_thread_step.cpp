@@ -87,47 +87,33 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 
 namespace s3re::game {
 std::uint32_t __fastcall CNetThread_CorrectExecuteTo(
-    std::uint32_t self, void* edx, const net::ExecuteToMessage* message);  // game/net/net_thread_correct_execute.cpp
+    net::NetThread* self, void* edx, const net::ExecuteToMessage* message);  // game/net/net_thread_correct_execute.cpp
 std::uint32_t __fastcall CNetThread_SendToPlayerMask(
-    std::uint32_t self, void* edx, const net::NetMessageHead* message);  // game/net/net_thread_send_mask.cpp
+    net::NetThread* self, void* edx, const net::NetMessageHead* message);  // game/net/net_thread_send_mask.cpp
 std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(
-    std::uint32_t self, void* edx, const net::TickMessage* message);  // game/net/net_thread_tick_message.cpp
+    net::NetThread* self, void* edx, const net::TickMessage* message);  // game/net/net_thread_tick_message.cpp
 std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*,
                                                   const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
                                                           void*);  // game/framework/directx_play_players.cpp
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);         // game/framework/wait_times.cpp
-std::uint32_t __fastcall CNetThread_ReceivePackets(std::uintptr_t self, void*);  // game/net/net_thread_step.cpp
-std::uint32_t __fastcall CNetThread_ProcessLogicMessages(std::uintptr_t self,
+std::uint32_t __fastcall CNetThread_ReceivePackets(net::NetThread* self, void*);  // game/net/net_thread_step.cpp
+std::uint32_t __fastcall CNetThread_ProcessLogicMessages(net::NetThread* self,
                                                          void*);           // game/net/net_thread_step.cpp
-void __fastcall CNetThread_PlayEventsFromFile(std::uint32_t self, void*);  // game/net/net_thread_play_events.cpp
-std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self,
+void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void*);  // game/net/net_thread_play_events.cpp
+std::uint32_t __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self,
                                                         void*);  // game/net/net_thread_timeouts.cpp
-std::uint32_t __fastcall CNetThread_UpdatePlayerPresence(std::uint32_t self,
-                                                         void*);  // game/net/net_thread_left_players.cpp
-std::uint32_t __fastcall CNetThread_SendStepMessages(std::uint32_t self,
+std::uint32_t __fastcall CNetThread_SendStepMessages(net::NetThread* self,
                                                      void*);  // game/net/net_thread_send_steps.cpp
-std::uint32_t __fastcall CNetThread_MarkPlayerAndUpdate(std::uintptr_t self, void*,
-                                                        std::uint32_t packet);  // game/net/net_small.cpp
-std::uint32_t __fastcall CNetThread_PassToLogic(std::uintptr_t self, void*, std::uint32_t packet,
-                                                std::uint32_t);  // game/net/net_small.cpp
 void NoOp_ret8();                                                // game/ui/ui_constant_slots.cpp
-std::uint32_t __fastcall CNetThread_OnNetNewHost(std::uintptr_t self, void*, std::uint32_t,
-                                                 std::uint32_t player);  // game/net/net_session_small.cpp
-std::uint32_t __fastcall CNetThread_OnMaxExecuteTo(std::uintptr_t self, void*, std::uint32_t message,
-                                                   std::uint32_t player);  // game/net/net_session_small.cpp
-std::uint32_t __fastcall CNetThread_OnNetCurrentStep(std::uintptr_t self, void*, std::uint32_t message,
-                                                     std::uint32_t player);  // game/net/net_small.cpp
-std::uint32_t __fastcall CNetThread_PostStatus(std::uintptr_t self, void*,
-                                               std::uint32_t message);  // game/net/net_small.cpp
-std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
+std::uint32_t __fastcall CNetThread_Crc32(net::NetThread* self, void*, std::uint32_t data,
                                           std::int32_t dwords);  // game/net/net_small.cpp
-std::uint32_t __fastcall CNetThread_ReportBadPacket(std::uintptr_t self, void*,
+std::uint32_t __fastcall CNetThread_ReportBadPacket(net::NetThread* self, void*,
                                                     std::uint32_t index);  // game/net/net_thread_step.cpp
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::tooling {
-std::uint32_t __fastcall OnLogicRequestWithTooling(std::uint32_t self, void* edx,
+std::uint32_t __fastcall OnLogicRequestWithTooling(game::net::NetThread* self, void* edx,
                                                    const std::uint8_t* message);  // tooling/net_schedule.cpp
 std::uint32_t __fastcall OnNetRequestWithTooling(::s3re::game::net::NetThread* self, void* edx,
                                                  const std::uint8_t* message,
@@ -212,7 +198,7 @@ constexpr std::uint8_t kMessageBadPacket = 8;   // ReportBadPacket's message to 
 constexpr std::uint8_t kMessagePingInfo = 0x22;  // FillPingInfo's message
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Member1 = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
@@ -261,14 +247,14 @@ void WaitForWork(NetThread* thread) {
     }
 }
 
-void StepBody(std::uintptr_t self);
+void StepBody(NetThread* thread);
 
 }  // namespace
 
 // Purpose: One step of the multiplayer network thread: waits for work,
 // then receives the other players' packets, passes on the logic thread's
 // messages and sends this player's commands when it is time to.
-std::uint32_t __fastcall CNetThread_Step(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CNetThread_Step(net::NetThread* self, void*) {
     void* caught = nullptr;
     __try {
         StepBody(self);
@@ -281,25 +267,24 @@ std::uint32_t __fastcall CNetThread_Step(std::uintptr_t self, void*) {
 namespace {
 
 // 0x46ab72..0x46ac4a: Step's try block.
-void StepBody(std::uintptr_t self) {
-    NetThread* const thread = AsThread(self);
+void StepBody(NetThread* thread) {
     WaitForWork(thread);
     thread->now = g_importTimeGetTime.get()();
-    S3RE_CALL(kReceivePackets, CNetThread_ReceivePackets)(self, nullptr);
-    S3RE_CALL(kProcessLogicMessages, CNetThread_ProcessLogicMessages)(self, nullptr);
-    S3RE_CALL(kPlayEventsFromFile, CNetThread_PlayEventsFromFile)(self, nullptr);
-    S3RE_CALL(kNet46de70, CNetThread_ReportSilentPlayers)(self, nullptr);
-    S3RE_CALL(kNet46e290, CNetThread_UpdatePlayerPresence)(self, nullptr);
+    thread->ReceivePackets();
+    thread->ProcessLogicMessages();
+    thread->PlayEventsFromFile();
+    thread->ReportSilentPlayers();
+    thread->UpdatePlayerPresence();
     const std::int32_t sinceTransfer = static_cast<std::int32_t>(thread->now - thread->last_transfer);
     if (sinceTransfer >= thread->transfer_interval) {
         thread->step_changed = 1;
     }
     if (thread->step_changed != 0 && sinceTransfer >= thread->transfer_min &&
-        (thread->status_zero != 0 || thread->unk0a0 != 0)) {
+        (thread->is_host != 0 || thread->host_player != 0)) {
         if (thread->debug_log != 0) {
             GameDebugLog(texts::kNetTransferAt, LocalStep(thread));
         }
-        S3RE_CALL(kTransfer, CNetThread_SendStepMessages)(self, nullptr);
+        thread->SendStepMessages();
         thread->last_transfer = thread->now;
     }
     thread->step_changed = 0;
@@ -309,28 +294,27 @@ void StepBody(std::uintptr_t self) {
 
 // Purpose: Handles the messages the logic thread sent to the network
 // thread (commands to send, player changes).
-std::uint32_t __fastcall CNetThread_ProcessLogicMessages(std::uintptr_t self, void*) {
-    NetThread* const thread = AsThread(self);
+std::uint32_t __fastcall CNetThread_ProcessLogicMessages(net::NetThread* self, void*) {
     std::uint32_t message[kLogicMessageDwords];
-    while (QueueCount(thread->to_net_queue) != 0) {
+    while (QueueCount(self->to_net_queue) != 0) {
         message[0] = *reinterpret_cast<const std::uint32_t*>(Address(S3RE_CALL(kQueuePop, MessageQueue_Pop)(
-            reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->to_net_queue)), nullptr)));
+            reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(self->to_net_queue)), nullptr)));
         const std::uint32_t dwords = reinterpret_cast<const std::uint8_t*>(message)[2] >> 2;
         for (std::uint32_t i = 1; i < dwords; ++i) {
             message[i] = *reinterpret_cast<const std::uint32_t*>(Address(S3RE_CALL(kQueuePop, MessageQueue_Pop)(
-                reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->to_net_queue)), nullptr)));
+                reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(self->to_net_queue)), nullptr)));
         }
         const std::uint32_t at = Address(message);
         const auto type = static_cast<std::uint8_t>(message[0]);
         switch (static_cast<LogicMessage>(type)) {
             case LogicMessage::MarkPlayer:
-                S3RE_CALL(kMarkPlayerAndUpdate, CNetThread_MarkPlayerAndUpdate)(self, nullptr, at);
+                self->MarkPlayerAndUpdate(at);
                 break;
             case LogicMessage::Type6:
-                S3RE_CALL_AS(kNet46c6e0, CNetThread_SendToPlayerMask, Member1)(self, nullptr, at);
+                S3RE_CALL(kNet46c6e0, CNetThread_SendToPlayerMask)(self, nullptr, reinterpret_cast<const net::NetMessageHead*>(message));
                 break;
             case LogicMessage::Type32:
-                S3RE_CALL_AS(kNet46c170, CNetThread_OnLogicCurrentStep, Member1)(self, nullptr, at);
+                S3RE_CALL(kNet46c170, CNetThread_OnLogicCurrentStep)(self, nullptr, reinterpret_cast<const net::TickMessage*>(message));
                 break;
             case LogicMessage::Type33:
                 S3RE_CALL(kNet46c3d0, tooling::OnLogicRequestWithTooling)(
@@ -348,7 +332,7 @@ std::uint32_t __fastcall CNetThread_ProcessLogicMessages(std::uintptr_t self, vo
 namespace {
 
 // 0x46aeac..0x46af7d: the messages of one packet (from offset 4).
-void DispatchPacket(std::uintptr_t self, const std::uint8_t* packet, std::uint32_t size, std::uint32_t sender) {
+void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint32_t size, std::uint32_t sender) {
     std::uint32_t offset = kPacketHeaderBytes;
     while (offset < size) {
         const std::uint8_t* const message = packet + (offset & ~3u);
@@ -356,43 +340,43 @@ void DispatchPacket(std::uintptr_t self, const std::uint8_t* packet, std::uint32
         const std::uint8_t type = message[0];
         switch (static_cast<NetMessage>(type)) {
             case NetMessage::ToLogic:
-                S3RE_CALL(kPassToLogic, CNetThread_PassToLogic)(self, nullptr, at, sender);
+                self->PassToLogic(at, sender);
                 break;
             case NetMessage::Ignored:
-                S3RE_CALL_AS(kNoOpRet8, NoOp_ret8, Member2)(self, nullptr, at, sender);
+                S3RE_CALL_AS(kNoOpRet8, NoOp_ret8, Member2)(Address(self), nullptr, at, sender);
                 break;
             case NetMessage::Type17:
-                reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))
-                    ->OnNetExecuteTo(reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)));
+                self
+                    ->OnNetExecuteTo(message);
                 break;
             case NetMessage::Announce:
                 S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
-                    reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr,
-                    reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)));
+                    self, nullptr,
+                    message);
                 break;
             case NetMessage::Type19:
-                reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))
-                    ->OnNetAcknowledge(reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)), sender);
+                self
+                    ->OnNetAcknowledge(message, sender);
                 break;
             case NetMessage::Type22:
-                S3RE_CALL(kNet46d6a0, CNetThread_OnNetNewHost)(self, nullptr, at, sender);
+                self->OnNetNewHost(at, sender);
                 break;
             case NetMessage::Type23:
-                S3RE_CALL(kNet46d7c0, CNetThread_OnMaxExecuteTo)(self, nullptr, at, sender);
+                self->OnMaxExecuteTo(at, sender);
                 break;
             case NetMessage::CorrectExecuteTo:
-                S3RE_CALL_AS(kCorrectExecuteTo, CNetThread_CorrectExecuteTo, Member1)(self, nullptr, at);
+                S3RE_CALL(kCorrectExecuteTo, CNetThread_CorrectExecuteTo)(self, nullptr, reinterpret_cast<const net::ExecuteToMessage*>(message));
                 break;
             case NetMessage::CurrentStep:
-                S3RE_CALL(kOnNetCurrentStep, CNetThread_OnNetCurrentStep)(self, nullptr, at, sender);
+                self->OnNetCurrentStep(at, sender);
                 break;
             case NetMessage::Type33:
                 S3RE_CALL(kNet46c8d0, tooling::OnNetRequestWithTooling)(
-                    reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr,
-                    reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)), sender);
+                    self, nullptr,
+                    message, sender);
                 break;
             case NetMessage::Status:
-                S3RE_CALL(kPostStatus, CNetThread_PostStatus)(self, nullptr, at);
+                self->PostStatus(at);
                 break;
             default:
                 GameDebugLog(texts::kNetInvalidNetMessage, static_cast<std::uint32_t>(message[0]));
@@ -406,39 +390,37 @@ void DispatchPacket(std::uintptr_t self, const std::uint8_t* packet, std::uint32
 
 // Purpose: Receives the packets the other players sent, checks them and
 // hands their messages to the handlers.
-std::uint32_t __fastcall CNetThread_ReceivePackets(std::uintptr_t self, void*) {
-    NetThread* const thread = AsThread(self);
+std::uint32_t __fastcall CNetThread_ReceivePackets(net::NetThread* self, void*) {
     std::uint8_t packet[kPacketBufferBytes];
-    while (Call0(Slot(thread->local_player, kSlotHasPackets), thread->local_player) != 0) {
+    while (Call0(Slot(self->local_player, kSlotHasPackets), self->local_player) != 0) {
         std::uint32_t size = kPacketBufferBytes;
         std::uint32_t sender = 0;  // (uninitialized in the original; the slot sets it)
-        const auto received = static_cast<std::uint8_t>(Call3(Slot(thread->local_player, kSlotReceive),
-                                                              thread->local_player, Address(packet),
+        const auto received = static_cast<std::uint8_t>(Call3(Slot(self->local_player, kSlotReceive),
+                                                              self->local_player, Address(packet),
                                                               Address(&size), Address(&sender)));
         if (received != 1) {
-            S3RE_CALL(kNet46e290, CNetThread_UpdatePlayerPresence)(self, nullptr);
+            self->UpdatePlayerPresence();
             continue;
         }
         const std::uint32_t netId = *reinterpret_cast<const std::uint32_t*>(sender + kPlayerNetId);  // raw-ok: CPlayer +8
         const std::uint32_t index =
             (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
                 ->NetIdOfPlayer(netId);
-        if (thread->debug_log != 0) {
-            GameDebugLog(texts::kNetReceivedPacket, LocalStep(thread), index, size);
+        if (self->debug_log != 0) {
+            GameDebugLog(texts::kNetReceivedPacket, LocalStep(self), index, size);
         }
-        if (index == 0xffffffffu || thread->player_active[index] == 0 || thread->player_marks[index] != 0) {
+        if (index == 0xffffffffu || self->player_active[index] == 0 || self->player_marks[index] != 0) {
             continue;
         }
-        thread->player_times[index] = thread->now;
-        thread->player_misses[index] = 0;
-        thread->packets_received += 1;
-        thread->bytes_received += size;
+        self->player_times[index] = self->now;
+        self->player_misses[index] = 0;
+        self->packets_received += 1;
+        self->bytes_received += size;
         std::uint32_t crc = 0;
         std::memcpy(&crc, packet, sizeof(crc));
-        if (crc != S3RE_CALL(kCrc32, CNetThread_Crc32)(self, nullptr, Address(packet + kPacketHeaderBytes),
-                                                       (size - kPacketHeaderBytes) >> 2)) {
-            thread->bad_packets += 1;
-            S3RE_CALL(kReportBadPacket, CNetThread_ReportBadPacket)(self, nullptr, index);
+        if (crc != self->Crc32(Address(packet + kPacketHeaderBytes), (size - kPacketHeaderBytes) >> 2)) {
+            self->bad_packets += 1;
+            self->ReportBadPacket(index);
             continue;
         }
         if (size > kPacketHeaderBytes) {
@@ -450,21 +432,19 @@ std::uint32_t __fastcall CNetThread_ReceivePackets(std::uintptr_t self, void*) {
 
 // Purpose: Tells the logic thread (at most every 30 seconds per player)
 // that a player's packet arrived damaged.
-std::uint32_t __fastcall CNetThread_ReportBadPacket(std::uintptr_t self, void*, std::uint32_t index) {
-    NetThread* const thread = AsThread(self);
+std::uint32_t __fastcall CNetThread_ReportBadPacket(net::NetThread* self, void*, std::uint32_t index) {
     const std::uint8_t message[8] = {kMessageBadPacket, 0, 8, 1, static_cast<std::uint8_t>(index), 0, 0, 0};
-    if (static_cast<std::int32_t>(thread->now - thread->bad_packet_times[index]) < kBadPacketIntervalMs) {
+    if (static_cast<std::int32_t>(self->now - self->bad_packet_times[index]) < kBadPacketIntervalMs) {
         return index;
     }
-    thread->bad_packet_times[index] = thread->now;
-    return S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(thread->from_net_queue, nullptr, Address(message),
+    self->bad_packet_times[index] = self->now;
+    return S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(self->from_net_queue, nullptr, Address(message),
                                                                 sizeof(message) / 4, 0);
 }
 
 // Purpose: Fills the ping-information message (each player's step and the
 // time since its last packet) for the other players.
-std::uint32_t __fastcall CNetThread_FillPingInfo(std::uintptr_t self, void*, std::uint32_t messageAddress) {
-    NetThread* const thread = AsThread(self);
+std::uint32_t __fastcall CNetThread_FillPingInfo(net::NetThread* self, void*, std::uint32_t messageAddress) {
     // An unused local Watcom vector of 10 ints: only its allocation is left
     // (its vtables on the stack are not stored).
     struct {
@@ -475,29 +455,29 @@ std::uint32_t __fastcall CNetThread_FillPingInfo(std::uintptr_t self, void*, std
     auto* const message = reinterpret_cast<std::uint8_t*>(messageAddress);
     std::memset(message, 0, kPingInfoBytes);
     message[0] = kMessagePingInfo;
-    message[1] = thread->status_zero;
+    message[1] = self->is_host;
     message[2] = kPingInfoBytes;
     message[3] = 1;
     auto putWords = [](std::uint8_t* at, std::uint32_t step, std::uint32_t time) {
         const std::uint16_t words[2] = {static_cast<std::uint16_t>(step), static_cast<std::uint16_t>(time)};
         std::memcpy(at, words, sizeof(words));
     };
-    if (thread->status_zero != 0) {
+    if (self->is_host != 0) {
         putWords(message + 4, 0, 0);
         for (int i = 0; i < kNetPlayers; ++i) {
-            if (static_cast<std::uint32_t>(i) == thread->local_index) {
+            if (static_cast<std::uint32_t>(i) == self->local_index) {
                 putWords(message + 8 + 4 * i, 0, 0);
             } else {
-                putWords(message + 8 + 4 * i, thread->average_ping[i], thread->now - thread->player_times[i]);
+                putWords(message + 8 + 4 * i, self->average_ping[i], self->now - self->player_times[i]);
             }
         }
     } else {
-        const std::uint32_t player = thread->status_player;
-        if (thread->debug_log != 0) {
-            GameDebugLog(texts::kNetFillPingInfo, thread->now, thread->player_times[player],
-                         thread->now - thread->player_times[player]);
+        const std::uint32_t player = self->host_index;
+        if (self->debug_log != 0) {
+            GameDebugLog(texts::kNetFillPingInfo, self->now, self->player_times[player],
+                         self->now - self->player_times[player]);
         }
-        putWords(message + 4, thread->average_ping[player], thread->now - thread->player_times[player]);
+        putWords(message + 4, self->average_ping[player], self->now - self->player_times[player]);
     }
     if (unused.data == nullptr) {
         return 0;
@@ -506,14 +486,14 @@ std::uint32_t __fastcall CNetThread_FillPingInfo(std::uintptr_t self, void*, std
     return msvc6::GameOperatorDelete(unused.data);
 }
 
-S3RE_HOOK(0x0046ab50, CNetThread_Step, Member0, Original_CNetThread_Step, CNetThread_Step);
-S3RE_HOOK(0x0046ac80, CNetThread_ProcessLogicMessages, Member0, Original_CNetThread_ProcessLogicMessages,
+S3RE_HOOK(0x0046ab50, CNetThread_Step, decltype(&CNetThread_Step), Original_CNetThread_Step, CNetThread_Step);
+S3RE_HOOK(0x0046ac80, CNetThread_ProcessLogicMessages, decltype(&CNetThread_ProcessLogicMessages), Original_CNetThread_ProcessLogicMessages,
           CNetThread_ProcessLogicMessages);
-S3RE_HOOK(0x0046ada0, CNetThread_ReceivePackets, Member0, Original_CNetThread_ReceivePackets,
+S3RE_HOOK(0x0046ada0, CNetThread_ReceivePackets, decltype(&CNetThread_ReceivePackets), Original_CNetThread_ReceivePackets,
           CNetThread_ReceivePackets);
-S3RE_HOOK(0x0046b010, CNetThread_ReportBadPacket, Member1, Original_CNetThread_ReportBadPacket,
+S3RE_HOOK(0x0046b010, CNetThread_ReportBadPacket, decltype(&CNetThread_ReportBadPacket), Original_CNetThread_ReportBadPacket,
           CNetThread_ReportBadPacket);
-S3RE_HOOK(0x0046bfe0, CNetThread_FillPingInfo, Member1, Original_CNetThread_FillPingInfo, CNetThread_FillPingInfo);
+S3RE_HOOK(0x0046bfe0, CNetThread_FillPingInfo, decltype(&CNetThread_FillPingInfo), Original_CNetThread_FillPingInfo, CNetThread_FillPingInfo);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -751,9 +731,9 @@ std::uint32_t PingEffect(const kit::Call& call, const std::uint32_t* raw) {
 }
 
 struct Functions {
-    Member0 step = &CNetThread_Step;
-    Member0 logic = &CNetThread_ProcessLogicMessages;
-    Member0 receive = &CNetThread_ReceivePackets;
+    Member0 step = reinterpret_cast<Member0>(&CNetThread_Step);
+    Member0 logic = reinterpret_cast<Member0>(&CNetThread_ProcessLogicMessages);
+    Member0 receive = reinterpret_cast<Member0>(&CNetThread_ReceivePackets);
     Member1 badPacket = &CNetThread_ReportBadPacket;
     Member1 ping = &CNetThread_FillPingInfo;
 };
@@ -785,7 +765,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         const std::uint32_t saved = g_importTimeGetTime.address();
         const auto fake = reinterpret_cast<std::uintptr_t>(&FakeTimeGetTime);
         test::PatchBytes(g_importTimeGetTime.address(), &fake, 4);
-        Pair(ctx, "CNetThread::Step", cases * 4, StepSetup, Original_CNetThread_Step, f.step, m0, 0, Effects);
+        Pair(ctx, "CNetThread::Step", cases * 4, StepSetup, reinterpret_cast<Member0>(Original_CNetThread_Step), f.step, m0, 0, Effects);
         test::UnpatchBytes(saved);
     }
     {
@@ -796,7 +776,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             .Patch(kNet46c6e0, reinterpret_cast<const void*>(&MessageStub<kNet46c6e0>))
             .Patch(kNet46c170, reinterpret_cast<const void*>(&MessageStub<kNet46c170>))
             .Patch(kNet46c3d0, reinterpret_cast<const void*>(&MessageStub<kNet46c3d0>));
-        Pair(ctx, "ProcessLogicMessages", cases * 2, LogicSetup, Original_CNetThread_ProcessLogicMessages, f.logic,
+        Pair(ctx, "ProcessLogicMessages", cases * 2, LogicSetup, reinterpret_cast<Member0>(Original_CNetThread_ProcessLogicMessages), f.logic,
              m0, 0, Effects);
     }
     for (const bool logging : {false, true}) {
@@ -832,13 +812,13 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
                            ReceiveSetup(r, b);
                            b[kThis + 0x88] = 0;  // raw-ok: test setup
                        },
-             Original_CNetThread_ReceivePackets, f.receive, m0, 0, Effects);
+             reinterpret_cast<Member0>(Original_CNetThread_ReceivePackets), f.receive, m0, 0, Effects);
     }
     {
         CustomStubs stubs;
         stubs.Patch(kQueuePush, reinterpret_cast<const void*>(&PushStub));
         Pair(ctx, "ReportBadPacket", cases, BadPacketSetup, Original_CNetThread_ReportBadPacket, f.badPacket,
-             [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Below(20)); },
+             [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(reinterpret_cast<net::NetThread*>(base + kThis), nullptr, r.Below(20)); },
              0xffffffffu, Effects);
     }
     {
@@ -846,32 +826,32 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         stubs.Cdecl<kDebugLog, 4>().Cdecl<msvc6::kOperatorNew, 1>().Cdecl<msvc6::kOperatorDelete, 1>();
         Pair(ctx, "FillPingInfo", cases, PingSetup, Original_CNetThread_FillPingInfo, f.ping,
              [](Member1 fn, std::uintptr_t base, test::Rng&) {
-                 return fn(base + kThis, nullptr, static_cast<std::uint32_t>(base + kOther + 0x100));
+                 return fn(reinterpret_cast<net::NetThread*>(base + kThis), nullptr, static_cast<std::uint32_t>(base + kOther + 0x100));
              },
              0, PingEffect);
     }
 }
 
 // Wrong: no transfer when only +0xa0 is set.
-std::uint32_t __fastcall WrongStep(std::uintptr_t self, void* edx) {
-    const std::uint32_t saved = AsThread(self)->unk0a0;
-    AsThread(self)->unk0a0 = 0;
+std::uint32_t __fastcall WrongStep(net::NetThread* self, void* edx) {
+    const std::uint32_t saved = self->host_player;
+    self->host_player = 0;
     CNetThread_Step(self, edx);
-    AsThread(self)->unk0a0 = saved;
+    self->host_player = saved;
     return 0;
 }
 // Wrong: the sender's index not checked against the marks.
-std::uint32_t __fastcall WrongReceive(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongReceive(net::NetThread* self, void* edx) {
     std::uint8_t marks[kNetPlayers];
-    std::memcpy(marks, AsThread(self)->player_marks, sizeof(marks));
-    std::memset(AsThread(self)->player_marks, 0, sizeof(marks));
+    std::memcpy(marks, self->player_marks, sizeof(marks));
+    std::memset(self->player_marks, 0, sizeof(marks));
     CNetThread_ReceivePackets(self, edx);
-    std::memcpy(AsThread(self)->player_marks, marks, sizeof(marks));
+    std::memcpy(self->player_marks, marks, sizeof(marks));
     return 0;
 }
 // Wrong: the interval compared unsigned.
-std::uint32_t __fastcall WrongBadPacket(std::uintptr_t self, void*, std::uint32_t index) {
-    NetThread* const thread = AsThread(self);
+std::uint32_t __fastcall WrongBadPacket(net::NetThread* self, void*, std::uint32_t index) {
+    NetThread* const thread = self;
     if (thread->now - thread->bad_packet_times[index] < static_cast<std::uint32_t>(kBadPacketIntervalMs)) {
         return index;
     }
@@ -884,11 +864,11 @@ std::uint32_t __fastcall WrongBadPacket(std::uintptr_t self, void*, std::uint32_
     return result;
 }
 // Wrong: the local player's words not zeroed.
-std::uint32_t __fastcall WrongPing(std::uintptr_t self, void* edx, std::uint32_t message) {
-    const std::uint32_t local = AsThread(self)->local_index;
-    AsThread(self)->local_index = 0xffffffffu;
+std::uint32_t __fastcall WrongPing(net::NetThread* self, void* edx, std::uint32_t message) {
+    const std::uint32_t local = self->local_index;
+    self->local_index = 0xffffffffu;
     CNetThread_FillPingInfo(self, edx, message);
-    AsThread(self)->local_index = local;
+    self->local_index = local;
     return 0;
 }
 
@@ -902,8 +882,8 @@ S3RE_TEST(NetThreadStep_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 4; ++k) {
         Functions wrong;
         switch (k) {
-        case 0: wrong.step = &WrongStep; break;
-        case 1: wrong.receive = &WrongReceive; break;
+        case 0: wrong.step = reinterpret_cast<Member0>(&WrongStep); break;
+        case 1: wrong.receive = reinterpret_cast<Member0>(&WrongReceive); break;
         case 2: wrong.badPacket = &WrongBadPacket; break;
         default: wrong.ping = &WrongPing; break;
         }

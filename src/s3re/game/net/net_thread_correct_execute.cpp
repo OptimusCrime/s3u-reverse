@@ -136,40 +136,9 @@ struct DictIterator {
     std::uint32_t unk10;
 };
 // The CNetThread members used here.
-struct CorrectView {
-    std::uint8_t unk000[0x88];
-    std::uint8_t debug_log;            // +0x88
-    std::uint8_t unk089[0x9c - 0x89];
-    std::uint32_t local_index;         // +0x9c
-    std::uint8_t unk0a0[4];
-    std::uint8_t status_zero;          // +0xa4 (net_thread_layout.h; here: requests are handled locally)
-    std::uint8_t unk0a5[0xc8 - 0xa5];
-    std::uint8_t execute_types[0x78];  // +0xc8 WCValSkipListDict<unsigned long, WCPtrSortedVector<CExecuteType>>
-    std::uint32_t execute_key;         // +0x140 the dictionary's key slot
-    std::uint8_t unk144[0x160 - 0x144];
-    VectorBase outgoing;               // +0x160 requests to send
-    VectorBase queued;                 // +0x17c requests waiting (length +0x190)
-    VectorBase announced;              // +0x198 pending packets
-    VectorBase acknowledges;           // +0x1b4
-    std::uint8_t unk1d0[0x224 - 0x1d0];
-    std::uint32_t last_step;           // +0x224
-    std::uint8_t unk228[0x30c - 0x228];
-    std::uint8_t ttp_refused;          // +0x30c
-};
 #pragma pack(pop)
 using net::ExecuteToMessage;
 static_assert(sizeof(DictIterator) == 0x14);
-static_assert(offsetof(CorrectView, debug_log) == 0x88);
-static_assert(offsetof(CorrectView, local_index) == 0x9c);
-static_assert(offsetof(CorrectView, status_zero) == 0xa4);
-static_assert(offsetof(CorrectView, execute_types) == 0xc8);
-static_assert(offsetof(CorrectView, execute_key) == 0x140);
-static_assert(offsetof(CorrectView, outgoing) == 0x160);
-static_assert(offsetof(CorrectView, queued) == 0x17c);
-static_assert(offsetof(CorrectView, announced) == 0x198);
-static_assert(offsetof(CorrectView, acknowledges) == 0x1b4);
-static_assert(offsetof(CorrectView, last_step) == 0x224);
-static_assert(offsetof(CorrectView, ttp_refused) == 0x30c);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
@@ -229,22 +198,21 @@ void DeleteExecuteTypes(DictIterator* iterator) {
 
 }  // namespace
 
-using CorrectExecuteToFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const ExecuteToMessage* message);
-std::uint32_t __fastcall CNetThread_CorrectExecuteTo(std::uint32_t self, void* edx, const ExecuteToMessage* message);
+using CorrectExecuteToFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const ExecuteToMessage* message);
+std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void* edx, const ExecuteToMessage* message);
 
-S3RE_HOOK(0x0046d820, CNetThread_CorrectExecuteTo, CorrectExecuteToFn, Original_CNetThread_CorrectExecuteTo,
+S3RE_HOOK(0x0046d820, CNetThread_CorrectExecuteTo, decltype(&CNetThread_CorrectExecuteTo), Original_CNetThread_CorrectExecuteTo,
           CNetThread_CorrectExecuteTo);
 
 // Purpose: In a network game, resets the lockstep to a step the host sends
 // (probably after a player joined late or the host changed): executes up to
 // it, forgets the pending packets and every planned execution after it,
 // and sends the queued requests again.
-std::uint32_t __fastcall CNetThread_CorrectExecuteTo(std::uint32_t self, void*, const ExecuteToMessage* message) {
-    auto* const thread = reinterpret_cast<CorrectView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*, const ExecuteToMessage* message) {
     ExecuteToMessage executeTo{{kMessageExecuteTo, 0, kMessageBytes, 0}, 0};
     DictIterator iterator;
     S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_4726e0)(
-        reinterpret_cast<watcom::SkipListIterBase*>(&iterator), nullptr, Word(thread->execute_types));
+        reinterpret_cast<watcom::SkipListIterBase*>(&iterator), nullptr, Word(self->execute_types));
     iterator.vtable = kIterVtable;
     std::uint32_t eax = 0;
     framework::UndoOnUnwind(  // state 0
@@ -255,19 +223,19 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(std::uint32_t self, void*, 
             steps.vtable = kStepsVtable;
             framework::UndoOnUnwind(  // state 1
                 [&] {
-                    if (thread->debug_log != 0) {
+                    if (self->debug_log != 0) {
                         GameDebugLog(texts::kNetCorrectExecuteTo, message->step);
                     }
-                    thread->last_step = message->step;
-                    thread->ttp_refused = 0;
+                    self->last_step = message->step;
+                    self->ttp_refused = 0;
                     GameDebugLog(texts::kNetTtpDeactivated);
                     executeTo.step = message->step;
-                    reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))
+                    self
                         ->OnNetExecuteTo(reinterpret_cast<const std::uint8_t*>(&executeTo));
-                    reinterpret_cast<watcom::PtrVector*>(&thread->announced)->Resize(0);
-                    thread->announced.length = 0;
-                    reinterpret_cast<watcom::PtrVector*>(&thread->acknowledges)->Resize(0);
-                    thread->acknowledges.length = 0;
+                    reinterpret_cast<watcom::PtrVector*>(&self->pending)->Resize(0);
+                    self->pending.length = 0;
+                    reinterpret_cast<watcom::PtrVector*>(&self->acknowledge_vector)->Resize(0);
+                    self->acknowledge_vector.length = 0;
                     // 0x46d903: the entries after the step.
                     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
                                reinterpret_cast<watcom::SkipListIterBase*>(&iterator), nullptr) != 0) {
@@ -286,31 +254,31 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(std::uint32_t self, void*, 
                     }
                     // 0x46d9f8: their dictionary entries removed.
                     for (std::uint32_t i = 0; i < steps.length; ++i) {
-                        thread->execute_key = At(&steps, i);
+                        self->execute_key = At(&steps, i);
                         S3RE_CALL(kDictRemove, watcom::WCSkipNonTempBase_BaseRemove)(
-                            thread->execute_types, nullptr, Word(&thread->execute_key));
+                            self->execute_types, nullptr, Word(&self->execute_key));
                     }
-                    GameDebugLog(texts::kNetRequestsRetransmitted, thread->queued.length);
+                    GameDebugLog(texts::kNetRequestsRetransmitted, self->requests_sorted.length);
                     // 0x46da44: the queued requests handled here or sent again.
-                    if (thread->status_zero != 0) {
-                        for (std::uint32_t i = 0; i < thread->queued.length; ++i) {
-                            const std::uint32_t request = At(&thread->queued, i);
+                    if (self->is_host != 0) {
+                        for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
+                            const std::uint32_t request = At(&self->requests_sorted, i);
                             S3RE_CALL(kOnNetRequest, tooling::OnNetRequestWithTooling)(
-                                reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr,
+                                self, nullptr,
                                 reinterpret_cast<const std::uint8_t*>(
                                     static_cast<std::uintptr_t>(Words(request)[1])),
-                                thread->local_index);
+                                self->local_index);
                         }
                     } else {
-                        for (std::uint32_t i = 0; i < thread->queued.length; ++i) {
-                            std::uint32_t request = At(&thread->queued, i);
+                        for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
+                            std::uint32_t request = At(&self->requests_sorted, i);
                             S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(
-                                reinterpret_cast<watcom::VectorBase*>(&thread->outgoing), nullptr,
-                                thread->outgoing.length, Word(&request));
+                                reinterpret_cast<watcom::VectorBase*>(&self->outgoing), nullptr,
+                                self->outgoing.length, Word(&request));
                         }
                     }
-                    reinterpret_cast<watcom::PtrVector*>(&thread->queued)->Resize(0);
-                    thread->queued.length = 0;
+                    reinterpret_cast<watcom::PtrVector*>(&self->requests_sorted)->Resize(0);
+                    self->requests_sorted.length = 0;
                 },
                 [&] {
                     S3RE_CALL(kStepsSortedDestroy, watcom::VectorDestructor_472440)(
@@ -420,9 +388,9 @@ void PutVector(test::Rng& rng, std::size_t at, std::size_t block, std::uint32_t 
 }
 
 void Setup(test::Rng& rng) {
-    auto* const thread = reinterpret_cast<CorrectView*>(ScenePtr(kThis));
+    auto* const thread = reinterpret_cast<net::NetThread*>(ScenePtr(kThis));
     thread->debug_log = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1);
-    thread->status_zero = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(255));
+    thread->is_host = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(255));
     thread->local_index = rng.Below(20);
     const std::uint32_t step = rng.Chance(1, 8) ? rng.Next32() : 100 + rng.Below(100);
     Put32(kMessage + 4, step);
@@ -436,15 +404,15 @@ void Setup(test::Rng& rng) {
     g_plan.count = rng.Below(kEntries + 1);
     g_plan.nodes = rng.Chance(1, 2) ? 0xff : rng.Next32();
     const std::uint32_t queued = rng.Below(6);
-    PutVector(rng, kThis + offsetof(CorrectView, queued), kRequests, queued);
+    PutVector(rng, kThis + offsetof(net::NetThread, requests_sorted), kRequests, queued);
     for (std::uint32_t k = 0; k < 8; ++k) {
         Put32(kRequests + 4 * k, SceneAt(kRequestObjects + 0x10 * k));
     }
     // The outgoing vector: room for the appended requests or not (insertAt grows it).
-    PutVector(rng, kThis + offsetof(CorrectView, outgoing), kVectorBlocks, rng.Below(4));
-    Put32(kThis + offsetof(CorrectView, outgoing) + 0xc, rng.Chance(1, 2) ? 16 : 3);
-    PutVector(rng, kThis + offsetof(CorrectView, announced), kVectorBlocks + 0x100, rng.Below(5));
-    PutVector(rng, kThis + offsetof(CorrectView, acknowledges), kVectorBlocks + 0x200, rng.Below(5));
+    PutVector(rng, kThis + offsetof(net::NetThread, outgoing), kVectorBlocks, rng.Below(4));
+    Put32(kThis + offsetof(net::NetThread, outgoing) + 0xc, rng.Chance(1, 2) ? 16 : 3);
+    PutVector(rng, kThis + offsetof(net::NetThread, pending), kVectorBlocks + 0x100, rng.Below(5));
+    PutVector(rng, kThis + offsetof(net::NetThread, acknowledge_vector), kVectorBlocks + 0x200, rng.Below(5));
 }
 
 int Compare(test::Context& ctx, CorrectExecuteToFn ours, int cases) {
@@ -466,7 +434,7 @@ int Compare(test::Context& ctx, CorrectExecuteToFn ours, int cases) {
             return test::scene::Run(
                 initial.data(), options,
                 [&] {
-                    return fn(SceneAt(kThis), nullptr,
+                    return fn(reinterpret_cast<net::NetThread*>(SceneAt(kThis)), nullptr,
                               reinterpret_cast<const ExecuteToMessage*>(ScenePtr(kMessage)));
                 },
                 &stubs);
@@ -481,10 +449,10 @@ int Compare(test::Context& ctx, CorrectExecuteToFn ours, int cases) {
 }
 
 // Wrong: entries at the step itself are dropped too.
-std::uint32_t __fastcall WrongCorrect(std::uint32_t self, void* edx, const ExecuteToMessage* message) {
+std::uint32_t __fastcall WrongCorrect(net::NetThread* self, void* edx, const ExecuteToMessage* message) {
     ExecuteToMessage earlier = *message;
     --earlier.step;
-    auto* const thread = reinterpret_cast<CorrectView*>(static_cast<std::uintptr_t>(self));
+    auto* const thread = self;
     const std::uint32_t eax = CNetThread_CorrectExecuteTo(self, edx, &earlier);
     thread->last_step = message->step;
     return eax;

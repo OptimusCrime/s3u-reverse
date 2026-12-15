@@ -93,20 +93,7 @@ constexpr std::uint32_t kMinMeasured = 2;
 
 #pragma pack(push, 1)
 // The ping members of CNetThread (besides net_thread_layout.h's).
-struct PingView {
-    std::uint8_t unk000[0x380];
-    std::uint32_t average[net::kNetPlayers];      // +0x380 per player (net_thread_layout.h: average_ping)
-    std::uint32_t sum[net::kNetPlayers];          // +0x3d0 the ring's sum
-    std::uint32_t next[net::kNetPlayers];         // +0x420 the ring's next index
-    std::uint32_t ring[net::kNetPlayers][30];     // +0x470 the last 30 pings (-1: empty)
-    std::uint32_t count[net::kNetPlayers];        // +0xdd0 the ring's filled slots
-};
 #pragma pack(pop)
-static_assert(offsetof(PingView, average) == 0x380);
-static_assert(offsetof(PingView, sum) == 0x3d0);
-static_assert(offsetof(PingView, next) == 0x420);
-static_assert(offsetof(PingView, ring) == 0x470);
-static_assert(offsetof(PingView, count) == 0xdd0);
 
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
@@ -140,7 +127,7 @@ S3RE_HOOK(0x0046ec90, CNetThread_OnPingTimeReceived, OnPingFn, Original_CNetThre
 // timings to the slowest one.
 std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint32_t player,
                                                        std::uint32_t ping) {
-    auto* const view = reinterpret_cast<PingView*>(self);
+    auto* const view = reinterpret_cast<net::NetThread*>(self);
     VectorBase ids;
     S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kCapacity, kGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
@@ -153,38 +140,38 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
         GameDebugLog(texts::kNetPingTimeReceived, player, ping);
     }
     // 0x46ed0b..0x46ed82: the ring.
-    const std::uint32_t old = view->ring[player][view->next[player]];
+    const std::uint32_t old = view->ping_ring[player][view->ping_next[player]];
     if (old == kEmptySlot) {
-        view->sum[player] += ping;
-        ++view->count[player];
+        view->ping_sum[player] += ping;
+        ++view->ping_count[player];
     } else {
-        view->sum[player] += ping - old;
+        view->ping_sum[player] += ping - old;
     }
-    view->ring[player][view->next[player]] = ping;
-    view->next[player] = (view->next[player] + 1) % kRingSize;
+    view->ping_ring[player][view->ping_next[player]] = ping;
+    view->ping_next[player] = (view->ping_next[player] + 1) % kRingSize;
     // 0x46ed89..0x46ede0: sorted; `slot` is the ping argument's stack slot.
     std::uint32_t slot = ping;
-    for (std::uint32_t k = 0; k < view->count[player]; ++k) {
+    for (std::uint32_t k = 0; k < view->ping_count[player]; ++k) {
         slot = 0;
         if (sorted.length != 0) {
-            reinterpret_cast<Member3>(Words(sorted.vtable)[kFindSlot])(Word(&sorted), nullptr, Word(&view->ring[player][k]),
+            reinterpret_cast<Member3>(Words(sorted.vtable)[kFindSlot])(Word(&sorted), nullptr, Word(&view->ping_ring[player][k]),
                                                                        kModeInsert, Word(&slot));
         }
         S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(&sorted), nullptr,
-                                                         slot, Word(&view->ring[player][k]));
+                                                         slot, Word(&view->ping_ring[player][k]));
     }
     // 0x46ede2..0x46ee7d: the average.
-    view->average[player] = 0;
+    view->average_ping[player] = 0;
     if (sorted.length < kFewPings) {
         for (std::uint32_t k = 0; k < sorted.length; ++k) {
-            view->average[player] += At(&sorted, k);
+            view->average_ping[player] += At(&sorted, k);
         }
-        view->average[player] = view->average[player] / sorted.length;  // no pings: divides by zero as the original
+        view->average_ping[player] = view->average_ping[player] / sorted.length;  // no pings: divides by zero as the original
     } else {
         for (std::uint32_t k = sorted.length - kFewPings; k < sorted.length - kTrimHigh; ++k) {
-            view->average[player] += At(&sorted, k);
+            view->average_ping[player] += At(&sorted, k);
         }
-        view->average[player] = view->average[player] >> kTrimShift;
+        view->average_ping[player] = view->average_ping[player] >> kTrimShift;
     }
     // 0x46ee76..0x46f043: the worst average.
     self->ping = 0;
@@ -204,11 +191,11 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
     S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&fetched, nullptr);
     std::uint32_t worst = slot;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
-        if (view->average[At(&ids, i)] > self->ping) {
-            self->ping = view->average[At(&ids, i)];
+        if (view->average_ping[At(&ids, i)] > self->ping) {
+            self->ping = view->average_ping[At(&ids, i)];
             worst = Words(ids.data)[i];
         }
-        if (view->count[Words(ids.data)[i]] < kMinMeasured) {
+        if (view->ping_count[Words(ids.data)[i]] < kMinMeasured) {
             allMeasured = false;
         }
     }
@@ -288,17 +275,17 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
 }
 
 void Setup(test::Rng& r, std::uint8_t* b) {
-    auto* const view = reinterpret_cast<PingView*>(b + kThis);
+    auto* const view = reinterpret_cast<net::NetThread*>(b + kThis);
     auto* const self = reinterpret_cast<NetThread*>(b + kThis);
     self->debug_log = r.Chance(1, 2) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
     for (std::uint32_t p = 0; p < static_cast<std::uint32_t>(net::kNetPlayers); ++p) {
         const std::uint32_t filled = r.Chance(1, 4) ? 0 : r.Chance(1, 3) ? kRingSize : r.Below(kRingSize);
         for (std::uint32_t k = 0; k < kRingSize; ++k) {
-            view->ring[p][k] = k < filled ? r.Below(400) : kEmptySlot;
+            view->ping_ring[p][k] = k < filled ? r.Below(400) : kEmptySlot;
         }
-        view->count[p] = filled;
-        view->next[p] = filled == kRingSize ? r.Below(kRingSize) : filled;
-        view->sum[p] = r.Below(10000);
+        view->ping_count[p] = filled;
+        view->ping_next[p] = filled == kRingSize ? r.Below(kRingSize) : filled;
+        view->ping_sum[p] = r.Below(10000);
     }
     const std::uint32_t count = r.Chance(1, 6) ? 0 : r.Below(8);
     for (std::uint32_t i = 0; i < count; ++i) {
@@ -341,9 +328,9 @@ void CompareAll(test::Context& ctx, OnPingFn ours, int cases) {
 // Wrong: the plain average also for many pings.
 std::uint32_t __fastcall WrongPing(NetThread* self, void* edx, std::uint32_t player, std::uint32_t ping) {
     const std::uint32_t result = CNetThread_OnPingTimeReceived(self, edx, player, ping);
-    auto* const view = reinterpret_cast<PingView*>(self);
-    if (view->count[player] >= kFewPings) {
-        view->average[player] += 1;
+    auto* const view = reinterpret_cast<net::NetThread*>(self);
+    if (view->ping_count[player] >= kFewPings) {
+        view->average_ping[player] += 1;
     }
     return result;
 }

@@ -10,11 +10,11 @@
 // CNetThread::OnNetNewHost (0x0046d6a0; was Net_sub_46d6a0): (message,
 //   player) ret 8, the handler of net message 0x16: a MaxExecuteTo message
 //   {0x17, 0, 12, 0; last_step; player_steps[local_index]} on the stack;
-//   +0xa0 = 0, ttp_refused = 1, new_host_time = now, status_player = -1;
+//   +0xa0 = 0, ttp_refused = 1, new_host_time = now, host_index = -1;
 //   DebugLog "NET: OnNetNewHost: %u %i" (player, +0xa4). With +0xa4 set
-//   (the local player is the host): status_player = local_index, then
+//   (the local player is the host): host_index = local_index, then
 //   OnMaxExecuteTo(message, local_index) and its EAX. Otherwise: +0xa0 =
-//   Net_sub_471590(player) on the session (+0x44), status_player = the
+//   Net_sub_471590(player) on the session (+0x44), host_index = the
 //   game settings' index of that record's id (+8) (0x434ec0), and the
 //   message, behind its CRC (0x46dbd0 over 3 dwords), sent to it through
 //   the local player's slot 4 (record, 1, packet, 16). EAX: the send's.
@@ -79,8 +79,6 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
-std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
-                                          std::int32_t dwords);               // game/net/net_small.cpp
 std::uint32_t __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
 std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(void* self, void*, std::uint32_t a,
                                                               std::uint32_t b);  // game/framework/directx_play.cpp
@@ -224,54 +222,51 @@ NetSession* AsSession(std::uintptr_t self) {
 
 // Purpose: Takes a player's "max execute to" message: up to which step the
 // player may run, and its current step (lockstep pacing in multiplayer).
-std::uint32_t __fastcall CNetThread_OnMaxExecuteTo(std::uintptr_t self, void*, std::uint32_t message,
+std::uint32_t __fastcall CNetThread_OnMaxExecuteTo(net::NetThread* self, void*, std::uint32_t message,
                                                    std::uint32_t player) {
-    NetThread* const thread = AsThread(self);
     const std::uint32_t executeTo = DwordAt(message + 4);
     const std::uint32_t step = DwordAt(message + 8);
-    if (thread->debug_log != 0) {
+    if (self->debug_log != 0) {
         GameDebugLog(texts::kNetMaxExecuteToReceived, executeTo, step);
     }
-    thread->max_execute_received[player] = 1;
-    thread->max_execute_to[player] = DwordAt(message + 4);
-    thread->player_steps[player] = DwordAt(message + 8);
-    return reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))->BroadcastCorrectExecuteTo();
+    self->max_execute_received[player] = 1;
+    self->max_execute_to[player] = DwordAt(message + 4);
+    self->player_steps[player] = DwordAt(message + 8);
+    return self->BroadcastCorrectExecuteTo();
 }
 
 // Purpose: Reacts to a new session host: the local player tells the host
 // (or, being the host, itself) how far it may execute.
-std::uint32_t __fastcall CNetThread_OnNetNewHost(std::uintptr_t self, void*, std::uint32_t, std::uint32_t player) {
-    NetThread* const thread = AsThread(self);
+std::uint32_t __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, std::uint32_t, std::uint32_t player) {
     std::uint32_t message[kMaxExecuteToDwords] = {};
     auto* const header = reinterpret_cast<std::uint8_t*>(message);
     header[0] = kMessageMaxExecuteTo;
     header[1] = 0;
     header[2] = static_cast<std::uint8_t>(kMaxExecuteToBytes);
     header[3] = 0;
-    thread->unk0a0 = 0;
-    thread->ttp_refused = 1;
-    thread->new_host_time = thread->now;
-    thread->status_player = 0xFFFFFFFFu;
-    GameDebugLog(texts::kNetOnNetNewHost, player, static_cast<std::uint32_t>(thread->status_zero));
-    message[1] = thread->last_step;
-    message[2] = thread->player_steps[thread->local_index];
-    if (thread->status_zero != 0) {
-        thread->status_player = thread->local_index;
-        return S3RE_CALL(kOnMaxExecuteTo, CNetThread_OnMaxExecuteTo)(self, nullptr, Address(message),
-                                                                     thread->local_index);
+    self->host_player = 0;
+    self->ttp_refused = 1;
+    self->new_host_time = self->now;
+    self->host_index = 0xFFFFFFFFu;
+    GameDebugLog(texts::kNetOnNetNewHost, player, static_cast<std::uint32_t>(self->is_host));
+    message[1] = self->last_step;
+    message[2] = self->player_steps[self->local_index];
+    if (self->is_host != 0) {
+        self->host_index = self->local_index;
+        return self->OnMaxExecuteTo(Address(message), self->local_index);
     }
     const std::uint32_t host =
-        S3RE_CALL_AS(kSessionHostRecord, NetPlayerOfId, Member1)(thread->session, nullptr, player);
-    thread->unk0a0 = host;
-    thread->status_player = (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())))
+        S3RE_CALL_AS(kSessionHostRecord, NetPlayerOfId, Member1)(self->session, nullptr, player);
+    self->host_player = host;
+    self->host_index = (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())))
                                 ->NetIdOfPlayer(DwordAt(host + 8));
     std::uint32_t packet[1 + kMaxExecuteToDwords] = {0, message[0], message[1], message[2]};
-    packet[0] = S3RE_CALL(kCrc32, CNetThread_Crc32)(self, nullptr, Address(&packet[1]), kMaxExecuteToDwords);
-    const std::uint32_t localPlayer = thread->local_player;
+    packet[0] = self->Crc32(Address(&packet[1]), kMaxExecuteToDwords);
+    const std::uint32_t localPlayer = self->local_player;
     const std::uint32_t send = reinterpret_cast<const std::uint32_t*>(DwordAt(localPlayer))[kSendSlot];
     using SendFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t to, std::uint32_t flags,
                                               std::uint32_t data, std::uint32_t size);
-    return reinterpret_cast<SendFn>(send)(localPlayer, nullptr, thread->unk0a0, kSendGuaranteed, Address(packet),
+    return reinterpret_cast<SendFn>(send)(localPlayer, nullptr, self->host_player, kSendGuaranteed, Address(packet),
                                           kPacketBytes);
 }
 
@@ -419,9 +414,9 @@ std::uint32_t __fastcall SkipListUInt_DestroyNode(std::uintptr_t self, void*, st
 using SetMaxFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t count);
 using VoidFn = void(__fastcall*)(std::uintptr_t self, void* edx);
 
-S3RE_HOOK(0x0046d7c0, CNetThread_OnMaxExecuteTo, Member2, Original_CNetThread_OnMaxExecuteTo,
+S3RE_HOOK(0x0046d7c0, CNetThread_OnMaxExecuteTo, decltype(&CNetThread_OnMaxExecuteTo), Original_CNetThread_OnMaxExecuteTo,
           CNetThread_OnMaxExecuteTo);
-S3RE_HOOK(0x0046d6a0, CNetThread_OnNetNewHost, Member2, Original_CNetThread_OnNetNewHost, CNetThread_OnNetNewHost);
+S3RE_HOOK(0x0046d6a0, CNetThread_OnNetNewHost, decltype(&CNetThread_OnNetNewHost), Original_CNetThread_OnNetNewHost, CNetThread_OnNetNewHost);
 S3RE_HOOK(0x0046f640, CNetBounceThread_Destroy, Member0, Original_CNetBounceThread_Destroy, CNetBounceThread_Destroy);
 S3RE_HOOK(0x00471850, CNetSession_SetMaxPlayers, SetMaxFn, Original_CNetSession_SetMaxPlayers,
           CNetSession_SetMaxPlayers);
@@ -576,7 +571,7 @@ void MaxExecuteSetup(test::Rng& r, std::uint8_t* b) {
 
 void NewHostSetup(test::Rng& r, std::uint8_t* b) {
     RandomFlags(r, b);
-    b[kThis + 0xa4] = r.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(r.Range(1, 255));  // raw-ok: status_zero
+    b[kThis + 0xa4] = r.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(r.Range(1, 255));  // raw-ok: is_host
     kit::Put(b, kThis + 0x9c, r.Below(kNetPlayers));
     kit::Link(b, kThis + 0x98, kSendVtable - 0x100);  // the local player object
     kit::Link(b, kSendVtable - 0x100, kSendVtable);
@@ -624,8 +619,8 @@ void DestroyNodeSetup(test::Rng& r, std::uint8_t* b) {
 }
 
 struct Functions {
-    Member2 maxExecute = &CNetThread_OnMaxExecuteTo;
-    Member2 newHost = &CNetThread_OnNetNewHost;
+    Member2 maxExecute = reinterpret_cast<Member2>(&CNetThread_OnMaxExecuteTo);
+    Member2 newHost = reinterpret_cast<Member2>(&CNetThread_OnNetNewHost);
     Member0 bounce = &CNetBounceThread_Destroy;
     SetMaxFn setMax = &CNetSession_SetMaxPlayers;
     Member0 connection = &CNetSession_ReadConnectionSettings;
@@ -653,7 +648,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     {
         kit::Stubs stubs;
         stubs.This<kNet46f250, 0>().Cdecl<kDebugLog, 3>();
-        Pair(ctx, "CNetThread::OnMaxExecuteTo", cases, MaxExecuteSetup, Original_CNetThread_OnMaxExecuteTo,
+        Pair(ctx, "CNetThread::OnMaxExecuteTo", cases, MaxExecuteSetup, reinterpret_cast<Member2>(Original_CNetThread_OnMaxExecuteTo),
              f.maxExecute, [](Member2 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, static_cast<std::uint32_t>(base + kOther), r.Below(kNetPlayers));
              });
@@ -664,7 +659,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         CustomStubs custom;
         custom.Patch(kOnMaxExecuteTo, reinterpret_cast<const void*>(&MaxExecuteToStub))
             .Patch(kCrc32, reinterpret_cast<const void*>(&CrcStub));
-        Pair(ctx, "CNetThread::OnNetNewHost", cases, NewHostSetup, Original_CNetThread_OnNetNewHost, f.newHost,
+        Pair(ctx, "CNetThread::OnNetNewHost", cases, NewHostSetup, reinterpret_cast<Member2>(Original_CNetThread_OnNetNewHost), f.newHost,
              [](Member2 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, r.Next32(), r.Next32());
              });
@@ -742,7 +737,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 // Wrong: the player's step taken from the message's +4.
 std::uint32_t __fastcall WrongMaxExecute(std::uintptr_t self, void* edx, std::uint32_t message,
                                          std::uint32_t player) {
-    const std::uint32_t result = CNetThread_OnMaxExecuteTo(self, edx, message, player);
+    const std::uint32_t result = CNetThread_OnMaxExecuteTo(reinterpret_cast<net::NetThread*>(self), edx, message, player);
     AsThread(self)->player_steps[player] = DwordAt(message + 4);
     return result;
 }
@@ -769,10 +764,10 @@ std::uint32_t __fastcall WrongSync(std::uintptr_t self, void* edx) {
 }
 // Wrong: the host's record kept when the local player is the host.
 std::uint32_t __fastcall WrongNewHost(std::uintptr_t self, void* edx, std::uint32_t message, std::uint32_t player) {
-    const std::uint32_t before = AsThread(self)->unk0a0;
-    const std::uint32_t result = CNetThread_OnNetNewHost(self, edx, message, player);
-    if (AsThread(self)->status_zero != 0) {
-        AsThread(self)->unk0a0 = before;
+    const std::uint32_t before = AsThread(self)->host_player;
+    const std::uint32_t result = CNetThread_OnNetNewHost(reinterpret_cast<net::NetThread*>(self), edx, message, player);
+    if (AsThread(self)->is_host != 0) {
+        AsThread(self)->host_player = before;
     }
     return result;
 }

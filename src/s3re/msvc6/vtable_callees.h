@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "game/net/net_thread_layout.h"
 #include "game/ui/ui_message.h"
 #include "game/ui/ui_message_views.h"
 #include <windows.h>
@@ -208,9 +209,9 @@ s3re::game::net::NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestruct
 std::uint32_t __fastcall CNetThreadBase_OnStart(s3re::game::net::NetThreadBase* self, void*);  // 0x46a090 game/net/net_thread_base.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void*);  // 0x5b6470 game/framework/win32_synchronize.cpp
 std::uint32_t __fastcall CNetThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x46a390 game/net/net_small.cpp
-void __fastcall CNetThread_OnStart(std::uintptr_t self, void*);  // 0x46a710 game/net/net_thread_on_start.cpp
-std::uint32_t __fastcall CNetThread_OnExit(std::uintptr_t self, void*);  // 0x46ab00 game/net/net_small.cpp
-std::uint32_t __fastcall CNetThread_Step(std::uintptr_t self, void*);  // 0x46ab50 game/net/net_thread_step.cpp
+void __fastcall CNetThread_OnStart(net::NetThread* self, void*);  // 0x46a710 game/net/net_thread_on_start.cpp
+std::uint32_t __fastcall CNetThread_OnExit(net::NetThread* self, void*);  // 0x46ab00 game/net/net_small.cpp
+std::uint32_t __fastcall CNetThread_Step(net::NetThread* self, void*);  // 0x46ab50 game/net/net_thread_step.cpp
 std::uint32_t __fastcall CNetBounceThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x46f610 game/net/net_small.cpp
 void __cdecl CNetBounceThread_OnStart();  // 0x46f6a0 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall CNetBounceThread_OnExit(std::uintptr_t self, void*);  // 0x46f6b0 game/net/net_small.cpp

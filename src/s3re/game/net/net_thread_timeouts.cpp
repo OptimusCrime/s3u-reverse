@@ -38,6 +38,7 @@
 // while it is destroyed inline (2, 0x423a10); ours: framework::UndoOnUnwind
 // per state (c5).
 
+#include "game/net/net_thread_layout.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -107,35 +108,7 @@ constexpr std::uint32_t kPendingGraceMs = 10000;  // an unacknowledged packet ma
 #pragma pack(push, 1)
 // The CNetThread members used here (net_thread_layout.h's NetThread has most
 // of them; +0x198 and +0x308 are not there).
-struct SilentPlayersView {
-    std::uint8_t unk000[0x4c];
-    std::uint32_t from_net_queue;  // +0x4c net -> logic messages
-    std::uint8_t unk050[0x9c - 0x50];
-    std::uint32_t local_index;     // +0x9c
-    std::uint8_t unk0a0[4];
-    std::uint8_t status_zero;      // +0xa4 (see net_thread_layout.h)
-    std::uint8_t unk0a5[0x198 - 0xa5];
-    VectorBase pending;            // +0x198 NetPendingPacket* (sent, not yet acknowledged by everyone)
-    std::uint8_t unk1b4[0x23d - 0x1b4];
-    std::uint8_t player_active[20];  // +0x23d packets came from the player
-    std::uint8_t unk251[0x268 - 0x251];
-    std::uint32_t player_times[20];  // +0x268 when its last packet came
-    std::uint32_t reported[20];      // +0x2b8 when it was last reported as silent (0: not yet)
-    std::uint32_t timeout;           // +0x308 ms
-    std::uint8_t ttp_refused;        // +0x30c
-    std::uint8_t unk30d[0x378 - 0x30d];
-    std::uint32_t now;               // +0x378
-};
 #pragma pack(pop)
-static_assert(offsetof(SilentPlayersView, local_index) == 0x9c);
-static_assert(offsetof(SilentPlayersView, status_zero) == 0xa4);
-static_assert(offsetof(SilentPlayersView, pending) == 0x198);
-static_assert(offsetof(SilentPlayersView, player_active) == 0x23d);
-static_assert(offsetof(SilentPlayersView, player_times) == 0x268);
-static_assert(offsetof(SilentPlayersView, reported) == 0x2b8);
-static_assert(offsetof(SilentPlayersView, timeout) == 0x308);
-static_assert(offsetof(SilentPlayersView, ttp_refused) == 0x30c);
-static_assert(offsetof(SilentPlayersView, now) == 0x378);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 
@@ -153,10 +126,10 @@ std::uint32_t* At(VectorBase* vector, std::uint32_t i) {
 
 }  // namespace
 
-using ReportSilentPlayersFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self, void* edx);
+using ReportSilentPlayersFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx);
+std::uint32_t __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046de70, CNetThread_ReportSilentPlayers, ReportSilentPlayersFn, Original_CNetThread_ReportSilentPlayers,
+S3RE_HOOK(0x0046de70, CNetThread_ReportSilentPlayers, decltype(&CNetThread_ReportSilentPlayers), Original_CNetThread_ReportSilentPlayers,
           CNetThread_ReportSilentPlayers);
 
 // Purpose: In a network game, tells the game (net -> logic message 3) about
@@ -164,16 +137,15 @@ S3RE_HOOK(0x0046de70, CNetThread_ReportSilentPlayers, ReportSilentPlayersFn, Ori
 // our packets unacknowledged by them, for longer than the timeout. Probably
 // what shows the "waiting for player" state; repeated at most once per
 // timeout per player.
-std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self, void*) {
-    auto* const thread = reinterpret_cast<SilentPlayersView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
     VectorBase players;
     std::uint8_t message[kMessageBytes] = {kMessageSilentPlayer, 0, kMessageBytes, 0, 0, 0, 0, 0};
     S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&players, nullptr, kLocalCapacity, kLocalGrow);
     players.vtable = kSortedIntVectorVtable;
     framework::UndoOnUnwind(  // state 0
         [&] {
-            if (thread->status_zero != 0 && thread->ttp_refused == 0) {
-                const std::uint32_t now = thread->now;
+            if (self->is_host != 0 && self->ttp_refused == 0) {
+                const std::uint32_t now = self->now;
                 VectorBase ids;
                 const std::uint32_t from =
                     Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
@@ -195,41 +167,41 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self, void
                 S3RE_CALL(kIntVectorDestroy, watcom::VectorDestructor_4145f0)(
                     reinterpret_cast<watcom::VectorBase*>(&ids), nullptr);
                 for (std::uint32_t i = 0; i < players.length; ++i) {
-                    if (thread->player_active[*At(&players, i)] == 0 || *At(&players, i) == thread->local_index) {
+                    if (self->player_active[*At(&players, i)] == 0 || *At(&players, i) == self->local_index) {
                         continue;
                     }
-                    const bool late = now - thread->player_times[*At(&players, i)] > thread->timeout;
+                    const bool late = now - self->player_times[*At(&players, i)] > self->silence_timeout;
                     std::uint32_t oldest = now;
                     // 0x46dfc4: the oldest packet this player hasn't acknowledged.
-                    for (std::uint32_t k = 0; k < thread->pending.length; ++k) {
+                    for (std::uint32_t k = 0; k < self->pending.length; ++k) {
                         const std::uint32_t* const player = At(&players, i);
-                        const std::uint32_t packet = *At(&thread->pending, k);
+                        const std::uint32_t packet = *At(&self->pending, k);
                         if ((S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(packet, nullptr,
                                                                                          *player) &
                              0xff) != 0) {
                             continue;
                         }
                         if (static_cast<std::int32_t>(S3RE_CALL(kSendTime, GetMemberDword2C)(
-                                *At(&thread->pending, k), nullptr)) < static_cast<std::int32_t>(oldest)) {
-                            oldest = S3RE_CALL(kSendTime, GetMemberDword2C)(*At(&thread->pending, k), nullptr);
+                                *At(&self->pending, k), nullptr)) < static_cast<std::int32_t>(oldest)) {
+                            oldest = S3RE_CALL(kSendTime, GetMemberDword2C)(*At(&self->pending, k), nullptr);
                         }
                     }
-                    if (now - oldest <= thread->timeout + kPendingGraceMs && !late) {
+                    if (now - oldest <= self->silence_timeout + kPendingGraceMs && !late) {
                         continue;
                     }
                     // 0x46e064: report it, at most once per timeout.
-                    if (thread->reported[*At(&players, i)] != 0 &&
-                        now - thread->reported[*At(&players, i)] <= thread->timeout) {
+                    if (self->player_misses[*At(&players, i)] != 0 &&
+                        now - self->player_misses[*At(&players, i)] <= self->silence_timeout) {
                         continue;
                     }
                     const std::uint32_t* const list = Words(players.data);  // i < length: the inlined checks pass
                     message[1] = static_cast<std::uint8_t>(list[i]);
-                    const std::uint32_t elapsed = now - thread->player_times[list[i]];
+                    const std::uint32_t elapsed = now - self->player_times[list[i]];
                     std::memcpy(message + 4, &elapsed, 4);
                     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
-                        reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)),
+                        reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(self->from_net_queue)),
                         nullptr, reinterpret_cast<const std::uint32_t*>(message), kMessageDwords, 0);
-                    thread->reported[list[i]] = now;
+                    self->player_misses[list[i]] = now;
                 }
             }
         },
@@ -317,19 +289,19 @@ void InstallStubs(test::CalleeStubs& stubs) {
 }
 
 void Setup(test::Rng& rng) {
-    auto* const thread = reinterpret_cast<SilentPlayersView*>(ScenePtr(kThis));
-    thread->status_zero = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0 : 1 + rng.Below(255));
+    auto* const thread = reinterpret_cast<net::NetThread*>(ScenePtr(kThis));
+    thread->is_host = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0 : 1 + rng.Below(255));
     thread->ttp_refused = static_cast<std::uint8_t>(rng.Chance(5, 6) ? 0 : 1);
     thread->local_index = rng.Below(20);
     const std::uint32_t now = rng.Chance(1, 4) ? rng.Below(30000) : rng.Next32();
     thread->now = now;
-    thread->timeout = rng.Chance(1, 8) ? rng.Next32() : 1000 + rng.Below(8000);
+    thread->silence_timeout = rng.Chance(1, 8) ? rng.Next32() : 1000 + rng.Below(8000);
     for (int p = 0; p < 20; ++p) {
         thread->player_active[p] = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 0 : 1 + rng.Below(3));
-        const std::uint32_t t = thread->timeout;
+        const std::uint32_t t = thread->silence_timeout;
         const std::uint32_t edge = t + rng.Below(3) - 1;
         thread->player_times[p] = rng.Chance(1, 3) ? now - edge : now - rng.Below(2 * t + 2);
-        thread->reported[p] = rng.Chance(1, 3) ? 0 : rng.Chance(1, 2) ? now - (t + rng.Below(3) - 1) : rng.Next32();
+        thread->player_misses[p] = rng.Chance(1, 3) ? 0 : rng.Chance(1, 2) ? now - (t + rng.Below(3) - 1) : rng.Next32();
     }
     const std::uint32_t packets = rng.Below(6);
     thread->pending.data = SceneAt(kPackets);
@@ -343,7 +315,7 @@ void Setup(test::Rng& rng) {
     }
     g_plan.acknowledged = rng.Next32();
     for (std::uint32_t& t : g_plan.sendTimes) {
-        const std::uint32_t grace = thread->timeout + kPendingGraceMs;
+        const std::uint32_t grace = thread->silence_timeout + kPendingGraceMs;
         t = rng.Chance(1, 3) ? now - grace - (rng.Below(3) - 1) : rng.Chance(1, 2) ? now - rng.Below(grace) : rng.Next32();
     }
 }
@@ -365,7 +337,7 @@ int Compare(test::Context& ctx, ReportSilentPlayersFn ours, int cases) {
             InstallStubs(stubs);
             g_plan = plan;
             g_plan.calls = 0;
-            return test::scene::Run(initial.data(), options, [&] { return fn(SceneAt(kThis), nullptr); }, &stubs);
+            return test::scene::Run(initial.data(), options, [&] { return fn(reinterpret_cast<net::NetThread*>(SceneAt(kThis)), nullptr); }, &stubs);
         };
         const test::scene::Result a = run(Original_CNetThread_ReportSilentPlayers);
         const test::scene::Result b = run(ours);
@@ -377,11 +349,11 @@ int Compare(test::Context& ctx, ReportSilentPlayersFn ours, int cases) {
 }
 
 // Wrong: the grace period is one millisecond shorter.
-std::uint32_t __fastcall WrongReport(std::uint32_t self, void* edx) {
-    auto* const thread = reinterpret_cast<SilentPlayersView*>(static_cast<std::uintptr_t>(self));
-    ++thread->timeout;
+std::uint32_t __fastcall WrongReport(net::NetThread* self, void* edx) {
+    auto* const thread = self;
+    ++thread->silence_timeout;
     const std::uint32_t eax = CNetThread_ReportSilentPlayers(self, edx);
-    --thread->timeout;
+    --thread->silence_timeout;
     return eax;
 }
 

@@ -21,6 +21,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -62,30 +63,7 @@ constexpr std::uint32_t kSilenceMs = 5000;   // a player silent this long is ove
 constexpr std::uint32_t kRepeatMs = 30000;   // the check's own repeat interval
 
 #pragma pack(push, 1)
-struct NetThreadOverdueView {
-    std::uint8_t unk000[0x9c];
-    std::uint32_t slot;  // +0x9c the local player's slot
-    std::uint8_t unk0a0[4];
-    std::uint8_t host;   // +0xa4
-    std::uint8_t unk0a5[3];
-    std::uint32_t host_slot;  // +0xa8
-    std::uint8_t unk0ac[0x23d - 0xac];
-    std::uint8_t active[20];  // +0x23d per player
-    std::uint8_t unk251[0x268 - 0x251];
-    std::uint32_t last_heard[20];  // +0x268 per player (ms)
-    std::uint8_t unk2b8[0x30c - 0x2b8];
-    std::uint8_t queue_mode;  // +0x30c
-    std::uint8_t unk30d[3];
-    std::uint32_t queue_time;  // +0x310
-    std::uint8_t unk314[0x378 - 0x314];
-    std::uint32_t now;  // +0x378
-    std::uint8_t unk37c[0xe70 - 0x37c];
-    std::uint32_t last_overdue;  // +0xe70
-};
 #pragma pack(pop)
-static_assert(offsetof(NetThreadOverdueView, active) == 0x23d);
-static_assert(offsetof(NetThreadOverdueView, last_heard) == 0x268);
-static_assert(offsetof(NetThreadOverdueView, last_overdue) == 0xe70);
 
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 
@@ -98,24 +76,23 @@ std::uint32_t IdAt(const watcom::VectorBase& v, std::uint32_t index) {
 
 }  // namespace
 
-using CheckPlayersOverdueFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
+using CheckPlayersOverdueFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx);
 
-std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(std::uint32_t self, void* edx);
+std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(net::NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046bd40, CNetThread_CheckPlayersOverdue, CheckPlayersOverdueFn, Original_CNetThread_CheckPlayersOverdue,
+S3RE_HOOK(0x0046bd40, CNetThread_CheckPlayersOverdue, decltype(&CNetThread_CheckPlayersOverdue), Original_CNetThread_CheckPlayersOverdue,
           CNetThread_CheckPlayersOverdue);
 
 // Purpose: Probably decides whether some player has not been heard from
 // for five seconds (at most once every five seconds), so the net thread can
 // react to a stalled game.
-std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(std::uint32_t self, void*) {
-    auto* const thread = reinterpret_cast<NetThreadOverdueView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(net::NetThread* self, void*) {
     watcom::VectorBase ids{};
     S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kLocalCapacity, kLocalGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     bool overdue = false;
-    const std::uint32_t now = thread->now;
-    if (thread->host != 0) {
+    const std::uint32_t now = self->now;
+    if (self->is_host != 0) {
         watcom::VectorBase found;
         const std::uint32_t result =
             Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
@@ -132,31 +109,31 @@ std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(std::uint32_t self, void
         S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&found, nullptr);
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const std::uint32_t id = IdAt(ids, reinterpret_cast<watcom::PtrVector*>(&ids)->Index(i));
-            if (thread->active[id] == 0) {
+            if (self->player_active[id] == 0) {
                 continue;
             }
-            if (IdAt(ids, i) == thread->slot) {
+            if (IdAt(ids, i) == self->local_index) {
                 continue;
             }
-            if (thread->now - thread->last_heard[IdAt(ids, i)] >= kSilenceMs) {
+            if (self->now - self->player_times[IdAt(ids, i)] >= kSilenceMs) {
                 overdue = true;
             }
         }
-        if (static_cast<std::int32_t>(thread->now - thread->last_overdue - kRepeatMs) >= 0) {
+        if (static_cast<std::int32_t>(self->now - self->last_overdue - kRepeatMs) >= 0) {
             overdue = true;
         }
-    } else if (thread->queue_mode != 0) {
-        if (static_cast<std::int32_t>(now - thread->queue_time) >= static_cast<std::int32_t>(kSilenceMs)) {
+    } else if (self->ttp_refused != 0) {
+        if (static_cast<std::int32_t>(now - self->new_host_time) >= static_cast<std::int32_t>(kSilenceMs)) {
             overdue = true;
         }
-    } else if (now - thread->last_heard[thread->host_slot] >= kSilenceMs) {
+    } else if (now - self->player_times[self->host_index] >= kSilenceMs) {
         overdue = true;
     }
-    const std::uint32_t at = thread->now;
-    if (static_cast<std::int32_t>(at - thread->last_overdue) <= static_cast<std::int32_t>(kSilenceMs)) {
+    const std::uint32_t at = self->now;
+    if (static_cast<std::int32_t>(at - self->last_overdue) <= static_cast<std::int32_t>(kSilenceMs)) {
         overdue = false;
     } else if (overdue) {
-        thread->last_overdue = at;
+        self->last_overdue = at;
     }
     ids.vtable = vtables::kWCVectorBase_int;
     const std::uint32_t eax = S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&ids, nullptr);
@@ -226,20 +203,20 @@ int CompareAll(test::Context& ctx, CheckPlayersOverdueFn ours, int cases) {
     kit::Compare(
         ctx, "CheckPlayersOverdue", cases, Setup,
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_CheckPlayersOverdue(static_cast<std::uint32_t>(base + kThis), nullptr);
+            return Original_CNetThread_CheckPlayersOverdue(reinterpret_cast<net::NetThread*>(base + kThis), nullptr);
         },
-        [&](std::uintptr_t base, test::Rng&) { return ours(static_cast<std::uint32_t>(base + kThis), nullptr); },
+        [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr); },
         /*eaxMask=*/0xff);
     return ctx.failures() - before;
 }
 
 // Wrong: the local player counts too.
-std::uint32_t __fastcall WrongSelf(std::uint32_t self, void* edx) {
-    auto* const thread = reinterpret_cast<NetThreadOverdueView*>(static_cast<std::uintptr_t>(self));
-    const std::uint32_t slot = thread->slot;
-    thread->slot = 0xffffffffu;
+std::uint32_t __fastcall WrongSelf(net::NetThread* self, void* edx) {
+    auto* const thread = self;
+    const std::uint32_t slot = thread->local_index;
+    thread->local_index = 0xffffffffu;
     const std::uint32_t result = CNetThread_CheckPlayersOverdue(self, edx);
-    thread->slot = slot;
+    thread->local_index = slot;
     return result;
 }
 

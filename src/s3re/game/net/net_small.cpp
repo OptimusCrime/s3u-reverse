@@ -155,8 +155,6 @@ std::uint32_t __fastcall CEventFile_SetHeaderValue(std::uintptr_t self, void*,
                                                    std::uint32_t value);  // game/net/net_player_setup.cpp
 std::uint32_t __fastcall CEventFile_Close(std::uintptr_t self, void*);    // game/net/net_player_setup.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void*);   // game/framework/win32_synchronize.cpp
-std::uint32_t __fastcall CNetThread_UpdatePlayerPresence(std::uint32_t self,
-                                                         void*);           // game/net/net_thread_left_players.cpp
 std::uint32_t __fastcall CNetSession_Destroy(std::uintptr_t self, void*);  // game/net/net_session_lifetime.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
@@ -390,10 +388,10 @@ std::uint32_t __fastcall MenuCNetThread_ScalarDeletingDestructor(std::uintptr_t 
 
 // Purpose: The in-game network thread's shutdown: finishes the `-record`
 // event file (its header gets the last step) or closes the `-play` one.
-std::uint32_t __fastcall CNetThread_OnExit(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CNetThread_OnExit(net::NetThread* self, void*) {
     const std::uint32_t result = S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
-    const NetThread* const thread = As<NetThread>(self);
+        self, nullptr);
+    const NetThread* const thread = self;
     FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->last_step);
     return result;
 }
@@ -410,35 +408,35 @@ std::uint32_t __fastcall CNetBounceThread_OnExit(std::uintptr_t self, void*) {
 
 // Purpose: Marks the packet's player (probably as having answered) and
 // re-evaluates the thread's state.
-std::uint32_t __fastcall CNetThread_MarkPlayerAndUpdate(std::uintptr_t self, void*, std::uint32_t packet) {
+std::uint32_t __fastcall CNetThread_MarkPlayerAndUpdate(net::NetThread* self, void*, std::uint32_t packet) {
     const std::uint8_t player = As<std::uint8_t>(packet)[1];
-    As<NetThread>(self)->player_marks[player] = 1;
-    return S3RE_CALL(kNetUpdate46e290, CNetThread_UpdatePlayerPresence)(self, nullptr);
+    self->player_marks[player] = 1;
+    return self->UpdatePlayerPresence();
 }
 
 // Purpose: Hands a packet to the logic thread's message queue.
-std::uint32_t __fastcall CNetThread_PassToLogic(std::uintptr_t self, void*, std::uint32_t packet, std::uint32_t) {
+std::uint32_t __fastcall CNetThread_PassToLogic(net::NetThread* self, void*, std::uint32_t packet, std::uint32_t) {
     const std::uint32_t dwords = As<std::uint8_t>(packet)[2] >> 2;
     return S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(
-        As<NetThread>(self)->from_net_queue, nullptr, packet, dwords, 1);
+        self->from_net_queue, nullptr, packet, dwords, 1);
 }
 
 // Purpose: Builds the CRC-32 lookup table the thread checks packets with.
-std::uint32_t __fastcall CNetThread_InitCrcTable(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CNetThread_InitCrcTable(net::NetThread* self, void*) {
     std::uint32_t value = 0;
     for (std::uint32_t index = 0; index < 256; ++index) {
         value = index;
         for (int bit = 0; bit < 8; ++bit) {
             value = (value & 1) != 0 ? (value >> 1) ^ kCrcPolynomial : value >> 1;
         }
-        As<NetThread>(self)->crc_table[index] = value;
+        self->crc_table[index] = value;
     }
     return value;
 }
 
 // Purpose: The CRC-32 of a packet (given in dwords).
-std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data, std::int32_t dwords) {
-    const NetThread* const thread = As<NetThread>(self);
+std::uint32_t __fastcall CNetThread_Crc32(net::NetThread* self, void*, std::uint32_t data, std::int32_t dwords) {
+    const NetThread* const thread = self;
     const std::uint8_t* const bytes = As<std::uint8_t>(data);
     const std::int32_t size = static_cast<std::int32_t>(static_cast<std::uint32_t>(dwords) * 4);
     std::uint32_t crc = 0xffffffffu;
@@ -716,70 +714,68 @@ std::uint32_t __fastcall CFTPThread_ScalarDeletingDestructor(std::uintptr_t part
 
 // Purpose: Handles a player's "current step" network message: raises that
 // player's step and notes when the step all players reached moved on.
-std::uint32_t __fastcall CNetThread_OnNetCurrentStep(std::uintptr_t self, void*, std::uint32_t message,
+std::uint32_t __fastcall CNetThread_OnNetCurrentStep(net::NetThread* self, void*, std::uint32_t message,
                                                      std::uint32_t player) {
-    NetThread* const thread = As<NetThread>(self);
-    if (thread->ttp_refused != 0) {
-        if (thread->debug_log != 0) {
+    if (self->ttp_refused != 0) {
+        if (self->debug_log != 0) {
             GameDebugLog(texts::kNetCurrentStepRefused);
         }
         return 0;
     }
     const std::uint32_t step = *reinterpret_cast<const std::uint32_t*>(message + 4);  // raw-ok: message +4, the step
-    if (thread->debug_log != 0) {
-        GameDebugLog(texts::kNetOnNetCurrentStep, step, thread->player_steps[player]);
+    if (self->debug_log != 0) {
+        GameDebugLog(texts::kNetOnNetCurrentStep, step, self->player_steps[player]);
     }
-    const std::uint32_t before = Call0(kCombinedStep, self);
-    if (thread->player_steps[player] <= step) {
-        thread->player_steps[player] = step;
+    const std::uint32_t before = self->MinActivePlayerStep();
+    if (self->player_steps[player] <= step) {
+        self->player_steps[player] = step;
     }
-    if (Call0(kCombinedStep, self) != before) {
-        thread->step_changed = 1;
+    if (self->MinActivePlayerStep() != before) {
+        self->step_changed = 1;
     }
     return 0;
 }
 
 // Purpose: Passes a network status message on to the logic thread, at most
 // every 2.5 seconds, with the reported player's step and delay filled in.
-std::uint32_t __fastcall CNetThread_PostStatus(std::uintptr_t self, void*, std::uint32_t message) {
-    NetThread* const thread = As<NetThread>(self);
+std::uint32_t __fastcall CNetThread_PostStatus(net::NetThread* self, void*, std::uint32_t message) {
     std::uint32_t copy[kStatusDwords];
     std::memcpy(copy, reinterpret_cast<const void*>(message), sizeof(copy));
-    if (static_cast<std::int32_t>(thread->now - thread->last_status - kStatusIntervalMs) < 0) {
+    if (static_cast<std::int32_t>(self->now - self->last_status - kStatusIntervalMs) < 0) {
         return 0;
     }
     auto* const words = reinterpret_cast<std::uint16_t*>(copy);
-    if (thread->status_zero != 0) {
+    if (self->is_host != 0) {
         words[2] = 0;
         words[3] = 0;
     } else {
-        const std::uint32_t player = thread->status_player;
-        words[2] = static_cast<std::uint16_t>(thread->average_ping[player]);
-        words[3] = static_cast<std::uint16_t>(thread->now - thread->player_times[player]);
+        const std::uint32_t player = self->host_index;
+        words[2] = static_cast<std::uint16_t>(self->average_ping[player]);
+        words[3] = static_cast<std::uint16_t>(self->now - self->player_times[player]);
     }
-    Call3(kMessageQueuePush, thread->from_net_queue, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy)),
+    Call3(kMessageQueuePush, self->from_net_queue, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy)),
           kStatusDwords, 0);
-    thread->last_status = thread->now;
+    self->last_status = self->now;
     return 0;
 }
 
-S3RE_HOOK(0x0046d610, CNetThread_OnNetCurrentStep, Member2, Original_CNetThread_OnNetCurrentStep,
+S3RE_HOOK(0x0046d610, CNetThread_OnNetCurrentStep, decltype(&CNetThread_OnNetCurrentStep), Original_CNetThread_OnNetCurrentStep,
           CNetThread_OnNetCurrentStep);
-S3RE_HOOK(0x0046db40, CNetThread_PostStatus, Member1, Original_CNetThread_PostStatus, CNetThread_PostStatus);
+S3RE_HOOK(0x0046db40, CNetThread_PostStatus, decltype(&CNetThread_PostStatus), Original_CNetThread_PostStatus, CNetThread_PostStatus);
 S3RE_HOOK(0x0046a390, CNetThread_ScalarDeletingDestructor, Member1, Original_CNetThread_ScalarDeletingDestructor,
           CNetThread_ScalarDeletingDestructor);
 S3RE_HOOK(0x0046f610, CNetBounceThread_ScalarDeletingDestructor, Member1,
           Original_CNetBounceThread_ScalarDeletingDestructor, CNetBounceThread_ScalarDeletingDestructor);
 S3RE_HOOK(0x0045f030, MenuCNetThread_ScalarDeletingDestructor, Member1,
           Original_MenuCNetThread_ScalarDeletingDestructor, MenuCNetThread_ScalarDeletingDestructor);
-S3RE_HOOK(0x0046ab00, CNetThread_OnExit, Member0, Original_CNetThread_OnExit, CNetThread_OnExit);
+S3RE_HOOK(0x0046ab00, CNetThread_OnExit, decltype(&CNetThread_OnExit), Original_CNetThread_OnExit, CNetThread_OnExit);
 S3RE_HOOK(0x0046f6b0, CNetBounceThread_OnExit, Member0, Original_CNetBounceThread_OnExit, CNetBounceThread_OnExit);
-S3RE_HOOK(0x0046c6c0, CNetThread_MarkPlayerAndUpdate, Member1, Original_CNetThread_MarkPlayerAndUpdate,
+S3RE_HOOK(0x0046c6c0, CNetThread_MarkPlayerAndUpdate, decltype(&CNetThread_MarkPlayerAndUpdate), Original_CNetThread_MarkPlayerAndUpdate,
           CNetThread_MarkPlayerAndUpdate);
-S3RE_HOOK(0x0046c8b0, CNetThread_PassToLogic, Member2, Original_CNetThread_PassToLogic, CNetThread_PassToLogic);
-S3RE_HOOK(0x0046dc20, CNetThread_InitCrcTable, Member0, Original_CNetThread_InitCrcTable, CNetThread_InitCrcTable);
-using CrcFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t data, std::int32_t dwords);
-S3RE_HOOK(0x0046dbd0, CNetThread_Crc32, CrcFn, Original_CNetThread_Crc32, CNetThread_Crc32);
+S3RE_HOOK(0x0046c8b0, CNetThread_PassToLogic, decltype(&CNetThread_PassToLogic), Original_CNetThread_PassToLogic, CNetThread_PassToLogic);
+S3RE_HOOK(0x0046dc20, CNetThread_InitCrcTable, decltype(&CNetThread_InitCrcTable), Original_CNetThread_InitCrcTable, CNetThread_InitCrcTable);
+using CrcFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, std::uint32_t data, std::int32_t dwords);
+S3RE_HOOK(0x0046dbd0, CNetThread_Crc32, decltype(&CNetThread_Crc32), Original_CNetThread_Crc32, CNetThread_Crc32);
 S3RE_HOOK(0x0046fab0, CNetSession_ScalarDeletingDestructor, Member1, Original_CNetSession_ScalarDeletingDestructor,
           CNetSession_ScalarDeletingDestructor);
 S3RE_HOOK(0x00470df0, CNetSession_RemotePlayer, Member0, Original_CNetSession_RemotePlayer, CNetSession_RemotePlayer);
@@ -877,16 +873,16 @@ void Pair(test::Context& ctx, const char* name, int cases, void (*setup)(test::R
 
 struct Functions {
     Member1 netDeleting = &CNetThread_ScalarDeletingDestructor;
-    Member0 netOnExit = &CNetThread_OnExit;
+    Member0 netOnExit = reinterpret_cast<Member0>(&CNetThread_OnExit);
     Member0 bounceOnExit = &CNetBounceThread_OnExit;
-    Member0 initCrc = &CNetThread_InitCrcTable;
+    Member0 initCrc = reinterpret_cast<Member0>(&CNetThread_InitCrcTable);
     CrcFn crc = &CNetThread_Crc32;
     Member3 sendKill = &CNetSession_SendKillPlayer;
     IndexFn removeAt = &Net_PtrVectorRemoveAt;
     IndexFn growZeroed = &Menu_VectorGrowZeroed;
     Member1 vectorAssign = &ConnectionShortcutVector_Assign;
-    Member2 currentStep = &CNetThread_OnNetCurrentStep;
-    Member1 postStatus = &CNetThread_PostStatus;
+    Member2 currentStep = reinterpret_cast<Member2>(&CNetThread_OnNetCurrentStep);
+    Member1 postStatus = reinterpret_cast<Member1>(&CNetThread_PostStatus);
 };
 
 // OnNetCurrentStep: player 0..7, the flags random; the combined step stub
@@ -971,7 +967,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             b[kThis + 0x5a] = r.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(r.Range(1, 255));
         };
         Pair(ctx, "CNetThread::OnExit", cases, netFlags,
-             Original_CNetThread_OnExit, f.netOnExit, m0, 0);
+             reinterpret_cast<Member0>(Original_CNetThread_OnExit), f.netOnExit, m0, 0);
         Pair(ctx, "CNetBounceThread::OnExit", cases, bounceFlags,
              Original_CNetBounceThread_OnExit, f.bounceOnExit, m0, 0);
         stubs.This<kListClearAndDestroy, 0>().This<kTimerStop, 0>();
@@ -981,15 +977,15 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     {
         kit::Stubs stubs;
         stubs.This<kNetUpdate46e290, 0>().This<kMessageQueuePush, 3>();
-        Pair(ctx, "MarkPlayerAndUpdate", cases, NoSetup, Original_CNetThread_MarkPlayerAndUpdate,
-             Member1{&CNetThread_MarkPlayerAndUpdate}, [](Member1 fn, std::uintptr_t base, test::Rng&) {
+        Pair(ctx, "MarkPlayerAndUpdate", cases, NoSetup, reinterpret_cast<Member1>(Original_CNetThread_MarkPlayerAndUpdate),
+             reinterpret_cast<Member1>(&CNetThread_MarkPlayerAndUpdate), [](Member1 fn, std::uintptr_t base, test::Rng&) {
                  return fn(base + kThis - 0x200, nullptr, Ptr(base, kOther));  // marks inside the buffer
              });
-        Pair(ctx, "PassToLogic", cases, NoSetup, Original_CNetThread_PassToLogic, Member2{&CNetThread_PassToLogic},
+        Pair(ctx, "PassToLogic", cases, NoSetup, reinterpret_cast<Member2>(Original_CNetThread_PassToLogic), reinterpret_cast<Member2>(&CNetThread_PassToLogic),
              [](Member2 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, Ptr(base, kOther), r.Next32());
              });
-        Pair(ctx, "PostStatus", cases * 3, StatusSetup, Original_CNetThread_PostStatus, f.postStatus,
+        Pair(ctx, "PostStatus", cases * 3, StatusSetup, reinterpret_cast<Member1>(Original_CNetThread_PostStatus), f.postStatus,
              [](Member1 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr, Ptr(base, kOther)); },
              0, PushEffect);
     }
@@ -1011,19 +1007,19 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
                            CurrentStepSetup(r, b);
                            b[kThis + 0x30c] = 0;  // raw-ok: test setup
                        },
-             Original_CNetThread_OnNetCurrentStep, f.currentStep,
+             reinterpret_cast<Member2>(Original_CNetThread_OnNetCurrentStep), f.currentStep,
              [](Member2 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, Ptr(base, kOther), r.Below(8));
              },
              0, CombinedStepEffect);
     }
     // The CRC table is at +0xe78 (0x400 bytes): `this` lies at the buffer's start.
-    Pair(ctx, "InitCrcTable", cases, NoSetup, Original_CNetThread_InitCrcTable, f.initCrc,
+    Pair(ctx, "InitCrcTable", cases, NoSetup, reinterpret_cast<Member0>(Original_CNetThread_InitCrcTable), f.initCrc,
          [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base, nullptr); });
     Pair(ctx, "Crc32", cases, NoSetup, Original_CNetThread_Crc32, f.crc, [](CrcFn fn, std::uintptr_t base,
                                                                              test::Rng& r) {
         const std::int32_t dwords = r.Chance(1, 8) ? -r.Range(1, 5) : r.Range(0, 0x100);
-        return fn(base, nullptr, Ptr(base, kOther), dwords);
+        return fn(reinterpret_cast<NetThread*>(base), nullptr, Ptr(base, kOther), dwords);
     });
     {
         kit::Stubs stubs;
@@ -1197,7 +1193,7 @@ std::uint32_t __fastcall WrongBounceOnExit(std::uintptr_t self, void*) {
     return result;
 }
 // Wrong: the CRC without the final inversion.
-std::uint32_t __fastcall WrongCrc(std::uintptr_t self, void* edx, std::uint32_t data, std::int32_t dwords) {
+std::uint32_t __fastcall WrongCrc(net::NetThread* self, void* edx, std::uint32_t data, std::int32_t dwords) {
     return ~CNetThread_Crc32(self, edx, data, dwords);
 }
 // Wrong: the kill message without the reason byte.
@@ -1216,14 +1212,14 @@ std::uint32_t __fastcall WrongRemoveAt(std::uintptr_t self, void* edx, std::int3
 std::uint32_t __fastcall WrongCurrentStep(std::uintptr_t self, void*, std::uint32_t message, std::uint32_t player) {
     NetThread* const thread = As<NetThread>(self);
     if (thread->ttp_refused != 0) {
-        return CNetThread_OnNetCurrentStep(self, nullptr, message, player);
+        return CNetThread_OnNetCurrentStep(thread, nullptr, message, player);
     }
-    const std::uint32_t before = Call0(kCombinedStep, self);
+    const std::uint32_t before = thread->MinActivePlayerStep();
     thread->player_steps[player] = *reinterpret_cast<const std::uint32_t*>(message + 4);  // raw-ok: test
     if (thread->debug_log != 0) {
         GameDebugLog(texts::kNetOnNetCurrentStep, thread->player_steps[player], thread->player_steps[player]);
     }
-    if (Call0(kCombinedStep, self) != before) {
+    if (thread->MinActivePlayerStep() != before) {
         thread->step_changed = 1;
     }
     return 0;
@@ -1236,7 +1232,7 @@ std::uint32_t __fastcall WrongPostStatus(std::uintptr_t self, void* edx, std::ui
     }
     const std::uint32_t last = thread->last_status;
     thread->last_status = thread->now - kStatusIntervalMs;
-    CNetThread_PostStatus(self, edx, message);
+    CNetThread_PostStatus(thread, edx, message);
     if (thread->last_status != thread->now) {
         thread->last_status = last;
     }

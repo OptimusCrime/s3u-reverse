@@ -123,25 +123,11 @@ constexpr std::uint32_t kWriteMode = 1;
 constexpr std::uint32_t kTimeoutDefault = 30000;  // ms
 constexpr std::uint32_t kTimeout1 = 60000;
 constexpr std::uint32_t kTimeout2 = 240000;
-constexpr std::size_t kClearedFirst = 0x54;       // +0x54..+0x87 zeroed
-constexpr std::size_t kClearedDwords = 13;
+constexpr std::size_t kClearedDwords = 13;       // +0x54..+0x87 zeroed
 
 #pragma pack(push, 1)
 // The CNetThread fields this function touches beyond net::NetThread's names.
-struct OnStartView {
-    std::uint8_t unk000[0x8c];
-    std::uint32_t play_header_value;  // +0x8c -play: the event file's header value (its last step)
-    std::uint8_t unk090[0xb0 - 0x90];
-    std::uint8_t waitables[0x10];     // +0xb0 the waitable bag's intrusive list (+8: last link)
-    std::uint32_t link_allocator;     // +0xc0 its allocation function (ECX = size), or 0
-    std::uint8_t unk0c4[0x308 - 0xc4];
-    std::uint32_t silence_timeout;    // +0x308 ms, by GameSettings::ValueC8 (probably the silent-player timeout)
-};
 #pragma pack(pop)
-static_assert(offsetof(OnStartView, play_header_value) == 0x8c);
-static_assert(offsetof(OnStartView, waitables) == 0xb0);
-static_assert(offsetof(OnStartView, link_allocator) == 0xc0);
-static_assert(offsetof(OnStartView, silence_timeout) == 0x308);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
@@ -174,14 +160,14 @@ void FindPlayers(NetThread* thread) {
             GameDebugLog(texts::kNetTimeServer);
         }
         reported = thread->local_player;
-        thread->status_zero = 1;
-        thread->unk0a0 = 0;
+        thread->is_host = 1;
+        thread->host_player = 0;
     } else {
-        thread->status_zero = 0;
-        thread->unk0a0 = S3RE_CALL(kRemotePlayer, CNetSession_RemotePlayer)(thread->session, nullptr);
-        reported = thread->unk0a0;
+        thread->is_host = 0;
+        thread->host_player = S3RE_CALL(kRemotePlayer, CNetSession_RemotePlayer)(thread->session, nullptr);
+        reported = thread->host_player;
     }
-    thread->status_player = PlayerNetId(reported);
+    thread->host_index = PlayerNetId(reported);
 }
 
 // 0x46a7cb..0x46a816: ids = the settings' player ids of type 1.
@@ -227,7 +213,7 @@ void ResetPlayers(NetThread* thread, const VectorBase& ids) {
 }
 
 // 0x46a948..0x46a9f7: one link of the waitable bag's list for `value`.
-void AddWaitable(OnStartView* view, std::uint32_t value) {
+void AddWaitable(net::NetThread* view, std::uint32_t value) {
     const std::uint32_t list = Word(view->waitables);
     const std::uint32_t link = view->link_allocator != 0
                                    ? reinterpret_cast<AllocateFn>(static_cast<std::uintptr_t>(view->link_allocator))(
@@ -244,7 +230,7 @@ void AddWaitable(OnStartView* view, std::uint32_t value) {
 }
 
 // 0x46aa09..0x46aa5b: the -record / -play event file.
-void OpenEventFile(NetThread* thread, OnStartView* view) {
+void OpenEventFile(NetThread* thread) {
     if (thread->recording != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
             thread->event_file, nullptr,
@@ -257,7 +243,7 @@ void OpenEventFile(NetThread* thread, OnStartView* view) {
             reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(
                 Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->String18()))),
             kReadMode);
-        view->play_header_value = S3RE_CALL(kEventFileHeaderValue, GetMemberDword70)(
+        thread->play_last_step = S3RE_CALL(kEventFileHeaderValue, GetMemberDword70)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event_file)), nullptr);
     }
 }
@@ -279,27 +265,25 @@ std::uint32_t SilenceTimeout() {
 // local player and the time server, resets every player's network times,
 // makes the thread wait on its player and its message queue, opens the
 // -record / -play event file and sets the timeout for silent players.
-void __fastcall CNetThread_OnStart(std::uintptr_t self, void*) {
-    auto* const thread = reinterpret_cast<NetThread*>(self);
-    auto* const view = reinterpret_cast<OnStartView*>(self);
+void __fastcall CNetThread_OnStart(net::NetThread* self, void*) {
     VectorBase ids;
     S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     framework::UndoOnUnwind(
         [&] {
-            FindPlayers(thread);
+            FindPlayers(self);
             FetchIds(&ids);
-            ResetPlayers(thread, ids);
-            AddWaitable(view, thread->local_player != 0 ? thread->local_player + kLocalPlayerLink : 0);
-            AddWaitable(view, thread->to_net_queue);
-            auto* const cleared = reinterpret_cast<std::uint32_t*>(self + kClearedFirst);
+            ResetPlayers(self, ids);
+            AddWaitable(self, self->local_player != 0 ? self->local_player + kLocalPlayerLink : 0);
+            AddWaitable(self, self->to_net_queue);
+            auto* const cleared = &self->packets_received;  // the 13 counters up to tick_count
             for (std::size_t i = 0; i < kClearedDwords; ++i) {
                 cleared[i] = 0;
             }
-            OpenEventFile(thread, view);
-            view->silence_timeout = SilenceTimeout();
-            S3RE_CALL_AS(kNetThreadBaseOnStart, CNetThreadBase_OnStart, Member0)(Word(thread), nullptr);
-            if (thread->debug_log != 0) {
+            OpenEventFile(self);
+            self->silence_timeout = SilenceTimeout();
+            S3RE_CALL_AS(kNetThreadBaseOnStart, CNetThreadBase_OnStart, Member0)(Word(self), nullptr);
+            if (self->debug_log != 0) {
                 GameDebugLog(texts::kNetPlayerCount, ids.length);
             }
         },
@@ -314,8 +298,7 @@ void __fastcall CNetThread_OnStart(std::uintptr_t self, void*) {
     }
 }
 
-using NetThreadOnStartFn = void(__fastcall*)(std::uintptr_t self, void* edx);
-S3RE_HOOK(0x0046a710, CNetThread_OnStart, NetThreadOnStartFn, Original_CNetThread_OnStart,
+S3RE_HOOK(0x0046a710, CNetThread_OnStart, decltype(&CNetThread_OnStart), Original_CNetThread_OnStart,
           CNetThread_OnStart);
 
 #if S3RE_WITH_TESTS
@@ -414,13 +397,13 @@ void OnStartSetup(test::Rng& r, std::uint8_t* b) {
     r.Fill(&g_on.list, sizeof(VectorBase));
     g_on.list.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
     g_on.list.length = count;
-    kit::Put(b, kThis + offsetof(OnStartView, link_allocator), 0);
+    kit::Put(b, kThis + offsetof(net::NetThread, link_allocator), 0);
     b[kThis + offsetof(NetThread, debug_log)] = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : 1 + r.Below(255));
     b[kThis + offsetof(NetThread, recording)] = static_cast<std::uint8_t>(r.Chance(1, 3) ? 1 : 0);
     b[kThis + offsetof(NetThread, playing)] = static_cast<std::uint8_t>(r.Chance(1, 2) ? 1 : 0);
 }
 
-using OnStartFn = void(__fastcall*)(std::uintptr_t self, void* edx);
+using OnStartFn = decltype(&CNetThread_OnStart);
 
 void CompareOnStart(test::Context& ctx, OnStartFn ours, int cases) {
     const auto fakeTime = &FakeTime;
@@ -450,11 +433,11 @@ void CompareOnStart(test::Context& ctx, OnStartFn ours, int cases) {
         kit::Compare(
             ctx, "CNetThread::OnStart", cases, OnStartSetup,
             [](std::uintptr_t base, test::Rng&) {
-                Original_CNetThread_OnStart(base + kThis, nullptr);
+                Original_CNetThread_OnStart(reinterpret_cast<net::NetThread*>(base + kThis), nullptr);
                 return 0u;
             },
             [&](std::uintptr_t base, test::Rng&) {
-                ours(base + kThis, nullptr);
+                ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr);
                 return 0u;
             },
             0xffffffffu, &OnStartEffect);
@@ -463,10 +446,10 @@ void CompareOnStart(test::Context& ctx, OnStartFn ours, int cases) {
 }
 
 // Wrong: the 240000 ms timeout for ValueC8 1 as well.
-void __fastcall WrongOnStart(std::uintptr_t self, void* edx) {
+void __fastcall WrongOnStart(net::NetThread* self, void* edx) {
     CNetThread_OnStart(self, edx);
     if (g_on.valueC8 == 1) {
-        reinterpret_cast<OnStartView*>(self)->silence_timeout = kTimeout2;
+        self->silence_timeout = kTimeout2;
     }
 }
 

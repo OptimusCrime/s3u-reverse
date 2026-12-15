@@ -60,18 +60,7 @@ constexpr std::uint32_t kFindExact = 1;
 
 #pragma pack(push, 1)
 // The members of CNetThread used here besides net_thread_layout.h's.
-struct AckView {
-    std::uint8_t unk000[0x70];
-    std::uint32_t acknowledges;  // +0x70 OnNetAcknowledge calls (not refused)
-    std::uint8_t unk074[0x7c - 0x74];
-    std::uint32_t unmatched;     // +0x7c acknowledges without a pending packet
-    std::uint8_t unk080[0x198 - 0x80];
-    VectorBase pending;          // +0x198 WCValOrderedVector<NetPendingPacket*>
-};
 #pragma pack(pop)
-static_assert(offsetof(AckView, acknowledges) == 0x70);
-static_assert(offsetof(AckView, unmatched) == 0x7c);
-static_assert(offsetof(AckView, pending) == 0x198);
 
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
@@ -113,7 +102,7 @@ S3RE_HOOK(0x0046d190, CNetThread_OnNetAcknowledge, OnNetAcknowledgeFn, Original_
 // the resend list.
 std::uint32_t __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, const std::uint8_t* message,
                                                      std::uint32_t player) {
-    auto* const view = reinterpret_cast<AckView*>(self);
+    auto* const view = reinterpret_cast<net::NetThread*>(self);
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetAcknowledgeRefused);
@@ -215,7 +204,7 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
 
 void Setup(test::Rng& r, std::uint8_t* b) {
     const auto base = reinterpret_cast<std::uintptr_t>(b);
-    auto* const view = reinterpret_cast<AckView*>(b + kThis);
+    auto* const view = reinterpret_cast<net::NetThread*>(b + kThis);
     b[kThis + offsetof(NetThread, ttp_refused)] = r.Chance(1, 5) ? 1 : 0;
     b[kThis + offsetof(NetThread, debug_log)] = r.Chance(1, 2) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
     const std::uint32_t count = r.Chance(1, 6) ? 0 : r.Below(7);
@@ -264,7 +253,7 @@ void CompareAll(test::Context& ctx, OnNetAcknowledgeFn ours, int cases) {
 // Wrong: only the message's byte +4 compared.
 std::uint32_t __fastcall WrongAcknowledge(NetThread* self, void* edx, const std::uint8_t* message,
                                           std::uint32_t player) {
-    const auto* const view = reinterpret_cast<const AckView*>(self);
+    const auto* const view = reinterpret_cast<const net::NetThread*>(self);
     std::uint8_t copy[8];
     std::memcpy(copy, message, sizeof(copy));
     for (std::uint32_t i = 0; i < view->pending.length; ++i) {

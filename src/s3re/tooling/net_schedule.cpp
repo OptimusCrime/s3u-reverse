@@ -49,7 +49,7 @@ namespace s3re::game {
 
 std::uint32_t __fastcall CNetThread_OnNetRequest(net::NetThread* self, void* edx, const std::uint8_t* message,
                                                  std::uint32_t player);
-std::uint32_t __fastcall CNetThread_OnLogicRequest(std::uint32_t self, void* edx, const std::uint8_t* message);
+std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void* edx, const std::uint8_t* message);
 using OnNetRequestFn = decltype(&CNetThread_OnNetRequest);
 using OnLogicRequestFn = decltype(&CNetThread_OnLogicRequest);
 extern OnNetRequestFn Original_CNetThread_OnNetRequest;
@@ -64,8 +64,6 @@ namespace {
 using game::net::NetThread;
 
 S3RE_CODE_CONSTANT std::uintptr_t kMinActivePlayerStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);  // CNetThread::MinActivePlayerStep() (ours or the original)
-constexpr std::uint32_t kOutgoing = 0x160;                   // WCPtrVector<CRequestType>: requests to send
-constexpr std::uint32_t kQueued = 0x17c;                     // the same while TTP is refused
 constexpr std::uint32_t kRequestOfType = 4;                  // CRequestType +4: the request
 constexpr std::uint32_t kIssueStepOffset = 6;                // the request's bytes 6..7 (unused by the game)
 constexpr int kLoggedSchedules = 20;
@@ -85,7 +83,7 @@ bool g_localRequest = false;
 std::uint32_t g_localIssueStep = 0;
 int g_logged = 0;
 
-std::uint32_t RunLogicRequest(std::uint32_t self, void* edx, const std::uint8_t* message) {
+std::uint32_t RunLogicRequest(NetThread* self, void* edx, const std::uint8_t* message) {
     return hooks::OriginalMode() ? game::Original_CNetThread_OnLogicRequest(self, edx, message)
                                  : game::CNetThread_OnLogicRequest(self, edx, message);
 }
@@ -93,10 +91,6 @@ std::uint32_t RunLogicRequest(std::uint32_t self, void* edx, const std::uint8_t*
 std::uint32_t RunNetRequest(NetThread* self, void* edx, const std::uint8_t* message, std::uint32_t player) {
     return hooks::OriginalMode() ? game::Original_CNetThread_OnNetRequest(self, edx, message, player)
                                  : game::CNetThread_OnNetRequest(self, edx, message, player);
-}
-
-const watcom::VectorBase* VectorAt(std::uint32_t thread, std::uint32_t offset) {
-    return reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(thread + offset));
 }
 
 // The request of the vector's last CRequestType gets the issuing step.
@@ -125,14 +119,13 @@ std::uint32_t Extend(std::uint16_t low, std::uint32_t reference) {
 
 }  // namespace
 
-std::uint32_t __fastcall OnLogicRequestWithTooling(std::uint32_t self, void* edx, const std::uint8_t* message) {
+std::uint32_t __fastcall OnLogicRequestWithTooling(NetThread* self, void* edx, const std::uint8_t* message) {
     if (Delay() <= 0) {
         return RunLogicRequest(self, edx, message);
     }
-    const auto* const thread = reinterpret_cast<const NetThread*>(static_cast<std::uintptr_t>(self));
-    const std::uint32_t issue = thread->player_steps[thread->local_index];
-    const watcom::VectorBase* const outgoing = VectorAt(self, kOutgoing);
-    const watcom::VectorBase* const queued = VectorAt(self, kQueued);
+    const std::uint32_t issue = self->player_steps[self->local_index];
+    const watcom::VectorBase* const outgoing = &self->outgoing;
+    const watcom::VectorBase* const queued = &self->requests_sorted;
     const std::uint32_t outgoingBefore = outgoing->length;
     const std::uint32_t queuedBefore = queued->length;
     g_localRequest = true;

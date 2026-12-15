@@ -71,29 +71,7 @@ constexpr std::uint32_t kOutOfMemoryLine = 0x40f;
 constexpr std::uint32_t kPacketBytes = 0x14;
 
 #pragma pack(push, 1)
-struct NetThreadOwnView {
-    std::uint8_t unk000[0x88];
-    std::uint8_t log_ticks;  // +0x88
-    std::uint8_t unk089[0x9c - 0x89];
-    std::uint32_t slot;      // +0x9c the local player's slot
-    std::uint8_t unk0a0[4];
-    std::uint8_t direct;     // +0xa4
-    std::uint8_t unk0a5[0x160 - 0xa5];
-    watcom::VectorBase outgoing;  // +0x160
-    watcom::VectorBase queued;    // +0x17c
-    std::uint8_t unk198[0x1d0 - 0x198];
-    std::uint8_t sequence;   // +0x1d0
-    std::uint8_t unk1d1[0x23c - 0x1d1];
-    std::uint8_t outgoing_changed;  // +0x23c
-    std::uint8_t unk23d[0x30c - 0x23d];
-    std::uint8_t queue_mode;  // +0x30c
-    std::uint8_t unk30d[0x378 - 0x30d];
-    std::uint32_t packet_owner;  // +0x378
-};
 #pragma pack(pop)
-static_assert(offsetof(NetThreadOwnView, outgoing) == 0x160);
-static_assert(offsetof(NetThreadOwnView, queued) == 0x17c);
-static_assert(offsetof(NetThreadOwnView, packet_owner) == 0x378);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using LogFn = void(__cdecl*)(std::uint32_t, ...);
@@ -145,20 +123,20 @@ void Append(watcom::VectorBase& v, std::uint32_t value) {
     ++v.filled;
 }
 
-std::uint32_t NewPacket(const NetThreadOwnView* thread, std::uint8_t* copy) {
+std::uint32_t NewPacket(const net::NetThread* thread, std::uint8_t* copy) {
     void* const block = msvc6::GameOperatorNew(kPacketBytes);
     if (block == nullptr) {
         return 0;
     }
     return S3RE_CALL(kPacketConstruct, CRequestType_Construct)(Word(block), nullptr, Word(copy),
-                                                               thread->packet_owner);
+                                                               thread->now);
 }
 
 }  // namespace
 
-using OnLogicRequestFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint8_t* message);
+using OnLogicRequestFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const std::uint8_t* message);
 
-std::uint32_t __fastcall CNetThread_OnLogicRequest(std::uint32_t self, void* edx, const std::uint8_t* message);
+std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void* edx, const std::uint8_t* message);
 
 // The hook (S3RE_HOOK_ALWAYS, for --net-fixed-delay) is registered in
 // tooling/net_schedule.cpp.
@@ -167,9 +145,8 @@ extern OnLogicRequestFn Original_CNetThread_OnLogicRequest;
 // Purpose: Probably takes a message of the local player, stamps it with the
 // player's slot and a sequence number and queues it for sending (or sends
 // it at once).
-std::uint32_t __fastcall CNetThread_OnLogicRequest(std::uint32_t self, void*, const std::uint8_t* message) {
-    auto* const thread = reinterpret_cast<NetThreadOwnView*>(static_cast<std::uintptr_t>(self));
-    if (thread->log_ticks != 0) {
+std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void*, const std::uint8_t* message) {
+    if (self->debug_log != 0) {
         S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(kLogOwnMessage, static_cast<std::uint32_t>(message[1]),
                                                         static_cast<std::uint32_t>(message[2]));
     }
@@ -182,23 +159,23 @@ std::uint32_t __fastcall CNetThread_OnLogicRequest(std::uint32_t self, void*, co
     std::memcpy(copy, message, 4);
     copy[2] = static_cast<std::uint8_t>(copy[2] + 4);
     copy[3] = 0;
-    copy[4] = static_cast<std::uint8_t>(thread->slot);
-    copy[5] = thread->sequence;
-    ++thread->sequence;
+    copy[4] = static_cast<std::uint8_t>(self->local_index);
+    copy[5] = self->sequence;
+    ++self->sequence;
     std::memcpy(copy + 8, message + 4, static_cast<std::uint32_t>(message[2]) - 4);
-    if (thread->direct == 0) {
-        Append(thread->outgoing, NewPacket(thread, copy));
-        thread->outgoing_changed = 1;
+    if (self->is_host == 0) {
+        Append(self->outgoing, NewPacket(self, copy));
+        self->step_changed = 1;
         return 0;
     }
-    if (thread->queue_mode != 0) {
+    if (self->ttp_refused != 0) {
         S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(kLogQueued);
-        Append(thread->queued, NewPacket(thread, copy));
+        Append(self->requests_sorted, NewPacket(self, copy));
         return 0;
     }
     S3RE_CALL(kSendDirect, tooling::OnNetRequestWithTooling)(
-        reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr,
-        reinterpret_cast<const std::uint8_t*>(copy), thread->slot);
+        self, nullptr,
+        reinterpret_cast<const std::uint8_t*>(copy), self->local_index);
     return msvc6::GameOperatorDelete(copy);
 }
 
@@ -300,14 +277,13 @@ int CompareAll(test::Context& ctx, OnLogicRequestFn ours, int cases) {
         ctx, "OnLogicRequest", cases, Setup,
         [&](std::uintptr_t base, test::Rng&) {
             ResetArena();
-            const std::uint32_t eax = Original_CNetThread_OnLogicRequest(
-                static_cast<std::uint32_t>(base + kThis), nullptr, reinterpret_cast<const std::uint8_t*>(base + kMessage));
+            const std::uint32_t eax = Original_CNetThread_OnLogicRequest(reinterpret_cast<net::NetThread*>(base + kThis), nullptr, reinterpret_cast<const std::uint8_t*>(base + kMessage));
             std::memcpy(reinterpret_cast<std::uint8_t*>(base + 0x3400), g_arena, 0x400);  // the arena compared too
             return eax;
         },
         [&](std::uintptr_t base, test::Rng&) {
             ResetArena();
-            const std::uint32_t eax = ours(static_cast<std::uint32_t>(base + kThis), nullptr,
+            const std::uint32_t eax = ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr,
                                            reinterpret_cast<const std::uint8_t*>(base + kMessage));
             std::memcpy(reinterpret_cast<std::uint8_t*>(base + 0x3400), g_arena, 0x400);
             return eax;
@@ -317,10 +293,10 @@ int CompareAll(test::Context& ctx, OnLogicRequestFn ours, int cases) {
 }
 
 // Wrong: the sequence byte is stored after counting up.
-std::uint32_t __fastcall WrongSequence(std::uint32_t self, void* edx, const std::uint8_t* message) {
-    auto* const thread = reinterpret_cast<NetThreadOwnView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall WrongSequence(net::NetThread* self, void* edx, const std::uint8_t* message) {
+    auto* const thread = self;
     ++thread->sequence;
-    const std::uint32_t result = CNetThread_OnLogicRequest(self, edx, message);
+    const std::uint32_t result = CNetThread_OnLogicRequest(reinterpret_cast<net::NetThread*>(self), edx, message);
     --thread->sequence;
     return result;
 }
