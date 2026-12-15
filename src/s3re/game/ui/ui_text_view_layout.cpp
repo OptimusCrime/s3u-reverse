@@ -50,13 +50,12 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnLButtonDown(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_SetRect(void* self, void*, const RECT* rect);
+std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
 // ui/ui_text_reflow.cpp
 std::int32_t __fastcall CTextView_Reflow(std::uintptr_t self, void*);
 // ui/ui_text_view_layout.cpp
@@ -159,8 +158,8 @@ std::uint32_t __fastcall CTextView_UpdateLayout(std::uintptr_t self, void*) {
     client.bottom = rect().bottom - kClientInset;
     const std::uintptr_t bar = self + off::kScrollBar;  // a member: never null
     const std::uintptr_t barElement = bar == 0 ? 0 : VirtualBase(self, off::kScrollBarVbPtr);
-    S3RE_CALL(kGroupShowChild, CScreenGroup_ShowChild)(self + off::kRowsGroup, nullptr, showBar ? 1 : 0,
-                                                       static_cast<std::uint32_t>(barElement));
+    (reinterpret_cast<ui::CScreenGroup*>(self + off::kRowsGroup))
+        ->ShowChild(showBar ? 1 : 0, static_cast<std::uint32_t>(barElement));
     S3RE_CALL(kReflow, CTextView_Reflow)(self, nullptr);
     SetScrollRange(self);
     return Invalidate(VirtualBase(self, 4));
@@ -178,8 +177,7 @@ std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void*, const R
     Field<std::int32_t>(view, off::kFitting) =
         (client.bottom - client.top - 1) / Field<std::int32_t>(view, off::kLineHeight);
     const RECT bar{rect->right - kScrollBarWidth, rect->top, rect->right, rect->bottom};
-    S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(
-        reinterpret_cast<void*>(VirtualBase(view, off::kScrollBarVbPtr)), nullptr,
+    S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(view, off::kScrollBarVbPtr)), nullptr,
         reinterpret_cast<const RECT*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar))));
     SetScrollRange(view);
     const std::uint32_t laidOut = S3RE_CALL(kUpdateLayout, CTextView_UpdateLayout)(view, nullptr);
@@ -201,7 +199,7 @@ std::uint32_t __fastcall CListBox_OnLButtonDown(std::uintptr_t self, void*, Mess
     const auto x = static_cast<LONG>(message.words[2] & 0xffff);
     const auto y = static_cast<LONG>(message.words[2] >> 16);
     const std::uint32_t handled =
-        S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<void*>(self + lb::kControl), nullptr, ui::AsMessage(message));
+        S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<ui::CControl*>(self + lb::kControl), nullptr, ui::AsMessage(message));
     if (Field<std::uint8_t>(self, lb::kDisabled) != 0) {
         return handled & 0xffffff00u;  // xor al, al over the handler's EAX
     }

@@ -86,6 +86,7 @@
 #include "msvc6/catch_match.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
+#include "game/framework/framework_layout.h"
 
 #include <intrin.h>
 #include <mmintrin.h>
@@ -98,10 +99,10 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(void* self, void* /*edx*/, const RECT* dst, void* src,
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* /*edx*/, const RECT* dst, void* src,
                                                 const RECT* srcRect, std::uint32_t flags,
                                                 void* fx);  // graphics/directx_surface.cpp
-std::uint32_t __fastcall DirectX_CSurface_DDBltFast(void* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
+std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
                                                     void* src, const RECT* srcRect,
                                                     std::uint32_t flags);  // graphics/directx_surface.cpp
 

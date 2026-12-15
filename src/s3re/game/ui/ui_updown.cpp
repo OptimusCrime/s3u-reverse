@@ -27,6 +27,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -51,7 +52,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -147,7 +148,7 @@ std::uint32_t __fastcall CUpDown_UpdateText(CUpDown* self, void* /*edx*/) {
     msvc6::String_AssignSubstr(&argument, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_TidyFree(&copy, nullptr);  // the temporaries' destructors (inlined _Tidy(true))
     msvc6::String_TidyFree(&text, nullptr);
-    return S3RE_CALL(kSetText, CStaticText_SetText)(self->text, nullptr, argument);
+    return S3RE_CALL(kSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self->text), nullptr, argument);
 }
 
 // Purpose: Reacts to a click on a spinner's up or down button: one step
@@ -388,7 +389,7 @@ std::uint32_t __fastcall WrongUpdateText(CUpDown* self, void*) {
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, "%u", self->value);
     msvc6::String argument{};
     msvc6::String_AssignChars(&argument, nullptr, buffer, msvc6::detail::Length(buffer));
-    return S3RE_CALL(kSetText, CStaticText_SetText)(self->text, nullptr, argument);
+    return S3RE_CALL(kSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self->text), nullptr, argument);
 }
 
 }  // namespace

@@ -75,8 +75,8 @@ std::uint32_t __fastcall VectorResize_5e0a10(void* self, void* edx, std::uint32_
 std::uint32_t __fastcall VectorResize_5e1140(void* self, void* edx, std::uint32_t n);
 void __fastcall VectorAssignFull_5df2b0(void* self, void* edx, std::uint32_t other);
 void __fastcall VectorAssignFull_5df650(void* self, void* edx, std::uint32_t other);
-void __fastcall LobbyClient_CGroup_SetVector100(void* self, void* edx, std::uint32_t other);
-void __fastcall LobbyClient_CLobbySession_SetVector60(void* self, void* edx, std::uint32_t other);
+void __fastcall LobbyClient_CGroup_SetVector100(game::lobby::Group* self, void* edx, std::uint32_t other);
+void __fastcall LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall VectorFind_5df140(void* self, void* edx, std::uint32_t value, std::uint32_t unused,
                                            std::uint32_t index);
 std::uint32_t __fastcall VectorFind_5df740(void* self, void* edx, std::uint32_t value, std::uint32_t unused,
@@ -106,8 +106,6 @@ std::uint32_t __fastcall SocketAddressVector_CopyPart(VectorBase* self, void* ed
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self,
-                                                                    void* edx);        // net/lobby_client_records.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void* edx, std::uint32_t node);  // framework/framework_small.cpp
 void NoOp();  // ai/ai_constant_slots.cpp (naked)
 }  // namespace s3re::game
@@ -213,27 +211,27 @@ void __fastcall VectorAssignFull_5df650(void* self, void* /*edx*/, std::uint32_t
                S3RE_CALL_AS(0x005e1280, LobbyPairVector_CopyPart, Watcom1Fn), static_cast<VectorBase*>(self), other);
 }
 
-S3RE_HOOK(0x005dbf00, LobbyClient_CGroup_SetVector100, WatcomVoid1Fn, Original_LobbyClient_CGroup_SetVector100,
+S3RE_HOOK(0x005dbf00, LobbyClient_CGroup_SetVector100, decltype(&LobbyClient_CGroup_SetVector100), Original_LobbyClient_CGroup_SetVector100,
           LobbyClient_CGroup_SetVector100);
 
 // Purpose: replaces the group's vector at +0x100.
-void __fastcall LobbyClient_CGroup_SetVector100(void* self, void* /*edx*/, std::uint32_t other) {
-    auto* const vector = reinterpret_cast<VectorBase*>(static_cast<std::uint8_t*>(self) + kGroupVector100);
+void __fastcall LobbyClient_CGroup_SetVector100(game::lobby::Group* self, void* /*edx*/, std::uint32_t other) {
+    auto* const vector = reinterpret_cast<VectorBase*>(reinterpret_cast<std::uint8_t*>(self) + kGroupVector100);
     AssignFull(S3RE_CALL_AS(0x005de720, LobbyImageVector_BareResize, Watcom1Fn),
                S3RE_CALL_AS(0x005e07b0, LobbyImageVector_CopyPart, Watcom1Fn), vector, other);
 }
 
-S3RE_HOOK(0x005c5040, LobbyClient_CLobbySession_SetVector60, WatcomVoid1Fn,
+S3RE_HOOK(0x005c5040, LobbyClient_CLobbySession_SetVector60, decltype(&LobbyClient_CLobbySession_SetVector60),
           Original_LobbyClient_CLobbySession_SetVector60, LobbyClient_CLobbySession_SetVector60);
 
 // Purpose: replaces the session's vector at +0x60 (0x24-byte elements),
 // unless the connection is lost.
-void __fastcall LobbyClient_CLobbySession_SetVector60(void* self, void* /*edx*/, std::uint32_t other) {
+void __fastcall LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, void* /*edx*/, std::uint32_t other) {
     if (static_cast<std::uint8_t>(
-            S3RE_CALL(kIsConnectionLost, game::LobbyClient_CLobbySession_IsConnectionLost)(self, nullptr)) != 0) {
+            self->IsConnectionLost()) != 0) {
         return;
     }
-    auto* const vector = reinterpret_cast<VectorBase*>(static_cast<std::uint8_t*>(self) + kSessionVector60);
+    auto* const vector = reinterpret_cast<VectorBase*>(reinterpret_cast<std::uint8_t*>(self) + kSessionVector60);
     AssignFull(S3RE_CALL_AS(0x005deca0, SocketAddressVector_BareResize, Watcom1Fn),
                S3RE_CALL_AS(0x005e11c0, SocketAddressVector_CopyPart, Watcom1Fn), vector, other);
 }

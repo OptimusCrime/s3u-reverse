@@ -34,8 +34,10 @@
 // padding bytes are the original's leftover sprintf arguments (never read).
 
 #include "game/call.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
+#include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -70,7 +72,7 @@ std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_net_thread_lists.cpp
 msvc6::String* __fastcall Menu_FtpResponseText(std::uintptr_t self, void*, msvc6::String* result);
 // net/menu_shared_data.cpp
@@ -81,9 +83,9 @@ std::uint32_t __fastcall Menu_FtpPosition(std::uintptr_t self, void*);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -201,7 +203,7 @@ void SetProgressLine(DownloadDialog* dialog) {
                       static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
     Tidy(&second, 1);
     Tidy(&first, 1);
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(dialog->progressText), nullptr, argument);
+    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(dialog->progressText), nullptr, argument);
 }
 
 // The text `id` into `message` through a local made with assign(s, n).

@@ -55,10 +55,6 @@ std::uint32_t __fastcall StringVectorDestructor_409d50(::s3re::watcom::VectorBas
 }  // namespace s3re::watcom
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void*,
-                                                    std::int32_t* offset);  // game/net/protocol_messages.cpp
-::s3re::msvc6::String* __fastcall Lobby_CLMGeneric_ReadString(
-    void* self, void*, ::s3re::msvc6::String* result, std::int32_t* offset);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*,
@@ -72,8 +68,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kReadDword = 0x00602e20;             // Lobby::CLMGeneric::ReadDword(&cursor)
-constexpr std::uintptr_t kReadString = 0x00602af0;            // Lobby::CLMGeneric::ReadString(result, &cursor)
 constexpr std::uintptr_t kBareStringVector = 0x00428c10;      // WCBareVectorBase<String>(capacity)
 constexpr std::uintptr_t kStringVectorCopy = 0x0040a380;      // its base copy
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt
@@ -119,11 +113,11 @@ void DestroyListInline(VectorBase* v) {
 
 }  // namespace
 
-using ReadTextListFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result, std::uint32_t* cursor);
+using ReadTextListFn = VectorBase*(__fastcall*)(framework::CLMGeneric* self, void* edx, VectorBase* result, std::uint32_t* cursor);
 
 // Purpose: Reads a counted list of texts out of a lobby message at the
 // cursor (a dword count, then the texts).
-VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(void* self, void* /*edx*/, VectorBase* result,
+VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self, void* /*edx*/, VectorBase* result,
                                                      std::uint32_t* cursor) {
     VectorBase list;
     String temp;
@@ -132,9 +126,10 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(void* self, void* /*edx*/, 
     bool done = false;
     ConstructList(&list, kListCapacity, kListGrow);
     __try {
-        const auto count = static_cast<std::int32_t>(S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(self, nullptr, reinterpret_cast<std::int32_t*>(cursor)));
+        const auto count = static_cast<std::int32_t>(self->ReadDword(reinterpret_cast<std::int32_t*>(cursor)));
         for (std::int32_t i = count; i > 0; --i) {
-            const std::uint32_t read = Word(S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(self, nullptr, reinterpret_cast<msvc6::String*>(&temp), reinterpret_cast<std::int32_t*>(cursor)));
+            const std::uint32_t read = Word(
+                self->ReadString(reinterpret_cast<msvc6::String*>(&temp), reinterpret_cast<std::int32_t*>(cursor)));
             tempLive = true;
             S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
                 reinterpret_cast<watcom::PtrVector*>(&list), nullptr, list.length,
@@ -176,7 +171,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(void* self, void* /*edx*/, 
     return result;
 }
 
-S3RE_HOOK(0x00602e40, Lobby_CLMGeneric_ReadTextList, ReadTextListFn, Original_Lobby_CLMGeneric_ReadTextList,
+S3RE_HOOK(0x00602e40, Lobby_CLMGeneric_ReadTextList, decltype(&Lobby_CLMGeneric_ReadTextList), Original_Lobby_CLMGeneric_ReadTextList,
           Lobby_CLMGeneric_ReadTextList);
 
 #if S3RE_WITH_TESTS
@@ -233,7 +228,7 @@ void Compare(test::Context& ctx, ReadTextListFn ours, int cases) {
                 test::scene::Put32(kMessage + 0xc, static_cast<std::uint32_t>(bytes.size()));
                 test::scene::Put32(kMessage + 0x10, static_cast<std::uint32_t>(bytes.size()));
                 test::scene::Put32(kCursor, start);
-                return Word(f(test::scene::ScenePtr(kMessage), nullptr,
+                return Word(f(test::AnyPointer(test::scene::ScenePtr(kMessage)), nullptr,
                               reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)),
                               reinterpret_cast<std::uint32_t*>(test::scene::ScenePtr(kCursor)))) -
                        test::scene::SceneAt(0);
@@ -248,7 +243,7 @@ void Compare(test::Context& ctx, ReadTextListFn ours, int cases) {
 }
 
 // Wrong: the result's length ignores whether it got a block.
-VectorBase* __fastcall WrongReadTextList(void* self, void* edx, VectorBase* result, std::uint32_t* cursor) {
+VectorBase* __fastcall WrongReadTextList(framework::CLMGeneric* self, void* edx, VectorBase* result, std::uint32_t* cursor) {
     Lobby_CLMGeneric_ReadTextList(self, edx, result, cursor);
     result->grow = 0;
     return result;

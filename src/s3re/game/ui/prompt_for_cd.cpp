@@ -48,6 +48,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -81,7 +82,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config.cpp
 msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, msvc6::String* out, std::uint32_t index);
-std::int32_t __fastcall GameConfig_PathIndexForFileKind(const void*, void*, std::int32_t kind);
+std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*, std::int32_t kind);
 // framework/game_config_cd.cpp
 msvc6::String* __fastcall GameConfig_FindCDDrive(msvc6::String* result, const msvc6::String* file);
 msvc6::String* __fastcall GameConfig_SetCDDrive(GameConfig* self, void*, std::int32_t which, const msvc6::String* path);
@@ -92,7 +93,7 @@ std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint3
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // logic/draw_data.cpp
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);
 // ui/menu_thread_members.cpp

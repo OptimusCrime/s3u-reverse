@@ -112,11 +112,8 @@ std::uint32_t __fastcall CLMPlayerdata_ClanPack(std::uintptr_t self, void*);
 std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(std::uintptr_t self, void*, std::uint32_t data,
                                                          std::uint32_t size);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uintptr_t self, void*);
-std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);
-std::uint32_t __fastcall DirkPlayer_SetRace(std::uintptr_t self, void*, std::uint32_t race);
+std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*);
 // ui/game_player_setup_net_data.cpp
-std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(void* self, void*);
 // ui/game_settings.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_load.cpp
@@ -490,13 +487,13 @@ std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, vo
                                                      reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
     __try {
         const std::int32_t index = FindSetup(self, id);
-        S3RE_CALL(kReadNetData, DirkPlayer_ReadNetPlayerData)(reinterpret_cast<void*>(SetupAddress(self, SetupIndex(self, index))), nullptr);
+        (reinterpret_cast<DirkPlayer*>(SetupAddress(self, SetupIndex(self, index))))->ReadNetPlayerData();
         if (reinterpret_cast<game::GameSettings*>(Word(self))->IsHost() & 0xff) {
             const std::int32_t from = SetupIndex(self, index);
             const std::int32_t to = SetupIndex(self, index);
             const std::uint32_t race =
-                S3RE_CALL(kRequestedRace, DirkPlayer_RequestedRace)(SetupAddress(self, from), nullptr);
-            S3RE_CALL(kSetRace, DirkPlayer_SetRace)(SetupAddress(self, to), nullptr, race);
+                (reinterpret_cast<DirkPlayer*>(SetupAddress(self, from)))->RequestedRace();
+            (reinterpret_cast<DirkPlayer*>(SetupAddress(self, to)))->SetRace(race);
             reinterpret_cast<game::GameSettings*>(Word(self))->ResolveTeamRequests();
         }
     } __finally {

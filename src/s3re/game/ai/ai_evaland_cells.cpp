@@ -113,11 +113,8 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_CEvaLand_GridSumAround(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
-void* __fastcall AI_CEvaLand_GridCellOfTile(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
@@ -126,9 +123,6 @@ std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::
 namespace {
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kGridCell = 0x00554700;          // AI::CEvaLand::GridCell (thiscall)
-constexpr std::uintptr_t kEvaluateCell = 0x005540f0;      // AI::CEvaLand::EvaluateCell (thiscall)
-constexpr std::uintptr_t kGridSumAround = 0x00554530;     // AI::CEvaLand::GridSumAround (thiscall)
 constexpr std::uintptr_t kCellCentreOwner = 0x00554850;   // AI::CellCentreOwner (thiscall)
 constexpr std::uintptr_t kStoneAmountAt = 0x00599910;     // AI::StoneAmountAt (fastcall, pointers)
 constexpr std::uintptr_t kIsTreeAt = 0x00599950;          // AI::IsTreeAt (fastcall, pointers)
@@ -232,31 +226,31 @@ std::uint8_t StoredCount(std::uint32_t count) {
 
 }  // namespace
 
-using EvaluateCellFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
-using EvaluationFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using AroundTileFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y);
+using EvaluateCellFn = std::uint32_t(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
+using EvaluationFn = std::uint32_t(__fastcall*)(ai::AiLandEvaluation* self, void* edx);
+using AroundTileFn = std::uint32_t(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 
-std::uint32_t __fastcall AI_CEvaLand_EvaluateCell(void* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
-std::uint32_t __fastcall AI_CEvaLand_EvaluateAllCells(void* self, void* edx);
-std::uint32_t __fastcall AI_CEvaLand_UpdateNextCells(void* self, void* edx);
-std::uint32_t __fastcall AI_CEvaLand_ReevaluateAroundTile(void* self, void* edx, std::uint32_t x, std::uint32_t y);
+std::uint32_t __fastcall AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
+std::uint32_t __fastcall AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* edx);
+std::uint32_t __fastcall AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* edx);
+std::uint32_t __fastcall AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 
-S3RE_HOOK(0x005540f0, AI_CEvaLand_EvaluateCell, EvaluateCellFn, Original_AI_CEvaLand_EvaluateCell,
+S3RE_HOOK(0x005540f0, AI_CEvaLand_EvaluateCell, decltype(&AI_CEvaLand_EvaluateCell), Original_AI_CEvaLand_EvaluateCell,
           AI_CEvaLand_EvaluateCell);
-S3RE_HOOK(0x005540a0, AI_CEvaLand_EvaluateAllCells, EvaluationFn, Original_AI_CEvaLand_EvaluateAllCells,
+S3RE_HOOK(0x005540a0, AI_CEvaLand_EvaluateAllCells, decltype(&AI_CEvaLand_EvaluateAllCells), Original_AI_CEvaLand_EvaluateAllCells,
           AI_CEvaLand_EvaluateAllCells);
-S3RE_HOOK(0x005547a0, AI_CEvaLand_UpdateNextCells, EvaluationFn, Original_AI_CEvaLand_UpdateNextCells,
+S3RE_HOOK(0x005547a0, AI_CEvaLand_UpdateNextCells, decltype(&AI_CEvaLand_UpdateNextCells), Original_AI_CEvaLand_UpdateNextCells,
           AI_CEvaLand_UpdateNextCells);
-S3RE_HOOK(0x005548b0, AI_CEvaLand_ReevaluateAroundTile, AroundTileFn, Original_AI_CEvaLand_ReevaluateAroundTile,
+S3RE_HOOK(0x005548b0, AI_CEvaLand_ReevaluateAroundTile, decltype(&AI_CEvaLand_ReevaluateAroundTile), Original_AI_CEvaLand_ReevaluateAroundTile,
           AI_CEvaLand_ReevaluateAroundTile);
 
 // Purpose: Summarises an 8 x 8 tile block of the map for the computer
 // players: whether it has land and water, how much stone, trees, ore and
 // fish it holds, and how much of it suits farms, vineyards and rice fields.
-std::uint32_t __fastcall AI_CEvaLand_EvaluateCell(void* self, void* /*edx*/, std::uint32_t cellX,
+std::uint32_t __fastcall AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t cellX,
                                                   std::uint32_t cellY) {
-    const auto* evaluation = static_cast<const AiLandEvaluation*>(self);
-    auto* cell = reinterpret_cast<AiGridCell*>(S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(self, nullptr, cellX, cellY));
+    const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
+    auto* cell = reinterpret_cast<AiGridCell*>(self->GridCell(cellX, cellY));
     CellTally tally;
     std::uint16_t flags = kCellFlagsStart;
     const std::uint32_t left = cellX << kCellShift, top = cellY << kCellShift;
@@ -298,12 +292,12 @@ std::uint32_t __fastcall AI_CEvaLand_EvaluateCell(void* self, void* /*edx*/, std
 
 // Purpose: Evaluates every cell of the land evaluation grid (when the grid
 // is made at the start of a game).
-std::uint32_t __fastcall AI_CEvaLand_EvaluateAllCells(void* self, void* /*edx*/) {
-    const auto* evaluation = static_cast<const AiLandEvaluation*>(self);
+std::uint32_t __fastcall AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* /*edx*/) {
+    const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
     for (std::uint32_t x = 0; x < evaluation->width; ++x) {
         for (std::uint32_t y = 0; y < evaluation->height; ++y) {
-            S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(self, nullptr, x, y);  // result unused
-            S3RE_CALL(kEvaluateCell, AI_CEvaLand_EvaluateCell)(self, nullptr, x, y);
+            self->GridCell(x, y);  // result unused
+            self->EvaluateCell(x, y);
         }
     }
     return evaluation->width;
@@ -311,8 +305,8 @@ std::uint32_t __fastcall AI_CEvaLand_EvaluateAllCells(void* self, void* /*edx*/)
 
 // Purpose: Keeps the land evaluation up to date a little at a time: each
 // computer player step re-evaluates the next few owned cells of the grid.
-std::uint32_t __fastcall AI_CEvaLand_UpdateNextCells(void* self, void* /*edx*/) {
-    auto* evaluation = static_cast<AiLandEvaluation*>(self);
+std::uint32_t __fastcall AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* /*edx*/) {
+    auto* evaluation = reinterpret_cast<AiLandEvaluation*>(self);
     std::uint32_t visited = 0, updated = 0;
     do {
         if (visited >= kMaxCellsVisited) {
@@ -331,11 +325,10 @@ std::uint32_t __fastcall AI_CEvaLand_UpdateNextCells(void* self, void* /*edx*/) 
             continue;
         }
         ++updated;
-        S3RE_CALL(kEvaluateCell, AI_CEvaLand_EvaluateCell)(self, nullptr, evaluation->cursor_x, evaluation->cursor_y);
+        self->EvaluateCell(evaluation->cursor_x, evaluation->cursor_y);
         // GridSumAround gets the cursor's low words (the original pushes
         // them with leftover upper halves; the callee masks them off)
-        S3RE_CALL(kGridSumAround, AI_CEvaLand_GridSumAround)(self, nullptr, evaluation->cursor_x & 0xffff,
-                                                     evaluation->cursor_y & 0xffff);
+        self->GridSumAround(evaluation->cursor_x & 0xffff, evaluation->cursor_y & 0xffff);
     } while (updated < kMaxCellsUpdated);
     return 0;  // EAX is left over in the original; the caller doesn't use it
 }
@@ -366,14 +359,14 @@ void ForCellsAroundTile(const AiLandEvaluation* evaluation, std::uint32_t x, std
 // Purpose: Re-evaluates the land around a tile (after a building there was
 // finished or removed, or its work area changed), so the computer players
 // see the changed resources.
-std::uint32_t __fastcall AI_CEvaLand_ReevaluateAroundTile(void* self, void* /*edx*/, std::uint32_t x,
+std::uint32_t __fastcall AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x,
                                                           std::uint32_t y) {
-    const auto* evaluation = static_cast<const AiLandEvaluation*>(self);
+    const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
     ForCellsAroundTile(evaluation, x, y, [self](std::uint32_t cellX, std::uint32_t cellY) {
-        S3RE_CALL(kEvaluateCell, AI_CEvaLand_EvaluateCell)(self, nullptr, cellX, cellY);
+        self->EvaluateCell(cellX, cellY);
     });
     ForCellsAroundTile(evaluation, x, y, [self](std::uint32_t cellX, std::uint32_t cellY) {
-        S3RE_CALL(kGridSumAround, AI_CEvaLand_GridSumAround)(self, nullptr, cellX, cellY);
+        self->GridSumAround(cellX, cellY);
     });
     return 0;  // EAX is left over in the original; no caller uses it
 }
@@ -381,7 +374,6 @@ std::uint32_t __fastcall AI_CEvaLand_ReevaluateAroundTile(void* self, void* /*ed
 namespace {
 
 constexpr std::uintptr_t kGetBuilding = 0x0058e170;           // AI::GetBuilding (fastcall)
-constexpr std::uintptr_t kReevaluateAroundTile = 0x005548b0;  // AI::CEvaLand::ReevaluateAroundTile
 using GetBuildingFn = layout::Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
 
 constexpr std::uint32_t kExploitedShift = 3;  // the building's own cell: / 8
@@ -433,8 +425,9 @@ void ShiftResourceSum(AiGridCell& cell, BuildingType type, std::uint32_t count) 
 }
 
 AiGridCell& CellAt(std::int32_t cellX, std::int32_t cellY) {
-    return *reinterpret_cast<AiGridCell*>(S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, static_cast<std::uint32_t>(cellX),
-        static_cast<std::uint32_t>(cellY)));
+    return *reinterpret_cast<AiGridCell*>(
+        (reinterpret_cast<ai::AiLandEvaluation*>(g_aiLandEvaluation.get()))
+            ->GridCell(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY)));
 }
 
 // 0x59bd4c..0x59beb0: the square rings 1..4 of cells around (cellX, cellY),
@@ -493,7 +486,7 @@ std::uint32_t __fastcall AI_DiscountExploitedResources(std::uint32_t player) {
         const bool atOwnPosition = WorksAtOwnPosition(type);
         const std::uint16_t workX = atOwnPosition ? building->x : building->work_x;
         const std::uint16_t workY = atOwnPosition ? building->y : building->work_y;
-        S3RE_CALL(kReevaluateAroundTile, AI_CEvaLand_ReevaluateAroundTile)(reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, workX, workY);
+        (reinterpret_cast<ai::AiLandEvaluation*>(g_aiLandEvaluation.get()))->ReevaluateAroundTile(workX, workY);
         // only when the work point is on the building's column or row
         if (workX != building->x && workY != building->y) {
             continue;
@@ -507,7 +500,6 @@ std::uint32_t __fastcall AI_DiscountExploitedResources(std::uint32_t player) {
 
 namespace {
 
-constexpr std::uintptr_t kGridCellOfTile = 0x00554770;  // AI::CEvaLand::GridCellOfTile (thiscall)
 constexpr std::uintptr_t kBitsetXran = 0x00559550;      // std::bitset::_Xran (thiscall, throws)
 
 constexpr std::uint32_t kBuildingTypeBits = 57;   // the cells' per-player std::bitset<57>
@@ -555,7 +547,8 @@ std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const s
             if (owner == g_aiPlayerNumber) {
                 continue;
             }
-            const auto* cell = reinterpret_cast<const AiGridCell*>(S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, cx, cy));
+            const auto* cell = reinterpret_cast<const AiGridCell*>(
+                (reinterpret_cast<ai::AiLandEvaluation*>(g_aiLandEvaluation.get()))->GridCell(cx, cy));
             if ((cell->flags & kGridCellNoLand) == 0) {
                 return 1;
             }
@@ -596,8 +589,8 @@ std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid() {
             continue;
         }
         const std::uint32_t type = building->art;
-        auto* cell = reinterpret_cast<AiGridCell*>(S3RE_CALL(kGridCellOfTile, AI_CEvaLand_GridCellOfTile)(
-            reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, building->x, building->y));
+        auto* cell = reinterpret_cast<AiGridCell*>((reinterpret_cast<ai::AiLandEvaluation*>(g_aiLandEvaluation.get()))
+                                                       ->GridCellOfTile(building->x, building->y));
         // the owner's bitset (any owner byte below 0xff indexes on, as in the original)
         std::uint32_t* bits = &cell->building_types[0][0] + building->owner * 2;
         if (type >= kBuildingTypeBits) {
@@ -771,9 +764,9 @@ void CompareCellFunctions(test::Context& ctx, const CellFunctions& candidate, in
 }
 
 // Wrong: amounts above 250 halved like the others.
-std::uint32_t __fastcall WrongEvaluateCell(void* self, void* edx, std::uint32_t cellX, std::uint32_t cellY) {
+std::uint32_t __fastcall WrongEvaluateCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY) {
     const std::uint32_t result = AI_CEvaLand_EvaluateCell(self, edx, cellX, cellY);
-    auto* cell = reinterpret_cast<AiGridCell*>(S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(self, nullptr, cellX, cellY));
+    auto* cell = reinterpret_cast<AiGridCell*>(self->GridCell(cellX, cellY));
     if (cell->stones == kStoredMaximum) {
         cell->stones = 125;
     }
@@ -781,7 +774,7 @@ std::uint32_t __fastcall WrongEvaluateCell(void* self, void* edx, std::uint32_t 
 }
 
 // Wrong: the cursor moves down a column instead of along a row.
-std::uint32_t __fastcall WrongUpdateNextCells(void* self, void* edx) {
+std::uint32_t __fastcall WrongUpdateNextCells(ai::AiLandEvaluation* self, void* edx) {
     auto* evaluation = static_cast<AiLandEvaluation*>(self);
     std::swap(evaluation->width, evaluation->height);
     std::swap(evaluation->cursor_x, evaluation->cursor_y);
@@ -792,7 +785,7 @@ std::uint32_t __fastcall WrongUpdateNextCells(void* self, void* edx) {
 }
 
 // Wrong: the cells around without the bottom-right one.
-std::uint32_t __fastcall WrongAroundTile(void* self, void* edx, std::uint32_t x, std::uint32_t y) {
+std::uint32_t __fastcall WrongAroundTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y) {
     return AI_CEvaLand_ReevaluateAroundTile(self, edx, x - 1, y - 1);
 }
 
@@ -913,7 +906,7 @@ S3RE_TEST(AiDiscountExploited_MatchOriginal) {
 
 S3RE_TEST(AiDiscountExploited_ComparisonDetectsWrongImplementation) {
     test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareDiscount(quiet, &WrongDiscount, 300);
+    CompareDiscount(quiet, test::AnyFunction(&WrongDiscount), 300);
     S3RE_EXPECT(quiet.failures() > 0);
 }
 

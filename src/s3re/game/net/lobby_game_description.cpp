@@ -30,12 +30,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void*,
-                                                     std::uint32_t value);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(
-    void* self, void*, const ::s3re::msvc6::String* s);  // game/net/protocol_messages.cpp
-::s3re::msvc6::String* __fastcall Lobby_CLMGeneric_ReadString(
-    void* self, void*, ::s3re::msvc6::String* result, std::int32_t* offset);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -49,19 +43,16 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kAppendDword = 0x006038e0;
-constexpr std::uintptr_t kAppendString = 0x00602830;
 constexpr std::uint32_t kGameDescriptionId = 0;
-constexpr std::uintptr_t kReadString = 0x00602af0;  // CLMGeneric::ReadString(result, cursor*)
 constexpr std::int32_t kNameCursor = 12;            // behind the three dwords
 constexpr std::uint32_t kStringAll = 0xFFFFFFFF;    // the -1 the copy passes as length
 
 void AppendDword(void* self, std::uint32_t value) {
-    S3RE_CALL(kAppendDword, Lobby_CLMGeneric_WriteDword)(self, nullptr, value);
+    (reinterpret_cast<framework::CLMGeneric*>(self))->WriteDword(value);
 }
 
 void AppendString(void* self, const String* text) {
-    S3RE_CALL(kAppendString, Lobby_CLMGeneric_WriteString)(self, nullptr, text);
+    (reinterpret_cast<framework::CLMGeneric*>(self))->WriteString(text);
 }
 
 int DestroyAndPass(void* self) {
@@ -106,7 +97,7 @@ void* __fastcall CLMGameDescription_ConstructFromData(void* self, void*, const v
 String* __fastcall CLMGameDescription_GetName(void* self, void*, String* result) {
     String text;
     std::int32_t cursor = kNameCursor;
-    S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(self, nullptr, &text, &cursor);
+    (reinterpret_cast<framework::CLMGeneric*>(self))->ReadString(&text, &cursor);
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::String_Tidy(result, nullptr, 0);
     msvc6::String_AssignSubstr(result, nullptr, &text, 0, kStringAll);
@@ -248,7 +239,7 @@ void* __fastcall WrongConstruct(void* self, void*, const String* name, std::uint
 String* __fastcall WrongGetName(void* self, void*, String* result) {
     String text;
     std::int32_t cursor = 8;
-    S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(self, nullptr, &text, &cursor);
+    (reinterpret_cast<framework::CLMGeneric*>(self))->ReadString(&text, &cursor);
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::String_Tidy(result, nullptr, 0);
     msvc6::String_AssignSubstr(result, nullptr, &text, 0, kStringAll);

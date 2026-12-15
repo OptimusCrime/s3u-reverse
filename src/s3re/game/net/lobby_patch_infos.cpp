@@ -87,7 +87,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self,
+std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self,
                                                                     void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);    // game/framework/win32_locks.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp

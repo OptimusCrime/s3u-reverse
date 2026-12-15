@@ -86,13 +86,10 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_SetRect(void* self, void*, const RECT* rect);
+std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CColumn_SetTooltipTextId(std::uintptr_t self, void*, std::uint32_t textId);
-std::uint32_t __fastcall CStaticText_SetColor(std::uintptr_t self, void*, std::uint32_t colour);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
 // ui/ui_list_items.cpp
 std::uint32_t __fastcall CProgressBar_SetProgress(std::uintptr_t self, void*, std::uint32_t maximum,
                                                   std::uint32_t value);
@@ -254,7 +251,7 @@ void __fastcall CListView_SetCellProgress(std::uintptr_t self, void*, std::uint3
 // Purpose: Gives a list view column (its header and every cell) a tooltip text.
 void __fastcall CListView_SetColumnTooltip(std::uintptr_t self, void*, std::uint32_t column, std::uint32_t textId) {
     const std::uintptr_t entry = Column(self, static_cast<std::int32_t>(column));
-    S3RE_CALL(kColumnSetTooltip, CColumn_SetTooltipTextId)(entry, nullptr, textId);
+    (reinterpret_cast<ListColumn*>(entry))->SetTooltipTextId(textId);
     std::uint32_t key = column;
     for (std::uint32_t line = 0; line < Field<std::uint32_t>(self, off::kLineCount); ++line, key += 0x10000) {
         const std::uint32_t control = CellAs(self, key, type_descriptor::kCControl);
@@ -297,16 +294,15 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(std::uintptr_t self, void*) {
         const LONG bottom = rect().bottom;
         const RECT bar{right - kScrollBarWidth, y, right, bottom};
         const std::uintptr_t barElement = self + off::kScrollBarVbPtr + Displacement(self, off::kScrollBarVbPtr);
-        S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(
-            reinterpret_cast<void*>(barElement), nullptr,
+        S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(barElement), nullptr,
             reinterpret_cast<const RECT*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar))));
         Field<std::uint8_t>(self, off::kScrollBarShown) = 1;
     }
     // The bar's element (a null scroll bar would give 0: dead, it is a member).
     const std::uintptr_t barElement =
         scrollBar == 0 ? 0 : self + off::kScrollBarVbPtr + Displacement(self, off::kScrollBarVbPtr);
-    return S3RE_CALL(kGroupShowChild, CScreenGroup_ShowChild)(self + off::kRowsGroup, nullptr, Field<std::uint8_t>(self, off::kScrollBarShown),
-                                                              static_cast<std::uint32_t>(barElement));
+    return (reinterpret_cast<ui::CScreenGroup*>(self + off::kRowsGroup))
+        ->ShowChild(Field<std::uint8_t>(self, off::kScrollBarShown), static_cast<std::uint32_t>(barElement));
 }
 
 // Purpose: Places the column headers of a list view left to right.
@@ -341,7 +337,7 @@ void __fastcall CListView_SetCellTextColor(std::uintptr_t self, void*, std::uint
         return;
     }
     const std::uint32_t text = CellAs(self, (line << 16) + column, type_descriptor::kCStaticText);
-    S3RE_CALL(kStaticTextSetColor, CStaticText_SetColor)(text, nullptr, colour);
+    (reinterpret_cast<ui::CStaticText*>(text))->SetColor(colour);
 }
 
 using SetColourFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column,

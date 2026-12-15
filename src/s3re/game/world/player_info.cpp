@@ -59,7 +59,6 @@ namespace s3re::game {
 // world/player_queries.cpp
 // graphics/graphics_helpers.cpp
 // ui/game_settings_players.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void*, std::uint32_t result);  // net/lobby_group.cpp
 
 namespace {
 
@@ -75,7 +74,6 @@ constexpr std::int32_t kOutcomeUndecided = -1;
 
 constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;  // text + string
 constexpr std::uintptr_t kConcatChars = 0x00401c70;      // string + text
-constexpr std::uintptr_t kLobbyPlayerName = 0x005db260;  // (std::string* out) -> out, network code
 
 template <typename T>
 std::uint32_t AddressOf(const T* p) {
@@ -122,8 +120,8 @@ const char* Text(std::uint32_t id) {
 
 // The lobby's name of setup `player` into `out`; the returned string.
 String* LobbyName(std::uint32_t player, String* out) {
-    return reinterpret_cast<String*>(
-        static_cast<std::uintptr_t>(S3RE_CALL(kLobbyPlayerName, LobbyClient_CGroup_GetText)(const_cast<DirkPlayer*>(SetupOf(player)), nullptr, AddressOf(out))));
+    return reinterpret_cast<String*>(static_cast<std::uintptr_t>(
+        (reinterpret_cast<lobby::Group*>(const_cast<DirkPlayer*>(SetupOf(player))))->GetText(AddressOf(out))));
 }
 
 void SetName(String* name, std::uint32_t player) {

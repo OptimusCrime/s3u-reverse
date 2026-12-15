@@ -64,9 +64,11 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -89,11 +91,11 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/controls.cpp
 std::uintptr_t __fastcall CTextButton_Construct(std::uintptr_t self, void*, const RECT* rect, const msvc6::String* text,
                                                 std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
@@ -112,11 +114,11 @@ std::uint32_t __fastcall CImageButton_SetImages(std::uintptr_t self, void*, std:
                                                 std::uint32_t pressed, std::uint32_t hover);
 std::uint32_t __fastcall CTextButton_SetStyle(std::uintptr_t self, void*, std::uint32_t style);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void*, std::uint32_t show, std::uint32_t child);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 // ui/ui_text_button_text.cpp
@@ -553,7 +555,7 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         TidyInline(&frame.chars);
         TidyInline(&frame.copy);
         state = 26;
-        S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + kTextField), nullptr,
+        S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + kTextField), nullptr,
                                                        frame.argument);  // takes it over
     } __finally {
         if (AbnormalTermination()) {

@@ -29,7 +29,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
@@ -68,7 +67,7 @@ std::uint32_t __fastcall MessageBox_OnOk(std::uintptr_t self, void*, std::uint32
         msvc6::String_Destroy(&text, nullptr);
     }
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&box->vbptr) + box->vbptr[1];
-    return S3RE_CALL(kEndDialog, CScreenElement_PostCommand)(element, nullptr, kResultOk, 0);
+    return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kResultOk, 0);
 }
 
 using OnOkFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
@@ -162,7 +161,7 @@ std::uint32_t __fastcall WrongOnOk(std::uintptr_t self, void*, std::uint32_t) {
         msvc6::String_Destroy(&text, nullptr);
     }
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&box->vbptr) + box->vbptr[1];
-    return S3RE_CALL(kEndDialog, CScreenElement_PostCommand)(element, nullptr, kResultOk, 0);
+    return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kResultOk, 0);
 }
 
 }  // namespace

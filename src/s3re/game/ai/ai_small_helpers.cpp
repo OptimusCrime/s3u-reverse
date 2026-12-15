@@ -64,7 +64,7 @@ namespace s3re::game {
 
 // ai_helpers.cpp
 std::uint32_t __fastcall CComputerPlayer_DoomNote(void* self, void* edx, std::uint32_t value);
-void* __fastcall AI_CEvaLand_GridCellWrapped(void* self, void* edx, std::uint32_t x, std::uint32_t y);
+void* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 
 using namespace ai;
 
@@ -91,17 +91,17 @@ using TileCentreFn = std::uint32_t(__stdcall*)(std::uint32_t x, std::uint32_t y,
                                                std::uint16_t* outY);
 using TileOwnerFn = std::uint32_t(__fastcall*)(const std::uint16_t* x, const std::uint16_t* y);
 using CellOwnerFn = std::uint32_t(__stdcall*)(std::uint32_t bx, std::uint32_t by);
-using GridCellOfTileFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y);
+using GridCellOfTileFn = void*(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 using BuildingIfUsedFn = void*(__fastcall*)(std::uint32_t id);
 
 std::uint32_t __fastcall CComputerPlayer_DoomNoteId(void* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(void* self, void* edx, std::uint32_t record);
-std::uint32_t __fastcall AI_CEvaLand_ResetGrid(void* self, void* edx);
+std::uint32_t __fastcall AI_CEvaLand_ResetGrid(ai::AiLandEvaluation* self, void* edx);
 std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
                                              std::uint16_t* outY);
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);
-void* __fastcall AI_CEvaLand_GridCellOfTile(void* self, void* edx, std::uint32_t x, std::uint32_t y);
+void* __fastcall AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);
 
 S3RE_HOOK(0x00551780, CComputerPlayer_DoomNoteId, ThisValueFn, Original_CComputerPlayer_DoomNoteId,
@@ -126,13 +126,13 @@ std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(void* self, void* edx, std::
     return CComputerPlayer_DoomNoteId(self, nullptr, value);
 }
 
-S3RE_HOOK(0x00554070, AI_CEvaLand_ResetGrid, ThisFn, Original_AI_CEvaLand_ResetGrid,
+S3RE_HOOK(0x00554070, AI_CEvaLand_ResetGrid, decltype(&AI_CEvaLand_ResetGrid), Original_AI_CEvaLand_ResetGrid,
           AI_CEvaLand_ResetGrid);
 
 // Purpose: Forgets the land evaluation grid of a computer player (sizes and
 // pointer to 0, after the grid was freed).
-std::uint32_t __fastcall AI_CEvaLand_ResetGrid(void* self, void* /*edx*/) {
-    auto* evaluation = static_cast<AiLandEvaluation*>(self);
+std::uint32_t __fastcall AI_CEvaLand_ResetGrid(ai::AiLandEvaluation* self, void* /*edx*/) {
+    auto* evaluation = reinterpret_cast<AiLandEvaluation*>(self);
     evaluation->width = 0;
     evaluation->height = 0;
     evaluation->cell_count = 0;
@@ -171,11 +171,11 @@ std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by) {
     return TileOwnerOrNone(static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y), x & 0xffff0000u);
 }
 
-S3RE_HOOK(0x00554770, AI_CEvaLand_GridCellOfTile, GridCellOfTileFn, Original_AI_CEvaLand_GridCellOfTile,
+S3RE_HOOK(0x00554770, AI_CEvaLand_GridCellOfTile, decltype(&AI_CEvaLand_GridCellOfTile), Original_AI_CEvaLand_GridCellOfTile,
           AI_CEvaLand_GridCellOfTile);
 
 // Purpose: The land evaluation grid cell (8x8 tiles) that contains a tile.
-void* __fastcall AI_CEvaLand_GridCellOfTile(void* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+void* __fastcall AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
     return AI_CEvaLand_GridCellWrapped(self, nullptr, (x & 0xffff) >> 3, (y & 0xffff) >> 3);
 }
 
@@ -248,13 +248,13 @@ struct AiSmallFunctions {
 
 AiSmallFunctions OriginalAiSmall() {
     return {Original_CComputerPlayer_DoomNoteId, Original_CComputerPlayer_DoomNoteOf,
-            Original_AI_CEvaLand_ResetGrid, Original_AI_TileCentre_554880,
+            reinterpret_cast<ThisFn>(Original_AI_CEvaLand_ResetGrid), Original_AI_TileCentre_554880,
             Original_AI_TileOwner,      Original_AI_CellCentreOwner,
             Original_AI_CEvaLand_GridCellOfTile, Original_AI_BuildingIfUsed_58e1c0};
 }
 
 AiSmallFunctions OurAiSmall() {
-    return {&CComputerPlayer_DoomNoteId, &CComputerPlayer_DoomNoteOf, &AI_CEvaLand_ResetGrid,
+    return {&CComputerPlayer_DoomNoteId, &CComputerPlayer_DoomNoteOf, reinterpret_cast<ThisFn>(&AI_CEvaLand_ResetGrid),
             &AI_TileCentre_554880,      &AI_TileOwner,      &AI_CellCentreOwner,
             &AI_CEvaLand_GridCellOfTile, &AI_BuildingIfUsed_58e1c0};
 }
@@ -312,8 +312,8 @@ void CompareObjects(test::Context& ctx, const AiSmallFunctions& candidate, int c
                 break;
             default:
                 // The grid pointer (cells) is the same random value on both sides.
-                ra = reinterpret_cast<std::uint32_t>(original.cellOfTile(a.data(), nullptr, x, y));
-                rb = reinterpret_cast<std::uint32_t>(candidate.cellOfTile(b.data(), nullptr, x, y));
+                ra = reinterpret_cast<std::uint32_t>(original.cellOfTile(test::AnyPointer(a.data()), nullptr, x, y));
+                rb = reinterpret_cast<std::uint32_t>(candidate.cellOfTile(test::AnyPointer(b.data()), nullptr, x, y));
                 break;
         }
         bool same = S3RE_EXPECT_EQ(ra, rb);
@@ -384,7 +384,7 @@ void CompareWorld(test::Context& ctx, const AiSmallFunctions& candidate, int cas
     g_aiMapSizeY = savedSizeY;
 }
 
-std::uint32_t __fastcall WrongAddWord8(void* self, void* /*edx*/, std::uint32_t record) {
+std::uint32_t __fastcall WrongAddWord8(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t record) {
     // Wrong: reads the word at +6 instead of +8.
     return CComputerPlayer_DoomNoteId(self, nullptr, RawAtAddress<std::uint16_t>(record + 6));
 }
@@ -409,14 +409,14 @@ S3RE_TEST(AiSmallHelpers_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         AiSmallFunctions wrong = OurAiSmall();
-        wrong.addWord8 = &WrongAddWord8;
+        wrong.addWord8 = test::AnyFunction(&WrongAddWord8);
         CompareObjects(probe, wrong, 5000);
         S3RE_EXPECT(probe.failures() > 0);
     }
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         AiSmallFunctions wrong = OurAiSmall();
-        wrong.buildingIfUsed = &WrongBuildingIfUsed;
+        wrong.buildingIfUsed = test::AnyFunction(&WrongBuildingIfUsed);
         CompareWorld(probe, wrong, 20000);
         S3RE_EXPECT(probe.failures() > 0);
     }
@@ -438,7 +438,7 @@ void CompareEmptyVirtual(test::Context& ctx, ThisValueFn ours, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongEmptyVirtual(void* self, void* edx, std::uint32_t value) {
+std::uint32_t __fastcall WrongEmptyVirtual(ai::AiLandEvaluation* self, void* edx, std::uint32_t value) {
     AI_BlackBoardEmptyVirtual(self, edx, value);
     return reinterpret_cast<std::uint32_t>(self);  // Wrong: EAX = this
 }
@@ -451,7 +451,7 @@ S3RE_TEST(AiEmptyVirtual_MatchOriginal) {
 
 S3RE_TEST(AiEmptyVirtual_ComparisonDetectsWrongImplementation) {
     test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareEmptyVirtual(quiet, &WrongEmptyVirtual, 100);
+    CompareEmptyVirtual(quiet, test::AnyFunction(&WrongEmptyVirtual), 100);
     S3RE_EXPECT(quiet.failures() > 0);
 }
 
@@ -502,7 +502,7 @@ void CompareDeleteThis(test::Context& ctx, ThisFn ours, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongDeleteThis(void* self, void*) {
+std::uint32_t __fastcall WrongDeleteThis(ai::AiLandEvaluation* self, void*) {
     if (self == nullptr) {
         return 0;
     }
@@ -517,7 +517,7 @@ S3RE_TEST(AiDeleteThis_MatchOriginal) {
 
 S3RE_TEST(AiDeleteThis_ComparisonDetectsWrongImplementation) {
     test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareDeleteThis(quiet, &WrongDeleteThis, 100);
+    CompareDeleteThis(quiet, test::AnyFunction(&WrongDeleteThis), 100);
     S3RE_EXPECT(quiet.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

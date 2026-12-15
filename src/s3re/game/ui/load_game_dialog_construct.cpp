@@ -46,6 +46,7 @@
 // +0x914. Ours does the same in a __finally.
 
 #include "game/call.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/member_test_kit.h"
@@ -66,7 +67,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/controls.cpp
@@ -87,14 +88,14 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
 // ui/ui_control_members.cpp
 std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CStaticText_SetFormat(std::uintptr_t self, void*, std::uint32_t format);
+std::uint32_t __fastcall CStaticText_SetFormat(ui::CStaticText* self, void*, std::uint32_t format);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_list_view_columns.cpp
 void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
                                               std::uint32_t width, std::uint32_t a, std::uint32_t listener);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetFontType(void* self, void*, std::uint32_t fontType);
+std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
 
 namespace {
 

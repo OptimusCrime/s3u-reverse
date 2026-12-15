@@ -58,6 +58,7 @@
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/raw.h"
 #include "game/replacements.h"
 #include "game/tables.h"
@@ -75,7 +76,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(void* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind);
 
@@ -299,8 +300,7 @@ std::uint32_t __fastcall CGameData_SetSettlerSavedAnimation(CGameData* world, vo
     Settler& record = world->settlers[settler];
     // The original reads the table twice.
     record.saved_animation = g_settlerAnimations[record.race + kind * kAnimationRaces];
-    const std::uint32_t frames = CGraphicsData_SequenceFrameCount(
-        g_gfxData.get(), nullptr, g_settlerAnimations[record.race + kind * kAnimationRaces]) - 1;
+    const std::uint32_t frames = CGraphicsData_SequenceFrameCount(reinterpret_cast<gfx::CGraphicsData*>(g_gfxData.get()), nullptr, g_settlerAnimations[record.race + kind * kAnimationRaces]) - 1;
     record.saved_counter = static_cast<std::uint16_t>(frames);
     return frames;
 }

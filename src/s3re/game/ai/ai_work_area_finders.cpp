@@ -94,7 +94,7 @@ std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std
 ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
 ai::SiteTreeNode* __fastcall AI_FieldMap_BuyNode(void*, void*, ai::SiteTreeNode* parent, std::uint32_t color);  // ai/ai_field_map.cpp
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+void* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
 

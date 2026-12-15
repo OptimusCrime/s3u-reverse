@@ -87,13 +87,13 @@ using ConfigSetFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std:
 using ConfigGetPairFn = std::uint32_t(__fastcall*)(const GameConfig* self, void* edx, std::uint32_t* a,
                                                    std::uint32_t* b);
 using ConfigSetPairFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::uint32_t a, std::uint32_t b);
-using ConfigMissionCDFn = std::uint32_t(__fastcall*)(const void* self, void* edx, std::int32_t mission);
+using ConfigMissionCDFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t mission);
 using ConfigStartMapFn = msvc6::String*(__fastcall*)(const GameConfig* self, void* edx, msvc6::String* out);
 using ConfigClearFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx);
-using ConfigPathIndexFn = std::int32_t(__fastcall*)(const void* self, void* edx, std::int32_t kind);
+using ConfigPathIndexFn = std::int32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t kind);
 using ConfigPathStringFn = msvc6::String*(__fastcall*)(const GameConfig* self, void* edx, msvc6::String* out,
                                                        std::uint32_t index);
-using ConfigCheckDigitFn = std::uint32_t(__fastcall*)(const void* self, void* edx, const char* text);
+using ConfigCheckDigitFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const char* text);
 
 // Purpose: Reads a configuration value the lobby dialogs use.
 std::uint32_t __fastcall GameConfig_LobbyValue68(const GameConfig* self, void*) {
@@ -142,7 +142,7 @@ std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*) {
 }
 
 // Purpose: The CD the game asks for before a campaign mission (probably).
-std::uint32_t __fastcall GameConfig_CampaignMissionCD(const void*, void*, std::int32_t mission) {
+std::uint32_t __fastcall GameConfig_CampaignMissionCD(GameConfig*, void*, std::int32_t mission) {
     if (mission < kFirstMissionCDMission) {
         return 3;
     }
@@ -174,7 +174,7 @@ std::uint32_t __fastcall GameConfig_ClearStartMap(GameConfig* self, void*) {
 
 // Purpose: Which of the configured data paths holds the files of a kind
 // (maps, savegames, ...); negative values are special slots.
-std::int32_t __fastcall GameConfig_PathIndexForFileKind(const void*, void*, std::int32_t kind) {
+std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*, std::int32_t kind) {
     const bool group61 = static_cast<std::uint8_t>(
                              S3RE_CALL_AS(kGfxGroup61, GameConfig_GfxGroup61, ConfigGetterFn)(&g_config, nullptr)) != 0;
     const std::uint32_t index = static_cast<std::uint32_t>(kind - 1);
@@ -238,7 +238,7 @@ constexpr std::int32_t kSerialRow = 10;
 // Purpose: Computes the check digit of a serial number (or of one part of
 // it): a Verhoeff-like checksum over the digits; a non-digit starts a second
 // sum, the second non-digit ends the text. Returns the digit as a character.
-std::uint32_t __fastcall GameConfig_SerialCheckDigit(const void*, void*, const char* text) {
+std::uint32_t __fastcall GameConfig_SerialCheckDigit(GameConfig*, void*, const char* text) {
     using IsDigitFn = int(__cdecl*)(int c);
     std::int32_t first = 0;    // the sum before the separator
     std::int32_t second = -1;  // the sum after it (-1: no separator yet)
@@ -280,17 +280,17 @@ S3RE_HOOK(0x00413bc0, GameConfig_HasMissionCD, ConfigGetterFn, Original_GameConf
 S3RE_HOOK(0x00413bd0, GameConfig_HasAmazons, ConfigGetterFn, Original_GameConfig_HasAmazons,
           GameConfig_HasAmazons);
 S3RE_HOOK(0x00413be0, GameConfig_GfxGroup61, ConfigGetterFn, Original_GameConfig_GfxGroup61, GameConfig_GfxGroup61);
-S3RE_HOOK(0x00413bf0, GameConfig_CampaignMissionCD, ConfigMissionCDFn, Original_GameConfig_CampaignMissionCD,
+S3RE_HOOK(0x00413bf0, GameConfig_CampaignMissionCD, decltype(&GameConfig_CampaignMissionCD), Original_GameConfig_CampaignMissionCD,
           GameConfig_CampaignMissionCD);
 S3RE_HOOK(0x00413c20, GameConfig_StartMap, ConfigStartMapFn, Original_GameConfig_StartMap, GameConfig_StartMap);
 S3RE_HOOK(0x00413d50, GameConfig_ClearStartMap, ConfigClearFn, Original_GameConfig_ClearStartMap,
           GameConfig_ClearStartMap);
-S3RE_HOOK(0x00414050, GameConfig_PathIndexForFileKind, ConfigPathIndexFn, Original_GameConfig_PathIndexForFileKind,
+S3RE_HOOK(0x00414050, GameConfig_PathIndexForFileKind, decltype(&GameConfig_PathIndexForFileKind), Original_GameConfig_PathIndexForFileKind,
           GameConfig_PathIndexForFileKind);
 S3RE_HOOK(0x00411a90, GameConfig_SerialNumber, ConfigStartMapFn, Original_GameConfig_SerialNumber,
           GameConfig_SerialNumber);
 S3RE_HOOK(0x00412b00, GameConfig_PathString, ConfigPathStringFn, Original_GameConfig_PathString, GameConfig_PathString);
-S3RE_HOOK(0x00411fd0, GameConfig_SerialCheckDigit, ConfigCheckDigitFn, Original_GameConfig_SerialCheckDigit,
+S3RE_HOOK(0x00411fd0, GameConfig_SerialCheckDigit, decltype(&GameConfig_SerialCheckDigit), Original_GameConfig_SerialCheckDigit,
           GameConfig_SerialCheckDigit);
 
 #if S3RE_WITH_TESTS
@@ -546,7 +546,7 @@ bool ComparePathIndex(test::Context& ctx, const ConfigFunctions& ours, int cases
 }
 
 // Wrong versions for the harness checks.
-std::uint32_t __fastcall WrongMissionCD(const void*, void*, std::int32_t mission) {
+std::uint32_t __fastcall WrongMissionCD(GameConfig*, void*, std::int32_t mission) {
     return mission <= kFirstMissionCDMission ? 3 : (mission >= kSecondMissionCDMission ? 5 : 4);
 }
 msvc6::String* __fastcall WrongStartMap(const GameConfig* self, void* edx, msvc6::String* out) {
@@ -554,7 +554,7 @@ msvc6::String* __fastcall WrongStartMap(const GameConfig* self, void* edx, msvc6
     out->allocator = 0;
     return out;
 }
-std::int32_t __fastcall WrongPathIndex(const void* self, void* edx, std::int32_t kind) {
+std::int32_t __fastcall WrongPathIndex(GameConfig* self, void* edx, std::int32_t kind) {
     return kind == 11 ? -1 : GameConfig_PathIndexForFileKind(self, edx, kind);
 }
 msvc6::String* __fastcall WrongPathString(const GameConfig* self, void* edx, msvc6::String* out, std::uint32_t index) {
@@ -562,7 +562,7 @@ msvc6::String* __fastcall WrongPathString(const GameConfig* self, void* edx, msv
     out->allocator = static_cast<std::uint8_t>(out->allocator + (index >= 5 ? 1 : 0));  // the default case's byte off
     return out;
 }
-std::uint32_t __fastcall WrongCheckDigit(const void* self, void* edx, const char* text) {
+std::uint32_t __fastcall WrongCheckDigit(GameConfig* self, void* edx, const char* text) {
     // Uses the digit's value instead of its character code.
     char copy[64] = {};
     for (int i = 0; i < 63 && text[i] != 0; ++i) {

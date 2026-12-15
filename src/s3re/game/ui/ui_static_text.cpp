@@ -72,11 +72,11 @@ CStaticText* TextOf(void* self) {
 
 using StaticTextCtorFn = void*(__fastcall*)(void* self, void* edx, const RECT* rect, const String* text,
                                             std::uint32_t font);
-using SetFontTypeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t fontType);
+using SetFontTypeFn = std::uint32_t(__fastcall*)(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
 void* __fastcall CStaticText_Construct(void* self, void* edx, const RECT* rect, const String* text,
                                        std::uint32_t font);
-std::uint32_t __fastcall CStaticText_SetFontType(void* self, void* edx, std::uint32_t fontType);
+std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
 using StaticTextDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 std::uint32_t __fastcall CStaticText_Destroy(void* self, void* edx);
@@ -110,18 +110,18 @@ void* __fastcall CStaticText_Construct(void* self, void* /*edx*/, const RECT* re
     return self;
 }
 
-S3RE_HOOK(0x0041ca60, CStaticText_SetFontType, SetFontTypeFn, Original_CStaticText_SetFontType, CStaticText_SetFontType);
+S3RE_HOOK(0x0041ca60, CStaticText_SetFontType, decltype(&CStaticText_SetFontType), Original_CStaticText_SetFontType, CStaticText_SetFontType);
 
 // Purpose: Sets a text label's font type (the Dialog font and colour index;
 // the tooltip uses 0xc).
-std::uint32_t __fastcall CStaticText_SetFontType(void* self, void* /*edx*/, std::uint32_t fontType) {
-    TextOf(self)->font_type = fontType;
+std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void* /*edx*/, std::uint32_t fontType) {
+    self->font_type = fontType;
     return fontType;
 }
 
-using SetTextFn = std::uint32_t(__fastcall*)(void* self, void* edx, String text);
-std::uint32_t __fastcall CStaticText_SetText(void* self, void* edx, String text);
-S3RE_HOOK(0x0041c810, CStaticText_SetText, SetTextFn, Original_CStaticText_SetText, CStaticText_SetText);
+using SetTextFn = std::uint32_t(__fastcall*)(ui::CStaticText* self, void* edx, String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void* edx, String text);
+S3RE_HOOK(0x0041c810, CStaticText_SetText, decltype(&CStaticText_SetText), Original_CStaticText_SetText, CStaticText_SetText);
 
 namespace {
 using InvalidateFn = void(__fastcall*)(void* self, void* edx);
@@ -134,8 +134,8 @@ void Invalidate(void* self) {
 // Purpose: Changes a text label's text (and redraws it). Used by the menus
 // for every label whose text changes: numbers of spinners and progress bars,
 // list cells, dialog titles.
-std::uint32_t __fastcall CStaticText_SetText(void* self, void* /*edx*/, String text) {
-    msvc6::String_AssignSubstr(&TextOf(self)->text, nullptr, &text, 0, msvc6::detail::Npos());
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void* /*edx*/, String text) {
+    msvc6::String_AssignSubstr(&self->text, nullptr, &text, 0, msvc6::detail::Npos());
     Invalidate(self);
     // The by-value argument's destructor (0x41c93f..0x41c9d7).
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
@@ -197,8 +197,8 @@ void CompareStaticText(test::Context& ctx, StaticTextCtorFn ctor, SetFontTypeFn 
         void* rb = ctor(b + kGuard, nullptr, rect, &textB, font);
         bool same = S3RE_EXPECT(ra == a + kGuard && rb == b + kGuard);
         if (ctx.rng().Chance(1, 2)) {
-            same &= S3RE_EXPECT_EQ(Original_CStaticText_SetFontType(a + kGuard, nullptr, style),
-                                   setStyle(b + kGuard, nullptr, style));
+            same &= S3RE_EXPECT_EQ(Original_CStaticText_SetFontType(test::AnyPointer(a + kGuard), nullptr, style),
+                                   setStyle(test::AnyPointer(b + kGuard), nullptr, style));
         }
         String& sa = TextOf(a + kGuard)->text;
         String& sb = TextOf(b + kGuard)->text;
@@ -220,7 +220,7 @@ void CompareStaticText(test::Context& ctx, StaticTextCtorFn ctor, SetFontTypeFn 
     }
 }
 
-void* __fastcall WrongStaticText(void* self, void* edx, const RECT* rect, const String* text, std::uint32_t font) {
+void* __fastcall WrongStaticText(ui::CStaticText* self, void* edx, const RECT* rect, const String* text, std::uint32_t font) {
     CStaticText_Construct(self, edx, rect, text, font);
     TextOf(self)->text.allocator = 0;  // wrong: allocator byte not taken from the rectangle's address
     return self;
@@ -288,7 +288,7 @@ void CompareDestroy(test::Context& ctx, StaticTextDestroyFn candidate, int cases
 
 // Wrong: the text released without erasing it first (a shared buffer keeps
 // its text, but the label's string fields aren't cleared).
-std::uint32_t __fastcall WrongDestroy(void* self, void* /*edx*/) {
+std::uint32_t __fastcall WrongDestroy(ui::CStaticText* self, void* /*edx*/) {
     return S3RE_CALL(kScreenElementDestroy, CScreenElement_Destroy)(self, nullptr);
 }
 
@@ -386,7 +386,7 @@ void CompareSetText(test::Context& ctx, SetTextFn candidate, int cases) {
             // The original's final _Tidy(true) as original code (ours, a void
             // function, leaves another EAX).
             test::ScopedJump tidyJump(0x00402170, reinterpret_cast<const void*>(msvc6::Original_String_Tidy));
-            const std::uint32_t eax = fn(label, nullptr, arg);
+            const std::uint32_t eax = fn(test::AnyPointer(label), nullptr, arg);
             return Result{eax, g_invalidateCalls, g_invalidateSelf};
         };
         alignas(4) std::uint8_t a[sizeof(CStaticText)], b[sizeof(CStaticText)];
@@ -416,7 +416,7 @@ void CompareSetText(test::Context& ctx, SetTextFn candidate, int cases) {
 
 // Wrong: the argument's buffer is forgotten instead of released (a shared
 // argument keeps its count; EAX 0).
-std::uint32_t __fastcall WrongSetText(void* self, void* /*edx*/, String text) {
+std::uint32_t __fastcall WrongSetText(ui::CStaticText* self, void* /*edx*/, String text) {
     msvc6::String_AssignSubstr(&TextOf(self)->text, nullptr, &text, 0, msvc6::detail::Npos());
     Invalidate(self);
     msvc6::String_Tidy(&text, nullptr, 0);
@@ -439,7 +439,7 @@ S3RE_TEST(CStaticText_Destroy_MatchesOriginal) {
 }
 S3RE_TEST(CStaticText_Destroy_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDestroy(probe, &WrongDestroy, 100);
+    CompareDestroy(probe, test::AnyFunction(&WrongDestroy), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
@@ -449,7 +449,7 @@ S3RE_TEST(CStaticText_MatchOriginal) {
 
 S3RE_TEST(CStaticText_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareStaticText(probe, &WrongStaticText, &CStaticText_SetFontType, 2000);
+    CompareStaticText(probe, test::AnyFunction(&WrongStaticText), test::AnyFunction(&CStaticText_SetFontType), 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

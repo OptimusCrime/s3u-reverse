@@ -53,7 +53,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall CDrawer_PanelString(CDrawer* self, void*, std::int32_t row, std::int32_t lines, msvc6::String text);  // graphics/text_panels.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointerAt(void* self, void*, std::uint32_t out, std::uint32_t id, std::uint32_t add);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CGraphicsData_GuiImagePointerAt(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id, std::uint32_t add);  // graphics/gfx_images.cpp
 void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
 void __fastcall GfxDword_DrawGuiImage(const void* self, void*, const gfx::SurfaceDesc* desc, std::uint32_t pos, gfx::ClipRect clip, std::uint32_t brightness);  // graphics/gfx_draw.cpp
 void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
@@ -77,8 +77,8 @@ void __fastcall Render_DrawValueBar(void* target, void*, std::uint32_t left, std
 std::uint32_t __fastcall Render_PutPixel16(void* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CDrawer_BuildingAnimationSlot(CDrawer*, void*, std::uint32_t type);  // graphics/building_slots.cpp
-std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CGraphicsData_PalettePointer(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
 void __fastcall GfxDword_DrawColorIndexed(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
 
 namespace panel {

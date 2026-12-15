@@ -19,6 +19,7 @@
 
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -157,7 +158,7 @@ std::uint32_t __fastcall CMouseSurface_Clear(void* self, void* /*edx*/) {
         SurfaceDesc desc{};
         desc.size = kSurfaceDescSize;
         CheckedSurfaceCall(surface, kGetSurfaceDescSlot, &desc, texts::kDDGetSurfaceDesc);
-        S3RE_CALL(kSurfaceLock, DirectX_CSurface_Lock)(surface, nullptr, nullptr, &desc, 0);
+        (reinterpret_cast<framework::CSurface*>(surface))->Lock(nullptr, &desc, 0);
         auto* row = reinterpret_cast<std::uint16_t*>(desc.surface);
         for (std::uint32_t y = 0; y < desc.height; ++y) {
             for (std::uint32_t x = 0; x < desc.width; ++x) {  // (the width is re-read per pixel)

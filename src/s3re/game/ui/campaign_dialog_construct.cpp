@@ -53,10 +53,12 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -78,19 +80,19 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config.cpp
 msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, msvc6::String* out, std::uint32_t index);
-std::int32_t __fastcall GameConfig_PathIndexForFileKind(const void*, void*, std::int32_t kind);
-std::uint32_t __fastcall GameConfig_CampaignMissionCD(const void*, void*, std::int32_t mission);
+std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*, std::int32_t kind);
+std::uint32_t __fastcall GameConfig_CampaignMissionCD(GameConfig*, void*, std::int32_t mission);
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_Dword28(const GameConfig* self, void*);
 // framework/game_config_members.cpp
 void __fastcall GameConfig_SetCampaignId(GameConfig* self, void*, std::int32_t id, std::uint32_t add);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/briefing_audio.cpp
 void __stdcall Menus_PlayBriefingAudio(const msvc6::String* file);
 // ui/controls.cpp
@@ -111,7 +113,7 @@ std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, st
 std::uint32_t __fastcall CStaticFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t frame);
 std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_text_control_constructors.cpp
 std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived);

@@ -5,6 +5,7 @@
 // callable from other replacements and tests. Pointer arguments the game
 // passes through to DirectDraw unchanged are plain pointers.
 
+#include "game/framework/framework_layout.h"
 #include <cstdint>
 
 namespace s3re::game {
@@ -28,18 +29,18 @@ std::uint32_t __fastcall DirectX_CDirectDraw_DDWaitForVerticalBlank(void* self, 
 std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(void* self, void* edx);
 
 // ---- DirectX::CSimpleSurface / CSurface
-std::int32_t __fastcall DirectX_CSurface_DDLock(void* self, void* edx, void* rect, void* desc, std::uint32_t flags,
+std::int32_t __fastcall DirectX_CSurface_DDLock(framework::CSurface* self, void* edx, void* rect, void* desc, std::uint32_t flags,
                                                 void* event);
-std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void* edx, void* rect, void* desc, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CSurface_Lock(framework::CSurface* self, void* edx, void* rect, void* desc, std::uint32_t flags);
 std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(void* self, void* edx, std::uint32_t flags);
 void* __fastcall DirectX_CSimpleSurface_GetInterface(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(void* self, void* edx, void* owner);
-std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CSurface_SetCaps(void* self, void* edx, std::uint32_t caps);
-std::uint32_t __fastcall DirectX_CSurface_SetPixelFormat(void* self, void* edx, const void* format);
-std::int32_t __fastcall DirectX_CSurface_DDRestore(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(framework::CSurface* self, void* edx);
+std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(framework::CSurface* self, void* edx);
+std::uint32_t __fastcall DirectX_CSurface_SetCaps(framework::CSurface* self, void* edx, std::uint32_t caps);
+std::uint32_t __fastcall DirectX_CSurface_SetPixelFormat(framework::CSurface* self, void* edx, const void* format);
+std::int32_t __fastcall DirectX_CSurface_DDRestore(framework::CSurface* self, void* edx);
 
 // ---- DirectX::CFlipSurface (`base` = the CSurface part where noted)
 void* __fastcall DirectX_CFlipSurface_Construct(void* self, void* edx, std::uint32_t backBuffers,

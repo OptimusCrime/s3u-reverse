@@ -53,9 +53,11 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -72,7 +74,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/controls.cpp
@@ -91,10 +93,10 @@ std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t);
 std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
 std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
 std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*);
-std::uint32_t __fastcall CStaticText_SetFormat(std::uintptr_t self, void*, std::uint32_t format);
-std::uint32_t __fastcall CStaticText_SetTextId(std::uintptr_t self, void*, std::uint32_t textId);
+std::uint32_t __fastcall CStaticText_SetFormat(ui::CStaticText* self, void*, std::uint32_t format);
+std::uint32_t __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_t textId);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_list_view_cells.cpp
 void __fastcall CListView_SetCellProgress(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
                                           std::uint32_t maximum, std::uint32_t value);
@@ -111,7 +113,7 @@ void __fastcall CListView_SetCellFrame(std::uintptr_t self, void*, std::uint32_t
 void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
                                       const msvc6::String* text);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetFontType(void* self, void*, std::uint32_t fontType);
+std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 

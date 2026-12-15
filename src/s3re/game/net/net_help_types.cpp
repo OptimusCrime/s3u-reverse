@@ -95,19 +95,11 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void*,
-                                                    std::int32_t* offset);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void*,
                                                     std::uint32_t id);  // game/net/lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void*,
-                                                     std::uint32_t value);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(
-    void* self, void*, const ::s3re::msvc6::String* s);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(
     void* self, void*, const void* data, std::uint32_t size,
     std::int32_t maxSize);  // game/net/protocol_messages.cpp
-::s3re::msvc6::String* __fastcall Lobby_CLMGeneric_ReadString(
-    void* self, void*, ::s3re::msvc6::String* result, std::int32_t* offset);  // game/net/protocol_messages.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void*);                  // game/framework/win32_classes.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void*);                     // game/framework/win32_classes.cpp
 }  // namespace s3re::game
@@ -213,7 +205,7 @@ std::uint32_t Address(const void* p) {
 }
 
 std::uint32_t ReadDwordAt(std::uintptr_t message, std::int32_t offset) {
-    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(message)), nullptr, reinterpret_cast<std::int32_t*>(&offset));
+    return (reinterpret_cast<framework::CLMGeneric*>(message))->ReadDword(reinterpret_cast<std::int32_t*>(&offset));
 }
 
 }  // namespace
@@ -231,9 +223,10 @@ std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, kPlayerdataMessageId);
     *As<std::uint32_t>(self) = vtables::kCLMPlayerdata;
     for (const std::uint32_t value : {flag & 0xff, v1, v2, v3, v4, v5, clanPack}) {
-        S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, value);
+        (reinterpret_cast<framework::CLMGeneric*>(self))->WriteDword(value);
     }
-    S3RE_CALL(kWriteString, Lobby_CLMGeneric_WriteString)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)));
+    (reinterpret_cast<framework::CLMGeneric*>(self))
+        ->WriteString(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)));
     const char* chars = As<String>(text)->ptr;
     GameDebugLog(texts::kClanPackLog, clanPack, chars != nullptr ? chars : g_stringNullBuffer.get());
     return static_cast<std::uint32_t>(self);
@@ -270,8 +263,8 @@ std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uin
     String* const result = As<String>(resultAddress);
     String text;  // its allocator byte is never read
     std::int32_t offset = kOffsetText;
-    S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, reinterpret_cast<msvc6::String*>(&text),
-                                                        reinterpret_cast<std::int32_t*>(&offset));
+    (reinterpret_cast<framework::CLMGeneric*>(self))
+        ->ReadString(reinterpret_cast<msvc6::String*>(&text), reinterpret_cast<std::int32_t*>(&offset));
     result->allocator = static_cast<std::uint8_t>(resultAddress);  // a leftover of the original's frame
     result->ptr = nullptr;
     result->len = 0;

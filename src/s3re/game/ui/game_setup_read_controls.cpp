@@ -37,6 +37,7 @@
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -73,7 +74,7 @@ void NoOp();
 // ui/menu_dialog_members.cpp
 std::uint32_t __fastcall GameSetupDialog_TeamRow(std::uintptr_t, void*, std::uint32_t team);
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*);
+std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 // ui/ui_list_selection.cpp
 std::uint32_t __fastcall CListView_GetCellUpDown(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
 // ui/ui_text_getters.cpp

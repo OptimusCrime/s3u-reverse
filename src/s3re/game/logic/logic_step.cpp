@@ -75,6 +75,7 @@
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/layout.h"
 #include "game/logic/commands/execute_commands_test.h"
 #include "game/logic/logic_step.h"
@@ -115,7 +116,7 @@ namespace s3re::game {
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGameData_BuildMinimap(CGameData* world, void*);  // map/minimap.cpp
 std::uint32_t __fastcall CGameData_UpdateAllBorderFlags(CGameData* world, void*);  // map/map_terrain.cpp
 void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*);  // environment/environment.cpp

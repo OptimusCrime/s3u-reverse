@@ -91,8 +91,6 @@ namespace s3re::game {
 std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);     // game/net/lobby_socket_address.cpp
 void NoOp();                                                            // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
-void __fastcall LobbyClient_CGroup_SetBlock84(void* self, void*,
-                                              std::uint32_t source);           // game/net/lobby_client_records.cpp
 void* __fastcall Lobby_ReadGamePlayerStatus(void* self, void*, void* result);  // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);        // game/net/lobby_group.cpp
 void __fastcall DestroyStringMember14_450ae0(void* self, void*);               // game/framework/string_members.cpp
@@ -113,8 +111,6 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void*, std::uint32_t flags
                                        const ::s3re::msvc6::String* b, std::uint32_t, std::uint32_t d,
                                        std::uint32_t e, const void* record, const void* bytes,
                                        std::uint32_t count);  // game/net/lobby_session_set_fields.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_SetSettings78(void* self, void*, std::uint32_t a, std::uint32_t b,
-                                                          std::uint32_t c);  // game/net/lobby_client_records.cpp
 void __fastcall Lobby_HideGroup(void* self, void*, const void* group);       // game/net/lobby_hide_group.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ec0(void* self, void*,
                                                             std::uint32_t index);  // game/net/protocol_players.cpp
@@ -471,16 +467,16 @@ std::uint32_t Find(watcom::VectorBase* vector, std::uint32_t value, std::uint32_
 }  // namespace
 
 using AddVisibleGroupFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t group);
-std::uint32_t __fastcall LobbyClient_CGroup_AddVisibleGroup(void* self, void* edx, std::uint32_t group);
+std::uint32_t __fastcall LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* edx, std::uint32_t group);
 
-S3RE_HOOK(0x005db880, LobbyClient_CGroup_AddVisibleGroup, AddVisibleGroupFn, Original_LobbyClient_CGroup_AddVisibleGroup,
+S3RE_HOOK(0x005db880, LobbyClient_CGroup_AddVisibleGroup, decltype(&LobbyClient_CGroup_AddVisibleGroup), Original_LobbyClient_CGroup_AddVisibleGroup,
           LobbyClient_CGroup_AddVisibleGroup);
 
 // Purpose: adds a group to this group's sorted list of visible groups
 // (asserting that it isn't there yet); used by the lobby protocol's group
 // list handlers (vf07 / vf08).
-std::uint32_t __fastcall LobbyClient_CGroup_AddVisibleGroup(void* self, void* /*edx*/, std::uint32_t group) {
-    watcom::VectorBase* const groups = &static_cast<GroupVisibleFields*>(self)->visibleGroups;
+std::uint32_t __fastcall LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* /*edx*/, std::uint32_t group) {
+    watcom::VectorBase* const groups = &reinterpret_cast<GroupVisibleFields*>(self)->visibleGroups;
     if (groups->length != 0) {
         std::uint32_t found = 0;
         if (Find(groups, group, kFindExact, &found) != 0) {
@@ -576,8 +572,9 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* 
         if ((S3RE_CALL(kGroupFlags, GetMemberDword2C)(group, nullptr) & kGroupPublishedFlag) != 0) {
             const std::uint32_t target = GroupAt(groups, static_cast<std::int32_t>(i));
             std::uint8_t status[kStatusBytes];
-            S3RE_CALL(kGroupSetBlock84, LobbyClient_CGroup_SetBlock84)(AsPointer(target), nullptr, Address(S3RE_CALL(kReadPlayerStatus, Lobby_ReadGamePlayerStatus)(AsPointer(message), nullptr,
-                                                                                 status)));
+            (reinterpret_cast<lobby::Group*>(AsPointer(target)))
+                ->SetBlock84(Address(
+                    S3RE_CALL(kReadPlayerStatus, Lobby_ReadGamePlayerStatus)(AsPointer(message), nullptr, status)));
         }
     }
     return Address(self);
@@ -1149,7 +1146,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf21_sub48(void* self, void* 
         const std::uint32_t d12 = S3RE_CALL(kReadDword12, Lobby_ReadMessageDword12)(AsPointer(message), nullptr);
         const std::uint32_t d8 = S3RE_CALL(kReadDword8, Lobby_ReadMessageDword8)(AsPointer(message), nullptr);
         const std::uint32_t d4 = S3RE_CALL(kReadDword4, Lobby_ReadMessageDword4)(AsPointer(message), nullptr);
-        S3RE_CALL(kGroupSetSettings, LobbyClient_CGroup_SetSettings78)(AsPointer(target), nullptr, d4, d8, d12);
+        (reinterpret_cast<lobby::Group*>(AsPointer(target)))->SetSettings78(d4, d8, d12);
     }
     return Address(self);
 }
@@ -1891,7 +1888,7 @@ std::uint32_t __fastcall WrongAddVisible(void* self, void* edx, std::uint32_t gr
         Find(groups, group, kFindInsert, &position);
         return Call(kGroupInsertAt, Address(groups), position, group);
     }
-    return LobbyClient_CGroup_AddVisibleGroup(self, edx, group);
+    return LobbyClient_CGroup_AddVisibleGroup(reinterpret_cast<lobby::Group*>(self), edx, group);
 }
 
 }  // namespace

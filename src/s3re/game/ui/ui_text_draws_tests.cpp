@@ -24,7 +24,7 @@
 namespace s3re::game {
 
 // The functions under test (ui_text_draws.cpp, ui_dialog_fonts.cpp).
-HDC __fastcall CScreenElement_GetClippedDC(std::uintptr_t self, void* edx, std::uint32_t surface, std::int32_t left,
+HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement* self, void* edx, std::uint32_t surface, std::int32_t left,
                                            std::int32_t top, std::int32_t right, std::int32_t bottom);
 std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void* edx, std::uint32_t surface, const RECT* clip,
                                          std::uint32_t b);
@@ -466,7 +466,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
             return WithFakes(args, [&] {
                 const RECT clip = *reinterpret_cast<const RECT*>(base + kClip);
                 return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                    fn(base + kit::kThis, nullptr, static_cast<std::uint32_t>(base + kSurface), clip.left, clip.top,
+                    fn(test::AnyPointer(base + kit::kThis), nullptr, static_cast<std::uint32_t>(base + kSurface), clip.left, clip.top,
                        clip.right, clip.bottom)));
             });
         };
@@ -596,7 +596,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
 // Wrong versions for the harness check.
 HDC __fastcall WrongGetClippedDC(std::uintptr_t self, void* edx, std::uint32_t surface, std::int32_t left,
                                  std::int32_t top, std::int32_t right, std::int32_t bottom) {
-    return CScreenElement_GetClippedDC(self, edx, surface, left, top, right, bottom + 1);  // one row more
+    return CScreenElement_GetClippedDC(reinterpret_cast<ui::CScreenElement*>(self), edx, surface, left, top, right, bottom + 1);  // one row more
 }
 std::int32_t __fastcall WrongStaticTextDraw(ui::CStaticText* self, void* edx, std::uint32_t surface,
                                             const RECT* clip, std::uint32_t b) {
@@ -689,7 +689,7 @@ S3RE_TEST(UiTextDraws_ComparisonDetectsWrongImplementation) {
         const char* name;
         void (*patch)(Functions&);
     } kWrong[] = {
-        {"CScreenElement::GetClippedDC", [](Functions& f) { f.getClippedDC = &WrongGetClippedDC; }},
+        {"CScreenElement::GetClippedDC", [](Functions& f) { f.getClippedDC = test::AnyFunction(&WrongGetClippedDC); }},
         {"CStaticText::Draw", [](Functions& f) { f.staticTextDraw = &WrongStaticTextDraw; }},
         {"Dialog::GetLineHeight", [](Functions& f) { f.getLineHeight = &WrongGetLineHeight; }},
         {"DirectX::CSurface::ReleaseDC", [](Functions& f) { f.surfaceReleaseDC = &WrongSurfaceReleaseDC; }},

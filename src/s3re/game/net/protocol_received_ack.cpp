@@ -28,6 +28,7 @@
 // 0x68cf88). The library's empty error-hook call (0x59f200) is left out.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -57,7 +58,7 @@ std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, vo
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*,
                                                            std::uint32_t index);  // game/net/protocol_lists.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(void* self, void* edx);    // game/net/protocol_lifetime.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);    // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void*,
                                                        std::uint32_t key);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_RemoveKey_609c10(void* self, void*,
@@ -209,7 +210,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(void* self, v
     const std::uint32_t* const sends =
         static_cast<const std::uint32_t*>(Ptr(ValueBefore(FindOrInsertNode(&p->sends, msgid), kCountBeforeNode)));
     void* const block = Ptr(ValueBefore(FindOrInsertNode(&p->unacknowledged, msgid), kBlockBeforeNode));
-    p->ackedBytes += S3RE_CALL(kBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr) * *sends;
+    p->ackedBytes += S3RE_CALL(kBlockSize, Lobby_CLMMessageBlock_GetSize)(reinterpret_cast<framework::CLMMessageBlock*>(block), nullptr) * *sends;
     p->ackedSends += *static_cast<const std::uint32_t*>(
         Ptr(ValueBefore(FindOrInsertNode(&p->sends, msgid), kCountBeforeNode)));
     p->ackedBlocks += 1;

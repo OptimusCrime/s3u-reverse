@@ -98,7 +98,7 @@ std::uint32_t __fastcall CComputerPlayer_AddNote(void* self, void*, std::uint32_
 std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
 std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
 void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
-void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+void* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
 

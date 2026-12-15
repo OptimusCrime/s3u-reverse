@@ -69,8 +69,6 @@ using lobby::Triple;
 using Get0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Get1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Get3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-using Void0Fn = void(__fastcall*)(void* self, void* edx);
-using Void1Fn = void(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 namespace {
 
@@ -91,161 +89,159 @@ T* AsPointer(std::uint32_t value) {
 }  // namespace
 
 // The replacements are declared here so that the tests below can name them.
-std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetBlock54(void* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall LobbyClient_CGroup_GetCountOr78(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetBlock84(void* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall LobbyClient_CGroup_GetFlag80(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetVectorB8(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetVectorD4(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector100(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_Less(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CGroup_SetSettings78(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(lobby::Player* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_GetBlock54(lobby::Group* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CGroup_GetCountOr78(lobby::Group* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_GetBlock84(lobby::Group* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CGroup_GetFlag80(lobby::Group* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(lobby::Group* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_GetVectorB8(lobby::Group* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_GetVectorD4(lobby::Group* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_GetVector100(lobby::Group* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_Less(lobby::Group* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_SetSettings78(lobby::Group* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                          std::uint32_t c);
-void __fastcall LobbyClient_CGroup_SetBlock84(void* self, void* edx, std::uint32_t source);
+void __fastcall LobbyClient_CGroup_SetBlock84(lobby::Group* self, void* edx, std::uint32_t source);
 std::uint32_t __fastcall LobbyClient_CChatMessage_Construct(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CChatMessage_GetUnk1c(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(void* self, void* edx);
-void __fastcall LobbyClient_CPrivateChat_SetFlag174(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(lobby::PrivateChat* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(lobby::PrivateChat* self, void* edx);
+void __fastcall LobbyClient_CPrivateChat_SetFlag174(lobby::PrivateChat* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(void* self, void* edx, std::uint32_t a,
                                                              std::uint32_t b, std::uint32_t c);
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetMember11c(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetMember11c(lobby::LobbySession* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self, void* edx);
 std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self, void* edx);
 
 // ---------------------------------------------------------------------------
 // CPlayer
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x005da4e0, LobbyClient_CPlayer_GetAddress, Get0Fn, Original_LobbyClient_CPlayer_GetAddress,
+S3RE_HOOK(0x005da4e0, LobbyClient_CPlayer_GetAddress, decltype(&LobbyClient_CPlayer_GetAddress), Original_LobbyClient_CPlayer_GetAddress,
           LobbyClient_CPlayer_GetAddress);
 
 // Purpose: the player's lobby address record.
-std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(void* self, void* /*edx*/) {
-    return Word(As<Player>(self)->address);
+std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void* /*edx*/) {
+    return Word(self->address);
 }
 
-S3RE_HOOK(0x005da4f0, LobbyClient_CPlayer_GetUnk50, Get0Fn, Original_LobbyClient_CPlayer_GetUnk50,
+S3RE_HOOK(0x005da4f0, LobbyClient_CPlayer_GetUnk50, decltype(&LobbyClient_CPlayer_GetUnk50), Original_LobbyClient_CPlayer_GetUnk50,
           LobbyClient_CPlayer_GetUnk50);
 
 // Purpose: a player field of unknown meaning (+0x50).
-std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(void* self, void* /*edx*/) { return As<Player>(self)->unk50; }
+std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(lobby::Player* self, void* /*edx*/) { return self->unk50; }
 
 // ---------------------------------------------------------------------------
 // CGroup
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x005db4c0, LobbyClient_CGroup_GetBlock54, Get1Fn, Original_LobbyClient_CGroup_GetBlock54,
+S3RE_HOOK(0x005db4c0, LobbyClient_CGroup_GetBlock54, decltype(&LobbyClient_CGroup_GetBlock54), Original_LobbyClient_CGroup_GetBlock54,
           LobbyClient_CGroup_GetBlock54);
 
 // Purpose: a copy of a 16-byte part of the group's record at +0x30.
-std::uint32_t __fastcall LobbyClient_CGroup_GetBlock54(void* self, void* /*edx*/, std::uint32_t result) {
+std::uint32_t __fastcall LobbyClient_CGroup_GetBlock54(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
     auto* const out = AsPointer<std::uint32_t>(result);
-    const Group* const group = As<Group>(self);
+    const Group* const group = self;
     for (int i = 0; i < 4; ++i) {
         out[i] = group->block54[i];
     }
     return result;
 }
 
-S3RE_HOOK(0x005db4f0, LobbyClient_CGroup_GetCountOr78, Get0Fn, Original_LobbyClient_CGroup_GetCountOr78,
+S3RE_HOOK(0x005db4f0, LobbyClient_CGroup_GetCountOr78, decltype(&LobbyClient_CGroup_GetCountOr78), Original_LobbyClient_CGroup_GetCountOr78,
           LobbyClient_CGroup_GetCountOr78);
 
 // Purpose: probably the group's member count: the entries of the vector at
 // +0x9c, or the stored value at +0x78 while that vector is empty.
-std::uint32_t __fastcall LobbyClient_CGroup_GetCountOr78(void* self, void* /*edx*/) {
-    const Group* const group = As<Group>(self);
+std::uint32_t __fastcall LobbyClient_CGroup_GetCountOr78(lobby::Group* self, void* /*edx*/) {
+    const Group* const group = self;
     return group->vector9cCount != 0 ? group->vector9cCount : group->settings78[0];
 }
 
-S3RE_HOOK(0x005db500, LobbyClient_CGroup_GetBlock84, Get1Fn, Original_LobbyClient_CGroup_GetBlock84,
+S3RE_HOOK(0x005db500, LobbyClient_CGroup_GetBlock84, decltype(&LobbyClient_CGroup_GetBlock84), Original_LobbyClient_CGroup_GetBlock84,
           LobbyClient_CGroup_GetBlock84);
 
 // Purpose: a copy of the group's 24-byte record at +0x84.
-std::uint32_t __fastcall LobbyClient_CGroup_GetBlock84(void* self, void* /*edx*/, std::uint32_t result) {
+std::uint32_t __fastcall LobbyClient_CGroup_GetBlock84(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
     auto* const out = AsPointer<std::uint32_t>(result);
-    const Group* const group = As<Group>(self);
+    const Group* const group = self;
     for (int i = 0; i < 6; ++i) {
         out[i] = group->block84[i];
     }
     return result;
 }
 
-S3RE_HOOK(0x005db520, LobbyClient_CGroup_GetFlag80, Get0Fn, Original_LobbyClient_CGroup_GetFlag80,
+S3RE_HOOK(0x005db520, LobbyClient_CGroup_GetFlag80, decltype(&LobbyClient_CGroup_GetFlag80), Original_LobbyClient_CGroup_GetFlag80,
           LobbyClient_CGroup_GetFlag80);
 
 // Purpose: bit 0 of the group's third setting (+0x80).
-std::uint32_t __fastcall LobbyClient_CGroup_GetFlag80(void* self, void* /*edx*/) {
-    return As<Group>(self)->settings78[2] & 1;
+std::uint32_t __fastcall LobbyClient_CGroup_GetFlag80(lobby::Group* self, void* /*edx*/) {
+    return self->settings78[2] & 1;
 }
 
-S3RE_HOOK(0x005db530, LobbyClient_CGroup_GetVector9c, Get0Fn, Original_LobbyClient_CGroup_GetVector9c,
+S3RE_HOOK(0x005db530, LobbyClient_CGroup_GetVector9c, decltype(&LobbyClient_CGroup_GetVector9c), Original_LobbyClient_CGroup_GetVector9c,
           LobbyClient_CGroup_GetVector9c);
 
 // Purpose: the group's vector at +0x9c (probably its players).
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(void* self, void* /*edx*/) {
-    return Word(As<Group>(self)->vector9c);
+std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(lobby::Group* self, void* /*edx*/) {
+    return Word(self->vector9c);
 }
 
-S3RE_HOOK(0x005db540, LobbyClient_CGroup_GetVectorB8, Get0Fn, Original_LobbyClient_CGroup_GetVectorB8,
+S3RE_HOOK(0x005db540, LobbyClient_CGroup_GetVectorB8, decltype(&LobbyClient_CGroup_GetVectorB8), Original_LobbyClient_CGroup_GetVectorB8,
           LobbyClient_CGroup_GetVectorB8);
 
 // Purpose: the group's vector at +0xb8.
-std::uint32_t __fastcall LobbyClient_CGroup_GetVectorB8(void* self, void* /*edx*/) {
-    return Word(As<Group>(self)->vectorB8);
+std::uint32_t __fastcall LobbyClient_CGroup_GetVectorB8(lobby::Group* self, void* /*edx*/) {
+    return Word(self->vectorB8);
 }
 
-S3RE_HOOK(0x005db550, LobbyClient_CGroup_GetVectorD4, Get0Fn, Original_LobbyClient_CGroup_GetVectorD4,
+S3RE_HOOK(0x005db550, LobbyClient_CGroup_GetVectorD4, decltype(&LobbyClient_CGroup_GetVectorD4), Original_LobbyClient_CGroup_GetVectorD4,
           LobbyClient_CGroup_GetVectorD4);
 
 // Purpose: the group's vector at +0xd4.
-std::uint32_t __fastcall LobbyClient_CGroup_GetVectorD4(void* self, void* /*edx*/) {
-    return Word(As<Group>(self)->vectorD4);
+std::uint32_t __fastcall LobbyClient_CGroup_GetVectorD4(lobby::Group* self, void* /*edx*/) {
+    return Word(self->vectorD4);
 }
 
-S3RE_HOOK(0x005db560, LobbyClient_CGroup_GetVector100, Get0Fn, Original_LobbyClient_CGroup_GetVector100,
+S3RE_HOOK(0x005db560, LobbyClient_CGroup_GetVector100, decltype(&LobbyClient_CGroup_GetVector100), Original_LobbyClient_CGroup_GetVector100,
           LobbyClient_CGroup_GetVector100);
 
 // Purpose: the group's vector at +0x100.
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector100(void* self, void* /*edx*/) {
-    return Word(As<Group>(self)->vector100);
+std::uint32_t __fastcall LobbyClient_CGroup_GetVector100(lobby::Group* self, void* /*edx*/) {
+    return Word(self->vector100);
 }
 
-S3RE_HOOK(0x005db570, LobbyClient_CGroup_Less, Get1Fn, Original_LobbyClient_CGroup_Less, LobbyClient_CGroup_Less);
+S3RE_HOOK(0x005db570, LobbyClient_CGroup_Less, decltype(&LobbyClient_CGroup_Less), Original_LobbyClient_CGroup_Less, LobbyClient_CGroup_Less);
 
 // Purpose: the order of the sorted group vectors: by group id.
-std::uint32_t __fastcall LobbyClient_CGroup_Less(void* self, void* /*edx*/, std::uint32_t other) {
-    return As<Group>(self)->id < AsPointer<Group>(other)->id ? 1 : 0;
+std::uint32_t __fastcall LobbyClient_CGroup_Less(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
+    return self->id < AsPointer<Group>(other)->id ? 1 : 0;
 }
 
-S3RE_HOOK(0x005dbf60, LobbyClient_CGroup_SetSettings78, Get3Fn, Original_LobbyClient_CGroup_SetSettings78,
+S3RE_HOOK(0x005dbf60, LobbyClient_CGroup_SetSettings78, decltype(&LobbyClient_CGroup_SetSettings78), Original_LobbyClient_CGroup_SetSettings78,
           LobbyClient_CGroup_SetSettings78);
 
 // Purpose: sets the group's three settings at +0x78 (meaning unknown).
-std::uint32_t __fastcall LobbyClient_CGroup_SetSettings78(void* self, void* /*edx*/, std::uint32_t a,
+std::uint32_t __fastcall LobbyClient_CGroup_SetSettings78(lobby::Group* self, void* /*edx*/, std::uint32_t a,
                                                          std::uint32_t b, std::uint32_t c) {
-    Group* const group = As<Group>(self);
-    group->settings78[0] = a;
-    group->settings78[1] = b;
-    group->settings78[2] = c;
+    self->settings78[0] = a;
+    self->settings78[1] = b;
+    self->settings78[2] = c;
     return c;  // EAX: the last value the original loaded
 }
 
-S3RE_HOOK(0x005dc1c0, LobbyClient_CGroup_SetBlock84, Void1Fn, Original_LobbyClient_CGroup_SetBlock84,
+S3RE_HOOK(0x005dc1c0, LobbyClient_CGroup_SetBlock84, decltype(&LobbyClient_CGroup_SetBlock84), Original_LobbyClient_CGroup_SetBlock84,
           LobbyClient_CGroup_SetBlock84);
 
 // Purpose: sets the group's 24-byte record at +0x84.
-void __fastcall LobbyClient_CGroup_SetBlock84(void* self, void* /*edx*/, std::uint32_t source) {
+void __fastcall LobbyClient_CGroup_SetBlock84(lobby::Group* self, void* /*edx*/, std::uint32_t source) {
     const auto* const in = AsPointer<const std::uint32_t>(source);
-    Group* const group = As<Group>(self);
     for (int i = 0; i < 6; ++i) {
-        group->block84[i] = in[i];
+        self->block84[i] = in[i];
     }
 }
 
@@ -282,44 +278,44 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_GetUnk1c(void* self, void* /*e
 // CPrivateChat
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x005dc750, LobbyClient_CPrivateChat_IsFlag174, Get0Fn, Original_LobbyClient_CPrivateChat_IsFlag174,
+S3RE_HOOK(0x005dc750, LobbyClient_CPrivateChat_IsFlag174, decltype(&LobbyClient_CPrivateChat_IsFlag174), Original_LobbyClient_CPrivateChat_IsFlag174,
           LobbyClient_CPrivateChat_IsFlag174);
 
 // Purpose: the private chat's flag at +0x174 (set by SetFlag174; probably
 // "answered" or "closed").
-std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(void* self, void* /*edx*/) {
-    return As<PrivateChat>(self)->flag174;  // AL; callers test AL only
+std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(lobby::PrivateChat* self, void* /*edx*/) {
+    return self->flag174;  // AL; callers test AL only
 }
 
-S3RE_HOOK(0x005dc760, LobbyClient_CPrivateChat_GetPartner, Get0Fn, Original_LobbyClient_CPrivateChat_GetPartner,
+S3RE_HOOK(0x005dc760, LobbyClient_CPrivateChat_GetPartner, decltype(&LobbyClient_CPrivateChat_GetPartner), Original_LobbyClient_CPrivateChat_GetPartner,
           LobbyClient_CPrivateChat_GetPartner);
 
 // Purpose: the other player of a private chat.
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(void* self, void* /*edx*/) {
-    return Word(&As<PrivateChat>(self)->partner);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self, void* /*edx*/) {
+    return Word(&self->partner);
 }
 
-S3RE_HOOK(0x005dc770, LobbyClient_CPrivateChat_GetUnk178Address, Get0Fn,
+S3RE_HOOK(0x005dc770, LobbyClient_CPrivateChat_GetUnk178Address, decltype(&LobbyClient_CPrivateChat_GetUnk178Address),
           Original_LobbyClient_CPrivateChat_GetUnk178Address, LobbyClient_CPrivateChat_GetUnk178Address);
 
 // Purpose: the address of the private chat's field at +0x178.
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(void* self, void* /*edx*/) {
-    return Word(&As<PrivateChat>(self)->unk178);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(lobby::PrivateChat* self, void* /*edx*/) {
+    return Word(&self->unk178);
 }
 
-S3RE_HOOK(0x005dc800, LobbyClient_CPrivateChat_SetFlag174, Void0Fn, Original_LobbyClient_CPrivateChat_SetFlag174,
+S3RE_HOOK(0x005dc800, LobbyClient_CPrivateChat_SetFlag174, decltype(&LobbyClient_CPrivateChat_SetFlag174), Original_LobbyClient_CPrivateChat_SetFlag174,
           LobbyClient_CPrivateChat_SetFlag174);
 
 // Purpose: sets the private chat's flag at +0x174.
-void __fastcall LobbyClient_CPrivateChat_SetFlag174(void* self, void* /*edx*/) { As<PrivateChat>(self)->flag174 = 1; }
+void __fastcall LobbyClient_CPrivateChat_SetFlag174(lobby::PrivateChat* self, void* /*edx*/) { self->flag174 = 1; }
 
-S3RE_HOOK(0x005dc780, LobbyClient_CPrivateChat_Equal, Get1Fn, Original_LobbyClient_CPrivateChat_Equal,
+S3RE_HOOK(0x005dc780, LobbyClient_CPrivateChat_Equal, decltype(&LobbyClient_CPrivateChat_Equal), Original_LobbyClient_CPrivateChat_Equal,
           LobbyClient_CPrivateChat_Equal);
 
 // Purpose: two private chats are the same when they are with the same
 // player.
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(void* self, void* /*edx*/, std::uint32_t other) {
-    return S3RE_CALL(kEqualField4, Lobby_EqualField4)(&As<PrivateChat>(self)->partner, nullptr,
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self, void* /*edx*/, std::uint32_t other) {
+    return S3RE_CALL(kEqualField4, Lobby_EqualField4)(&self->partner, nullptr,
                                                       &AsPointer<PrivateChat>(other)->partner);
 }
 
@@ -354,21 +350,21 @@ std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(void* self, void* /*ed
 // CLobbySession and the virtual-base getter
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x005c6150, LobbyClient_CLobbySession_GetMember11c, Get0Fn,
+S3RE_HOOK(0x005c6150, LobbyClient_CLobbySession_GetMember11c, decltype(&LobbyClient_CLobbySession_GetMember11c),
           Original_LobbyClient_CLobbySession_GetMember11c, LobbyClient_CLobbySession_GetMember11c);
 
 // Purpose: the session's member at +0x11c (meaning unknown).
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetMember11c(void* self, void* /*edx*/) {
-    return Word(As<lobby::LobbySession>(self)->groups11c);
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetMember11c(lobby::LobbySession* self, void* /*edx*/) {
+    return Word(self->groups11c);
 }
 
-S3RE_HOOK(0x005cb7d0, LobbyClient_CLobbySession_IsConnectionLost, Get0Fn,
+S3RE_HOOK(0x005cb7d0, LobbyClient_CLobbySession_IsConnectionLost, decltype(&LobbyClient_CLobbySession_IsConnectionLost),
           Original_LobbyClient_CLobbySession_IsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost);
 
 // Purpose: whether the session lost its connection (checked first by most
 // session requests).
-std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self, void* /*edx*/) {
-    return As<lobby::LobbySession>(self)->connectionLost;  // AL; callers test AL only
+std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self, void* /*edx*/) {
+    return self->connectionLost;  // AL; callers test AL only
 }
 
 S3RE_HOOK(0x005c9e10, Lobby_GetVirtualBaseMember4_5c9e10, Get0Fn, Original_Lobby_GetVirtualBaseMember4_5c9e10,
@@ -521,7 +517,7 @@ const Case kCases[] = {
 #undef S3RE_RECORD_CASE
 
 // Wrong: compares the ids signed.
-std::uint32_t __fastcall WrongLess(void* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall WrongLess(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
     return static_cast<std::int32_t>(As<Group>(self)->id) <
                    static_cast<std::int32_t>(AsPointer<Group>(other)->id)
                ? 1
@@ -529,7 +525,7 @@ std::uint32_t __fastcall WrongLess(void* self, void* /*edx*/, std::uint32_t othe
 }
 
 // Wrong: ignores the third value.
-std::uint32_t __fastcall WrongStatusEqual(void* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall WrongStatusEqual(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
     const Triple* const mine = As<Triple>(self);
     const Triple* const theirs = AsPointer<Triple>(other);
     return mine->a == theirs->a && mine->b == theirs->b ? 1 : 0;

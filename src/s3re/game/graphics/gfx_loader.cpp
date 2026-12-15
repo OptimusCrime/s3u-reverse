@@ -121,7 +121,7 @@ namespace s3re::game {
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 void* __fastcall Win32_CFileNotFound_Construct(void* self, void*, const char* name, std::uint32_t mostDerived);  // framework/win32_describe.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall CGraphicsData_Close(void* self, void*);  // graphics/gfx_files.cpp
+void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void*);  // graphics/gfx_files.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);  // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall IsPathOnRemovableDrive(void*, void*, const msvc6::String* path, std::uint32_t otherwise);  // graphics/gfx_files.cpp
 std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t size);  // framework/win32_detach.cpp
@@ -394,8 +394,8 @@ void* __fastcall CGraphicsData_DeletingDestroy(void* self, void* edx, std::uint3
 void __fastcall CGraphicsData_Destroy(void* self, void* edx);
 String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,
                                                             const String* file);
-std::uint32_t __fastcall CGraphicsData_DetachFromMedium(void* self, void* edx, std::uint32_t otherwise);
-void __fastcall CGraphicsData_Open(void* self, void* edx, const void* format, const String* basePath,
+std::uint32_t __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
+void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* edx, const void* format, const String* basePath,
                                    std::uint32_t detachMode, std::uint32_t groupSet);
 
 using GfxConstructFn = decltype(&CGraphicsData_Construct);
@@ -525,8 +525,8 @@ S3RE_HOOK(0x005fa7c0, CGraphicsData_DetachFromMedium, GfxDetachFn, Original_CGra
 
 // Purpose: when the graphics come from a CD (or removable drive), copies
 // all mapped files into memory so the CD can be taken out.
-std::uint32_t __fastcall CGraphicsData_DetachFromMedium(void* self, void* /*edx*/, std::uint32_t otherwise) {
-    CGraphicsData* const gfx = static_cast<CGraphicsData*>(self);
+std::uint32_t __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t otherwise) {
+    CGraphicsData* const gfx = reinterpret_cast<CGraphicsData*>(self);
     const std::uint32_t removable = CallAt<RemovableFn>(CallAddress(S3RE_CALL(kIsPathOnRemovableDrive, IsPathOnRemovableDrive)))(self, nullptr, &gfx->name, otherwise);
     if ((removable & 0xff) == 0) {
         return removable;
@@ -552,9 +552,9 @@ S3RE_HOOK(0x005f6fd0, CGraphicsData_Open, GfxOpenFn, Original_CGraphicsData_Open
 // Purpose: loads the graphics: finds the GFX folder, maps every graphics
 // file of the screen's pixel format into memory and records where its
 // tables are.
-void __fastcall CGraphicsData_Open(void* self, void* /*edx*/, const void* format, const String* basePath,
+void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, const void* format, const String* basePath,
                                    std::uint32_t detachMode, std::uint32_t groupSet) {
-    CGraphicsData* const gfx = static_cast<CGraphicsData*>(self);
+    CGraphicsData* const gfx = reinterpret_cast<CGraphicsData*>(self);
     std::uint8_t allocator = 0;
 
     // The searched file name and the 70 group names.

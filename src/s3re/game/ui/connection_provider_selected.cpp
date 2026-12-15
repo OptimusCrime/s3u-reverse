@@ -47,6 +47,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -90,7 +91,7 @@ std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(watcom::V
                                                                        std::uint32_t n);
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void*, std::uint32_t show, std::uint32_t child);
 
 namespace {
 

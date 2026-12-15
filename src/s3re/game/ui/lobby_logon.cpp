@@ -44,6 +44,8 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -90,9 +92,9 @@ msvc6::String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, msvc6::Str
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_RunModalDialog(std::uintptr_t self, void*, std::uint32_t dialog);
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*);
+std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 

@@ -37,9 +37,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void*);  // game/net/protocol_messages.cpp
 ::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
-    void* self, void*);  // game/net/protocol_messages.cpp
+    framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
 std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void*,
                                                      std::uint32_t index);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
@@ -64,7 +63,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kGetSize = 0x006021b0;          // CLMGeneric::GetSize
 constexpr std::uintptr_t kGetData = 0x00602580;          // CLMGeneric::GetData
 constexpr std::uintptr_t kCheckedAt = 0x00600f10;        // CMemoryBlock::CheckedAt(index)
 constexpr std::uintptr_t kUIntVectorConstruct = 0x0044ce10;  // WCVectorBase<unsigned int>(capacity, grow)
@@ -89,16 +87,16 @@ std::uint32_t Word(const void* p) {
 }
 
 std::uint32_t GetSize(void* message) {
-    return S3RE_CALL(kGetSize, Lobby_CLMGeneric_GetSize)(message, nullptr);
+    return (reinterpret_cast<framework::CLMGeneric*>(message))->GetSize();
 }
 
 }  // namespace
 
-using ReadDwordListFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result);
+using ReadDwordListFn = VectorBase*(__fastcall*)(framework::CLMGeneric* self, void* edx, VectorBase* result);
 
 // Purpose: Reads a lobby message whose payload is a list of dwords (ids,
 // probably) into a sorted vector.
-VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(void* self, void* /*edx*/, VectorBase* result) {
+VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
     VectorBase list;
     bool resultBegun = false;
     bool done = false;
@@ -149,7 +147,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(void* self, void* /*edx*/,
     return result;
 }
 
-S3RE_HOOK(0x00603580, Lobby_CLMGeneric_ReadDwordList, ReadDwordListFn, Original_Lobby_CLMGeneric_ReadDwordList,
+S3RE_HOOK(0x00603580, Lobby_CLMGeneric_ReadDwordList, decltype(&Lobby_CLMGeneric_ReadDwordList), Original_Lobby_CLMGeneric_ReadDwordList,
           Lobby_CLMGeneric_ReadDwordList);
 
 #if S3RE_WITH_TESTS
@@ -196,7 +194,7 @@ void Compare(test::Context& ctx, ReadDwordListFn ours, int cases) {
                 test::scene::Put32(kMessage + 8, test::scene::SceneAt(kBuffer));
                 test::scene::Put32(kMessage + 0xc, used);
                 test::scene::Put32(kMessage + 0x10, used);
-                return Word(f(test::scene::ScenePtr(kMessage), nullptr,
+                return Word(f(test::AnyPointer(test::scene::ScenePtr(kMessage)), nullptr,
                               reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
                        test::scene::SceneAt(0);
             });
@@ -210,7 +208,7 @@ void Compare(test::Context& ctx, ReadDwordListFn ours, int cases) {
 }
 
 // Wrong: the result's +4 differs.
-VectorBase* __fastcall WrongReadDwordList(void* self, void* edx, VectorBase* result) {
+VectorBase* __fastcall WrongReadDwordList(framework::CLMGeneric* self, void* edx, VectorBase* result) {
     Lobby_CLMGeneric_ReadDwordList(self, edx, result);
     result->unk04 ^= 1;
     return result;

@@ -51,10 +51,12 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -108,7 +110,7 @@ void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_shared_data.cpp
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
                                                                            std::int32_t index);
@@ -128,7 +130,7 @@ std::uint32_t __fastcall CListBox_AddItem(std::uintptr_t self, void*, std::uintp
 std::uint32_t __fastcall CListBox_SetSelection(std::uintptr_t self, void*, std::uint32_t index,
                                                std::uint32_t ensureVisible);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -547,7 +549,7 @@ void FillPlayers(std::uintptr_t self, Frame& f, volatile int& state) {
     }
     // The callee owns the argument: state 9 before the call.
     state = 9;
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(Field(self, kStatusText)), nullptr,
+    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(Field(self, kStatusText)), nullptr,
                                                    *f.argument);
 }
 

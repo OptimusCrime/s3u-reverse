@@ -123,9 +123,9 @@ std::uint8_t* __fastcall Lobby_MemoryBlock_At(void* self, void* edx, std::uint32
 std::uint32_t __fastcall Lobby_MemoryBlock_Equal(void* self, void* edx, const void* other);
 std::uint32_t __fastcall Lobby_MemoryBlock_Copy(void* self, void* edx, const void* other);
 std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(void* self, void* edx);
-std::uint32_t __fastcall Lobby_CLMGeneric_SetHeader(void* self, void* edx, std::uint32_t header);
+std::uint32_t __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t header);
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall Lobby_CLMGeneric_Equal(void* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* edx, const void* other);
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* edx);
 
 S3RE_HOOK(0x00601270, Lobby_MemoryBlock_Size, SizeFn, Original_Lobby_MemoryBlock_Size, Lobby_MemoryBlock_Size);
@@ -264,13 +264,13 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(void* self, void* /*edx*/) {
     return Lobby_FreeBlock_601250(self, nullptr);
 }
 
-S3RE_HOOK(0x00603270, Lobby_CLMGeneric_SetHeader, OneArgFn, Original_Lobby_CLMGeneric_SetHeader,
+S3RE_HOOK(0x00603270, Lobby_CLMGeneric_SetHeader, decltype(&Lobby_CLMGeneric_SetHeader), Original_Lobby_CLMGeneric_SetHeader,
           Lobby_CLMGeneric_SetHeader);
 
 // Purpose: Writes a protocol message's header dword (message id and size)
 // at the start of its bytes.
-std::uint32_t __fastcall Lobby_CLMGeneric_SetHeader(void* self, void* /*edx*/, std::uint32_t header) {
-    void* block = &Generic(self)->block;
+std::uint32_t __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t header) {
+    void* block = &self->block;
     if (Lobby_MemoryBlock_Size(block, nullptr) == 0) {
         return Lobby_MemoryBlock_AppendBytes(block, nullptr, &header, 4);
     }
@@ -289,15 +289,15 @@ std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void* /*edx*/, s
     Lobby_CMemoryBlock_Construct(&Generic(self)->block, nullptr);
     const std::uint32_t header = (id & 0xFFu) | (4u << 16);
     Generic(self)->vtable = vtables::kCLMGeneric;
-    Lobby_CLMGeneric_SetHeader(self, nullptr, header);
+    Lobby_CLMGeneric_SetHeader(reinterpret_cast<framework::CLMGeneric*>(self), nullptr, header);
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
-S3RE_HOOK(0x006027d0, Lobby_CLMGeneric_Equal, ObjArgFn, Original_Lobby_CLMGeneric_Equal, Lobby_CLMGeneric_Equal);
+S3RE_HOOK(0x006027d0, Lobby_CLMGeneric_Equal, decltype(&Lobby_CLMGeneric_Equal), Original_Lobby_CLMGeneric_Equal, Lobby_CLMGeneric_Equal);
 
 // Purpose: Compares two protocol messages byte by byte.
-std::uint32_t __fastcall Lobby_CLMGeneric_Equal(void* self, void* /*edx*/, const void* other) {
-    return Lobby_MemoryBlock_Equal(&Generic(self)->block, nullptr, &Generic(other)->block);
+std::uint32_t __fastcall Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* /*edx*/, const void* other) {
+    return Lobby_MemoryBlock_Equal(&self->block, nullptr, &Generic(other)->block);
 }
 
 S3RE_HOOK(0x00602190, Lobby_CLMGeneric_Destroy, SizeFn, Original_Lobby_CLMGeneric_Destroy, Lobby_CLMGeneric_Destroy);
@@ -341,15 +341,15 @@ Ops OriginalOps() {
             Original_Lobby_MemoryBlock_Append,   Original_Lobby_MemoryBlock_AppendBytes,
             Original_Lobby_MemoryBlock_At,       Original_Lobby_MemoryBlock_Equal,
             Original_Lobby_MemoryBlock_Copy,     Original_Lobby_MemoryBlock_Destroy,
-            Original_Lobby_CLMGeneric_SetHeader, Original_Lobby_CLMGeneric_Construct,
-            Original_Lobby_CLMGeneric_Equal,     Original_Lobby_CLMGeneric_Destroy};
+            reinterpret_cast<OneArgFn>(Original_Lobby_CLMGeneric_SetHeader), Original_Lobby_CLMGeneric_Construct,
+            reinterpret_cast<ObjArgFn>(Original_Lobby_CLMGeneric_Equal),     Original_Lobby_CLMGeneric_Destroy};
 }
 
 Ops OurOps() {
     return {&Lobby_MemoryBlock_Size,     &Lobby_MemoryBlock_Reserve, &Lobby_MemoryBlock_Append,
             &Lobby_MemoryBlock_AppendBytes, &Lobby_MemoryBlock_At,   &Lobby_MemoryBlock_Equal,
-            &Lobby_MemoryBlock_Copy,     &Lobby_MemoryBlock_Destroy, &Lobby_CLMGeneric_SetHeader,
-            &Lobby_CLMGeneric_Construct, &Lobby_CLMGeneric_Equal,    &Lobby_CLMGeneric_Destroy};
+            &Lobby_MemoryBlock_Copy,     &Lobby_MemoryBlock_Destroy, reinterpret_cast<OneArgFn>(&Lobby_CLMGeneric_SetHeader),
+            &Lobby_CLMGeneric_Construct, reinterpret_cast<ObjArgFn>(&Lobby_CLMGeneric_Equal),    &Lobby_CLMGeneric_Destroy};
 }
 
 constexpr int kMessages = 4;

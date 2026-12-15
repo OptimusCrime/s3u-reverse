@@ -50,7 +50,6 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_CEvaLand_ReevaluateAroundTile(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_evaland_cells.cpp
 std::uint32_t __fastcall AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_BuildingRecordArea(const layout::Building* building);  // ai/ai_map_queries.cpp
@@ -115,7 +114,7 @@ struct Position {
 const void* PlayerNumber() { return &g_aiPlayerNumber.get(); }
 
 void Reevaluate(const Position& at) {
-    S3RE_CALL(kReevaluateAroundTile, AI_CEvaLand_ReevaluateAroundTile)(reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, at.x, at.y);
+    (reinterpret_cast<ai::AiLandEvaluation*>(g_aiLandEvaluation.get()))->ReevaluateAroundTile(at.x, at.y);
 }
 
 void SendWorkArea(std::uint32_t id, Position& at) {

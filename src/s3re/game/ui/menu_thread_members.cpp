@@ -105,6 +105,7 @@
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/menus_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -159,10 +160,10 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, voi
 // framework/win32_timer.cpp
 std::uint32_t __fastcall Win32_CTimer_Stop(game::framework::CTimer* self, void*);
 // graphics/directx_surface.cpp
-std::uint32_t __fastcall DirectX_CSurface_DDBltFast(void* self, void*, std::uint32_t x, std::uint32_t y, void* src,
+std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void*, std::uint32_t x, std::uint32_t y, void* src,
                                                     const RECT* srcRect, std::uint32_t flags);
 // graphics/gfx_files.cpp
-void __fastcall CGraphicsData_Close(void* self, void*);
+void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void*);
 // logic/message_queue.cpp
 std::uint32_t* __fastcall MessageQueue_Pop(MessageQueue* self, void*);
 // ui/drawer_stop_video.cpp
@@ -184,7 +185,7 @@ std::uint32_t __fastcall MenuDrawThread_SetActualScreen(std::uintptr_t self, voi
                                                         std::uint32_t screen);
 // ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
-std::uint32_t __fastcall CScreenElement_DrawClipped(void* self, void*, std::uint32_t surface, const RECT* clip);
+std::uint32_t __fastcall CScreenElement_DrawClipped(ui::CScreenElement* self, void*, std::uint32_t surface, const RECT* clip);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnLButtonDown();
 // ui/ui_dialog_globals.cpp
@@ -193,9 +194,9 @@ std::uint32_t __cdecl Dialog_Shutdown();
 std::uint32_t __fastcall CScreen_InitDialogs(std::uintptr_t self, void*, std::uint32_t surface,
                                              std::uint32_t graphicsData);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_PushModal(std::uintptr_t self, void*, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_screen_queue.cpp
-std::uint32_t __fastcall CScreenGroup_PopModal(std::uintptr_t self, void*, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, std::uint32_t child);
 
 namespace {
 

@@ -66,9 +66,9 @@ std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // g
 void* __fastcall CSoundData_GetEffect(void* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 std::int32_t __fastcall DirectX_CSoundEffect_Play(void* self, void*, std::int32_t volume, std::int32_t pan, std::uint32_t flags);  // framework/directx_sound_effect.cpp
 std::uint32_t __fastcall GfxDword_IsValid(void* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
 std::uint32_t __fastcall GfxDword_ListImageChecked_4b19c0(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_ListImageChecked(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_ListImage(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp

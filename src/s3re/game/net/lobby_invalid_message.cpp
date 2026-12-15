@@ -33,7 +33,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMGeneric_GetId(void* self, void*);  // game/net/protocol_messages.cpp
 void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                                      std::int32_t line);  // game/framework/win32_exceptions.cpp
 }  // namespace s3re::game
@@ -63,7 +62,7 @@ using InvalidMessageFn = void(__fastcall*)(void* self, void* edx, const void* bl
 // kind: logs its id and throws the lobby's data error.
 void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /*edx*/, const void* /*block*/,
                                                          const void* message) {
-    const std::uint32_t id = S3RE_CALL(kGetId, Lobby_CLMGeneric_GetId)(const_cast<void*>(message), nullptr) & 0xFF;
+    const std::uint32_t id = (reinterpret_cast<framework::CLMGeneric*>(const_cast<void*>(message)))->GetId() & 0xFF;
     GameDebugLog(texts::kInvalidMessage, id);
     // The original reuses the argument's stack slot for the allocators.
     std::uint8_t allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(message));
@@ -146,7 +145,8 @@ void Compare(test::Context& ctx, InvalidMessageFn ours, int cases) {
 
 // Wrong: the id is not masked to its low byte.
 void __fastcall WrongInvalid(void* self, void* edx, const void* block, const void* message) {
-    GameDebugLog(texts::kInvalidMessage, S3RE_CALL(kGetId, Lobby_CLMGeneric_GetId)(const_cast<void*>(message), nullptr));
+    GameDebugLog(texts::kInvalidMessage,
+                 (reinterpret_cast<framework::CLMGeneric*>(const_cast<void*>(message)))->GetId());
     Lobby_CLMMessageHandler_OnInvalidMessage(self, edx, block, message);
 }
 

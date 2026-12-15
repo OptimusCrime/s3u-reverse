@@ -39,7 +39,6 @@ namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*,
                                                    std::uint32_t capacity);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
@@ -161,7 +160,7 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*
         const std::uint32_t setup =
             Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
                      ->PlayerSetupById(static_cast<std::uint32_t>(player)));
-        const std::uint32_t netPlayer = S3RE_CALL(kNetPlayer, DirkPlayer_NetPlayer)(setup, nullptr);
+        const std::uint32_t netPlayer = (reinterpret_cast<DirkPlayer*>(setup))->NetPlayer();
         reinterpret_cast<Member4>(Slot(sender, kSendSlot))(thread->local_player, nullptr, netPlayer, 0, Word(&packet),
                                                            size + 4);
     }

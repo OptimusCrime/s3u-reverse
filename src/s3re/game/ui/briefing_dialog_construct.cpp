@@ -34,6 +34,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "msvc6/string.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -59,7 +60,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/controls.cpp
@@ -79,7 +79,7 @@ std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std
 std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
 std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_text_control_constructors.cpp
 std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived);
@@ -218,9 +218,9 @@ std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, 
             state = 0;
         }
         std::uint32_t backgroundSlot = 0;
-        const std::uint32_t background =
-            *reinterpret_cast<std::uint32_t*>(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer)(reinterpret_cast<void*>(graphicsData), nullptr, reinterpret_cast<std::uint32_t>(&backgroundSlot),
-                kBackgroundImage));
+        const std::uint32_t background = *reinterpret_cast<std::uint32_t*>(
+            (reinterpret_cast<gfx::CGraphicsData*>(graphicsData))
+                ->GuiImagePointer(reinterpret_cast<std::uint32_t>(&backgroundSlot), kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, background, 0);
         Field(self, kGraphicsData) = graphicsData;

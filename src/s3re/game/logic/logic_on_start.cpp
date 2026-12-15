@@ -71,6 +71,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
@@ -109,19 +110,19 @@ std::uint32_t __fastcall GameConfig_Dword80(const GameConfig* self, void*);  // 
 CGameData* __fastcall CGameData_Construct(CGameData* self, void*);  // world/game_data_ctor.cpp
 void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void*, fileformats::CMapFile* file);  // logic/load_save_game.cpp
 std::uint32_t __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uint32_t self, void*);  // net/net_player_setup.cpp
+std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*);  // net/net_player_setup.cpp
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);  // ui/game_settings_players.cpp
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
 std::uint32_t __fastcall GetMemberDword10(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __stdcall AI_LoadGlobals(void* file);  // ai/ai_state.cpp
 void __fastcall GameSettings_DeleteMapFile(GameSettings* self, void*);  // ui/game_settings_access.cpp
 std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const GameSettings* self, void*);  // ui/game_settings_access.cpp
-std::uint32_t __fastcall DirkPlayer_SavedValues(const void* self, void*, std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);  // framework/folded_getters.cpp
+std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);  // framework/folded_getters.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(void* self, void*);  // net/lobby_client.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(void* self, void*);  // net/lobby_client_records.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void*, std::uint32_t result);  // net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(void* self, void*, std::uint32_t result);  // net/lobby_player_records.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(lobby::Group* self, void*);  // net/lobby_client_records.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);  // net/lobby_group.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);  // net/lobby_player_records.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);  // net/lobby_group.cpp

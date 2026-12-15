@@ -94,6 +94,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/graphics/text_surface.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -133,7 +134,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall CGraphicsData_Open(void* self, void*, const void* format, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet);  // graphics/gfx_loader.cpp
+void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void*, const void* format, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet);  // graphics/gfx_loader.cpp
 void __fastcall GfxDword_DrawGuiImage(const void* self, void*, const gfx::SurfaceDesc* desc, std::uint32_t pos, gfx::ClipRect clip, std::uint32_t brightness);  // graphics/gfx_draw.cpp
 std::uint32_t __fastcall SurfaceCopy_SelectFastest(void* src, void* dst);  // framework/directx_surface_copy.cpp
 std::uint32_t __fastcall CLandscapeSurface_Create(framework::CLandscapeSurface* self, void*, std::int32_t width, std::int32_t height, std::uint32_t context, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);  // graphics/landscape_surface.cpp
@@ -144,17 +145,17 @@ std::uint32_t __fastcall GameConfig_Byte5A(const GameConfig* self, void*);  // f
 std::uint32_t __fastcall GameConfig_Byte5B(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword2C(std::uint32_t self, void*);  // net/net_help_types.cpp
 std::uint32_t __fastcall GameConfig_Dword28(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall CGraphicsData_LanguageCount(void* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CGraphicsData_LanguageCount(gfx::CGraphicsData* self, void*);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GameConfig_SetDword28(GameConfig* self, void*, std::uint32_t value);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall CGraphicsData_SetLanguage(void* self, void*, std::uint32_t language);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void*, std::uint32_t language);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);  // framework/game_config.cpp
 std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);  // framework/game_config.cpp
 void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(void* self, void*, std::uint32_t priority);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall CDrawer_DoFlip(CDrawer* self, void*);  // graphics/drawer_flip.cpp
 void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void*, void* surface, void* graphics);  // graphics/drawer_peer_messages.cpp
-std::uint32_t __fastcall CGraphicsData_DetachFromMedium(void* self, void*, std::uint32_t otherwise);  // graphics/gfx_loader.cpp
+std::uint32_t __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void*, std::uint32_t otherwise);  // graphics/gfx_loader.cpp
 std::uint32_t __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
 void __fastcall CSoundData_Open(void* self, void*, std::uint32_t window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
 void __fastcall CSoundData_DetachFromMedium(void* self, void*, std::uint32_t otherwise);  // sound/sound_data.cpp
@@ -165,8 +166,8 @@ std::uint32_t __fastcall GameConfig_Byte59(const GameConfig* self, void*);  // f
 std::uint32_t __fastcall CMouseSurface_Construct(void* self, void*);  // graphics/mouse_surface.cpp
 std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(void* self, void*);  // graphics/mouse_surface.cpp
 void* __fastcall CLandscapeSurface_Construct(void* self, void*, void* graphics);  // graphics/directx_surface.cpp
-std::uint32_t __fastcall CGraphicsData_GetPixelFormat(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
-void __fastcall CGraphicsData_Close(void* self, void*);  // graphics/gfx_files.cpp
+std::uint32_t __fastcall CGraphicsData_GetPixelFormat(gfx::CGraphicsData* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void*);  // graphics/gfx_files.cpp
 void __fastcall CGraphicsData_SetShadowMethod(void*, void*, std::uint32_t method);  // graphics/gfx_spans.cpp
 std::uint32_t __fastcall CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self, void*, std::uint32_t fn);  // graphics/landscape_surface.cpp
 std::uint32_t __fastcall CTextSurface_Construct(void* self, void*);  // graphics/text_surface.cpp

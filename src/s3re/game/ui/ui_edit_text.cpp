@@ -110,10 +110,7 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
 std::uint32_t __cdecl Dialog_Pen();
 std::uint32_t __cdecl Dialog_Surface();
 // ui/ui_control_members.cpp
-std::uint32_t __fastcall CControl_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
-                                       std::uint32_t b);
 // ui/ui_dialog_setters.cpp
-std::int32_t __fastcall DirectX_CSurface_DDGetDC(std::uintptr_t self, void*, std::uint32_t dcOut);
 std::uint32_t __fastcall CEditControl_NotifyRejectedChar(std::uintptr_t self, void*);
 // ui/ui_edit_text.cpp
 std::int32_t __fastcall CEditControl_ScrollToCursor(std::uintptr_t self, void*);
@@ -297,7 +294,6 @@ std::uint32_t Refresh(std::uintptr_t self) {
     return reinterpret_cast<InvalidateFn>(vtable[ui::element_slot::kInvalidate / 4])(element, nullptr);
 }
 
-constexpr std::uintptr_t kSurfaceDDGetDC = 0x00419ae0;  // DirectX::CSurface::DDGetDC (ours)
 constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;    // WideToNarrowString (ours; ECX = result, EDX = wide)
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string (ours)
 
@@ -310,7 +306,6 @@ constexpr std::int32_t kFirstVisible = 0x5c;
 constexpr std::int32_t kCursor = 0x60;
 }  // namespace sc
 
-constexpr std::uintptr_t kControlDraw = 0x004187d0;     // CControl::Draw (ours)
 constexpr std::uintptr_t kDialogPen = 0x00416c50;       // Dialog::Pen (ours)
 
 using WideTidyResultFn = std::uint32_t(__fastcall*)(WString* self, void* edx, std::uint32_t built);
@@ -389,7 +384,7 @@ std::int32_t __fastcall CEditControl_ScrollToCursor(std::uintptr_t self, void*) 
     using namespace ui::gdi;
     HDC dc = nullptr;
     Surface* surface = reinterpret_cast<Surface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)());
-    while (S3RE_CALL(kSurfaceDDGetDC, DirectX_CSurface_DDGetDC)(reinterpret_cast<std::uintptr_t>(surface), nullptr, reinterpret_cast<std::uint32_t>(&dc)) != 0) {
+    while ((reinterpret_cast<framework::CSurface*>(surface))->DDGetDC(reinterpret_cast<std::uint32_t>(&dc)) != 0) {
     }
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineEditFont, 1);
@@ -467,8 +462,7 @@ std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint
     source.Erase(0, g_stringNpos.get());
     source.Tidy(1);
 
-    S3RE_CALL(kControlDraw, CControl_Draw)(self + edd::kControl, nullptr, surface,
-                                           reinterpret_cast<std::uint32_t>(area), b);
+    (reinterpret_cast<ui::CControl*>(self + edd::kControl))->Draw(surface, reinterpret_cast<std::uint32_t>(area), b);
     const std::uintptr_t element = Element(self);
     const HDC dc = GetClippedDC(element, surface, *area);
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {

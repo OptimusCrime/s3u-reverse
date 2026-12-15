@@ -50,6 +50,7 @@
 #include "game/fileformats/map_file.h"
 #include "watcom/ptr_vector.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -102,7 +103,7 @@ void __fastcall CMapFile_Close(game::fileformats::CMapFile* self, void*);
 void __fastcall CMapFile_Destruct(game::fileformats::CMapFile* self, void*);
 void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CListView_Clear(std::uintptr_t self, void*);
 std::uint32_t __fastcall CListView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);

@@ -25,7 +25,6 @@ namespace s3re::game {
 // ui/main_menu_serial.cpp
 std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -46,7 +45,7 @@ std::uint32_t __fastcall MainMenu_OnSinglePlayerButton(std::uintptr_t self, void
         return serial;
     }
     const auto* vbptr = *reinterpret_cast<const std::int32_t* const*>(self + 4);
-    return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(self + 4 + vbptr[1], nullptr, kCommandSinglePlayer, 0);
+    return (reinterpret_cast<ui::CScreenElement*>(self + 4 + vbptr[1]))->PostCommand(kCommandSinglePlayer, 0);
 }
 
 using OnSinglePlayerButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t sender);
@@ -109,7 +108,7 @@ std::uint32_t __fastcall WrongOnSinglePlayerButton(std::uintptr_t self, void*, s
         return serial;
     }
     const auto* vbptr = *reinterpret_cast<const std::int32_t* const*>(self + 4);
-    return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(self + 4 + vbptr[1], nullptr, kCommandSinglePlayer + 1, 0);
+    return (reinterpret_cast<ui::CScreenElement*>(self + 4 + vbptr[1]))->PostCommand(kCommandSinglePlayer + 1, 0);
 }
 
 }  // namespace

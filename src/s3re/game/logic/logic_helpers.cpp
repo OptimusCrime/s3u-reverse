@@ -34,6 +34,7 @@
 #include "game/enums/races.h"
 #include "game/enums/terrain.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/raw.h"
 #include "game/settlers/settler_groups.h"
 #include "game/tables.h"
@@ -90,7 +91,7 @@ Tile& TileNear(CGameData* world, std::uint32_t centre, std::int32_t delta) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(void* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 
 using PositionFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 using SettlerAnimationFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler,
@@ -186,7 +187,7 @@ std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* /
     const std::uint32_t entry = record.race + kind * kRaces;  // one id per kind and race
     // The animation id goes into the dword +0x8 (Settler::direction).
     record.animation = g_settlerAnimations[entry];
-    const std::uint32_t frames = CGraphicsData_SequenceFrameCount(g_gfxData.get(), nullptr, g_settlerAnimations[entry]) - 1;
+    const std::uint32_t frames = CGraphicsData_SequenceFrameCount(reinterpret_cast<gfx::CGraphicsData*>(g_gfxData.get()), nullptr, g_settlerAnimations[entry]) - 1;
     record.counter = static_cast<std::uint16_t>(frames);
     return frames;
 }

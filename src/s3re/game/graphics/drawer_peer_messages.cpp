@@ -41,6 +41,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
@@ -70,11 +71,10 @@ std::uint32_t __fastcall VectorDestructor_42f8c0(VectorBase* self, void*);  // w
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CDrawer_ShowTextScreen(void* self, void*, void* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void*, void* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
 watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings* self, void*, watcom::VectorBase* result);  // ui/game_settings_ids.cpp
 DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);  // ui/game_settings_players.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void*, std::uint32_t result);  // net/lobby_group.cpp
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 
 namespace {
@@ -162,7 +162,7 @@ void AppendPlayerName(String* message, std::uint32_t index) {
     const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data + at * 4));
     const std::uint32_t setup = S3RE_CALL_AS(kPlayerSetupById, GameSettings_PlayerSetupById, ThisArgFn)(Settings(), nullptr, id);
     String name;
-    S3RE_CALL(kPlayerName, LobbyClient_CGroup_GetText)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr, reinterpret_cast<std::uintptr_t>(&name));
+    (reinterpret_cast<lobby::Group*>(setup))->GetText(reinterpret_cast<std::uintptr_t>(&name));
     String line;
     msvc6::String_ConcatChars(&line, &name, texts::kNewline.c_str());
     msvc6::String_AppendSubstr(message, nullptr, &line, 0, msvc6::detail::Npos());

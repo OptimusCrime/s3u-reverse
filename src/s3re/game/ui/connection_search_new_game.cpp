@@ -42,6 +42,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -68,12 +69,12 @@ void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/menu_shared_requests.cpp
-std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(std::uintptr_t self, void*, std::uint32_t providerIndex,
+std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void*, std::uint32_t providerIndex,
                                                                const msvc6::String* address);
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CListBox_GetSelection(std::uintptr_t self, void*);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 

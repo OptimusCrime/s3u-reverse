@@ -11,8 +11,8 @@
 namespace s3re::game {
 
 void __fastcall CControl_DeleteTooltip(void* self, void* edx);
-std::uint32_t __fastcall CControl_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall CControl_OnShow(void* self, void* edx, std::uint32_t shown);
+std::uint32_t __fastcall CControl_Draw(s3re::game::ui::CControl* self, void* edx, std::uint32_t surface, std::uint32_t a, std::uint32_t b);
+std::uint32_t __fastcall CControl_OnShow(s3re::game::ui::CControl* self, void* edx, std::uint32_t shown);
 std::uint32_t __fastcall CControl_OnTimer(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CControl_SetEnabled(s3re::game::ui::CControl* self, void* edx, std::uint32_t enabled);
 std::uint32_t __fastcall CControl_SetTooltipTextId(s3re::game::ui::CControl* self, void* edx, std::uint32_t textId);
@@ -26,7 +26,7 @@ __forceinline void CControl::DeleteTooltip() {
     return S3RE_CALL(0x004187b0, s3re::game::CControl_DeleteTooltip)(this, nullptr);
 }
 __forceinline std::uint32_t CControl::Draw(std::uint32_t surface, std::uint32_t a, std::uint32_t b) {
-    return S3RE_CALL(0x004187d0, s3re::game::CControl_Draw)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, surface, a, b);
+    return S3RE_CALL(0x004187d0, s3re::game::CControl_Draw)(this, nullptr, surface, a, b);
 }
 __forceinline std::uint32_t CControl::OnShow(std::uint32_t shown) {
     return S3RE_CALL(0x00418520, s3re::game::CControl_OnShow)(this, nullptr, shown);

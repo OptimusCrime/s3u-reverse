@@ -42,20 +42,15 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword10(void* self, void*);      // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);      // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);      // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);      // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberByte68(void* self, void*);       // game/framework/folded_getters.cpp
-std::uint32_t __fastcall DirkPlayer_SavedValues(const void* self, void*, std::uint32_t* a, std::uint32_t* b,
-                                                std::uint32_t* c);  // game/framework/folded_getters.cpp
 ::s3re::game::DirkPlayer* __fastcall DirkPlayer_Construct(::s3re::game::DirkPlayer* self,
                                                           void*);          // game/ui/game_settings_players.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
-std::uint32_t __fastcall GameSettings_ClearSlotInfosRequested(std::uintptr_t self,
-                                                              void*);  // game/ui/game_settings_net.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);       // game/framework/win32_locks.cpp
 void __fastcall DirkPlayer_Destruct(void* self, void*);                // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
@@ -127,7 +122,7 @@ std::uintptr_t Settings() {
     return g_gameSettings.address();
 }
 std::int32_t PlayerCount() {
-    return static_cast<std::int32_t>(S3RE_CALL(kPlayerCount, DirkPlayer_RequestedRace)(Settings(), nullptr));
+    return static_cast<std::int32_t>((reinterpret_cast<DirkPlayer*>(Settings()))->RequestedRace());
 }
 
 // The original's frame from the lock on: the lock, the setup, the packet.
@@ -159,10 +154,10 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr));
     entry->colour =
         static_cast<std::uint8_t>((reinterpret_cast<const DirkPlayer*>(static_cast<std::uintptr_t>(setup)))->Colour());
-    S3RE_CALL(kSavedValues, DirkPlayer_SavedValues)(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(setup)),
-                                                    nullptr, reinterpret_cast<std::uint32_t*>(&entry->saved[0]),
-                                                    reinterpret_cast<std::uint32_t*>(&entry->saved[1]),
-                                                    reinterpret_cast<std::uint32_t*>(&entry->saved[2]));
+    (reinterpret_cast<DirkPlayer*>(reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup))))
+        ->SavedValues(reinterpret_cast<std::uint32_t*>(&entry->saved[0]),
+                      reinterpret_cast<std::uint32_t*>(&entry->saved[1]),
+                      reinterpret_cast<std::uint32_t*>(&entry->saved[2]));
 }
 
 }  // namespace
@@ -196,7 +191,7 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(std::uintptr_t self, void*
         for (std::int32_t i = 0; i < PlayerCount(); ++i) {
             FillEntry(frame, &entries[i], i);
         }
-        S3RE_CALL(kClearSlotInfos, GameSettings_ClearSlotInfosRequested)(Settings(), nullptr);
+        (reinterpret_cast<GameSettings*>(Settings()))->ClearSlotInfosRequested();
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
             S3RE_CALL(kLockDestruct, Win32_CLock_Destroy)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(

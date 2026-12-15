@@ -58,9 +58,9 @@ void __fastcall DirkPlayer_Destruct(void* self, void*);
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_Flag54(std::uintptr_t self, void*);
-std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);
-std::uint32_t __fastcall DirkPlayer_Value58(std::uintptr_t self, void*);
+std::uint32_t __fastcall DirkPlayer_Flag54(DirkPlayer* self, void*);
+std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*);
+std::uint32_t __fastcall DirkPlayer_Value58(DirkPlayer* self, void*);
 // ui/game_settings_access.cpp
 std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
 // ui/game_settings_players.cpp

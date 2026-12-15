@@ -65,7 +65,7 @@ std::int32_t __fastcall String_CompareText(const String* self, void* /*edx*/, co
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::int32_t __fastcall GameConfig_PathIndexForFileKind(const void*, void*,
+std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*,
                                                         std::int32_t kind);  // framework/game_config.cpp
 msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, msvc6::String* out,
                                                 std::uint32_t index);           // framework/game_config.cpp

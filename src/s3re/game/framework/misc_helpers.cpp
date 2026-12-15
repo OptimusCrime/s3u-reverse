@@ -41,23 +41,23 @@ constexpr std::uintptr_t kCrtFree = 0x00621b7e;
 
 }  // namespace
 
-using CopyRectFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t* out);
+using CopyRectFn = void*(__fastcall*)(GameSettings* self, void* edx, std::uint32_t* out);
 using CopyByteFn = const void*(__cdecl*)(std::uint8_t* dst, const std::uint8_t* src);
 using EqualFn = std::uint32_t(__fastcall*)(const void* self, void* edx, const void* other);
 using PngFreeFn = std::uint32_t(__cdecl*)(const void* a, void* b);
 
-void* __fastcall GameSettings_GameGuid(void* self, void* edx, std::uint32_t* out);
+void* __fastcall GameSettings_GameGuid(GameSettings* self, void* edx, std::uint32_t* out);
 const void* __cdecl Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src);
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void* edx, const void* other);
 std::uint32_t __cdecl png_free(const void* a, void* b);
 
-S3RE_HOOK(0x00437400, GameSettings_GameGuid, CopyRectFn, Original_GameSettings_GameGuid, GameSettings_GameGuid);
+S3RE_HOOK(0x00437400, GameSettings_GameGuid, decltype(&GameSettings_GameGuid), Original_GameSettings_GameGuid, GameSettings_GameGuid);
 
 // Purpose: Returns a copy of four values stored at +0xb0 of a settings-like
 // object (probably a rectangle), used by the network session and savegames.
-void* __fastcall GameSettings_GameGuid(void* self, void* /*edx*/, std::uint32_t* out) {
+void* __fastcall GameSettings_GameGuid(GameSettings* self, void* /*edx*/, std::uint32_t* out) {
     // Called on g_gameSettings (0x7a7a18).
-    const GameSettings* const settings = static_cast<const GameSettings*>(self);
+    const GameSettings* const settings = reinterpret_cast<const GameSettings*>(self);
     for (std::size_t k = 0; k < 4; ++k) {
         out[k] = settings->game_guid[k];
     }
@@ -123,8 +123,8 @@ void CompareMisc(test::Context& ctx, const MiscFunctions& candidate, int cases) 
         std::uint32_t ra = 0, rb = 0;
         switch (op) {
             case 0:
-                ra = static_cast<std::uint32_t>(static_cast<std::uint8_t*>(original.copyRect(a.data(), nullptr, reinterpret_cast<std::uint32_t*>(a.data() + 8))) - a.data());
-                rb = static_cast<std::uint32_t>(static_cast<std::uint8_t*>(candidate.copyRect(b.data(), nullptr, reinterpret_cast<std::uint32_t*>(b.data() + 8))) - b.data());
+                ra = static_cast<std::uint32_t>(static_cast<std::uint8_t*>(original.copyRect(test::AnyPointer(a.data()), nullptr, reinterpret_cast<std::uint32_t*>(a.data() + 8))) - a.data());
+                rb = static_cast<std::uint32_t>(static_cast<std::uint8_t*>(candidate.copyRect(test::AnyPointer(b.data()), nullptr, reinterpret_cast<std::uint32_t*>(b.data() + 8))) - b.data());
                 break;
             case 1:
                 ra = static_cast<std::uint32_t>(static_cast<const std::uint8_t*>(original.copyByte(a.data() + 3, a.data() + 0x40)) - a.data());
@@ -167,7 +167,7 @@ S3RE_TEST(MiscHelpers_MatchOriginal) {
 
 S3RE_TEST(MiscHelpers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareMisc(probe, {&GameSettings_GameGuid, &Watcom_CopyByte, &WrongEqual, &png_free}, 5000);
+    CompareMisc(probe, {test::AnyFunction(&GameSettings_GameGuid), &Watcom_CopyByte, test::AnyFunction(&WrongEqual), &png_free}, 5000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

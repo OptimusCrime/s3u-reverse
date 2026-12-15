@@ -54,6 +54,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/game_settings_layout.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -103,7 +104,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // graphics/gfx_loader.cpp
 void* __fastcall CGraphicsData_Construct(void* self, void*);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_Byte60(std::uintptr_t self, void*);
+std::uint32_t __fastcall DirkPlayer_Byte60(DirkPlayer* self, void*);
 // net/net_small.cpp
 std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source);
 // sound/sound_data.cpp

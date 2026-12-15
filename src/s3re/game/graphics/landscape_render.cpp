@@ -64,12 +64,9 @@ namespace s3re::game {
 using framework::CLandscapeSurface;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 
-constexpr std::uintptr_t kSurfaceLock = 0x005bf050;
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;
 constexpr std::size_t kUnlockSlot = 0x80 / 4;  // IDirectDrawSurface::Unlock
 constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);
 constexpr std::uint32_t kLockFlags = 0x20;
@@ -650,10 +647,9 @@ void DrawRows(const Frame& f) {
 void Unlock(CLandscapeSurface* self, void* pixels) {
     void* const surface = self->surface.simple.surface;
     const auto unlock = reinterpret_cast<UnlockFn>((*static_cast<void***>(surface))[kUnlockSlot]);
-    if (S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(self, nullptr, unlock(surface, pixels),
-                                                       texts::kDDUnlock.c_str()) == kSurfaceLost) {
-        S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(self, nullptr, unlock(surface, pixels),
-                                                      texts::kDDUnlock.c_str());
+    if ((reinterpret_cast<framework::CSurface*>(self))
+            ->CheckResult(unlock(surface, pixels), texts::kDDUnlock.c_str()) == kSurfaceLost) {
+        (reinterpret_cast<framework::CSurface*>(self))->CheckResult(unlock(surface, pixels), texts::kDDUnlock.c_str());
     }
 }
 
@@ -681,7 +677,7 @@ S3RE_HOOK(0x0054cbd0, CLandscapeSurface_RenderTerrain, RenderTerrainFn, Original
 void __fastcall CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, void* /*edx*/, const DrawDataView* data) {
     LockDesc desc;
     desc.size = sizeof(LockDesc);
-    S3RE_CALL(kSurfaceLock, DirectX_CSurface_Lock)(self, nullptr, nullptr, &desc, kLockFlags);
+    (reinterpret_cast<framework::CSurface*>(self))->Lock(nullptr, &desc, kLockFlags);
     Frame f{self, data, desc.pixels, desc.pitch, 0};
     const auto rows = static_cast<std::uint32_t>(self->height - kHiddenBand);
     std::uint32_t gridY = static_cast<std::uint32_t>(data->grid_y);

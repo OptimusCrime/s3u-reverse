@@ -47,6 +47,7 @@
 #include "game/call.h"
 #include "game/ui/menus_layout.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -97,7 +98,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_CampaignMissionCD(const void*, void*, std::int32_t mission);
+std::uint32_t __fastcall GameConfig_CampaignMissionCD(GameConfig*, void*, std::int32_t mission);
 // framework/game_config_cd.cpp
 msvc6::String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void*, msvc6::String* result,
                                                          std::int32_t which);
@@ -105,7 +106,7 @@ msvc6::String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self,
 std::uint32_t __fastcall GameConfig_GetLobbyLogin(const GameConfig* self, void*, msvc6::String* a, msvc6::String* b,
                                                   std::uint8_t* c);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/main_menu_construct.cpp
 std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                               std::uint32_t drawThread, std::uint32_t mostDerived);

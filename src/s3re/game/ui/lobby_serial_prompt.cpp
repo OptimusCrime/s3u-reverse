@@ -47,7 +47,9 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
+#include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -84,15 +86,15 @@ std::uint32_t __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msv
 void __fastcall GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t flag, const msvc6::String* a,
                                          const msvc6::String* b, std::uint32_t c);
 // framework/game_config_serial.cpp
-std::uint32_t __fastcall GameConfig_IsValidSerial(const void* self, void*, const msvc6::String* serial);
+std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const msvc6::String* serial);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
                                                         std::uint32_t c);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 

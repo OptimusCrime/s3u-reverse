@@ -63,14 +63,14 @@ std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* 
                                                     std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(void* self, void*);  // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(lobby::Group* self, void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
                                            const void* other);  // game/framework/misc_helpers.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 void* __fastcall Lobby_CLMChatMessage2_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(void* self, void*);  // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
@@ -82,7 +82,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(
     ::s3re::game::lobby::LobbySession* self, void*, std::uint32_t message);    // game/net/lobby_chat_log.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);      // game/framework/win32_locks.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self,
+std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self,
                                                                     void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);             // game/framework/win32_locks.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);    // game/net/lobby_group.cpp

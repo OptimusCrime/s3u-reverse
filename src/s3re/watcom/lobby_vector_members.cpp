@@ -68,6 +68,7 @@
 // undone.)
 
 #include "game/call.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -89,12 +90,12 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h); the lobby records'
 // members in net/ and the CSocketAddress record's in framework/.
-std::uint32_t __fastcall LobbyClient_CPlayer_Copy(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CPlayer_Assign(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CGroup_Assign(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Assign(game::lobby::Group* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(game::lobby::PrivateChat* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void* edx);
 void* __fastcall Lobby_CSocketAddress_Copy(void* self, void* edx, const void* other);
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
@@ -752,9 +753,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp) {
 std::uint32_t __fastcall WrongRemove(VectorBase* self, void* /*edx*/, std::uint32_t index) {
     CallVirtual(Element(self, static_cast<std::int32_t>(self->length) - 1, kGroupSize), kSlotDeletingDestructor, 0);
     for (std::int32_t i = static_cast<std::int32_t>(index); i < static_cast<std::int32_t>(self->length) - 1; ++i) {
-        S3RE_CALL(kGroupAssign, game::LobbyClient_CGroup_Assign)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Element(self, i, kGroupSize))), nullptr,
-            Element(self, i + 1, kGroupSize));
+        (reinterpret_cast<game::lobby::Group*>(Element(self, i, kGroupSize)))->Assign(Element(self, i + 1, kGroupSize));
     }
     self->length -= 1;
     self->filled -= 1;

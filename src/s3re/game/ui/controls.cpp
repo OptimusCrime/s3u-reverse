@@ -160,8 +160,6 @@ void NoOp();
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*, std::uint32_t node);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(void* self, void*, std::uint32_t id);
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/controls.cpp
 std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);
 std::uint32_t __fastcall CControl_OnTimer(std::uintptr_t self, void*);
@@ -177,8 +175,7 @@ void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_GraphicsData();
 std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
-std::uint32_t __fastcall CScreenElement_IsOffScreen(void* self, void*);
-std::uint32_t __fastcall CScreenElement_SetRect(void* self, void*, const RECT* rect);
+std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
 void* __fastcall CScreenElement_Construct(void* self, void*);
 void* __fastcall CScreenElement_ConstructRect(void* self, void*, const RECT* rect);
 void* __fastcall CStaticControl_Construct(void* self, void*, const RECT* rect);
@@ -357,7 +354,8 @@ void StoreVtables(std::uintptr_t object, std::uint32_t own, std::uint32_t elemen
 // (null when there is none).
 const char* TextById(std::uintptr_t element, std::uint32_t textId) {
     const std::uint32_t graphics = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(element, nullptr);
-    return reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(reinterpret_cast<void*>(graphics), nullptr, textId, kAllTextIds));
+    return reinterpret_cast<const char*>(
+        (reinterpret_cast<gfx::CGraphicsData*>(graphics))->TextAddress(textId, kAllTextIds));
 }
 
 // An empty string member whose allocator byte is `allocator`.
@@ -411,8 +409,7 @@ std::uintptr_t __fastcall CControl_Construct(std::uintptr_t self, void*, RECT re
         [&] {
             framework::UndoOnUnwind(
                 [&] {
-                    S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(
-                        reinterpret_cast<void*>(VirtualBase(self + 4)), nullptr,
+                    S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(self + 4)), nullptr,
                         reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
                 },
                 [&] { msvc6::String_Destroy(&control->tooltip_text, nullptr); });  // state 1
@@ -442,7 +439,7 @@ std::uint32_t __fastcall CControl_OnTimer(std::uintptr_t self, void*) {
     const std::uintptr_t element = VirtualBase(object + 4);
     if (reinterpret_cast<const ui::CScreenElement*>(element)->mouse_inside != 0) {
         const auto offScreen = static_cast<std::uint8_t>(
-            S3RE_CALL(kIsOffScreen, CScreenElement_IsOffScreen)(reinterpret_cast<void*>(element), nullptr));
+            (reinterpret_cast<ui::CScreenElement*>(element))->IsOffScreen());
         if (offScreen == 0 && control->tooltip == 0) {
             const std::uint32_t now = g_importTimeGetTime.get()();
             if (static_cast<std::int32_t>(now - control->last_move_time) >= static_cast<std::int32_t>(kTooltipDelay)) {
@@ -568,8 +565,7 @@ void ConstructStacksAndPlace(std::uintptr_t self, const RECT* rect, int first) {
                   {group->unk64, kBoolListBase, vtables::kWCStack_bool, kBoolStackDestroy}};
     if (first == 3) {
         StoreVtables(self, vtables::kCScreenGroup, vtables::kCScreenGroup_element, kGroupElement);
-        S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(
-            reinterpret_cast<void*>(VirtualBase(self + 4)), nullptr,
+        S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(self + 4)), nullptr,
             reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(rect)));
         return;
     }
@@ -761,7 +757,7 @@ std::uintptr_t __fastcall CAnimatedButton_Construct(std::uintptr_t self, void*, 
                 [&] {
                     const std::uint32_t graphics =
                         S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(VirtualBase(self + 4), nullptr);
-                    frames = S3RE_CALL(kSequenceFrameCount, CGraphicsData_SequenceFrameCount)(reinterpret_cast<void*>(graphics), nullptr, sequence);
+                    frames = (reinterpret_cast<gfx::CGraphicsData*>(graphics))->SequenceFrameCount(sequence);
                 },
                 [&] { S3RE_CALL(kButtonDestroy, CButton_Destroy)(self + kButtonElement, nullptr); });  // state 1
         },

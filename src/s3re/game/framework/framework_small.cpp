@@ -142,7 +142,7 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
                                               std::uint32_t d);
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* edx);
 std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void* edx, std::uint32_t capacity);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* edx, std::uint32_t handle, std::uint32_t owned);
 std::uint32_t __fastcall Lobby_MemoryBlock_Assign(void* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* edx);
@@ -150,8 +150,8 @@ std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* edx);
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void* edx);
 std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
 std::uint32_t __fastcall std_wstring_Eos(void* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void* edx, std::uint32_t out, std::uint32_t id);
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void* edx, std::uint32_t out, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
 
 S3RE_HOOK(0x0060b5a0, WCIsvListBase_Destroy, ThisFn, Original_WCIsvListBase_Destroy, WCIsvListBase_Destroy);
 
@@ -234,20 +234,19 @@ std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void* /*edx*/, st
     return Address(self);
 }
 
-S3RE_HOOK(0x00601470, Lobby_CLMMessageBlock_Copy, This1Fn, Original_Lobby_CLMMessageBlock_Copy,
+S3RE_HOOK(0x00601470, Lobby_CLMMessageBlock_Copy, decltype(&Lobby_CLMMessageBlock_Copy), Original_Lobby_CLMMessageBlock_Copy,
           Lobby_CLMMessageBlock_Copy);
 
 // Purpose: Copy constructor of a protocol message block (its bytes and
 // four fields).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(void* self, void* /*edx*/, std::uint32_t other) {
-    CLMMessageBlock* const to = As<CLMMessageBlock>(self);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t other) {
     CLMMessageBlock* const from = reinterpret_cast<CLMMessageBlock*>(other);
-    Lobby_MemoryBlock_Copy(&to->block, nullptr, &from->block);
-    to->key = from->key;
-    to->firstSent = from->firstSent;
-    to->resendAt = from->resendAt;
-    to->resends = from->resends;
-    to->vtable = vtables::kCLMMessageBlock;
+    Lobby_MemoryBlock_Copy(&self->block, nullptr, &from->block);
+    self->key = from->key;
+    self->firstSent = from->firstSent;
+    self->resendAt = from->resendAt;
+    self->resends = from->resends;
+    self->vtable = vtables::kCLMMessageBlock;
     return Address(self);
 }
 
@@ -334,30 +333,30 @@ std::uint32_t __fastcall std_wstring_Eos(void* self, void* /*edx*/, std::uint32_
     return n;
 }
 
-S3RE_HOOK(0x005fac70, CGraphicsData_GuiImagePointer, This2Fn, Original_CGraphicsData_GuiImagePointer,
+S3RE_HOOK(0x005fac70, CGraphicsData_GuiImagePointer, decltype(&CGraphicsData_GuiImagePointer), Original_CGraphicsData_GuiImagePointer,
           CGraphicsData_GuiImagePointer);
 
 // Purpose: The address of a GUI image (menus, buttons) in the loaded
 // graphics (group << 16 | index).
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void* /*edx*/, std::uint32_t out, std::uint32_t id) {
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t out, std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
-    const gfx::CGraphicsData* const gfx = As<gfx::CGraphicsData>(self);
+    const gfx::CGraphicsData* const gfx = self;
     const std::uint32_t offset = gfx->guiImageTables[group]->offsets[frame];
     *reinterpret_cast<std::uint32_t*>(out) = offset + gfx->views[group];
     return out;
 }
 
-S3RE_HOOK(0x005faaf0, CGraphicsData_AnimationPointer, This2Fn, Original_CGraphicsData_AnimationPointer,
+S3RE_HOOK(0x005faaf0, CGraphicsData_AnimationPointer, decltype(&CGraphicsData_AnimationPointer), Original_CGraphicsData_AnimationPointer,
           CGraphicsData_AnimationPointer);
 
 // Purpose: The address of an animation's data in the loaded graphics, with
 // the original's (only logged) range check.
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void* /*edx*/, std::uint32_t out,
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t out,
                                                          std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
-    const gfx::CGraphicsData* const gfx = As<gfx::CGraphicsData>(self);
+    const gfx::CGraphicsData* const gfx = self;
     if (frame >= gfx->animationTables[group]->count) {
         GameDebugLog(texts::kAnimationNotFound, group, frame);
     }
@@ -413,9 +412,9 @@ Functions OriginalFunctions() {
             Original_Lobby_MemoryBlock_Assign,  Original_Win32_CRegistryKey_Construct,
             Original_Win32_CEvent_Construct,    Original_Lobby_HasField4_5da3a0,
             Original_UI_CopyWords_418fb0,       Original_std_wstring_Eos,
-            Original_CGraphicsData_GuiImagePointer, Original_CGraphicsData_AnimationPointer,
+            reinterpret_cast<This2Fn>(Original_CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(Original_CGraphicsData_AnimationPointer),
             Original_WCUIntVector_Destroy,      Original_WCIntVector_ConstructBare,
-            Original_Lobby_CLMMessageBlock_Copy};
+            test::AnyFunction(Original_Lobby_CLMMessageBlock_Copy)};
 }
 
 Functions OurFunctions() {
@@ -423,8 +422,8 @@ Functions OurFunctions() {
             &WCIntVector_Destroy,       &Lobby_ScaleBy4_44c450,    &Win32_CWin32Handle_Set,
             &Lobby_MemoryBlock_Assign,  &Win32_CRegistryKey_Construct, &Win32_CEvent_Construct,
             &Lobby_HasField4_5da3a0,    &UI_CopyWords_418fb0,      &std_wstring_Eos,
-            &CGraphicsData_GuiImagePointer, &CGraphicsData_AnimationPointer, &WCUIntVector_Destroy,
-            &WCIntVector_ConstructBare, &Lobby_CLMMessageBlock_Copy};
+            reinterpret_cast<This2Fn>(&CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(&CGraphicsData_AnimationPointer), &WCUIntVector_Destroy,
+            &WCIntVector_ConstructBare, test::AnyFunction(&Lobby_CLMMessageBlock_Copy)};
 }
 
 // Puts a pointer to `target` (a position in the same buffer) at `offset`.

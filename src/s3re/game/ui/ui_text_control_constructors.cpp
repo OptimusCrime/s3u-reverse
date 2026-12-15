@@ -91,6 +91,7 @@
 //   elements added to the group.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "msvc6/wstring.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
@@ -134,7 +135,7 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/directx_surface.cpp
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(void* self, void*, const RECT* dst, void* src, const RECT* srcRect,
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*, const RECT* dst, void* src, const RECT* srcRect,
                                                 std::uint32_t flags, void* fx);
 // net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_MemoryBlock_Size(void* self, void*);

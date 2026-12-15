@@ -65,11 +65,9 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
@@ -143,10 +141,11 @@ bool NameIsEmpty(CreateGroupDialog* dialog) {
 std::uint32_t __fastcall CCreateGroupDialog_OnConfirm(std::uintptr_t self, void*, std::uint32_t) {
     auto* dialog = reinterpret_cast<CreateGroupDialog*>(self);
     if (!NameIsEmpty(dialog)) {
-        return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(Element(dialog), nullptr, kConfirmCommand, 0);
+        return (reinterpret_cast<ui::CScreenElement*>(Element(dialog)))->PostCommand(kConfirmCommand, 0);
     }
-    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
-        reinterpret_cast<void*>(dialog->graphics), nullptr, kEmptyNameText, static_cast<std::uint32_t>(kAllVariants)));
+    const char* text =
+        reinterpret_cast<const char*>((reinterpret_cast<gfx::CGraphicsData*>(dialog->graphics))
+                                          ->TextAddress(kEmptyNameText, static_cast<std::uint32_t>(kAllVariants)));
     String message;
     Empty(&message);
     if (text != nullptr) {
@@ -219,8 +218,8 @@ void CopyTextInto(String* message, const char* text) {
 }
 
 const char* PlayerText(CreatePlayerDialog* dialog, std::uint32_t id) {
-    return reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
-        reinterpret_cast<void*>(dialog->graphics), nullptr, id, static_cast<std::uint32_t>(kAllVariants)));
+    return reinterpret_cast<const char*>((reinterpret_cast<gfx::CGraphicsData*>(dialog->graphics))
+                                             ->TextAddress(id, static_cast<std::uint32_t>(kAllVariants)));
 }
 
 // The empty-name and empty-password messages: the local emptied by
@@ -270,7 +269,7 @@ std::uint32_t __fastcall CCreatePlayerDialog_OnConfirm(std::uintptr_t self, void
     if (!PasswordsDiffer(dialog)) {
         const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(dialog->vbptr)[1];
         const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + displacement;
-        return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(element, nullptr, kConfirmCommand, 0);
+        return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kConfirmCommand, 0);
     }
     const char* text = PlayerText(dialog, kPasswordMismatchText);
     String message;
@@ -405,7 +404,7 @@ void Compare(test::Context& ctx, FunctorFn original, FunctorFn ours, const char*
 std::uint32_t __fastcall WrongGroupConfirm(std::uintptr_t self, void*, std::uint32_t) {
     auto* dialog = reinterpret_cast<CreateGroupDialog*>(self);
     NameIsEmpty(dialog);
-    return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(Element(dialog), nullptr, kConfirmCommand, 0);
+    return (reinterpret_cast<ui::CScreenElement*>(Element(dialog)))->PostCommand(kConfirmCommand, 0);
 }
 
 // Wrong: the password repetition is not checked.
@@ -419,7 +418,7 @@ std::uint32_t __fastcall WrongPlayerConfirm(std::uintptr_t self, void*, std::uin
     }
     const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(dialog->vbptr)[1];
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + displacement;
-    return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(element, nullptr, kConfirmCommand, 0);
+    return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kConfirmCommand, 0);
 }
 
 }  // namespace

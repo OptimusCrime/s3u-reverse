@@ -102,19 +102,19 @@ CLandscapeSurface* AsLandscape(void* object) { return static_cast<CLandscapeSurf
 }  // namespace
 
 using ThrowIfFailedFn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
-using CheckResultFn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
-using DDBltFn = std::uint32_t(__fastcall*)(void* self, void* edx, const RECT* dst, void* src, const RECT* srcRect,
+using CheckResultFn = std::int32_t(__fastcall*)(framework::CSurface* self, void* edx, std::int32_t hr, const char* where);
+using DDBltFn = std::uint32_t(__fastcall*)(framework::CSurface* self, void* edx, const RECT* dst, void* src, const RECT* srcRect,
                                            std::uint32_t flags, void* fx);
 
-using DDBltFastFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y, void* src,
+using DDBltFastFn = std::uint32_t(__fastcall*)(framework::CSurface* self, void* edx, std::uint32_t x, std::uint32_t y, void* src,
                                                const RECT* srcRect, std::uint32_t flags);
 
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);
-std::uint32_t __fastcall DirectX_CSurface_DDBltFast(void* self, void* edx, std::uint32_t x, std::uint32_t y, void* src,
+std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void* edx, std::uint32_t x, std::uint32_t y, void* src,
                                                     const RECT* srcRect, std::uint32_t flags);
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void* edx, std::int32_t hr, const char* where);
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(void* self, void* edx, const RECT* dst, void* src,
+std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void* edx, std::int32_t hr, const char* where);
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* edx, const RECT* dst, void* src,
                                                 const RECT* srcRect, std::uint32_t flags, void* fx);
 
 namespace {
@@ -175,13 +175,13 @@ std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* whe
     return 0;
 }
 
-S3RE_HOOK(0x005bf2e0, DirectX_CSurface_CheckResult, CheckResultFn, Original_DirectX_CSurface_CheckResult,
+S3RE_HOOK(0x005bf2e0, DirectX_CSurface_CheckResult, decltype(&DirectX_CSurface_CheckResult), Original_DirectX_CSurface_CheckResult,
           DirectX_CSurface_CheckResult);
 
 // Purpose: Checks the result of a DirectDraw call on a surface: a lost
 // surface is restored through its owner, other failures become the game's
 // DirectDraw exception.
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void* /*edx*/, std::int32_t hr, const char* where) {
+std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void* /*edx*/, std::int32_t hr, const char* where) {
     if (hr == kSurfaceLost) {
         void* owner = AsSurface(self)->owner;
         using Fn = void(__fastcall*)(void* self, void* edx);
@@ -192,12 +192,12 @@ std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void* /*edx*/, 
     return hr;
 }
 
-S3RE_HOOK(0x005bf0c0, DirectX_CSurface_DDBlt, DDBltFn, Original_DirectX_CSurface_DDBlt, DirectX_CSurface_DDBlt);
+S3RE_HOOK(0x005bf0c0, DirectX_CSurface_DDBlt, decltype(&DirectX_CSurface_DDBlt), Original_DirectX_CSurface_DDBlt, DirectX_CSurface_DDBlt);
 
 // Purpose: Copies or fills a rectangle on a DirectDraw surface (the game's
 // basic drawing call for the menus and the map), waiting while the card is
 // busy and restoring lost surfaces.
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(void* self, void* /*edx*/, const RECT* dst, void* src,
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* /*edx*/, const RECT* dst, void* src,
                                                 const RECT* srcRect, std::uint32_t flags, void* fx) {
     using BltFn = std::int32_t(__stdcall*)(void* surface, const RECT* dst, void* src, const RECT* srcRect,
                                            std::uint32_t flags, void* fx);
@@ -217,13 +217,13 @@ std::uint32_t __fastcall DirectX_CSurface_DDBlt(void* self, void* /*edx*/, const
     return 0;
 }
 
-S3RE_HOOK(0x005bf130, DirectX_CSurface_DDBltFast, DDBltFastFn, Original_DirectX_CSurface_DDBltFast,
+S3RE_HOOK(0x005bf130, DirectX_CSurface_DDBltFast, decltype(&DirectX_CSurface_DDBltFast), Original_DirectX_CSurface_DDBltFast,
           DirectX_CSurface_DDBltFast);
 
 // Purpose: Copies a rectangle of one surface to a position on another
 // without scaling (DirectDraw's fast blit), with the same waiting and error
 // handling as DDBlt.
-std::uint32_t __fastcall DirectX_CSurface_DDBltFast(void* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
+std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
                                                     void* src, const RECT* srcRect, std::uint32_t flags) {
     using BltFastFn = std::int32_t(__stdcall*)(void* surface, std::uint32_t x, std::uint32_t y, void* src,
                                                const RECT* srcRect, std::uint32_t flags);
@@ -333,13 +333,13 @@ struct Args {
 
 std::uint32_t RunThrow(ThrowIfFailedFn fn, const Args* a) { return fn(a->hr, a->where); }
 std::uint32_t RunCheck(CheckResultFn fn, const Args* a) {
-    return static_cast<std::uint32_t>(fn(a->self, nullptr, a->hr, a->where));
+    return static_cast<std::uint32_t>(fn(reinterpret_cast<framework::CSurface*>(a->self), nullptr, a->hr, a->where));
 }
 std::uint32_t RunBlt(DDBltFn fn, const Args* a) {
-    return fn(a->self, nullptr, a->dst, a->src, a->srcRect, a->flags, a->fx);
+    return fn(reinterpret_cast<framework::CSurface*>(a->self), nullptr, a->dst, a->src, a->srcRect, a->flags, a->fx);
 }
 std::uint32_t RunBltFast(DDBltFastFn fn, const Args* a) {
-    return fn(a->self, nullptr, a->flags >> 16, a->flags & 0xffff, a->src, a->srcRect, a->flags);
+    return fn(reinterpret_cast<framework::CSurface*>(a->self), nullptr, a->flags >> 16, a->flags & 0xffff, a->src, a->srcRect, a->flags);
 }
 
 Outcome GuardedThrow(ThrowIfFailedFn fn, const Args* a) {
@@ -466,11 +466,11 @@ void CompareSurface(test::Context& ctx, const Functions& candidate, int cases) {
 }
 
 // Wrong: a lost surface is not restored.
-std::int32_t __fastcall WrongCheckResult(void* self, void* edx, std::int32_t hr, const char* where) {
+std::int32_t __fastcall WrongCheckResult(framework::CSurface* self, void* edx, std::int32_t hr, const char* where) {
     if (hr == kSurfaceLost) {
         return hr;
     }
-    return DirectX_CSurface_CheckResult(self, edx, hr, where);
+    return DirectX_CSurface_CheckResult(reinterpret_cast<framework::CSurface*>(self), edx, hr, where);
 }
 
 }  // namespace
@@ -597,7 +597,7 @@ void __fastcall Win32_CObject_Destroy(void* self, void* edx);  // win32_classes.
 using SurfaceFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using SurfaceDeletingFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 
-std::uint32_t __fastcall DirectX_CSurface_Release(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CSurface_Release(framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_CSurface_Destroy(void* self, void* edx);
 void* __fastcall DirectX_CSurface_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CLandscapeSurface_Destroy(void* self, void* edx);
@@ -607,13 +607,13 @@ namespace {
 
 }  // namespace
 
-S3RE_HOOK(0x005bf2c0, DirectX_CSurface_Release, SurfaceFn, Original_DirectX_CSurface_Release,
+S3RE_HOOK(0x005bf2c0, DirectX_CSurface_Release, decltype(&DirectX_CSurface_Release), Original_DirectX_CSurface_Release,
           DirectX_CSurface_Release);
 
 // Purpose: Releases a surface's DirectDraw interface and forgets it (when
 // the surface is destroyed or recreated, e.g. after a mode change).
-std::uint32_t __fastcall DirectX_CSurface_Release(void* self, void* /*edx*/) {
-    framework::CSurface* const s = static_cast<framework::CSurface*>(self);
+std::uint32_t __fastcall DirectX_CSurface_Release(framework::CSurface* self, void* /*edx*/) {
+    framework::CSurface* const s = reinterpret_cast<framework::CSurface*>(self);
     void* surface = s->simple.createdInterface;
     using ReleaseFn = std::uint32_t(__stdcall*)(void* surface);
     (*reinterpret_cast<ReleaseFn*>(*static_cast<std::uint8_t**>(surface) + 8))(surface);
@@ -632,7 +632,7 @@ S3RE_HOOK(0x005bf240, DirectX_CSurface_Destroy, SurfaceFn, Original_DirectX_CSur
 std::uint32_t __fastcall DirectX_CSurface_Destroy(void* self, void* /*edx*/) {
     AsSurface(self)->vtable = vtables::kCSurface;
     if (AsSurface(self)->createdInterface != nullptr) {
-        DirectX_CSurface_Release(self, nullptr);
+        DirectX_CSurface_Release(reinterpret_cast<framework::CSurface*>(self), nullptr);
     }
     Win32_CObject_Destroy(self, nullptr);
     return 0;
@@ -717,7 +717,7 @@ std::uint32_t RunDestroy(const DestroyFunctions& f, int op, std::uint8_t* object
 }
 
 void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int cases) {
-    const DestroyFunctions original{Original_DirectX_CSurface_Release, Original_DirectX_CSurface_Destroy,
+    const DestroyFunctions original{reinterpret_cast<SurfaceFn>(Original_DirectX_CSurface_Release), Original_DirectX_CSurface_Destroy,
                                     Original_DirectX_CSurface_DeletingDestroy, Original_CLandscapeSurface_Destroy,
                                     Original_CLandscapeSurface_DeletingDestroy};
     for (void*& slot : g_releaseVtable) {
@@ -782,7 +782,7 @@ void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int c
 }
 
 std::uint32_t __fastcall WrongRelease(void* self, void* edx) {
-    const std::uint32_t r = DirectX_CSurface_Release(self, edx);
+    const std::uint32_t r = DirectX_CSurface_Release(reinterpret_cast<framework::CSurface*>(self), edx);
     static_cast<framework::CSurface*>(self)->pixelFormat[0] = 1;  // wrong: +0x18 not cleared
     return r;
 }
@@ -790,7 +790,7 @@ std::uint32_t __fastcall WrongRelease(void* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(DirectXSurfaceDestroy_MatchOriginal) {
-    CompareDestroy(ctx, {&DirectX_CSurface_Release, &DirectX_CSurface_Destroy, &DirectX_CSurface_DeletingDestroy,
+    CompareDestroy(ctx, {reinterpret_cast<SurfaceFn>(&DirectX_CSurface_Release), &DirectX_CSurface_Destroy, &DirectX_CSurface_DeletingDestroy,
                          &CLandscapeSurface_Destroy, &CLandscapeSurface_DeletingDestroy},
                    5000);
 }

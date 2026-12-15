@@ -88,9 +88,8 @@ std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack,
                                                  std::uint32_t text);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void*);  // game/net/protocol_messages.cpp
 ::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
-    void* self, void*);                                         // game/net/protocol_messages.cpp
+    framework::CLMGeneric* self, void*);                                         // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 std::uint32_t __fastcall DirectX_CPlayer_SetPlayerData(void* self, void*, std::uint32_t data, std::uint32_t size,
                                                        std::uint32_t flags);  // game/framework/directx_play.cpp
@@ -182,32 +181,32 @@ void CopyKeys(VectorBase* to, const VectorBase* from) {
 
 }  // namespace
 
-using ChatLineFn = WString*(__fastcall*)(std::uintptr_t self, void* edx, WString* result);
+using ChatLineFn = WString*(__fastcall*)(DirkPlayer* self, void* edx, WString* result);
 using PlusCharFn = WString*(__cdecl*)(WString* result, const WString* left, std::uint32_t ch);
-using TypeKeyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t ch);
-using TakeKeysFn = VectorBase*(__fastcall*)(std::uintptr_t self, void* edx, VectorBase* result);
-using SendSetupFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using TypeKeyFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t ch);
+using TakeKeysFn = VectorBase*(__fastcall*)(DirkPlayer* self, void* edx, VectorBase* result);
+using SendSetupFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx);
 
-WString* __fastcall DirkPlayer_ChatLine(std::uintptr_t self, void* edx, WString* result);
+WString* __fastcall DirkPlayer_ChatLine(DirkPlayer* self, void* edx, WString* result);
 WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uint32_t ch);
-std::uint32_t __fastcall DirkPlayer_TypeChatKey(std::uintptr_t self, void* edx, std::uint32_t ch);
-VectorBase* __fastcall DirkPlayer_TakeTypedKeys(std::uintptr_t self, void* edx, VectorBase* result);
-std::uint32_t __fastcall DirkPlayer_SendSetup(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void* edx, std::uint32_t ch);
+VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void* edx, VectorBase* result);
+std::uint32_t __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void* edx);
 
-S3RE_HOOK(0x0049f620, DirkPlayer_ChatLine, ChatLineFn, Original_DirkPlayer_ChatLine,
+S3RE_HOOK(0x0049f620, DirkPlayer_ChatLine, decltype(&DirkPlayer_ChatLine), Original_DirkPlayer_ChatLine,
           DirkPlayer_ChatLine);
 S3RE_HOOK(0x004a1240, WString_PlusChar, PlusCharFn, Original_WString_PlusChar, WString_PlusChar);
-S3RE_HOOK(0x0049f750, DirkPlayer_TypeChatKey, TypeKeyFn, Original_DirkPlayer_TypeChatKey,
+S3RE_HOOK(0x0049f750, DirkPlayer_TypeChatKey, decltype(&DirkPlayer_TypeChatKey), Original_DirkPlayer_TypeChatKey,
           DirkPlayer_TypeChatKey);
-S3RE_HOOK(0x0049f9d0, DirkPlayer_TakeTypedKeys, TakeKeysFn, Original_DirkPlayer_TakeTypedKeys,
+S3RE_HOOK(0x0049f9d0, DirkPlayer_TakeTypedKeys, decltype(&DirkPlayer_TakeTypedKeys), Original_DirkPlayer_TakeTypedKeys,
           DirkPlayer_TakeTypedKeys);
-S3RE_HOOK(0x0049fdf0, DirkPlayer_SendSetup, SendSetupFn, Original_DirkPlayer_SendSetup,
+S3RE_HOOK(0x0049fdf0, DirkPlayer_SendSetup, decltype(&DirkPlayer_SendSetup), Original_DirkPlayer_SendSetup,
           DirkPlayer_SendSetup);
 
 // Purpose: A copy of the chat line the player is typing (the game launch
 // dialog shows it in the player list and the chat cell).
-WString* __fastcall DirkPlayer_ChatLine(std::uintptr_t self, void*, WString* result) {
-    const WString& line = Setup(self)->wtext28;
+WString* __fastcall DirkPlayer_ChatLine(DirkPlayer* self, void*, WString* result) {
+    const WString& line = self->wtext28;
     InitEmpty(result, line.allocator);
     AssignWhole(result, &line);
     return result;
@@ -245,8 +244,8 @@ WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uin
 // Purpose: A key typed into the chat line of the game launch dialog: clear,
 // backspace or a character; an attached player also collects the keys to
 // send them to the others. The line keeps its last 100 characters.
-std::uint32_t __fastcall DirkPlayer_TypeChatKey(std::uintptr_t self, void*, std::uint32_t ch) {
-    DirkPlayer* const setup = Setup(self);
+std::uint32_t __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch) {
+    DirkPlayer* const setup = self;
     WString& line = setup->wtext28;
     VectorBase* const keys = Keys(setup);
     const auto key = static_cast<std::uint16_t>(ch);
@@ -302,8 +301,8 @@ std::uint32_t __fastcall DirkPlayer_TypeChatKey(std::uintptr_t self, void*, std:
 
 // Purpose: Hands over the keys typed since the last call (to send them to
 // the other players) and empties the setup's list.
-VectorBase* __fastcall DirkPlayer_TakeTypedKeys(std::uintptr_t self, void*, VectorBase* result) {
-    VectorBase* const keys = Keys(Setup(self));
+VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorBase* result) {
+    VectorBase* const keys = Keys(self);
     VectorBase local;
     ConstructKeys(&local);
     CopyKeys(&local, keys);
@@ -321,9 +320,9 @@ VectorBase* __fastcall DirkPlayer_TakeTypedKeys(std::uintptr_t self, void*, Vect
 
 // Purpose: Sends the player's setup (race, party, team request, clan and
 // name) to the others as the network player's DirectPlay data.
-std::uint32_t __fastcall DirkPlayer_SendSetup(std::uintptr_t self, void*) {
+std::uint32_t __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
     const std::uint32_t entryChain = __readfsdword(0);  // EAX on the early returns (see the header)
-    DirkPlayer* const setup = Setup(self);
+    DirkPlayer* const setup = self;
     if (setup->net_player == 0) {
         return entryChain;
     }
@@ -337,8 +336,8 @@ std::uint32_t __fastcall DirkPlayer_SendSetup(std::uintptr_t self, void*) {
     S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(Word(message), nullptr, flag, setup->value58,
                                                              setup->race6c, setup->party70, setup->request74,
                                                              version, setup->clan, Word(&setup->textBC));
-    const std::uint32_t size = S3RE_CALL(kGenericGetSize, Lobby_CLMGeneric_GetSize)(message, nullptr);
-    const std::uint32_t block = Word(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(message, nullptr));
+    const std::uint32_t size = (reinterpret_cast<framework::CLMGeneric*>(message))->GetSize();
+    const std::uint32_t block = Word(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr));
     const std::uint32_t data = S3RE_CALL(kGetMember4, Folded_GetMember4)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)), nullptr);
     S3RE_CALL(kSetPlayerData, DirectX_CPlayer_SetPlayerData)(
@@ -436,13 +435,13 @@ enum class Op { ChatLine, PlusChar, TypeKey, TakeKeys, SendSetup };
 std::uint32_t RunOp(Op op, const Functions& f, std::uint32_t argument) {
     const std::uintptr_t self = SceneAt(kSelf);
     switch (op) {
-    case Op::ChatLine: return Word(f.chatLine(self, nullptr, reinterpret_cast<WString*>(SceneAt(kResult))));
+    case Op::ChatLine: return Word(f.chatLine(test::AnyPointer(self), nullptr, reinterpret_cast<WString*>(SceneAt(kResult))));
     case Op::PlusChar:
         return Word(f.plusChar(reinterpret_cast<WString*>(SceneAt(kResult)),
                                reinterpret_cast<const WString*>(SceneAt(kOther)), argument));
-    case Op::TypeKey: f.typeKey(self, nullptr, argument); return 0;
-    case Op::TakeKeys: return Word(f.takeKeys(self, nullptr, reinterpret_cast<VectorBase*>(SceneAt(kResult))));
-    case Op::SendSetup: return f.sendSetup(self, nullptr);
+    case Op::TypeKey: f.typeKey(test::AnyPointer(self), nullptr, argument); return 0;
+    case Op::TakeKeys: return Word(f.takeKeys(test::AnyPointer(self), nullptr, reinterpret_cast<VectorBase*>(SceneAt(kResult))));
+    case Op::SendSetup: return f.sendSetup(test::AnyPointer(self), nullptr);
     }
     return 0;
 }
@@ -501,9 +500,9 @@ int Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: compares the whole dword with the clear and backspace keys.
-std::uint32_t __fastcall WrongTypeKey(std::uintptr_t self, void* edx, std::uint32_t ch) {
+std::uint32_t __fastcall WrongTypeKey(DirkPlayer* self, void* edx, std::uint32_t ch) {
     if ((ch & 0xffff) <= kKeyBackspace && ch > 0xffff) {
-        WString& line = reinterpret_cast<DirkPlayer*>(self)->wtext28;
+        WString& line = self->wtext28;
         WString longer;
         WString_PlusChar(&longer, &line, ch);
         AssignWhole(&line, &longer);
@@ -513,8 +512,8 @@ std::uint32_t __fastcall WrongTypeKey(std::uintptr_t self, void* edx, std::uint3
     return DirkPlayer_TypeChatKey(self, edx, ch);
 }
 // Wrong: the member keeps its length.
-VectorBase* __fastcall WrongTakeKeys(std::uintptr_t self, void* edx, VectorBase* result) {
-    VectorBase* const keys = reinterpret_cast<VectorBase*>(reinterpret_cast<DirkPlayer*>(self)->unk038);
+VectorBase* __fastcall WrongTakeKeys(DirkPlayer* self, void* edx, VectorBase* result) {
+    VectorBase* const keys = reinterpret_cast<VectorBase*>(self->unk038);
     const std::uint32_t length = keys->length;
     DirkPlayer_TakeTypedKeys(self, edx, result);
     keys->length = length;
@@ -525,8 +524,8 @@ WString* __cdecl WrongPlusChar(WString* result, const WString* left, std::uint32
     return WString_PlusChar(result, left, ch & 0xff);
 }
 // Wrong: the flag is sent as a clean byte.
-std::uint32_t __fastcall WrongSendSetup(std::uintptr_t self, void* edx) {
-    DirkPlayer* const setup = reinterpret_cast<DirkPlayer*>(self);
+std::uint32_t __fastcall WrongSendSetup(DirkPlayer* self, void* edx) {
+    DirkPlayer* const setup = self;
     const std::uint32_t party = setup->party70;
     setup->party70 &= 0xff;
     const std::uint32_t result = DirkPlayer_SendSetup(self, edx);

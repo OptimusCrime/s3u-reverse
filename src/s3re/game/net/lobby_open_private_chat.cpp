@@ -53,8 +53,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(void* self, void*);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Assign(void* self, void*,
+std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(lobby::Group* self, void*);  // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void*,
                                                     std::uint32_t other);   // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);    // game/net/lobby_player_records.cpp
@@ -64,12 +64,12 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self,
+std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self,
                                                                     void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);    // game/framework/win32_locks.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void*,
                                                      std::uint32_t address);  // game/net/lobby_udp_senders.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(void* self, void*);   // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void*);   // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void*,
                                                          std::uint32_t key);  // game/net/protocol_index.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(

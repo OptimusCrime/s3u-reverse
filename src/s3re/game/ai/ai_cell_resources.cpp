@@ -96,14 +96,13 @@ using layout::kMapRowTiles;
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+void* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-void* __fastcall AI_CEvaLand_GridCellOfTile(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_small_helpers.cpp
 
 namespace {
 
@@ -811,7 +810,6 @@ constexpr std::uintptr_t kAreaAlongRow = 0x005996c0;           // AI::AreaAlongR
 constexpr std::uintptr_t kGetBuilding = 0x0058e170;            // AI_GetBuilding (fastcall)
 constexpr std::uintptr_t kBuildingArea = 0x00599610;           // AI_BuildingArea (fastcall)
 constexpr std::uintptr_t kTileDistance = 0x004ff320;           // TileDistance (stdcall)
-constexpr std::uintptr_t kGridCellOfTile = 0x00554770;         // AI::CEvaLand::GridCellOfTile (thiscall)
 constexpr std::uintptr_t kFindResourceCellAround = 0x0059a120;  // AI::FindResourceCellAround
 
 constexpr std::uint16_t kNoArea = 0xffff;
@@ -849,8 +847,9 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
         if (distance >= maxDistance) {
             continue;
         }
-        const auto* cell = static_cast<const AiGridCell*>(S3RE_CALL(kGridCellOfTile, AI_CEvaLand_GridCellOfTile)(
-            reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, building->work_x, building->work_y));
+        const auto* cell =
+            static_cast<const AiGridCell*>((reinterpret_cast<ai::AiLandEvaluation*>(g_aiLandEvaluation.get()))
+                                               ->GridCellOfTile(building->work_x, building->work_y));
         if (stones ? cell->stones_around == 0 : cell->trees_around == 0) {
             continue;
         }

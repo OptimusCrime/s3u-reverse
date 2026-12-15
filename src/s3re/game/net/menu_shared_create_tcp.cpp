@@ -49,7 +49,7 @@ void* __fastcall DirectX_CConnectionShortcut_Assign(
 std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self,
                                                              void*);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(
-    std::uintptr_t self, void*, const ::s3re::msvc6::String* gameName,
+    MenuSharedData* self, void*, const ::s3re::msvc6::String* gameName,
     const ::s3re::msvc6::String* password);  // game/net/menu_shared_requests.cpp
 }  // namespace s3re::game
 
@@ -106,13 +106,13 @@ void DestroyInline(msvc6::String& s) {
 
 }  // namespace
 
-using RequestCreateSessionTcpFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t gameName,
+using RequestCreateSessionTcpFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, std::uint32_t gameName,
                                                              std::uint32_t playerName);
 
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(std::uint32_t self, void* edx, std::uint32_t gameName,
+std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void* edx, std::uint32_t gameName,
                                                                  std::uint32_t playerName);
 
-S3RE_HOOK(0x00467c80, CMenuSharedData_RequestCreateSessionTCP, RequestCreateSessionTcpFn,
+S3RE_HOOK(0x00467c80, CMenuSharedData_RequestCreateSessionTCP, decltype(&CMenuSharedData_RequestCreateSessionTCP),
           Original_CMenuSharedData_RequestCreateSessionTCP, CMenuSharedData_RequestCreateSessionTCP);
 
 namespace {
@@ -144,8 +144,9 @@ std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kCurrentShortcut)), nullptr,
         reinterpret_cast<const framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(made)));
     S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy)(shortcut, nullptr);
-    S3RE_CALL(kRequestCreateSession, CMenuSharedData_RequestCreateSession)(self, nullptr, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),
-        reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(playerName)));
+    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)))
+        ->RequestCreateSession(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),
+                               reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(playerName)));
     return (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)))->Unlock();
 }
 
@@ -154,9 +155,9 @@ std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName
 // Purpose: Hosts a new multiplayer game over TCP/IP: makes a TCP connection
 // shortcut (no address: this machine) the current one, then requests the
 // session as for the other connection types.
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(std::uint32_t self, void*, std::uint32_t gameName,
+std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, std::uint32_t gameName,
                                                                  std::uint32_t playerName) {
-    return RequestCreateSessionTcp(self, gameName, playerName, static_cast<std::uint8_t>(playerName & 0xff));
+    return RequestCreateSessionTcp(reinterpret_cast<std::uintptr_t>(self), gameName, playerName, static_cast<std::uint8_t>(playerName & 0xff));
 }
 
 #if S3RE_WITH_TESTS
@@ -195,13 +196,13 @@ int CompareAll(test::Context& ctx, RequestCreateSessionTcpFn ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             std::uint32_t game = 0, player = 0;
             args(base, r, game, player);
-            return Original_CMenuSharedData_RequestCreateSessionTCP(static_cast<std::uint32_t>(base + kThis), nullptr,
+            return Original_CMenuSharedData_RequestCreateSessionTCP(reinterpret_cast<MenuSharedData*>(base + kThis), nullptr,
                                                                     game, player);
         },
         [&](std::uintptr_t base, test::Rng& r) {
             std::uint32_t game = 0, player = 0;
             args(base, r, game, player);
-            return ours(static_cast<std::uint32_t>(base + kThis), nullptr, game, player);
+            return ours(test::AnyPointer(static_cast<std::uint32_t>(base + kThis)), nullptr, game, player);
         });
     return ctx.failures() - before;
 }
@@ -211,7 +212,7 @@ std::uint32_t __fastcall WrongOrder(std::uint32_t self, void*, std::uint32_t gam
     Call0(kLock, self);
     msvc6::String name = NewString(static_cast<std::uint8_t>(playerName & 0xff));
     Call1(kStringTidy, Word(&name), 0);
-    S3RE_CALL(kRequestCreateSession, CMenuSharedData_RequestCreateSession)(self, nullptr, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),
+    S3RE_CALL(kRequestCreateSession, CMenuSharedData_RequestCreateSession)(test::AnyPointer(self), nullptr, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),
                                reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(playerName)));
     alignas(4) std::uint8_t shortcut[kShortcutBytes] = {};
     const std::uint32_t made =
@@ -233,7 +234,7 @@ S3RE_TEST(MenuSharedCreateTcp_MatchOriginal) {
 }
 
 S3RE_TEST(MenuSharedCreateTcp_ComparisonDetectsWrongImplementation) {
-    for (RequestCreateSessionTcpFn wrong : {&WrongOrder, &WrongAllocator}) {
+    for (RequestCreateSessionTcpFn wrong : {test::AnyFunction(&WrongOrder), test::AnyFunction(&WrongAllocator)}) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         S3RE_EXPECT(CompareAll(probe, wrong, 500) > 0);
     }

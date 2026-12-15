@@ -30,6 +30,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -59,7 +60,7 @@ void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);
+std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*);
 // ui/game_launch_can_start.cpp
 std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, void*);
 // ui/game_settings_load.cpp
@@ -70,7 +71,7 @@ DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 

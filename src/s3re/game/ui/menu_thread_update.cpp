@@ -77,11 +77,13 @@
 #include "game/ui/menu_thread_update.h"
 
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/menus_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -158,7 +160,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_shared_data.cpp
 std::uint32_t __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*);
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
@@ -175,7 +177,7 @@ std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, std:
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_NeedsRedraw(void* self, void*);
+std::uint32_t __fastcall CScreenElement_NeedsRedraw(ui::CScreenElement* self, void*);
 // ui/ui_dialog_globals.cpp
 std::uint32_t __cdecl Dialog_Shutdown();
 // ui/ui_screen_queue.cpp

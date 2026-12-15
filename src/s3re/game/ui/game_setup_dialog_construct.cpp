@@ -62,6 +62,7 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -117,7 +118,7 @@ void NoOp();
 game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
                                                            std::uint32_t rethrow);
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*, std::uint32_t capacity);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
@@ -131,7 +132,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/lobby_client.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(void* self, void*, std::uint32_t result);
 // net/lobby_player_records.cpp
@@ -163,13 +164,13 @@ std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RE
 // ui/ui_control_members.cpp
 std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CStaticText_SetFormat(std::uintptr_t self, void*, std::uint32_t format);
+std::uint32_t __fastcall CStaticText_SetFormat(ui::CStaticText* self, void*, std::uint32_t format);
 // ui/ui_edit_setters.cpp
 void __fastcall CEditControl_SetMaxLength(std::uintptr_t self, void*, std::uint32_t n);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void*, std::uint32_t show, std::uint32_t child);
 // ui/ui_list_items.cpp
 std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uintptr_t items);
 // ui/ui_list_view_cells.cpp
@@ -180,7 +181,7 @@ void __fastcall CListView_AddColumn(std::uintptr_t self, void*, std::uint32_t ty
 void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
                                               std::uint32_t width, std::uint32_t a, std::uint32_t listener);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetFontType(void* self, void*, std::uint32_t fontType);
+std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 // ui/ui_text_control_constructors.cpp

@@ -77,6 +77,7 @@
 #include "game/ui/ui_message_views.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_message.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -106,7 +107,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/screen_element.cpp
-std::uint32_t __fastcall CControl_OnLButtonDown(void* self, void*, ui::Message);
+std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void*, ui::Message);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnLButtonDown();
 // ui/ui_dialog_setters.cpp
@@ -120,7 +121,7 @@ std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*);
 // ui/ui_list_view_setters.cpp
 std::uint32_t __fastcall CListView_LayoutCells(std::uintptr_t self, void*);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -252,7 +253,7 @@ void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t 
     msvc6::String copy{};
     copy.AssignSubstr(text, 0, msvc6::detail::Npos());
     using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, msvc6::String text);
-    S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(reinterpret_cast<void*>(label), nullptr, copy);
+    S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(label), nullptr, copy);
 }
 
 // Purpose: Sets the image of a list view cell (an image or an image button).

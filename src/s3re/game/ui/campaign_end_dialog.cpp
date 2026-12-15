@@ -24,6 +24,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -63,7 +64,7 @@ std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
 std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
 std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 
 namespace {
 

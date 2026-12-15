@@ -58,6 +58,7 @@
 //   EAX: the last destructor's.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -82,13 +83,9 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Open(void* self, void* edx, std::uin
 std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(void* self, void*,
-                                                    std::uint32_t other);   // game/framework/framework_small.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
     void* self, void*, std::uint32_t key, std::uint32_t messageId);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(void* self, void*,
-                                                      const void* other);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_MemoryBlock_Copy(void* self, void*,
                                                 const void* other);  // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_MemoryBlock_Assign(void* self, void*,
@@ -413,7 +410,7 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* /*edx*/
                                                        std::uint32_t value) {
     MessageBlockElement element;
     element.key = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(key));
-    S3RE_CALL(kMessageBlockCopy, Lobby_CLMMessageBlock_Copy)(element.block, nullptr, value);
+    (reinterpret_cast<framework::CLMMessageBlock*>(element.block))->Copy(value);
     const std::uint32_t inserted =
         S3RE_CALL(kSkipListInsert, watcom::WCSkipNonTempBase_BaseInsert)(self, nullptr, Address(&element));
     S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(element.block, nullptr);
@@ -427,12 +424,10 @@ std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* /*ed
     if (node == 0) {
         std::uint8_t empty[0x24];
         S3RE_CALL(kMessageBlockConstruct, Lobby_CLMMessageBlock_Construct)(empty, nullptr, 0, 0);
-        S3RE_CALL(kMessageBlockCopy, Lobby_CLMMessageBlock_Copy)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(result)), nullptr, Address(empty));
+        (reinterpret_cast<framework::CLMMessageBlock*>(result))->Copy(Address(empty));
         S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(empty, nullptr);
     } else {
-        S3RE_CALL(kMessageBlockCopy, Lobby_CLMMessageBlock_Copy)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(result)), nullptr, node - kNodeValueOffset);
+        (reinterpret_cast<framework::CLMMessageBlock*>(result))->Copy(node - kNodeValueOffset);
     }
     return result;
 }
@@ -441,8 +436,8 @@ std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* /*ed
 // both (a compiler leftover; nothing is kept).
 std::uint32_t __fastcall Lobby_AssignTemporaryMessageBlock(void* /*self*/, void* /*edx*/, MessageBlockValue value) {
     std::uint8_t copy[0x24];
-    S3RE_CALL(kMessageBlockCopy, Lobby_CLMMessageBlock_Copy)(copy, nullptr, Address(&value));
-    S3RE_CALL(kMessageBlockAssign, Lobby_CLMMessageBlock_Assign)(copy, nullptr, copy);
+    (reinterpret_cast<framework::CLMMessageBlock*>(copy))->Copy(Address(&value));
+    (reinterpret_cast<framework::CLMMessageBlock*>(copy))->Assign(copy);
     S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(copy, nullptr);
     return S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(&value, nullptr);
 }

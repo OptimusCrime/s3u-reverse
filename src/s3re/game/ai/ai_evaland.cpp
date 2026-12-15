@@ -41,7 +41,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kListDestructor = S3RE_CODE(0x005591e0, AI_Are
 }  // namespace
 
 // ai_helpers.cpp (0x554040, AI::CEvaLand::FreeGrid)
-void __fastcall AI_CEvaLand_FreeGrid(void* self, void* edx);
+void __fastcall AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* edx);
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using GlobalFn = std::uint32_t(__cdecl*)();
@@ -54,7 +54,7 @@ S3RE_HOOK(0x00553fe0, AI_CEvaLand_Destroy, ThisFn, Original_AI_CEvaLand_Destroy,
 // Purpose: Destructor of the computer players' shared land evaluation
 // object (frees its grid and its 20 lists).
 std::uint32_t __fastcall AI_CEvaLand_Destroy(void* self, void* /*edx*/) {
-    AI_CEvaLand_FreeGrid(self, nullptr);
+    AI_CEvaLand_FreeGrid(static_cast<ai::AiLandEvaluation*>(self), nullptr);
     g_aiLandEvaluation = 0;
     using EhVectorDestructorFn = void(__stdcall*)(void* array, std::uint32_t size, std::uint32_t count,
                                                   std::uintptr_t destructor);

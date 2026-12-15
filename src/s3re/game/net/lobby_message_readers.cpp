@@ -56,10 +56,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void*,
-                                                    std::int32_t* offset);  // game/net/protocol_messages.cpp
-::s3re::msvc6::String* __fastcall Lobby_CLMGeneric_ReadString(
-    void* self, void*, ::s3re::msvc6::String* result, std::int32_t* offset);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);  // game/framework/framework_helpers.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CLMMessage21_GetText(void* self, void*,
                                                              ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
@@ -88,8 +84,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kReadDword = 0x00602e20;          // Lobby::CLMGeneric::ReadDword(&cursor)
-constexpr std::uintptr_t kReadString = 0x00602af0;         // Lobby::CLMGeneric::ReadString(result, &cursor)
 constexpr std::uintptr_t kGetText = 0x005e9fc0;            // Lobby::CLMMessage21::GetText(result)
 S3RE_CODE_CONSTANT std::uintptr_t kImageVectorConstruct = S3RE_CODE(0x005ddf10, VectorConstructor_5ddf10);  // WCVectorBase<CImageDescription>(capacity, grow)
 constexpr std::uintptr_t kImageVectorDestroy = 0x005de5e0;    // ~WCBareVectorBase<CImageDescription>
@@ -122,13 +116,13 @@ std::uint32_t Word(const void* p) {
 }
 
 std::uint32_t ReadDword(void* message, std::uint32_t* cursor) {
-    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(message, nullptr, reinterpret_cast<std::int32_t*>(cursor));
+    return (reinterpret_cast<framework::CLMGeneric*>(message))->ReadDword(reinterpret_cast<std::int32_t*>(cursor));
 }
 
 String* ReadString(void* message, String* result, std::uint32_t* cursor) {
-    return reinterpret_cast<String*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(
-        kReadString, Lobby_CLMGeneric_ReadString)(message, nullptr, reinterpret_cast<msvc6::String*>(result),
-                                                  reinterpret_cast<std::int32_t*>(cursor)))));
+    return reinterpret_cast<String*>(static_cast<std::uintptr_t>(
+        Word((reinterpret_cast<framework::CLMGeneric*>(message))
+                 ->ReadString(reinterpret_cast<msvc6::String*>(result), reinterpret_cast<std::int32_t*>(cursor)))));
 }
 
 // erase(0, npos) out of line, then _Tidy(true) inlined.

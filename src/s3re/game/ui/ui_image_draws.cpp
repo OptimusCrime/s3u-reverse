@@ -50,6 +50,7 @@
 //   empty 0x41abd0 on this-0x10 (EAX = the clip rect's address).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -74,27 +75,25 @@ void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceD
 void __fastcall GfxDword_DrawGuiImage(const void* self, void*, const gfx::SurfaceDesc* desc, std::uint32_t pos,
                                      gfx::ClipRect clip, std::uint32_t brightness);
 // framework/directx_draw.cpp
-std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void*, void* rect, void* desc, std::uint32_t flags);
 // framework/framework_constant_slots.cpp
 void CMessageQueue_vf02();
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(void* self, void*, std::uint32_t out, std::uint32_t id,
+std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id,
                                                         std::uint32_t frame);
-std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);
 std::uint32_t __fastcall SequenceFrame_BodyImage(void* self, void*, std::uint32_t out);
 // graphics/graphics_helpers.cpp
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);
 void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);
 // ui/screen_element.cpp
-RECT* __fastcall CScreenElement_Rect(void* self, void*);
+RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void*);
 std::uint32_t __cdecl Dialog_GraphicsData();
-std::uint32_t __fastcall CScreenElement_DrawRect(void* self, void*, std::uint32_t surface, const RECT* rect,
+std::uint32_t __fastcall CScreenElement_DrawRect(ui::CScreenElement* self, void*, std::uint32_t surface, const RECT* rect,
                                                  std::uint32_t);
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*);
+std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 
 namespace {
 
@@ -187,10 +186,10 @@ struct DrawState {
 
 void BeginDraw(DrawState& state, std::uintptr_t element) {
     const auto* rect = reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(
-        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<void*>(element), nullptr)));
+        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(element), nullptr)));
     const auto top = static_cast<std::uint16_t>(rect->top);
     rect = reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(
-        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<void*>(element), nullptr)));
+        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(element), nullptr)));
     S3RE_CALL(kPoint16, Point16_Construct)(reinterpret_cast<void*>(AddressOf(&state.point)), nullptr,
                                            static_cast<std::uint16_t>(rect->left), top);
 }
@@ -199,9 +198,8 @@ void LockSurface(DrawState& state) {
     std::memset(&state.desc, 0, sizeof(state.desc));
     state.nothingDrawn = false;
     state.desc.size = kSurfaceDescSize;
-    S3RE_CALL(kSurfaceLock, DirectX_CSurface_Lock)(reinterpret_cast<void*>(state.surface), nullptr,
-                                                   reinterpret_cast<void*>(0),
-                                                   reinterpret_cast<void*>(AddressOf(&state.desc)), 0);
+    (reinterpret_cast<framework::CSurface*>(state.surface))
+        ->Lock(reinterpret_cast<void*>(0), reinterpret_cast<void*>(AddressOf(&state.desc)), 0);
 }
 
 std::uint32_t Unlock(const DrawState& state) {
@@ -236,7 +234,8 @@ std::uint32_t GraphicsData() { return S3RE_CALL_AS(kGraphicsData, Dialog_Graphic
 // The sprite of frame `frame` of animation `file`, drawn (CStaticFrame,
 // CImageButton).
 void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame) {
-    const std::uint32_t tableAddress = S3RE_CALL(kAnimationPointer, CGraphicsData_AnimationPointer)(reinterpret_cast<void*>(GraphicsData()), nullptr, AddressOf(&state.scratch[0]), file);
+    const std::uint32_t tableAddress =
+        (reinterpret_cast<gfx::CGraphicsData*>(GraphicsData()))->AnimationPointer(AddressOf(&state.scratch[0]), file);
     const std::uint32_t table = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(tableAddress));
     const auto* animation = reinterpret_cast<const AnimationTable*>(static_cast<std::uintptr_t>(table));
     const std::uint32_t offset =
@@ -251,8 +250,7 @@ std::uint32_t EndStatic(DrawState& state, std::uint32_t b) {
     if (!state.nothingDrawn) {
         return result & 0xffffff00u;
     }
-    return S3RE_CALL(kElementDrawRect, CScreenElement_DrawRect)(
-        reinterpret_cast<void*>(state.self), nullptr, static_cast<std::uint32_t>(state.surface),
+    return S3RE_CALL(kElementDrawRect, CScreenElement_DrawRect)(reinterpret_cast<ui::CScreenElement*>(state.self), nullptr, static_cast<std::uint32_t>(state.surface),
         reinterpret_cast<const RECT*>(AddressOf(state.clip)), b);
 }
 
@@ -277,8 +275,8 @@ void StaticImageBody(DrawState& state) {
         state.nothingDrawn = true;
         return;
     }
-    const std::uint32_t gfx = S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(reinterpret_cast<void*>(GraphicsData()), nullptr, AddressOf(&state.scratch[0]),
-        static_cast<std::uint32_t>(image));
+    const std::uint32_t gfx = (reinterpret_cast<gfx::CGraphicsData*>(GraphicsData()))
+                                  ->GuiImagePointer(AddressOf(&state.scratch[0]), static_cast<std::uint32_t>(image));
     ClipRect clip{*state.clip};
     S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(gfx, nullptr, &state.desc, state.point, clip, kOpaque);
 }
@@ -294,7 +292,8 @@ void StaticFrameBody(DrawState& state) {
 }
 
 void ColorIndexedFrameBody(DrawState& state) {
-    S3RE_CALL(kPalettePointer, CGraphicsData_PalettePointer)(reinterpret_cast<void*>(GraphicsData()), nullptr, Field<std::uint32_t>(state.self, 0x28), kOpaque);
+    (reinterpret_cast<gfx::CGraphicsData*>(GraphicsData()))
+        ->PalettePointer(Field<std::uint32_t>(state.self, 0x28), kOpaque);
     if (Field<std::int32_t>(state.self, 0x20) == kNone || Field<std::int32_t>(state.self, 0x24) == kNone) {
         state.nothingDrawn = true;
     }
@@ -308,8 +307,10 @@ void AnimatedButtonBody(DrawState& state) {
         state.nothingDrawn = true;
         return;
     }
-    const std::uint32_t sequenceFrame = S3RE_CALL(kSequenceFrame, CGraphicsData_GetSequenceFrame)(reinterpret_cast<void*>(GraphicsData()), nullptr, AddressOf(&state.scratch[1]),
-        static_cast<std::uint32_t>(sequence), static_cast<std::uint32_t>(frame));
+    const std::uint32_t sequenceFrame =
+        (reinterpret_cast<gfx::CGraphicsData*>(GraphicsData()))
+            ->GetSequenceFrame(AddressOf(&state.scratch[1]), static_cast<std::uint32_t>(sequence),
+                               static_cast<std::uint32_t>(frame));
     const std::uint32_t body = S3RE_CALL(kBodyImage, SequenceFrame_BodyImage)(reinterpret_cast<void*>(sequenceFrame),
                                                                               nullptr, AddressOf(&state.scratch[0]));
     S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, Thiscall5)(body, nullptr, AddressOf(&state.desc), AddressOf(&state.point),

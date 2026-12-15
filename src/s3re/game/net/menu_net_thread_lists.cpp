@@ -100,8 +100,6 @@ void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // ga
 ::s3re::watcom::VectorBase* __fastcall CNetSession_GetUsableConnections(
     std::uint32_t self, void*, ::s3re::watcom::VectorBase* result);  // game/net/net_session_connections.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);     // game/framework/win32_locks.cpp
-::s3re::watcom::VectorBase* __fastcall DirkPlayer_TakeTypedKeys(
-    std::uintptr_t self, void*, ::s3re::watcom::VectorBase* result);  // game/net/net_player_setup_chat.cpp
 std::uint32_t __fastcall CNetSession_SendTypedKeys(
     std::uintptr_t self, void*, const ::s3re::watcom::VectorBase* keys);  // game/net/net_session_send_keys.cpp
 std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);       // game/framework/framework_helpers.cpp
@@ -324,7 +322,8 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
         const std::uint32_t setup = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(
                                               static_cast<std::uint32_t>(g_gameSettings.address()))))
                                              ->PlayerSetupById(static_cast<std::uint32_t>(player)));
-        const std::uint32_t from = Word(S3RE_CALL(kTakeTypedKeys, DirkPlayer_TakeTypedKeys)(setup, nullptr, reinterpret_cast<watcom::VectorBase*>(&typed)));
+        const std::uint32_t from =
+            Word((reinterpret_cast<DirkPlayer*>(setup))->TakeTypedKeys(reinterpret_cast<watcom::VectorBase*>(&typed)));
         if (Word(&keys) != from) {
             if (S3RE_CALL(kKeysResize, watcom::UShortVectorBareResize)(
                     reinterpret_cast<watcom::VectorBase*>(&keys), nullptr, 0) != 0 &&

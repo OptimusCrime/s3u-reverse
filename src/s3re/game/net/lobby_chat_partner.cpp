@@ -43,14 +43,6 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 namespace s3re::game {
 void NoOp();                                                                // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(void* self,
-                                                                   void*);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Assign(void* self, void*,
-                                                    std::uint32_t other);  // game/net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(void* self,
-                                                             void*);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Copy(void* self, void*,
-                                                  std::uint32_t other);   // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);  // game/net/lobby_player_records.cpp
 }  // namespace s3re::game
 
@@ -58,9 +50,9 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 
-using ChatPartnerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t result, std::uint32_t id);
+using ChatPartnerFn = std::uint32_t(__fastcall*)(lobby::LobbySession* self, void* edx, std::uint32_t result, std::uint32_t id);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(void* self, void* edx, std::uint32_t result,
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* edx, std::uint32_t result,
                                                                          std::uint32_t id);
 
 namespace {
@@ -100,14 +92,14 @@ std::uint32_t PrivateChatAt(watcom::VectorBase* chats, std::uint32_t i) {
 
 }  // namespace
 
-S3RE_HOOK(0x005cb7e0, LobbyClient_CLobbySession_GetPrivateChatPartner, ChatPartnerFn,
+S3RE_HOOK(0x005cb7e0, LobbyClient_CLobbySession_GetPrivateChatPartner, decltype(&LobbyClient_CLobbySession_GetPrivateChatPartner),
           Original_LobbyClient_CLobbySession_GetPrivateChatPartner, LobbyClient_CLobbySession_GetPrivateChatPartner);
 
 // Purpose: the lobby's private-chat handling: who the other side of the
 // private chat with a given id is (an empty player when there is none).
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(void* self, void* /*edx*/,
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* /*edx*/,
                                                                          std::uint32_t result, std::uint32_t id) {
-    auto* const session = static_cast<LobbySession*>(self);
+    auto* const session = reinterpret_cast<LobbySession*>(self);
     auto* const chats = reinterpret_cast<watcom::VectorBase*>(session->privateChats);
     std::uint8_t local[kPlayerBytes];
     volatile int stage = -1;
@@ -117,18 +109,18 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(void* s
         stage = 1;
         std::uint32_t i = 0;
         while (i < chats->length) {
-            const std::uint32_t chatId = S3RE_CALL(kChatId, LobbyClient_CPrivateChat_GetUnk178Address)(AsPointer(PrivateChatAt(chats, i)), nullptr);
+            const std::uint32_t chatId =
+                (reinterpret_cast<lobby::PrivateChat*>(AsPointer(PrivateChatAt(chats, i))))->GetUnk178Address();
             if (*static_cast<const std::uint32_t*>(AsPointer(chatId)) == id) {
                 break;
             }
             ++i;
         }
         if (i < chats->length) {
-            S3RE_CALL(kPlayerAssign, LobbyClient_CPlayer_Assign)(
-                local, nullptr,
-                S3RE_CALL(kChatPartner, LobbyClient_CPrivateChat_GetPartner)(AsPointer(PrivateChatAt(chats, i)), nullptr));
+            (reinterpret_cast<lobby::Player*>(local))
+                ->Assign((reinterpret_cast<lobby::PrivateChat*>(AsPointer(PrivateChatAt(chats, i))))->GetPartner());
         }
-        S3RE_CALL(kPlayerCopy, LobbyClient_CPlayer_Copy)(AsPointer(result), nullptr, Address(local));
+        (reinterpret_cast<lobby::Player*>(AsPointer(result)))->Copy(Address(local));
         resultBuilt = true;
         stage = 0;
         S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(local, nullptr);
@@ -225,7 +217,7 @@ void Compare(test::Context& ctx, ChatPartnerFn ours, int cases) {
             InstallStubs(stubs);
             return test::scene::Run(
                 initial.data(), options,
-                [&] { return fn(test::scene::ScenePtr(0), nullptr, test::scene::SceneAt(kResultAt), id); }, &stubs);
+                [&] { return fn(test::AnyPointer(test::scene::ScenePtr(0)), nullptr, test::scene::SceneAt(kResultAt), id); }, &stubs);
         };
         const test::scene::Result a = run(Original_LobbyClient_CLobbySession_GetPrivateChatPartner);
         const test::scene::Result b = run(ours);
@@ -236,7 +228,7 @@ void Compare(test::Context& ctx, ChatPartnerFn ours, int cases) {
 }
 
 // Wrong: the last matching chat's partner instead of the first.
-std::uint32_t __fastcall WrongPartner(void* self, void* /*edx*/, std::uint32_t result, std::uint32_t id) {
+std::uint32_t __fastcall WrongPartner(lobby::LobbySession* self, void* /*edx*/, std::uint32_t result, std::uint32_t id) {
     auto* const chats = reinterpret_cast<watcom::VectorBase*>(static_cast<LobbySession*>(self)->privateChats);
     std::uint8_t local[kPlayerBytes];
     Call(kPlayerConstruct, Address(local));

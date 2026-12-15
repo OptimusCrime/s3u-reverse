@@ -48,7 +48,7 @@ SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CScreenElement_OnMessage(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_OnMessage(ui::CScreenElement* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 
 namespace {
 
@@ -115,14 +115,14 @@ bool TakeMessage(std::uintptr_t queue, Message& message) {
 }
 
 std::uint32_t Dispatch(std::uintptr_t element, const Message& message) {
-    return S3RE_CALL(kElementOnMessage, CScreenElement_OnMessage)(reinterpret_cast<void*>(element), nullptr, ui::AsMessage(message));
+    return S3RE_CALL(kElementOnMessage, CScreenElement_OnMessage)(reinterpret_cast<ui::CScreenElement*>(element), nullptr, ui::AsMessage(message));
 }
 
 }  // namespace
 
 using ProcessFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using OnMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
-using PopModalFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t child);
+using PopModalFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, std::uint32_t child);
 
 // Purpose: Handles one message the screen's elements posted (one per call
 // from the UI loop).
@@ -153,26 +153,26 @@ std::uint32_t __fastcall CScreen_OnMessage(std::uintptr_t self, void*, Message m
 
 // Purpose: Ends a modal child (dialog): restores the input capture and
 // focus saved by PushModal and removes the child if PushModal added it.
-std::uint32_t __fastcall CScreenGroup_PopModal(std::uintptr_t self, void*, std::uint32_t child) {
-    const std::uintptr_t savedCaptured = self + off::kGroupSavedCaptured;
+std::uint32_t __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, std::uint32_t child) {
+    const std::uintptr_t savedCaptured = reinterpret_cast<std::uintptr_t>(self) + off::kGroupSavedCaptured;
     std::uint32_t captured = TakeFirst(savedCaptured);
     if (captured != 0) {
         const std::uint32_t link = captured;
         captured = Field<std::uint32_t>(link, 4);
         DeleteLink(savedCaptured, link);
     }
-    Field<std::uint32_t>(self, off::kGroupCaptured) = captured;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kGroupCaptured) = captured;
 
-    const std::uintptr_t savedAdded = self + off::kGroupSavedAdded;
+    const std::uintptr_t savedAdded = reinterpret_cast<std::uintptr_t>(self) + off::kGroupSavedAdded;
     if (const std::uint32_t link = TakeFirst(savedAdded); link != 0) {
         const std::uint8_t added = Field<std::uint8_t>(link, 4);
         DeleteLink(savedAdded, link);
         if (added != 0) {
-            Slot<Thiscall1>(self, ui::group_slot::kRemoveChild)(self, nullptr, child);
+            Slot<Thiscall1>(reinterpret_cast<std::uintptr_t>(self), ui::group_slot::kRemoveChild)(reinterpret_cast<std::uintptr_t>(self), nullptr, child);
         }
     }
 
-    const std::uintptr_t savedFocus = self + off::kGroupSavedFocus;
+    const std::uintptr_t savedFocus = reinterpret_cast<std::uintptr_t>(self) + off::kGroupSavedFocus;
     const std::uint32_t link = TakeFirst(savedFocus);
     if (link == 0) {
         return 0;
@@ -188,7 +188,7 @@ std::uint32_t __fastcall CScreenGroup_PopModal(std::uintptr_t self, void*, std::
 S3RE_HOOK(0x00417df0, CScreen_ProcessQueuedMessage, ProcessFn, Original_CScreen_ProcessQueuedMessage,
           CScreen_ProcessQueuedMessage);
 S3RE_HOOK(0x00417e70, CScreen_OnMessage, OnMessageFn, Original_CScreen_OnMessage, CScreen_OnMessage);
-S3RE_HOOK(0x00417a30, CScreenGroup_PopModal, PopModalFn, Original_CScreenGroup_PopModal, CScreenGroup_PopModal);
+S3RE_HOOK(0x00417a30, CScreenGroup_PopModal, decltype(&CScreenGroup_PopModal), Original_CScreenGroup_PopModal, CScreenGroup_PopModal);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -292,8 +292,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     };
     kit::Compare(
         ctx, "PopModal", cases, group,
-        [](std::uintptr_t base, test::Rng& r) { return Original_CScreenGroup_PopModal(base + kThis, nullptr, r.Next32()); },
-        [&](std::uintptr_t base, test::Rng& r) { return ours.popModal(base + kThis, nullptr, r.Next32()); },
+        [](std::uintptr_t base, test::Rng& r) { return Original_CScreenGroup_PopModal(test::AnyPointer(reinterpret_cast<ui::CScreenGroup*>(base + kThis)), nullptr, r.Next32()); },
+        [&](std::uintptr_t base, test::Rng& r) { return ours.popModal(test::AnyPointer(base + kThis), nullptr, r.Next32()); },
         0xffffffffu, &Effect);
 }
 
@@ -308,7 +308,7 @@ std::uint32_t __fastcall WrongOnMessage(std::uintptr_t self, void* edx, Message 
     return Dispatch(VirtualBase(screen, 4), message);
 }
 std::uint32_t __fastcall WrongPopModal(std::uintptr_t self, void* edx, std::uint32_t child) {
-    const std::uint32_t result = CScreenGroup_PopModal(self, edx, child);
+    const std::uint32_t result = CScreenGroup_PopModal(test::AnyPointer(self), edx, child);
     Field<std::uint32_t>(self, off::kGroupCaptured) = 0;  // the capture not restored
     return result;
 }
@@ -323,9 +323,9 @@ S3RE_TEST(UiScreenQueue_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 2; ++k) {
         Members wrong;
         if (k == 0) {
-            wrong.onMessage = &WrongOnMessage;
+            wrong.onMessage = test::AnyFunction(&WrongOnMessage);
         } else {
-            wrong.popModal = &WrongPopModal;
+            wrong.popModal = test::AnyFunction(&WrongPopModal);
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 200);

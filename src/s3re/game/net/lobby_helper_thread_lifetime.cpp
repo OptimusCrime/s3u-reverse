@@ -74,8 +74,6 @@ void* __fastcall Win32_CMessageQueue_Construct(void* self, void*,
 void* __fastcall Win32_CMessagedThread_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b,
     std::uint32_t mostDerived);  // game/framework/win32_app_constructors.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(
-    void* self, void*, std::uint32_t error);  // game/net/lobby_session.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     void* self, void*, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);                                                 // game/framework/win32_synchronize.cpp
@@ -211,8 +209,7 @@ int CatchSocketError(const EXCEPTION_POINTERS* info, void** caught) {
 // The catch blocks' body: the error reported to the session and deleted,
 // the thread told to quit.
 void ReportSocketError(HelperThread* thread, void* error) {
-    S3RE_CALL(kReportConnectionError, LobbyClient_CLobbySession_ReportConnectionError)(Pointer(thread->session),
-                                                                                       nullptr, Word(error));
+    (reinterpret_cast<lobby::LobbySession*>(thread->session))->ReportConnectionError(Word(error));
     if (error != nullptr) {
         msvc6::DeleteCaughtException(error);
     }

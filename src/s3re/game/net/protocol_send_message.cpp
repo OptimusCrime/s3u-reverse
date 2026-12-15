@@ -50,7 +50,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Send(void* self, void*,
 std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(void* self, void* edx);  // game/net/protocol_lifetime.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
     void* self, void*, std::uint32_t key, std::uint32_t messageId);         // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);  // game/net/protocol_messages.cpp

@@ -113,7 +113,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void* /*edx*/, std::int32_t hr,
+std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void* /*edx*/, std::int32_t hr,
                                                      const char* where);            // graphics/directx_surface.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);                // framework/win32_classes.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);                   // framework/win32_classes.cpp
@@ -538,9 +538,9 @@ S3RE_HOOK(0x005bf010, DirectX_CSurface_DDLock, decltype(&DirectX_CSurface_DDLock
           DirectX_CSurface_DDLock);
 
 // Purpose: One attempt to lock the surface's memory for drawing.
-std::int32_t __fastcall DirectX_CSurface_DDLock(void* self, void* /*edx*/, void* rect, void* desc,
+std::int32_t __fastcall DirectX_CSurface_DDLock(framework::CSurface* self, void* /*edx*/, void* rect, void* desc,
                                                 std::uint32_t flags, void* event) {
-    void* const surface = AsSurface(self)->simple.surface;
+    void* const surface = self->simple.surface;
     std::int32_t hr = Method<ComFourFn>(surface, kSurfLock)(surface, rect, desc, AsConst(flags), event);
     if (hr != kOk && hr != kWasStillDrawing) {
         hr = CheckResult(self, hr, texts::kDDLock.c_str());
@@ -553,14 +553,14 @@ S3RE_HOOK(0x005bf050, DirectX_CSurface_Lock, decltype(&DirectX_CSurface_Lock), O
 
 // Purpose: Locks the surface's memory (or a rectangle of it) so the game can
 // draw into it directly, retrying until DirectDraw grants it.
-std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void* /*edx*/, void* rect, void* desc,
+std::uint32_t __fastcall DirectX_CSurface_Lock(framework::CSurface* self, void* /*edx*/, void* rect, void* desc,
                                                std::uint32_t flags) {
     std::memset(desc, 0, kSurfaceDescBytes);
     static_cast<std::uint32_t*>(desc)[kDescSize] = kSurfaceDescBytes;
     if (flags == 0) {
         flags = kLockWait;
     }
-    switch (AsSurface(self)->simple.version) {
+    switch (self->simple.version) {
         case 1:
         case 2: flags &= kLockFlagsVersion1; break;
         case 3: flags &= kLockFlagsVersion3; break;
@@ -568,7 +568,7 @@ std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void* /*edx*/, void* 
     }
     for (;;) {
         const std::int32_t hr =
-            S3RE_CALL(0x005bf010, DirectX_CSurface_DDLock)(self, nullptr, rect, desc, flags, nullptr);
+            self->DDLock(rect, desc, flags, nullptr);
         if (hr == kWasStillDrawing) {
             g_importSleep.get()(0);
             continue;
@@ -612,8 +612,8 @@ S3RE_HOOK(0x005bf2a0, DirectX_CSurface_UseOwnInterfaceForDrawing,
 
 // Purpose: After creating a surface: draw into the surface itself (a flip
 // chain draws into its back buffer instead).
-std::uint32_t __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(void* self, void* /*edx*/) {
-    CSimpleSurface& simple = AsSurface(self)->simple;
+std::uint32_t __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(framework::CSurface* self, void* /*edx*/) {
+    CSimpleSurface& simple = self->simple;
     simple.surface = simple.createdInterface;
     return Address(simple.createdInterface);
 }
@@ -633,8 +633,8 @@ S3RE_HOOK(0x005bf310, DirectX_CSurface_DDGetSurfaceDesc, decltype(&DirectX_CSurf
 
 // Purpose: Reads the surface's size after creating it and keeps it as the
 // rectangle (0, 0, width, height).
-std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(void* self, void* /*edx*/) {
-    CSurface* const object = AsSurface(self);
+std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(framework::CSurface* self, void* /*edx*/) {
+    CSurface* const object = self;
     SurfaceDesc desc;
     desc.words[kDescSize] = kSurfaceDescBytes;
     void* surface = object->simple.surface;
@@ -654,8 +654,8 @@ S3RE_HOOK(0x005bf390, DirectX_CSurface_RestoreIfLost, decltype(&DirectX_CSurface
 
 // Purpose: Restores the surface if DirectDraw lost it (display mode change,
 // Alt+Tab); 1 if it had to be restored (its contents are gone).
-std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(void* self, void* /*edx*/) {
-    void* const surface = AsSurface(self)->simple.createdInterface;
+std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(framework::CSurface* self, void* /*edx*/) {
+    void* const surface = self->simple.createdInterface;
     const std::int32_t hr = ComCall(surface, kSurfIsLost);
     if (hr == kOk) {
         return 0;
@@ -663,7 +663,7 @@ std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(void* self, void* /*edx*
     if (hr != kSurfaceLost) {
         CheckResult(self, hr, texts::kDDIsLost.c_str());
     }
-    S3RE_CALL(0x005bf400, DirectX_CSurface_DDRestore)(self, nullptr);
+    self->DDRestore();
     return 1;
 }
 
@@ -672,8 +672,8 @@ S3RE_HOOK(0x005bf3d0, DirectX_CSurface_SetCaps, decltype(&DirectX_CSurface_SetCa
 
 // Purpose: Sets extra DirectDraw capability bits for the next Create (e.g.
 // system memory for the window's back buffer).
-std::uint32_t __fastcall DirectX_CSurface_SetCaps(void* self, void* /*edx*/, std::uint32_t caps) {
-    AsSurface(self)->caps = caps;
+std::uint32_t __fastcall DirectX_CSurface_SetCaps(framework::CSurface* self, void* /*edx*/, std::uint32_t caps) {
+    self->caps = caps;
     return caps;
 }
 
@@ -681,8 +681,8 @@ S3RE_HOOK(0x005bf3e0, DirectX_CSurface_SetPixelFormat, decltype(&DirectX_CSurfac
           Original_DirectX_CSurface_SetPixelFormat, DirectX_CSurface_SetPixelFormat);
 
 // Purpose: Sets the pixel format for the next Create.
-std::uint32_t __fastcall DirectX_CSurface_SetPixelFormat(void* self, void* /*edx*/, const void* format) {
-    std::memcpy(AsSurface(self)->pixelFormat, format, kPixelFormatBytes);
+std::uint32_t __fastcall DirectX_CSurface_SetPixelFormat(framework::CSurface* self, void* /*edx*/, const void* format) {
+    std::memcpy(self->pixelFormat, format, kPixelFormatBytes);
     return 0;  // the original leaves EAX as the caller had it (both callers ignore it)
 }
 
@@ -691,8 +691,8 @@ S3RE_HOOK(0x005bf400, DirectX_CSurface_DDRestore, decltype(&DirectX_CSurface_DDR
 
 // Purpose: Restores a lost surface's memory; a display mode that isn't the
 // game's (another program in full screen) counts as "not active".
-std::int32_t __fastcall DirectX_CSurface_DDRestore(void* self, void* /*edx*/) {
-    void* const surface = AsSurface(self)->simple.createdInterface;
+std::int32_t __fastcall DirectX_CSurface_DDRestore(framework::CSurface* self, void* /*edx*/) {
+    void* const surface = self->simple.createdInterface;
     const std::int32_t hr = ComCall(surface, kSurfRestore);
     if (hr == kWrongMode || hr == kNoExclusiveMode) {
         using LogFn = void(__cdecl*)(const char* text);

@@ -50,6 +50,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -69,7 +70,7 @@ namespace s3re::game {
 std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -189,7 +190,7 @@ void ShowConnectingText(std::uintptr_t self) {
         // (The original copies through two temporaries sharing one buffer.)
         msvc6::String_AssignChars(&argument, nullptr, text, msvc6::detail::Length(text));
     }
-    S3RE_CALL(lsd::kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + lsd::kStatusText), nullptr,
+    S3RE_CALL(lsd::kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + lsd::kStatusText), nullptr,
                                                         argument);
 }
 

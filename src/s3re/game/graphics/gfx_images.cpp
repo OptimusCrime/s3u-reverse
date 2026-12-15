@@ -91,7 +91,7 @@ namespace s3re::game {
 std::uint32_t __fastcall SequenceFrame_SequenceFrame(void* self, void* edx, std::uint32_t gfx, std::uint32_t record);  // below
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
 
 namespace {
 
@@ -201,7 +201,7 @@ std::uint32_t RoundUpToEven(std::uint32_t address) {
 using Getter0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Getter1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Getter2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Getter3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+using Getter3Fn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 
 template <typename F, typename... A>
@@ -421,20 +421,20 @@ std::uint32_t __fastcall GfxDword_SpriteRleData(void* self, void* /*edx*/) {
 // CGraphicsData accessors
 // ---------------------------------------------------------------------------
 
-std::uint32_t __fastcall CGraphicsData_GetPixelFormat(void* self, void* edx, std::uint32_t out);
-std::uint32_t __fastcall CGraphicsData_LanguageCount(void* self, void* edx);
-std::uint32_t __fastcall CGraphicsData_SetLanguage(void* self, void* edx, std::uint32_t language);
-std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(void* self, void* edx, std::uint32_t out,
+std::uint32_t __fastcall CGraphicsData_GetPixelFormat(gfx::CGraphicsData* self, void* edx, std::uint32_t out);
+std::uint32_t __fastcall CGraphicsData_LanguageCount(gfx::CGraphicsData* self, void* edx);
+std::uint32_t __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void* edx, std::uint32_t language);
+std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void* edx, std::uint32_t out,
                                                                     std::uint32_t id);
-std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(void* self, void* edx, std::uint32_t out,
+std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void* edx, std::uint32_t out,
                                                               std::uint32_t id);
-std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void* edx, std::uint32_t id,
+std::uint32_t __fastcall CGraphicsData_PalettePointer(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
                                                       std::uint32_t brightness);
-std::uint32_t __fastcall CGraphicsData_GuiImagePointerAt(void* self, void* edx, std::uint32_t out, std::uint32_t id,
+std::uint32_t __fastcall CGraphicsData_GuiImagePointerAt(gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id,
                                                          std::uint32_t add);
-std::uint32_t __fastcall CGraphicsData_LandscapeTexturePointer(void* self, void* edx, std::uint32_t out,
+std::uint32_t __fastcall CGraphicsData_LandscapeTexturePointer(gfx::CGraphicsData* self, void* edx, std::uint32_t out,
                                                                std::uint32_t id);
-std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(void* self, void* edx, std::uint32_t out, std::uint32_t id,
+std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id,
                                                         std::uint32_t frame);
 
 namespace {
@@ -461,63 +461,63 @@ std::uint32_t CheckedListPointer(const CGraphicsData* gfx, const gfx::OffsetTabl
 
 }  // namespace
 
-S3RE_HOOK(0x005fa730, CGraphicsData_GetPixelFormat, Getter1Fn, Original_CGraphicsData_GetPixelFormat,
+S3RE_HOOK(0x005fa730, CGraphicsData_GetPixelFormat, decltype(&CGraphicsData_GetPixelFormat), Original_CGraphicsData_GetPixelFormat,
           CGraphicsData_GetPixelFormat);
 
 // Purpose: the pixel format the graphics files were loaded for.
-std::uint32_t __fastcall CGraphicsData_GetPixelFormat(void* self, void* /*edx*/, std::uint32_t out) {
-    std::memcpy(reinterpret_cast<void*>(out), As<CGraphicsData>(self)->pixelFormat,
+std::uint32_t __fastcall CGraphicsData_GetPixelFormat(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t out) {
+    std::memcpy(reinterpret_cast<void*>(out), self->pixelFormat,
                 sizeof(CGraphicsData::pixelFormat));
     return out;
 }
 
-S3RE_HOOK(0x005faa50, CGraphicsData_LanguageCount, Getter0Fn, Original_CGraphicsData_LanguageCount,
+S3RE_HOOK(0x005faa50, CGraphicsData_LanguageCount, decltype(&CGraphicsData_LanguageCount), Original_CGraphicsData_LanguageCount,
           CGraphicsData_LanguageCount);
 
 // Purpose: how many languages the loaded text files have.
-std::uint32_t __fastcall CGraphicsData_LanguageCount(void* self, void* /*edx*/) {
-    return As<CGraphicsData>(self)->languageCount;
+std::uint32_t __fastcall CGraphicsData_LanguageCount(gfx::CGraphicsData* self, void* /*edx*/) {
+    return self->languageCount;
 }
 
-S3RE_HOOK(0x005faa60, CGraphicsData_SetLanguage, Getter1Fn, Original_CGraphicsData_SetLanguage,
+S3RE_HOOK(0x005faa60, CGraphicsData_SetLanguage, decltype(&CGraphicsData_SetLanguage), Original_CGraphicsData_SetLanguage,
           CGraphicsData_SetLanguage);
 
 // Purpose: chooses the language of the game texts.
-std::uint32_t __fastcall CGraphicsData_SetLanguage(void* self, void* /*edx*/, std::uint32_t language) {
-    As<CGraphicsData>(self)->language = language;
+std::uint32_t __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t language) {
+    self->language = language;
     return language;
 }
 
-S3RE_HOOK(0x005fab50, CGraphicsData_ColorIndexedAnimationPointer, Getter2Fn,
+S3RE_HOOK(0x005fab50, CGraphicsData_ColorIndexedAnimationPointer, decltype(&CGraphicsData_ColorIndexedAnimationPointer),
           Original_CGraphicsData_ColorIndexedAnimationPointer, CGraphicsData_ColorIndexedAnimationPointer);
 
 // Purpose: the image list of an animation's player-colour layer.
-std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(void* self, void* /*edx*/, std::uint32_t out,
+std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t out,
                                                                     std::uint32_t id) {
-    const CGraphicsData* const gfx = As<CGraphicsData>(self);
+    const CGraphicsData* const gfx = self;
     OutAt(out) = CheckedListPointer(gfx, gfx->colorIndexedTables, texts::kColorIndexedAnimationNotFound, id);
     return out;
 }
 
-S3RE_HOOK(0x005fabb0, CGraphicsData_ShadowAnimationPointer, Getter2Fn, Original_CGraphicsData_ShadowAnimationPointer,
+S3RE_HOOK(0x005fabb0, CGraphicsData_ShadowAnimationPointer, decltype(&CGraphicsData_ShadowAnimationPointer), Original_CGraphicsData_ShadowAnimationPointer,
           CGraphicsData_ShadowAnimationPointer);
 
 // Purpose: the image list of an animation's shadows.
-std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(void* self, void* /*edx*/, std::uint32_t out,
+std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t out,
                                                               std::uint32_t id) {
-    const CGraphicsData* const gfx = As<CGraphicsData>(self);
+    const CGraphicsData* const gfx = self;
     OutAt(out) = CheckedListPointer(gfx, gfx->shadowTables, texts::kShadowAnimationNotFound, id);
     return out;
 }
 
-S3RE_HOOK(0x005fac10, CGraphicsData_PalettePointer, Getter2Fn, Original_CGraphicsData_PalettePointer,
+S3RE_HOOK(0x005fac10, CGraphicsData_PalettePointer, decltype(&CGraphicsData_PalettePointer), Original_CGraphicsData_PalettePointer,
           CGraphicsData_PalettePointer);
 
 // Purpose: the 256 colours of a palette at a brightness (for the
 // colour-indexed player-colour layers).
-std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void* /*edx*/, std::uint32_t id,
+std::uint32_t __fastcall CGraphicsData_PalettePointer(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t id,
                                                       std::uint32_t brightness) {
-    const CGraphicsData* const gfx = As<CGraphicsData>(self);
+    const CGraphicsData* const gfx = self;
     const std::uint32_t group = GroupOf(id);
     std::uint32_t index = IndexOf(id);
     const gfx::PaletteTable* const table = gfx->paletteTables[group];
@@ -527,39 +527,39 @@ std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void* /*edx*/,
     return table->offsets[index] + gfx->views[group] + (brightness >> 5) * kPaletteLevelBytes;
 }
 
-S3RE_HOOK(0x005faca0, CGraphicsData_GuiImagePointerAt, Getter3Fn, Original_CGraphicsData_GuiImagePointerAt,
+S3RE_HOOK(0x005faca0, CGraphicsData_GuiImagePointerAt, decltype(&CGraphicsData_GuiImagePointerAt), Original_CGraphicsData_GuiImagePointerAt,
           CGraphicsData_GuiImagePointerAt);
 
 // Purpose: a GUI image a given number of entries after another (e.g. the
 // states of a button).
-std::uint32_t __fastcall CGraphicsData_GuiImagePointerAt(void* self, void* /*edx*/, std::uint32_t out,
+std::uint32_t __fastcall CGraphicsData_GuiImagePointerAt(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t out,
                                                          std::uint32_t id, std::uint32_t add) {
-    const CGraphicsData* const gfx = As<CGraphicsData>(self);
+    const CGraphicsData* const gfx = self;
     const std::uint32_t group = GroupOf(id);
     OutAt(out) = gfx->guiImageTables[group]->offsets[IndexOf(id) + add] + gfx->views[group];
     return out;
 }
 
-S3RE_HOOK(0x005face0, CGraphicsData_LandscapeTexturePointer, Getter2Fn,
+S3RE_HOOK(0x005face0, CGraphicsData_LandscapeTexturePointer, decltype(&CGraphicsData_LandscapeTexturePointer),
           Original_CGraphicsData_LandscapeTexturePointer, CGraphicsData_LandscapeTexturePointer);
 
 // Purpose: a landscape texture (128 x 128 tile graphics).
-std::uint32_t __fastcall CGraphicsData_LandscapeTexturePointer(void* self, void* /*edx*/, std::uint32_t out,
+std::uint32_t __fastcall CGraphicsData_LandscapeTexturePointer(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t out,
                                                                std::uint32_t id) {
-    const CGraphicsData* const gfx = As<CGraphicsData>(self);
+    const CGraphicsData* const gfx = self;
     const std::uint32_t group = GroupOf(id);
     OutAt(out) = Construct(gfx->landscapeTextureTables[group]->offsets[IndexOf(id)] + gfx->views[group]);
     return out;
 }
 
-S3RE_HOOK(0x005fad50, CGraphicsData_GetSequenceFrame, Getter3Fn, Original_CGraphicsData_GetSequenceFrame,
+S3RE_HOOK(0x005fad50, CGraphicsData_GetSequenceFrame, decltype(&CGraphicsData_GetSequenceFrame), Original_CGraphicsData_GetSequenceFrame,
           CGraphicsData_GetSequenceFrame);
 
 // Purpose: one frame of an animation sequence (a settler's walk or work
 // cycle): its offset, body, player-colour and shadow images and sound.
-std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(void* self, void* /*edx*/, std::uint32_t out,
+std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t out,
                                                         std::uint32_t id, std::uint32_t frame) {
-    const CGraphicsData* const gfx = As<CGraphicsData>(self);
+    const CGraphicsData* const gfx = self;
     const std::uint32_t group = GroupOf(id);
     const std::uint32_t sequence = gfx->sequenceTables[group]->sequences[IndexOf(id)] + gfx->views[group];
     const std::uint32_t record = sequence + kSequenceRecordsOffset + frame * sizeof(SequenceRecord);
@@ -844,7 +844,7 @@ std::uint32_t Invoke(const Candidate& f, void* self, std::uint32_t a, std::uint3
     if (f.g2) {
         return f.g2(self, nullptr, a, b);
     }
-    return f.g3(self, nullptr, a, b, c);
+    return f.g3(test::AnyPointer(self), nullptr, a, b, c);
 }
 
 enum class Self { Image, Gfx, Frame, Point };
@@ -858,10 +858,10 @@ struct Case {
     Arg args[3];
 };
 
-#define S3RE_G0(f) Candidate{Original_##f, nullptr, nullptr, nullptr}, Candidate{f, nullptr, nullptr, nullptr}
-#define S3RE_G1(f) Candidate{nullptr, Original_##f, nullptr, nullptr}, Candidate{nullptr, f, nullptr, nullptr}
-#define S3RE_G2(f) Candidate{nullptr, nullptr, Original_##f, nullptr}, Candidate{nullptr, nullptr, f, nullptr}
-#define S3RE_G3(f) Candidate{nullptr, nullptr, nullptr, Original_##f}, Candidate{nullptr, nullptr, nullptr, f}
+#define S3RE_G0(f) Candidate{test::AnyFunction(Original_##f), nullptr, nullptr, nullptr}, Candidate{test::AnyFunction(f), nullptr, nullptr, nullptr}
+#define S3RE_G1(f) Candidate{nullptr, test::AnyFunction(Original_##f), nullptr, nullptr}, Candidate{nullptr, test::AnyFunction(f), nullptr, nullptr}
+#define S3RE_G2(f) Candidate{nullptr, nullptr, test::AnyFunction(Original_##f), nullptr}, Candidate{nullptr, nullptr, test::AnyFunction(f), nullptr}
+#define S3RE_G3(f) Candidate{nullptr, nullptr, nullptr, test::AnyFunction(Original_##f)}, Candidate{nullptr, nullptr, nullptr, test::AnyFunction(f)}
 
 std::vector<Case> AllCases() {
     return {

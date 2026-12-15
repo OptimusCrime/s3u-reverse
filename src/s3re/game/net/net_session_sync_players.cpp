@@ -82,7 +82,6 @@ namespace s3re::game {
 std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, std::uint32_t netPlayer,
                                                     std::uint32_t isLocal);  // game/ui/game_settings_slot_info.cpp
 std::uint32_t __fastcall Net_IsvListFirst0c(std::uintptr_t self, void*);        // game/net/net_small.cpp
-std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void*, std::uint32_t a,
                                                    std::uint32_t b);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*,
@@ -244,7 +243,7 @@ std::uint32_t __fastcall CNetSession_SyncPlayerList(std::uintptr_t self, void*, 
     std::uint32_t id = 0;  // the stale local (see the header)
     // The count is read again before each record.
     for (std::int32_t n = 0;
-         n < static_cast<std::int32_t>(S3RE_CALL(kSettingsCount, DirkPlayer_RequestedRace)(Settings(), nullptr));
+         n < static_cast<std::int32_t>((reinterpret_cast<DirkPlayer*>(Settings()))->RequestedRace());
          ++n) {
         const std::uint32_t entry = records + static_cast<std::uint32_t>(n) * kRecordBytes + 4;
         id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(entry));

@@ -61,12 +61,11 @@ std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_RequestParty(std::uintptr_t self, void*, std::uint32_t party);
-std::uint32_t __fastcall DirkPlayer_SetFlag54(std::uintptr_t self, void*, std::uint32_t flag);
+std::uint32_t __fastcall DirkPlayer_RequestParty(DirkPlayer* self, void*, std::uint32_t party);
+std::uint32_t __fastcall DirkPlayer_SetFlag54(DirkPlayer* self, void*, std::uint32_t flag);
 // ui/game_launch_player_row.cpp
 std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, std::uint32_t row);
 // ui/game_settings_access.cpp
@@ -146,8 +145,8 @@ std::uint32_t Tidy(String* s, std::uint32_t built) {
 
 // The text in a message box (0x48da56..0x48db37 and its two copies).
 std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, const std::uint32_t* rowSlot) {
-    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
-        reinterpret_cast<void*>(dialog->graphicsData), nullptr, textId, kAnyRace));
+    const char* text = reinterpret_cast<const char*>(
+        (reinterpret_cast<gfx::CGraphicsData*>(dialog->graphicsData))->TextAddress(textId, kAnyRace));
     const auto* allocator = reinterpret_cast<const std::uint8_t*>(rowSlot);
     String message;
     message.allocator = *allocator;

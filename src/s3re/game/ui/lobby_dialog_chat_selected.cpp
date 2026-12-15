@@ -23,6 +23,7 @@
 #include "watcom/vector_base.h"
 #include "game/tables.h"
 #include "game/globals.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
@@ -53,7 +54,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(void* self, void*, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);
 // ui/ui_dropdown_text.cpp
 std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
 // ui/ui_list_selection.cpp

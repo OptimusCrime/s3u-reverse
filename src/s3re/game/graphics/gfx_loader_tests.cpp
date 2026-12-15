@@ -63,8 +63,8 @@ void* __fastcall CGraphicsData_DeletingDestroy(void* self, void* edx, std::uint3
 void __fastcall CGraphicsData_Destroy(void* self, void* edx);
 String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,
                                                             const String* file);
-std::uint32_t __fastcall CGraphicsData_DetachFromMedium(void* self, void* edx, std::uint32_t otherwise);
-void __fastcall CGraphicsData_Open(void* self, void* edx, const void* format, const String* basePath,
+std::uint32_t __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
+void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* edx, const void* format, const String* basePath,
                                    std::uint32_t detachMode, std::uint32_t groupSet);
 
 using GfxConstructFn = decltype(&CGraphicsData_Construct);
@@ -150,8 +150,8 @@ std::uint32_t Dispatch(const Functions* f, const Call* call) {
     switch (call->op) {
     case Op::Find:
         return reinterpret_cast<std::uint32_t>(f->find(call->self, nullptr, call->result, call->folders, call->file));
-    case Op::Detach: return f->detach(call->self, nullptr, call->a);
-    case Op::Open: f->open(call->self, nullptr, call->format, call->basePath, call->b, call->c); return 0;
+    case Op::Detach: return f->detach(test::AnyPointer(call->self), nullptr, call->a);
+    case Op::Open: f->open(test::AnyPointer(call->self), nullptr, call->format, call->basePath, call->b, call->c); return 0;
     }
     return 0;
 }
@@ -579,13 +579,13 @@ std::uint32_t __fastcall WrongDetach(void* self, void* edx, std::uint32_t otherw
     if (g_importGetDriveTypeA.get()(root) == DRIVE_CDROM) {
         return 0;
     }
-    return CGraphicsData_DetachFromMedium(self, edx, otherwise);
+    return CGraphicsData_DetachFromMedium(reinterpret_cast<gfx::CGraphicsData*>(self), edx, otherwise);
 }
 
 // Wrong: the language count from the last text table, not the first.
 void __fastcall WrongOpen(void* self, void* edx, const void* format, const String* basePath, std::uint32_t detachMode,
                           std::uint32_t groupSet) {
-    CGraphicsData_Open(self, edx, format, basePath, detachMode, groupSet);
+    CGraphicsData_Open(reinterpret_cast<gfx::CGraphicsData*>(self), edx, format, basePath, detachMode, groupSet);
     CGraphicsData* const gfx = static_cast<CGraphicsData*>(self);
     for (std::size_t g = 0; g < gfx::kGroups; ++g) {
         if (gfx->views[g] != 0 && gfx->textTables[g]->languages != 0) {
@@ -607,12 +607,12 @@ S3RE_TEST(GfxLoader_ComparisonDetectsWrongImplementation) {
     CompareScripted(probe, wrong, 300);
     S3RE_EXPECT(probe.failures() > 0);
     wrong = Ours();
-    wrong.detach = &WrongDetach;
+    wrong.detach = test::AnyFunction(&WrongDetach);
     test::Context probe2(ctx.name(), 1, /*quiet=*/true);
     CompareScripted(probe2, wrong, 600);
     S3RE_EXPECT(probe2.failures() > 0);
     wrong = Ours();
-    wrong.open = &WrongOpen;
+    wrong.open = test::AnyFunction(&WrongOpen);
     test::Context probe3(ctx.name(), 1, /*quiet=*/true);
     CompareOpenReal(probe3, wrong);
     S3RE_EXPECT(probe3.failures() > 0);

@@ -30,6 +30,7 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -62,7 +63,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
 // framework/game_config.cpp
 std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);
 // framework/win32_cdaudio.cpp
@@ -85,7 +85,7 @@ std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
 std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
 std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 
 namespace {
 
@@ -183,8 +183,10 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, s
             state = 0;
         }
         std::uint32_t background = 0;
-        const std::uint32_t* image = reinterpret_cast<const std::uint32_t*>(
-            static_cast<std::uintptr_t>(S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(reinterpret_cast<void*>(graphics), nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&background)), kBackgroundImage)));
+        const std::uint32_t* image = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
+            (reinterpret_cast<gfx::CGraphicsData*>(graphics))
+                ->GuiImagePointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&background)),
+                                  kBackgroundImage)));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, *image, 0);
         state = 1;

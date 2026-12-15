@@ -48,6 +48,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -116,9 +117,9 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, voi
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_RunModalDialog(std::uintptr_t self, void*, std::uint32_t dialog);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -404,7 +405,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(std::uintptr_t self, void*
     }
     String argument{};
     CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &argument, Str(self, kName), 0u, kAll);
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + kMapNameText), nullptr, argument);
+    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + kMapNameText), nullptr, argument);
     if (dialog != 0) {
         CallVirtual(ElementAt(dialog + 4), 0, 1u);
     }

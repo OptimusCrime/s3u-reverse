@@ -37,6 +37,7 @@
 
 #include "game/enums/commands.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/settlers/settler_groups.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -54,7 +55,7 @@ void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::events {

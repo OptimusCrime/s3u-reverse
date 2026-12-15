@@ -36,6 +36,7 @@
 #include "watcom/vector_base.h"
 #include "game/tables.h"
 #include "game/globals.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
@@ -89,7 +90,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(void* self, 
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(void* self, void*, std::uint32_t id);
 // net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(void* self, void*, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);
 // net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(void* self, void*, std::uint32_t id);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);

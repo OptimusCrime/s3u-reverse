@@ -92,13 +92,12 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnMouseEnter(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnMouseEnter(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_SetParent(void* self, void*, std::uint32_t parent);
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CListBox_UpdateLayout(std::uintptr_t self, void*);
 
@@ -158,7 +157,7 @@ std::uint32_t FindChild(std::uintptr_t vector, std::uint32_t value) {
 }  // namespace
 
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void* edx, std::uint32_t show,
+std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* edx, std::uint32_t show,
                                                std::uint32_t child);
 std::uint32_t __fastcall CListBox_UpdateLayout(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CListBox_Clear(std::uintptr_t self, void* edx);
@@ -173,13 +172,13 @@ std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, Messag
 std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* edx, std::uint32_t parent);
 
 using Thiscall0Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using ShowChildFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t show, std::uint32_t child);
+using ShowChildFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, std::uint32_t show, std::uint32_t child);
 using OnResizedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
 using ConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx);
 using SetParentFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t parent);
 
 S3RE_HOOK(0x00416da0, CScreenGroup_Destroy, Thiscall0Fn, Original_CScreenGroup_Destroy, CScreenGroup_Destroy);
-S3RE_HOOK(0x00417090, CScreenGroup_ShowChild, ShowChildFn, Original_CScreenGroup_ShowChild, CScreenGroup_ShowChild);
+S3RE_HOOK(0x00417090, CScreenGroup_ShowChild, decltype(&CScreenGroup_ShowChild), Original_CScreenGroup_ShowChild, CScreenGroup_ShowChild);
 S3RE_HOOK(0x0041f550, CListBox_UpdateLayout, Thiscall0Fn, Original_CListBox_UpdateLayout, CListBox_UpdateLayout);
 S3RE_HOOK(0x0041f1e0, CListBox_Clear, Thiscall0Fn, Original_CListBox_Clear, CListBox_Clear);
 S3RE_HOOK(0x004204d0, CListBox_OnResized, OnResizedFn, Original_CListBox_OnResized, CListBox_OnResized);
@@ -245,9 +244,9 @@ std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/
 
 // Purpose: Shows or hides an element in a container: adds it as a child
 // unless it is one already, or removes it.
-std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void* /*edx*/, std::uint32_t show,
+std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* /*edx*/, std::uint32_t show,
                                                std::uint32_t child) {
-    const auto& children = Field<watcom::PtrVector>(self, 0x0c);
+    const auto& children = Field<watcom::PtrVector>(reinterpret_cast<std::uintptr_t>(self), 0x0c);
     const auto vector = reinterpret_cast<std::uintptr_t>(&children);
     if (show != 0) {
         if (children.length != 0) {
@@ -255,12 +254,12 @@ std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void* /*edx
                 return found;
             }
         }
-        return reinterpret_cast<Thiscall1>(VirtualAt(self, ui::group_slot::kAddChild))(self, nullptr, child);
+        return reinterpret_cast<Thiscall1>(VirtualAt(reinterpret_cast<std::uintptr_t>(self), ui::group_slot::kAddChild))(reinterpret_cast<std::uintptr_t>(self), nullptr, child);
     }
     if (children.length == 0 || FindChild(vector, child) == 0) {
         return 0;
     }
-    return reinterpret_cast<Thiscall1>(VirtualAt(self, ui::group_slot::kRemoveChild))(self, nullptr, child);
+    return reinterpret_cast<Thiscall1>(VirtualAt(reinterpret_cast<std::uintptr_t>(self), ui::group_slot::kRemoveChild))(reinterpret_cast<std::uintptr_t>(self), nullptr, child);
 }
 
 // Purpose: Lays out a list box: the text area inside its frame, with the
@@ -374,7 +373,7 @@ void InvalidateIfHoverImage(std::uintptr_t self) {
 // image), then the control's handling (tooltip timer).
 std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void* /*edx*/, Message message) {
     InvalidateIfHoverImage(self);
-    return S3RE_CALL(kControlOnMouseEnter, CControl_OnMouseEnter)(reinterpret_cast<void*>(self - 0x24), nullptr, ui::AsMessage(message));
+    return S3RE_CALL(kControlOnMouseEnter, CControl_OnMouseEnter)(reinterpret_cast<ui::CControl*>(self - 0x24), nullptr, ui::AsMessage(message));
 }
 
 // Purpose: The mouse leaves an image button: redraw it, then the button's
@@ -387,7 +386,7 @@ std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* /*
 // Purpose: Attaches a dialog to its parent, then gives the focus to its
 // default control (probably).
 std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* /*edx*/, std::uint32_t parent) {
-    S3RE_CALL(kElementSetParent, CScreenElement_SetParent)(reinterpret_cast<void*>(ElementThrough(self - 0xc0)), nullptr, parent);
+    (reinterpret_cast<ui::CScreenElement*>(ElementThrough(self - 0xc0)))->SetParent(parent);
     const std::uintptr_t element = ElementThrough(self - 0xc0);
     return reinterpret_cast<Thiscall1>(VirtualAt(element, ui::element_slot::kSetFocus))(
         element, nullptr, Field<std::uint32_t>(self, -0x64));
@@ -621,8 +620,8 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](bool original, std::uintptr_t self, std::uint64_t seed) {
             const std::uint32_t show = (seed & 1) != 0 ? 0 : static_cast<std::uint32_t>(seed >> 8);
             const std::uint32_t child = static_cast<std::uint32_t>(seed >> 32);
-            return original ? Original_CScreenGroup_ShowChild(self, nullptr, show, child)
-                            : ours.showChild(self, nullptr, show, child);
+            return original ? Original_CScreenGroup_ShowChild(test::AnyPointer(reinterpret_cast<ui::CScreenGroup*>(self)), nullptr, show, child)
+                            : ours.showChild(test::AnyPointer(self), nullptr, show, child);
         },
         NoStubs);
 
@@ -799,7 +798,7 @@ std::uint32_t __fastcall WrongUpdateLayout(std::uintptr_t self, void* edx) {
     return eax;
 }
 
-std::uint32_t __fastcall WrongShowChild(std::uintptr_t self, void* edx, std::uint32_t show, std::uint32_t child) {
+std::uint32_t __fastcall WrongShowChild(ui::CScreenGroup* self, void* edx, std::uint32_t show, std::uint32_t child) {
     return CScreenGroup_ShowChild(self, edx, show & 0xff, child);  // wrong: only the low byte of the flag
 }
 
@@ -813,7 +812,7 @@ S3RE_TEST(UiGroupMembers_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         Members wrong;
-        wrong.updateLayout = &WrongUpdateLayout;
+        wrong.updateLayout = test::AnyFunction(&WrongUpdateLayout);
         CompareAll(probe, wrong, 3000);
         S3RE_EXPECT(probe.failures() > 0);
     }

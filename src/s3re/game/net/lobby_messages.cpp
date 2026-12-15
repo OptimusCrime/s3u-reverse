@@ -71,12 +71,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMGeneric_Write(void* self, void*, const void* p,
-                                                std::uint32_t n);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void*,
-                                                     std::uint32_t value);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(
-    void* self, void*, const ::s3re::msvc6::String* s);  // game/net/protocol_messages.cpp
 void* __fastcall Lobby_CSocketAddress_CopySockAddr(void* self, void*,
                                                    void* result);  // game/net/lobby_socket_address.cpp
 }  // namespace s3re::game
@@ -96,9 +90,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kAppendField = 0x006027f0;
-constexpr std::uintptr_t kAppendDword = 0x006038e0;
-constexpr std::uintptr_t kAppendString = 0x00602830;
 
 constexpr std::uint32_t kLogonFormat = 14;  // CLMLogon's first field (probably the request's format version)
 
@@ -141,15 +132,15 @@ constexpr std::uintptr_t kCopySockAddr = 0x005ed1d0;  // CSocketAddress::CopySoc
 constexpr std::uint32_t kGroupHasAddress = 0x400;     // flags: the group record follows
 
 void AppendField(void* self, const void* bytes, std::uint32_t size) {
-    S3RE_CALL(kAppendField, Lobby_CLMGeneric_Write)(self, nullptr, bytes, size);
+    (reinterpret_cast<framework::CLMGeneric*>(self))->Write(bytes, size);
 }
 
 void AppendDword(void* self, std::uint32_t value) {
-    S3RE_CALL(kAppendDword, Lobby_CLMGeneric_WriteDword)(self, nullptr, value);
+    (reinterpret_cast<framework::CLMGeneric*>(self))->WriteDword(value);
 }
 
 void AppendString(void* self, const String* text) {
-    S3RE_CALL(kAppendString, Lobby_CLMGeneric_WriteString)(self, nullptr, text);
+    (reinterpret_cast<framework::CLMGeneric*>(self))->WriteString(text);
 }
 
 // The sockaddr of a CSocketAddress (resolved first), copied once more.

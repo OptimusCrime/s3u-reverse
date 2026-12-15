@@ -29,6 +29,7 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
+#include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -58,11 +59,10 @@ std::uint32_t __fastcall GetMemberByte189(void* self, void*);
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*);
+std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 // ui/ui_text_button_text.cpp
 std::uint32_t __fastcall CTextButton_SetText(std::uintptr_t self, void*, const msvc6::String* text);
 
@@ -137,8 +137,8 @@ std::uint32_t Free(String* s) {
 }
 
 const char* Text(const MainMenuOption* menu, std::uint32_t id) {
-    return reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
-        reinterpret_cast<void*>(menu->graphicsData), nullptr, id, kAnyRace));
+    return reinterpret_cast<const char*>(
+        (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(id, kAnyRace));
 }
 
 }  // namespace

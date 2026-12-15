@@ -67,7 +67,6 @@ namespace s3re::game {
 // framework/game_config.cpp
 std::uint32_t __fastcall GameConfig_HasMissionCD(const GameConfig* self, void*);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/main_menu_serial.cpp
 std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
 // ui/menu_thread_members.cpp
@@ -76,7 +75,6 @@ std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -167,7 +165,7 @@ bool SerialOk(std::uintptr_t self) {
 
 void Post(const MainMenuCampaign* menu, std::uint32_t command) {
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(element, nullptr, command, 0);
+    (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(command, 0);
 }
 
 // The second and third buttons' CD path.
@@ -183,8 +181,8 @@ void StartWithCd(std::uintptr_t self, String* cd, std::uint32_t which, std::uint
 
 // "The mission CD is needed" (probably), in a message box.
 void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte, const std::uint32_t* senderSlot) {
-    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
-        reinterpret_cast<void*>(menu->graphicsData), nullptr, kTextNeedsMissionCd, kAnyRace));
+    const char* text = reinterpret_cast<const char*>(
+        (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(kTextNeedsMissionCd, kAnyRace));
     String message;
     message.allocator = allocatorByte;
     message.Tidy(0);

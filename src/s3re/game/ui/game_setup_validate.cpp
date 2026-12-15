@@ -49,6 +49,7 @@
 #include "game/fileformats/map_file.h"
 #include "watcom/ptr_vector.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
@@ -92,7 +93,7 @@ std::uint32_t __fastcall CMapFile_GetChecksum(game::fileformats::CMapFile* self,
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/game_setup_read_controls.cpp
 std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*);
 // ui/menu_thread_members.cpp

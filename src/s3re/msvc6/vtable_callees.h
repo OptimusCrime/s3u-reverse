@@ -6,7 +6,9 @@
 
 #pragma once
 
+#include "game/framework/framework_layout.h"
 #include "game/net/net_thread_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_message.h"
 #include "game/ui/ui_message_views.h"
 #include <windows.h>
@@ -100,26 +102,26 @@ std::uint32_t __fastcall CConsoleThread_vf06(const s3re::game::ConsoleThreadFiel
 std::uint32_t __fastcall CConsoleThread_vf07(const s3re::game::ConsoleThreadFields* self, void*);  // 0x405b10 game/framework/console_thread_small.cpp
 std::uint32_t __stdcall WCValOrderedVector_String_Equals(const s3re::msvc6::String* a, const s3re::msvc6::String* b);  // 0x409bd0 game/framework/console_thread_small.cpp
 void* __fastcall CScreenElement_DeletingDestroy(void* self, void*, std::uint32_t flags);  // 0x415640 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_SetParent(void* self, void*, std::uint32_t parent);  // 0x4157d0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_OnMessage(void* self, void*, s3re::game::ui::Message message);  // 0x415850 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_SetFocus(void* self, void*, std::uint32_t);  // 0x415ba0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_KillFocus(void* self, void*);  // 0x415bd0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_SetParent(ui::CScreenElement* self, void*, std::uint32_t parent);  // 0x4157d0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_OnMessage(ui::CScreenElement* self, void*, s3re::game::ui::Message message);  // 0x415850 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_SetFocus(ui::CScreenElement* self, void*, std::uint32_t);  // 0x415ba0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_KillFocus(ui::CScreenElement* self, void*);  // 0x415bd0 game/ui/screen_element.cpp
 void __cdecl CScreenElement_AcceptsFocus();  // 0x416180 game/ui/ui_constant_slots.cpp
-void __fastcall CScreenElement_SetFlag1F(void* self, void*, std::uint32_t);  // 0x416c60 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_Invalidate(void* self, void*);  // 0x415bf0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_WantsMessage(void* self, void*, const s3re::game::ui::Message* message);  // 0x415890 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_DispatchMessage(void* self, void*, s3re::game::ui::Message message);  // 0x4158d0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_DrawRect(void* self, void*, std::uint32_t surface, const RECT* rect, std::uint32_t);  // 0x415af0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_FillBackground(void* self, void*, void* surface, const RECT* rect);  // 0x415b60 game/ui/screen_element.cpp
+void __fastcall CScreenElement_SetFlag1F(ui::CScreenElement* self, void*, std::uint32_t);  // 0x416c60 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_Invalidate(ui::CScreenElement* self, void*);  // 0x415bf0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_WantsMessage(ui::CScreenElement* self, void*, const s3re::game::ui::Message* message);  // 0x415890 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_DispatchMessage(ui::CScreenElement* self, void*, s3re::game::ui::Message message);  // 0x4158d0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_DrawRect(ui::CScreenElement* self, void*, std::uint32_t surface, const RECT* rect, std::uint32_t);  // 0x415af0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_FillBackground(ui::CScreenElement* self, void*, void* surface, const RECT* rect);  // 0x415b60 game/ui/screen_element.cpp
 void __cdecl CScreenElement_OnLButtonDown();  // 0x415c80 game/ui/ui_constant_slots.cpp
 void __cdecl CScreenElement_OnFocusChanged();  // 0x415c90 game/ui/ui_constant_slots.cpp
-std::uint32_t __fastcall CScreenElement_OnParentChanged(void* self, void*, std::uint32_t attached);  // 0x415ca0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_OnParentChanged(ui::CScreenElement* self, void*, std::uint32_t attached);  // 0x415ca0 game/ui/screen_element.cpp
 void __cdecl NoOp_ret4();  // 0x582530 game/ai/ai_constant_slots.cpp
 void __cdecl NoOp_ret8();  // 0x45c380 game/ui/ui_constant_slots.cpp
-std::uint32_t __fastcall CScreenElement_GetScreen(void* self, void*);  // 0x4160d0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_PostMessage(std::uintptr_t self, void*, s3re::game::ControlMessage message);  // 0x4160f0 game/ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);  // 0x416f10 game/ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_RemoveChild(std::uintptr_t self, void*, std::uint32_t child);  // 0x416fe0 game/ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_GetScreen(ui::CScreenElement* self, void*);  // 0x4160d0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_PostMessage(ui::CScreenElement* self, void*, s3re::game::ControlMessage message);  // 0x4160f0 game/ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);  // 0x416f10 game/ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*, std::uint32_t child);  // 0x416fe0 game/ui/ui_group_children.cpp
 std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(void* self, void*, void* link);  // 0x5b7ff0 game/framework/win32_app_destructors.cpp
 void __stdcall WCIsvSListBase_ListDelete(std::uint32_t link);  // 0x428300 game/ui/ui_control_members.cpp
 std::uint32_t __fastcall CControl_SetEnabled(s3re::game::ui::CControl* self, void*, std::uint32_t enabled);  // 0x418810 game/ui/ui_control_members.cpp
@@ -203,8 +205,8 @@ std::uint32_t __fastcall Menu_VectorGrowZeroed(std::uintptr_t self, void*, std::
 void __cdecl CMessageQueue_vf02();  // 0x41abd0 game/framework/framework_constant_slots.cpp
 void __cdecl CFTPThread_DeletingDestructorThunk();  // 0x466230 game/framework/forwarding_thunks.cpp
 void __cdecl Hooked_DebugLog(const char*, ...);  // 0x428720 debug_log.cpp
-std::uint32_t __fastcall DirectX_CSurface_Release(void* self, void*);  // 0x5bf2c0 game/graphics/directx_surface.cpp
-std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(void* self, void*);  // 0x5bf390 game/framework/directx_draw.cpp
+std::uint32_t __fastcall DirectX_CSurface_Release(framework::CSurface* self, void*);  // 0x5bf2c0 game/graphics/directx_surface.cpp
+std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(framework::CSurface* self, void*);  // 0x5bf390 game/framework/directx_draw.cpp
 s3re::game::net::NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x46a020 game/net/net_thread_base.cpp
 std::uint32_t __fastcall CNetThreadBase_OnStart(s3re::game::net::NetThreadBase* self, void*);  // 0x46a090 game/net/net_thread_base.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void*);  // 0x5b6470 game/framework/win32_synchronize.cpp

@@ -88,6 +88,7 @@
 //   arg). EAX: the method's.
 
 #include "game/call.h"
+#include "game/net/lobby_client_layout.h"
 #include "watcom/vector_base.h"
 
 #include "game/ui/member_test_kit.h"
@@ -106,13 +107,13 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h); the lobby records'
 // members in net/lobby_player_records.cpp, lobby_group.cpp,
 // lobby_private_chat.cpp and lobby_client_records.cpp.
-std::uint32_t __fastcall LobbyClient_CPlayer_Copy(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPlayer_Copy(game::lobby::Player* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_Copy(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Copy(game::lobby::Group* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_Assign(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CGroup_Less(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Assign(game::lobby::Group* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Less(game::lobby::Group* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(void* self, void* edx, std::uint32_t other);
 }  // namespace s3re::game
 

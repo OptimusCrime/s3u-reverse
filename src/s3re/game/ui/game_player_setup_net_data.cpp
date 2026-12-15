@@ -75,9 +75,9 @@ std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uin
 std::uint32_t __fastcall CLMPlayerdata_Value4(std::uintptr_t self, void*);
 std::uint32_t __fastcall CLMPlayerdata_Value5(std::uintptr_t self, void*);
 // net/net_player_setup_chat.cpp
-std::uint32_t __fastcall DirkPlayer_SendSetup(std::uintptr_t self, void*);
+std::uint32_t __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*);
 // ui/game_player_setup_net_data.cpp
-std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(void* self, void*);
+std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*);
 // ui/game_settings_local_player.cpp
 void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
 
@@ -176,19 +176,19 @@ std::uint32_t ReadInto(DirkPlayer* setup) {
 
 // Purpose: copies a network player's data (sent by the lobby: flags,
 // party, race, clan, name text) into the player setup.
-std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(void* self, void*) {
+std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*) {
     // (no __try in this frame: the head read is the caller's, as the
     // original's EAX)
     const std::uint32_t head = __readfsdword(0);
-    auto* const setup = static_cast<DirkPlayer*>(self);
+    auto* const setup = reinterpret_cast<DirkPlayer*>(self);
     if (setup->net_player == 0) {
         return head;
     }
     return ReadInto(setup);
 }
 
-using ReadNetPlayerDataFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-S3RE_HOOK(0x0049fbc0, DirkPlayer_ReadNetPlayerData, ReadNetPlayerDataFn,
+using ReadNetPlayerDataFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx);
+S3RE_HOOK(0x0049fbc0, DirkPlayer_ReadNetPlayerData, decltype(&DirkPlayer_ReadNetPlayerData),
           Original_DirkPlayer_ReadNetPlayerData, DirkPlayer_ReadNetPlayerData);
 
 namespace {
@@ -203,8 +203,8 @@ constexpr std::uint32_t kTypeHuman = 0;
 
 // Purpose: moves a player (probably a waiting one) from another setup into
 // this slot: ids, type, race, party, name and the network player's data.
-std::uint32_t __fastcall DirkPlayer_TakePlayer(void* self, void*, DirkPlayer* other) {
-    auto* const setup = static_cast<DirkPlayer*>(self);
+std::uint32_t __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other) {
+    auto* const setup = reinterpret_cast<DirkPlayer*>(self);
     setup->net_player = other->net_player;
     setup->id04 = other->id04;
     setup->attach_flag = other->attach_flag;
@@ -235,8 +235,8 @@ std::uint32_t __fastcall DirkPlayer_TakePlayer(void* self, void*, DirkPlayer* ot
     return Call0(S3RE_CALL(kSetupReadNetPlayerData, DirkPlayer_ReadNetPlayerData), setup);
 }
 
-using TakePlayerFn = std::uint32_t(__fastcall*)(void* self, void* edx, DirkPlayer* other);
-S3RE_HOOK(0x0049ff00, DirkPlayer_TakePlayer, TakePlayerFn, Original_DirkPlayer_TakePlayer,
+using TakePlayerFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, DirkPlayer* other);
+S3RE_HOOK(0x0049ff00, DirkPlayer_TakePlayer, decltype(&DirkPlayer_TakePlayer), Original_DirkPlayer_TakePlayer,
           DirkPlayer_TakePlayer);
 
 #if S3RE_WITH_TESTS
@@ -297,7 +297,7 @@ int Compare(test::Context& ctx, ReadNetPlayerDataFn fn, int cases) {
         // EAX without a player: the exception-registration head of the
         // caller (Run's frame: the same for both runs).
         const auto run = [&](ReadNetPlayerDataFn f) {
-            return test::scene::Run(initial.data(), options, [&] { return f(test::scene::ScenePtr(kSetup), nullptr); });
+            return test::scene::Run(initial.data(), options, [&] { return f(test::AnyPointer(test::scene::ScenePtr(kSetup)), nullptr); });
         };
         const test::scene::Result a = run(Original_DirkPlayer_ReadNetPlayerData);
         const test::scene::Result b = run(fn);
@@ -310,7 +310,7 @@ int Compare(test::Context& ctx, ReadNetPlayerDataFn fn, int cases) {
 }
 
 // Wrong: the clan not copied.
-std::uint32_t __fastcall WrongRead(void* self, void* edx) {
+std::uint32_t __fastcall WrongRead(DirkPlayer* self, void* edx) {
     auto* const setup = static_cast<DirkPlayer*>(self);
     const std::uint32_t clan = setup->clan;
     const std::uint32_t eax = DirkPlayer_ReadNetPlayerData(self, edx);
@@ -397,7 +397,7 @@ int CompareTake(test::Context& ctx, TakePlayerFn fn, int cases) {
             return test::scene::Run(
                 initial.data(), options,
                 [&] {
-                    return f(test::scene::ScenePtr(kSetup), nullptr,
+                    return f(test::AnyPointer(test::scene::ScenePtr(kSetup)), nullptr,
                              reinterpret_cast<DirkPlayer*>(test::scene::ScenePtr(kOther)));
                 },
                 &stubs);
@@ -412,7 +412,7 @@ int CompareTake(test::Context& ctx, TakePlayerFn fn, int cases) {
 }
 
 // Wrong: the race always copied.
-std::uint32_t __fastcall WrongTake(void* self, void* edx, DirkPlayer* other) {
+std::uint32_t __fastcall WrongTake(DirkPlayer* self, void* edx, DirkPlayer* other) {
     const std::uint32_t eax = DirkPlayer_TakePlayer(self, edx, other);
     static_cast<DirkPlayer*>(self)->race = other->race;
     return eax;

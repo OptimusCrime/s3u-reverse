@@ -11,6 +11,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "msvc6/string.h"
 
@@ -22,7 +23,7 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 }  // namespace s3re::game

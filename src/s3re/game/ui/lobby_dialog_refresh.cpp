@@ -33,6 +33,7 @@
 #include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -43,7 +44,7 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -139,7 +140,7 @@ void SetTitle(std::uintptr_t self) {
     String argument;
     const std::uint8_t allocator = 0;
     msvc6::String_FromSubstr(&argument, nullptr, &title, 0, kAllChars, &allocator);
-    S3RE_CALL(rf::kSetStaticText, CStaticText_SetText)(reinterpret_cast<void*>(self + rf::kTitle), nullptr, argument);
+    S3RE_CALL(rf::kSetStaticText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + rf::kTitle), nullptr, argument);
     EraseAndTidy(&title);
     EraseAndTidy(&spaced);
     EraseAndTidy(&label);

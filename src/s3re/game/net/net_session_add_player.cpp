@@ -74,7 +74,7 @@ std::uint32_t __fastcall GameSettings_IsHost(::s3re::game::GameSettings* self,
                                              void*);  // game/ui/game_settings_load.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
+std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*);  // game/net/net_player_setup.cpp
 std::uint32_t __fastcall GetMemberDword84(const void* self, void*);  // game/framework/game_config_fields.cpp
 }  // namespace s3re::game
 namespace s3re::game {
@@ -83,9 +83,6 @@ std::uint32_t __fastcall CNetSession_SendKillPlayer(std::uintptr_t self, void*, 
                                                     std::uint32_t reason);  // game/net/net_small.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(
     void* self, void*, std::uint32_t id);  // game/framework/directx_netsession_game.cpp
-void* __fastcall GameSettings_GameGuid(void* self, void*, std::uint32_t* out);  // game/framework/misc_helpers.cpp
-std::uint32_t __fastcall GameSettings_SavedTickAndSeed(std::uintptr_t self, void*, std::uint32_t tick,
-                                                       std::uint32_t seed);  // game/ui/game_settings_net.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(
     void* self, void*, std::uint32_t message);  // game/framework/directx_netsession_game.cpp
 }  // namespace s3re::game
@@ -312,10 +309,9 @@ void BuildGameSetup(GameSetupPacket* packet) {
     const std::uint8_t savegame = SettingsFlag(kIsSavegame) & 1;
     std::uint8_t guid[16];
     const auto* const guidResult = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(Word(
-        S3RE_CALL(kGameGuid, GameSettings_GameGuid)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(settings)), nullptr, reinterpret_cast<std::uint32_t*>(guid)))));
+        (reinterpret_cast<GameSettings*>(settings))->GameGuid(reinterpret_cast<std::uint32_t*>(guid)))));
     std::memcpy(packet->game_guid, guidResult, sizeof(packet->game_guid));
-    S3RE_CALL(kSavedTickAndSeed, GameSettings_SavedTickAndSeed)(settings, nullptr, Word(&packet->saved_tick),
-                                                                Word(&packet->saved_seed));
+    (reinterpret_cast<GameSettings*>(settings))->SavedTickAndSeed(Word(&packet->saved_tick), Word(&packet->saved_seed));
     std::uint8_t flags =
         static_cast<std::uint8_t>(SettingsFlag(S3RE_CALL(kValueC8, GameSettings_ValueC8)) << 3) | savegame;
     flags = static_cast<std::uint8_t>((flags & ~0x02) | ((SettingsFlag(kRandomRaceAmazons) & 1) << 1));

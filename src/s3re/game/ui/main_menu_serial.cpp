@@ -60,9 +60,8 @@ namespace s3re::game {
 // framework/game_config.cpp
 // framework/game_config_lobby.cpp
 // framework/game_config_serial.cpp
-std::uint32_t __fastcall GameConfig_IsValidSerial(const void* self, void*, const msvc6::String* serial);
+std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const msvc6::String* serial);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
@@ -123,8 +122,8 @@ void AssignThroughCopies(String* target, const char* text) {
 
 // A text into an empty string (allocator byte as given), null text: empty.
 void FromTextId(String* target, const MainMenuSerial* menu, std::uint32_t id, std::uint8_t allocator) {
-    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
-        reinterpret_cast<void*>(menu->graphicsData), nullptr, id, kAnyRace));
+    const char* text = reinterpret_cast<const char*>(
+        (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(id, kAnyRace));
     target->allocator = allocator;
     target->Tidy(0);
     if (text != nullptr) {

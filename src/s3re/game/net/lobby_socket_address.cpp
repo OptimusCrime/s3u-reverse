@@ -72,15 +72,7 @@ namespace s3re::game {
 void __fastcall Lobby_CSocketAddress_Resolve(void* self, void*);  // game/net/lobby_socket_error.cpp
 std::uint32_t __fastcall Lobby_CSocketAddress_Equal(const void* self, void*,
                                                     const void* other);  // game/net/lobby_address_compare.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void*,
-                                                    std::int32_t* offset);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void*,
-                                                     std::uint32_t value);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Write(void* self, void*, const void* p,
-                                                std::uint32_t n);        // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // game/framework/framework_helpers.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Read(void* self, void*, void* out, std::uint32_t n,
-                                               std::int32_t* offset);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -264,7 +256,7 @@ void* __fastcall Lobby_CGroupEntry_Copy(void* self, void*, const void* other) {
 namespace {
 
 std::uint32_t ReadDwordAt(void* self, std::uint32_t* cursor) {
-    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(self, nullptr, reinterpret_cast<std::int32_t*>(cursor));
+    return (reinterpret_cast<framework::CLMGeneric*>(self))->ReadDword(reinterpret_cast<std::int32_t*>(cursor));
 }
 
 constexpr std::uint32_t kFirstField = 4;   // after the message header
@@ -293,8 +285,8 @@ std::uint32_t __fastcall Lobby_ReadMessageDword12(void* self, void*) {
 // Purpose: Appends a block of bytes with its size in front to a lobby
 // message.
 std::uint32_t __fastcall Lobby_AppendSizedBlock(void* self, void*, const void* bytes, std::uint32_t size) {
-    S3RE_CALL(kAppendDword, Lobby_CLMGeneric_WriteDword)(self, nullptr, size);
-    return S3RE_CALL(kAppendField, Lobby_CLMGeneric_Write)(self, nullptr, bytes, size);
+    (reinterpret_cast<framework::CLMGeneric*>(self))->WriteDword(size);
+    return (reinterpret_cast<framework::CLMGeneric*>(self))->Write(bytes, size);
 }
 
 // Purpose: Reads a game player's status record (0x18 bytes) from a lobby
@@ -302,8 +294,8 @@ std::uint32_t __fastcall Lobby_AppendSizedBlock(void* self, void*, const void* b
 void* __fastcall Lobby_ReadGamePlayerStatus(void* self, void*, void* result) {
     std::uint32_t status[kGamePlayerStatusBytes / 4];
     S3RE_CALL(kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(status, nullptr);
-    S3RE_CALL(kReadField, Lobby_CLMGeneric_Read)(self, nullptr, status, kGamePlayerStatusBytes,
-                                                 nullptr);  // ret 0xc
+    (reinterpret_cast<framework::CLMGeneric*>(self))->Read(status, kGamePlayerStatusBytes,
+                                                           nullptr);  // ret 0xc
     std::memcpy(result, status, kGamePlayerStatusBytes);
     return result;
 }

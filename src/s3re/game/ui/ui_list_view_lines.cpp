@@ -59,7 +59,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CLine_Destroy(std::uintptr_t self, void*);
-std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
 // ui/ui_list_view_cell_create.cpp
 void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
 // ui/ui_list_view_cells.cpp
@@ -101,8 +100,8 @@ std::uintptr_t GroupElement(std::uint32_t group) { return VirtualBase(group, off
 std::uintptr_t GroupElementOrNull(std::uint32_t group) { return group == 0 ? 0 : GroupElement(group); }
 
 void ShowRow(std::uintptr_t self, std::uint32_t shown, std::uintptr_t element) {
-    S3RE_CALL(kGroupShowChild, CScreenGroup_ShowChild)(self + off::kRowsGroup, nullptr, shown,
-                                                       static_cast<std::uint32_t>(element));
+    (reinterpret_cast<ui::CScreenGroup*>(self + off::kRowsGroup))
+        ->ShowChild(shown, static_cast<std::uint32_t>(element));
 }
 
 std::uint32_t Group(std::uintptr_t line) { return Field<std::uint32_t>(line, off::kLineGroup); }

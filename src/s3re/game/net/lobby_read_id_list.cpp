@@ -34,12 +34,11 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 ::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
-    void* self, void*);  // game/net/protocol_messages.cpp
+    framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
 std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void*,
                                                      std::uint32_t index);  // game/net/protocol_messages.cpp
 void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                                      std::int32_t line);               // game/framework/win32_exceptions.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void*);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_44ce10(::s3re::watcom::VectorBase* self, void*,
@@ -62,7 +61,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kGetSize = 0x006021b0;          // CLMGeneric::GetSize
 constexpr std::uintptr_t kGetData = 0x00602580;          // CLMGeneric::GetData
 constexpr std::uintptr_t kCheckedAt = 0x00600f10;        // CMemoryBlock::CheckedAt(index)
 constexpr std::uintptr_t kUIntVectorConstruct = 0x0044ce10;  // WCVectorBase<unsigned int>(capacity, grow)
@@ -86,7 +84,7 @@ std::uint32_t Word(const void* p) {
 
 std::uint32_t DwordAt(void* message, std::uint32_t offset) {
     void* const data = reinterpret_cast<void*>(
-        static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(message, nullptr))));
+        static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr))));
     return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
         Word(S3RE_CALL(kCheckedAt, Lobby_MemoryBlock_CheckedAt)(data, nullptr, offset))));
 }
@@ -132,11 +130,11 @@ VectorBase* __fastcall Lobby_CLMIdList_GetIds(void* self, void* /*edx*/, VectorB
                                                                       nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValSortedVector_uint;
     __try {
-        if (S3RE_CALL(kGetSize, Lobby_CLMGeneric_GetSize)(self, nullptr) < kFirstId) {
+        if ((reinterpret_cast<framework::CLMGeneric*>(self))->GetSize() < kFirstId) {
             FailCheck(texts::kIdListHasCount, kLineHasCount);
         }
         const std::uint32_t count = DwordAt(self, kCountOffset);
-        if (S3RE_CALL(kGetSize, Lobby_CLMGeneric_GetSize)(self, nullptr) != count * 4 + kFirstId) {
+        if ((reinterpret_cast<framework::CLMGeneric*>(self))->GetSize() != count * 4 + kFirstId) {
             FailCheck(texts::kIdListSizeMatches, kLineSizeMatches);
         }
         std::uint32_t offset = kFirstId;

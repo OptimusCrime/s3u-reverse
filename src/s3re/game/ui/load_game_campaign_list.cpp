@@ -24,6 +24,7 @@
 #include "watcom/vector_base.h"
 #include "game/texts.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
@@ -60,7 +61,7 @@ std::uint32_t __fastcall GameConfig_HasMissionCD(const GameConfig* self, void*);
 // framework/game_config_members.cpp
 std::uint32_t __fastcall GameConfig_HasCampaignId(GameConfig* self, void*, std::int32_t id);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CListView_Clear(std::uintptr_t self, void*);
 // ui/ui_list_view_columns.cpp

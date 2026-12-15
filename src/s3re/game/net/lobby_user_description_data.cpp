@@ -41,9 +41,8 @@
 namespace s3re::game {
 void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                                      std::int32_t line);               // game/framework/win32_exceptions.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void*);  // game/net/protocol_messages.cpp
 ::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
-    void* self, void*);  // game/net/protocol_messages.cpp
+    framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
 std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void*,
                                                      std::uint32_t index);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
@@ -128,7 +127,7 @@ std::uint32_t GetUserDescriptionData(void* self, const Layout& layout) {
         msvc6::detail::Release(first.ptr);
     }
     const std::uint32_t needed = reinterpret_cast<Fn0>(layout.size)(self, nullptr) + pos;
-    if (static_cast<std::int32_t>(S3RE_CALL(kGetSize, Lobby_CLMGeneric_GetSize)(self, nullptr)) <
+    if (static_cast<std::int32_t>((reinterpret_cast<framework::CLMGeneric*>(self))->GetSize()) <
         static_cast<std::int32_t>(needed)) {
         FailCheck(layout.line);
     }
@@ -136,7 +135,7 @@ std::uint32_t GetUserDescriptionData(void* self, const Layout& layout) {
         return 0;
     }
     void* const data = reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(self, nullptr)))));
+        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(self), nullptr)))));
     return static_cast<std::uint32_t>(
         reinterpret_cast<std::uintptr_t>(S3RE_CALL(kCheckedAt, Lobby_MemoryBlock_CheckedAt)(data, nullptr, pos)));
 }

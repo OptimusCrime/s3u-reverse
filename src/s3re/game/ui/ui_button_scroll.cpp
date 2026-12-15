@@ -84,13 +84,13 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnLButtonDown(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
-std::uint32_t __fastcall CControl_OnMouseLeave(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnMouseLeave(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
-RECT* __fastcall CScreenElement_Rect(void* self, void*);
-std::uint32_t __fastcall CScreenElement_KillFocus(void* self, void*);
-std::uint32_t __fastcall CScreenElement_SetRect(void* self, void*, const RECT* rect);
-std::uint32_t __fastcall CScreenGroup_Draw(void* self, void*, std::uint32_t surface, const RECT* rectA,
+RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void*);
+std::uint32_t __fastcall CScreenElement_KillFocus(ui::CScreenElement* self, void*);
+std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
+std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
                                            const RECT* rectB);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnFocusChanged();
@@ -230,14 +230,14 @@ std::uint32_t __fastcall CButton_KillFocus(std::uintptr_t self, void*) {
     if (static_cast<std::uint8_t>(button.IsPressed()) != 0) {
         Release(button);
     }
-    return S3RE_CALL(kElementKillFocus, CScreenElement_KillFocus)(reinterpret_cast<void*>(ElementAt(object)), nullptr);
+    return (reinterpret_cast<ui::CScreenElement*>(ElementAt(object)))->KillFocus();
 }
 
 // Purpose: The mouse button goes down on a button: it is pressed (unless
 // disabled).
 std::uint32_t __fastcall CButton_OnLButtonDown(std::uintptr_t self, void*, Message message) {
     ButtonFields& button = ButtonOf(self);
-    S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<void*>(self - kButtonElement + kButtonControl), nullptr, ui::AsMessage(message));
+    S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<ui::CControl*>(self - kButtonElement + kButtonControl), nullptr, ui::AsMessage(message));
     if (button.disabled != 0) {
         return 0;
     }
@@ -268,7 +268,7 @@ std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void*, Message
 // a click.
 std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, Message message) {
     ButtonFields& button = ButtonOf(self);
-    S3RE_CALL(kControlOnMouseLeave, CControl_OnMouseLeave)(reinterpret_cast<void*>(self - kButtonElement + kButtonControl), nullptr, ui::AsMessage(message));
+    S3RE_CALL(kControlOnMouseLeave, CControl_OnMouseLeave)(reinterpret_cast<ui::CControl*>(self - kButtonElement + kButtonControl), nullptr, ui::AsMessage(message));
     if (button.pressed != 0) {
         Release(button);
     }
@@ -336,13 +336,13 @@ std::uint32_t __fastcall CVScrollBar_GetPosition(const ScrollBarFields* self, vo
 std::uint32_t __fastcall CDropdown_OnArrowClicked(DropdownFields* self, void*, std::uint32_t) {
     const auto dropdown = reinterpret_cast<std::uintptr_t>(self);
     const RECT field = *reinterpret_cast<const RECT*>(
-        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<void*>(ElementAt(dropdown)), nullptr));
+        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(ElementAt(dropdown)), nullptr));
     const std::uintptr_t group = dropdown + kDropdownGroup;
     const std::uintptr_t listObject = dropdown + offsetof(DropdownFields, list);
     if (self->open == 0) {
         const RECT list{field.left - kListLeftOverhang, field.bottom + kListGap, field.right - kListRightInset,
                         self->list_height + field.bottom + kListExtra};
-        S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(reinterpret_cast<void*>(ElementAt(listObject)), nullptr,
+        S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(ElementAt(listObject)), nullptr,
                                                            &list);
         const std::uint32_t result = Slot<Thiscall1>(group, ui::group_slot::kAddChild)(
             group, nullptr, static_cast<std::uint32_t>(ElementOf(listObject)));
@@ -368,8 +368,7 @@ std::uint32_t __fastcall CDropdown_OnFocusChanged(std::uintptr_t self, void*, st
 std::uint32_t __fastcall CDropdown_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
                                         std::uint32_t b) {
     CloseIfNotCurrent(self);
-    return S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(
-        reinterpret_cast<void*>(self - kDropdownElement + kDropdownGroupThis), nullptr, surface,
+    return S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self - kDropdownElement + kDropdownGroupThis), nullptr, surface,
         reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
 }
 

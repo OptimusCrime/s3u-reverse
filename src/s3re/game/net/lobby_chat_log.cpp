@@ -96,11 +96,11 @@ std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void*, std
                                                           std::uint32_t data,
                                                           std::uint32_t size);  // game/net/lobby_group.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);         // game/net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(void* self, void*);  // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(lobby::Group* self, void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(
     void* self, void*, std::uint32_t id);                                 // game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);  // game/net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(void* self, void*,
+std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
                                                      std::uint32_t result);  // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_GetUnk1c(void* self,
                                                            void*);  // game/net/lobby_client_records.cpp

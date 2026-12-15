@@ -136,8 +136,6 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(void* self, void*,
                                                         std::uint32_t key);  // game/net/protocol_index.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(
     void* self, void*, std::uint32_t value);  // game/net/protocol_players.cpp
-::s3re::watcom::VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(
-    void* self, void*, ::s3re::watcom::VectorBase* result);  // game/net/lobby_read_dword_list.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(
     void* self, void*, std::uint32_t msgid);  // game/net/protocol_received_ack.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, std::uint32_t connection,
@@ -579,7 +577,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_Destroy(void* self, void* edx) {
 
 // Purpose: the size of a lobby message block's data, checked to fit the
 // 16-bit size field of the protocol.
-std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(void* self, void* edx) {
+std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx) {
     static_cast<void>(edx);
     const std::uint32_t memory = Address(self) + kMessageBlockMemory;
     if (S3RE_CALL(kMemoryBlockSize, Lobby_MemoryBlock_Size)(
@@ -617,7 +615,9 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(void* self, 
     framework::UndoOnUnwind(  // state 0
         [&] {
             watcom::VectorBase temporary;
-            const std::uint32_t result = Address(S3RE_CALL(kMessageIds, Lobby_CLMGeneric_ReadDwordList)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(message)), nullptr, reinterpret_cast<watcom::VectorBase*>(&temporary)));
+            const std::uint32_t result =
+                Address((reinterpret_cast<framework::CLMGeneric*>(message))
+                            ->ReadDwordList(reinterpret_cast<watcom::VectorBase*>(&temporary)));
             framework::UndoOnUnwind(  // state 1
                 [&] {
                     if (result != Address(&local)) {
@@ -701,7 +701,7 @@ S3RE_HOOK(0x00609420, Lobby_CLobbyProtocol_AcknowledgeMessageIds, Fn2Hook,
           Original_Lobby_CLobbyProtocol_AcknowledgeMessageIds, Lobby_CLobbyProtocol_AcknowledgeMessageIds);
 S3RE_HOOK(0x00606310, Lobby_CPlayerProtocol_CheckIdle, DtorFn, Original_Lobby_CPlayerProtocol_CheckIdle,
           Lobby_CPlayerProtocol_CheckIdle);
-S3RE_HOOK(0x00601550, Lobby_CLMMessageBlock_GetSize, DtorFn, Original_Lobby_CLMMessageBlock_GetSize,
+S3RE_HOOK(0x00601550, Lobby_CLMMessageBlock_GetSize, decltype(&Lobby_CLMMessageBlock_GetSize), Original_Lobby_CLMMessageBlock_GetSize,
           Lobby_CLMMessageBlock_GetSize);
 
 #if S3RE_WITH_TESTS

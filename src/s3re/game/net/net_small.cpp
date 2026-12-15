@@ -157,7 +157,6 @@ std::uint32_t __fastcall CEventFile_Close(std::uintptr_t self, void*);    // gam
 std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void*);   // game/framework/win32_synchronize.cpp
 std::uint32_t __fastcall CNetSession_Destroy(std::uintptr_t self, void*);  // game/net/net_session_lifetime.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
-std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);         // game/framework/folded_getters.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_OpenFromLobby(
     void* self, void*, std::uint32_t value);  // game/framework/directx_netsession_game.cpp
@@ -518,7 +517,7 @@ std::uint32_t __fastcall CNetSession_KillPlayer(std::uintptr_t self, void*, std:
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id) {
     const std::uint32_t setup = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
         (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->PlayerSetupById(id)));
-    return S3RE_CALL(kSetupNetPlayer, DirkPlayer_NetPlayer)(setup, nullptr);
+    return (reinterpret_cast<DirkPlayer*>(setup))->NetPlayer();
 }
 
 // Purpose: Tells whether a network player id belongs to the local player.

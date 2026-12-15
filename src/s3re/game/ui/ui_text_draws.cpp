@@ -82,10 +82,10 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/screen_element.cpp
 RECT* __fastcall CScreenElement_IntersectRects(void*, void*, RECT* out, const RECT* a, const RECT* b);
-std::uint32_t __fastcall CScreenGroup_Draw(void* self, void*, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
                                            const RECT* rectB);
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*);
+std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 // ui/ui_image_draws.cpp
 std::uint32_t __fastcall CImageButton_Draw(std::uintptr_t self, void*, std::uintptr_t surface, const RECT* clip,
                                            std::uint32_t b);
@@ -198,7 +198,7 @@ void DrawLabelText(HDC dc, const ui::CStaticText* label, RECT* box) {
 
 // Purpose: Gets the dialog surface's device context, clipped to the area
 // being redrawn, for drawing a control's text with GDI.
-HDC __fastcall CScreenElement_GetClippedDC(std::uintptr_t, void*, std::uint32_t surface, std::int32_t left,
+HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, std::uint32_t surface, std::int32_t left,
                                            std::int32_t top, std::int32_t right, std::int32_t bottom) {
     HDC dc = nullptr;
     SurfaceGetDC(reinterpret_cast<Surface*>(surface), &dc);
@@ -274,7 +274,7 @@ std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void*, std::uint32_t
     RECT clipped;
     const RECT box = *S3RE_CALL(kIntersectRects, CScreenElement_IntersectRects)(
         reinterpret_cast<void*>(element), nullptr, &clipped, &Field<RECT>(self, tvd::kClientRect), clip);
-    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<void*>(self + tvd::kRowsGroup), nullptr, surface, clip,
+    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self + tvd::kRowsGroup), nullptr, surface, clip,
                                              reinterpret_cast<const RECT*>(b));
     const HDC dc = GetClippedDC(element, surface, *clip);
     if (IsRectEmpty(&box) == 0) {
@@ -355,7 +355,7 @@ std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void*, std::uint32_t 
     RECT clipped;
     const RECT box = *S3RE_CALL(kIntersectRects, CScreenElement_IntersectRects)(
         reinterpret_cast<void*>(element), nullptr, &clipped, &Field<RECT>(self, lbd::kItemRect), clip);
-    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<void*>(self + lbd::kGroup), nullptr, surface, clip,
+    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self + lbd::kGroup), nullptr, surface, clip,
                                              reinterpret_cast<const RECT*>(b));
     const HDC dc = GetClippedDC(element, surface, *clip);
     if (IsRectEmpty(&box) == 0) {
@@ -477,12 +477,10 @@ std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, std::uint32
     return ElementReleaseDC(element, surface, dc);
 }
 
-using GetClippedDCHookFn = HDC(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, std::int32_t left,
-                                            std::int32_t top, std::int32_t right, std::int32_t bottom);
 using StaticTextDrawFn = std::int32_t(__fastcall*)(ui::CStaticText* self, void* edx, std::uint32_t surface,
                                                    const RECT* clip, std::uint32_t b);
 
-S3RE_HOOK(0x00415cd0, CScreenElement_GetClippedDC, GetClippedDCHookFn, Original_CScreenElement_GetClippedDC,
+S3RE_HOOK(0x00415cd0, CScreenElement_GetClippedDC, decltype(&CScreenElement_GetClippedDC), Original_CScreenElement_GetClippedDC,
           CScreenElement_GetClippedDC);
 using TextViewDrawFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface,
                                                  const RECT* clip, std::uint32_t b);

@@ -49,6 +49,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -114,7 +115,7 @@ std::uint32_t __fastcall CListBox_Clear(std::uintptr_t self, void*);
 // ui/ui_list_items.cpp
 std::uint32_t __fastcall CListBox_AddItem(std::uintptr_t self, void*, std::uintptr_t item, std::uint32_t scrollTo);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -293,7 +294,7 @@ void SetStaticText(std::uintptr_t self, std::size_t control, Frame& f, volatile 
         msvc6::String_Tidy(&f.t4c, nullptr, 1);
     }
     state = 1;
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + control), nullptr, *f.argument);
+    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + control), nullptr, *f.argument);
 }
 
 // 0x483816: the random map.

@@ -92,7 +92,6 @@ std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -263,7 +262,7 @@ void StartTutorial(std::uintptr_t self, std::uint8_t* listA, std::uint8_t* listB
                                               0, kNewGameLast);
     S3RE_CALL_AS(kSettingsNoOp, NoOp, ThisFn)(settings, nullptr);
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(element, nullptr, kCommandStartGame, 0);
+    (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kCommandStartGame, 0);
 }
 
 }  // namespace
@@ -397,7 +396,7 @@ void Compare(test::Context& ctx, OnTutorialButtonFn ours, int cases) {
 // Wrong: an extra PostCommand(0x17, 0) on the menu itself.
 std::uint32_t __fastcall WrongOnTutorialButton(std::uintptr_t self, void*, std::uintptr_t sender) {
     const std::uint32_t result = MainMenu_OnTutorialButton(self, nullptr, sender);
-    S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(self, nullptr, kCommandStartGame, 0);
+    (reinterpret_cast<ui::CScreenElement*>(self))->PostCommand(kCommandStartGame, 0);
     return result;
 }
 

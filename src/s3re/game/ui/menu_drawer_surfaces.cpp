@@ -87,8 +87,8 @@ void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceD
 std::uint32_t __fastcall DirectX_COffscreenSurface_Create(void* self, void*, std::uint32_t width, std::uint32_t height);
 std::uint32_t __fastcall DirectX_CPrimarySurface_Create(void* self, void*);
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(void* self, void*, void* owner);
-std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void*, void* rect, void* desc, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CSurface_SetPixelFormat(void* self, void*, const void* format);
+std::uint32_t __fastcall DirectX_CSurface_Lock(framework::CSurface* self, void*, void* rect, void* desc, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CSurface_SetPixelFormat(framework::CSurface* self, void*, const void* format);
 void* __fastcall DirectX_COffscreenSurface_Construct(void* self, void*);
 void* __fastcall DirectX_CPrimarySurface_Construct(void* self, void*, std::uint32_t mostDerived);
 // framework/directx_drawer.cpp
@@ -96,7 +96,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_AddSurface(void* self, void*, void*
 std::uint32_t __fastcall DirectX_CGameDrawer_SetPrimarySurface(void* self, void*, void* primary);
 std::uint32_t __fastcall SetMemberByte7CToOne(void* self, void*, std::uint32_t);
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_Byte59(const GameConfig* self, void*);
 std::uint32_t __fastcall GameConfig_SetDword28(GameConfig* self, void*, std::uint32_t value);
@@ -107,14 +107,13 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
 // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(void* self, void*, const RECT* dst, void* src, const RECT* srcRect,
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*, const RECT* dst, void* src, const RECT* srcRect,
                                                 std::uint32_t flags, void* fx);
 // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_LanguageCount(void* self, void*);
-std::uint32_t __fastcall CGraphicsData_SetLanguage(void* self, void*, std::uint32_t language);
+std::uint32_t __fastcall CGraphicsData_LanguageCount(gfx::CGraphicsData* self, void*);
+std::uint32_t __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void*, std::uint32_t language);
 // graphics/gfx_loader.cpp
-void __fastcall CGraphicsData_Open(void* self, void*, const void* format, const msvc6::String* basePath,
+void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void*, const void* format, const msvc6::String* basePath,
                                    std::uint32_t detachMode, std::uint32_t groupSet);
 // graphics/graphics_helpers.cpp
 void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);
@@ -324,7 +323,8 @@ void UnlockChecked(void* surface, void* bits) {
         return (*static_cast<UnlockFn* const*>(iface))[kUnlockSlot](iface, bits);
     };
     const auto check = [&](std::uint32_t hr) {
-        return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr, reinterpret_cast<const char*>(Word(texts::kDDUnlock.c_str())));
+        return (reinterpret_cast<framework::CSurface*>(surface))
+            ->CheckResult(hr, reinterpret_cast<const char*>(Word(texts::kDDUnlock.c_str())));
     };
     if (check(unlock()) == kSurfaceLost) {
         check(unlock());

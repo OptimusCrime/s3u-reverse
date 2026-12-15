@@ -119,11 +119,14 @@
 #include "game/enums/buildings.h"
 #include "game/typed_fields.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/logic/logic_thread_layout.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -193,11 +196,11 @@ void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(void* self, void*, std::uint32_t result);  // net/lobby_player_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);  // net/lobby_player_records.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);  // framework/folded_getters.cpp
@@ -207,7 +210,7 @@ std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // fram
 std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(void* self, void*);  // net/lobby_client.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
-std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uint32_t self, void*);  // net/net_player_setup.cpp
+std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*);  // net/net_player_setup.cpp
 
 namespace {
 

@@ -21,6 +21,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
+#include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -43,7 +44,6 @@ struct CDrawer;
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 std::uint32_t __fastcall CDrawer_DoFlip(CDrawer* self, void*);  // graphics/drawer_flip.cpp
 
@@ -74,7 +74,7 @@ Fn Method(const void* object, std::uint32_t offset) {
 }
 
 std::int32_t CheckResult(void* surface, std::int32_t hr, const char* where) {
-    return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr, where);
+    return (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, where);
 }
 
 std::int32_t ReleaseDC(void* surface, void* dc) {
@@ -101,7 +101,7 @@ std::uint32_t DestroyParameter(String* text) {
 
 }  // namespace
 
-std::uint32_t __fastcall CDrawer_ShowTextScreen(void* self, void* edx, void* surface, String text);
+std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* edx, void* surface, String text);
 using ShowTextScreenFn = decltype(&CDrawer_ShowTextScreen);
 
 S3RE_HOOK(0x0042dbb0, CDrawer_ShowTextScreen, ShowTextScreenFn, Original_CDrawer_ShowTextScreen,
@@ -109,7 +109,7 @@ S3RE_HOOK(0x0042dbb0, CDrawer_ShowTextScreen, ShowTextScreenFn, Original_CDrawer
 
 // Purpose: shows a full-screen text (probably the start-up and network
 // status messages) on a surface through GDI and flips it to the screen.
-std::uint32_t __fastcall CDrawer_ShowTextScreen(void* self, void* /*edx*/, void* surface, String text) {
+std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, void* surface, String text) {
     RECT rect{0, 0, g_displayWidth, g_displayHeight};
     void* dc = nullptr;
     std::int32_t hr;
@@ -224,7 +224,7 @@ ShowRun RunShow(ShowTextScreenFn fn, std::uint64_t seed, const std::vector<std::
                             a[1], message->allocator, Word(message->ptr), message->len});
             return 0u;
         });
-        run.eax = fn(reinterpret_cast<void*>(0x1234), nullptr, &surface, parameter);
+        run.eax = fn(test::AnyPointer(reinterpret_cast<void*>(0x1234)), nullptr, &surface, parameter);
         run.gdi = gdi.log();
     }
     // EAX by kind: 0, the text's buffer, anything else (operator delete's).
@@ -284,7 +284,7 @@ void CompareShow(test::Context& ctx, ShowTextScreenFn candidate, int cases) {
 // Wrong: skips one scripted result before starting (a call too many).
 std::uint32_t __fastcall WrongShowTextScreen(void* self, void* edx, void* surface, String text) {
     ShowResult();
-    return CDrawer_ShowTextScreen(self, edx, surface, text);
+    return CDrawer_ShowTextScreen(reinterpret_cast<CDrawer*>(self), edx, surface, text);
 }
 
 }  // namespace
@@ -295,7 +295,7 @@ S3RE_TEST(ShowTextScreen_MatchesOriginal) {
 
 S3RE_TEST(ShowTextScreen_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareShow(probe, &WrongShowTextScreen, 1000);
+    CompareShow(probe, test::AnyFunction(&WrongShowTextScreen), 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

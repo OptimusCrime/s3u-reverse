@@ -321,28 +321,28 @@ using GetHeaderFn = std::uint32_t*(__fastcall*)(void* self, void* edx, std::uint
 using CheckedAtFn = std::uint8_t*(__fastcall*)(void* self, void* edx, std::uint32_t index);
 using GetDataFn = CMemoryBlock*(__fastcall*)(void* self, void* edx);
 using WriteFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* p, std::uint32_t n);
-using WriteStringFn = std::uint32_t(__fastcall*)(void* self, void* edx, const String* s);
+using WriteStringFn = std::uint32_t(__fastcall*)(framework::CLMGeneric* self, void* edx, const String* s);
 using ReadFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* out, std::uint32_t n, std::int32_t* offset);
-using ReadDwordFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t* offset);
-using ReadStringFn = String*(__fastcall*)(void* self, void* edx, String* result, std::int32_t* offset);
+using ReadDwordFn = std::uint32_t(__fastcall*)(framework::CLMGeneric* self, void* edx, std::int32_t* offset);
+using ReadStringFn = String*(__fastcall*)(framework::CLMGeneric* self, void* edx, String* result, std::int32_t* offset);
 using FromDataFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* data, std::uint32_t size,
                                               std::int32_t maxSize);
 using BlockFromBytesFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, const void* p,
                                                     std::uint32_t n);
-using OutFn = std::uint32_t*(__fastcall*)(void* self, void* edx, std::uint32_t* out);
-using ObjFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* other);
+using OutFn = std::uint32_t*(__fastcall*)(framework::CLMMessageBlock* self, void* edx, std::uint32_t* out);
+using ObjFn = std::uint32_t(__fastcall*)(framework::CLMMessageBlock* self, void* edx, const void* other);
 
 std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void* edx, std::uint32_t index);
-std::uint32_t* __fastcall Lobby_CLMGeneric_GetHeader(void* self, void* edx, std::uint32_t* out);
-std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void* edx);
-std::uint32_t __fastcall Lobby_CLMGeneric_GetId(void* self, void* edx);
-CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(void* self, void* edx);
-std::uint32_t __fastcall Lobby_CLMGeneric_Write(void* self, void* edx, const void* p, std::uint32_t n);
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(void* self, void* edx, const String* s);
-std::uint32_t __fastcall Lobby_CLMGeneric_Read(void* self, void* edx, void* out, std::uint32_t n,
+std::uint32_t* __fastcall Lobby_CLMGeneric_GetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t* out);
+std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(framework::CLMGeneric* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMGeneric_GetId(framework::CLMGeneric* self, void* edx);
+CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(framework::CLMGeneric* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMGeneric_Write(framework::CLMGeneric* self, void* edx, const void* p, std::uint32_t n);
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(framework::CLMGeneric* self, void* edx, const String* s);
+std::uint32_t __fastcall Lobby_CLMGeneric_Read(framework::CLMGeneric* self, void* edx, void* out, std::uint32_t n,
                                                std::int32_t* offset);
-std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void* edx, std::int32_t* offset);
-String* __fastcall Lobby_CLMGeneric_ReadString(void* self, void* edx, String* result, std::int32_t* offset);
+std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(framework::CLMGeneric* self, void* edx, std::int32_t* offset);
+String* __fastcall Lobby_CLMGeneric_ReadString(framework::CLMGeneric* self, void* edx, String* result, std::int32_t* offset);
 std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(void* self, void* edx, const void* data,
                                                             std::uint32_t size, std::int32_t maxSize);
 std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(void* self, void* edx);
@@ -351,8 +351,8 @@ std::uint32_t __fastcall Lobby_CLMMessageId_Construct(void* self, void* edx, std
 std::uint32_t __fastcall Lobby_CLMMessageId_GetMessageId(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(void* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(framework::CLMGeneric* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMOpenConnection_Construct(void* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(void* self, void* edx, std::uint32_t value);
@@ -362,14 +362,14 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(void* self, vo
                                                                   const void* p, std::uint32_t n);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(void* self, void* edx, const void* other);
-std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(void* self, void* edx, std::uint32_t* out);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_SetSent(void* self, void* edx, std::uint32_t time);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(void* self, void* edx, std::uint32_t now);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(void* self, void* edx, const void* message);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(void* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(void* self, void* edx);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Clear(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void* edx, const void* other);
+std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(framework::CLMMessageBlock* self, void* edx, std::uint32_t* out);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_SetSent(framework::CLMMessageBlock* self, void* edx, std::uint32_t time);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(framework::CLMMessageBlock* self, void* edx, std::uint32_t now);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(framework::CLMMessageBlock* self, void* edx, const void* message);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(framework::CLMMessageBlock* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(framework::CLMMessageBlock* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Clear(framework::CLMMessageBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_ResetRecord_603ef0(void* self, void* edx);
 
 namespace {
@@ -434,12 +434,12 @@ std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void* /*edx*/, 
 
 // --- CLMGeneric: the header and the bytes ----------------------------------
 
-S3RE_HOOK(0x00602ff0, Lobby_CLMGeneric_GetHeader, GetHeaderFn, Original_Lobby_CLMGeneric_GetHeader,
+S3RE_HOOK(0x00602ff0, Lobby_CLMGeneric_GetHeader, decltype(&Lobby_CLMGeneric_GetHeader), Original_Lobby_CLMGeneric_GetHeader,
           Lobby_CLMGeneric_GetHeader);
 
 // Purpose: Reads a protocol message's header dword (its id and size).
-std::uint32_t* __fastcall Lobby_CLMGeneric_GetHeader(void* self, void* /*edx*/, std::uint32_t* out) {
-    void* block = &Generic(self)->block;
+std::uint32_t* __fastcall Lobby_CLMGeneric_GetHeader(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t* out) {
+    void* block = &self->block;
     if (BlockSize(block) < kHeaderBytes) {
         protocol::CheckFailedFormatted(texts::kDataLengthAtLeast4, kLineGetHeader, texts::kMessageWithoutHeader,
                                        BlockSize(block));
@@ -452,12 +452,12 @@ std::uint32_t* __fastcall Lobby_CLMGeneric_GetHeader(void* self, void* /*edx*/, 
     return out;
 }
 
-S3RE_HOOK(0x006021b0, Lobby_CLMGeneric_GetSize, ThisFn, Original_Lobby_CLMGeneric_GetSize, Lobby_CLMGeneric_GetSize);
+S3RE_HOOK(0x006021b0, Lobby_CLMGeneric_GetSize, decltype(&Lobby_CLMGeneric_GetSize), Original_Lobby_CLMGeneric_GetSize, Lobby_CLMGeneric_GetSize);
 
 // Purpose: The size of a protocol message from its header (header
 // included), with checks that it has a valid header.
-std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void* /*edx*/) {
-    if (BlockSize(&Generic(self)->block) < kHeaderBytes) {
+std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(framework::CLMGeneric* self, void* /*edx*/) {
+    if (BlockSize(&self->block) < kHeaderBytes) {
         protocol::CheckFailed(texts::kDataLengthAtLeast4, kLineSizeHasHeader);
     }
     if ((Header(self) >> 16) < kHeaderBytes) {
@@ -466,50 +466,50 @@ std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void* /*edx*/) {
     return Header(self) >> 16;
 }
 
-S3RE_HOOK(0x006021a0, Lobby_CLMGeneric_GetId, ThisFn, Original_Lobby_CLMGeneric_GetId, Lobby_CLMGeneric_GetId);
+S3RE_HOOK(0x006021a0, Lobby_CLMGeneric_GetId, decltype(&Lobby_CLMGeneric_GetId), Original_Lobby_CLMGeneric_GetId, Lobby_CLMGeneric_GetId);
 
 // Purpose: The id of a protocol message (which kind of message it is).
-std::uint32_t __fastcall Lobby_CLMGeneric_GetId(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMGeneric_GetId(framework::CLMGeneric* self, void* /*edx*/) {
     return Header(self) & 0xFF;  // AL only (see the file header)
 }
 
-S3RE_HOOK(0x00602580, Lobby_CLMGeneric_GetData, GetDataFn, Original_Lobby_CLMGeneric_GetData,
+S3RE_HOOK(0x00602580, Lobby_CLMGeneric_GetData, decltype(&Lobby_CLMGeneric_GetData), Original_Lobby_CLMGeneric_GetData,
           Lobby_CLMGeneric_GetData);
 
 // Purpose: The bytes of a protocol message, checked to hold a header.
-CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(void* self, void* /*edx*/) {
-    CMemoryBlock* const block = &Generic(self)->block;
+CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(framework::CLMGeneric* self, void* /*edx*/) {
+    CMemoryBlock* const block = &self->block;
     if (BlockSize(block) < kHeaderBytes) {
         protocol::CheckFailed(texts::kDataLengthAtLeast4, kLineDataHasHeader);
     }
     return block;
 }
 
-S3RE_HOOK(0x006027f0, Lobby_CLMGeneric_Write, WriteFn, Original_Lobby_CLMGeneric_Write, Lobby_CLMGeneric_Write);
+S3RE_HOOK(0x006027f0, Lobby_CLMGeneric_Write, decltype(&Lobby_CLMGeneric_Write), Original_Lobby_CLMGeneric_Write, Lobby_CLMGeneric_Write);
 
 // Purpose: Appends n bytes to a protocol message's payload and adds them to
 // the size in its header.
-std::uint32_t __fastcall Lobby_CLMGeneric_Write(void* self, void* /*edx*/, const void* p, std::uint32_t n) {
+std::uint32_t __fastcall Lobby_CLMGeneric_Write(framework::CLMGeneric* self, void* /*edx*/, const void* p, std::uint32_t n) {
     const std::uint32_t header = Header(self);
     const auto size = static_cast<std::uint16_t>((header >> 16) + n);
     Call(kSetHeader, self, (header & 0xFFFF) | (static_cast<std::uint32_t>(size) << 16));
-    return Call(kMemoryBlockAppendBytes, &Generic(self)->block, Address(p), n);
+    return Call(kMemoryBlockAppendBytes, &self->block, Address(p), n);
 }
 
-S3RE_HOOK(0x00602830, Lobby_CLMGeneric_WriteString, WriteStringFn, Original_Lobby_CLMGeneric_WriteString,
+S3RE_HOOK(0x00602830, Lobby_CLMGeneric_WriteString, decltype(&Lobby_CLMGeneric_WriteString), Original_Lobby_CLMGeneric_WriteString,
           Lobby_CLMGeneric_WriteString);
 
 // Purpose: Appends a text with its terminating zero to a protocol message.
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(void* self, void* /*edx*/, const String* s) {
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(framework::CLMGeneric* self, void* /*edx*/, const String* s) {
     const char* text = s->ptr != nullptr ? s->ptr : &g_stringNullBuffer[0];
     return Write(self, text, s->len + 1);
 }
 
-S3RE_HOOK(0x00602850, Lobby_CLMGeneric_Read, ReadFn, Original_Lobby_CLMGeneric_Read, Lobby_CLMGeneric_Read);
+S3RE_HOOK(0x00602850, Lobby_CLMGeneric_Read, decltype(&Lobby_CLMGeneric_Read), Original_Lobby_CLMGeneric_Read, Lobby_CLMGeneric_Read);
 
 // Purpose: Reads n bytes of a protocol message's payload at *offset (0
 // without one) and advances the offset (parsing a received message).
-std::uint32_t __fastcall Lobby_CLMGeneric_Read(void* self, void* /*edx*/, void* out, std::uint32_t n,
+std::uint32_t __fastcall Lobby_CLMGeneric_Read(framework::CLMGeneric* self, void* /*edx*/, void* out, std::uint32_t n,
                                                std::int32_t* offset) {
     const std::uint32_t pos = ReadPos(offset);
     if (static_cast<std::int32_t>(MessageSize(self)) < static_cast<std::int32_t>(pos + n)) {
@@ -522,22 +522,22 @@ std::uint32_t __fastcall Lobby_CLMGeneric_Read(void* self, void* /*edx*/, void* 
     return n;
 }
 
-S3RE_HOOK(0x00602e20, Lobby_CLMGeneric_ReadDword, ReadDwordFn, Original_Lobby_CLMGeneric_ReadDword,
+S3RE_HOOK(0x00602e20, Lobby_CLMGeneric_ReadDword, decltype(&Lobby_CLMGeneric_ReadDword), Original_Lobby_CLMGeneric_ReadDword,
           Lobby_CLMGeneric_ReadDword);
 
 // Purpose: Reads a dword of a protocol message's payload at *offset.
-std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void* /*edx*/, std::int32_t* offset) {
+std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(framework::CLMGeneric* self, void* /*edx*/, std::int32_t* offset) {
     std::uint32_t value = Address(offset);  // the original reads into its argument slot
     Read(self, &value, sizeof(value), offset);
     return value;
 }
 
-S3RE_HOOK(0x00602af0, Lobby_CLMGeneric_ReadString, ReadStringFn, Original_Lobby_CLMGeneric_ReadString,
+S3RE_HOOK(0x00602af0, Lobby_CLMGeneric_ReadString, decltype(&Lobby_CLMGeneric_ReadString), Original_Lobby_CLMGeneric_ReadString,
           Lobby_CLMGeneric_ReadString);
 
 // Purpose: Reads a zero-terminated text of a protocol message's payload at
 // *offset into a string.
-String* __fastcall Lobby_CLMGeneric_ReadString(void* self, void* /*edx*/, String* result, std::int32_t* offset) {
+String* __fastcall Lobby_CLMGeneric_ReadString(framework::CLMGeneric* self, void* /*edx*/, String* result, std::int32_t* offset) {
     String text{};
     StringTidy(&text, 0);
     const std::uint32_t pos = ReadPos(offset);
@@ -675,20 +675,20 @@ std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(void* self, vo
     return Address(self);
 }
 
-S3RE_HOOK(0x006038e0, Lobby_CLMGeneric_WriteDword, This1Fn, Original_Lobby_CLMGeneric_WriteDword,
+S3RE_HOOK(0x006038e0, Lobby_CLMGeneric_WriteDword, decltype(&Lobby_CLMGeneric_WriteDword), Original_Lobby_CLMGeneric_WriteDword,
           Lobby_CLMGeneric_WriteDword);
 
 // Purpose: Appends a dword to a protocol message's payload.
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void* /*edx*/, std::uint32_t value) {
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t value) {
     return Write(self, &value, sizeof(value));
 }
 
-S3RE_HOOK(0x006038f0, Lobby_CLMGeneric_GetDwordPayload, ThisFn, Original_Lobby_CLMGeneric_GetDwordPayload,
+S3RE_HOOK(0x006038f0, Lobby_CLMGeneric_GetDwordPayload, decltype(&Lobby_CLMGeneric_GetDwordPayload), Original_Lobby_CLMGeneric_GetDwordPayload,
           Lobby_CLMGeneric_GetDwordPayload);
 
 // Purpose: The dword payload of a protocol message that holds exactly one
 // (e.g. a CLMMinMissingAcknowledge's or CLMOpenConnection's value).
-std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(framework::CLMGeneric* self, void* /*edx*/) {
     return DwordPayload(self, texts::kDwordPayloadSize, kLineDwordPayloadSize);
 }
 
@@ -789,14 +789,14 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(void* se
     return Address(self);
 }
 
-S3RE_HOOK(0x00601510, Lobby_CLMMessageBlock_Assign, ObjFn, Original_Lobby_CLMMessageBlock_Assign,
+S3RE_HOOK(0x00601510, Lobby_CLMMessageBlock_Assign, decltype(&Lobby_CLMMessageBlock_Assign), Original_Lobby_CLMMessageBlock_Assign,
           Lobby_CLMMessageBlock_Assign);
 
 // Purpose: Assignment of a block of protocol messages (bytes and resend
 // state).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(void* self, void* /*edx*/, const void* other) {
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void* /*edx*/, const void* other) {
     if (self != other) {
-        CLMMessageBlock* const to = MessageBlock(self);
+        CLMMessageBlock* const to = self;
         const CLMMessageBlock* const from = static_cast<const CLMMessageBlock*>(other);
         Call(kBlockClear, self);
         Call(kMemoryBlockAssign, &to->block, Address(&from->block));
@@ -808,32 +808,32 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(void* self, void* /*edx*/,
     return Address(self);
 }
 
-S3RE_HOOK(0x006017a0, Lobby_CLMMessageBlock_GetResendAt, OutFn, Original_Lobby_CLMMessageBlock_GetResendAt,
+S3RE_HOOK(0x006017a0, Lobby_CLMMessageBlock_GetResendAt, decltype(&Lobby_CLMMessageBlock_GetResendAt), Original_Lobby_CLMMessageBlock_GetResendAt,
           Lobby_CLMMessageBlock_GetResendAt);
 
 // Purpose: When a block of protocol messages is due to be sent again.
-std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(void* self, void* /*edx*/, std::uint32_t* out) {
-    *out = MessageBlock(self)->resendAt;
+std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t* out) {
+    *out = self->resendAt;
     return out;
 }
 
-S3RE_HOOK(0x006017b0, Lobby_CLMMessageBlock_SetSent, This1Fn, Original_Lobby_CLMMessageBlock_SetSent,
+S3RE_HOOK(0x006017b0, Lobby_CLMMessageBlock_SetSent, decltype(&Lobby_CLMMessageBlock_SetSent), Original_Lobby_CLMMessageBlock_SetSent,
           Lobby_CLMMessageBlock_SetSent);
 
 // Purpose: Stamps a block of protocol messages with the time it was sent.
-std::uint32_t __fastcall Lobby_CLMMessageBlock_SetSent(void* self, void* /*edx*/, std::uint32_t time) {
-    MessageBlock(self)->firstSent = time;
-    MessageBlock(self)->resendAt = time;
+std::uint32_t __fastcall Lobby_CLMMessageBlock_SetSent(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t time) {
+    self->firstSent = time;
+    self->resendAt = time;
     return time;
 }
 
-S3RE_HOOK(0x006017c0, Lobby_CLMMessageBlock_ScheduleResend, This1Fn, Original_Lobby_CLMMessageBlock_ScheduleResend,
+S3RE_HOOK(0x006017c0, Lobby_CLMMessageBlock_ScheduleResend, decltype(&Lobby_CLMMessageBlock_ScheduleResend), Original_Lobby_CLMMessageBlock_ScheduleResend,
           Lobby_CLMMessageBlock_ScheduleResend);
 
 // Purpose: Schedules the next resend of an unacknowledged block of protocol
 // messages, waiting longer after each resend (750 ms up to 5 s).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(void* self, void* /*edx*/, std::uint32_t now) {
-    CLMMessageBlock* const block = MessageBlock(self);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t now) {
+    CLMMessageBlock* const block = self;
     std::int32_t resends = block->resends;
     // The table is read with any count; the counts that occur are 0..4.
     block->resendAt = static_cast<std::uint32_t>(g_messageResendDelays[resends]) + now;
@@ -844,36 +844,36 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(void* self, void* 
     return static_cast<std::uint32_t>(resends);
 }
 
-S3RE_HOOK(0x006017f0, Lobby_CLMMessageBlock_AppendMessage, ObjFn, Original_Lobby_CLMMessageBlock_AppendMessage,
+S3RE_HOOK(0x006017f0, Lobby_CLMMessageBlock_AppendMessage, decltype(&Lobby_CLMMessageBlock_AppendMessage), Original_Lobby_CLMMessageBlock_AppendMessage,
           Lobby_CLMMessageBlock_AppendMessage);
 
 // Purpose: Appends a protocol message to a block of messages to send.
-std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(void* self, void* /*edx*/, const void* message) {
+std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(framework::CLMMessageBlock* self, void* /*edx*/, const void* message) {
     CMemoryBlock* const bytes = Data(const_cast<void*>(message));
-    return Call(kMemoryBlockAppend, &MessageBlock(self)->block, Address(bytes));
+    return Call(kMemoryBlockAppend, &self->block, Address(bytes));
 }
 
-S3RE_HOOK(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId, This1Fn,
+S3RE_HOOK(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId, decltype(&Lobby_CLMMessageBlock_AppendMessageId),
           Original_Lobby_CLMMessageBlock_AppendMessageId, Lobby_CLMMessageBlock_AppendMessageId);
 
 // Purpose: Appends a message number message (CLMMessageId) to a block of
 // messages to send.
-std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(void* self, void* /*edx*/, std::uint32_t id) {
+std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t id) {
     CLMGeneric message;
     Call(kMessageIdConstruct, &message, id);
     Call(kBlockAppendMessage, self, Address(&message));
     return Call(kGenericDestroy, &message);
 }
 
-S3RE_HOOK(0x00601d70, Lobby_CLMMessageBlock_FirstMessageId, ThisFn, Original_Lobby_CLMMessageBlock_FirstMessageId,
+S3RE_HOOK(0x00601d70, Lobby_CLMMessageBlock_FirstMessageId, decltype(&Lobby_CLMMessageBlock_FirstMessageId), Original_Lobby_CLMMessageBlock_FirstMessageId,
           Lobby_CLMMessageBlock_FirstMessageId);
 
 // Purpose: The message number at the start of a block of protocol messages
 // (0 if the block doesn't start with one).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(framework::CLMMessageBlock* self, void* /*edx*/) {
     CLMGeneric first;
     Call(kGenericConstructEmpty, &first);
-    void* bytes = &MessageBlock(self)->block;
+    void* bytes = &self->block;
     const std::uint32_t size = BlockSize(bytes);
     CLMGeneric parsed;
     Call(kGenericConstructFromData, &parsed, Address(CheckedAt(bytes, 0)), 0, size);
@@ -887,13 +887,13 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(void* self, void* 
     return id;
 }
 
-S3RE_HOOK(0x00601e20, Lobby_CLMMessageBlock_Clear, ThisFn, Original_Lobby_CLMMessageBlock_Clear,
+S3RE_HOOK(0x00601e20, Lobby_CLMMessageBlock_Clear, decltype(&Lobby_CLMMessageBlock_Clear), Original_Lobby_CLMMessageBlock_Clear,
           Lobby_CLMMessageBlock_Clear);
 
 // Purpose: Empties a block of protocol messages and resets its resend
 // state.
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Clear(void* self, void* /*edx*/) {
-    CLMMessageBlock* const block = MessageBlock(self);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Clear(framework::CLMMessageBlock* self, void* /*edx*/) {
+    CLMMessageBlock* const block = self;
     Call(kFreeBlock, &block->block);
     block->key = 0;
     block->firstSent = 0;
@@ -969,13 +969,13 @@ struct Ops {
 
 Ops OriginalOps() {
     return {Original_Lobby_MemoryBlock_CheckedAt,
-            Original_Lobby_CLMGeneric_GetHeader,
-            Original_Lobby_CLMGeneric_GetSize,
-            Original_Lobby_CLMGeneric_GetId,
-            Original_Lobby_CLMGeneric_GetData,
-            Original_Lobby_CLMGeneric_Write,
+            reinterpret_cast<GetHeaderFn>(Original_Lobby_CLMGeneric_GetHeader),
+            reinterpret_cast<ThisFn>(Original_Lobby_CLMGeneric_GetSize),
+            reinterpret_cast<ThisFn>(Original_Lobby_CLMGeneric_GetId),
+            reinterpret_cast<GetDataFn>(Original_Lobby_CLMGeneric_GetData),
+            reinterpret_cast<WriteFn>(Original_Lobby_CLMGeneric_Write),
             Original_Lobby_CLMGeneric_WriteString,
-            Original_Lobby_CLMGeneric_Read,
+            reinterpret_cast<ReadFn>(Original_Lobby_CLMGeneric_Read),
             Original_Lobby_CLMGeneric_ReadDword,
             Original_Lobby_CLMGeneric_ReadString,
             Original_Lobby_CLMGeneric_ConstructFromData,
@@ -985,8 +985,8 @@ Ops OriginalOps() {
             Original_Lobby_CLMMessageId_GetMessageId,
             Original_Lobby_CLMAcknowledgeMessages_Construct,
             Original_Lobby_CLMMinMissingAcknowledge_Construct,
-            Original_Lobby_CLMGeneric_WriteDword,
-            Original_Lobby_CLMGeneric_GetDwordPayload,
+            reinterpret_cast<This1Fn>(Original_Lobby_CLMGeneric_WriteDword),
+            reinterpret_cast<ThisFn>(Original_Lobby_CLMGeneric_GetDwordPayload),
             Original_Lobby_CLMCloseConnection_Construct,
             Original_Lobby_CLMOpenConnection_Construct,
             Original_Lobby_CLMAdjustConnectionTimeout_Construct,
@@ -996,24 +996,24 @@ Ops OriginalOps() {
             Original_Lobby_CLMMessageBlock_ScalarDeletingDestructor,
             Original_Lobby_CLMMessageBlock_Assign,
             Original_Lobby_CLMMessageBlock_GetResendAt,
-            Original_Lobby_CLMMessageBlock_SetSent,
-            Original_Lobby_CLMMessageBlock_ScheduleResend,
+            reinterpret_cast<This1Fn>(Original_Lobby_CLMMessageBlock_SetSent),
+            reinterpret_cast<This1Fn>(Original_Lobby_CLMMessageBlock_ScheduleResend),
             Original_Lobby_CLMMessageBlock_AppendMessage,
-            Original_Lobby_CLMMessageBlock_AppendMessageId,
-            Original_Lobby_CLMMessageBlock_FirstMessageId,
-            Original_Lobby_CLMMessageBlock_Clear,
+            reinterpret_cast<This1Fn>(Original_Lobby_CLMMessageBlock_AppendMessageId),
+            reinterpret_cast<ThisFn>(Original_Lobby_CLMMessageBlock_FirstMessageId),
+            reinterpret_cast<ThisFn>(Original_Lobby_CLMMessageBlock_Clear),
             Original_Lobby_ResetRecord_603ef0};
 }
 
 Ops OurOps() {
     return {&Lobby_MemoryBlock_CheckedAt,
-            &Lobby_CLMGeneric_GetHeader,
-            &Lobby_CLMGeneric_GetSize,
-            &Lobby_CLMGeneric_GetId,
-            &Lobby_CLMGeneric_GetData,
-            &Lobby_CLMGeneric_Write,
+            reinterpret_cast<GetHeaderFn>(&Lobby_CLMGeneric_GetHeader),
+            reinterpret_cast<ThisFn>(&Lobby_CLMGeneric_GetSize),
+            reinterpret_cast<ThisFn>(&Lobby_CLMGeneric_GetId),
+            reinterpret_cast<GetDataFn>(&Lobby_CLMGeneric_GetData),
+            reinterpret_cast<WriteFn>(&Lobby_CLMGeneric_Write),
             &Lobby_CLMGeneric_WriteString,
-            &Lobby_CLMGeneric_Read,
+            reinterpret_cast<ReadFn>(&Lobby_CLMGeneric_Read),
             &Lobby_CLMGeneric_ReadDword,
             &Lobby_CLMGeneric_ReadString,
             &Lobby_CLMGeneric_ConstructFromData,
@@ -1023,8 +1023,8 @@ Ops OurOps() {
             &Lobby_CLMMessageId_GetMessageId,
             &Lobby_CLMAcknowledgeMessages_Construct,
             &Lobby_CLMMinMissingAcknowledge_Construct,
-            &Lobby_CLMGeneric_WriteDword,
-            &Lobby_CLMGeneric_GetDwordPayload,
+            reinterpret_cast<This1Fn>(&Lobby_CLMGeneric_WriteDword),
+            reinterpret_cast<ThisFn>(&Lobby_CLMGeneric_GetDwordPayload),
             &Lobby_CLMCloseConnection_Construct,
             &Lobby_CLMOpenConnection_Construct,
             &Lobby_CLMAdjustConnectionTimeout_Construct,
@@ -1034,12 +1034,12 @@ Ops OurOps() {
             &Lobby_CLMMessageBlock_ScalarDeletingDestructor,
             &Lobby_CLMMessageBlock_Assign,
             &Lobby_CLMMessageBlock_GetResendAt,
-            &Lobby_CLMMessageBlock_SetSent,
-            &Lobby_CLMMessageBlock_ScheduleResend,
+            reinterpret_cast<This1Fn>(&Lobby_CLMMessageBlock_SetSent),
+            reinterpret_cast<This1Fn>(&Lobby_CLMMessageBlock_ScheduleResend),
             &Lobby_CLMMessageBlock_AppendMessage,
-            &Lobby_CLMMessageBlock_AppendMessageId,
-            &Lobby_CLMMessageBlock_FirstMessageId,
-            &Lobby_CLMMessageBlock_Clear,
+            reinterpret_cast<This1Fn>(&Lobby_CLMMessageBlock_AppendMessageId),
+            reinterpret_cast<ThisFn>(&Lobby_CLMMessageBlock_FirstMessageId),
+            reinterpret_cast<ThisFn>(&Lobby_CLMMessageBlock_Clear),
             &Lobby_ResetRecord_603ef0};
 }
 
@@ -1437,16 +1437,16 @@ void CompareProtocol(test::Context& ctx, const Ops& candidate, int sequences) {
     }
 }
 
-std::uint32_t __fastcall WrongScheduleResend(void* self, void* edx, std::uint32_t now) {
+std::uint32_t __fastcall WrongScheduleResend(framework::CLMGeneric* self, void* edx, std::uint32_t now) {
     const std::int32_t resends = MessageBlock(self)->resends;
-    const std::uint32_t result = Lobby_CLMMessageBlock_ScheduleResend(self, edx, now);
+    const std::uint32_t result = Lobby_CLMMessageBlock_ScheduleResend(reinterpret_cast<framework::CLMMessageBlock*>(self), edx, now);
     if (resends == 1) {
         MessageBlock(self)->resendAt += 1500;  // wrong: the third delay after the first resend
     }
     return result;
 }
 
-std::uint32_t __fastcall WrongRead(void* self, void* edx, void* out, std::uint32_t n, std::int32_t* offset) {
+std::uint32_t __fastcall WrongRead(framework::CLMGeneric* self, void* edx, void* out, std::uint32_t n, std::int32_t* offset) {
     const std::uint32_t result = Lobby_CLMGeneric_Read(self, edx, out, n, offset);
     if (offset != nullptr && n == 0) {
         *offset += 1;  // wrong: advances on an empty read
@@ -1464,14 +1464,14 @@ S3RE_TEST(LobbyProtocol_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         Ops wrong = OurOps();
-        wrong.scheduleResend = &WrongScheduleResend;
+        wrong.scheduleResend = test::AnyFunction(&WrongScheduleResend);
         CompareProtocol(probe, wrong, 300);
         S3RE_EXPECT(probe.failures() > 0);
     }
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         Ops wrong = OurOps();
-        wrong.read = &WrongRead;
+        wrong.read = test::AnyFunction(&WrongRead);
         CompareProtocol(probe, wrong, 300);
         S3RE_EXPECT(probe.failures() > 0);
     }

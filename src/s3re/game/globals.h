@@ -175,7 +175,7 @@ struct GameConfig {
     std::uint32_t Byte5E() const;
     std::uint32_t Byte5F() const;
     std::uint32_t Byte6C() const;
-    std::uint32_t CampaignMissionCD(std::int32_t mission) const;
+    std::uint32_t CampaignMissionCD(std::int32_t mission);
     std::uint32_t ClearStartMap();
     void Destruct();
     void DetectDirectX();
@@ -198,15 +198,15 @@ struct GameConfig {
     std::uint32_t HasDirectInput() const;
     std::uint32_t HasDirectPlay() const;
     std::uint32_t HasMissionCD() const;
-    std::uint32_t IsValidSerial(const s3re::msvc6::String* serial) const;
+    std::uint32_t IsValidSerial(const s3re::msvc6::String* serial);
     std::uint32_t LobbyValue68() const;
     std::uint32_t Object3C() const;
     std::uint32_t ParseCommandLine(const s3re::msvc6::String* line);
-    std::int32_t PathIndexForFileKind(std::int32_t kind) const;
+    std::int32_t PathIndexForFileKind(std::int32_t kind);
     s3re::msvc6::String* PathString(s3re::msvc6::String* out, std::uint32_t index) const;
     std::uint32_t ReadCampaigns();
     std::uint32_t ReadSerial();
-    std::uint32_t SerialCheckDigit(const char* text) const;
+    std::uint32_t SerialCheckDigit(const char* text);
     s3re::msvc6::String* SerialNumber(s3re::msvc6::String* out) const;
     std::uint32_t SetByte189(std::uint32_t value);
     std::uint32_t SetByte24(std::uint32_t value);

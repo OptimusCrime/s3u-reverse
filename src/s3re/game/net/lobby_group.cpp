@@ -137,10 +137,6 @@ std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);    // ga
 std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(void* self, void*);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(void* self, void*);     // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);          // game/framework/framework_small.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Assign(void* self, void*,
-                                                    std::uint32_t other);  // game/net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetMember11c(void* self,
-                                                                void*);  // game/net/lobby_client_records.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self, void*,
@@ -171,17 +167,17 @@ using Group1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t
 
 std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(void* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall LobbyClient_CGroup_AssignVectorD4(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* edx, std::uint32_t player);
+std::uint32_t __fastcall LobbyClient_CGroup_AssignVectorD4(lobby::Group* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetGroups(void* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall LobbyClient_CGroup_GetName(void* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CGroup_GetName(lobby::Group* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void* edx, std::uint32_t id, std::uint32_t unk28,
                                                          std::uint32_t name, std::uint32_t text, std::uint32_t unk2c,
                                                          std::uint32_t entry, std::uint32_t data, std::uint32_t size);
-std::uint32_t __fastcall LobbyClient_CGroup_Copy(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CGroup_Assign(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CGroup_Clear(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CGroup_Copy(lobby::Group* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Assign(lobby::Group* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void* edx, std::uint32_t result);
 
 namespace {
 
@@ -411,9 +407,9 @@ S3RE_HOOK(0x005da750, LobbyClient_CGroup_Construct, Group0Fn, Original_LobbyClie
           LobbyClient_CGroup_Construct);
 S3RE_HOOK(0x005dac50, LobbyClient_CGroup_Destroy, Group0Fn, Original_LobbyClient_CGroup_Destroy,
           LobbyClient_CGroup_Destroy);
-S3RE_HOOK(0x005db7e0, LobbyClient_CGroup_RemovePlayer, Group1Fn, Original_LobbyClient_CGroup_RemovePlayer,
+S3RE_HOOK(0x005db7e0, LobbyClient_CGroup_RemovePlayer, decltype(&LobbyClient_CGroup_RemovePlayer), Original_LobbyClient_CGroup_RemovePlayer,
           LobbyClient_CGroup_RemovePlayer);
-S3RE_HOOK(0x005dbe30, LobbyClient_CGroup_AssignVectorD4, Group1Fn, Original_LobbyClient_CGroup_AssignVectorD4,
+S3RE_HOOK(0x005dbe30, LobbyClient_CGroup_AssignVectorD4, decltype(&LobbyClient_CGroup_AssignVectorD4), Original_LobbyClient_CGroup_AssignVectorD4,
           LobbyClient_CGroup_AssignVectorD4);
 S3RE_HOOK(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups, Group1Fn, Original_LobbyClient_CLobbyClient_GetGroups,
           LobbyClient_CLobbyClient_GetGroups);
@@ -448,8 +444,8 @@ std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void* /*edx*/) {
 
 // Purpose: removes a player from the group's player list (probably when
 // the server reports that the player left the group).
-std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(void* self, void* /*edx*/, std::uint32_t player) {
-    auto* const players = reinterpret_cast<VectorBase*>(static_cast<Group*>(self)->vector9c);
+std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* /*edx*/, std::uint32_t player) {
+    auto* const players = reinterpret_cast<VectorBase*>(reinterpret_cast<Group*>(self)->vector9c);
     std::int32_t index = 0;
     if (players->length == 0) {
         return 0;
@@ -462,7 +458,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(void* self, void* /*edx
     }
     for (std::int32_t i = index; i < static_cast<std::int32_t>(players->length - 1); ++i) {
         const std::uint32_t to = players->data + static_cast<std::uint32_t>(i) * kPlayerBytes;
-        S3RE_CALL(kPlayerAssign, LobbyClient_CPlayer_Assign)(AsPointer<void>(to), nullptr, to + kPlayerBytes);
+        (reinterpret_cast<lobby::Player*>(AsPointer<void>(to)))->Assign(to + kPlayerBytes);
     }
     void* const last = AsPointer<void>(players->data + players->length * kPlayerBytes - kPlayerBytes);
     const auto* const lastVtable = *static_cast<const std::uintptr_t* const*>(last);
@@ -474,7 +470,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(void* self, void* /*edx
 
 // Purpose: replaces the group's list of unsigned ints at +0xd4 (probably
 // player or game ids) by a copy of another list.
-std::uint32_t __fastcall LobbyClient_CGroup_AssignVectorD4(void* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall LobbyClient_CGroup_AssignVectorD4(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
     VectorBase* const ids = VectorAt(self, offsetof(Group, vectorD4));
     const VectorBase* const from = AsPointer<const VectorBase>(other);
     if (ids == from) {
@@ -542,7 +538,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_GetGroups(void* self, void* /*
     const std::uint32_t session = static_cast<const lobby::LobbyClient*>(self)->session;
     if (session != 0) {
         const auto* const groups = AsPointer<const VectorBase>(
-            S3RE_CALL(kSessionGroups, LobbyClient_CLobbySession_GetMember11c)(AsPointer<void>(session), nullptr));
+            (reinterpret_cast<lobby::LobbySession*>(AsPointer<void>(session)))->GetMember11c());
         S3RE_CALL(kGroupsBare, watcom::BareVectorConstructor_4586f0)(reinterpret_cast<watcom::VectorBase*>(out),
                                                                      nullptr, 0);
         out->length = 0;
@@ -573,9 +569,9 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_GetGroups(void* self, void* /*
     return result;
 }
 
-S3RE_HOOK(0x005db130, LobbyClient_CGroup_GetName, Group1Fn, Original_LobbyClient_CGroup_GetName,
+S3RE_HOOK(0x005db130, LobbyClient_CGroup_GetName, decltype(&LobbyClient_CGroup_GetName), Original_LobbyClient_CGroup_GetName,
           LobbyClient_CGroup_GetName);
-S3RE_HOOK(0x005db260, LobbyClient_CGroup_GetText, Group1Fn, Original_LobbyClient_CGroup_GetText,
+S3RE_HOOK(0x005db260, LobbyClient_CGroup_GetText, decltype(&LobbyClient_CGroup_GetText), Original_LobbyClient_CGroup_GetText,
           LobbyClient_CGroup_GetText);
 
 namespace {
@@ -593,14 +589,14 @@ std::uint32_t CopyString(const String* from, std::uint32_t result) {
 }  // namespace
 
 // Purpose: a copy of the group's name.
-std::uint32_t __fastcall LobbyClient_CGroup_GetName(void* self, void* /*edx*/, std::uint32_t result) {
-    return CopyString(&static_cast<Group*>(self)->name, result);
+std::uint32_t __fastcall LobbyClient_CGroup_GetName(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
+    return CopyString(&reinterpret_cast<Group*>(self)->name, result);
 }
 
 // Purpose: a copy of the group's second text (probably its description or
 // password).
-std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void* /*edx*/, std::uint32_t result) {
-    return CopyString(&static_cast<Group*>(self)->text18, result);
+std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
+    return CopyString(&reinterpret_cast<Group*>(self)->text18, result);
 }
 
 namespace {
@@ -721,7 +717,7 @@ void CopyGroup(Group* group, const Group* other, volatile std::int32_t* state) {
 
 S3RE_HOOK(0x005da8a0, LobbyClient_CGroup_ConstructFull, GroupFullFn, Original_LobbyClient_CGroup_ConstructFull,
           LobbyClient_CGroup_ConstructFull);
-S3RE_HOOK(0x005daa50, LobbyClient_CGroup_Copy, Group1Fn, Original_LobbyClient_CGroup_Copy, LobbyClient_CGroup_Copy);
+S3RE_HOOK(0x005daa50, LobbyClient_CGroup_Copy, decltype(&LobbyClient_CGroup_Copy), Original_LobbyClient_CGroup_Copy, LobbyClient_CGroup_Copy);
 
 // Purpose: builds a lobby group record from the server's data (id, name,
 // text, flags, its entry and an optional data block).
@@ -745,10 +741,10 @@ std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void* /*ed
 }
 
 // Purpose: copies a lobby group record.
-std::uint32_t __fastcall LobbyClient_CGroup_Copy(void* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall LobbyClient_CGroup_Copy(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
     volatile std::int32_t state = -1;
     __try {
-        CopyGroup(static_cast<Group*>(self), AsPointer<const Group>(other), &state);
+        CopyGroup(reinterpret_cast<Group*>(self), AsPointer<const Group>(other), &state);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, kCopyUnwind, state);
@@ -893,22 +889,22 @@ std::uint32_t FreeImages(VectorBase* images) {
 
 }  // namespace
 
-S3RE_HOOK(0x005db590, LobbyClient_CGroup_Assign, Group1Fn, Original_LobbyClient_CGroup_Assign,
+S3RE_HOOK(0x005db590, LobbyClient_CGroup_Assign, decltype(&LobbyClient_CGroup_Assign), Original_LobbyClient_CGroup_Assign,
           LobbyClient_CGroup_Assign);
-S3RE_HOOK(0x005dadf0, LobbyClient_CGroup_Clear, Group0Fn, Original_LobbyClient_CGroup_Clear, LobbyClient_CGroup_Clear);
+S3RE_HOOK(0x005dadf0, LobbyClient_CGroup_Clear, decltype(&LobbyClient_CGroup_Clear), Original_LobbyClient_CGroup_Clear, LobbyClient_CGroup_Clear);
 
 // Purpose: assignment of a lobby group record.
-std::uint32_t __fastcall LobbyClient_CGroup_Assign(void* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall LobbyClient_CGroup_Assign(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
     if (Word(self) != other) {
-        AssignGroup(static_cast<Group*>(self), AsPointer<const Group>(other));
+        AssignGroup(reinterpret_cast<Group*>(self), AsPointer<const Group>(other));
     }
     return Word(self);
 }
 
 // Purpose: resets a lobby group record to an empty group (used by the
 // constructor and when the lobby leaves or releases a group).
-std::uint32_t __fastcall LobbyClient_CGroup_Clear(void* self, void* /*edx*/) {
-    auto* const group = static_cast<Group*>(self);
+std::uint32_t __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* /*edx*/) {
+    auto* const group = reinterpret_cast<Group*>(self);
     group->id = 0;
     AssignFromEmptyLocal(&group->name);
     AssignFromEmptyLocal(&group->text18);
@@ -1449,7 +1445,7 @@ std::uint32_t __fastcall WrongGroupConstruct(void* self, void* edx) {
 // The reset with a wrong address byte (+0x38, near the ignored sin_zero
 // +0x3c..+0x43).
 std::uint32_t __fastcall WrongGroupClear(void* self, void* edx) {
-    const std::uint32_t eax = LobbyClient_CGroup_Clear(self, edx);
+    const std::uint32_t eax = LobbyClient_CGroup_Clear(reinterpret_cast<lobby::Group*>(self), edx);
     static_cast<std::uint8_t*>(self)[0x38] ^= 1;
     return eax;
 }

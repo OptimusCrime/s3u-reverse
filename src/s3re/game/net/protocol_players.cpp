@@ -84,7 +84,6 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(
     void* self, void*);  // game/net/protocol_player_state.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void*,
                                                         std::uint32_t key);    // game/net/protocol_index.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(void* self, void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(
     void* self, void*, std::uint32_t value);  // game/net/protocol_index.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
@@ -186,7 +185,6 @@ constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;
 S3RE_CODE_CONSTANT std::uintptr_t kReallocate_60a1d0 = S3RE_CODE(0x0060a1d0, LobbyMessageVector_BareResize);
 S3RE_CODE_CONSTANT std::uintptr_t kReallocate_60a820 = S3RE_CODE(0x0060a820, LobbyPlayerIndexVector_BareResize);
 constexpr std::uintptr_t kIsvListBaseBfind = 0x0060b4b0;
-constexpr std::uintptr_t kGetDwordPayload = 0x006038f0;
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -462,7 +460,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(void* self
         return found;
     }
     const std::uint32_t value =
-        S3RE_CALL(kGetDwordPayload, Lobby_CLMGeneric_GetDwordPayload)(Pointer(message), nullptr);
+        (reinterpret_cast<framework::CLMGeneric*>(message))->GetDwordPayload();
     return S3RE_CALL(kPlayerReceive_605d90, Lobby_CPlayerProtocol_AcknowledgeUpTo)(PlayerAt(self, index), nullptr,
                                                                                    value);
 }

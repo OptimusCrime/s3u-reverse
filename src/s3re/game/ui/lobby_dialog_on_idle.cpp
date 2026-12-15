@@ -67,6 +67,7 @@
 #include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -80,7 +81,7 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -537,7 +538,7 @@ void FillChannelList(std::uintptr_t self, Locals& l) {  // 0x447220
 void SetCaption(std::uintptr_t self, const char* text) {
     String argument;
     BuildText(&argument, text, EmptyStart::kTidy, TextTemp::kAssign);
-    S3RE_CALL(oi::kSetStaticText, CStaticText_SetText)(reinterpret_cast<void*>(self + oi::kInfoCaption), nullptr,
+    S3RE_CALL(oi::kSetStaticText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + oi::kInfoCaption), nullptr,
                                                        argument);
 }
 

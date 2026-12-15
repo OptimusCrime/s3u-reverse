@@ -29,9 +29,11 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -56,13 +58,13 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_Dword28(const GameConfig* self, void*);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/controls.cpp
 std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t toggle,
                                             std::uint32_t mostDerived);
@@ -81,13 +83,13 @@ std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rec
                                             std::uint32_t mostDerived);
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
-std::uint32_t __fastcall CStaticText_SetFormat(std::uintptr_t self, void*, std::uint32_t format);
-std::uint32_t __fastcall CStaticText_SetTextId(std::uintptr_t self, void*, std::uint32_t textId);
+std::uint32_t __fastcall CStaticText_SetFormat(ui::CStaticText* self, void*, std::uint32_t format);
+std::uint32_t __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_t textId);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetFontType(void* self, void*, std::uint32_t fontType);
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 
@@ -325,7 +327,7 @@ void SetTextByValue(Context& c, std::size_t field, const char* text, std::uint8_
     Frame& f = c.f;
     CopyText(c, &f.argument, &f.s[s58], &f.s[s68], text, alloc, g, releaseInline);
     c.state = 77;
-    S3RE_CALL(kSetText, CStaticText_SetText)(reinterpret_cast<void*>(c.self + field), nullptr, f.argument);
+    S3RE_CALL(kSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(c.self + field), nullptr, f.argument);
     CallThis(S3RE_CALL(kSetFormat, CStaticText_SetFormat), c.self + field, kTextFormat);
 }
 

@@ -128,9 +128,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_GraphicsData();
 // ui/ui_control_members.cpp
@@ -250,14 +248,12 @@ std::uint32_t Invalidate(std::uintptr_t element) {
 }  // namespace
 
 using GetFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using ByteGetFn = std::uint8_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Set1Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Set2Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Set3Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                           std::uint32_t c);
 using Set4Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                           std::uint32_t c, std::uint32_t d);
-using PostMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 // ---------------------------------------------------------------------------
 // Getters
@@ -269,8 +265,8 @@ std::uint32_t __fastcall CScreen_GetScreen(std::uintptr_t self, void*) {
 }
 
 // Purpose: Whether a toggle button is checked.
-std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*) {
-    return Field<std::uint8_t>(self, off::kButtonChecked);
+std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*) {
+    return Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kButtonChecked);
 }
 
 // Purpose: The off-screen surface a CStaticSurface element shows.
@@ -318,14 +314,14 @@ std::uint32_t __fastcall CImageButton_SetGfxFile(std::uintptr_t self, void*, std
 }
 
 // Purpose: Sets a static text's DrawTextA format flags (its alignment).
-std::uint32_t __fastcall CStaticText_SetFormat(std::uintptr_t self, void*, std::uint32_t format) {
-    return StoreDword(self, off::kStaticTextFormat, format);
+std::uint32_t __fastcall CStaticText_SetFormat(ui::CStaticText* self, void*, std::uint32_t format) {
+    return StoreDword(reinterpret_cast<std::uintptr_t>(self), off::kStaticTextFormat, format);
 }
 
 // Purpose: Sets the text id of a list view column's tooltip (the same code
 // sets a map file's error code).
-std::uint32_t __fastcall CColumn_SetTooltipTextId(std::uintptr_t self, void*, std::uint32_t textId) {
-    return StoreDword(self, off::kColumnTooltip, textId);
+std::uint32_t __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*, std::uint32_t textId) {
+    return StoreDword(reinterpret_cast<std::uintptr_t>(self), off::kColumnTooltip, textId);
 }
 
 // Purpose: The button a dialog clicks on Enter.
@@ -339,16 +335,16 @@ std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std
 }
 
 // Purpose: Highlights a static text (a list view's selected line) or not.
-std::uint32_t __fastcall CStaticText_SetHighlight(std::uintptr_t self, void*, std::uint32_t highlight) {
-    Field<std::uint8_t>(self, off::kStaticTextHighlight) = static_cast<std::uint8_t>(highlight);
-    return Invalidate(self);
+std::uint32_t __fastcall CStaticText_SetHighlight(ui::CStaticText* self, void*, std::uint32_t highlight) {
+    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kStaticTextHighlight) = static_cast<std::uint8_t>(highlight);
+    return Invalidate(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Gives a static text its own colour.
-std::uint32_t __fastcall CStaticText_SetColor(std::uintptr_t self, void*, std::uint32_t colour) {
-    Field<std::uint8_t>(self, off::kStaticTextOwnColour) = 1;
-    Field<std::uint32_t>(self, off::kStaticTextColour) = colour;
-    return Invalidate(self);
+std::uint32_t __fastcall CStaticText_SetColor(ui::CStaticText* self, void*, std::uint32_t colour) {
+    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kStaticTextOwnColour) = 1;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kStaticTextColour) = colour;
+    return Invalidate(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Changes the GUI image a static image shows.
@@ -440,13 +436,13 @@ std::uint32_t __fastcall CListView_ScrollTo(std::uintptr_t self, void*, std::uin
 }
 
 // Purpose: Sets a static text to one of the game's texts (by text id).
-std::uint32_t __fastcall CStaticText_SetTextId(std::uintptr_t self, void*, std::uint32_t textId) {
+std::uint32_t __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_t textId) {
     using GraphicsDataFn = std::uint32_t(__stdcall*)();
     const std::uint32_t graphics = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
-    const std::uint32_t text = S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(reinterpret_cast<void*>(graphics), nullptr, textId, kNoTextVariant);
-    (reinterpret_cast<msvc6::String*>(self + off::kStaticTextText))
+    const std::uint32_t text = (reinterpret_cast<gfx::CGraphicsData*>(graphics))->TextAddress(textId, kNoTextVariant);
+    (reinterpret_cast<msvc6::String*>(reinterpret_cast<std::uintptr_t>(self) + off::kStaticTextText))
         ->AssignTextOrEmpty(reinterpret_cast<const char*>(text));
-    return Invalidate(self);
+    return Invalidate(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Enables or disables a dropdown together with its drop list.
@@ -574,15 +570,14 @@ std::uint32_t __fastcall WCValSList_bool_NewLink(std::uintptr_t self, void*, con
 
 
 // Purpose: Gets a GDI device context for a DirectDraw surface (text drawing).
-std::int32_t __fastcall DirectX_CSurface_DDGetDC(std::uintptr_t self, void*, std::uint32_t dcOut) {
+std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void*, std::uint32_t dcOut) {
     using GetDCFn = std::int32_t(__stdcall*)(std::uint32_t iface, std::uint32_t dc);
-    const std::uint32_t iface = Field<std::uint32_t>(self, off::kSurfaceInterface);
+    const std::uint32_t iface = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kSurfaceInterface);
     const std::int32_t hr = Slot<GetDCFn>(iface, kGetDCSlot)(iface, dcOut);
     if (hr == 0 || hr == kWasStillDrawing) {
         return hr;
     }
-    return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<void*>(self), nullptr, hr,
-                                                                 texts::kDDGetDC);
+    return (reinterpret_cast<framework::CSurface*>(self))->CheckResult(hr, texts::kDDGetDC);
 }
 
 // Purpose: Gives a surface's device context back (after drawing text).
@@ -592,16 +587,15 @@ std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t /*self*/, void*,
     auto release = [&] {
         const std::uint32_t iface = Field<std::uint32_t>(surface, off::kSurfaceInterface);
         const std::int32_t hr = Slot<ReleaseDCFn>(iface, kReleaseDCSlot)(iface, dc);
-        return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<void*>(surface), nullptr, hr,
-                                                                     texts::kDDReleaseDC);
+        return (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDReleaseDC);
     };
     const std::int32_t result = release();
     return result == kSurfaceLost ? release() : result;
 }
 
 // Purpose: Passes a message up to the element's container (to the screen's queue).
-std::uint32_t __fastcall CScreenElement_PostMessage(std::uintptr_t self, void*, Message message) {
-    const std::uintptr_t parent = Field<std::uint32_t>(self, offsetof(ui::CScreenElement, parent));
+std::uint32_t __fastcall CScreenElement_PostMessage(ui::CScreenElement* self, void*, Message message) {
+    const std::uintptr_t parent = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), offsetof(ui::CScreenElement, parent));
     if (parent == 0) {
         using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
         return S3RE_CALL_AS(kThrowAssert, Win32_ThrowAssertmentFailed, AssertFn)(texts::kNotConnectedToScreen,
@@ -612,7 +606,7 @@ std::uint32_t __fastcall CScreenElement_PostMessage(std::uintptr_t self, void*, 
 }
 
 S3RE_HOOK(0x00417f90, CScreen_GetScreen, GetFn, Original_CScreen_GetScreen, CScreen_GetScreen);
-S3RE_HOOK(0x0041a9a0, CButton_IsChecked, ByteGetFn, Original_CButton_IsChecked, CButton_IsChecked);
+S3RE_HOOK(0x0041a9a0, CButton_IsChecked, decltype(&CButton_IsChecked), Original_CButton_IsChecked, CButton_IsChecked);
 S3RE_HOOK(0x0041df30, CStaticSurface_GetSurface, GetFn, Original_CStaticSurface_GetSurface, CStaticSurface_GetSurface);
 S3RE_HOOK(0x0041f240, CListBox_GetItems, GetFn, Original_CListBox_GetItems, CListBox_GetItems);
 S3RE_HOOK(0x0041f3a0, CListBox_GetSelection, GetFn, Original_CListBox_GetSelection, CListBox_GetSelection);
@@ -622,12 +616,12 @@ S3RE_HOOK(0x00424580, CListView_GetLineCount, GetFn, Original_CListView_GetLineC
 S3RE_HOOK(0x004245b0, CListView_GetDefaultLineHeight, GetFn, Original_CListView_GetDefaultLineHeight,
           CListView_GetDefaultLineHeight);
 S3RE_HOOK(0x0041acb0, CImageButton_SetGfxFile, Set1Fn, Original_CImageButton_SetGfxFile, CImageButton_SetGfxFile);
-S3RE_HOOK(0x0041ca50, CStaticText_SetFormat, Set1Fn, Original_CStaticText_SetFormat, CStaticText_SetFormat);
-S3RE_HOOK(0x004276a0, CColumn_SetTooltipTextId, Set1Fn, Original_CColumn_SetTooltipTextId, CColumn_SetTooltipTextId);
+S3RE_HOOK(0x0041ca50, CStaticText_SetFormat, decltype(&CStaticText_SetFormat), Original_CStaticText_SetFormat, CStaticText_SetFormat);
+S3RE_HOOK(0x004276a0, CColumn_SetTooltipTextId, decltype(&CColumn_SetTooltipTextId), Original_CColumn_SetTooltipTextId, CColumn_SetTooltipTextId);
 S3RE_HOOK(0x00427920, CDialog_SetDefaultButton, Set1Fn, Original_CDialog_SetDefaultButton, CDialog_SetDefaultButton);
 S3RE_HOOK(0x00427930, CDialog_SetCancelButton, Set1Fn, Original_CDialog_SetCancelButton, CDialog_SetCancelButton);
-S3RE_HOOK(0x0041ca20, CStaticText_SetHighlight, Set1Fn, Original_CStaticText_SetHighlight, CStaticText_SetHighlight);
-S3RE_HOOK(0x0041ca30, CStaticText_SetColor, Set1Fn, Original_CStaticText_SetColor, CStaticText_SetColor);
+S3RE_HOOK(0x0041ca20, CStaticText_SetHighlight, decltype(&CStaticText_SetHighlight), Original_CStaticText_SetHighlight, CStaticText_SetHighlight);
+S3RE_HOOK(0x0041ca30, CStaticText_SetColor, decltype(&CStaticText_SetColor), Original_CStaticText_SetColor, CStaticText_SetColor);
 S3RE_HOOK(0x0041d7c0, CStaticImage_SetImage, Set1Fn, Original_CStaticImage_SetImage, CStaticImage_SetImage);
 S3RE_HOOK(0x0041d9c0, CStaticFrame_SetFrame, Set2Fn, Original_CStaticFrame_SetFrame, CStaticFrame_SetFrame);
 S3RE_HOOK(0x0041dbc0, CStaticColorIndexedFrame_SetFrame, Set3Fn, Original_CStaticColorIndexedFrame_SetFrame,
@@ -641,7 +635,7 @@ S3RE_HOOK(0x00420d40, CTextView_SetMaxLines, Set1Fn, Original_CTextView_SetMaxLi
 S3RE_HOOK(0x00420730, CTextView_Clear, GetFn, Original_CTextView_Clear, CTextView_Clear);
 S3RE_HOOK(0x00420d60, CTextView_ScrollTo, Set1Fn, Original_CTextView_ScrollTo, CTextView_ScrollTo);
 S3RE_HOOK(0x00425110, CListView_ScrollTo, Set1Fn, Original_CListView_ScrollTo, CListView_ScrollTo);
-S3RE_HOOK(0x0041c9f0, CStaticText_SetTextId, Set1Fn, Original_CStaticText_SetTextId, CStaticText_SetTextId);
+S3RE_HOOK(0x0041c9f0, CStaticText_SetTextId, decltype(&CStaticText_SetTextId), Original_CStaticText_SetTextId, CStaticText_SetTextId);
 S3RE_HOOK(0x00422460, CDropdown_SetEnabled, Set1Fn, Original_CDropdown_SetEnabled, CDropdown_SetEnabled);
 S3RE_HOOK(0x0041a570, CEditControl_NotifyRejectedChar, GetFn, Original_CEditControl_NotifyRejectedChar,
           CEditControl_NotifyRejectedChar);
@@ -657,12 +651,11 @@ S3RE_HOOK(0x00429960, WCValOrderedVector_CLine_resize, Set1Fn, Original_WCValOrd
           WCValOrderedVector_CLine_resize);
 using NewLinkFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const std::uint8_t* value);
 S3RE_HOOK(0x004298d0, WCValSList_bool_NewLink, NewLinkFn, Original_WCValSList_bool_NewLink, WCValSList_bool_NewLink);
-using DDGetDCFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t dcOut);
-S3RE_HOOK(0x00419ae0, DirectX_CSurface_DDGetDC, DDGetDCFn, Original_DirectX_CSurface_DDGetDC, DirectX_CSurface_DDGetDC);
+S3RE_HOOK(0x00419ae0, DirectX_CSurface_DDGetDC, decltype(&DirectX_CSurface_DDGetDC), Original_DirectX_CSurface_DDGetDC, DirectX_CSurface_DDGetDC);
 using ReleaseDCFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t surface, std::uint32_t dc);
 S3RE_HOOK(0x00416080, CScreenElement_ReleaseDC, ReleaseDCFn, Original_CScreenElement_ReleaseDC,
           CScreenElement_ReleaseDC);
-S3RE_HOOK(0x004160f0, CScreenElement_PostMessage, PostMessageFn, Original_CScreenElement_PostMessage,
+S3RE_HOOK(0x004160f0, CScreenElement_PostMessage, decltype(&CScreenElement_PostMessage), Original_CScreenElement_PostMessage,
           CScreenElement_PostMessage);
 
 #if S3RE_WITH_TESTS
@@ -716,7 +709,7 @@ void VbSetup(test::Rng&, std::uint8_t* buffer) {
 
 // Members whose comparison differs from the plain one (for the harness check).
 struct Members {
-    Set1Fn setTextId = &CStaticText_SetTextId;
+    Set1Fn setTextId = reinterpret_cast<Set1Fn>(&CStaticText_SetTextId);
     Set2Fn invoke = &CFunctor2_Invoke;
     GetFn clear = &CListView_Clear;
     Set2Fn getCell = &CListView_GetCell;
@@ -727,8 +720,8 @@ template <typename Fn, typename Setup>
 void CompareGet(test::Context& ctx, const char* name, Fn original, Fn ours, Setup setup, int cases,
                 std::uint32_t mask = 0xffffffffu) {
     kit::Compare(
-        ctx, name, cases, setup, [&](std::uintptr_t base, test::Rng&) { return original(base + kThis, nullptr); },
-        [&](std::uintptr_t base, test::Rng&) { return ours(base + kThis, nullptr); }, mask, &AllocatingEffect);
+        ctx, name, cases, setup, [&](std::uintptr_t base, test::Rng&) { return original(test::AnyPointer(base + kThis), nullptr); },
+        [&](std::uintptr_t base, test::Rng&) { return ours(test::AnyPointer(base + kThis), nullptr); }, mask, &AllocatingEffect);
 }
 
 template <typename Setup>
@@ -789,12 +782,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareGet(ctx, "DefaultHeight", Original_CListView_GetDefaultLineHeight, &CListView_GetDefaultLineHeight,
                NoSetup, cases);
     CompareSet1(ctx, "SetGfxFile", Original_CImageButton_SetGfxFile, &CImageButton_SetGfxFile, NoSetup, cases);
-    CompareSet1(ctx, "SetFormat", Original_CStaticText_SetFormat, &CStaticText_SetFormat, NoSetup, cases);
-    CompareSet1(ctx, "SetTooltipTextId", Original_CColumn_SetTooltipTextId, &CColumn_SetTooltipTextId, NoSetup, cases);
+    CompareSet1(ctx, "SetFormat", reinterpret_cast<Set1Fn>(Original_CStaticText_SetFormat), reinterpret_cast<Set1Fn>(&CStaticText_SetFormat), NoSetup, cases);
+    CompareSet1(ctx, "SetTooltipTextId", reinterpret_cast<Set1Fn>(Original_CColumn_SetTooltipTextId), reinterpret_cast<Set1Fn>(&CColumn_SetTooltipTextId), NoSetup, cases);
     CompareSet1(ctx, "SetDefaultButton", Original_CDialog_SetDefaultButton, &CDialog_SetDefaultButton, NoSetup, cases);
     CompareSet1(ctx, "SetCancelButton", Original_CDialog_SetCancelButton, &CDialog_SetCancelButton, NoSetup, cases);
-    CompareSet1(ctx, "SetHighlight", Original_CStaticText_SetHighlight, &CStaticText_SetHighlight, ElementSetup, cases);
-    CompareSet1(ctx, "SetColor", Original_CStaticText_SetColor, &CStaticText_SetColor, ElementSetup, cases);
+    CompareSet1(ctx, "SetHighlight", reinterpret_cast<Set1Fn>(Original_CStaticText_SetHighlight), reinterpret_cast<Set1Fn>(&CStaticText_SetHighlight), ElementSetup, cases);
+    CompareSet1(ctx, "SetColor", reinterpret_cast<Set1Fn>(Original_CStaticText_SetColor), reinterpret_cast<Set1Fn>(&CStaticText_SetColor), ElementSetup, cases);
     CompareSet1(ctx, "SetImage", Original_CStaticImage_SetImage, &CStaticImage_SetImage, ElementSetup, cases);
     CompareSet2(ctx, "SetFrame", Original_CStaticFrame_SetFrame, &CStaticFrame_SetFrame, ElementSetup, cases);
     kit::Compare(
@@ -828,7 +821,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareGet(ctx, "TextViewClear", Original_CTextView_Clear, &CTextView_Clear, NoSetup, cases);
     CompareSet1(ctx, "TextViewScrollTo", Original_CTextView_ScrollTo, &CTextView_ScrollTo, VbSetup<4>, cases);
     CompareSet1(ctx, "ListViewScrollTo", Original_CListView_ScrollTo, &CListView_ScrollTo, VbSetup<4>, cases);
-    CompareSet1(ctx, "SetTextId", Original_CStaticText_SetTextId, ours.setTextId, ElementSetup, cases);
+    CompareSet1(ctx, "SetTextId", reinterpret_cast<Set1Fn>(Original_CStaticText_SetTextId), ours.setTextId, ElementSetup, cases);
     CompareSet1(ctx, "DropdownSetEnabled", Original_CDropdown_SetEnabled, &CDropdown_SetEnabled,
                 [](test::Rng&, std::uint8_t* b) { kit::FakeObject(b, kThis + off::kDropdownList); }, cases);
     // NotifyRejectedChar: no functor, or a functor object with the fake vtable.
@@ -944,10 +937,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "DDGetDC", cases, surface,
         [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(Original_DirectX_CSurface_DDGetDC(base + kThis, nullptr, Arg(r)));
+            return static_cast<std::uint32_t>(Original_DirectX_CSurface_DDGetDC(reinterpret_cast<framework::CSurface*>(base + kThis), nullptr, Arg(r)));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(DirectX_CSurface_DDGetDC(base + kThis, nullptr, Arg(r)));
+            return static_cast<std::uint32_t>(DirectX_CSurface_DDGetDC(reinterpret_cast<framework::CSurface*>(base + kThis), nullptr, Arg(r)));
         },
         0xffffffffu, hresults);
     kit::Compare(
@@ -976,20 +969,20 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             for (auto& w : m.words) {
                 w = Arg(r);
             }
-            return Original_CScreenElement_PostMessage(base + kThis, nullptr, m);
+            return Original_CScreenElement_PostMessage(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, m);
         },
         [&](std::uintptr_t base, test::Rng& r) {
             Message m{};
             for (auto& w : m.words) {
                 w = Arg(r);
             }
-            return CScreenElement_PostMessage(base + kThis, nullptr, m);
+            return CScreenElement_PostMessage(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, m);
         });
 }
 
 // Wrong implementations (one per harness check).
-std::uint32_t __fastcall WrongSetTextId(std::uintptr_t self, void* edx, std::uint32_t id) {
-    return CStaticText_SetTextId(self, edx, id + 1);
+std::uint32_t __fastcall WrongSetTextId(ButtonFields* self, void* edx, std::uint32_t id) {
+    return CStaticText_SetTextId(reinterpret_cast<ui::CStaticText*>(self), edx, id + 1);
 }
 std::uint32_t __fastcall WrongInvoke(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b) {
     return CFunctor2_Invoke(self, edx, b, a);  // arguments swapped
@@ -1001,13 +994,13 @@ std::uint32_t __fastcall WrongClear(std::uintptr_t self, void* edx) {
 std::uint32_t __fastcall WrongGetCell(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column) {
     return CListView_GetCell(self, edx, column, line);
 }
-std::int32_t __fastcall WrongReleaseDC(std::uintptr_t self, void* edx, std::uintptr_t surface, std::uint32_t dc) {
+std::int32_t __fastcall WrongReleaseDC(ButtonFields* self, void* edx, std::uintptr_t surface, std::uint32_t dc) {
     using ReleaseFn = std::int32_t(__stdcall*)(std::uint32_t iface, std::uint32_t dc);
     const std::uint32_t iface = Field<std::uint32_t>(surface, off::kSurfaceInterface);
     const std::int32_t hr = Slot<ReleaseFn>(iface, kReleaseDCSlot)(iface, dc);  // no retry
     (void)self;
     (void)edx;
-    return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<void*>(surface), nullptr, hr, texts::kDDReleaseDC);
+    return (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDReleaseDC);
 }
 
 }  // namespace
@@ -1020,11 +1013,11 @@ S3RE_TEST(UiDialogSetters_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 5; ++k) {
         Members wrong;
         switch (k) {
-        case 0: wrong.setTextId = &WrongSetTextId; break;
-        case 1: wrong.invoke = &WrongInvoke; break;
-        case 2: wrong.clear = &WrongClear; break;
-        case 3: wrong.getCell = &WrongGetCell; break;
-        default: wrong.releaseDC = &WrongReleaseDC; break;
+        case 0: wrong.setTextId = test::AnyFunction(&WrongSetTextId); break;
+        case 1: wrong.invoke = test::AnyFunction(&WrongInvoke); break;
+        case 2: wrong.clear = test::AnyFunction(&WrongClear); break;
+        case 3: wrong.getCell = test::AnyFunction(&WrongGetCell); break;
+        default: wrong.releaseDC = test::AnyFunction(&WrongReleaseDC); break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 100);

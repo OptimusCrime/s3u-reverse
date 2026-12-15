@@ -78,10 +78,6 @@ std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(void* self, void*,
-                                                         std::uint32_t other);  // game/net/lobby_private_chat.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Assign(void* self, void*,
-                                                    std::uint32_t other);  // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);   // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);        // game/framework/framework_small.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(
@@ -256,8 +252,7 @@ void RemoveChat(Frame& f, LobbySession* session) {
     }
     for (std::int32_t k = index; k < static_cast<std::int32_t>(chats->length - 1); ++k) {
         const std::uint32_t element = chats->data + static_cast<std::uint32_t>(k) * kPrivateChatBytes;
-        S3RE_CALL(kChatAssign, LobbyClient_CPrivateChat_Assign)(AsPointer(element), nullptr,
-                                                                element + kPrivateChatBytes);
+        (reinterpret_cast<lobby::PrivateChat*>(AsPointer(element)))->Assign(element + kPrivateChatBytes);
     }
     const std::uint32_t last = chats->data + (chats->length - 1) * kPrivateChatBytes;
     const auto* const vtable = static_cast<const std::uint32_t*>(AsPointer(ListWord(last, 0)));
@@ -271,7 +266,7 @@ void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uin
                 std::uint32_t reason) {
     const std::uint32_t partner = session->GetPrivateChatPartner(Address(f.partner), address);
     f.stage = kPartner;
-    S3RE_CALL(kPlayerAssign, LobbyClient_CPlayer_Assign)(f.player, nullptr, partner);
+    (reinterpret_cast<lobby::Player*>(f.player))->Assign(partner);
     f.stage = kPlayer;
     S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(f.partner, nullptr);
     if (static_cast<std::uint8_t>(S3RE_CALL(kPlayerIsSet, Lobby_HasField4_5da3a0)(f.player, nullptr)) == 0) {

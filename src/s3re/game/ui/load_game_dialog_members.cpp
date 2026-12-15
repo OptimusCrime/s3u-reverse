@@ -43,7 +43,7 @@ namespace s3re::game {
 // ui/load_game_dialog_members.cpp
 std::uint32_t __fastcall LoadGameDialog_FillList(std::uintptr_t self, void*);
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*);
+std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 
 namespace {
 

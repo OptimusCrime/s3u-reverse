@@ -33,7 +33,6 @@ namespace s3re::game {
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -83,7 +82,7 @@ std::uint32_t __fastcall MainMenu_OnCredits(std::uintptr_t self, void*, std::uin
         return eax;
     }
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    return S3RE_CALL(kEndDialog, CScreenElement_PostCommand)(element, nullptr, kResultCredits, 0);
+    return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kResultCredits, 0);
 }
 
 using OnCreditsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
@@ -171,7 +170,7 @@ std::uint32_t __fastcall WrongOnCredits(std::uintptr_t self, void*, std::uint32_
     msvc6::detail::Erase(&answer, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&answer);
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    return S3RE_CALL(kEndDialog, CScreenElement_PostCommand)(element, nullptr, kResultCredits, 0);
+    return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kResultCredits, 0);
 }
 
 }  // namespace

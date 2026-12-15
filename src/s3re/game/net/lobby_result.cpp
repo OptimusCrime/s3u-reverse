@@ -53,6 +53,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
@@ -72,7 +73,7 @@
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(void* self,
+std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(lobby::PrivateChat* self,
                                                                    void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(void* self, void*);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(void* self, void*,
@@ -82,11 +83,11 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(void* self, void*,
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(
     void* self, void*, std::uint32_t id);                                      // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);  // game/net/lobby_private_chat.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(void* self,
+std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(lobby::PrivateChat* self,
                                                             void*);      // game/net/lobby_client_records.cpp
-void __fastcall LobbyClient_CPrivateChat_SetFlag174(void* self, void*);  // game/net/lobby_client_records.cpp
+void __fastcall LobbyClient_CPrivateChat_SetFlag174(lobby::PrivateChat* self, void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);           // game/framework/folded_getters.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(void* self,
+std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self,
                                                              void*);  // game/net/lobby_client_records.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {

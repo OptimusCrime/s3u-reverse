@@ -37,7 +37,6 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);        // game/framework/folded_getters.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_GetId(void* self, void*);  // game/net/protocol_messages.cpp
 void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(
     void*, void*, const void*, const void* message);  // game/net/lobby_invalid_message.cpp
 }  // namespace s3re::game
@@ -199,7 +198,7 @@ using DispatchFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* sende
 std::uint32_t __fastcall Lobby_CLMMessageHandler_Dispatch(void* self, void* /*edx*/, void* sender, void* message) {
     const auto key = S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr);
     const std::uint32_t id =
-        static_cast<std::uint8_t>(S3RE_CALL(kMessageId, Lobby_CLMGeneric_GetId)(message, nullptr));
+        static_cast<std::uint8_t>((reinterpret_cast<framework::CLMGeneric*>(message))->GetId());
     if (id >= kFirstId && id <= kLastId && kHandlerSlots[id - kFirstId] != kNoSlot) {
         const auto* vtable = *static_cast<HandlerFn* const*>(self);
         return vtable[kHandlerSlots[id - kFirstId]](self, nullptr, key, message);
@@ -401,7 +400,7 @@ int CompareDispatch(test::Context& ctx, DispatchFn candidate, int cases) {
 std::uint32_t __fastcall WrongDispatch(void* self, void* /*edx*/, void* sender, void* message) {
     const auto key = S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr);
     const std::uint32_t id =
-        static_cast<std::uint8_t>(S3RE_CALL(kMessageId, Lobby_CLMGeneric_GetId)(message, nullptr));
+        static_cast<std::uint8_t>((reinterpret_cast<framework::CLMGeneric*>(message))->GetId());
     const auto* vtable = *static_cast<HandlerFn* const*>(self);
     if (id == 19) {
         return vtable[5](self, nullptr, key, message);

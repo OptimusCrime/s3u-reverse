@@ -487,10 +487,25 @@ Done for the world, the map effect table, `GameSettings`, `CMapFile` and
 its stream, the menus' shared data, `CDrawer`, `CLogicThread`, `String` and
 `WString` (about 1,160 calls), then `GameConfig`, the players' setups, map
 effects, the net thread, the lobby session, the computer player's lists
-and trees, some controls and `PtrVector` (about 220 calls). Functions that take a
+and trees, some controls and `PtrVector` (about 220 calls), then surfaces,
+screen elements, graphics data and the lobby classes (35 classes). Functions that take a
 value in EDX get no method (`class_methods.py skipped` lists them). How to check such a conversion: the
 compiled code hardly changes (50 of 16,620 functions here), and
 `tools/emutest/run.py --changed` finds and runs exactly those.
+
+**Typed `this` (2026-12-15).** A method call needs a typed object, so the
+functions themselves take `NetThread* self` instead of `void*` or a number
+(about 210 functions so far). Where each file had its own partial view of an
+object (17 for the net thread), they are merged into one struct. Traps:
+
+- `self + 0x54` compiles for a typed pointer too, and then means 0x54
+  objects. Look for `+`/`-` on every pointer that gets a type.
+- Some member functions get `this` at a second base (the lobby session's
+  message handlers: +0x48) and subtract the offset. They keep `void* self`
+  until that base has its own struct.
+- A function named after a class may take something else (a player number).
+- Tests hand raw addresses and wrong versions with other signatures to the
+  functions: `test::AnyPointer`, `test::AnyFunction` (`test/difftest.h`).
 
 Next: the Watcom vectors, then the classes whose functions still take
 `void*` (locks, lobby messages and protocol, surfaces, screen elements and

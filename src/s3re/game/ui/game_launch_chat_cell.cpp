@@ -68,8 +68,8 @@ void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup_chat.cpp
-msvc6::WString* __fastcall DirkPlayer_ChatLine(std::uintptr_t self, void*, msvc6::WString* result);
-std::uint32_t __fastcall DirkPlayer_TypeChatKey(std::uintptr_t self, void*, std::uint32_t ch);
+msvc6::WString* __fastcall DirkPlayer_ChatLine(DirkPlayer* self, void*, msvc6::WString* result);
+std::uint32_t __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch);
 // ui/game_settings_access.cpp
 std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
 std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);

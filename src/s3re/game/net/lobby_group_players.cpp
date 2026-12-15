@@ -34,6 +34,7 @@
 // the local CGroup, destroyed right away) see them.
 
 #include "game/call.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/vtables.h"
@@ -52,7 +53,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(
-    void* self, void*, std::uint32_t value);                                // game/net/lobby_client_objects.cpp
+    lobby::Group* self, void*, std::uint32_t value);                                // game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);    // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
 }  // namespace s3re::game

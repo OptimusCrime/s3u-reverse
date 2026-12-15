@@ -84,7 +84,7 @@ struct DirkPlayer {
     std::uint32_t RefreshSlots();
     std::uint32_t RequestParty(std::uint32_t party);
     std::uint32_t RequestedRace();
-    std::uint32_t SavedValues(std::uint32_t* a, std::uint32_t* b, std::uint32_t* c) const;
+    std::uint32_t SavedValues(std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);
     s3re::game::DirkPlayer* ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t SendSetup();
     std::uint32_t SetFlag54(std::uint32_t flag);

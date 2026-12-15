@@ -33,9 +33,9 @@ namespace {
 
 constexpr std::uintptr_t kTeamVectorBaseResize = 0x00437d00;  // WCValSortedVector<Dirk::CTeam>::resize (ours)
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using Member0 = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Member2 = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 GameSettings* Settings(std::uintptr_t self) {
     return reinterpret_cast<GameSettings*>(self);
@@ -44,21 +44,21 @@ GameSettings* Settings(std::uintptr_t self) {
 }  // namespace
 
 // Purpose: Clears the "slot infos requested" flag after they were sent.
-std::uint32_t __fastcall GameSettings_ClearSlotInfosRequested(std::uintptr_t self, void*) {
-    Settings(self)->slot_infos_requested = 0;
+std::uint32_t __fastcall GameSettings_ClearSlotInfosRequested(GameSettings* self, void*) {
+    self->slot_infos_requested = 0;
     return 0;  // EAX: the caller's in the original (no caller reads it)
 }
 
 // Purpose: The local player's network id.
-std::uint32_t __fastcall GameSettings_LocalNetId(std::uintptr_t self, void*) {
-    return Settings(self)->local_net_id;
+std::uint32_t __fastcall GameSettings_LocalNetId(GameSettings* self, void*) {
+    return self->local_net_id;
 }
 
 // Purpose: A loaded savegame's tick and random word, for the network
 // session's start.
-std::uint32_t __fastcall GameSettings_SavedTickAndSeed(std::uintptr_t self, void*, std::uint32_t tick,
+std::uint32_t __fastcall GameSettings_SavedTickAndSeed(GameSettings* self, void*, std::uint32_t tick,
                                                        std::uint32_t seed) {
-    const GameSettings* const settings = Settings(self);
+    const GameSettings* const settings = self;
     const std::uint32_t savedTick = settings->saved_tick;
     *reinterpret_cast<std::uint32_t*>(tick) = savedTick;
     const std::uint16_t savedSeed = settings->saved_seed;
@@ -77,10 +77,10 @@ std::uint32_t __fastcall TeamVector_ResizeClampLength(std::uintptr_t self, void*
     return resized;
 }
 
-S3RE_HOOK(0x004373b0, GameSettings_ClearSlotInfosRequested, Member0, Original_GameSettings_ClearSlotInfosRequested,
+S3RE_HOOK(0x004373b0, GameSettings_ClearSlotInfosRequested, decltype(&GameSettings_ClearSlotInfosRequested), Original_GameSettings_ClearSlotInfosRequested,
           GameSettings_ClearSlotInfosRequested);
-S3RE_HOOK(0x004373f0, GameSettings_LocalNetId, Member0, Original_GameSettings_LocalNetId, GameSettings_LocalNetId);
-S3RE_HOOK(0x00437430, GameSettings_SavedTickAndSeed, Member2, Original_GameSettings_SavedTickAndSeed,
+S3RE_HOOK(0x004373f0, GameSettings_LocalNetId, decltype(&GameSettings_LocalNetId), Original_GameSettings_LocalNetId, GameSettings_LocalNetId);
+S3RE_HOOK(0x00437430, GameSettings_SavedTickAndSeed, decltype(&GameSettings_SavedTickAndSeed), Original_GameSettings_SavedTickAndSeed,
           GameSettings_SavedTickAndSeed);
 S3RE_HOOK(0x004382a0, TeamVector_ResizeClampLength, Member1, Original_TeamVector_ResizeClampLength,
           TeamVector_ResizeClampLength);
@@ -113,14 +113,14 @@ struct Functions {
 };
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
-    const auto m0 = [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr); };
+    const auto m0 = [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(test::AnyPointer(base + kThis), nullptr); };
     Pair(ctx, "ClearSlotInfosRequested", cases, NoSetup, Original_GameSettings_ClearSlotInfosRequested,
          Member0{&GameSettings_ClearSlotInfosRequested}, m0, 0);
     Pair(ctx, "LocalNetId", cases, NoSetup, Original_GameSettings_LocalNetId, Member0{&GameSettings_LocalNetId}, m0);
     Pair(ctx, "SavedTickAndSeed", cases, NoSetup, Original_GameSettings_SavedTickAndSeed, f.savedTick,
          [](Member2 fn, std::uintptr_t base, test::Rng& r) {
              const std::uint32_t at = static_cast<std::uint32_t>(base + kOther + r.Below(8));
-             return fn(base + kThis, nullptr, at, at + 5 + r.Below(3));
+             return fn(test::AnyPointer(base + kThis), nullptr, at, at + 5 + r.Below(3));
          });
     kit::Stubs stubs;
     stubs.This<kTeamVectorBaseResize, 1>();
@@ -137,10 +137,10 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 }
 
 std::uint32_t __fastcall WrongSavedTick(std::uintptr_t self, void* edx, std::uint32_t tick, std::uint32_t seed) {
-    GameSettings_SavedTickAndSeed(self, edx, tick, seed);
+    GameSettings_SavedTickAndSeed(test::AnyPointer(self), edx, tick, seed);
     return Settings(self)->saved_tick;
 }
-std::uint32_t __fastcall WrongResize(std::uintptr_t self, void*, std::uint32_t n) {
+std::uint32_t __fastcall WrongResize(GameSettings* self, void*, std::uint32_t n) {
     const std::uint32_t resized = S3RE_CALL(kTeamVectorBaseResize, TeamVector_Resize)(reinterpret_cast<watcom::VectorBase*>(self), nullptr, n);
     watcom::VectorBase* const vector = reinterpret_cast<watcom::VectorBase*>(self);
     if (resized != 0 && static_cast<std::int32_t>(vector->length) > static_cast<std::int32_t>(n)) {
@@ -159,9 +159,9 @@ S3RE_TEST(GameSettingsNet_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 2; ++k) {
         Functions wrong;
         if (k == 0) {
-            wrong.savedTick = &WrongSavedTick;
+            wrong.savedTick = test::AnyFunction(&WrongSavedTick);
         } else {
-            wrong.resize = &WrongResize;
+            wrong.resize = test::AnyFunction(&WrongResize);
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 200);

@@ -66,11 +66,8 @@ std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);         //
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
     void* self, void*, std::uint32_t other);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // game/framework/folded_getters.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(void* self, void* edx);  // protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(void* self, void*, std::uint32_t key,
                                                          std::uint32_t messageId);  // protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(void* self, void*,
-                                                    std::uint32_t other);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void* edx);  // protocol_messages.cpp
 void __cdecl Lobby_DestroyMessageBlockAt4();  // game/framework/forwarding_thunks.cpp (naked)
 }  // namespace s3re::game
@@ -207,12 +204,12 @@ void TakeMessages(void* block, CLMGeneric* message, VectorBase* list) {
 
 }  // namespace
 
-using GetMessagesFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result);
+using GetMessagesFn = VectorBase*(__fastcall*)(framework::CLMMessageBlock* self, void* edx, VectorBase* result);
 
 // Purpose: Splits a received block of lobby protocol bytes into its
 // messages (all but the message-number ones), for the receiver to handle.
-VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(void* self, void* /*edx*/, VectorBase* result) {
-    void* const block = static_cast<std::uint8_t*>(self) + 4;
+VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, void* /*edx*/, VectorBase* result) {
+    void* const block = reinterpret_cast<std::uint8_t*>(self) + 4;
     VectorBase list;
     CLMGeneric message;
     bool resultBegun = false;
@@ -248,7 +245,7 @@ VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(void* self, void* /*edx
     return result;
 }
 
-S3RE_HOOK(0x00601810, Lobby_CLMMessageBlock_GetMessages, GetMessagesFn, Original_Lobby_CLMMessageBlock_GetMessages,
+S3RE_HOOK(0x00601810, Lobby_CLMMessageBlock_GetMessages, decltype(&Lobby_CLMMessageBlock_GetMessages), Original_Lobby_CLMMessageBlock_GetMessages,
           Lobby_CLMMessageBlock_GetMessages);
 
 // ---------------------------------------------------------------------------
@@ -305,7 +302,7 @@ void Compare(test::Context& ctx, GetMessagesFn ours, int cases) {
                 test::scene::Put32(kBlock + 8, test::scene::SceneAt(kBuffer));
                 test::scene::Put32(kBlock + 0xc, used);
                 test::scene::Put32(kBlock + 0x10, used);
-                return Word(f(test::scene::ScenePtr(kBlock), nullptr,
+                return Word(f(reinterpret_cast<framework::CLMMessageBlock*>(test::scene::ScenePtr(kBlock)), nullptr,
                               reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
                        test::scene::SceneAt(0);
             });
@@ -319,8 +316,8 @@ void Compare(test::Context& ctx, GetMessagesFn ours, int cases) {
 }
 
 // Wrong: the result's +4 differs.
-VectorBase* __fastcall WrongGetMessages(void* self, void* edx, VectorBase* result) {
-    Lobby_CLMMessageBlock_GetMessages(self, edx, result);
+VectorBase* __fastcall WrongGetMessages(framework::CLMMessageBlock* self, void* edx, VectorBase* result) {
+    Lobby_CLMMessageBlock_GetMessages(reinterpret_cast<framework::CLMMessageBlock*>(self), edx, result);
     result->unk04 ^= 1;
     return result;
 }
@@ -366,11 +363,8 @@ S3RE_TEST(LobbyBlockMessages_ComparisonDetectsWrongImplementation) {
 namespace {
 
 constexpr std::uintptr_t kGetKey = 0x0049f590;            // GetMemberDword14 (the block's key)
-constexpr std::uintptr_t kFirstMessageId = 0x00601d70;    // CLMMessageBlock::FirstMessageId
 constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;  // CLMMessageBlock(key, messageId)
-constexpr std::uintptr_t kMessageBlockCopy = 0x00601470;  // CLMMessageBlock copy constructor
 constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;  // ~CLMMessageBlock
-constexpr std::uintptr_t kGetMessages = 0x00601810;       // CLMMessageBlock::GetMessages
 constexpr std::uintptr_t kVectorBareResize = 0x0060a1d0;  // WCValOrderedVector<CLMGeneric>::bare_resize
 constexpr std::uintptr_t kTemporaryDestroy = 0x0060a130;  // ~WCBareVectorBase<CLMGeneric> (the temporary)
 constexpr std::uintptr_t kDictInsert = 0x0060bbe0;        // WCSkipNonTempBase::base_insert(&pair)
@@ -393,7 +387,7 @@ struct BlockPair {
 };
 
 std::uint32_t FirstMessageId(void* block) {
-    return S3RE_CALL(kFirstMessageId, Lobby_CLMMessageBlock_FirstMessageId)(block, nullptr);
+    return (reinterpret_cast<framework::CLMMessageBlock*>(block))->FirstMessageId();
 }
 
 // The local list's inlined destructor (WCBareVectorBase<CLMGeneric>).
@@ -433,7 +427,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(void* self, void* /*e
         S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(&list, nullptr, kListCapacity, kListGrow);
         list.vtable = vtables::kWCValOrderedVector_CLMGeneric;
         stage = 2;
-        S3RE_CALL(kGetMessages, Lobby_CLMMessageBlock_GetMessages)(block, nullptr, &temporary);
+        (reinterpret_cast<framework::CLMMessageBlock*>(block))->GetMessages(&temporary);
         stage = 3;
         if (S3RE_CALL(kVectorBareResize, watcom::LobbyMessageVector_BareResize)(&list, nullptr, 0) != 0 &&
             list.length != 0) {
@@ -447,7 +441,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(void* self, void* /*e
             out.AppendMessage(Ptr(list.data + i * sizeof(CLMGeneric)));
         }
         pair.id = FirstMessageId(&out);
-        S3RE_CALL(kMessageBlockCopy, Lobby_CLMMessageBlock_Copy)(&pair.block, nullptr, Word(&out));
+        (reinterpret_cast<framework::CLMMessageBlock*>(&pair.block))->Copy(Word(&out));
         stage = 4;
         S3RE_CALL(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert)(fields->blocks, nullptr, Word(&pair));
         stage = 2;

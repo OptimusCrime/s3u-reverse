@@ -100,10 +100,10 @@ std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(void* self, void* edx
                                                           std::uint32_t unk08, const String* name,
                                                           const String* text, SocketAddressRecord address,
                                                           std::uint32_t unk50);
-std::uint32_t __fastcall LobbyClient_CPlayer_Copy(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(void* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall LobbyClient_CPlayer_Assign(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(void* self, void* edx, std::uint32_t text,
                                                                 std::uint32_t code, std::uint32_t mostDerived);
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Destroy(void* self, void* edx);
@@ -371,11 +371,11 @@ std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(void* self, void* /*e
     return Word(self);
 }
 
-S3RE_HOOK(0x005da0a0, LobbyClient_CPlayer_Copy, Record1Fn, Original_LobbyClient_CPlayer_Copy, LobbyClient_CPlayer_Copy);
+S3RE_HOOK(0x005da0a0, LobbyClient_CPlayer_Copy, decltype(&LobbyClient_CPlayer_Copy), Original_LobbyClient_CPlayer_Copy, LobbyClient_CPlayer_Copy);
 
 // Purpose: copy constructor of a lobby player record.
-std::uint32_t __fastcall LobbyClient_CPlayer_Copy(void* self, void* /*edx*/, std::uint32_t other) {
-    Player* const player = static_cast<Player*>(self);
+std::uint32_t __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* /*edx*/, std::uint32_t other) {
+    Player* const player = reinterpret_cast<Player*>(self);
     const Player* const source = AsPointer<const Player>(other);
     player->id = source->id;
     player->unk08 = source->unk08;
@@ -412,23 +412,23 @@ std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void* /*edx*/) 
     return eax;
 }
 
-S3RE_HOOK(0x005da3b0, LobbyClient_CPlayer_GetName, Record1Fn, Original_LobbyClient_CPlayer_GetName,
+S3RE_HOOK(0x005da3b0, LobbyClient_CPlayer_GetName, decltype(&LobbyClient_CPlayer_GetName), Original_LobbyClient_CPlayer_GetName,
           LobbyClient_CPlayer_GetName);
 
 // Purpose: a copy of the player's name.
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(void* self, void* /*edx*/, std::uint32_t result) {
+std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* /*edx*/, std::uint32_t result) {
     String* const out = AsPointer<String>(result);
     MakeEmpty(out, static_cast<std::uint8_t>(result));
-    msvc6::String_AssignSubstr(out, nullptr, &static_cast<Player*>(self)->name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(out, nullptr, &reinterpret_cast<Player*>(self)->name, 0, msvc6::detail::Npos());
     return result;
 }
 
-S3RE_HOOK(0x005da500, LobbyClient_CPlayer_Assign, Record1Fn, Original_LobbyClient_CPlayer_Assign,
+S3RE_HOOK(0x005da500, LobbyClient_CPlayer_Assign, decltype(&LobbyClient_CPlayer_Assign), Original_LobbyClient_CPlayer_Assign,
           LobbyClient_CPlayer_Assign);
 
 // Purpose: assignment of a lobby player record.
-std::uint32_t __fastcall LobbyClient_CPlayer_Assign(void* self, void* /*edx*/, std::uint32_t other) {
-    Player* const player = static_cast<Player*>(self);
+std::uint32_t __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* /*edx*/, std::uint32_t other) {
+    Player* const player = reinterpret_cast<Player*>(self);
     const Player* const source = AsPointer<const Player>(other);
     if (player == source) {
         return Word(self);

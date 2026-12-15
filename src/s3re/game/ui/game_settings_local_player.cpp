@@ -108,9 +108,9 @@ std::uint32_t __fastcall DirectX_CPlayer_GetName(void* self, void*);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_RefreshSlots(std::uintptr_t, void*);
+std::uint32_t __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*);
 // ui/game_player_setup_net_data.cpp
-std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(void* self, void*);
+std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*);
 // ui/game_settings_load.cpp
 std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);
 // ui/game_settings_local_player.cpp

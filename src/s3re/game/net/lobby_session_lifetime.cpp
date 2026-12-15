@@ -75,7 +75,7 @@ using Session0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Session2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_StopHelperThread(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(void* self, void* edx);
 
 namespace {
@@ -262,13 +262,13 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
 
 }  // namespace
 
-S3RE_HOOK(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread, Session0Fn,
+S3RE_HOOK(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread, decltype(&LobbyClient_CLobbySession_StopHelperThread),
           Original_LobbyClient_CLobbySession_StopHelperThread, LobbyClient_CLobbySession_StopHelperThread);
 
 // Purpose: stops the session's helper thread (a quit message, up to five
 // seconds' wait) and deletes it.
-std::uint32_t __fastcall LobbyClient_CLobbySession_StopHelperThread(void* self, void* /*edx*/) {
-    LobbySession* const session = static_cast<LobbySession*>(self);
+std::uint32_t __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* /*edx*/) {
+    LobbySession* const session = reinterpret_cast<LobbySession*>(self);
     std::uint32_t eax = session->helperThread;
     if (session->helperThread != 0) {
         void* error = nullptr;

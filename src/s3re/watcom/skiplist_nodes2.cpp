@@ -47,6 +47,7 @@
 //   instead, the temporary destroyed afterwards. EAX = result.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "watcom/vector_base.h"
 
 #include "game/vtables.h"
@@ -65,7 +66,6 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h); the lobby message
 // block's members (framework/framework_small.cpp, net/protocol_messages.cpp).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(void* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(void* self, void* edx, std::uint32_t key,
                                                          std::uint32_t messageId);
 }  // namespace s3re::game
@@ -221,7 +221,7 @@ std::uint32_t __fastcall SkipNewNode_60a6d0(std::uint32_t self, void* edx, std::
         return 0;
     }
     Dword(node) = Dword(pair);
-    S3RE_CALL(kMessageBlockCopy, game::Lobby_CLMMessageBlock_Copy)(Pointer(node + 4), nullptr, pair + 4);
+    (reinterpret_cast<game::framework::CLMMessageBlock*>(node + 4))->Copy(pair + 4);
     return node + kPair;
 }
 

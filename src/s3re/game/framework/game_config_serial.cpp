@@ -22,6 +22,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "game/call.h"
+#include "game/globals.h"
 
 #include <cstdint>
 #include <cstring>
@@ -38,7 +39,7 @@ std::int32_t __cdecl Crt_atoi(const char* text);                                
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall GameConfig_SerialCheckDigit(const void* self, void*, const char* text);  // framework/game_config.cpp
+std::uint32_t __fastcall GameConfig_SerialCheckDigit(GameConfig* self, void*, const char* text);  // framework/game_config.cpp
 
 namespace {
 
@@ -104,7 +105,7 @@ void CopyPart(const msvc6::String* serial, const std::uint32_t (&positions)[N], 
 
 // Purpose: Checks whether a serial number is well formed and not one of the
 // blacklisted ones (at startup, in the main menu and in the lobby).
-std::uint32_t __fastcall GameConfig_IsValidSerial(const void* self, void*, const msvc6::String* serial) {
+std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const msvc6::String* serial) {
     if (serial->len != kSerialLength) {
         return 0;
     }
@@ -135,8 +136,8 @@ std::uint32_t __fastcall GameConfig_IsValidSerial(const void* self, void*, const
     return 1;
 }
 
-using IsValidSerialFn = std::uint32_t(__fastcall*)(const void* self, void* edx, const msvc6::String* serial);
-S3RE_HOOK(0x00411d10, GameConfig_IsValidSerial, IsValidSerialFn, Original_GameConfig_IsValidSerial,
+using IsValidSerialFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const msvc6::String* serial);
+S3RE_HOOK(0x00411d10, GameConfig_IsValidSerial, decltype(&GameConfig_IsValidSerial), Original_GameConfig_IsValidSerial,
           GameConfig_IsValidSerial);
 
 namespace {
@@ -179,7 +180,7 @@ std::string RandomSerial(test::Context& ctx) {
     return text;
 }
 
-std::uint32_t __fastcall WrongIsValidSerial(const void* self, void* edx, const msvc6::String* serial) {
+std::uint32_t __fastcall WrongIsValidSerial(GameConfig* self, void* edx, const msvc6::String* serial) {
     // Wrong: skips the second check digit.
     if (serial->len == kSerialLength && serial->ptr != nullptr) {
         const char saved = serial->ptr[kSecondCheckPosition];

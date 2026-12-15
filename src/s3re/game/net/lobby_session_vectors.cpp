@@ -75,10 +75,10 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 
-using SessionResultFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t result);
+using SessionResultFn = std::uint32_t(__fastcall*)(lobby::LobbySession* self, void* edx, std::uint32_t result);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_TakeChatMessages(void* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChats(void* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CLobbySession_TakeChatMessages(lobby::LobbySession* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, void* edx, std::uint32_t result);
 
 namespace {
 
@@ -254,18 +254,18 @@ void GetPrivateChats(LobbySession* session, watcom::VectorBase* local, std::uint
 
 }  // namespace
 
-S3RE_HOOK(0x005c6160, LobbyClient_CLobbySession_TakeChatMessages, SessionResultFn,
+S3RE_HOOK(0x005c6160, LobbyClient_CLobbySession_TakeChatMessages, decltype(&LobbyClient_CLobbySession_TakeChatMessages),
           Original_LobbyClient_CLobbySession_TakeChatMessages, LobbyClient_CLobbySession_TakeChatMessages);
-S3RE_HOOK(0x005c9e20, LobbyClient_CLobbySession_GetPrivateChats, SessionResultFn,
+S3RE_HOOK(0x005c9e20, LobbyClient_CLobbySession_GetPrivateChats, decltype(&LobbyClient_CLobbySession_GetPrivateChats),
           Original_LobbyClient_CLobbySession_GetPrivateChats, LobbyClient_CLobbySession_GetPrivateChats);
 
 // Purpose: hands the lobby screen the chat messages received since the last
 // call (a copy) and empties the session's list.
-std::uint32_t __fastcall LobbyClient_CLobbySession_TakeChatMessages(void* self, void* /*edx*/, std::uint32_t result) {
+std::uint32_t __fastcall LobbyClient_CLobbySession_TakeChatMessages(lobby::LobbySession* self, void* /*edx*/, std::uint32_t result) {
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
     __try {
-        TakeChatMessages(static_cast<LobbySession*>(self), &local, result, &stage);
+        TakeChatMessages(reinterpret_cast<LobbySession*>(self), &local, result, &stage);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(kChats, stage, &local, result);
@@ -276,11 +276,11 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeChatMessages(void* self, 
 
 // Purpose: a copy of the session's open private chats (for the lobby
 // screen).
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChats(void* self, void* /*edx*/, std::uint32_t result) {
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, void* /*edx*/, std::uint32_t result) {
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
     __try {
-        GetPrivateChats(static_cast<LobbySession*>(self), &local, result, &stage);
+        GetPrivateChats(reinterpret_cast<LobbySession*>(self), &local, result, &stage);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(kPrivateChats, stage, &local, result);
@@ -420,7 +420,7 @@ void Compare(test::Context& ctx, SessionResultFn original, SessionResultFn ours,
             InstallStubs(stubs, kind);
             return test::scene::Run(
                 initial.data(), options,
-                [&] { return fn(test::scene::ScenePtr(0), nullptr, test::scene::SceneAt(kResultAt)); }, &stubs);
+                [&] { return fn(test::AnyPointer(test::scene::ScenePtr(0)), nullptr, test::scene::SceneAt(kResultAt)); }, &stubs);
         };
         const test::scene::Result a = run(original);
         const test::scene::Result b = run(ours);
@@ -431,7 +431,7 @@ void Compare(test::Context& ctx, SessionResultFn original, SessionResultFn ours,
 }
 
 // Wrong: the section left after the result is built.
-std::uint32_t __fastcall WrongTake(void* self, void* /*edx*/, std::uint32_t result) {
+std::uint32_t __fastcall WrongTake(lobby::LobbySession* self, void* /*edx*/, std::uint32_t result) {
     auto* const session = static_cast<LobbySession*>(self);
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
@@ -450,7 +450,7 @@ std::uint32_t __fastcall WrongTake(void* self, void* /*edx*/, std::uint32_t resu
 }
 
 // Wrong: the chats inserted at the front.
-std::uint32_t __fastcall WrongPrivate(void* self, void* /*edx*/, std::uint32_t result) {
+std::uint32_t __fastcall WrongPrivate(lobby::LobbySession* self, void* /*edx*/, std::uint32_t result) {
     auto* const session = static_cast<LobbySession*>(self);
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;

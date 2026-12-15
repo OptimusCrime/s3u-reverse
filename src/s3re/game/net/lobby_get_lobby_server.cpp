@@ -76,7 +76,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
 void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(
     void* self, void*, const ::s3re::msvc6::String* first,
     const ::s3re::msvc6::String* second);  // game/net/lobby_server.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self,
+std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self,
                                                                     void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);    // game/framework/win32_locks.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);    // game/framework/win32_locks.cpp

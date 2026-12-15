@@ -10,12 +10,12 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall LobbyClient_CPlayer_Assign(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPlayer_Assign(s3re::game::lobby::Player* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(void* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall LobbyClient_CPlayer_Copy(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(void* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CPlayer_Copy(s3re::game::lobby::Player* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(s3re::game::lobby::Player* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CPlayer_GetName(s3re::game::lobby::Player* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(s3re::game::lobby::Player* self, void* edx);
 
 }  // namespace s3re::game
 

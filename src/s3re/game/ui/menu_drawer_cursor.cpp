@@ -29,6 +29,7 @@
 //   CheckResult's or PostMessageA's).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
@@ -53,9 +54,8 @@ namespace s3re::game {
 void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos,
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
-std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void*, void* rect, void* desc, std::uint32_t flags);
 // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 // graphics/gfx_images.cpp
 std::uint32_t __fastcall Point16_Negate(void* self, void*, std::uint32_t out);
 // graphics/mouse_surface.cpp
@@ -175,7 +175,7 @@ std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
     S3RE_CALL(kSetHotspot, CMouseSurface_SetHotspot)(mouse, nullptr, -x, -y);
     S3RE_CALL(kClearMouseSurface, CMouseSurface_Clear)(mouse, nullptr);
     SurfaceDesc desc;
-    S3RE_CALL(kSurfaceLock, DirectX_CSurface_Lock)(mouse, nullptr, nullptr, &desc, 0);
+    (reinterpret_cast<framework::CSurface*>(mouse))->Lock(nullptr, &desc, 0);
     DrawCursorImage(self, &image, &desc);
     return UnlockChecked(mouse, desc.surface);
 }

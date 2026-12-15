@@ -94,21 +94,21 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(void* self, void*, const RECT* dst, void* src, const RECT* srcRect,
+std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*, const RECT* dst, void* src, const RECT* srcRect,
                                                 std::uint32_t flags, void* fx);
-std::uint32_t __fastcall DirectX_CSurface_DDBltFast(void* self, void*, std::uint32_t x, std::uint32_t y, void* src,
+std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void*, std::uint32_t x, std::uint32_t y, void* src,
                                                     const RECT* srcRect, std::uint32_t flags);
 // ui/screen_element.cpp
-RECT* __fastcall CScreenElement_Rect(void* self, void*);
+RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void*);
 std::uint32_t __cdecl Dialog_Surface();
-std::uint32_t __fastcall CScreenGroup_Draw(void* self, void*, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
                                            const RECT* rectB);
-std::uint32_t __fastcall CScreenGroup_FillBackground(void* self, void*, void* surface, const RECT* rect);
+std::uint32_t __fastcall CScreenGroup_FillBackground(ui::CScreenGroup* self, void*, void* surface, const RECT* rect);
 std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
 void* __stdcall Dialog_PixelFormat(void* out);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetFontType(void* self, void*, std::uint32_t fontType);
+std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 
@@ -223,7 +223,7 @@ std::uint32_t ColourFill(std::uint32_t surface, const RECT* area, std::uint32_t 
     BltFx fx;
     fx.size = sizeof(BltFx);
     fx.fill_colour = colour;
-    return S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<void*>(surface), nullptr, area,
+    return S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<framework::CSurface*>(surface), nullptr, area,
                                                           reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
 }
 
@@ -244,10 +244,10 @@ std::uint32_t __fastcall CStaticSurface_Draw(StaticSurface* self, void*, std::ui
                                              std::uint32_t) {
     const auto element = reinterpret_cast<std::uintptr_t>(self);
     const std::uint32_t y =
-        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<void*>(element), nullptr)->top;
+        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(element), nullptr)->top;
     const std::uint32_t x =
-        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<void*>(element), nullptr)->left;
-    return S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(reinterpret_cast<void*>(surface), nullptr, x, y,
+        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(element), nullptr)->left;
+    return S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(reinterpret_cast<framework::CSurface*>(surface), nullptr, x, y,
                                                                   reinterpret_cast<void*>(self->surface), nullptr, 0);
 }
 
@@ -261,7 +261,7 @@ std::uint32_t __fastcall CTextView_FillBackground(std::uintptr_t self, void*, st
     }
     RECT area;
     IntersectRect(&area, rect, &Field<RECT>(self, -0x44));
-    S3RE_CALL(kGroupFillBackground, CScreenGroup_FillBackground)(reinterpret_cast<void*>(self - 0x37c), nullptr,
+    S3RE_CALL(kGroupFillBackground, CScreenGroup_FillBackground)(reinterpret_cast<ui::CScreenGroup*>(self - 0x37c), nullptr,
                                                                  reinterpret_cast<void*>(surface), rect);
     return ColourFill(surface, &area, Field<std::uint32_t>(self, -0x37c));
 }
@@ -282,7 +282,7 @@ std::uint32_t __fastcall CListBox_FillBackground(std::uintptr_t self, void*, std
     }
     RECT area;
     IntersectRect(&area, rect, &Field<RECT>(self, -0x48));
-    S3RE_CALL(kGroupFillBackground, CScreenGroup_FillBackground)(reinterpret_cast<void*>(self - 0x38c), nullptr,
+    S3RE_CALL(kGroupFillBackground, CScreenGroup_FillBackground)(reinterpret_cast<ui::CScreenGroup*>(self - 0x38c), nullptr,
                                                                  reinterpret_cast<void*>(surface), rect);
     return ColourFill(surface, &area, Field<std::uint32_t>(self, -0x388));
 }
@@ -308,7 +308,7 @@ std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = background;
-        S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<void*>(surface), nullptr, &box,
+        S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<framework::CSurface*>(surface), nullptr, &box,
                                                        reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
     }
     box.left += 1;
@@ -326,10 +326,10 @@ std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = bar;
-        S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<void*>(surface), nullptr, &box,
+        S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<framework::CSurface*>(surface), nullptr, &box,
                                                        reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
     }
-    return S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<void*>(self - 0x54), nullptr, surface, clip,
+    return S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self - 0x54), nullptr, surface, clip,
                                                     reinterpret_cast<const RECT*>(b));
 }
 
@@ -345,7 +345,7 @@ HDC SurfaceGetDC(SurfaceObject* surface) {
             break;
         }
         if (hr != kWasStillDrawing) {
-            hr = S3RE_CALL(kSurfaceCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr, texts::kDDGetDC);
+            hr = (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDGetDC);
             if (hr == 0) {
                 break;
             }
@@ -359,7 +359,7 @@ void SurfaceReleaseDC(SurfaceObject* surface, HDC dc) {
     for (int attempt = 0; attempt < 2; ++attempt) {
         const std::int32_t hr = ComMethod<ReleaseDCFn>(surface->interface_, kReleaseDCSlot)(surface->interface_, dc);
         const std::int32_t result =
-            S3RE_CALL(kSurfaceCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr, texts::kDDReleaseDC);
+            (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDReleaseDC);
         if (result != kSurfaceLost) {
             break;
         }
@@ -384,7 +384,7 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     const std::uintptr_t screen = Virtual<GetScreenFn>(VirtualBase(control, 4), ui::element_slot::kGetScreen)(
         VirtualBase(control, 4), nullptr);
     const RECT screenRect =
-        *S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<void*>(VirtualBase(screen, 4)), nullptr);
+        *S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(screen, 4)), nullptr);
 
     // Measure the text on the screen surface's DC.
     SurfaceObject* surface = reinterpret_cast<SurfaceObject*>(S3RE_CALL(kDialogSurface, Dialog_Surface)());
@@ -422,8 +422,7 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kTooltipExpression, texts::kDialogFile,
                                                              kTooltipLine);
     }
-    S3RE_CALL(kStaticTextSetFontType, CStaticText_SetFontType)(reinterpret_cast<void*>(self->tooltip), nullptr,
-                                                               kTooltipStyle);
+    (reinterpret_cast<ui::CStaticText*>(self->tooltip))->SetFontType(kTooltipStyle);
     const std::uintptr_t root = Virtual<GetScreenFn>(VirtualBase(control, 4), ui::element_slot::kGetScreen)(
         VirtualBase(control, 4), nullptr);
     return Virtual<AddChildFn>(root, ui::group_slot::kAddChild)(root, nullptr, self->tooltip);
@@ -845,10 +844,9 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
 // Wrong versions for the harness check.
 std::uint32_t __fastcall WrongStaticSurfaceDraw(StaticSurface* self, void*, std::uint32_t surface, std::uint32_t,
                                                 std::uint32_t) {
-    const RECT* r = S3RE_CALL(kElementRect, CScreenElement_Rect)(self, nullptr);
-    S3RE_CALL(kElementRect, CScreenElement_Rect)(self, nullptr);
-    return S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(
-        reinterpret_cast<void*>(surface), nullptr, static_cast<std::uint32_t>(r->top), static_cast<std::uint32_t>(r->left),
+    const RECT* r = S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(self), nullptr);
+    S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(self), nullptr);
+    return S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(reinterpret_cast<framework::CSurface*>(surface), nullptr, static_cast<std::uint32_t>(r->top), static_cast<std::uint32_t>(r->left),
         reinterpret_cast<void*>(self->surface), nullptr, 0);
 }
 std::uint32_t __fastcall WrongListBoxFill(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* rect) {

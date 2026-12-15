@@ -39,6 +39,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/netsession_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
@@ -75,10 +76,10 @@ std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
     void* self, void*);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(
     void* self, void*, std::uint32_t id);  // game/net/lobby_client_objects.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(void* self,
+std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self,
                                                              void*);      // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);  // game/net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(void* self, void*,
+std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void*,
                                                          std::uint32_t player);  // game/net/lobby_group.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game

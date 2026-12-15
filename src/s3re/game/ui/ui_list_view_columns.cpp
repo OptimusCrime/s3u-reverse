@@ -57,7 +57,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_GraphicsData();
 // ui/ui_group_members.cpp
@@ -168,8 +167,8 @@ void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::u
     String caption = EmptyString(textId);
     const std::uint32_t graphics =
         S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(ElementOf(self), nullptr);
-    const auto* text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(S3RE_CALL(
-        kTextAddress, CGraphicsData_TextAddress)(reinterpret_cast<void*>(graphics), nullptr, textId, kAnyLanguage)));
+    const auto* text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
+        (reinterpret_cast<gfx::CGraphicsData*>(graphics))->TextAddress(textId, kAnyLanguage)));
     if (text != nullptr) {
         String temporary = EmptyString(textId);
         AssignText(&temporary, text);

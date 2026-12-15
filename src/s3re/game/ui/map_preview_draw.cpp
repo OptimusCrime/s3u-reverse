@@ -36,8 +36,10 @@
 
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -57,16 +59,15 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
 // framework/directx_draw.cpp
-std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void*, void* rect, void* desc, std::uint32_t flags);
 // framework/framework_small.cpp
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
 // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
+std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_Draw(void* self, void*, std::uint32_t surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
                                            const RECT* rectB);
 
 namespace {
@@ -142,7 +143,7 @@ std::int32_t UnlockChecked(Surface* surface, void* pixels) {
     for (int attempt = 0; attempt < 2; ++attempt) {
         const std::int32_t hr =
             ui::gdi::ComMethod<UnlockFn>(surface->interface_, kUnlockSlot)(surface->interface_, pixels);
-        result = S3RE_CALL(ui::gdi::kSurfaceCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr,
+        result = S3RE_CALL(ui::gdi::kSurfaceCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<framework::CSurface*>(surface), nullptr, hr,
                                                                                        texts::kDDUnlock.c_str());
         if (result != kSurfaceLost) {
             break;
@@ -152,7 +153,7 @@ std::int32_t UnlockChecked(Surface* surface, void* pixels) {
 }
 
 void Lock(std::uint32_t surface, RECT* rect, DDSURFACEDESC* desc) {
-    S3RE_CALL(kSurfaceLock, DirectX_CSurface_Lock)(reinterpret_cast<void*>(surface), nullptr, rect, desc, 0);
+    (reinterpret_cast<framework::CSurface*>(surface))->Lock(rect, desc, 0);
 }
 
 }  // namespace
@@ -173,7 +174,7 @@ S3RE_HOOK(0x0047a0c0, CBriefingDialog_Draw, PreviewDrawFn, Original_CBriefingDia
 std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
                                                std::uint32_t b) {
     RECT rect = ScaledRect(kMapSelectRect);
-    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<void*>(self - kMapSelectGroup), nullptr, surface,
+    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self - kMapSelectGroup), nullptr, surface,
                                              reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
     const std::uint32_t tab = Field(self - kMapSelectTab);
     if (tab == kTabNoPreview1 || tab == kTabNoPreview2) {
@@ -202,7 +203,7 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::
 std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
                                               std::uint32_t b) {
     RECT rect = ScaledRect(kBriefingRect);
-    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<void*>(self - kBriefingGroup), nullptr, surface,
+    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self - kBriefingGroup), nullptr, surface,
                                              reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
     const std::uint32_t mapFile =
         S3RE_CALL(kGetMapFile, GetMemberDword84)(reinterpret_cast<const void*>(g_gameSettings.address()), nullptr);

@@ -66,6 +66,8 @@
 //              key(a) == key(b), key = 0x601500 (thiscall; a forwarder to 0x618250)
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -107,7 +109,7 @@ bool __fastcall DirectX_CRunningSession_Less(void* self, void*,
 std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(void* self, void*,
                                                         std::uint32_t other);  // net/lobby_client_objects.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(void* self, void*, const void* other);  // net/lobby_server.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(void* self, void*,
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(game::lobby::PrivateChat* self, void*,
                                                         std::uint32_t other);  // net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_CGamePlayerStatus_Equal(const void* self, void*,
                                                        const void* other);  // net/lobby_socket_address.cpp
@@ -115,7 +117,7 @@ std::uint32_t __fastcall Lobby_CGamePlayerStatus_Less(const void* self, void*,
                                                       const void* other);  // net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_CImageDescription_Equal(const void* self, void*,
                                                        const void* other);              // net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Equal(void* self, void*, const void* other);  // net/lobby_memory_block.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Equal(game::framework::CLMGeneric* self, void*, const void* other);  // net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CSocketAddress_Equal(const void* self, void*,
                                                     const void* other);  // net/lobby_address_compare.cpp
 std::uint32_t __fastcall Lobby_CSocketAddress_Less(const void* self, void*,

@@ -76,6 +76,7 @@
 
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
+#include "game/framework/framework_layout.h"
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
@@ -119,8 +120,6 @@ void __cdecl Std_Xlen();  // msvc6/std_xthrow.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DisplayOptions* options);  // graphics/drawer_display_mode.cpp
 void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);  // graphics/drawer_landscape.cpp
 std::uint32_t __fastcall GfxDword_ListImage(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
@@ -132,7 +131,7 @@ void __fastcall GfxDword_DrawShadow(const void* self, void*, const gfx::SurfaceD
 void __fastcall GfxDword_DrawColorIndexed(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
 std::uint32_t __fastcall GfxDword_IsValid(void* self, void*);  // graphics/gfx_images.cpp
 void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 void __fastcall CSoundData_SetVolume(void* self, void*, std::int32_t volume);  // sound/sound_data.cpp
 void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
 void __fastcall CDrawer_DrawPanel(CDrawer* self, void*, DrawDataView* data);  // graphics/panel_drawer.cpp
@@ -156,11 +155,9 @@ constexpr std::uintptr_t kCheckResult = 0x005bf2e0;
 constexpr std::uintptr_t kSetVolume = 0x005ff9f0;
 constexpr std::uintptr_t kRenderMessageTexts = 0x004d82b0;
 constexpr std::uintptr_t kBlitMessageTexts = 0x004d8400;
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;
 constexpr std::uintptr_t kDrawText = 0x004a8090;
 constexpr std::uintptr_t kDrawTextF = 0x004a87d0;
 constexpr std::uintptr_t kDrawPanel = 0x004b4d00;
-constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;
 constexpr std::uintptr_t kListImage = 0x005fc5a0;
 constexpr std::uintptr_t kQueueLandscapeObject = 0x004d3050;
 constexpr std::uintptr_t kQueueCellObject = 0x004d5a50;
@@ -248,11 +245,12 @@ std::uint32_t FrameOf(std::uint32_t animation, std::int32_t frame) {
 
 std::uint32_t Animation(const CDrawer* self, std::uint32_t id) {
     std::uint32_t slot = 0;
-    return *P<const std::uint32_t>(S3RE_CALL(kAnimationPointer, CGraphicsData_AnimationPointer)(self->graphics, nullptr, U(&slot), id));
+    return *P<const std::uint32_t>(
+        (reinterpret_cast<gfx::CGraphicsData*>(self->graphics))->AnimationPointer(U(&slot), id));
 }
 
 std::uint32_t TextAddress(std::uint32_t graphics, std::uint32_t id) {
-    return S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(P<void>(graphics), nullptr, id, kAnyVariant);
+    return (reinterpret_cast<gfx::CGraphicsData*>(P<void>(graphics)))->TextAddress(id, kAnyVariant);
 }
 
 void ClearTextRect(CDrawer* self, const TextRect& r) {

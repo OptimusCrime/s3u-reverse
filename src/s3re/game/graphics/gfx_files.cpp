@@ -55,20 +55,20 @@ using VirtualFn = void(__fastcall*)(void* self, void* edx);
 
 }  // namespace
 
-void __fastcall CGraphicsData_Close(void* self, void* edx);
+void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void* edx);
 std::uint32_t __fastcall IsPathOnRemovableDrive(void* self, void* edx, const msvc6::String* path,
                                                 std::uint32_t otherwise);
 
-using CloseFn = void(__fastcall*)(void* self, void* edx);
+using CloseFn = void(__fastcall*)(gfx::CGraphicsData* self, void* edx);
 using RemovableFn = std::uint32_t(__fastcall*)(void* self, void* edx, const msvc6::String* path,
                                                std::uint32_t otherwise);
 
-S3RE_HOOK(0x005fa690, CGraphicsData_Close, CloseFn, Original_CGraphicsData_Close, CGraphicsData_Close);
+S3RE_HOOK(0x005fa690, CGraphicsData_Close, decltype(&CGraphicsData_Close), Original_CGraphicsData_Close, CGraphicsData_Close);
 
 // Purpose: unmaps the graphics files (when the drawing surfaces are
 // released or the game ends) and forgets every table.
-void __fastcall CGraphicsData_Close(void* self, void* /*edx*/) {
-    CGraphicsData* const gfx = static_cast<CGraphicsData*>(self);
+void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
+    CGraphicsData* const gfx = reinterpret_cast<CGraphicsData*>(self);
     if (gfx->views[0] != 0) {
         for (std::size_t group = 0; group < gfx::kGroups; ++group) {
             if (gfx->views[group] != 0) {
@@ -171,7 +171,7 @@ bool CompareOneClose(test::Context& ctx, CloseFn ours) {
     std::vector<std::uint32_t> logA;
     std::vector<std::uint32_t> logB;
     g_closeLog = &logA;
-    Original_CGraphicsData_Close(&a, nullptr);
+    Original_CGraphicsData_Close(reinterpret_cast<gfx::CGraphicsData*>(&a), nullptr);
     g_closeLog = &logB;
     ours(&b, nullptr);
     g_closeLog = nullptr;
@@ -230,13 +230,13 @@ bool CompareOneRemovable(test::Context& ctx, RemovableFn ours, bool fake) {
 }
 
 // Wrong: CD drives don't count.
-std::uint32_t __fastcall WrongRemovable(void* self, void* edx, const msvc6::String* path, std::uint32_t otherwise) {
+std::uint32_t __fastcall WrongRemovable(gfx::CGraphicsData* self, void* edx, const msvc6::String* path, std::uint32_t otherwise) {
     const std::uint32_t result = IsPathOnRemovableDrive(self, edx, path, otherwise);
     return g_fakeDriveType == kDriveCdrom ? (otherwise & 0xff) : result;
 }
 
 // Wrong: unmaps even when group 0 isn't loaded.
-void __fastcall WrongClose(void* self, void* edx) {
+void __fastcall WrongClose(gfx::CGraphicsData* self, void* edx) {
     CGraphicsData* const gfx = static_cast<CGraphicsData*>(self);
     const std::uint32_t saved = gfx->views[0];
     if (saved == 0) {
@@ -270,7 +270,7 @@ S3RE_TEST(GfxFiles_MatchOriginal) {
 
 S3RE_TEST(GfxFiles_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFiles(probe, CGraphicsData_Close, WrongRemovable, 600);
+    CompareFiles(probe, test::AnyFunction(CGraphicsData_Close), test::AnyFunction(WrongRemovable), 600);
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 1, /*quiet=*/true);
     CompareFiles(probe2, WrongClose, IsPathOnRemovableDrive, 600);

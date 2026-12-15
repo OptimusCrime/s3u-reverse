@@ -47,6 +47,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -99,7 +100,7 @@ void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
-std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
+std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void*, std::uint32_t show, std::uint32_t child);
 
 namespace {
 

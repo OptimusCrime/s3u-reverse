@@ -569,47 +569,47 @@ std::uint32_t RequestJoinLobbyGame(std::uintptr_t self, std::uintptr_t game, con
 
 }  // namespace
 
-using RequestOpenConnectionFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t providerIndex,
+using RequestOpenConnectionFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, std::uint32_t providerIndex,
                                                            const String* address);
-using RequestCreateSessionFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const String* gameName,
+using RequestCreateSessionFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, const String* gameName,
                                                           const String* password);
-using RequestJoinLobbyGameFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t game,
+using RequestJoinLobbyGameFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, std::uintptr_t game,
                                                           const String* password);
 
-std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(std::uintptr_t self, void* edx,
+std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void* edx,
                                                                std::uint32_t providerIndex, const String* address);
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(std::uintptr_t self, void* edx, const String* gameName,
+std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void* edx, const String* gameName,
                                                               const String* password);
-std::uint32_t __fastcall CMenuSharedData_RequestJoinLobbyGame(std::uintptr_t self, void* edx, std::uintptr_t game,
+std::uint32_t __fastcall CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void* edx, std::uintptr_t game,
                                                               const String* password);
 
-S3RE_HOOK(0x00467390, CMenuSharedData_RequestOpenConnection, RequestOpenConnectionFn,
+S3RE_HOOK(0x00467390, CMenuSharedData_RequestOpenConnection, decltype(&CMenuSharedData_RequestOpenConnection),
           Original_CMenuSharedData_RequestOpenConnection, CMenuSharedData_RequestOpenConnection);
-S3RE_HOOK(0x00467900, CMenuSharedData_RequestCreateSession, RequestCreateSessionFn,
+S3RE_HOOK(0x00467900, CMenuSharedData_RequestCreateSession, decltype(&CMenuSharedData_RequestCreateSession),
           Original_CMenuSharedData_RequestCreateSession, CMenuSharedData_RequestCreateSession);
-S3RE_HOOK(0x00467e00, CMenuSharedData_RequestJoinLobbyGame, RequestJoinLobbyGameFn,
+S3RE_HOOK(0x00467e00, CMenuSharedData_RequestJoinLobbyGame, decltype(&CMenuSharedData_RequestJoinLobbyGame),
           Original_CMenuSharedData_RequestJoinLobbyGame, CMenuSharedData_RequestJoinLobbyGame);
 
 // Purpose: Asks the menu net thread to open the connection the player
 // picked in the connection dialog (for TCP/IP with the typed address),
 // forgetting any chosen session.
-std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(std::uintptr_t self, void*, std::uint32_t providerIndex,
+std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void*, std::uint32_t providerIndex,
                                                                const String* address) {
-    return RequestOpenConnection(self, providerIndex, address);
+    return RequestOpenConnection(reinterpret_cast<std::uintptr_t>(self), providerIndex, address);
 }
 
 // Purpose: Asks the menu net thread to host a new multiplayer game with
 // the given game and player names (over TCP/IP: on this machine).
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(std::uintptr_t self, void*, const String* gameName,
+std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*, const String* gameName,
                                                               const String* password) {
-    return RequestCreateSession(self, gameName, password);
+    return RequestCreateSession(reinterpret_cast<std::uintptr_t>(self), gameName, password);
 }
 
 // Purpose: Asks the menu net thread to join a game found in the online
 // lobby: its host's address and session become the connection to open.
-std::uint32_t __fastcall CMenuSharedData_RequestJoinLobbyGame(std::uintptr_t self, void*, std::uintptr_t game,
+std::uint32_t __fastcall CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void*, std::uintptr_t game,
                                                               const String* password) {
-    return RequestJoinLobbyGame(self, game, password);
+    return RequestJoinLobbyGame(reinterpret_cast<std::uintptr_t>(self), game, password);
 }
 
 // For the emulator's self-test (specs/self_test.py): RequestOpenConnection
@@ -617,7 +617,7 @@ std::uint32_t __fastcall CMenuSharedData_RequestJoinLobbyGame(std::uintptr_t sel
 // spec ignores.
 std::uint32_t __fastcall WrongRequestOpenConnectionSize(std::uintptr_t self, void* edx, std::uint32_t providerIndex,
                                                         const String* address) {
-    const std::uint32_t result = CMenuSharedData_RequestOpenConnection(self, edx, providerIndex, address);
+    const std::uint32_t result = CMenuSharedData_RequestOpenConnection(reinterpret_cast<MenuSharedData*>(self), edx, providerIndex, address);
     Shared(self).session[0] = 1;
     return result;
 }
@@ -824,11 +824,11 @@ std::uint32_t Invoke(Which which, bool original, const Functions& f, std::uint32
     const auto* a2 = reinterpret_cast<const String*>(scene::ScenePtr(kArgument2));
     switch (which) {
     case Which::kOpen:
-        return (original ? Original_CMenuSharedData_RequestOpenConnection : f.open)(self, nullptr, index, a1);
+        return (original ? Original_CMenuSharedData_RequestOpenConnection : f.open)(test::AnyPointer(self), nullptr, index, a1);
     case Which::kCreate:
-        return (original ? Original_CMenuSharedData_RequestCreateSession : f.create)(self, nullptr, a1, a2);
+        return (original ? Original_CMenuSharedData_RequestCreateSession : f.create)(test::AnyPointer(self), nullptr, a1, a2);
     default:
-        return (original ? Original_CMenuSharedData_RequestJoinLobbyGame : f.join)(self, nullptr,
+        return (original ? Original_CMenuSharedData_RequestJoinLobbyGame : f.join)(test::AnyPointer(self), nullptr,
                                                                                    scene::SceneAt(kGroup), a2);
     }
 }
@@ -870,17 +870,17 @@ int Compare(test::Context& ctx, Which which, const Functions& f, int cases) {
 // Deliberately wrong versions.
 std::uint32_t __fastcall WrongOpen(std::uintptr_t self, void* edx, std::uint32_t index, const String* address) {
     // "Session selected" requested instead of "connection open".
-    const std::uint32_t result = CMenuSharedData_RequestOpenConnection(self, edx, index, address);
+    const std::uint32_t result = CMenuSharedData_RequestOpenConnection(test::AnyPointer(self), edx, index, address);
     Shared(self).requested_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
     return result;
 }
-std::uint32_t __fastcall WrongCreate(std::uintptr_t self, void* edx, const String* gameName,
+std::uint32_t __fastcall WrongCreate(MenuSharedData* self, void* edx, const String* gameName,
                                      const String* password) {
     return CMenuSharedData_RequestCreateSession(self, edx, password, gameName);  // names swapped
 }
 std::uint32_t __fastcall WrongJoin(std::uintptr_t self, void* edx, std::uintptr_t game, const String* password) {
     Shared(self).net_state = static_cast<std::int32_t>(MenuNetState::kNone);  // the state check ignored
-    return CMenuSharedData_RequestJoinLobbyGame(self, edx, game, password);
+    return CMenuSharedData_RequestJoinLobbyGame(test::AnyPointer(self), edx, game, password);
 }
 
 }  // namespace
@@ -894,9 +894,9 @@ S3RE_TEST(MenuSharedRequests_MatchOriginal) {
 
 S3RE_TEST(MenuSharedRequests_ComparisonDetectsWrongImplementation) {
     Functions wrong;
-    wrong.open = &WrongOpen;
+    wrong.open = test::AnyFunction(&WrongOpen);
     wrong.create = &WrongCreate;
-    wrong.join = &WrongJoin;
+    wrong.join = test::AnyFunction(&WrongJoin);
     for (const Which which : {Which::kOpen, Which::kCreate, Which::kJoin}) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         S3RE_EXPECT(Compare(probe, which, wrong, 300) > 0);

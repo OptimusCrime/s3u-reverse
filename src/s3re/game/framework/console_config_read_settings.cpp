@@ -101,7 +101,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(void* self, void* /*edx
                                                          std::uint32_t index);         // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(void* self, void* /*edx*/);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Close(void* self, void* /*edx*/);          // framework/win32_registry.cpp
-std::uint32_t __fastcall GameConfig_IsValidSerial(const void* self, void*,
+std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*,
                                                   const msvc6::String* serial);    // framework/game_config_serial.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* /*edx*/);    // framework/win32_registry.cpp

@@ -22,6 +22,7 @@
 
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -292,9 +293,9 @@ std::uint32_t __fastcall WrongLockedCopy(void* src, void* dst, std::uint32_t cou
         // run the copy without any unlock on the way out
         std::uint8_t desc[0x6c];
         std::memset(desc, 0, sizeof(desc));
-        S3RE_CALL(0x005bf050, DirectX_CSurface_Lock)(dst, nullptr, nullptr, desc, 0);
+        (reinterpret_cast<framework::CSurface*>(dst))->Lock(nullptr, desc, 0);
         std::memset(desc, 0, sizeof(desc));
-        S3RE_CALL(0x005bf050, DirectX_CSurface_Lock)(src, nullptr, nullptr, desc, 0);
+        (reinterpret_cast<framework::CSurface*>(src))->Lock(nullptr, desc, 0);
         return reinterpret_cast<RowCopyTestFn>(rowCopy)(nullptr, 0, nullptr, 0, 0, count, srcRects, dstRects);
     }
     return SurfaceCopy_LockedCopy(src, dst, count, srcRects, dstRects, rowCopy);

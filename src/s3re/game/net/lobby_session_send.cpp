@@ -57,13 +57,13 @@ using Send10Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t
                                             std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                             std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_UpdateGroup(void* self, void* edx, std::uint32_t group,
+std::uint32_t __fastcall LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* edx, std::uint32_t group,
                                                               std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                               std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
                                                               std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
-std::uint32_t __fastcall LobbyClient_CLobbySession_RemoveGroup(void* self, void* edx, std::uint32_t group,
+std::uint32_t __fastcall LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* edx, std::uint32_t group,
                                                               std::uint32_t parent);
-std::uint32_t __fastcall LobbyClient_CLobbySession_SendGameStatus(void* self, void* edx, std::uint32_t group,
+std::uint32_t __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* edx, std::uint32_t group,
                                                                  std::uint32_t a2, std::uint32_t a3,
                                                                  std::uint32_t a4, std::uint32_t a5,
                                                                  std::uint32_t a6);
@@ -151,11 +151,11 @@ std::uint32_t SendLocked(void* self, Build build) {
 
 }  // namespace
 
-S3RE_HOOK(0x005caa90, LobbyClient_CLobbySession_UpdateGroup, Send10Fn, Original_LobbyClient_CLobbySession_UpdateGroup,
+S3RE_HOOK(0x005caa90, LobbyClient_CLobbySession_UpdateGroup, decltype(&LobbyClient_CLobbySession_UpdateGroup), Original_LobbyClient_CLobbySession_UpdateGroup,
           LobbyClient_CLobbySession_UpdateGroup);
 
 // Purpose: sends the lobby server a group's changed settings.
-std::uint32_t __fastcall LobbyClient_CLobbySession_UpdateGroup(void* self, void* /*edx*/, std::uint32_t group,
+std::uint32_t __fastcall LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
                                                               std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                               std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
                                                               std::uint32_t a8, std::uint32_t a9, std::uint32_t a10) {
@@ -164,11 +164,11 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_UpdateGroup(void* self, void*
     });
 }
 
-S3RE_HOOK(0x005caf60, LobbyClient_CLobbySession_RemoveGroup, Send2Fn, Original_LobbyClient_CLobbySession_RemoveGroup,
+S3RE_HOOK(0x005caf60, LobbyClient_CLobbySession_RemoveGroup, decltype(&LobbyClient_CLobbySession_RemoveGroup), Original_LobbyClient_CLobbySession_RemoveGroup,
           LobbyClient_CLobbySession_RemoveGroup);
 
 // Purpose: asks the lobby server to remove a group from its parent group.
-std::uint32_t __fastcall LobbyClient_CLobbySession_RemoveGroup(void* self, void* /*edx*/, std::uint32_t group,
+std::uint32_t __fastcall LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
                                                               std::uint32_t parent) {
     return SendLocked(self, [&] {
         const std::uint32_t parentId = GetId(parent);
@@ -176,11 +176,11 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_RemoveGroup(void* self, void*
     });
 }
 
-S3RE_HOOK(0x005cb000, LobbyClient_CLobbySession_SendGameStatus, Send6Fn,
+S3RE_HOOK(0x005cb000, LobbyClient_CLobbySession_SendGameStatus, decltype(&LobbyClient_CLobbySession_SendGameStatus),
           Original_LobbyClient_CLobbySession_SendGameStatus, LobbyClient_CLobbySession_SendGameStatus);
 
 // Purpose: sends the lobby server the status of a game group.
-std::uint32_t __fastcall LobbyClient_CLobbySession_SendGameStatus(void* self, void* /*edx*/, std::uint32_t group,
+std::uint32_t __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
                                                                  std::uint32_t a2, std::uint32_t a3,
                                                                  std::uint32_t a4, std::uint32_t a5,
                                                                  std::uint32_t a6) {

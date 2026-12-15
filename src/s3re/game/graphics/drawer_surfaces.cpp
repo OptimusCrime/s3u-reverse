@@ -56,6 +56,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_drawer.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/tables.h"
@@ -78,10 +79,10 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Point16_Negate(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
 void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
-std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
 std::uint32_t __fastcall CMouseSurface_SetHotspot(void* self, void*, std::int32_t x, std::int32_t y);  // graphics/mouse_surface.cpp
 std::uint32_t __fastcall CMouseSurface_Clear(void* self, void*);  // graphics/mouse_surface.cpp
-void __fastcall CGraphicsData_Close(void* self, void*);  // graphics/gfx_files.cpp
+void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void*);  // graphics/gfx_files.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
@@ -200,7 +201,7 @@ std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
     S3RE_CALL(kSetHotspot, CMouseSurface_SetHotspot)(self->mouse_surface, nullptr, -x, -y);
     S3RE_CALL(kClearMouseSurface, CMouseSurface_Clear)(self->mouse_surface, nullptr);
     SurfaceDesc desc;
-    S3RE_CALL(kSurfaceLock, DirectX_CSurface_Lock)(self->mouse_surface, nullptr, nullptr, &desc, 0);
+    (reinterpret_cast<framework::CSurface*>(self->mouse_surface))->Lock(nullptr, &desc, 0);
     DrawCursorImage(self->mouse_surface, &image, &desc);
     return UnlockChecked(self->mouse_surface, desc.surface);
 }

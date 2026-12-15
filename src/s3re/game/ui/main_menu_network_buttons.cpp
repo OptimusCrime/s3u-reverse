@@ -73,13 +73,11 @@ namespace s3re::game {
 std::uint32_t __fastcall GameConfig_Byte39(const GameConfig* self, void*);
 std::uint32_t __fastcall GameConfig_HasDirectPlay(const GameConfig* self, void*);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/main_menu_serial.cpp
 std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -204,8 +202,8 @@ void EraseMessage(String* message, EraseKind kind) {
 
 // The text in a message box; `message` is left erased.
 void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId, CopyKind kind, EraseKind erase) {
-    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
-        reinterpret_cast<void*>(menu->graphicsData), nullptr, textId, kAnyRace));
+    const char* text = reinterpret_cast<const char*>(
+        (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(textId, kAnyRace));
     MakeEmpty(message);
     __try {
         if (text != nullptr) {
@@ -229,7 +227,7 @@ std::uint32_t StartNetwork(std::uintptr_t self, std::uint32_t command) {
         return serial;
     }
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(element, nullptr, command, 0);
+    return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(command, 0);
 }
 
 template <typename F>

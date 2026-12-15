@@ -115,6 +115,39 @@ int RunAll();
 // calls it after every test when S3RE_TEST_HEAPCHECK is set.
 std::string CheckGameHeap();
 
+template <class R, class... Args>
+using FastcallOf = R(__fastcall*)(Args...);
+
+// A raw address as whatever object pointer a function under test takes.
+class AnyPointer {
+public:
+    explicit AnyPointer(const void* p) : address_(reinterpret_cast<std::uintptr_t>(p)) {}
+    explicit AnyPointer(std::uintptr_t address) : address_(address) {}
+    template <class T>
+    operator T*() const {
+        return reinterpret_cast<T*>(address_);
+    }
+    operator std::uintptr_t() const { return address_; }
+
+private:
+    std::uintptr_t address_;
+};
+
+// A function as the function type of a test's table, where that differs from
+// its own only in how the object pointer is declared.
+class AnyFunction {
+public:
+    template <class F>
+    explicit AnyFunction(F* function) : address_(reinterpret_cast<std::uintptr_t>(function)) {}
+    template <class R, class... Args>
+    operator FastcallOf<R, Args...>() const {
+        return reinterpret_cast<FastcallOf<R, Args...>>(address_);
+    }
+
+private:
+    std::uintptr_t address_;
+};
+
 }  // namespace s3re::test
 
 // The direct build (S3RE_DIRECT_CALLS, only run by the standalone host) has

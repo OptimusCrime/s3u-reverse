@@ -22,6 +22,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
@@ -50,7 +51,6 @@ void NoOp();                                                                    
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(void* self,
                                                              void*);  // game/net/lobby_client_objects.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Clear(void* self, void*);  // game/net/lobby_group.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);       // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
@@ -142,37 +142,36 @@ std::uint32_t DestroyLocal(watcom::VectorBase& v) {
 
 }  // namespace
 
-using ConnectToLobbyFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
+using ConnectToLobbyFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx);
 
-std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(std::uint32_t self, void* edx);
+std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void* edx);
 
-S3RE_HOOK(0x004676e0, CMenuSharedData_ConnectToLobby, ConnectToLobbyFn, Original_CMenuSharedData_ConnectToLobby,
+S3RE_HOOK(0x004676e0, CMenuSharedData_ConnectToLobby, decltype(&CMenuSharedData_ConnectToLobby), Original_CMenuSharedData_ConnectToLobby,
           CMenuSharedData_ConnectToLobby);
 
 // Purpose: Logs on to the online lobby: opens a new lobby session, hands
 // the player's lobby name to the lobby manager and marks the menus online.
-std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(std::uint32_t self, void*) {
-    auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void*) {
     watcom::VectorBase servers{};
     ConstructLocal(servers);
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
     S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
         &lock, nullptr,
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self))->GetLock()))));
+            Word(self->GetLock()))));
     __try {
         AssignLocal(
             servers,
             (reinterpret_cast<const GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))->Object3C());
         S3RE_CALL(kNewSession, LobbyClient_CLobbyClient_NewSession)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(shared->lobby_client)), nullptr);
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->lobby_client)), nullptr);
         const std::uint32_t value =
             (reinterpret_cast<const GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))->Dword28();
         S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(
-            shared->lobby_manager, nullptr, reinterpret_cast<const msvc6::String*>(&shared->player_name), value,
+            self->lobby_manager, nullptr, reinterpret_cast<const msvc6::String*>(&self->player_name), value,
             1);
-        shared->online = 1;
-        S3RE_CALL(kGroupClear, LobbyClient_CGroup_Clear)(shared->lobby_group, nullptr);
+        self->online = 1;
+        (reinterpret_cast<lobby::Group*>(self->lobby_group))->Clear();
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 2
             S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
@@ -250,9 +249,9 @@ int CompareAll(test::Context& ctx, ConnectToLobbyFn ours, int cases) {
     kit::Compare(
         ctx, "ConnectToLobby", cases, [](test::Rng& r, std::uint8_t* b) { Setup(r, b); },
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_CMenuSharedData_ConnectToLobby(static_cast<std::uint32_t>(base + kThis), nullptr);
+            return Original_CMenuSharedData_ConnectToLobby(reinterpret_cast<MenuSharedData*>(base + kThis), nullptr);
         },
-        [&](std::uintptr_t base, test::Rng&) { return ours(static_cast<std::uint32_t>(base + kThis), nullptr); },
+        [&](std::uintptr_t base, test::Rng&) { return ours(test::AnyPointer(static_cast<std::uint32_t>(base + kThis)), nullptr); },
         /*eaxMask=*/0);
     return ctx.failures() - before;
 }
@@ -301,7 +300,7 @@ S3RE_TEST(MenuSharedConnectToLobby_MatchOriginal) {
 }
 
 S3RE_TEST(MenuSharedConnectToLobby_ComparisonDetectsWrongImplementation) {
-    for (ConnectToLobbyFn wrong : {&WrongSkipsSession, &WrongLeaks}) {
+    for (ConnectToLobbyFn wrong : {test::AnyFunction(&WrongSkipsSession), test::AnyFunction(&WrongLeaks)}) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         S3RE_EXPECT(CompareAll(probe, wrong, 1000) > 0);
     }

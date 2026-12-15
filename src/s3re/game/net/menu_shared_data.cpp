@@ -44,6 +44,7 @@
 #include "game/framework/critical_section.h"
 #include "game/framework/directx_drawer.h"
 #include "game/globals.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -63,7 +64,6 @@ std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);  // ga
 const void* __fastcall DirectX_CRunningSession_GetInstance(void* self,
                                                            void*);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Logout(void* self, void*);  // game/net/lobby_client.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Clear(void* self, void*);         // game/net/lobby_group.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
 std::uint32_t __fastcall CLobbyManager_UnlinkGameGroups(std::uintptr_t self, void*,
@@ -203,8 +203,7 @@ void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*)
     S3RE_CALL(kLobbyClientDisconnect, LobbyClient_CLobbyClient_Logout)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->lobby_client)), nullptr);
     self->online = 0;
-    S3RE_CALL(kLobbyGroupReset, LobbyClient_CGroup_Clear)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(self->lobby_group))), nullptr);
+    (reinterpret_cast<lobby::Group*>(self->lobby_group))->Clear();
 }
 
 // Purpose: Tells the lobby that this game has left its lobby entry (so the

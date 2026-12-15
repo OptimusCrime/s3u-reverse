@@ -40,7 +40,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 
@@ -79,8 +78,9 @@ void Empty(String* s) {
 // (text 0x90159) through the menu thread.
 std::uint32_t __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std::uint32_t) {
     auto* owner = reinterpret_cast<LobbyMessageOwner*>(self);
-    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
-        reinterpret_cast<void*>(owner->graphics), nullptr, kMessageText, static_cast<std::uint32_t>(kAllVariants)));
+    const char* text =
+        reinterpret_cast<const char*>((reinterpret_cast<gfx::CGraphicsData*>(owner->graphics))
+                                          ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants)));
     String message;
     Empty(&message);
     if (text != nullptr) {
@@ -179,8 +179,9 @@ void Compare(test::Context& ctx, FunctorFn ours, int cases) {
 // Wrong: the message shown with flag 0.
 std::uint32_t __fastcall WrongFunctor(std::uintptr_t self, void*, std::uint32_t) {
     auto* owner = reinterpret_cast<LobbyMessageOwner*>(self);
-    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
-        reinterpret_cast<void*>(owner->graphics), nullptr, kMessageText, static_cast<std::uint32_t>(kAllVariants)));
+    const char* text =
+        reinterpret_cast<const char*>((reinterpret_cast<gfx::CGraphicsData*>(owner->graphics))
+                                          ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants)));
     String message;
     Empty(&message);
     if (text != nullptr) {

@@ -78,6 +78,7 @@
 #include "game/framework/main_window_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "watcom/ptr_vector.h"
 
 #include <windows.h>
@@ -140,7 +141,7 @@ std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(
     void* self, void* /*edx*/, std::uint32_t window, std::uint32_t flags);  // framework/directx_input.cpp
 std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(void* self, void* /*edx*/, std::uint32_t property,
                                                                  std::uint32_t header);  // framework/directx_input.cpp
-std::uint32_t __fastcall CColumn_SetTooltipTextId(std::uintptr_t self, void*,
+std::uint32_t __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*,
                                                   std::uint32_t textId);         // ui/ui_dialog_setters.cpp
 std::int32_t __fastcall App_DecrementIndex(const void*, void*, std::int32_t n);  // framework/console_thread_small.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp

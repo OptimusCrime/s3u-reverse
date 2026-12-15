@@ -53,7 +53,7 @@ void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_SetRequestedRace(std::uintptr_t self, void*, std::uint32_t race);
+std::uint32_t __fastcall DirkPlayer_SetRequestedRace(DirkPlayer* self, void*, std::uint32_t race);
 // ui/game_settings_access.cpp
 std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
 std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);

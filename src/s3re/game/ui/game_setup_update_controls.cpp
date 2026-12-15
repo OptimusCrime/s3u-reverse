@@ -37,9 +37,11 @@
 // +0x13); ours 0. Unwinding: funcinfo of 0x63e988 (61 states, below).
 
 #include "game/call.h"
+#include "game/graphics/gfx_layout.h"
 #include "watcom/vector_base.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -81,7 +83,7 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/menu_dialog_members.cpp
 std::uint32_t __fastcall GameSetupDialog_TeamRow(std::uintptr_t, void*, std::uint32_t team);
 // ui/string_dict_iter_value.cpp
@@ -104,7 +106,7 @@ std::uint32_t __fastcall CListView_AddLine(std::uintptr_t self, void*, std::uint
 void __fastcall CListView_SetCellFrame(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
                                        std::uint32_t a, std::uint32_t b, std::uint32_t c);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -378,7 +380,7 @@ void FillTeamRow(std::uintptr_t self, std::int32_t team, bool addLine) {
 // 0x489e7f / 0x489eb4: a static text set from a string (argument built in
 // place; the callee owns it).
 void SetStatic(std::uintptr_t control, const String& text) {
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(control), nullptr, text);
+    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(control), nullptr, text);
 }
 
 void SetTitle(std::uintptr_t self, Frame& f, volatile int& state) {

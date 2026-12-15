@@ -16,9 +16,11 @@
 // destroys the message and goes on; so does ours.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/screen_element_layout.h"
 #include "msvc6/string.h"
 
 #include <windows.h>
@@ -31,14 +33,14 @@ namespace s3re::game {
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
 // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
+std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);
 // ui/screen_element.cpp
 std::uint32_t __stdcall Dialog_Color(std::uint32_t index);
 std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
 // ui/ui_dialog_setters.cpp
 std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t, void*, std::uintptr_t surface, std::uint32_t dc);
 // ui/ui_text_draws.cpp
-HDC __fastcall CScreenElement_GetClippedDC(std::uintptr_t, void*, std::uint32_t surface, std::int32_t left,
+HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, std::uint32_t surface, std::int32_t left,
                                            std::int32_t top, std::int32_t right, std::int32_t bottom);
 }  // namespace s3re::game
 
@@ -112,7 +114,7 @@ inline void SurfaceGetDC(Surface* surface, HDC* dc) {
             return;
         }
         if (hr != kWasStillDrawing) {
-            hr = S3RE_CALL(kSurfaceCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr, texts::kDDGetDC);
+            hr = S3RE_CALL(kSurfaceCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<framework::CSurface*>(surface), nullptr, hr, texts::kDDGetDC);
         }
         if (hr == 0) {
             return;
@@ -128,7 +130,7 @@ inline std::int32_t SurfaceReleaseDC(Surface* surface, HDC dc) {
     for (int attempt = 0; attempt < 2; ++attempt) {
         const std::int32_t hr = ComMethod<ReleaseDCFn>(surface->interface_, kReleaseDCSlot)(surface->interface_, dc);
         result =
-            S3RE_CALL(kSurfaceCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr, texts::kDDReleaseDC);
+            S3RE_CALL(kSurfaceCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<framework::CSurface*>(surface), nullptr, hr, texts::kDDReleaseDC);
         if (result != kSurfaceLost) {
             break;
         }
@@ -137,7 +139,7 @@ inline std::int32_t SurfaceReleaseDC(Surface* surface, HDC dc) {
 }
 
 inline HDC GetClippedDC(std::uintptr_t element, std::uint32_t surface, const RECT& clip) {
-    return S3RE_CALL(kGetClippedDC, CScreenElement_GetClippedDC)(element, nullptr, surface, clip.left, clip.top,
+    return S3RE_CALL(kGetClippedDC, CScreenElement_GetClippedDC)(reinterpret_cast<ui::CScreenElement*>(element), nullptr, surface, clip.left, clip.top,
                                                                  clip.right, clip.bottom);
 }
 

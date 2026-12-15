@@ -55,6 +55,8 @@
 #include "msvc6/wstring.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/vtables.h"
@@ -109,15 +111,15 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void*, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);
+std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*);
 // net/net_player_setup_chat.cpp
-msvc6::WString* __fastcall DirkPlayer_ChatLine(std::uintptr_t self, void*, msvc6::WString* result);
+msvc6::WString* __fastcall DirkPlayer_ChatLine(DirkPlayer* self, void*, msvc6::WString* result);
 // ui/game_settings_access.cpp
 std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
 std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);

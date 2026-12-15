@@ -40,8 +40,6 @@ std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
 void NoOp();                                                                // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Copy(void* self, void*,
-                                                  std::uint32_t other);     // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);   // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
@@ -60,9 +58,9 @@ using lobby::Triple;
 
 using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(void* self, void* edx, std::uint32_t error);
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetOwnPlayer(void* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(void* self, void* edx, std::uint32_t message);
+std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* edx, std::uint32_t error);
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* edx, std::uint32_t message);
 
 namespace {
 
@@ -93,14 +91,14 @@ std::uint32_t& ListWord(LobbySession* session, std::uint32_t offset) {
 
 }  // namespace
 
-S3RE_HOOK(0x005c4fe0, LobbyClient_CLobbySession_ReportConnectionError, Session1Fn,
+S3RE_HOOK(0x005c4fe0, LobbyClient_CLobbySession_ReportConnectionError, decltype(&LobbyClient_CLobbySession_ReportConnectionError),
           Original_LobbyClient_CLobbySession_ReportConnectionError, LobbyClient_CLobbySession_ReportConnectionError);
 
 // Purpose: marks the session's connection as lost and queues a status
 // message with the error's code for the lobby screens.
-std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(void* self, void* /*edx*/,
+std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* /*edx*/,
                                                                         std::uint32_t error) {
-    LobbySession* const session = static_cast<LobbySession*>(self);
+    LobbySession* const session = reinterpret_cast<LobbySession*>(self);
     session->connectionLost = 1;
     const std::uint32_t code = S3RE_CALL(kGetErrorCode, GetMemberDword18)(Pointer(error), nullptr);
     Triple message;
@@ -118,29 +116,29 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(void* s
     return result;
 }
 
-S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, Session1Fn,
+S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, decltype(&LobbyClient_CLobbySession_GetOwnPlayer),
           Original_LobbyClient_CLobbySession_GetOwnPlayer, LobbyClient_CLobbySession_GetOwnPlayer);
 
 // Purpose: a copy of the own player's record (an empty one before the
 // login has made it).
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetOwnPlayer(void* self, void* /*edx*/, std::uint32_t result) {
-    const std::uint32_t own = static_cast<LobbySession*>(self)->ownPlayer;
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* /*edx*/, std::uint32_t result) {
+    const std::uint32_t own = reinterpret_cast<LobbySession*>(self)->ownPlayer;
     if (own != 0) {
-        S3RE_CALL(kPlayerCopy, LobbyClient_CPlayer_Copy)(Pointer(result), nullptr, own);
+        (reinterpret_cast<lobby::Player*>(result))->Copy(own);
     } else {
         S3RE_CALL(kPlayerConstruct, LobbyClient_CPlayer_Construct)(Pointer(result), nullptr);
     }
     return result;
 }
 
-S3RE_HOOK(0x005cbc70, LobbyClient_CLobbySession_TakeStatusMessage, Session1Fn,
+S3RE_HOOK(0x005cbc70, LobbyClient_CLobbySession_TakeStatusMessage, decltype(&LobbyClient_CLobbySession_TakeStatusMessage),
           Original_LobbyClient_CLobbySession_TakeStatusMessage, LobbyClient_CLobbySession_TakeStatusMessage);
 
 // Purpose: takes the oldest queued status message (connection errors,
 // server notices) for the lobby screens; false when there is none.
-std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(void* self, void* /*edx*/,
+std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* /*edx*/,
                                                                     std::uint32_t message) {
-    LobbySession* const session = static_cast<LobbySession*>(self);
+    LobbySession* const session = reinterpret_cast<LobbySession*>(self);
     Triple* const out = static_cast<Triple*>(Pointer(message));
     Triple value;
     if (ListWord(session, kStatusListCount) == 0) {
@@ -262,9 +260,9 @@ Run RunOne(Session1Fn fn, int op, const std::vector<std::uint8_t>& start, std::u
 }
 
 void Compare(test::Context& ctx, const Session1Fn ours[3], int cases) {
-    const Session1Fn originals[3] = {Original_LobbyClient_CLobbySession_ReportConnectionError,
-                                     Original_LobbyClient_CLobbySession_GetOwnPlayer,
-                                     Original_LobbyClient_CLobbySession_TakeStatusMessage};
+    const Session1Fn originals[3] = {reinterpret_cast<Session1Fn>(Original_LobbyClient_CLobbySession_ReportConnectionError),
+                                     reinterpret_cast<Session1Fn>(Original_LobbyClient_CLobbySession_GetOwnPlayer),
+                                     test::AnyFunction(Original_LobbyClient_CLobbySession_TakeStatusMessage)};
     std::vector<std::uint8_t> start(kWorldBytes);
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
@@ -317,9 +315,9 @@ std::uint32_t __fastcall WrongReport(void* self, void* /*edx*/, std::uint32_t er
 }  // namespace
 
 S3RE_TEST(LobbySession_MatchOriginal) {
-    const Session1Fn ours[3] = {&LobbyClient_CLobbySession_ReportConnectionError,
-                                &LobbyClient_CLobbySession_GetOwnPlayer,
-                                &LobbyClient_CLobbySession_TakeStatusMessage};
+    const Session1Fn ours[3] = {reinterpret_cast<Session1Fn>(&LobbyClient_CLobbySession_ReportConnectionError),
+                                reinterpret_cast<Session1Fn>(&LobbyClient_CLobbySession_GetOwnPlayer),
+                                test::AnyFunction(&LobbyClient_CLobbySession_TakeStatusMessage)};
     Compare(ctx, ours, 3000);
 }
 

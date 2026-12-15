@@ -35,6 +35,7 @@
 // All bodies are followed by nop padding, which Detours uses (CLAUDE.md,
 // "Detours and tiny functions").
 
+#include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -126,14 +127,14 @@ std::uint32_t __fastcall GetMemberByte68(void* self, void*) {
     return static_cast<const std::uint8_t*>(self)[0x68];  // raw-ok: folded getter
 }
 
-using SavedValuesFn = std::uint32_t(__fastcall*)(const void* self, void* edx, std::uint32_t* a, std::uint32_t* b,
+using SavedValuesFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t* a, std::uint32_t* b,
                                                  std::uint32_t* c);
 
 // Purpose: Gives three values of a player setup that the savegame and the setup dialogs store
 // (probably start-position data from the map).
-std::uint32_t __fastcall DirkPlayer_SavedValues(const void* self, void*, std::uint32_t* a, std::uint32_t* b,
+std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b,
                                                      std::uint32_t* c) {
-    const auto* owner = static_cast<const SavedValuesOwner*>(self);
+    const auto* owner = reinterpret_cast<const SavedValuesOwner*>(self);
     *a = owner->values[0];
     *b = owner->values[1];
     *c = owner->values[2];
@@ -146,7 +147,7 @@ S3RE_HOOK(0x0049f590, GetMemberDword14, GetterFn, Original_GetMemberDword14, Get
 S3RE_HOOK(0x0049f350, GetMemberDword5C, GetterFn, Original_GetMemberDword5C, GetMemberDword5C);
 S3RE_HOOK(0x0049dec0, GetMemberDword70, GetterFn, Original_GetMemberDword70, GetMemberDword70);
 S3RE_HOOK(0x0049f580, GetMemberByte68, GetterFn, Original_GetMemberByte68, GetMemberByte68);
-S3RE_HOOK(0x0049fed0, DirkPlayer_SavedValues, SavedValuesFn, Original_DirkPlayer_SavedValues,
+S3RE_HOOK(0x0049fed0, DirkPlayer_SavedValues, decltype(&DirkPlayer_SavedValues), Original_DirkPlayer_SavedValues,
           DirkPlayer_SavedValues);
 S3RE_HOOK(0x0049f510, GetMemberDword64, GetterFn, Original_GetMemberDword64, GetMemberDword64);
 S3RE_HOOK(0x00414030, GetMemberByte189, GetterFn, Original_GetMemberByte189, GetMemberByte189);
@@ -196,8 +197,8 @@ void CompareSavedValues(test::Context& ctx, SavedValuesFn ours) {
         // The outputs may overlap (the same address twice).
         const std::uint32_t pick = ctx.rng().Below(3);
         const std::uint32_t ea =
-            Original_DirkPlayer_SavedValues(object.data(), nullptr, &a[0], &a[1 + pick % 2], &a[pick]);
-        const std::uint32_t eb = ours(object.data(), nullptr, &b[0], &b[1 + pick % 2], &b[pick]);
+            Original_DirkPlayer_SavedValues(reinterpret_cast<DirkPlayer*>(object.data()), nullptr, &a[0], &a[1 + pick % 2], &a[pick]);
+        const std::uint32_t eb = ours(test::AnyPointer(object.data()), nullptr, &b[0], &b[1 + pick % 2], &b[pick]);
         if (!S3RE_EXPECT(ea == eb && std::memcmp(a, b, sizeof(a)) == 0)) {
             return;
         }
@@ -244,7 +245,7 @@ S3RE_TEST(DirkPlayer_SavedValues_MatchesOriginal) {
 }
 S3RE_TEST(DirkPlayer_SavedValues_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSavedValues(probe, &WrongSavedValues);
+    CompareSavedValues(probe, test::AnyFunction(&WrongSavedValues));
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

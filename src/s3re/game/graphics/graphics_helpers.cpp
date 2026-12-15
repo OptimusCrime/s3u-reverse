@@ -99,13 +99,13 @@ static_assert(offsetof(DrawTarget, table204) == 0x204);
 }  // namespace
 
 using PackColourFn = std::uint32_t(__stdcall*)(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
-using SequenceFrameCountFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id);
+using SequenceFrameCountFn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 using SetDwordFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t value);
 using Point16Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y);
 using Record24Fn = void*(__fastcall*)(void* self, void* edx);
 
 std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
-std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(void* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 void* __fastcall GfxDword_Construct(void* self, void* edx, std::uint32_t value);
 void* __fastcall Point16_Construct(void* self, void* edx, std::uint32_t x, std::uint32_t y);
 void* __fastcall LogicRecord24_Construct(void* self, void* edx);
@@ -121,15 +121,15 @@ std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, st
     return part3 + part2 + part1;
 }
 
-S3RE_HOOK(0x005fad20, CGraphicsData_SequenceFrameCount, SequenceFrameCountFn, Original_CGraphicsData_SequenceFrameCount,
+S3RE_HOOK(0x005fad20, CGraphicsData_SequenceFrameCount, decltype(&CGraphicsData_SequenceFrameCount), Original_CGraphicsData_SequenceFrameCount,
           CGraphicsData_SequenceFrameCount);
 
 // Purpose: The number of frames of an animation (group and index) in the
 // loaded graphics, e.g. how long a settler's animation runs.
-std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(void* self, void* /*edx*/, std::uint32_t id) {
+std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t index = id & 0xffff;
-    const CGraphicsData* const gfx = As<CGraphicsData>(self);
+    const CGraphicsData* const gfx = self;
     const std::uint32_t view = gfx->views[group];
     const std::uint32_t entry = gfx->sequenceTables[group]->sequences[index];
     // 32-bit address arithmetic (entry + view), as the original.
@@ -190,13 +190,13 @@ void* __fastcall LogicRecord24_Construct(void* self, void* /*edx*/) {
 // Render_Entry204 (0x004c7ab0): (i) thiscall, ret 4: dword i of the table
 //   at [this+0x204].
 
-using TextAddressFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id,
+using TextAddressFn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
                                                  std::uint32_t variant);
 using PutPixelFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y,
                                               std::uint32_t colour);
 using Entry204Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t i);
 
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void* edx, std::uint32_t id,
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
                                                   std::uint32_t variant);
 std::uint32_t __fastcall Render_PutPixel16(void* self, void* edx, std::uint32_t x, std::uint32_t y,
                                            std::uint32_t colour);
@@ -208,15 +208,15 @@ namespace {
 // CGraphicsData::TextAddress's `variant` -1: the current language.
 constexpr std::uint32_t kCurrentLanguage = 0xffffffffu;
 
-S3RE_HOOK(0x005faaa0, CGraphicsData_TextAddress, TextAddressFn,
+S3RE_HOOK(0x005faaa0, CGraphicsData_TextAddress, decltype(&CGraphicsData_TextAddress),
           Original_CGraphicsData_TextAddress, CGraphicsData_TextAddress);
 
 // Purpose: The address of a game text (a C string in the loaded text
 // groups of the GFX files), in one language or the current one.
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void* /*edx*/, std::uint32_t id,
+std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t id,
                                                   std::uint32_t variant) {
     const std::uint32_t group = id >> 16;
-    const CGraphicsData* const gfx = As<CGraphicsData>(self);
+    const CGraphicsData* const gfx = self;
     if (variant == kCurrentLanguage) {
         variant = gfx->language;
     }
@@ -297,8 +297,8 @@ void CompareGraphics(test::Context& ctx, const GraphicsFunctions& candidate, int
             const std::uint32_t offset = ctx.rng().Next32();
             As<CGraphicsData>(object)->views[group] = offset;
             table->sequences[index] = reinterpret_cast<std::uint32_t>(data) + 0x1000 + ctx.rng().Below(0x1000) - offset;
-            same &= S3RE_EXPECT_EQ(original.frameCount(object, nullptr, group << 16 | index),
-                                   candidate.frameCount(object, nullptr, group << 16 | index));
+            same &= S3RE_EXPECT_EQ(original.frameCount(test::AnyPointer(object), nullptr, group << 16 | index),
+                                   candidate.frameCount(test::AnyPointer(object), nullptr, group << 16 | index));
         } else {
             std::uint8_t a[0x40], b[0x40];
             ctx.rng().Fill(a, sizeof(a));
@@ -380,8 +380,8 @@ void CompareGraphics25(test::Context& ctx, const Graphics25Functions& candidate,
                 As<CGraphicsData>(side)->textTables[group] = table;
                 table->textsPerLanguage = static_cast<std::uint16_t>(frames);
             }
-            ra = original.textAddress(a, nullptr, group << 16 | frame, variant);
-            rb = candidate.textAddress(b, nullptr, group << 16 | frame, variant);
+            ra = original.textAddress(test::AnyPointer(a), nullptr, group << 16 | frame, variant);
+            rb = candidate.textAddress(test::AnyPointer(b), nullptr, group << 16 | frame, variant);
         } else if (op == 1) {
             g_drawOriginX = ctx.rng().Below(32);
             g_drawOriginY = ctx.rng().Below(32);
@@ -422,7 +422,7 @@ void CompareGraphics25(test::Context& ctx, const Graphics25Functions& candidate,
 }
 
 // Wrong: ignores the "current variant" default.
-std::uint32_t __fastcall WrongFrameOffset(void* self, void* edx, std::uint32_t id, std::uint32_t variant) {
+std::uint32_t __fastcall WrongFrameOffset(gfx::CGraphicsData* self, void* edx, std::uint32_t id, std::uint32_t variant) {
     return CGraphicsData_TextAddress(self, edx, id, variant == 0xffffffffu ? 0 : variant);
 }
 

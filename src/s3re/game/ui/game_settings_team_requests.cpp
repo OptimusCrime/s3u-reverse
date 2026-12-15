@@ -105,7 +105,7 @@ void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*, std::uint32_t index);
 // ui/game_player_setup_net_data.cpp
-std::uint32_t __fastcall DirkPlayer_TakePlayer(void* self, void*, DirkPlayer* other);
+std::uint32_t __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other);
 // ui/game_settings.cpp
 std::uint32_t __fastcall GameSettings_StartGoods(const GameSettings* self, void*);
 // ui/game_settings_access.cpp

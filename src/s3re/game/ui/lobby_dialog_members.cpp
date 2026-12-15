@@ -50,6 +50,7 @@
 #include "game/texts.h"
 #include "game/debug_log.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -67,7 +68,7 @@ std::uint32_t __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msv
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 }  // namespace s3re::game
@@ -190,7 +191,7 @@ std::uint32_t __fastcall CLogonStatusDialog_Close(std::uintptr_t self, void*, st
     if (text != nullptr) {
         msvc6::String_AssignChars(&argument, nullptr, text, msvc6::detail::Length(text));
     }
-    S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + ls::kStatusText), nullptr,
+    S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + ls::kStatusText), nullptr,
                                                            argument);
     return 0;  // EAX unused
 }

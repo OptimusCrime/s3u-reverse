@@ -71,7 +71,6 @@ void NoOp();
 // framework/game_config_fields.cpp
 // framework/game_config_members.cpp
 // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
 
 namespace {
 
@@ -127,8 +126,8 @@ void GetSurfaceDesc(Surface* surface, std::uint8_t* desc) {
     for (int attempt = 0; attempt < 2; ++attempt) {
         const std::int32_t hr =
             ComMethod<GetSurfaceDescFn>(surface->interface_, kGetSurfaceDescSlot)(surface->interface_, desc);
-        if (S3RE_CALL(kSurfaceCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr,
-                                                                         texts::kDDGetSurfaceDesc) != kSurfaceLost) {
+        if ((reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDGetSurfaceDesc) !=
+            kSurfaceLost) {
             return;
         }
     }

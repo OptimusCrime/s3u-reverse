@@ -52,6 +52,7 @@
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -88,7 +89,7 @@ std::uint32_t __fastcall CListBox_UpdateLayout(std::uintptr_t self, void*);
 std::uint32_t __fastcall CListBox_SetSelection(std::uintptr_t self, void*, std::uint32_t index,
                                                std::uint32_t ensureVisible);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -331,7 +332,7 @@ std::uint32_t __fastcall CProgressBar_SetProgress(std::uintptr_t self, void*, st
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), value);
     String argument{};
     BuildString(&argument, buffer);
-    return S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + progress::kLabel), nullptr,
+    return S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + progress::kLabel), nullptr,
                                                               argument);
 }
 

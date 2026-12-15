@@ -45,13 +45,11 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnLButtonDown(void* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(void* self, void*, std::uint32_t id);
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_GraphicsData();
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*);
 
 namespace {
 
@@ -128,7 +126,7 @@ using OnTimerFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CVScrollBar_OnLButtonDown(std::uintptr_t self, void*, Message message) {
     const auto x = static_cast<LONG>(message.words[2] & 0xffff);
     const auto y = static_cast<std::int32_t>(message.words[2] >> 16);
-    S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<void*>(self + sb::kControl), nullptr, ui::AsMessage(message));
+    S3RE_CALL(kControlOnLButtonDown, CControl_OnLButtonDown)(reinterpret_cast<ui::CControl*>(self + sb::kControl), nullptr, ui::AsMessage(message));
     const BOOL inside = PtInRect(&Field<RECT>(self, sb::kTrack), POINT{x, y});
     if (inside == 0) {
         return 0;
@@ -174,7 +172,7 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
     auto pressedOrChecked = [&] {
         const std::uintptr_t button = self + ab::kButton;
         return static_cast<std::uint8_t>(reinterpret_cast<const ButtonFields*>(button)->IsPressed()) != 0 ||
-               S3RE_CALL(kButtonIsChecked, CButton_IsChecked)(button, nullptr) != 0;
+               (reinterpret_cast<ButtonFields*>(button))->IsChecked() != 0;
     };
 
     bool restart = false;
@@ -213,7 +211,8 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
         } else {
             using GraphicsDataFn = std::uint32_t(__stdcall*)();
             const std::uint32_t graphics = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
-            const std::uint32_t frames = S3RE_CALL(kSequenceFrameCount, CGraphicsData_SequenceFrameCount)(reinterpret_cast<void*>(graphics), nullptr, static_cast<std::uint32_t>(sequence));
+            const std::uint32_t frames = (reinterpret_cast<gfx::CGraphicsData*>(graphics))
+                                             ->SequenceFrameCount(static_cast<std::uint32_t>(sequence));
             countdown = static_cast<std::int32_t>((frames & 0xffff) - 1);
         }
     }

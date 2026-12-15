@@ -90,7 +90,6 @@ game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CM
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 // framework/game_config.cpp
-std::int32_t __fastcall GameConfig_PathIndexForFileKind(const void*, void*, std::int32_t kind);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_settings_access.cpp
@@ -99,7 +98,6 @@ std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, voi
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -189,7 +187,7 @@ void EraseAndFree(String* s) {
 
 void PostToElement(CampaignDialogStart* dialog, std::uint32_t command) {
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + dialog->vbptr[1];
-    S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(element, nullptr, command, 0);
+    (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(command, 0);
 }
 
 std::uint32_t MissionCd(std::int32_t mission) {
@@ -237,7 +235,7 @@ const char* MissionMapName(std::int32_t mission) { return (&g_missionMapNames.ge
 void OpenMissionMap(void* map, std::int32_t mission) {
     void* config = &g_config.get();
     const std::uint32_t index =
-        S3RE_CALL(kPathIndex, GameConfig_PathIndexForFileKind)(config, nullptr, MissionCd(mission));
+        (reinterpret_cast<GameConfig*>(config))->PathIndexForFileKind(MissionCd(mission));
     String folder;
     const String* left = reinterpret_cast<const game::GameConfig*>(config)->PathString(&folder, index);
     __try {  // state 5 from here

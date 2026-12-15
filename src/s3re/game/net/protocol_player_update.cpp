@@ -43,6 +43,7 @@
 // block are not in it (not destroyed when their callees throw).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
@@ -63,7 +64,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(void* self,
+std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(framework::CLMMessageBlock* self,
                                                               void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
     void* self, void*, std::uint32_t key, std::uint32_t messageId);  // game/net/protocol_messages.cpp
@@ -74,19 +75,19 @@ std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(
     void* self, void*, std::uint32_t value);  // game/net/protocol_player_state.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_IsClosedOrIdle(void* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(void* self, void*,
+std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(framework::CLMMessageBlock* self, void*,
                                                             std::uint32_t* out);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void*,
                                                           std::uint32_t result);  // game/net/protocol_index.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);        // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(
-    void* self, void*, std::uint32_t now);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(void* self, void*,
+    framework::CLMMessageBlock* self, void*, std::uint32_t now);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void*,
                                                       const void* other);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void*,
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(framework::CLMGeneric* self, void*,
                                                      std::uint32_t value);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(
-    void* self, void*, const void* message);  // game/net/protocol_messages.cpp
+    framework::CLMMessageBlock* self, void*, const void* message);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(void* self,
                                                                     void*);  // game/net/protocol_player_state.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);        // game/net/lobby_memory_block.cpp

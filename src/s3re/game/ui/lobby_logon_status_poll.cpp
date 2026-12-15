@@ -55,6 +55,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_scene_stubs.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
@@ -89,7 +90,7 @@ watcom::VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, vo
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -266,7 +267,7 @@ void SetStatusText(std::uintptr_t self, std::uint32_t id) {
     const char* text = Text(self, id);
     String argument;
     AssignTextViaTemporaries(&argument, text);
-    S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + poll::kStatusText), nullptr,
+    S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + poll::kStatusText), nullptr,
                                                            argument);
 }
 
