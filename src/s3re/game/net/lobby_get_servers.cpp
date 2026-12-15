@@ -96,16 +96,15 @@ constexpr StringRecipe kTidyTemps{Make::TidyThenTemps, FirstTemp::FromText};
 void ReadText(Cleanups& c, String* target, std::uint32_t address, const std::uint8_t* allocator) {
     if (address == 0) {
         const char* const empty = texts::kEmpty.c_str();
-        Call(S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars), target, Address(empty),
-             static_cast<std::uint32_t>(std::strlen(empty)));
+        target->AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
         return;
     }
     String temp{};
     Call(S3RE_CALL(kStringFromText, msvc6::String_FromText), &temp, address, Address(allocator));
     c.Push(kStringTidyFree, &temp);
-    Call(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr), target, Address(&temp), 0, Npos());
+    target->AssignSubstr(&temp, 0, Npos());
     c.Pop();
-    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &temp, 1);
+    temp.Tidy(1);
 }
 
 // The original's frame (F = return address slot - 0xe4).
@@ -138,7 +137,7 @@ std::uint32_t __fastcall GetServersBody(std::uint32_t message, std::uint8_t* fra
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
         c.PushIf(kServersUnwind, Address(result), &resultConstructed);
-        Call(S3RE_CALL(kStringDefault, msvc6::String_Default), &pair.name, Address(frame + kNameAllocatorAt));
+        pair.name.Default(frame + kNameAllocatorAt);
         c.Push(kStringDestroy, &pair.name);
         Call(S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator), &pair.address);
         c.Retarget(kServerDataDestroy);

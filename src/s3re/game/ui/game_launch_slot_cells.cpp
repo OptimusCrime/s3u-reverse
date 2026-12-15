@@ -77,9 +77,6 @@ std::uintptr_t __fastcall CLobbyManager_GetStateGroup(std::uintptr_t self, void*
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -96,7 +93,6 @@ std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Assign(lobby::Group* self, void*, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);
 // net/menu_shared_data.cpp
@@ -116,7 +112,6 @@ std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);
 // ui/game_settings_counts.cpp
 std::uint32_t __fastcall GameSettings_ComputerPlayerCount(GameSettings* self, void*);
 std::uint32_t __fastcall GameSettings_HumanPlayerCount(GameSettings* self, void*);
-void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32_t index, std::uint32_t type);
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void*, const DirkPlayer* from);
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
@@ -154,8 +149,6 @@ constexpr std::uintptr_t kComputerCount = 0x00435ca0;     // GameSettings::Compu
 constexpr std::uintptr_t kHumanCount = 0x00435ac0;        // GameSettings::HumanPlayerCount
 constexpr std::uintptr_t kUpdateGameGroup = 0x00454db0;   // CLobbyManager::UpdateGameGroup
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;       // CGraphicsData::TextAddress
-constexpr std::uintptr_t kStringSubstr = 0x004078a0;      // std::string::string_substr
-constexpr std::uintptr_t kStringErase = 0x00407b10;       // std::string::erase
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;    // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);     // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);    // std::string::_Tidy(true)
@@ -285,7 +278,7 @@ std::uint32_t ShowTextMessage(std::uintptr_t self, Frame& frame, volatile int& s
         } else {
             state = first + 1;
             const std::uint8_t frameByte = 0;
-            CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), &frame.copy, &frame.chars, 0, kAll,
+            frame.copy.FromSubstr(&frame.chars, 0, kAll,
                      &frameByte);
         }
         state = first + 2;
@@ -300,7 +293,7 @@ std::uint32_t ShowTextMessage(std::uintptr_t self, Frame& frame, volatile int& s
     if (style.inlineErase) {
         msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
     } else {
-        CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &frame.text, 0, msvc6::detail::Npos());
+        frame.text.Erase(0, msvc6::detail::Npos());
     }
     if (style.resetState) {
         state = 3;
@@ -317,7 +310,7 @@ std::uint32_t SharedData(std::uintptr_t self) { return Field(self, kSharedData);
 
 void SetPlayerType(std::uintptr_t self, std::uint32_t row, std::uint32_t type) {
     const std::uint32_t player = CallThis(S3RE_CALL(kPlayerIdForRow, GameLaunchDialog_PlayerIdForRow), self, row);
-    CallThis(S3RE_CALL(kSetPlayerType, GameSettings_SetPlayerType), g_gameSettings.address(), player, type);
+    g_gameSettings.get().SetPlayerType(player, type);
 }
 
 // The common start: the group, the lobby flag; false when the handler does
@@ -338,7 +331,7 @@ bool Begin(std::uintptr_t self, Frame& frame, volatile int& state, bool& inLobby
         const std::uint32_t current = CallThis(S3RE_CALL(kGetStateGroup, game::ui::CLobbyManager_GetStateGroup),
                                                Field(shared, kSharedLobbyManager), frame.local, 0);
         state = 2;
-        CallThis(S3RE_CALL(kGroupAssign, LobbyClient_CGroup_Assign), frame.group, current);
+        reinterpret_cast<lobby::Group*>(frame.group)->Assign(current);
         state = 1;
         CallThis(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), frame.local);
     }
@@ -385,7 +378,7 @@ void UpdateLobby(std::uintptr_t self, Frame& frame, volatile int& state, bool in
         if (inlineErase) {
             msvc6::detail::Erase(name, 0, msvc6::detail::Npos());
         } else {
-            CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), name, 0, msvc6::detail::Npos());
+            name->Erase(0, msvc6::detail::Npos());
         }
         msvc6::String_Tidy(name, nullptr, 1);
     }
@@ -449,7 +442,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(std::uintptr_t sel
                 UpdateLobby(self, frame, state, inLobby, 24, false);
             }
             state = 0;
-            CallThis(S3RE_CALL(kSetupDestroy, DirkPlayer_Destruct), frame.local);
+            reinterpret_cast<DirkPlayer*>(frame.local)->Destruct();
         }
         state = -1;
         CallThis(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), frame.group);
@@ -492,7 +485,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(std::uintptr_t self, 
                 UpdateLobby(self, frame, state, inLobby, 19, true);
             }
             state = 0;
-            CallThis(S3RE_CALL(kSetupDestroy, DirkPlayer_Destruct), frame.local);
+            reinterpret_cast<DirkPlayer*>(frame.local)->Destruct();
         }
         state = -1;
         CallThis(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), frame.group);

@@ -123,8 +123,6 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 std::uint32_t __fastcall MenuCNetThread_PollSession(std::uintptr_t self, void*);  // game/net/menu_net_thread.cpp
 std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self,
                                                       void*);  // game/net/menu_net_thread_lists.cpp
-void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self,
-                                                            void*);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(std::uint32_t self,
                                                             void*);  // game/net/menu_net_thread_sessions.cpp
@@ -472,7 +470,7 @@ S3RE_HOOK(0x0045f4c0, MenuCNetThread_Step, StepFn, Original_MenuCNetThread_Step,
 std::uint32_t __fastcall MenuCNetThread_Step(std::uint32_t self, void*) {
     auto& thread = *reinterpret_cast<MenuNetThread*>(static_cast<std::uintptr_t>(self));
     Locals l;
-    S3RE_CALL(kShortcutConstruct, DirectX_CConnectionShortcut_ConstructEmpty)(&l.shortcut, nullptr);
+    reinterpret_cast<framework::CConnectionShortcut*>(&l.shortcut)->ConstructEmpty();
     S3RE_CALL(kSessionInit, NetSession_Init_5bb040)(&l.session, nullptr);
     MakeEmpty(&l.game_name, 0);  // allocator bytes: see the header
     MakeEmpty(&l.player_name, 0);

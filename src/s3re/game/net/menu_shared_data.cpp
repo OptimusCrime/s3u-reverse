@@ -103,11 +103,9 @@ std::uintptr_t Address(const void* p) {
 
 
 // The settings lock, as the original asks for it (ReturnThis on g_gameSettings).
-void* SettingsLock() {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+framework::CCriticalSection* SettingsLock() { return reinterpret_cast<framework::CCriticalSection*>(
         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kReturnThis, ReturnThis)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(&g_gameSettings))), nullptr)))));
-}
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(&g_gameSettings))), nullptr)))); }
 
 }  // namespace
 

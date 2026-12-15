@@ -31,6 +31,7 @@
 //   original's order, short-circuited like the original). Other steps do
 //   nothing.
 
+#include "game/world.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
@@ -60,7 +61,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-void __fastcall CGameData_StartTutorialWait(CGameData* world, void*);  // logic/ui_state.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 std::uint32_t __fastcall CGameData_CountBuildings(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
@@ -330,7 +330,7 @@ void __fastcall CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* /*edx
     }
     const TutorialStep& entry = g_tutorialSteps[index];
     world->tutorial_step = entry.next;
-    S3RE_CALL_AS(kStartTutorialWait, CGameData_StartTutorialWait, ThreadFn)(reinterpret_cast<CLogicThread*>(self->world), nullptr);
+    reinterpret_cast<CGameData*>(reinterpret_cast<CLogicThread*>(self->world))->StartTutorialWait();
     using TextFn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t language);
     const char* textChars = S3RE_CALL_AS(kTextAddress, CGraphicsData_TextAddress, TextFn)(g_gfxData.get(), nullptr, entry.text,
                                                                    kCurrentLanguage);

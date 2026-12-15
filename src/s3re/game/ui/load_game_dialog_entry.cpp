@@ -89,7 +89,6 @@ std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self,
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 
@@ -238,8 +237,8 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                         msvc6::String_Tidy(&frame.temp, nullptr, 1);
                         if (!IsEmptyText(&frame.chosen)) {
                             const std::int32_t number = CampaignNumber(self, index);
-                            CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), ElementOfDialog(self),
-                                     kStartCampaign, number);
+                            reinterpret_cast<ui::CScreenElement*>(ElementOfDialog(self))
+                                ->PostCommand(kStartCampaign, number);
                         }
                     }
                 }
@@ -272,8 +271,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                     state = 0;
                     msvc6::String_Tidy(&frame.a, nullptr, 1);
                     if (loaded == 0) {
-                        CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), ElementOfDialog(self),
-                                 kGameLoaded, 0);
+                        reinterpret_cast<ui::CScreenElement*>(ElementOfDialog(self))->PostCommand(kGameLoaded, 0);
                     } else if (loaded == 1 || loaded == 2) {
                         // 0x47abc9 / 0x47ac90: the error message.
                         const bool first = loaded == 1;

@@ -76,17 +76,9 @@ namespace s3re::msvc6 {
 // msvc6/host_crt_files.cpp
 std::int32_t __cdecl HostCrt_FindClose(std::intptr_t handle);
 // msvc6/string.cpp
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-String* __fastcall String_Default(String* self, void*, const std::uint8_t* allocator);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
-String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
-void __fastcall String_TidyFree(String* self, void*);
 // msvc6/string_search.cpp
 std::int32_t __fastcall String_CompareString(const String* self, void*, const String* other);
 }  // namespace s3re::msvc6
@@ -109,18 +101,12 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
-std::uint32_t __fastcall CMapFile_ReleaseChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                               std::uint32_t subIndex);
 std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
                                            std::uint32_t subIndex);
 // fileformats/map_file_io.cpp
 game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
                                                            std::uint32_t rethrow);
-void __fastcall CMapFile_Close(game::fileformats::CMapFile* self, void*);
-void __fastcall CMapFile_Destruct(game::fileformats::CMapFile* self, void*);
-void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_SetCursor(menus::CDrawThread* self, void*, std::uint32_t cursor);
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_group_members.cpp
@@ -135,12 +121,6 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kStringDefault = 0x00407880;   // std::string::string(const allocator&)
-constexpr std::uintptr_t kStringFromText = 0x00407a50;  // string(const char*, const allocator&)
-constexpr std::uintptr_t kStringSubstr = 0x004078a0;    // string(const string&, pos, n, const allocator&)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;    // std::string::assign(const string&, pos, n)
-constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase(pos, n)
-constexpr std::uintptr_t kStringTidy = 0x00402170;      // std::string::_Tidy(built)
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string
 constexpr std::uintptr_t kConcatCstr = 0x00401c70;      // operator+(const string&, const char*) (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;    // operator+(const string&, const string&) (fastcall)
@@ -231,10 +211,9 @@ String* Concat(String* result, const String* left, const String* right) {
     return S3RE_CALL(kConcatString, msvc6::String_ConcatString)(result, left, right);
 }
 
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // std::string::_Tidy_free (the EH map's cleanup)
 
 void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
-void TidyFree(String* s) { CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s); }
+void TidyFree(String* s) { s->TidyFree(); }
 
 // The original's EH states (map 0x6786b0, handler 0x63db1e) as nested
 // unwinding: `undo` runs when `body` is left by an exception.
@@ -251,9 +230,8 @@ void UndoOnUnwind(Body body, Undo undo) {
 
 // erase(0, npos) (_Tidy_free on unwinding), then _Tidy(true).
 void EraseAndFree(String* s) {
-    UndoOnUnwind([&] { CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0u, msvc6::detail::Npos()); },
-                 [&] { TidyFree(s); });
-    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), s, 1u);
+    UndoOnUnwind([&] { s->Erase(0u, msvc6::detail::Npos()); }, [&] { TidyFree(s); });
+    s->Tidy(1u);
 }
 
 // A constructed temporary: destroyed (~string) when `use` throws, then
@@ -271,16 +249,15 @@ void AssignText(String* target, const char* text) {
     const std::uint8_t allocator = 0;
     String whole;
     String part;
-    CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &whole, text, &allocator);
+    whole.FromText(text, &allocator);
     UndoOnUnwind(
         [&] {
-            CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), &part, &whole, 0u, kAll, &allocator);
+            part.FromSubstr(&whole, 0u, kAll, &allocator);
             UndoOnUnwind(
                 [&] {
-                    CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), target, &part, 0u,
-                             msvc6::detail::Npos());
-                    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &part, 1u);
-                    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &whole, 1u);
+                    target->AssignSubstr(&part, 0u, msvc6::detail::Npos());
+                    part.Tidy(1u);
+                    whole.Tidy(1u);
                 },
                 [&] { TidyFree(&part); });
         },
@@ -292,7 +269,7 @@ void AssignText(String* target, const char* text) {
 template <typename Use>
 void WithTextString(String* s, const char* text, Use use) {
     const std::uint8_t allocator = 0;
-    CallThis(S3RE_CALL(kStringDefault, msvc6::String_Default), s, &allocator);
+    s->Default(&allocator);
     UndoOnUnwind(
         [&] {
             if (text != nullptr) {
@@ -325,10 +302,7 @@ void BuildPattern(std::uintptr_t self, String* pattern) {
             Concat(&b, &a, Str(self, kFolder));
             UseThenFree(&b, [&] {
                 Concat(&c, &b, texts::kMapFilePattern.c_str());
-                UseThenFree(&c, [&] {
-                    CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), pattern, &c, 0u,
-                             msvc6::detail::Npos());
-                });
+                UseThenFree(&c, [&] { pattern->AssignSubstr(&c, 0u, msvc6::detail::Npos()); });
             });
         });
     } else {
@@ -336,7 +310,7 @@ void BuildPattern(std::uintptr_t self, String* pattern) {
         UseThenFree(&a, [&] {
             Concat(&b, &a, texts::kSaveFilePattern.c_str());
             UseThenFree(&b, [&] {
-                CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), pattern, &b, 0u, msvc6::detail::Npos());
+                pattern->AssignSubstr(&b, 0u, msvc6::detail::Npos());
             });
         });
     }
@@ -376,7 +350,7 @@ void AddMaps(std::uintptr_t self, Locals& l) {
         const std::uint32_t length = StringAt(found, i)->len;
         const std::uint8_t allocator = 0;
         String shown;
-        CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), &shown, StringAt(found, i), 0u,
+        shown.FromSubstr(StringAt(found, i), 0u,
                  length - kExtensionLength, &allocator);
         UseThenFree(&shown, [&] { Append(self, kShownNames, &shown); });
     }
@@ -423,7 +397,7 @@ void AddSaves(std::uintptr_t self, Locals& l) {
         Concat(&a, &g_gameFolder.get(), texts::kSaveMultiPath.c_str());
         UseThenFree(&a, [&] {
             Concat(&b, &a, entry);
-            UseThenFree(&b, [&] { CallThis(S3RE_CALL(kMapOpen, CMapFile_Open), l.mapFile, &b, kOpenMode); });
+            UseThenFree(&b, [&] { reinterpret_cast<fileformats::CMapFile*>(l.mapFile)->Open(&b, kOpenMode); });
         });
         const std::uint32_t mapName =
             CallThis(S3RE_CALL(kMapGetChunk, CMapFile_GetChunk), l.mapFile, kChunkSaveMapName, 0u);
@@ -437,12 +411,12 @@ void AddSaves(std::uintptr_t self, Locals& l) {
                     }
                 }
             }
-            CallThis(S3RE_CALL(kMapReleaseChunk, CMapFile_ReleaseChunk), l.mapFile, kChunkSaveMapName, 0u);
+            reinterpret_cast<fileformats::CMapFile*>(l.mapFile)->ReleaseChunk(kChunkSaveMapName, 0u);
         }
         if (guid != 0) {
-            CallThis(S3RE_CALL(kMapReleaseChunk, CMapFile_ReleaseChunk), l.mapFile, kChunkSaveGuid, 0u);
+            reinterpret_cast<fileformats::CMapFile*>(l.mapFile)->ReleaseChunk(kChunkSaveGuid, 0u);
         }
-        CallThis(S3RE_CALL(kMapClose, CMapFile_Close), l.mapFile);
+        reinterpret_cast<fileformats::CMapFile*>(l.mapFile)->Close();
     }
 }
 
@@ -456,7 +430,7 @@ void FillListBox(std::uintptr_t self) {
 }
 
 void Body(std::uintptr_t self, Locals& l) {
-    CallThis(S3RE_CALL(kSetCursor, MenuDrawThread_SetCursor), Field(self, kDrawThread), kBusyCursor);
+    reinterpret_cast<menus::CDrawThread*>(Field(self, kDrawThread))->SetCursor(kBusyCursor);
     BuildPattern(self, &l.pattern);
     CallThis(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), self + kFileNames, 0u);
     Field(self, kFileNames + kVectorCount) = 0;
@@ -465,14 +439,14 @@ void Body(std::uintptr_t self, Locals& l) {
     if (Field(self, kMapType) != kTypeRandom) {
         const std::uint8_t allocator = 0;
         String empty;
-        CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &empty, texts::kEmpty.c_str(), &allocator);
+        empty.FromText(texts::kEmpty.c_str(), &allocator);
         UndoOnUnwind(
             [&] {
-                CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), Str(self, kSelectedName), &empty, 0u,
-                         msvc6::detail::Npos());
+                reinterpret_cast<msvc6::String*>(Str(self, kSelectedName))
+                    ->AssignSubstr(&empty, 0u, msvc6::detail::Npos());
             },
             [&] { TidyFree(&empty); });  // EH state 14
-        CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &empty, 1u);
+        empty.Tidy(1u);
         FindFiles(l);
         if (Field(self, kMapType) != kTypeSavedMulti) {
             AddMaps(self, l);
@@ -481,7 +455,7 @@ void Body(std::uintptr_t self, Locals& l) {
         }
     }
     FillListBox(self);
-    CallThis(S3RE_CALL(kSetCursor, MenuDrawThread_SetCursor), Field(self, kDrawThread), kNormalCursor);
+    reinterpret_cast<menus::CDrawThread*>(Field(self, kDrawThread))->SetCursor(kNormalCursor);
 }
 
 }  // namespace
@@ -501,7 +475,7 @@ std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*
     int constructed = 0;  // the EH state + 1
     __try {
         const std::uint8_t allocator = 0;
-        CallThis(S3RE_CALL(kStringDefault, msvc6::String_Default), &l.pattern, &allocator);
+        l.pattern.Default(&allocator);
         constructed = 1;
         CallThis(S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_4993f0), &l.found, kVectorCapacity, kVectorGrow);
         l.found.words[0] = vtables::kWCValSortedVector_String;
@@ -515,7 +489,7 @@ std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*
         constructed = 3;
         CallThis(S3RE_CALL(kLongDestroy, watcom::VectorDestructor_4992f0), &l.times);
         constructed = 2;
-        CallThis(S3RE_CALL(kMapDestroy, CMapFile_Destruct), l.mapFile);
+        reinterpret_cast<fileformats::CMapFile*>(l.mapFile)->Destruct();
         constructed = 1;
         CallThis(S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980), &l.found);
         constructed = 0;
@@ -526,7 +500,7 @@ std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*
                 CallThis(S3RE_CALL(kLongDestroy, watcom::VectorDestructor_4992f0), &l.times);
             }
             if (constructed >= 3) {
-                CallThis(S3RE_CALL(kMapDestroy, CMapFile_Destruct), l.mapFile);
+                reinterpret_cast<fileformats::CMapFile*>(l.mapFile)->Destruct();
             }
             if (constructed >= 2) {
                 CallThis(S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980), &l.found);

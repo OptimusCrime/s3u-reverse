@@ -235,8 +235,8 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception, std
 
 }  // namespace
 
-void __fastcall Win32_CThread_HandleUnhandledException(void* self, void* edx, std::uint32_t kind, void* exception);
-void __fastcall Win32_CApplication_HandleUnhandledException(void* self, void* edx, std::uint32_t kind,
+void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self, void* edx, std::uint32_t kind, void* exception);
+void __fastcall Win32_CApplication_HandleUnhandledException(framework::CThread* self, void* edx, std::uint32_t kind,
                                                             void* exception);
 using HandleUnhandledFn = decltype(&Win32_CThread_HandleUnhandledException);
 
@@ -250,9 +250,9 @@ S3RE_HOOK(0x0060f010, Win32_CApplication_HandleUnhandledException, HandleUnhandl
 // without one, writes the description to the error stream. A structured
 // exception (a crash) with someone to tell shows an error box and ends the
 // game.
-void __fastcall Win32_CThread_HandleUnhandledException(void* self, void* /*edx*/, std::uint32_t kind,
+void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self, void* /*edx*/, std::uint32_t kind,
                                                        void* exception) {
-    const auto* const thread = static_cast<const framework::CThread*>(self);
+    const auto* const thread = reinterpret_cast<const framework::CThread*>(self);
     String message;
     framework::MakeEmpty(&message, static_cast<std::uint8_t>(kind));
     if (kind == kKindException || kind == kKindStructured) {
@@ -285,7 +285,7 @@ void __fastcall Win32_CThread_HandleUnhandledException(void* self, void* /*edx*/
 
 // Purpose: the application's last resort for an exception nobody caught:
 // shows its description in an error box and ends the process.
-void __fastcall Win32_CApplication_HandleUnhandledException(void* /*self*/, void* /*edx*/, std::uint32_t kind,
+void __fastcall Win32_CApplication_HandleUnhandledException(framework::CThread* /*self*/, void* /*edx*/, std::uint32_t kind,
                                                             void* exception) {
     const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(exception));
     String message;

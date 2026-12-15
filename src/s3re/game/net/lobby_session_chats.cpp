@@ -92,9 +92,6 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
-std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
-    void* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
-    std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
 void NoOp();                                                                 // game/ai/ai_constant_slots.cpp
 void* __fastcall Lobby_CLMResult_Construct(void* self, void*, std::uint32_t a,
@@ -284,9 +281,8 @@ void AddOwnCopy(LobbySession* session, void* chat, std::uint32_t text) {
     const std::uint32_t partner = S3RE_CALL(kGetId, Folded_GetMember4)(
         AsPointer((reinterpret_cast<lobby::PrivateChat*>(chat))->GetPartner()), nullptr);
     std::uint8_t message[kChatMessageBytes];
-    const std::uint32_t built = S3RE_CALL(kChatMessageConstruct, LobbyClient_CChatMessage_ConstructFull)(
-        message, nullptr, partner, own, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)),
-        kPrivateMessage);
+    const std::uint32_t built = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(
+        partner, own, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), kPrivateMessage);
     __try {
         reinterpret_cast<lobby::LobbySession*>(session)->AddChatMessage(built);
     } __finally {

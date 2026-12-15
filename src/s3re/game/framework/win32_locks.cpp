@@ -26,7 +26,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kEnter = 0x0060d670;
 constexpr std::uintptr_t kLeave = 0x0060d680;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -61,13 +60,13 @@ std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSectio
 // Purpose: a scoped lock: remembers the section and enters it.
 void* __fastcall Win32_CLock_Construct(framework::CLock* self, void* /*edx*/, void* section) {
     self->section = static_cast<framework::CCriticalSection*>(section);
-    S3RE_CALL_AS(kEnter, Win32_CCriticalSection_Enter, MemberFn)(section, nullptr);
+    reinterpret_cast<framework::CCriticalSection*>(section)->Enter();
     return self;
 }
 
 // Purpose: the scoped lock's end: leaves its section.
 std::uint32_t __fastcall Win32_CLock_Destroy(framework::CLock* self, void* /*edx*/) {
-    return S3RE_CALL_AS(kLeave, Win32_CCriticalSection_Leave, MemberFn)(self->section, nullptr);
+    return self->section->Leave();
 }
 
 #if S3RE_WITH_TESTS

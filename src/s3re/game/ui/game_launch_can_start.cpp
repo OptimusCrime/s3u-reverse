@@ -53,7 +53,6 @@ namespace s3re::game {
 // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 // framework/framework_helpers.cpp
-void __fastcall DirkPlayer_Destruct(void* self, void*);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
@@ -161,7 +160,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, voi
                 ok = CheckPlayers(self, playerAt);
             }
         } __finally {
-            CallThis(S3RE_CALL(kPlayerDestruct, DirkPlayer_Destruct), playerAt);
+            reinterpret_cast<DirkPlayer*>(playerAt)->Destruct();
         }
     } __finally {
         if (AbnormalTermination()) {

@@ -31,6 +31,7 @@
 // loop starts at length - 1 and stops at 0, so it is written as a plain
 // read (each read with the original's 32-bit address wrap).
 
+#include "watcom/ptr_vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "hooks.h"
@@ -45,8 +46,6 @@
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);  // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);    // watcom/ptr_vector.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
@@ -66,9 +65,7 @@ namespace {
 
 constexpr std::uintptr_t kGetChunk = 0x004a60f0;      // Dirk::CMapFile::GetChunk (ours)
 constexpr std::uintptr_t kReleaseChunk = 0x004a6310;  // Dirk::CMapFile::ReleaseChunk (ours)
-constexpr std::uintptr_t kVectorResize = 0x00429a00;  // WCValVector<int>::resize (ours)
 constexpr std::uintptr_t kVectorInsertAt = 0x00428d10;  // WCValOrderedVector<int>::insertAt (ours)
-constexpr std::uintptr_t kVectorIndex = 0x00428ee0;     // operator[]'s index check (ours)
 
 constexpr std::uint32_t kHeaderChunk = 1;       // the map header: +0xc the number of player slots
 constexpr std::uint32_t kPartySetupChunk = 3;   // the team setups (one per subIndex)
@@ -88,7 +85,7 @@ std::int32_t& Entry(const VectorBase& vector, std::uint32_t index) {
 
 // operator[] with the library's index check (0x428ee0), then the entry.
 std::int32_t& CheckedEntry(VectorBase* vector, std::int32_t index) {
-    const std::uint32_t at = S3RE_CALL_AS(kVectorIndex, watcom::PtrVector_Index, VectorIndexFn)(vector, nullptr, index);
+    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(vector)->Index(index);
     return Entry(*vector, at);
 }
 
@@ -147,9 +144,9 @@ std::uint32_t __fastcall CMapFile_ReadPartySetup(CMapFile* self, void* /*edx*/, 
     const std::uint8_t* setup = getChunk(self, nullptr, kPartySetupChunk, subIndex);
 
     // Step 3: one zero per slot in both vectors.
-    S3RE_CALL_AS(kVectorResize, watcom::PtrVector_Resize, VectorResizeFn)(parties, nullptr, 0);
+    reinterpret_cast<watcom::PtrVector*>(parties)->Resize(0);
     parties->length = 0;
-    S3RE_CALL_AS(kVectorResize, watcom::PtrVector_Resize, VectorResizeFn)(computers, nullptr, 0);
+    reinterpret_cast<watcom::PtrVector*>(computers)->Resize(0);
     computers->length = 0;
     const auto insertAt = S3RE_CALL_AS(kVectorInsertAt, watcom::WordVectorInsertAt, VectorInsertAtFn);
     for (std::int32_t k = 0; k < slotCount; ++k) {

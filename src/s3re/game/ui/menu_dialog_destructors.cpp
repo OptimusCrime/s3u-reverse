@@ -86,12 +86,8 @@ void Crt_OperatorDelete();
 // msvc6/crt_strings.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
 bool __fastcall String_Grow(String* self, void*, std::uint32_t n, std::uint32_t trim);
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Eos(String* self, void*, std::uint32_t n);
-void __fastcall String_Split(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -235,7 +231,7 @@ void DestroyCreditsView(std::uintptr_t view) {
 void DestroyStringInlined(std::uintptr_t address) {
     msvc6::String* const s = reinterpret_cast<msvc6::String*>(address);
     std::uint32_t m = msvc6::detail::Npos();
-    Call0(S3RE_CALL(kStringSplit, msvc6::String_Split), address);
+    reinterpret_cast<msvc6::String*>(address)->Split();
     if (s->len < m) {
         m = s->len;
     }
@@ -243,16 +239,16 @@ void DestroyStringInlined(std::uintptr_t address) {
         S3RE_CALL(kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + m, s->len - m);
         const std::uint32_t n = s->len - m;
         if (static_cast<std::uint8_t>(Call2(S3RE_CALL(kStringGrow, msvc6::String_Grow), address, n, 0)) != 0) {
-            Call1(S3RE_CALL(kStringEos, msvc6::String_Eos), address, n);
+            reinterpret_cast<msvc6::String*>(address)->Eos(n);
         }
     }
-    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), address, 1);
+    reinterpret_cast<msvc6::String*>(address)->Tidy(1);
 }
 
 // A string's destructor as ~CBriefingDialog calls it.
 void DestroyString(std::uintptr_t address) {
-    Call2(S3RE_CALL(kStringErase, msvc6::String_Erase), address, 0, msvc6::detail::Npos());
-    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), address, 1);
+    reinterpret_cast<msvc6::String*>(address)->Erase(0, msvc6::detail::Npos());
+    reinterpret_cast<msvc6::String*>(address)->Tidy(1);
 }
 
 // Deletes a dialog through its element (vbptr at +4).

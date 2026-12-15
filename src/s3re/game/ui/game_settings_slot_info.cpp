@@ -44,8 +44,6 @@ namespace s3re::game {
 // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 // ui/game_settings_local_player.cpp
-std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_t id, std::uint32_t b,
-                                                    std::uint32_t netPlayer, std::uint32_t flag);
 // ui/game_settings_players.cpp
 std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
                                             std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
@@ -53,7 +51,6 @@ std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::ui
 // ui/game_settings_vectors.cpp
 std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
 std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id);
-std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void*);
 std::uint32_t __fastcall TeamVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
 // ui/game_teams.cpp
 CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
@@ -141,10 +138,10 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
              static_cast<std::uint32_t>(info.party), static_cast<std::uint32_t>(info.race), Dword09(info), info.a,
              info.b, info.c, static_cast<std::uint32_t>(info.colour));
     const std::uintptr_t forAttach = InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index);
-    CallThis(S3RE_CALL(kAttachNetPlayer, DirkPlayer_AttachNetPlayer), forAttach, static_cast<std::uint32_t>(info.id),
-             info.netId, netPlayer, isLocal);
+    reinterpret_cast<DirkPlayer*>(forAttach)->AttachNetPlayer(static_cast<std::uint32_t>(info.id), info.netId,
+                                                              netPlayer, isLocal);
     const std::uintptr_t forLog = InlinedVectorAtResize<kSetupBytes, kSetupResizeClamp, true>(setups, index);
-    const std::uint32_t eax = CallThis(S3RE_CALL(kLogSlot, DirkPlayer_LogSlot), forLog);
+    const std::uint32_t eax = reinterpret_cast<const DirkPlayer*>(forLog)->LogSlot();
     const auto local = static_cast<std::uint8_t>(isLocal);
     if (local != 0) {
         self->local_player_id = info.id;

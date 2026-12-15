@@ -36,7 +36,6 @@
 namespace s3re::msvc6 {
 std::int32_t __cdecl HostCrt_Wcstombs(char* text, const wchar_t* wide,
                                       std::uint32_t count);                       // ../msvc6/host_crt_locale.cpp
-void __fastcall WString_Tidy(WString* self, void* /*edx*/, std::uint32_t built);  // ../msvc6/wstring.cpp
 std::int32_t __cdecl HostCrt_Mbstowcs(wchar_t* wide, const char* text,
                                       std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
 std::uint32_t __cdecl HostCrt_MbsCharacterBytes(const unsigned char* text,
@@ -194,9 +193,6 @@ S3RE_TEST(WideToNarrowString_ComparisonDetectsWrongImplementation) {
 
 namespace {
 
-constexpr std::uintptr_t kWStringTidy = 0x004286d0;  // std::wstring::_Tidy(built)
-constexpr std::uintptr_t kWStringGrow = 0x004288a0;  // std::wstring::_Grow(n, trim)
-constexpr std::uintptr_t kWStringAssign = 0x00428400;  // std::wstring::assign(x, pos, n)
 constexpr std::uintptr_t kMbstowcs = 0x00622587;  // the CRT's mbstowcs
 constexpr std::uintptr_t kMbstrlen = 0x00622543;  // the CRT's _mbsnbcnt
 constexpr std::uintptr_t kWcslen = 0x0061fe1b;    // the CRT's wcslen
@@ -220,7 +216,7 @@ S3RE_HOOK(0x0060b840, NarrowToWideString, NarrowToWideFn, Original_NarrowToWideS
 // Purpose: Converts an 8-bit string to a 16-bit text (for an edit field).
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
     msvc6::WString text{};
-    S3RE_CALL_AS(kWStringTidy, msvc6::WString_Tidy, WTidyFn)(&text, nullptr, 0);
+    text.Tidy(0);
     auto* buffer = static_cast<std::uint16_t*>(msvc6::GameOperatorNew(source->len * 2 + 2));
     if (buffer != nullptr && source->len != 0) {
         std::uint32_t position = 0;
@@ -232,7 +228,7 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
             position += S3RE_CALL_AS(kMbstrlen, msvc6::HostCrt_MbsCharacterBytes, MbstrlenFn)(characters + position,
                                                                                               source->len + 1);
             const std::uint32_t n = S3RE_CALL_AS(kWcslen, msvc6::Crt_wcslen, WcslenFn)(buffer);
-            if (S3RE_CALL_AS(kWStringGrow, msvc6::WString_Grow, WGrowFn)(&text, nullptr, n, 1)) {
+            if (text.Grow(n, 1)) {
                 std::memcpy(text.ptr, buffer, n * 2);
                 text.len = n;
                 text.ptr[n] = 0;
@@ -244,7 +240,7 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    S3RE_CALL_AS(kWStringAssign, msvc6::WString_AssignSubstr, WAssignFn)(result, nullptr, &text, 0, g_wstringNpos);
+    result->AssignSubstr(&text, 0, g_wstringNpos);
     // The local's destructor.
     if (text.ptr != nullptr) {
         auto* const count = reinterpret_cast<std::uint8_t*>(text.ptr) - 1;

@@ -54,9 +54,6 @@ namespace s3re::game {
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(void* self, void* /*edx*/,
                                                            const void* guid);            // framework/directx_input.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(void* self, void* /*edx*/);  // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_Connect(framework::CDirectPlay* self, void* /*edx*/);         // framework/directx_play.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void* /*edx*/);              // net/lobby_memory_block.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_Disconnect(framework::CDirectPlay* self, void* /*edx*/);      // framework/directx_play.cpp
 void* __fastcall DirectX_CDirectPlay_Construct(void* self, void* /*edx*/);               // framework/directx_play.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Construct(void* self,
                                                               void* /*edx*/);            // framework/directx_input.cpp
@@ -128,8 +125,8 @@ void TryInput(GameConfig* self, void* input) {
 void TryDraw(GameConfig* self, void* draw) {
     void* caught = nullptr;
     __try {
-        CallThis(S3RE_CALL(kDrawConnect, DirectX_CDirectDraw_Connect), draw, 0);
-        CallThis(S3RE_CALL(kDrawDisconnect, DirectX_CDirectDraw_Disconnect), draw);
+        reinterpret_cast<framework::CDirectDraw*>(draw)->Connect(0);
+        reinterpret_cast<framework::CDirectDraw*>(draw)->Disconnect();
         self->has_direct_draw = 1;
     } __except (Filter(GetExceptionInformation()->ExceptionRecord, kDrawCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
@@ -139,9 +136,9 @@ void TryDraw(GameConfig* self, void* draw) {
 void TryPlay(GameConfig* self, void* play) {
     void* caught = nullptr;
     __try {
-        CallThis(S3RE_CALL(kPlayOpen, DirectX_CDirectPlay_Connect), play);
-        const std::uint32_t version = CallThis(S3RE_CALL(kPlayVersion, Lobby_MemoryBlock_Size), play);
-        CallThis(S3RE_CALL(kPlayClose, DirectX_CDirectPlay_Disconnect), play);
+        reinterpret_cast<framework::CDirectPlay*>(play)->Connect();
+        const std::uint32_t version = reinterpret_cast<framework::CMemoryBlock*>(play)->Size();
+        reinterpret_cast<framework::CDirectPlay*>(play)->Disconnect();
         self->directplay = version;
     } __except (Filter(GetExceptionInformation()->ExceptionRecord, kPlayCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
@@ -151,8 +148,8 @@ void TryPlay(GameConfig* self, void* play) {
 void TrySound(GameConfig* self, void* sound) {
     void* caught = nullptr;
     __try {
-        CallThis(S3RE_CALL(kSoundConnect, DirectX_CDirectSound_Connect), sound, 0);
-        CallThis(S3RE_CALL(kSoundDisconnect, DirectX_CDirectSound_Disconnect), sound);
+        reinterpret_cast<framework::CDirectSound*>(sound)->Connect(0);
+        reinterpret_cast<framework::CDirectSound*>(sound)->Disconnect();
         self->has_direct_sound = 1;
     } __except (Filter(GetExceptionInformation()->ExceptionRecord, kSoundCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);

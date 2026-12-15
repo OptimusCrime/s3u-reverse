@@ -39,6 +39,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -48,16 +49,11 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* /*edx*/);    // framework/framework_small.cpp
 void* __fastcall Win32_CCriticalSection_Construct(void* self, void* /*edx*/);  // framework/win32_synchronize.cpp
-std::uint32_t __fastcall Win32_CEvent_Create(void* self, void* /*edx*/, std::uint32_t security,
-                                             std::uint32_t manualReset, std::uint32_t initialState,
-                                             std::uint32_t name);  // framework/win32_synchronize.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* /*edx*/, std::uint32_t a,
                                                  std::uint32_t b);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall Win32_CThread_Start(void* self, void* /*edx*/,
-                                             std::uint32_t parameter);          // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_GetTimeout(std::uint32_t kind);                  // framework/win32_app_members.cpp
 std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags);  // framework/win32_detach_module.cpp
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
@@ -69,9 +65,7 @@ using msvc6::String;
 
 constexpr std::uintptr_t kThreadConstruct = 0x0060df70;   // Win32::CThread::CThread(a, b)
 constexpr std::uintptr_t kThreadPartDestruct = 0x0060dff0;  // the CThread part's destructor (on this + 4)
-constexpr std::uintptr_t kThreadStart = 0x0060e060;       // Win32::CThread::Start(parent)
 constexpr std::uintptr_t kEventConstruct = 0x0060c510;    // Win32::CEvent::CEvent
-constexpr std::uintptr_t kEventCreate = 0x0060c530;       // Win32::CEvent::Create(a, b, c, d)
 constexpr std::uintptr_t kSectionConstruct = 0x0060d650;  // Win32::CCriticalSection::CCriticalSection
 constexpr std::uintptr_t kGetTimeout = 0x0060df50;        // Win32::GetTimeout (fastcall kind)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
@@ -198,7 +192,7 @@ constexpr std::uint32_t kSlotScalarDelete = 0;  // of the event's handle part (+
 
 // 0x5b5ff2..0x5b603b, the try block: Create, the critical section.
 void CreateEventAndSection(GameThreadFields* thread) {
-    S3RE_CALL_AS(kEventCreate, Win32_CEvent_Create, Arg4Fn)(thread->event, nullptr, 0, 1, 1, 0);
+    reinterpret_cast<framework::CEvent*>(thread->event)->Create(0, 1, 1, 0);
     thread->section =
         NewObjectFreedOnUnwind(kSectionBytes, S3RE_CALL(kSectionConstruct, Win32_CCriticalSection_Construct));
     if (thread->section == nullptr) {
@@ -258,10 +252,10 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void* /*edx*/, 
     auto* const thread = static_cast<MessagedThreadFields*>(self);
     thread->startedEvent =
         static_cast<std::uint8_t*>(NewObject(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)));
-    S3RE_CALL_AS(kEventCreate, Win32_CEvent_Create, Arg4Fn)(thread->startedEvent, nullptr, 0, 0, 0, 0);
+    reinterpret_cast<framework::CEvent*>(thread->startedEvent)->Create(0, 0, 0, 0);
     std::uint8_t* const threadPart = static_cast<std::uint8_t*>(self) + thread->vbtable[1];
-    S3RE_CALL_AS(kThreadStart, Win32_CThread_Start, Arg1Fn)(
-        threadPart, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(parent)));
+    reinterpret_cast<framework::CThread*>(threadPart)
+        ->Start(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(parent)));
     using TimeoutFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
     const std::uint32_t timeout = S3RE_CALL_AS(kGetTimeout, Win32_GetTimeout, TimeoutFn)(kTimeoutStart);
     CallVirtual(thread->startedEvent, kSlotWait, timeout, 1);

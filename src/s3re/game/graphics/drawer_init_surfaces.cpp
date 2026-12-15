@@ -45,7 +45,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall CDrawer_DoFlip(CDrawer* self, void*);  // graphics/drawer_flip.cpp
 
 namespace {
 
@@ -134,7 +133,7 @@ std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, vo
     if (ReleaseDC(surface, dc) == kSurfaceLost) {
         ReleaseDC(surface, dc);
     }
-    S3RE_CALL_AS(kDoFlip, CDrawer_DoFlip, ThisFn)(self, nullptr);
+    self->DoFlip();
     return DestroyParameter(&text);
 }
 

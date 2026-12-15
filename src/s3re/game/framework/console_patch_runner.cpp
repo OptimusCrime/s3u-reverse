@@ -88,7 +88,6 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-std::int32_t __fastcall String_CompareText(const String* self, void* /*edx*/, const char* s);  // ../msvc6/string.cpp
 std::int32_t __cdecl Crt_atoi(const char* text);                                               // ../msvc6/crt_misc.cpp
 void __cdecl Crt_sprintf();                                                    // ../msvc6/crt_format.cpp
 std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp
@@ -103,32 +102,10 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
                                                         std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(framework::CRegistryKey* self, void* /*edx*/,
-                                                        std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* /*edx*/,
-                                                       std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent, std::uint32_t subKey,
-                                                 std::uint32_t sam);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);        // framework/folded_getters.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
-                                                     std::uint32_t value);  // framework/win32_registry.cpp
 void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*,
                                                    const void* key);  // framework/console_patch_keys.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
-                                                      std::uint32_t index);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey* self, void* /*edx*/,
-                                                   std::uint32_t other);                // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* /*edx*/);         // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t index, std::uint32_t name,
-                                                    std::uint32_t nameLength, std::uint32_t keyClass,
-                                                    std::uint32_t classLength,
-                                                    std::uint32_t lastWrite);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent,
-                                                   std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options,
-                                                   std::uint32_t sam, std::uint32_t security,
-                                                   std::uint32_t disposition);     // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
                                                       msvc6::String value,
@@ -156,15 +133,9 @@ constexpr std::uintptr_t kSubKeyCount = 0x006171f0;    // Win32::CRegistryKey::G
 constexpr std::uintptr_t kEnumKey = 0x00616f90;        // Win32::CRegistryKey::EnumKey
 constexpr std::uintptr_t kGetSubKey = 0x00617220;      // Win32::CRegistryKey::GetSubKey (by value)
 constexpr std::uintptr_t kDeleteDonePatchKeys = 0x00408f10;  // CConsoleThread::DeleteDonePatchKeys
-constexpr std::uintptr_t kCompareText = 0x0040a0e0;    // std::string::compare_cstr
-constexpr std::uintptr_t kFromTextN = 0x00401a10;      // std::string::string_from_cstr (s, n)
-constexpr std::uintptr_t kFromSubstrDefault = 0x00408cc0;  // std::string::string_substr_default
 constexpr std::uintptr_t kConcatChars = 0x00401c70;    // std::string::string_concat_cstr (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;   // std::string::string_concat_string (fastcall)
 constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;  // std::string::string_concat_cstr_left (fastcall)
-constexpr std::uintptr_t kErase = 0x00407b10;          // std::string::erase
-constexpr std::uintptr_t kTidy = 0x00402170;           // std::string::_Tidy
-constexpr std::uintptr_t kTidyFree = 0x00401d20;       // std::string::_Tidy_free (unwind actions)
 constexpr std::uintptr_t kDestroy = 0x00401b60;        // std::string::~string
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error (fastcall)
 constexpr std::uintptr_t kAtoi = 0x0061f39d;           // atoi (CRT)
@@ -213,11 +184,11 @@ const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 std::uint32_t Npos() { return msvc6::detail::Npos(); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 void Destroy(String* s) { CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), s); }
-void TidyFree(String* s) { CallThis(S3RE_CALL(kTidyFree, msvc6::String_TidyFree), s); }
+void TidyFree(String* s) { s->TidyFree(); }
 // The out-of-line erase (0x407b10), then _Tidy(true).
 void EraseAndFree(String* s) {
-    CallThis(S3RE_CALL(kErase, msvc6::String_Erase), s, 0, Npos());
-    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), s, 1);
+    s->Erase(0, Npos());
+    s->Tidy(1);
 }
 void Assign(String* target, const String* source) {
     msvc6::String_AssignSubstr(target, nullptr, source, 0, Npos());
@@ -237,7 +208,7 @@ void SetString(const RegistryKey* key, const String& name, const String& value) 
 }
 void SetText(const RegistryKey* key, const String& name, const char* text) {
     String value{};
-    CallThis(S3RE_CALL(kFromTextN, msvc6::String_FromChars), &value, Word(text), 0xFFFFFFFFu);
+    value.FromChars(text, 0xFFFFFFFFu);
     SetString(key, name, value);
 }
 
@@ -292,18 +263,17 @@ struct Runner {
 // 0x407d15..0x407e25: the first try block's body.
 void ReadPatchSettings(Runner* r) {
     r->inPatch = 0;
-    if (AlOf(CallThis(S3RE_CALL(kValueExists, Win32_CRegistryKey_ValueExists), &r->patches,
-                      Word(CStr(&g_patchInPatchValueName.get()))))) {
-        r->inPatch = CallThis(S3RE_CALL(kQueryDword, Win32_CRegistryKey_QueryDword), &r->patches,
-                              Word(ValueName(g_patchInPatchValueName)));
+    if (AlOf(reinterpret_cast<framework::CRegistryKey*>(&r->patches)
+                 ->ValueExists(Word(CStr(&g_patchInPatchValueName.get()))))) {
+        r->inPatch = reinterpret_cast<framework::CRegistryKey*>(&r->patches)
+                         ->QueryDword(Word(ValueName(g_patchInPatchValueName)));
     }
-    if (!AlOf(CallThis(S3RE_CALL(kValueExists, Win32_CRegistryKey_ValueExists), &r->patches,
-                       Word(CStr(&g_patchConvertValueName.get()))))) {
+    if (!AlOf(reinterpret_cast<framework::CRegistryKey*>(&r->patches)
+                  ->ValueExists(Word(CStr(&g_patchConvertValueName.get()))))) {
         return;
     }
     ReadString(&r->patches, g_patchConvertValueName, &r->convertValue);
-    if (CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), &r->convertValue,
-                 Word(texts::kZeroText.c_str())) != 0) {
+    if (static_cast<std::uint32_t>(r->convertValue.CompareText(texts::kZeroText.c_str())) != 0) {
         r->converting = true;
         r->convertNumber = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(CStr(&r->convertValue));
         GameDebugLog(texts::kPatchRunLog, r->convertNumber);
@@ -314,19 +284,17 @@ void ReadPatchSettings(Runner* r) {
 void OpenCurrentPatch(Runner* r) {
     ReadString(&r->patches, g_patchKeyNameValueName, &r->keyName);
     const char* const name = CStr(&r->keyName);
-    CallThis(S3RE_CALL(kKeyOpen, Win32_CRegistryKey_Open), &r->patch,
-             CallThis(S3RE_CALL(kKeyHandle, Folded_GetMember4), &r->patches), Word(name), kKeyAllAccess);
+    reinterpret_cast<framework::CRegistryKey*>(&r->patch)->Open(
+        CallThis(S3RE_CALL(kKeyHandle, Folded_GetMember4), &r->patches), Word(name), kKeyAllAccess);
     ReadString(&r->patch, g_patchFileValueName, &r->fileName);
 }
 
 // 0x407f3e..0x407fe3 and 0x40819f..0x4081fa.
 void CheckCurrentPatch(Runner* r) {
-    if (static_cast<std::int32_t>(CallThis(S3RE_CALL(kQueryDword, Win32_CRegistryKey_QueryDword), &r->patch,
-                                           Word(ValueName(g_patchValue7a7758Name)))) == g_versionNumber.get()) {
-        CallThis(S3RE_CALL(kSetDword, Win32_CRegistryKey_SetDword), &r->patch, Word(ValueName(g_patchDoneValueName)),
-                 1);
-        CallThis(S3RE_CALL(kSetDword, Win32_CRegistryKey_SetDword), &r->patches,
-                 Word(ValueName(g_patchInPatchValueName)), 0);
+    if (static_cast<std::int32_t>(reinterpret_cast<framework::CRegistryKey*>(&r->patch)->QueryDword(
+            Word(ValueName(g_patchValue7a7758Name)))) == g_versionNumber.get()) {
+        reinterpret_cast<framework::CRegistryKey*>(&r->patch)->SetDword(Word(ValueName(g_patchDoneValueName)), 1);
+        reinterpret_cast<framework::CRegistryKey*>(&r->patches)->SetDword(Word(ValueName(g_patchInPatchValueName)), 0);
         SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
         String path{};
         CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &path, &g_gameFolder.get(), &r->fileName);
@@ -346,8 +314,7 @@ void CheckCurrentPatch(Runner* r) {
         return;
     }
     r->inPatch = 0;
-    CallThis(S3RE_CALL(kSetDword, Win32_CRegistryKey_SetDword), &r->patches, Word(ValueName(g_patchInPatchValueName)),
-             0);
+    reinterpret_cast<framework::CRegistryKey*>(&r->patches)->SetDword(Word(ValueName(g_patchInPatchValueName)), 0);
     SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
     CallThis(S3RE_CALL(kDeleteDonePatchKeys, CConsoleThread_DeleteDonePatchKeys), r->self, Word(&r->patches));
 }
@@ -357,12 +324,11 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
     if (number == 0 || number >= r->lastIndex) {
         return;
     }
-    if (CallThis(S3RE_CALL(kQueryDword, Win32_CRegistryKey_QueryDword), &r->patch,
-                 Word(ValueName(g_patchDoneValueName))) != 0) {
+    if (reinterpret_cast<framework::CRegistryKey*>(&r->patch)->QueryDword(Word(ValueName(g_patchDoneValueName))) != 0) {
         return;
     }
     ReadString(&r->patch, g_patchFileValueName, nullptr);
-    CallThis(S3RE_CALL(kQueryDword, Win32_CRegistryKey_QueryDword), &r->patch, Word(ValueName(g_patchValue7a7758Name)));
+    reinterpret_cast<framework::CRegistryKey*>(&r->patch)->QueryDword(Word(ValueName(g_patchValue7a7758Name)));
     r->lastIndex = number;
     ReadString(&r->patch, g_patchFileValueName, &r->fileName);
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
@@ -375,7 +341,7 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
             TidyFree(&temp);
         }
     }
-    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &temp, 1);
+    temp.Tidy(1);
 }
 
 template <typename Body>
@@ -393,9 +359,9 @@ bool TryCHResult(Body body) {
 // 0x408042..0x408074: patch = patches.GetSubKey(index), through a temporary.
 void OpenSubKey(Runner* r, std::uint32_t index) {
     RegistryKey temp{};
-    CallThis(S3RE_CALL(kGetSubKey, Win32_CRegistryKey_GetSubKey), &r->patches, Word(&temp), index);
+    reinterpret_cast<framework::CRegistryKey*>(&r->patches)->GetSubKey(Word(&temp), index);
     __try {
-        CallThis(S3RE_CALL(kKeyAssign, Win32_CRegistryKey_Assign), &r->patch, Word(&temp));
+        reinterpret_cast<framework::CRegistryKey*>(&r->patch)->Assign(Word(&temp));
     } __finally {
         CallThis(S3RE_CALL(kKeyDestruct, Win32_CRegistryKey_Destroy), &temp);
     }
@@ -404,12 +370,12 @@ void OpenSubKey(Runner* r, std::uint32_t index) {
 // 0x407ff8..0x408264: the lowest-numbered patch not installed yet.
 void FindPendingPatch(Runner* r) {
     const std::int32_t count =
-        static_cast<std::int32_t>(CallThis(S3RE_CALL(kSubKeyCount, Win32_CRegistryKey_GetSubKeyCount), &r->patches));
+        static_cast<std::int32_t>(reinterpret_cast<framework::CRegistryKey*>(&r->patches)->GetSubKeyCount());
     for (std::int32_t i = 0; i < count; ++i) {
         char name[kKeyNameBytes];
         std::uint32_t size = kKeyNameBytes;
-        if (!AlOf(CallThis(S3RE_CALL(kEnumKey, Win32_CRegistryKey_EnumKey), &r->patches, i, Word(name), Word(&size), 0,
-                           0, 0))) {
+        if (!AlOf(reinterpret_cast<framework::CRegistryKey*>(&r->patches)
+                      ->EnumKey(i, Word(name), Word(&size), 0, 0, 0))) {
             continue;
         }
         const auto number = static_cast<std::uint32_t>(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(name));
@@ -474,7 +440,7 @@ using ExeclFn = int(__cdecl*)(const char*, ...);
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, int(__cdecl*)(char*, const char*, int))(text, texts::kIntFormat,
                                                                                        r->convertNumber);
     SetText(&r->patches, g_patchConvertValueName, text);
-    CallThis(S3RE_CALL(kKeyClose, Win32_CRegistryKey_Close), &r->patches);
+    reinterpret_cast<framework::CRegistryKey*>(&r->patches)->Close();
     GameDebugLog(texts::kPatchStartConvert);
     Assign(&r->folder, &g_gameFolder.get());
     char number[kNumberBytes];
@@ -506,14 +472,13 @@ using ExeclFn = int(__cdecl*)(const char*, ...);
 
 // 0x408743..0x408cb3: the patch through Update.exe; the game ends.
 [[noreturn]] void RunPatch(Runner* r) {
-    CallThis(S3RE_CALL(kSetDword, Win32_CRegistryKey_SetDword), &r->patches, Word(ValueName(g_patchInPatchValueName)),
-             r->inPatch + 1);
+    reinterpret_cast<framework::CRegistryKey*>(&r->patches)
+        ->SetDword(Word(ValueName(g_patchInPatchValueName)), r->inPatch + 1);
     String keyName{};
-    CallThis(S3RE_CALL(kFromSubstrDefault, msvc6::String_FromSubstrDefault), &keyName, Word(&r->keyName), 0,
-             0xFFFFFFFFu);
+    keyName.FromSubstrDefault(&r->keyName, 0, 0xFFFFFFFFu);
     SetString(&r->patches, g_patchKeyNameValueName, keyName);
     SetText(&r->patches, g_patchConvertValueName, texts::kOneText);
-    CallThis(S3RE_CALL(kKeyClose, Win32_CRegistryKey_Close), &r->patches);
+    reinterpret_cast<framework::CRegistryKey*>(&r->patches)->Close();
     Assign(&r->folder, &g_gameFolder.get());
     String target{};
     CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &target, &r->folder, &r->fileName);
@@ -561,8 +526,8 @@ void RunWithLocals(Runner* r) {
     if (g_optionNoPatch.get() != 0) {
         return;
     }
-    CallThis(S3RE_CALL(kKeyCreate, Win32_CRegistryKey_Create), &r->patches, kHkeyLocalMachine,
-             Word(CStr(&g_patchesKeyPath.get())), 0, 0, kKeyAllAccess, 0, 0);
+    reinterpret_cast<framework::CRegistryKey*>(&r->patches)
+        ->Create(kHkeyLocalMachine, Word(CStr(&g_patchesKeyPath.get())), 0, 0, kKeyAllAccess, 0, 0);
     TryCHResult([r] { ReadPatchSettings(r); });
     if (r->inPatch != 0 && !TryCHResult([r] { OpenCurrentPatch(r); })) {
         r->inPatch = 0;

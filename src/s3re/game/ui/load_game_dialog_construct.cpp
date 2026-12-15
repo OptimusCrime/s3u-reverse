@@ -86,16 +86,12 @@ std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rec
 std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived);
 // ui/ui_control_members.cpp
-std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CStaticText_SetFormat(ui::CStaticText* self, void*, std::uint32_t format);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_list_view_columns.cpp
 void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
                                               std::uint32_t width, std::uint32_t a, std::uint32_t listener);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
 
 namespace {
 
@@ -263,11 +259,11 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
 
         CallThis(S3RE_CALL(kAddColumn, CListView_AddColumnWithTextId), self + kList, kNameColumnText, 0, 200, 0, 0);
         CallThis(S3RE_CALL(kAddColumn, CListView_AddColumnWithTextId), self + kList, kSecondColumnText, 0, 200, 0, 0);
-        CallThis(S3RE_CALL(kSetTooltip, CControl_SetTooltipTextId), self + kList, kListTooltip);
+        reinterpret_cast<ui::CControl*>(self + kList)->SetTooltipTextId(kListTooltip);
         Field(self, kListSelectFunctor) = static_cast<std::uint32_t>(self + kSelectFunctor);
         CallVirtual(ElementAt(self + kList + 4), kSlotShow, 1);
-        CallThis(S3RE_CALL(kSetFontType, CStaticText_SetFontType), self + kTitle, 7);
-        CallThis(S3RE_CALL(kSetFormat, CStaticText_SetFormat), self + kTitle, 0x25);
+        reinterpret_cast<ui::CStaticText*>(self + kTitle)->SetFontType(7);
+        reinterpret_cast<ui::CStaticText*>(self + kTitle)->SetFormat(0x25);
         Field(self, kSavedGamesFunctor) = static_cast<std::uint32_t>(self + kTabFunctor);
         Field(self, kCampaignsFunctor) = static_cast<std::uint32_t>(self + kTabFunctor);
         const std::uint8_t campaign = Byte(self, kCampaignTab);
@@ -275,11 +271,11 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         CallThis(kSetChecked, self + kCampaignsButton, static_cast<std::uint32_t>(Byte(self, kCampaignTab)));
 
         const std::uintptr_t group = self + kGroupPart;
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kSavedGamesButton));
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kCampaignsButton));
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, self + kTitle);
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kList));
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kLoadButton));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kSavedGamesButton));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kCampaignsButton));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kTitle);
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kList));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kLoadButton));
         CallThis(S3RE_CALL(kFillList, LoadGameDialog_FillList), self);
     } __finally {
         if (AbnormalTermination()) {

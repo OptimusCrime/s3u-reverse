@@ -90,7 +90,6 @@ std::uint32_t __fastcall GameConfig_CampaignMissionCD(GameConfig*, void*, std::i
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_Dword28(const GameConfig* self, void*);
 // framework/game_config_members.cpp
-void __fastcall GameConfig_SetCampaignId(GameConfig* self, void*, std::int32_t id, std::uint32_t add);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/briefing_audio.cpp
@@ -113,7 +112,6 @@ std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, st
 std::uint32_t __fastcall CStaticFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t frame);
 std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_text_control_constructors.cpp
 std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived);
@@ -448,11 +446,11 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
         Field(self, kBackResult) = 1;
         Field(self, kStartFunctorField) = static_cast<std::uint32_t>(self + kFunctor);
         const std::uintptr_t group = self + kGroupPart;
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kBriefingView));
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kSecondView));
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, self + kFrame);
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kBackButton));
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kStartButton));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kBriefingView));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kSecondView));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kFrame);
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kBackButton));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kStartButton));
         CallThis(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, self + kStartButton);
         CallThis(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, self + kBackButton);
 
@@ -536,13 +534,11 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
             const std::int32_t current = Int(self, kMission);
             if (current < 2 * kGroupSize) {
                 for (std::int32_t i = 0; i <= Int(self, kMission) % 8; ++i) {
-                    CallThis(S3RE_CALL(kSetCampaignId, GameConfig_SetCampaignId), g_config.address(),
-                             Int(self, kMission) / 8 * 8 + i, 1);
+                    g_config.get().SetCampaignId(Int(self, kMission) / 8 * 8 + i, 1);
                 }
             } else {
                 for (std::int32_t i = 0; i <= Int(self, kMission) % 12; ++i) {
-                    CallThis(S3RE_CALL(kSetCampaignId, GameConfig_SetCampaignId), g_config.address(),
-                             12 * ((Int(self, kMission) - 48) / 12 + 4) + i, 1);
+                    g_config.get().SetCampaignId(12 * ((Int(self, kMission) - 48) / 12 + 4) + i, 1);
                 }
             }
         }

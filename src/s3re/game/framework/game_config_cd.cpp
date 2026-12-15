@@ -59,7 +59,6 @@
 namespace s3re::msvc6 {
 std::int32_t __cdecl HostCrt_Access(const char* path, std::uint32_t mode);           // ../msvc6/host_crt_files.cpp
 std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text);  // ../msvc6/string_search.cpp
-std::int32_t __fastcall String_CompareText(const String* self, void* /*edx*/, const char* s);  // ../msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -67,11 +66,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*,
                                                         std::int32_t kind);  // framework/game_config.cpp
-msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, msvc6::String* out,
-                                                std::uint32_t index);           // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);  // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_FindCDByValue(GameConfig* self, void*,
-                                                  std::int32_t which);  // framework/game_config_fields.cpp
 
 namespace {
 
@@ -87,8 +81,6 @@ constexpr std::uint32_t kAccessExists = 0;
 constexpr std::uint32_t kAccessWrite = 2;
 
 constexpr std::uintptr_t kPathIndexForFileKind = 0x00414050;  // GameConfig::PathIndexForFileKind
-constexpr std::uintptr_t kPathString = 0x00412b00;            // GameConfig::PathString
-constexpr std::uintptr_t kGfxGroup61 = 0x00413be0;            // GameConfig::GfxGroup61
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 
@@ -309,7 +301,7 @@ void AssignPathPlus(const GameConfig* config, String* folder, std::int32_t kind,
     const std::int32_t index =
         S3RE_CALL_AS(kPathIndexForFileKind, GameConfig_PathIndexForFileKind, PathIndexFn)(config, nullptr, kind);
     String path;
-    S3RE_CALL_AS(kPathString, GameConfig_PathString, PathStringFn)(config, nullptr, &path, index);
+    config->PathString(&path, index);
     String joined;
     msvc6::String_ConcatChars(&joined, &path, suffix);
     msvc6::String_AssignSubstr(folder, nullptr, &joined, 0, msvc6::detail::Npos());
@@ -325,7 +317,7 @@ void AssignPathPlus(const GameConfig* config, String* folder, std::int32_t kind,
 // The add-on CD's folder (002) when the configuration says so, else 001.
 const char* AddOnSuffix(const GameConfig* config) {
     const bool group61 =
-        static_cast<std::uint8_t>(S3RE_CALL_AS(kGfxGroup61, GameConfig_GfxGroup61, GetterFn)(config, nullptr)) != 0;
+        static_cast<std::uint8_t>(config->GfxGroup61()) != 0;
     const bool secondAddOn = !group61 && config->dwords74[5] != 0;  // +0x88
     return secondAddOn ? texts::kVideoFolderAddOn2.c_str() : texts::kVideoFolderAddOn1.c_str();
 }
@@ -656,10 +648,8 @@ S3RE_TEST(GameConfigSetCDDrive_ComparisonDetectsWrongImplementation) {
 
 namespace {
 
-constexpr std::uintptr_t kFindCDByValue = 0x004131b0;  // GameConfig::FindCDByValue (thiscall which)
 constexpr std::uintptr_t kFindCDDrive = 0x004137e0;
 constexpr std::uintptr_t kSetCDDrive = 0x00412830;
-constexpr std::uintptr_t kCompareText = 0x0040a0e0;   // std::string::compare(const char*)
 constexpr std::uintptr_t kNotEqualText = 0x00413ad0;  // operator!=(const string&, const char*)
 
 constexpr std::int32_t kGroupMain = -1;    // CD 1, CD 2, the mission CD, the Amazons CD
@@ -680,7 +670,7 @@ using NotEqualTextFn = std::uint32_t(__fastcall*)(const String* left, const char
 
 bool FindByValue(GameConfig* config, std::int32_t which) {
     return static_cast<std::uint8_t>(
-               S3RE_CALL_AS(kFindCDByValue, GameConfig_FindCDByValue, FindByValueFn)(config, nullptr, which)) != 0;
+               config->FindCDByValue(which)) != 0;
 }
 
 bool NotEmptyText(const String* s) {
@@ -770,15 +760,14 @@ std::uint32_t __fastcall GameConfig_FindCD(GameConfig* self, void*, std::int32_t
         msvc6::String_AssignSubstr(&root, nullptr, &found, 0, msvc6::detail::Npos());
         framework::CallEraseAndFree(&found);
     }
-    const bool rootEmpty = S3RE_CALL_AS(kCompareText, msvc6::String_CompareText, CompareTextFn)(
-                               &root, nullptr, texts::kEmpty.c_str()) == 0;
+    const bool rootEmpty = root.CompareText(texts::kEmpty.c_str()) == 0;
     if (rootEmpty && NotEmptyText(&secondFile)) {
         String found;
         S3RE_CALL_AS(kFindCDDrive, GameConfig_FindCDDrive, FindCDDriveCallFn)(&found, &secondFile);
         msvc6::String_AssignSubstr(&root, nullptr, &found, 0, msvc6::detail::Npos());
         msvc6::String_Destroy(&found, nullptr);
     }
-    S3RE_CALL_AS(kSetCDDrive, GameConfig_SetCDDrive, SetCDDriveCallFn)(self, nullptr, *which, &root);
+    self->SetCDDrive(*which, &root);
     const bool result = NotEmptyText(&root);
     msvc6::String_Destroy(&root, nullptr);
     msvc6::String_Destroy(&secondFile, nullptr);

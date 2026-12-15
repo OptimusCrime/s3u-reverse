@@ -56,6 +56,7 @@
 #include "test/scene.h"
 #include "game/call.h"
 #include "game/fileformats/map_file_test_support.h"
+#include "game/framework/framework_layout.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -85,14 +86,9 @@ std::uint32_t __fastcall Win32_CMutex_Create(void* self, void* /*edx*/, std::uin
                                              std::uint32_t initialOwner,
                                              std::uint32_t name);            // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
-std::uint32_t __fastcall Win32_CEvent_Create(void* self, void* /*edx*/, std::uint32_t security,
-                                             std::uint32_t manualReset, std::uint32_t initialState,
-                                             std::uint32_t name);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self,
                                                          void*);  // framework/console_command_line.cpp
-std::uint32_t __fastcall GameConfig_ParseCommandLine(
-    GameConfig* self, void*, const msvc6::String* line);  // framework/console_config_command_line.cpp
-std::uint32_t __fastcall Win32_CThread_SetPriority(void* self, void* /*edx*/,
+std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/,
                                                    std::uint32_t priority);      // framework/win32_synchronize.cpp
 void __fastcall CConsoleThread_InstallMissionCDGraphics(void* /*self*/, void*);  // framework/console_mission_cd.cpp
 void __fastcall CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/, void*);  // framework/console_map_renaming.cpp
@@ -118,12 +114,8 @@ constexpr std::uintptr_t kEventCreate = 0x0060c530;      // Win32::CEvent::Creat
 constexpr std::uintptr_t kReadSettings = 0x0040d700;     // GameConfig::ReadSettings
 constexpr std::uintptr_t kMbsrchr = 0x0061f783;          // _mbsrchr (CRT)
 S3RE_CODE_CONSTANT std::uintptr_t kConstructSubstr = S3RE_CODE(0x004078a0, String_FromSubstr);  // string(x, pos, n, alloc)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;     // assign(x, pos, n)
-constexpr std::uintptr_t kErase = 0x00407b10;            // erase(pos, n)
-constexpr std::uintptr_t kTidy = 0x00402170;             // _Tidy(built)
 constexpr std::uintptr_t kConcat = 0x004077f0;           // string_concat_string (fastcall)
 S3RE_CODE_CONSTANT std::uintptr_t kDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // ~string
-constexpr std::uintptr_t kTidyFree = 0x00401d20;         // _Tidy_free (_Tidy(true))
 constexpr std::uintptr_t kFromText = 0x00407a50;         // string(const char*, alloc)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uintptr_t kParseThreadCommandLine = 0x00405e50;  // CConsoleThread::ParseCommandLine
@@ -194,23 +186,22 @@ std::uint32_t CallCdecl(Target address, Args... args) {
 
 void MakeEmpty(String* s) {
     s->allocator = kAllocator;
-    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), s, 0u);
+    s->Tidy(0u);
 }
 void EraseAndFree(String* s) {
-    CallThis(S3RE_CALL(kErase, msvc6::String_Erase), s, 0u, msvc6::detail::Npos());
-    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), s, 1u);
+    s->Erase(0u, msvc6::detail::Npos());
+    s->Tidy(1u);
 }
 
 // The unwind actions of the EH map 0x66b428.
-void TidyFreeOnUnwind(String* s) { CallThis(S3RE_CALL(kTidyFree, msvc6::String_TidyFree), s); }
+void TidyFreeOnUnwind(String* s) { s->TidyFree(); }
 void DestroyOnUnwind(String* s) { CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), s); }
 
 // EraseAndFree with the erase's EH state (states 6, 7, 12, 22, 23, 24):
 // the string freed with _Tidy_free if the erase throws.
 void EraseAndFreeUnwinding(String* s) {
-    framework::UndoOnUnwind([&] { CallThis(S3RE_CALL(kErase, msvc6::String_Erase), s, 0u, msvc6::detail::Npos()); },
-                            [&] { TidyFreeOnUnwind(s); });
-    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), s, 1u);
+    framework::UndoOnUnwind([&] { s->Erase(0u, msvc6::detail::Npos()); }, [&] { TidyFreeOnUnwind(s); });
+    s->Tidy(1u);
 }
 
 // framework::AssignThroughConstructors (the same calls) with the EH states
@@ -261,7 +252,7 @@ void CreateSynchronization(ConsoleThreadStart* thread) {
         S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(texts::kLpMouseTypeChanged.c_str(),
                                                                          texts::kConsoleInitFile.c_str(), kEventLine);
     }
-    CallThis(S3RE_CALL(kEventCreate, Win32_CEvent_Create), g_mouseTypeChanged.get(), 0u, 0u, 0u, 0u);
+    reinterpret_cast<framework::CEvent*>(g_mouseTypeChanged.get())->Create(0u, 0u, 0u, 0u);
 }
 
 // 5. (0x40b4b6..0x40b61e)
@@ -280,12 +271,12 @@ void SetGameFolder() {
     String folder;
     framework::UndoOnUnwind(  // state 4
         [&] {
-            CallThis(S3RE_CALL(kConstructSubstr, msvc6::String_FromSubstr), &folder, &program, 0u, folderLength,
+            folder.FromSubstr(&program, 0u, folderLength,
                      &kAllocatorByte);
             framework::UndoOnUnwind(  // state 5
                 [&] {
-                    CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &g_gameFolder.get(), &folder, 0u,
-                             msvc6::detail::Npos());
+                    reinterpret_cast<msvc6::String*>(&g_gameFolder.get())
+                        ->AssignSubstr(&folder, 0u, msvc6::detail::Npos());
                 },
                 [&] { DestroyOnUnwind(&folder); });
             EraseAndFreeUnwinding(&folder);  // state 6
@@ -306,7 +297,7 @@ void ParseCommandLines(ConsoleThreadStart* thread) {
     }
     framework::UndoOnUnwind(
         [&] {
-            CallThis(S3RE_CALL(kParseConfigCommandLine, GameConfig_ParseCommandLine), &g_config.get(), &line);
+            g_config.get().ParseCommandLine(&line);
         },  // state 11
         [&] { DestroyOnUnwind(&line); });
     EraseAndFreeUnwinding(&line);  // state 12

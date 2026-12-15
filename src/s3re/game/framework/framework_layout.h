@@ -38,6 +38,11 @@ struct CWin32Handle {
     std::uint32_t vtable;  // +0x00
     std::uint32_t handle;  // +0x04
     std::uint32_t owned;   // +0x08 1: closed by Close (probably "close on destruction")
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Close();
+    std::uint32_t Set(std::uint32_t handle, std::uint32_t owned);
+    // </generated methods>
 };
 static_assert(sizeof(CWin32Handle) == 0xc);
 
@@ -107,15 +112,33 @@ struct CLock {
 };
 static_assert(sizeof(CLock) == 4);
 
-// Win32::CWaitable (also the layout of Win32::CEvent): a CWin32Handle
+// Win32::CWin32Waitable (an object a thread can wait for): a CWin32Handle
 // sub-object at +4.
 struct CWaitable {
     std::uint32_t vtable;  // +0x00
     CWin32Handle handle;   // +0x04 (its vtable is the second vtable of the object)
     std::uint32_t unk10;   // +0x10
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t IsSame(void* other);
+    std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout);
+    // </generated methods>
 };
 static_assert(offsetof(CWaitable, handle) == 0x04);
 static_assert(offsetof(CWaitable, unk10) == 0x10);
+
+// Win32::CEvent: a CWaitable whose handle is a Windows event.
+struct CEvent {
+    CWaitable waitable;  // +0x00
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Create(std::uint32_t security, std::uint32_t manualReset, std::uint32_t initialState, std::uint32_t name);
+    std::uint32_t Pulse();
+    std::uint32_t Reset();
+    std::uint32_t Set();
+    // </generated methods>
+};
+static_assert(sizeof(CEvent) == 0x14);
 
 // Win32::CThread: a CWaitable plus the thread's start parameters.
 struct CThread {
@@ -126,6 +149,14 @@ struct CThread {
     std::uint32_t unk1c;   // +0x1c first constructor argument
     std::uint32_t unk20;   // +0x20 second constructor argument
     std::uint32_t unk24;   // +0x24 the parent thread (CThread::Start's argument; HandleUnhandledException tells it)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Equal(const void* other);
+    void HandleUnhandledException(std::uint32_t kind, void* exception);
+    std::uint32_t OnStart();
+    std::uint32_t SetPriority(std::uint32_t priority);
+    std::uint32_t Start(std::uint32_t parameter);
+    // </generated methods>
 };
 static_assert(offsetof(CThread, threadId) == 0x14);
 static_assert(offsetof(CThread, unk1c) == 0x1c);
@@ -746,3 +777,7 @@ static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 #include "game/framework/offscreen_surface_methods.h"
 #include "game/framework/critical_section_methods.h"
 #include "game/framework/lock_methods.h"
+#include "game/framework/win32_handle_methods.h"
+#include "game/framework/waitable_methods.h"
+#include "game/framework/event_methods.h"
+#include "game/framework/thread_methods.h"

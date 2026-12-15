@@ -39,11 +39,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(void* self, void*,
                                                             std::uint32_t* quitCode);  // framework/win32_timer.cpp
-std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* /*edx*/, std::uint32_t handle,
-                                                std::uint32_t owned);  // framework/framework_small.cpp
-std::uint32_t __fastcall Win32_CEvent_Create(void* self, void* /*edx*/, std::uint32_t security,
-                                             std::uint32_t manualReset, std::uint32_t initialState,
-                                             std::uint32_t name);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
 std::uint32_t __fastcall Win32_CTimer_Start(framework::CTimer* self, void*, const std::int64_t* due,
                                             std::uint32_t period, std::uint32_t resume);  // framework/win32_timer.cpp
@@ -107,11 +102,11 @@ std::uint32_t __fastcall Win32_CTimer_Create(TimerFields* self, void*, std::uint
     if (self->creator != 0) {
         using CreatorFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
         const std::uint32_t handle = reinterpret_cast<CreatorFn>(static_cast<std::uintptr_t>(self->creator))(a, b, c);
-        return CallThis(S3RE_CALL(kHandleSet, Win32_CWin32Handle_Set), handlePart, handle, 1);
+        return reinterpret_cast<framework::CWin32Handle*>(handlePart)->Set(handle, 1);
     }
-    CallThis(S3RE_CALL(kEventCreate, Win32_CEvent_Create), self->event, a, b, 0, c);
+    reinterpret_cast<framework::CEvent*>(self->event)->Create(a, b, 0, c);
     const std::uint32_t handle = CallThis(S3RE_CALL(kGetMember4, Folded_GetMember4), self->event + 4);
-    return CallThis(S3RE_CALL(kHandleSet, Win32_CWin32Handle_Set), handlePart, handle, 0);
+    return reinterpret_cast<framework::CWin32Handle*>(handlePart)->Set(handle, 0);
 }
 
 // Purpose: Starts the timer to fire every `ms` milliseconds (the first time

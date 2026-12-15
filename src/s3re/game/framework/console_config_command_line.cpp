@@ -45,8 +45,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, std::uint32_t pos,
-                                     std::uint32_t n);  // ../msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -75,11 +73,7 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kFindText = 0x00409b40;         // find(s, pos, n) (ours)
 constexpr std::uintptr_t kCharAt = 0x00414370;           // operator[](pos) const (ours)
-constexpr std::uintptr_t kConstructSubstr = 0x004078a0;  // string(x, pos, n, alloc) (ours)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;     // assign(x, pos, n) (ours)
-constexpr std::uintptr_t kErase = 0x00407b10;            // erase(pos, n) (ours)
 constexpr std::uintptr_t kTidy = 0x00402170;             // _Tidy(built) (ours)
 // The old iostream library (MSVCIRT, statically linked; platform).
 constexpr std::uintptr_t kOfstreamConstruct = 0x0061ccc8;  // ofstream::ofstream() (+ vbase flag)
@@ -141,7 +135,7 @@ void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cas
 
 std::uint32_t Find(const String* line, const GameText& text, std::uint32_t from) {
     const char* s = text.c_str();
-    return CallThis(S3RE_CALL(kFindText, msvc6::String_Find), line, s, from, msvc6::detail::Length(s));
+    return line->Find(s, from, msvc6::detail::Length(s));
 }
 char CharAt(const String* line, std::uint32_t pos) {
     return *static_cast<const char*>(AsPointer(CallThis(S3RE_CALL(kCharAt, msvc6::String_IndexConst), line, pos)));
@@ -170,11 +164,11 @@ bool TakeArgument(const String* line, const GameText& option, std::uint32_t opti
         return false;
     }
     String argument;
-    CallThis(S3RE_CALL(kConstructSubstr, msvc6::String_FromSubstr), &argument, line, begin, last - begin + 1,
+    argument.FromSubstr(line, begin, last - begin + 1,
              &kAllocatorByte);
-    CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), target, &argument, 0u, msvc6::detail::Npos());
-    CallThis(S3RE_CALL(kErase, msvc6::String_Erase), &argument, 0u, msvc6::detail::Npos());
-    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &argument, 1u);
+    target->AssignSubstr(&argument, 0u, msvc6::detail::Npos());
+    argument.Erase(0u, msvc6::detail::Npos());
+    argument.Tidy(1u);
     return true;
 }
 
@@ -241,7 +235,7 @@ void WriteVersionFile(const String* fileName) {
 std::uint32_t __fastcall GameConfig_ParseCommandLine(GameConfig* self, void*, const String* line) {
     String fileName;
     fileName.allocator = kAllocator;
-    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &fileName, 0u);
+    fileName.Tidy(0u);
     if (Find(line, texts::kOptionMesse, 0) != kNotFound) {
         self->dwords74[6] = kMesseWidth;   // +0x8c
         self->dwords74[7] = kMesseHeight;  // +0x90

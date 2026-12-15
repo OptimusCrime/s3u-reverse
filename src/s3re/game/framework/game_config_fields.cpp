@@ -49,8 +49,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall GameConfig_FindCD(GameConfig* self, void*,
-                                           std::int32_t* which);  // framework/game_config_cd.cpp
 
 using ConfigFieldGetFn = std::uint32_t(__fastcall*)(const GameConfig* self, void* edx);
 using ConfigFieldSetFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::uint32_t value);
@@ -236,9 +234,8 @@ std::uint32_t __fastcall GameConfig_FontSize(const GameConfig* self, void*) {
 // Purpose: Looks for the game CD `which` (or a group of them, -1..-3) by
 // value; GameConfig::FindCD 0x4131d0 does the work and may change its copy.
 std::uint32_t __fastcall GameConfig_FindCDByValue(GameConfig* self, void*, std::int32_t which) {
-    constexpr std::uintptr_t kFindCD = 0x004131d0;  // GameConfig::FindCD (original)
     using FindFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t* which);
-    return S3RE_CALL_AS(kFindCD, GameConfig_FindCD, FindFn)(self, nullptr, &which);
+    return self->FindCD(&which);
 }
 
 

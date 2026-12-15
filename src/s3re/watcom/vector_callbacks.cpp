@@ -134,7 +134,7 @@ std::uint32_t __fastcall CAnnounceType_Less(std::uintptr_t self, void*, std::uin
 std::uint32_t __fastcall CExecuteType_Equal(std::uintptr_t self, void*, std::uint32_t other);  // net/net_help_types.cpp
 std::uint32_t __fastcall CExecuteType_Less(std::uintptr_t self, void*, std::uint32_t other);   // net/net_help_types.cpp
 std::uint32_t __fastcall CRequestType_Equal(std::uintptr_t self, void*, std::uint32_t other);  // net/net_help_types.cpp
-std::uint32_t __fastcall Win32_CThread_Equal(void* self, void*, const void* other);  // framework/win32_app_start.cpp
+std::uint32_t __fastcall Win32_CThread_Equal(game::framework::CThread* self, void*, const void* other);  // framework/win32_app_start.cpp
 // (framework/forwarding_thunks.cpp, a naked thunk)
 void __cdecl Lobby_GetMemberOfPartAt4();
 }  // namespace s3re::game

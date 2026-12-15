@@ -95,9 +95,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void Crt_OperatorDelete();
 // msvc6/string.cpp
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -245,8 +243,8 @@ void DeleteThroughElement(std::uint32_t dialog) {
 
 // A string's erase(0, npos) and _Tidy(1), both called.
 void EraseString(std::uintptr_t address) {
-    Call2(S3RE_CALL(kStringErase, msvc6::String_Erase), address, 0, msvc6::detail::Npos());
-    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), address, 1);
+    reinterpret_cast<msvc6::String*>(address)->Erase(0, msvc6::detail::Npos());
+    reinterpret_cast<msvc6::String*>(address)->Tidy(1);
 }
 
 // The member kinds of the header comment, as a table per dialog.
@@ -494,7 +492,7 @@ void ThrowPulseEventError() {
     msvc6::String message;  // its allocator byte: uninitialized in the original
     message.allocator = 0;
     const auto self = [](const void* p) { return reinterpret_cast<std::uintptr_t>(p); };
-    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), self(&message), 0);
+    reinterpret_cast<msvc6::String*>(self(&message))->Tidy(0);
     std::uint8_t allocators[2] = {};
     msvc6::String fromText;
     msvc6::String copy;
@@ -508,8 +506,8 @@ void ThrowPulseEventError() {
                          reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[1])))));
     (reinterpret_cast<msvc6::String*>(self(&message)))
         ->AssignSubstr(reinterpret_cast<const msvc6::String*>(whole), 0, msvc6::detail::Npos());
-    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), self(&copy), 1);
-    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), self(&fromText), 1);
+    reinterpret_cast<msvc6::String*>(self(&copy))->Tidy(1);
+    reinterpret_cast<msvc6::String*>(self(&fromText))->Tidy(1);
     const std::uint32_t error = g_importGetLastError.get()();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
                                                        kLinePulseEvent, error,

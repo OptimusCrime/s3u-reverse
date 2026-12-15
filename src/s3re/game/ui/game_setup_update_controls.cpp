@@ -60,7 +60,6 @@ void Crt_OperatorDelete();
 std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*, std::uint32_t flags);
 // msvc6/string.cpp
 String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
 String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
 }  // namespace s3re::msvc6
 
@@ -127,8 +126,6 @@ constexpr std::uintptr_t kIterIncrement = 0x00499df0;  // WCSkipListIterBase::op
 constexpr std::uintptr_t kIterValue = 0x00499e40;      // WCValSkipListDictIter<int, String>::value
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;    // CGraphicsData::TextAddress
 constexpr std::uintptr_t kStringFromText = 0x00407a50;  // string(const char*, const allocator&)
-constexpr std::uintptr_t kAssignCharsN = 0x004021c0;    // std::string::assign(const char*, n)
-constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
 constexpr std::uintptr_t kSetSelection = 0x00422120;    // CDropdown::SetSelection
@@ -294,7 +291,7 @@ void AppendText(std::uintptr_t self, Frame& f, volatile int& state, std::uint32_
     state = s + 3;
     CallThis(S3RE_CALL(kStringInsertAt, watcom::StringVector_InsertAt), &f.items, f.items.words[5], &f.t1c);
     state = s + 4;
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.t1c, 0, msvc6::detail::Npos());
+    f.t1c.Erase(0, msvc6::detail::Npos());
     state = 1;
     msvc6::String_Tidy(&f.t1c, nullptr, 1);
 }
@@ -313,7 +310,7 @@ void FillVariants(std::uintptr_t self, Frame& f, volatile int& state) {
             state = 7;
             CallThis(S3RE_CALL(kStringInsertAt, watcom::StringVector_InsertAt), &f.items, f.items.words[5], name);
             state = 8;
-            CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.t2c, 0, msvc6::detail::Npos());
+            f.t2c.Erase(0, msvc6::detail::Npos());
             state = 1;
             msvc6::String_Tidy(&f.t2c, nullptr, 1);
         }
@@ -393,7 +390,7 @@ void SetTitle(std::uintptr_t self, Frame& f, volatile int& state) {
         state = 54;
         if (text != 0) {
             EmptyTidy(&f.t2c);
-            CallThis(S3RE_CALL(kAssignCharsN, msvc6::String_AssignChars), &f.t2c, chars,
+            f.t2c.AssignChars(chars,
                      static_cast<std::uint32_t>(std::strlen(chars)));
             state = 55;
             EmptyTidy(&f.t1c);
@@ -407,7 +404,7 @@ void SetTitle(std::uintptr_t self, Frame& f, volatile int& state) {
         state = 57;
         if (text != 0) {
             EmptyTidy(&f.t2c);
-            CallThis(S3RE_CALL(kAssignCharsN, msvc6::String_AssignChars), &f.t2c, chars,
+            f.t2c.AssignChars(chars,
                      static_cast<std::uint32_t>(std::strlen(chars)));
             state = 58;
             const std::uint8_t allocator = 0;

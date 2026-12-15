@@ -31,7 +31,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_AssignTextOrEmpty(String* self, void*, const char* s);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -49,7 +48,6 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kAssignCstrOrEmpty = 0x00413d70;  // string::assign_cstr_or_empty
 constexpr std::uintptr_t kUpdateTabs = 0x00482d00;         // CMapSelectDialog::UpdateMapTypeTabs
 constexpr std::uintptr_t kFillMapList = 0x004821a0;        // CMapSelectDialog::FillMapList
 constexpr std::uintptr_t kOpenSelected = 0x00483760;       // CMapSelectDialog::OpenSelectedMap
@@ -102,8 +100,7 @@ std::uint32_t __fastcall CMapSelectDialog_OnTabButton(std::uintptr_t self, void*
     } else if (Is(self, sender, kTabUser)) {
         SetDirectory(self, g_mapDirUser.get(), kTypeUser);
     } else if (Is(self, sender, kTabNone)) {
-        CallThis(S3RE_CALL(kAssignCstrOrEmpty, msvc6::String_AssignTextOrEmpty), Directory(self),
-                 texts::kEmpty.c_str());
+        reinterpret_cast<msvc6::String*>(Directory(self))->AssignTextOrEmpty(texts::kEmpty.c_str());
         *reinterpret_cast<std::uint32_t*>(self + kMapType) = kTypeNone;
     } else if (Is(self, sender, kTabSavedMulti)) {
         SetDirectory(self, g_mapDirSavedMulti.get(), kTypeSavedMulti);

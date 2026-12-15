@@ -37,6 +37,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/replacements.h"
 #include "msvc6/game_heap.h"
 
@@ -55,7 +56,6 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CWin32Handle_Close(void* self, void* /*edx*/);  // framework/framework_helpers.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);              // framework/win32_classes.cpp
 
 namespace {
@@ -135,7 +135,7 @@ using CriticalSectionDestroyFn = std::uint32_t(__fastcall*)(void* self, void* ed
 // object owns it.
 std::uint32_t __fastcall Win32_CWin32Handle_Destroy(void* self, void*) {
     *static_cast<std::uint32_t*>(self) = vtables::kCWin32Handle;
-    CallThis(S3RE_CALL(kHandleClose, Win32_CWin32Handle_Close), self);
+    reinterpret_cast<framework::CWin32Handle*>(self)->Close();
     return CallThis(S3RE_CALL(kObjectDestroy, Win32_CObject_Destroy), self);
 }
 

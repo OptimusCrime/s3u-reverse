@@ -66,7 +66,6 @@ namespace {
 using msvc6::WString;
 
 constexpr std::uintptr_t kPushUiFeedback = 0x0053f560;  // CLogicThread::PushUiFeedback(value)
-constexpr std::uintptr_t kAssignSubstr = 0x00428400;    // std::wstring::assign(x, pos, n)
 constexpr std::uint32_t kFeedbackMessage = 0x3d;        // the UI feedback ShowMessage pushes
 constexpr std::int32_t kLifetime = 800;                 // ticks a message stays
 constexpr std::int32_t kLongLifetime = 1000000;         // kinds >= 250 (tutorial and system texts)
@@ -96,7 +95,7 @@ WString* TextOf(MessageLine& line) {
 }
 
 void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
-    S3RE_CALL_AS(kAssignSubstr, msvc6::WString_AssignSubstr, msvc6::WStringAssignSubstrFn)(self, nullptr, x, pos, n);
+    self->AssignSubstr(x, pos, n);
 }
 
 // ~wstring as these functions inline it: one reference less of a shared

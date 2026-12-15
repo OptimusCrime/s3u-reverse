@@ -94,7 +94,6 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
                                                std::uint32_t mostDerived);     // framework/win32_describe.cpp
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* /*edx*/);  // framework/win32_mapping.cpp
 std::uint32_t __fastcall Win32_CWin32Handle_Destroy(void* self, void*);        // framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall Win32_CWin32Handle_Close(void* self, void* /*edx*/);  // framework/framework_helpers.cpp
 
 // win32_classes.cpp
 void* __fastcall Win32_CWin32Handle_Construct(void* self, void* edx, std::uint32_t handle, std::uint32_t b);
@@ -109,10 +108,7 @@ constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kCFileNotFoundConstruct = 0x00611db0;
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::uintptr_t kCWin32HandleDestroy = 0x0060beb0;
-constexpr std::uintptr_t kCWin32HandleClose = 0x0060bf20;
-constexpr std::uintptr_t kMappingClose = 0x0061a7a0;
 constexpr std::uintptr_t kMappingDestroy = 0x0061a460;
-constexpr std::uintptr_t kVectorResize = 0x00429a00;  // watcom::PtrVector::resize
 
 constexpr std::uint32_t kInvalidHandle = 0xffffffff;  // INVALID_HANDLE_VALUE
 constexpr std::uint32_t kInvalidSize = 0xffffffff;    // INVALID_FILE_SIZE / INVALID_SET_FILE_POINTER
@@ -207,7 +203,7 @@ void AppendView(WCPtrOrderedVector* views, std::uint32_t view) {
             return;
         }
         const std::uint32_t capacity = views->capacity + views->grow;
-        if (S3RE_CALL_AS(kVectorResize, watcom::PtrVector_Resize, ResizeFn)(views, nullptr, capacity) == 0) {
+        if (reinterpret_cast<watcom::PtrVector*>(views)->Resize(capacity) == 0) {
             return;
         }
         if (static_cast<std::uint32_t>(views->length) > capacity) {
@@ -372,7 +368,7 @@ S3RE_HOOK(0x0061a460, Win32_CFileMapping_Destroy, MappingDestroyFn, Original_Win
 std::uint32_t __fastcall Win32_CFileMapping_Destroy(void* self, void* /*edx*/) {
     CFileMapping* const mapping = static_cast<CFileMapping*>(self);
     mapping->handle.vtable = vtables::kCFileMapping;
-    S3RE_CALL_AS(kMappingClose, Win32_CFileMapping_Close, MemberFn)(self, nullptr);
+    reinterpret_cast<framework::CFileMapping*>(self)->Close();
     WCPtrOrderedVector* const views = &mapping->views;
     const std::int32_t filled = views->filled >= 0 ? 0 : views->filled;
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(views->data));
@@ -407,7 +403,7 @@ std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self,
     if (mapping->file == 0) {
         return 0;
     }
-    std::uint32_t result = S3RE_CALL_AS(kCWin32HandleClose, Win32_CWin32Handle_Close, MemberFn)(self, nullptr);
+    std::uint32_t result = self->Close();
     void* const file = reinterpret_cast<void*>(mapping->file);
     if (file != nullptr) {
         const auto* const vtable = *static_cast<const std::uint32_t* const*>(file);

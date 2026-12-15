@@ -18,6 +18,7 @@
 // catch (...) and a 64 KB frame buffer): docs/todo/evidence.md.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -30,7 +31,7 @@
 namespace s3re::game {
 std::uint32_t __fastcall Win32_CMessagedThread_OnStart(void* self, void*);  // game/framework/win32_app_start.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(
-    void* self, void*, std::uint32_t priority);  // game/framework/win32_synchronize.cpp
+    framework::CThread* self, void*, std::uint32_t priority);  // game/framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(void* self,
                                                          void*);  // game/framework/win32_timer_queue.cpp
 }  // namespace s3re::game
@@ -74,8 +75,8 @@ S3RE_HOOK(0x005c44f0, LobbyClient_CHelperThread_OnStart, HelperThreadFn, Origina
 std::uint32_t __fastcall LobbyClient_CHelperThread_OnStart(void* self, void* /*edx*/) {
     S3RE_CALL(kMessagedThreadOnStart, Win32_CMessagedThread_OnStart)(
         At(self, -static_cast<std::int32_t>(kMessagedThreadPart)), nullptr);
-    return S3RE_CALL(kThreadSetPriority, Win32_CThread_SetPriority)(VirtualBase(self, kThreadBase), nullptr,
-                                                                    kHelperPriority);
+    return reinterpret_cast<framework::CThread*>(reinterpret_cast<framework::CThread*>(VirtualBase(self, kThreadBase)))
+        ->SetPriority(kHelperPriority);
 }
 
 S3RE_HOOK(0x005c4510, LobbyClient_CHelperThread_Main, HelperThreadFn, Original_LobbyClient_CHelperThread_Main,
@@ -155,7 +156,7 @@ void Compare(test::Context& ctx, HelperThreadFn original, HelperThreadFn ours, i
 std::uint32_t __fastcall WrongOnStart(void* self, void* /*edx*/) {
     S3RE_CALL(kMessagedThreadOnStart, Win32_CMessagedThread_OnStart)(
         At(self, -static_cast<std::int32_t>(kMessagedThreadPart)), nullptr);
-    return S3RE_CALL(kThreadSetPriority, Win32_CThread_SetPriority)(VirtualBase(self, kMessageQueueBase), nullptr,
+    return S3RE_CALL(kThreadSetPriority, Win32_CThread_SetPriority)(reinterpret_cast<framework::CThread*>(VirtualBase(self, kMessageQueueBase)), nullptr,
                                                                     kHelperPriority);
 }
 

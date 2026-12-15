@@ -119,12 +119,7 @@ void __cdecl HostExit(int code);  // ../host/host_mode.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall GameConfig_DetectDirectX(GameConfig* self, void*);                  // framework/game_config_directx.cpp
-std::uint32_t __fastcall GameConfig_HasDirectDraw(const GameConfig* self, void*);   // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_HasDirectInput(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_HasDirectPlay(const GameConfig* self, void*);   // framework/game_config_fields.cpp
 void __fastcall CConsoleThread_CheckWinsock(void* self, void*);             // framework/console_winsock_check.cpp
-std::uint32_t __fastcall GameConfig_Byte39(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 CSiedlerMainWindowFields* __fastcall CSiedlerMainWindow_Construct(
@@ -133,7 +128,6 @@ CSiedlerMainWindowFields* __fastcall CSiedlerMainWindow_Construct(
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instance,
                                              void* notifyWindow);            // framework/win32_cdaudio_init.cpp
-std::uint32_t __fastcall GameConfig_Dword94(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword90(const void* self, void*);          // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);          // framework/game_config_fields.cpp
 std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(void* self, void* /*edx*/);  // framework/directx_input.cpp
@@ -143,16 +137,11 @@ std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(
     void* self, void* /*edx*/, std::uint32_t window, std::uint32_t flags);  // framework/directx_input.cpp
 std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(void* self, void* /*edx*/, std::uint32_t property,
                                                                  std::uint32_t header);  // framework/directx_input.cpp
-std::uint32_t __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*,
-                                                  std::uint32_t textId);         // ui/ui_dialog_setters.cpp
 std::int32_t __fastcall App_DecrementIndex(const void*, void*, std::int32_t n);  // framework/console_thread_small.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall GameConfig_Object3C(const GameConfig* self, void*);     // framework/game_config_fields.cpp
 std::uint32_t __fastcall CNetSession_Construct(net::NetSession* self, void*);      // net/net_session_lifetime.cpp
-bool __fastcall DirectX_CGameNetSession_Startup(framework::CGameNetSession* self, void*);  // framework/directx_netsession_game.cpp
 std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(framework::CGameNetSession* self,
                                                                  void*);  // framework/directx_netsession.cpp
-void __fastcall GameSettings_SetValue80(GameSettings* self, void*, std::uint32_t value);  // ui/game_settings_access.cpp
 void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*,
                                           std::uint32_t flag);               // framework/console_thread_small.cpp
 void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*);  // framework/console_thread_small.cpp
@@ -203,10 +192,7 @@ constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAs
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall)
 constexpr std::uintptr_t kEmptyErrorHook = 0x0059f200;     // NoOp (the Watcom library's error hook)
 constexpr std::uintptr_t kDecrementIndex = 0x00409e50;     // App_DecrementIndex (n - 1)
-constexpr std::uintptr_t kTidy = 0x00402170;               // std::string::_Tidy
-constexpr std::uintptr_t kAssignText = 0x00409a90;         // std::string::operator_assign_cstr
 constexpr std::uintptr_t kGrow = 0x00401f80;               // std::string::_Grow
-constexpr std::uintptr_t kEos = 0x00401f60;                // std::string::_Eos
 constexpr std::uintptr_t kMemmove = 0x0061e860;
 constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT)
 
@@ -290,7 +276,7 @@ std::int32_t CallCom(std::uint32_t object, std::uint32_t slot, Args... args) {
                                                                           static_cast<std::uint32_t>(args)...);
 }
 
-std::uint32_t ConfigAddress() { return Word(&g_config.get()); }
+GameConfig* ConfigAddress() { return reinterpret_cast<GameConfig*>(Word(&g_config.get())); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 void ThrowOutOfMemory(const GameText& name, std::uint32_t line) {
@@ -326,19 +312,18 @@ std::uint32_t NewObject(std::uint32_t size, Construct construct) {
 }
 
 void CheckDevices(ConsoleThreadFields* self) {
-    CallThis(S3RE_CALL(kDetectDirectX, GameConfig_DetectDirectX), ConfigAddress());
-    if (!AlOf(CallThis(S3RE_CALL(kHasDirectDraw, GameConfig_HasDirectDraw), ConfigAddress())) ||
-        !AlOf(CallThis(S3RE_CALL(kHasDirectInput, GameConfig_HasDirectInput), ConfigAddress()))) {
+    ConfigAddress()->DetectDirectX();
+    if (!AlOf(ConfigAddress()->HasDirectDraw()) || !AlOf(ConfigAddress()->HasDirectInput())) {
         FailWithoutDirectX();
     }
     self->network_b2 =
-        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kHasDirectPlay, GameConfig_HasDirectPlay), ConfigAddress()));
+        static_cast<std::uint8_t>(ConfigAddress()->HasDirectPlay());
     if (self->network_b2 == 0) {
         GameDebugLog(texts::kNoDirectPlay6);
     }
-    CallThis(S3RE_CALL(kCheckWinsock, CConsoleThread_CheckWinsock), ConfigAddress());
+    CallThis(S3RE_CALL(kCheckWinsock, CConsoleThread_CheckWinsock), reinterpret_cast<std::uintptr_t>(ConfigAddress()));
     self->winsock_b3 =
-        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kWinsockWorks, GameConfig_Byte39), ConfigAddress()));
+        static_cast<std::uint8_t>(ConfigAddress()->Byte39());
 }
 
 // 0x404bf3..0x404c43.
@@ -415,9 +400,9 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
     ThrowIfDDFailed(CallCom(directDraw(), kComSetCooperativeLevel, window, kDDSCLFullscreenExclusive),
                     texts::kDDSetCooperativeLevel);
     const std::uint32_t bits =
-        CallThis(S3RE_CALL(kDisplayBits, GameConfig_Dword94), ConfigAddress());  // called in this order
-    const std::uint32_t height = CallThis(S3RE_CALL(kDisplayHeight, GetMemberDword90), ConfigAddress());
-    const std::uint32_t width = CallThis(S3RE_CALL(kDisplayWidth, GetMemberDword8C), ConfigAddress());
+        ConfigAddress()->Dword94();  // called in this order
+    const std::uint32_t height = CallThis(S3RE_CALL(kDisplayHeight, GetMemberDword90), reinterpret_cast<std::uintptr_t>(ConfigAddress()));
+    const std::uint32_t width = CallThis(S3RE_CALL(kDisplayWidth, GetMemberDword8C), reinterpret_cast<std::uintptr_t>(ConfigAddress()));
     ThrowIfDDFailed(CallCom(directDraw(), kComSetDisplayMode, width, height, bits, 0, 0), texts::kDDSetDisplayMode);
 }
 
@@ -459,7 +444,7 @@ void CreateMouse(ConsoleThreadFields* self) {
     CallThis(S3RE_CALL(kSetProperty, DirectX_CDirectInputDevice_DISetProperty), self->mouse, kDIPropBufferSize,
              Word(&bufferSize));
     TryAcquire(self);
-    CallThis(S3RE_CALL(kWindowSetMouse, CColumn_SetTooltipTextId), self->main_window, self->mouse);
+    reinterpret_cast<ListColumn*>(self->main_window)->SetTooltipTextId(self->mouse);
 }
 
 // 0x404fe5..0x405021: WCValOrderedVector<String>(10, 5).
@@ -493,18 +478,18 @@ void DestroyListString(String* s) {
     };
     if (s->ptr != nullptr && countByte() != 0 && countByte() != kSharedFrozen) {
         char* const old = s->ptr;  // a shared buffer: the string gets its own copy
-        CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), Word(s), 1);
-        CallThis(S3RE_CALL(kAssignText, msvc6::String_AssignText), Word(s), Word(old));
+        s->Tidy(1);
+        s->AssignText(old);
     }
     const std::uint32_t erased = s->len < npos ? s->len : npos;
     if (erased > 0) {
         S3RE_CALL(kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + erased, s->len - erased);
         const std::uint32_t length = s->len - erased;
         if (AlOf(CallThis(S3RE_CALL(kGrow, msvc6::String_Grow), Word(s), length, 0))) {
-            CallThis(S3RE_CALL(kEos, msvc6::String_Eos), Word(s), length);
+            s->Eos(length);
         }
     }
-    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), Word(s), 1);
+    s->Tidy(1);
 }
 
 // 0x405144..0x40523f: ~WCValOrderedVector<String> inlined.
@@ -534,7 +519,7 @@ void CreateLobby(ConsoleThreadFields* self) {
     ConstructServerList(&list);
     __try {
         AssignServerList(&list, static_cast<const VectorBase*>(
-                                    Ptr(CallThis(S3RE_CALL(kServerList, GameConfig_Object3C), ConfigAddress()))));
+                                    Ptr(ConfigAddress()->Object3C())));
         if (self->lobby == 0) {
             self->lobby = NewObject(kLobbyBytes, [&list](std::uint32_t block) { return ConstructLobby(block, &list); });
             if (self->lobby == 0) {
@@ -566,10 +551,10 @@ std::uint8_t CreateNetSession(ConsoleThreadFields* self) {
     if (self->net_session == 0) {
         ThrowOutOfMemory(texts::kLpNetSession, kLineNetSession);
     }
-    CallThis(S3RE_CALL(kNetStartup, DirectX_CGameNetSession_Startup), self->net_session);
+    reinterpret_cast<framework::CGameNetSession*>(self->net_session)->Startup();
     const auto connected = static_cast<std::uint8_t>(
         CallThis(S3RE_CALL(kIsLobbyConnected, DirectX_CGameNetSession_IsLobbyConnected), self->net_session));
-    CallThis(S3RE_CALL(kSetValue80, GameSettings_SetValue80), Word(&g_gameSettings.get()), self->net_session);
+    g_gameSettings.get().SetValue80(self->net_session);
     return connected;
 }
 

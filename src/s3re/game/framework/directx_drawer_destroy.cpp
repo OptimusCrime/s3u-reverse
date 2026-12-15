@@ -64,8 +64,6 @@ std::uintptr_t __fastcall ScalarDeletingDestructor_5b8540(std::uintptr_t self, v
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self,
-                                                      void* /*edx*/);       // framework/directx_drawer_lifetime.cpp
 std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void* /*edx*/);  // framework/framework_small.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
@@ -107,7 +105,7 @@ void DestroyMembersAfterThrow(CGameDrawer* drawer) {
 void ShutdownIfConnected(CGameDrawer* drawer) {
     __try {
         if (drawer->draw.directDraw != nullptr) {
-            Call(S3RE_CALL(kShutdown, DirectX_CGameDrawer_Shutdown), drawer);
+            drawer->Shutdown();
         }
     } __finally {
         if (AbnormalTermination()) {

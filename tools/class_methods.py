@@ -151,6 +151,14 @@ CLASSES = [
           "game/framework/critical_section_methods.h"),
     Class("CLock", "Win32_CLock", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/lock_methods.h"),
+    Class("CWin32Handle", "Win32_CWin32Handle", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/win32_handle_methods.h"),
+    Class("CWaitable", "Win32_CWin32Waitable", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/waitable_methods.h"),
+    Class("CEvent", "Win32_CEvent", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/event_methods.h"),
+    Class("CThread", "Win32_CThread", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/thread_methods.h"),
     Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
     Class("String", "String", "s3re::msvc6", "msvc6/string.h", "msvc6/string_methods.h"),
     Class("WString", "WString", "s3re::msvc6", "msvc6/wstring.h", "msvc6/wstring_methods.h"),
@@ -172,6 +180,8 @@ DEFINITION = re.compile(r"^([\w:]+[\w:\s\*&]*?)\s*__fastcall\s+(\w+)\(([^;{}]*?)
 HOOK = re.compile(r"\bS3RE_HOOK(?:_UNVERIFIED)?\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
 # Constructors and destructors stay functions.
 RESERVED = {"Construct", "Destroy", "EmptyHighByteAllocator"}
+# Named after a class, but `this` is something else (CheckGroupTargets: a player number).
+NOT_METHODS = {"AI_Army_CheckGroupTargets"}
 # Methods with another name than their function's (windows.h has a macro CompareString).
 RENAMED = {"CompareString": "Compare"}
 # The same for one function, constructors and destructors included.
@@ -260,7 +270,7 @@ def methods(cls, sources):
             continue
         if not kinds[1][0].startswith("void*"):
             continue
-        if uses_edx:
+        if uses_edx or function in NOT_METHODS:
             skipped.append(function)
             continue
         name = RENAMED_FUNCTIONS.get(function, function[len(prefix) + 1:])

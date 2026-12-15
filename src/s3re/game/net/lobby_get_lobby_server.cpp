@@ -77,9 +77,6 @@ std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
 void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(
     void* self, void*, const ::s3re::msvc6::String* first,
     const ::s3re::msvc6::String* second);  // game/net/lobby_server.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self,
-                                                                    void*);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void*);    // game/framework/win32_locks.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);    // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
@@ -156,9 +153,9 @@ std::uint32_t __fastcall FreeBlock(std::uint32_t block, void*) {
 
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(kStringTidyFree);
-    Call(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0, Npos());
+    s->Erase(0, Npos());
     c.Pop();
-    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), s, 1);
+    s->Tidy(1);
 }
 
 using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t value, std::uint32_t mode,
@@ -188,7 +185,7 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volat
     std::uint32_t error = 0;
     if (block != nullptr) {
         text->allocator = static_cast<std::uint8_t>(result >> 24);  // the original reads [ebp+0Bh]
-        Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), text, 0);
+        text->Tidy(0);
         c.Push(kStringTidyFree, text);
         AssignThroughTemporaries(c, text, texts::kGetLobbyServer.c_str(), FirstTemp::FromText);
         c.Pop();
@@ -232,9 +229,9 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
         c.Pop();
         c.Push(kStringDestroy, server);
         c.Push(kStringTidyFree, second);
-        Call(S3RE_CALL(kStringErase, msvc6::String_Erase), second, 0, Npos());
+        second->Erase(0, Npos());
         c.Pop();
-        Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), second, 1);
+        second->Tidy(1);
         EraseAndFree(c, server);
     }
     Field<std::uint8_t>(self, kFlag114) = 0;
@@ -281,12 +278,12 @@ std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* fr
         list->vtable = kSortedVtable;
         c.Push(kListDestroy, list);
         if (static_cast<std::uint8_t>(
-                Call(S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost), session)) != 0) {
+                session->IsConnectionLost()) != 0) {
             ReturnList(c, result, list, kListConstructLost, kListBaseDestroyLost, kBaseVtableLost, flags,
                        resultDepth);
             return;
         }
-        Call(S3RE_CALL(kEnter, Win32_CCriticalSection_Enter), session->lock);
+        reinterpret_cast<framework::CCriticalSection*>(session->lock)->Enter();
         c.Push(kLeave, session->lock);  // the catch (...)
         if (Field<std::uint8_t>(self, kRequestPending) == 0) {
             RequestServerList(c, session, frame);
@@ -297,7 +294,7 @@ std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* fr
             CollectServers(c, session, frame, flags, result);
         }
         c.Pop();
-        Call(S3RE_CALL(kLeave, Win32_CCriticalSection_Leave), session->lock);
+        reinterpret_cast<framework::CCriticalSection*>(session->lock)->Leave();
         ReturnList(c, result, list, kListConstruct, kListBaseDestroyDone, kBaseVtableDone, flags, resultDepth);
     });
     c.PopTo(0);

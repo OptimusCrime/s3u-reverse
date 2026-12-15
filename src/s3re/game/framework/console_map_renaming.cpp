@@ -66,10 +66,6 @@ using msvc6::String;
 
 constexpr std::uintptr_t kConcatChars = 0x00401c70;   // std::string::string_concat_cstr (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;  // std::string::string_concat_string (fastcall)
-constexpr std::uintptr_t kFromSubstr = 0x004078a0;    // std::string::string_substr
-constexpr std::uintptr_t kFromCStr = 0x00401a10;      // std::string::string_from_cstr
-constexpr std::uintptr_t kErase = 0x00407b10;         // std::string::erase
-constexpr std::uintptr_t kTidy = 0x00402170;          // std::string::_Tidy
 constexpr std::uintptr_t kDestroy = 0x00401b60;       // std::string::~string
 constexpr std::uintptr_t kRename = 0x0061f2d0;        // rename (CRT)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;       // sprintf (CRT)
@@ -119,9 +115,9 @@ void BuildFolder(String* folder) {
     String joined{};
     CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &joined, &g_gameFolder.get(),
                texts::kMultiMapFolder.c_str());
-    CallThis(S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr), folder, Word(&joined), 0, 0xffffffffu, Word(&allocator));
-    CallThis(S3RE_CALL(kErase, msvc6::String_Erase), &joined, 0, msvc6::detail::Npos());
-    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &joined, 1);
+    folder->FromSubstr(&joined, 0, 0xffffffffu, &allocator);
+    joined.Erase(0, msvc6::detail::Npos());
+    joined.Tidy(1);
 }
 
 // 0x4064ab..0x40732f: the names. `built` counts the strings that exist
@@ -134,7 +130,7 @@ void BuildNames(String* names, int* built) {
         framework::AssignThroughConstructors(&names[i], kMapNames[i]->c_str(), &allocator);
     }
     for (int i = kNamesBuiltByDefault; i < kNames; ++i) {
-        CallThis(S3RE_CALL(kFromCStr, msvc6::String_FromChars), &names[i], Word(kMapNames[i]->c_str()), 0xffffffffu);
+        names[i].FromChars(kMapNames[i]->c_str(), 0xffffffffu);
         ++*built;
     }
 }

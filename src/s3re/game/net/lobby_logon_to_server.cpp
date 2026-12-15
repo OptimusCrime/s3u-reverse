@@ -62,10 +62,6 @@ std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBas
 namespace s3re::game {
 void* __fastcall Lobby_CSocketAddress_ConstructFromText(
     void* self, void*, const ::s3re::msvc6::String* text);  // game/net/lobby_address_parse.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyServer_GetSecond(framework::CLobbyServer* self, void*);  // game/net/lobby_server.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_Logon(lobby::LobbySession* self, void*, std::uint32_t addresses,
-                                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                                         std::uint32_t a5);  // game/net/lobby_session_logout.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -80,7 +76,6 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kAddressesResize = 0x005deca0;   // WCValOrderedVector<CSocketAddress>::bare_resize
 constexpr std::uintptr_t kAddressesInsertAt = 0x005def20;  // WCValOrderedVector<CSocketAddress>::InsertAt
 constexpr std::uintptr_t kServerIndexCheck = 0x005e00e0;   // the server list's index check
-constexpr std::uintptr_t kServerName = 0x005c4820;         // CLobbyServer::GetSecond (its name)
 constexpr std::uintptr_t kServersResize = 0x005e1460;      // the server list's bare_resize
 S3RE_CODE_CONSTANT std::uintptr_t kVectorErrorHook = S3RE_CODE(0x0059f200, NoOp);    // NoOp (the Watcom vector's error hook)
 constexpr std::uintptr_t kReturnThis = 0x005b6c20;
@@ -145,9 +140,9 @@ void AppendAddress(VectorBase* addresses, std::uint32_t server, SocketAddressRec
              made);
         c.Pop();
         c.Push(kStringTidyFree, &local->host);
-        Call(S3RE_CALL(kStringErase, msvc6::String_Erase), &local->host, 0, Npos());
+        local->host.Erase(0, Npos());
         c.Pop();
-        Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &local->host, 1);
+        local->host.Tidy(1);
     });
 }
 
@@ -182,24 +177,23 @@ std::uint32_t __fastcall LogonToServerBody(std::uint32_t self, std::uint8_t* fra
     auto* const addresses = reinterpret_cast<VectorBase*>(client->addresses);
     if (client->unkB1 == 0) {
         client->unkB1 = 1;
-        Call(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr), &client->serverName, Address(server), 0,
-             Npos());
+        client->serverName.AssignSubstr(server, 0, Npos());
         Call(S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize), addresses, 0);
         addresses->length = 0;
         auto* const servers = reinterpret_cast<VectorBase*>(client->servers);
         for (std::uint32_t i = 0; i < servers->length; ++i) {
             const std::uint32_t at =
                 Call(S3RE_CALL(kServerIndexCheck, watcom::LobbyVector_CheckIndex_5e00e0), servers, i);
-            const auto* const name = static_cast<const String*>(Pointer(Call(
-                S3RE_CALL(kServerName, LobbyClient_CLobbyServer_GetSecond), servers->data + at * kServerBytes)));
+            const auto* const name = static_cast<const String*>(
+                Pointer(reinterpret_cast<framework::CLobbyServer*>(servers->data + at * kServerBytes)->GetSecond()));
             if (SameText(*name, *server)) {
                 AppendAddress(addresses, ServerAt(servers, i), FrameAt<SocketAddressRecord>(frame, kLocalAt));
             }
         }
     }
-    const std::uint32_t result =
-        Call(S3RE_CALL(kSessionLogon, LobbyClient_CLobbySession_Logon), client->session, Address(addresses),
-             Address(client->logon80), Address(client->logon90), flags, Address(client->logon6c));
+    const std::uint32_t result = reinterpret_cast<lobby::LobbySession*>(client->session)
+                                     ->Logon(Address(addresses), Address(client->logon80), Address(client->logon90),
+                                             flags, Address(client->logon6c));
     if (result == kLogonDone) {
         client->loggedIn = 1;
     }

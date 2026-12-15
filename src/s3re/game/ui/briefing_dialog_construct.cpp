@@ -79,7 +79,6 @@ std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std
 std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
 std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_text_control_constructors.cpp
 std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived);
@@ -254,10 +253,10 @@ std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, 
         Field(self, kBackButton + kButtonResult) = kBackResult;
         Field(self, kOkButton + kButtonResult) = kOkResult;
         const std::uintptr_t group = self + kGroupPart;
-        Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kTextView));
-        Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kTitleView));
-        Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kBackButton));
-        Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kOkButton));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kTextView));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kTitleView));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kBackButton));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kOkButton));
         Call1(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, self + kOkButton);
         Call1(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, self + kBackButton);
     } __finally {

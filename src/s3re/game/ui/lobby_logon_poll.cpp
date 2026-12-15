@@ -45,7 +45,6 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -57,7 +56,6 @@ void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/lobby_logon.cpp
 void __fastcall CLogonDialog_LogOn(void* self, void*, std::uint32_t arg);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
@@ -73,7 +71,6 @@ constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
 S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);        // CEditControl::GetText
 constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;  // ~string
-constexpr std::uintptr_t kStringTidy = 0x00402170;     // string::_Tidy
 
 constexpr std::size_t kShared = 0xc0;
 constexpr std::size_t kGraphics = 0xc4;
@@ -123,9 +120,8 @@ void StoreName(std::uintptr_t self) {
             ui::message::TidyFree(&text);
         }
     }
-    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &text, 1u);
-    CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), ElementAt(self + kElementVbPtr), kCommandNameChanged,
-             0u);
+    text.Tidy(1u);
+    reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kElementVbPtr))->PostCommand(kCommandNameChanged, 0u);
 }
 
 std::uint32_t LogOnNow(std::uintptr_t self) {

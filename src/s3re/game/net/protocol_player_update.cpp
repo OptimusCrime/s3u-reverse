@@ -64,8 +64,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(framework::CLMMessageBlock* self,
-                                                              void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
     void* self, void*, std::uint32_t key, std::uint32_t messageId);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(void* self,
@@ -75,19 +73,11 @@ std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(
     void* self, void*, std::uint32_t value);  // game/net/protocol_player_state.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_IsClosedOrIdle(void* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(framework::CLMMessageBlock* self, void*,
-                                                            std::uint32_t* out);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void*,
                                                           std::uint32_t result);  // game/net/protocol_index.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);        // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(
-    framework::CLMMessageBlock* self, void*, std::uint32_t now);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void*,
                                                       const void* other);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(framework::CLMGeneric* self, void*,
-                                                     std::uint32_t value);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(
-    framework::CLMMessageBlock* self, void*, const void* message);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(void* self,
                                                                     void*);  // game/net/protocol_player_state.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);        // game/net/lobby_memory_block.cpp
@@ -177,7 +167,7 @@ using DeleteFn = std::uint32_t(__cdecl*)(std::uint32_t block);
 void CountResend(PlayerState* p, std::uint32_t block) {
     const std::uint32_t list = Address(p->skipList0c0);
     auto* const key = reinterpret_cast<std::uint32_t*>(p->skipList0c0 + kCountKeyOffset);
-    *key = Call(S3RE_CALL(kBlockFirstId, Lobby_CLMMessageBlock_FirstMessageId), block);
+    *key = reinterpret_cast<framework::CLMMessageBlock*>(block)->FirstMessageId();
     std::uint32_t entry = Call(S3RE_CALL(kCountFind, watcom::WCSkipNonTempBase_BaseFind), list, Address(key));
     if (entry == 0) {
         entry = Call(S3RE_CALL(kCountInsert, watcom::WCSkipNonTempBase_BaseInsert), list, Address(key));
@@ -268,9 +258,9 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
                     }
                     std::uint8_t copy[kBlockBytes];
                     std::uint32_t resendAt;
-                    Call(S3RE_CALL(kBlockResendAt, Lobby_CLMMessageBlock_GetResendAt),
-                         Call(S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value), &it, Address(copy)),
-                         Address(&resendAt));
+                    reinterpret_cast<framework::CLMMessageBlock*>(
+                        Call(S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value), &it, Address(copy)))
+                        ->GetResendAt(&resendAt);
                     const bool due = static_cast<std::int32_t>(now - clock()) >= 0;
                     Call(S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy), copy);
                     if (!due) {
@@ -285,9 +275,9 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
                     c.Pop();
                     Call(S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy), second);
                     std::uint8_t third[kBlockBytes];
-                    Call(S3RE_CALL(kBlockScheduleResend, Lobby_CLMMessageBlock_ScheduleResend),
-                         Call(S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value), &it, Address(third)),
-                         now);
+                    reinterpret_cast<framework::CLMMessageBlock*>(
+                        Call(S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value), &it, Address(third)))
+                        ->ScheduleResend(now);
                     Call(S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy), third);
                 }
                 resent = resend.length != 0;
@@ -297,15 +287,14 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
                 if (p->pending.length != 0) {
                     for (std::uint32_t i = 0; i < p->pending.length; ++i) {
                         const std::uint32_t at =
-                            Call(S3RE_CALL(kIdsIndexCheck, watcom::PtrVector_Index), &p->pending, i);
-                        Call(S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword), acknowledge,
-                             static_cast<const std::uint32_t*>(Pointer(p->pending.data))[at]);
+                            reinterpret_cast<watcom::PtrVector*>(&p->pending)->Index(i);
+                        reinterpret_cast<framework::CLMGeneric*>(acknowledge)
+                            ->WriteDword(static_cast<const std::uint32_t*>(Pointer(p->pending.data))[at]);
                     }
-                    Call(S3RE_CALL(kBlockAppend, Lobby_CLMMessageBlock_AppendMessage), block,
-                         Address(acknowledge));
+                    reinterpret_cast<framework::CLMMessageBlock*>(block)->AppendMessage(acknowledge);
                 }
-                Call(S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword), minMissing, p->unk198 + 1);
-                Call(S3RE_CALL(kBlockAppend, Lobby_CLMMessageBlock_AppendMessage), block, Address(minMissing));
+                reinterpret_cast<framework::CLMGeneric*>(minMissing)->WriteDword(p->unk198 + 1);
+                reinterpret_cast<framework::CLMMessageBlock*>(block)->AppendMessage(minMissing);
                 auto send = [&](std::uint32_t what) {
                     const auto* const vtable = static_cast<const std::uintptr_t*>(
                         Pointer(*static_cast<const std::uint32_t*>(Pointer(p->connection))));

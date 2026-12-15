@@ -63,11 +63,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kGfxGroup61 = 0x00413be0;              // GameConfig::GfxGroup61 (ours)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;            // std::string::assign(x, pos, n) (ours)
 constexpr std::uintptr_t kAssignTextOrEmpty = 0x00413d70;       // std::string::assign_cstr_or_empty (ours)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;   // Win32::ThrowAssertmentFailed (ours)
-constexpr std::uintptr_t kStringTidy = 0x00402170;              // std::string::_Tidy (ours)
 constexpr std::uintptr_t kIsDigit = 0x0061f824;                 // the CRT's isdigit
 
 constexpr std::int32_t kFirstMissionCDMission = 24;  // missions 0..23: CD 3
@@ -160,8 +157,7 @@ msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msv
     out->len = 0;
     out->res = 0;
     const std::uint32_t npos = g_stringNpos.get();  // read from its static member, as the original does
-    S3RE_CALL_AS(kAssignSubstr, msvc6::String_AssignSubstr, msvc6::StringAssignSubstrFn)(out, nullptr, &self->start_map,
-                                                                                         0, npos);
+    out->AssignSubstr(&self->start_map, 0, npos);
     return out;
 }
 
@@ -176,7 +172,7 @@ std::uint32_t __fastcall GameConfig_ClearStartMap(GameConfig* self, void*) {
 // (maps, savegames, ...); negative values are special slots.
 std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*, std::int32_t kind) {
     const bool group61 = static_cast<std::uint8_t>(
-                             S3RE_CALL_AS(kGfxGroup61, GameConfig_GfxGroup61, ConfigGetterFn)(&g_config, nullptr)) != 0;
+                             reinterpret_cast<const GameConfig*>(&g_config)->GfxGroup61()) != 0;
     const std::uint32_t index = static_cast<std::uint32_t>(kind - 1);
     if (index < 16) {
         return group61 ? kPathSlotGroup61[index] : kPathSlotDefault[index];
@@ -196,8 +192,7 @@ msvc6::String* __fastcall GameConfig_SerialNumber(const GameConfig* self, void*,
     out->len = 0;
     out->res = 0;
     const std::uint32_t npos = g_stringNpos.get();
-    S3RE_CALL_AS(kAssignSubstr, msvc6::String_AssignSubstr, msvc6::StringAssignSubstrFn)(out, nullptr, &self->serial, 0,
-                                                                                         npos);
+    out->AssignSubstr(&self->serial, 0, npos);
     return out;
 }
 
@@ -208,15 +203,14 @@ msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, m
     out->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(out));
     constexpr std::uint32_t kLastPath = 5;
     if (index < kLastPath) {
-        S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, msvc6::StringTidyFn)(out, nullptr, 0);
+        out->Tidy(0);
     } else {
         out->ptr = nullptr;  // (the last case has _Tidy(false) inlined)
         out->len = 0;
         out->res = 0;
     }
     // n is the constant -1 here, not read from npos.
-    S3RE_CALL_AS(kAssignSubstr, msvc6::String_AssignSubstr, msvc6::StringAssignSubstrFn)(
-        out, nullptr, &self->paths[index < kLastPath ? index : kLastPath], 0, 0xffffffffu);
+    out->AssignSubstr(&self->paths[index < kLastPath ? index : kLastPath], 0, 0xffffffffu);
     return out;
 }
 

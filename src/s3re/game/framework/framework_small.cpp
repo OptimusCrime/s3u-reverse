@@ -143,7 +143,7 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* edx);
 std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void* edx, std::uint32_t capacity);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* edx, std::uint32_t handle, std::uint32_t owned);
+std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t owned);
 std::uint32_t __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* edx);
@@ -263,12 +263,12 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
     return Address(out);
 }
 
-S3RE_HOOK(0x0060bf00, Win32_CWin32Handle_Set, This2Fn, Original_Win32_CWin32Handle_Set, Win32_CWin32Handle_Set);
+S3RE_HOOK(0x0060bf00, Win32_CWin32Handle_Set, decltype(&Win32_CWin32Handle_Set), Original_Win32_CWin32Handle_Set, Win32_CWin32Handle_Set);
 
 // Purpose: Sets a Windows handle wrapper's handle and whether it owns it.
-std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* /*edx*/, std::uint32_t handle, std::uint32_t owned) {
-    As<CWin32Handle>(self)->handle = handle;
-    As<CWin32Handle>(self)->owned = owned;
+std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, std::uint32_t handle, std::uint32_t owned) {
+    self->handle = handle;
+    self->owned = owned;
     return handle;
 }
 
@@ -408,7 +408,7 @@ struct Functions {
 Functions OriginalFunctions() {
     return {Original_WCIsvListBase_Destroy,     Original_WCIsvList_Insert,
             Original_WCIntVector_Construct,     Original_WCIntVector_Destroy,
-            Original_Lobby_ScaleBy4_44c450,     Original_Win32_CWin32Handle_Set,
+            Original_Lobby_ScaleBy4_44c450,     reinterpret_cast<This2Fn>(Original_Win32_CWin32Handle_Set),
             reinterpret_cast<This1Fn>(Original_Lobby_MemoryBlock_Assign),  Original_Win32_CRegistryKey_Construct,
             Original_Win32_CEvent_Construct,    Original_Lobby_HasField4_5da3a0,
             Original_UI_CopyWords_418fb0,       Original_std_wstring_Eos,
@@ -419,7 +419,7 @@ Functions OriginalFunctions() {
 
 Functions OurFunctions() {
     return {&WCIsvListBase_Destroy,     &WCIsvList_Insert,         &WCIntVector_Construct,
-            &WCIntVector_Destroy,       &Lobby_ScaleBy4_44c450,    &Win32_CWin32Handle_Set,
+            &WCIntVector_Destroy,       &Lobby_ScaleBy4_44c450,    reinterpret_cast<This2Fn>(&Win32_CWin32Handle_Set),
             reinterpret_cast<This1Fn>(&Lobby_MemoryBlock_Assign),  &Win32_CRegistryKey_Construct, &Win32_CEvent_Construct,
             &Lobby_HasField4_5da3a0,    &UI_CopyWords_418fb0,      &std_wstring_Eos,
             reinterpret_cast<This2Fn>(&CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(&CGraphicsData_AnimationPointer), &WCUIntVector_Destroy,

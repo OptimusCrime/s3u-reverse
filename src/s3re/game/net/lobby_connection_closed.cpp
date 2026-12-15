@@ -80,8 +80,6 @@ std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);   // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);        // game/framework/framework_small.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(
-    void* self, void*, std::uint32_t id);                       // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);  // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);     // game/net/lobby_client_objects.cpp
@@ -273,8 +271,8 @@ void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uin
         return;
     }
     if (static_cast<std::uint8_t>(byLocal) == 0) {
-        S3RE_CALL(kChatConstruct, LobbyClient_CPrivateChat_ConstructWithId)(
-            f.chat, nullptr, S3RE_CALL(kGetMember4, Folded_GetMember4)(f.player, nullptr));
+        reinterpret_cast<lobby::PrivateChat*>(f.chat)->ConstructWithId(
+            S3RE_CALL(kGetMember4, Folded_GetMember4)(f.player, nullptr));
         f.stage = kCloseLocalChat;
         session->ClosePrivateChat(Address(f.chat));
         f.stage = kPlayer;
@@ -286,8 +284,8 @@ void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uin
         f.status, nullptr, kChatCategory, reason == 0 ? 0 : 2,
         S3RE_CALL(kGetMember4, Folded_GetMember4)(f.player, nullptr));
     AppendInline(f, list, message, reason == 0 ? kLinkChat : kLinkChatCoded);
-    S3RE_CALL(kChatConstruct, LobbyClient_CPrivateChat_ConstructWithId)(
-        f.chat, nullptr, S3RE_CALL(kGetMember4, Folded_GetMember4)(f.player, nullptr));
+    reinterpret_cast<lobby::PrivateChat*>(f.chat)->ConstructWithId(
+        S3RE_CALL(kGetMember4, Folded_GetMember4)(f.player, nullptr));
     f.stage = kRemoveLocalChat;
     RemoveChat(f, session);
     f.stage = kPlayer;

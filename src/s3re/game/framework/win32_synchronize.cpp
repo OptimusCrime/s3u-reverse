@@ -74,7 +74,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* /*edx*/, std::uint32_t handle,
+std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, std::uint32_t handle,
                                                 std::uint32_t owned);  // framework/framework_small.cpp
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file,
                                    std::int32_t line);  // framework/win32_throwers.cpp
@@ -155,51 +155,50 @@ std::uint32_t KeepHandle(void* self, void* handle, const GameText& expression, s
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using MemberArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value);
-using Member2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 using Member4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c, std::uint32_t d);
 
-std::uint32_t __fastcall Win32_CEvent_Set(void* self, void* edx);
-std::uint32_t __fastcall Win32_CEvent_Reset(void* self, void* edx);
-std::uint32_t __fastcall Win32_CEvent_Pulse(void* self, void* edx);
+std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* edx);
+std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
+std::uint32_t __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CSemaphore_Release(void* self, void* edx, std::uint32_t count);
-std::uint32_t __fastcall Win32_CEvent_Create(void* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
+std::uint32_t __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
                                              std::uint32_t initialState, std::uint32_t name);
 std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* edx, std::uint32_t security, std::uint32_t initial,
                                                  std::uint32_t maximum, std::uint32_t name);
 std::uint32_t __fastcall Win32_CMutex_Create(void* self, void* edx, std::uint32_t security,
                                              std::uint32_t initialOwner, std::uint32_t name);
-std::uint32_t __fastcall Win32_CWin32Waitable_Wait(void* self, void* edx, std::uint32_t timeout,
+std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* edx, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);
-std::uint32_t __fastcall Win32_CThread_SetPriority(void* self, void* edx, std::uint32_t priority);
+std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* edx, std::uint32_t priority);
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void* edx, std::uint32_t message,
                                                                  std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall Win32_CWindowBase_PostMessage(void* self, void* edx, std::uint32_t message,
                                                        std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall Win32_CWindowBase_Destroy(void* self, void* edx);
 
-S3RE_HOOK(0x0042cf80, Win32_CEvent_Set, MemberFn, Original_Win32_CEvent_Set, Win32_CEvent_Set);
+S3RE_HOOK(0x0042cf80, Win32_CEvent_Set, decltype(&Win32_CEvent_Set), Original_Win32_CEvent_Set, Win32_CEvent_Set);
 
 // Purpose: signals an event (wakes the threads waiting for it).
-std::uint32_t __fastcall Win32_CEvent_Set(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* /*edx*/) {
     const auto result = static_cast<std::uint32_t>(g_importSetEvent.get()(HandleOf(self)));
     return Verify(result, texts::kVerifySetEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLineSetEvent);
 }
 
-S3RE_HOOK(0x00523110, Win32_CEvent_Reset, MemberFn, Original_Win32_CEvent_Reset, Win32_CEvent_Reset);
+S3RE_HOOK(0x00523110, Win32_CEvent_Reset, decltype(&Win32_CEvent_Reset), Original_Win32_CEvent_Reset, Win32_CEvent_Reset);
 
 // Purpose: clears an event's signal.
-std::uint32_t __fastcall Win32_CEvent_Reset(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* /*edx*/) {
     const auto result = static_cast<std::uint32_t>(g_importResetEvent.get()(HandleOf(self)));
     return Verify(result, texts::kVerifyResetEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLineResetEvent);
 }
 
-S3RE_HOOK(0x0047fc80, Win32_CEvent_Pulse, MemberFn, Original_Win32_CEvent_Pulse, Win32_CEvent_Pulse);
+S3RE_HOOK(0x0047fc80, Win32_CEvent_Pulse, decltype(&Win32_CEvent_Pulse), Original_Win32_CEvent_Pulse, Win32_CEvent_Pulse);
 
 // Purpose: signals an event once (releases the threads waiting right now).
-std::uint32_t __fastcall Win32_CEvent_Pulse(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* /*edx*/) {
     const auto result = static_cast<std::uint32_t>(g_importPulseEvent.get()(HandleOf(self)));
     return Verify(result, texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent);
 }
@@ -215,10 +214,10 @@ std::uint32_t __fastcall Win32_CSemaphore_Release(void* self, void* /*edx*/, std
                   kLineReleaseSemaphore);
 }
 
-S3RE_HOOK(0x0060c530, Win32_CEvent_Create, Member4Fn, Original_Win32_CEvent_Create, Win32_CEvent_Create);
+S3RE_HOOK(0x0060c530, Win32_CEvent_Create, decltype(&Win32_CEvent_Create), Original_Win32_CEvent_Create, Win32_CEvent_Create);
 
 // Purpose: creates the Windows event of a CEvent.
-std::uint32_t __fastcall Win32_CEvent_Create(void* self, void* /*edx*/, std::uint32_t security,
+std::uint32_t __fastcall Win32_CEvent_Create(framework::CEvent* self, void* /*edx*/, std::uint32_t security,
                                              std::uint32_t manualReset, std::uint32_t initialState,
                                              std::uint32_t name) {
     void* const handle = g_importCreateEventA.get()(reinterpret_cast<void*>(security), manualReset, initialState,
@@ -249,12 +248,12 @@ std::uint32_t __fastcall Win32_CMutex_Create(void* self, void* /*edx*/, std::uin
     return KeepHandle(self, handle, texts::kVerifyMutex, kLineCreateMutex);
 }
 
-S3RE_HOOK(0x0060c060, Win32_CWin32Waitable_Wait, Member2Fn, Original_Win32_CWin32Waitable_Wait,
+S3RE_HOOK(0x0060c060, Win32_CWin32Waitable_Wait, decltype(&Win32_CWin32Waitable_Wait), Original_Win32_CWin32Waitable_Wait,
           Win32_CWin32Waitable_Wait);
 
 // Purpose: waits for an event, thread or other handle; a timeout either
 // throws CTimeout or returns false.
-std::uint32_t __fastcall Win32_CWin32Waitable_Wait(void* self, void* /*edx*/, std::uint32_t timeout,
+std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* /*edx*/, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout) {
     const std::uint32_t result = g_importWaitForSingleObject.get()(HandleOf(self), timeout);
     if (result == kWaitTimeout) {
@@ -275,11 +274,11 @@ std::uint32_t __fastcall Win32_CWin32Waitable_Wait(void* self, void* /*edx*/, st
     return (eax & 0xFFFFFF00u) | 1;  // AL = true
 }
 
-S3RE_HOOK(0x0060e9d0, Win32_CThread_SetPriority, MemberArgFn, Original_Win32_CThread_SetPriority,
+S3RE_HOOK(0x0060e9d0, Win32_CThread_SetPriority, decltype(&Win32_CThread_SetPriority), Original_Win32_CThread_SetPriority,
           Win32_CThread_SetPriority);
 
 // Purpose: sets a thread's scheduling priority.
-std::uint32_t __fastcall Win32_CThread_SetPriority(void* self, void* /*edx*/, std::uint32_t priority) {
+std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/, std::uint32_t priority) {
     const auto result = static_cast<std::uint32_t>(
         g_importSetThreadPriority.get()(HandleOf(self), static_cast<std::int32_t>(priority)));
     return Verify(result, texts::kVerifyResult.c_str(), texts::kClassesFile.c_str(), kLineSetPriority);
@@ -368,7 +367,7 @@ static_assert(offsetof(GameThreadCounter, comCount) == 0x40);
 
 }  // namespace
 
-std::uint32_t __fastcall Win32_CThread_Start(void* self, void* edx, std::uint32_t parameter);
+std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, std::uint32_t parameter);
 std::uint32_t __fastcall Win32_CWindowBase_Show(void* self, void* edx);
 std::uint32_t __cdecl Win32_HasPendingMessage();
 void* __fastcall Win32_CCriticalSection_Construct(void* self, void* edx);
@@ -377,7 +376,7 @@ std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void* edx);
 using HasPendingMessageFn = std::uint32_t(__cdecl*)();
 using ConstructFn = void*(__fastcall*)(void* self, void* edx);
 
-S3RE_HOOK(0x0060e060, Win32_CThread_Start, MemberArgFn, Original_Win32_CThread_Start, Win32_CThread_Start);
+S3RE_HOOK(0x0060e060, Win32_CThread_Start, decltype(&Win32_CThread_Start), Original_Win32_CThread_Start, Win32_CThread_Start);
 S3RE_HOOK(0x0060fe40, Win32_CWindowBase_Show, MemberFn, Original_Win32_CWindowBase_Show, Win32_CWindowBase_Show);
 S3RE_HOOK(0x0060d9e0, Win32_HasPendingMessage, HasPendingMessageFn, Original_Win32_HasPendingMessage,
           Win32_HasPendingMessage);
@@ -388,8 +387,8 @@ S3RE_HOOK(0x005b6470, DirectX_CGameThread_OnExit, MemberFn, Original_DirectX_CGa
 
 // Purpose: starts a framework thread (the game's logic, draw and network
 // threads): creates it suspended, keeps its handle, then lets it run.
-std::uint32_t __fastcall Win32_CThread_Start(void* self, void* /*edx*/, std::uint32_t parameter) {
-    auto* thread = static_cast<framework::CThread*>(self);
+std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*edx*/, std::uint32_t parameter) {
+    auto* thread = reinterpret_cast<framework::CThread*>(self);
     thread->unk24 = parameter;
     const std::uint32_t handle = S3RE_CALL_AS(kBeginThreadEx, msvc6::HostCrt_BeginThreadEx, BeginThreadExFn)(
         nullptr, kThreadStackSize, kThreadProcedure, self, kCreateSuspended, &thread->threadId);

@@ -125,12 +125,7 @@ std::uint8_t* __cdecl DirectX_GetApplication();                              // 
 std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall Win32_CEvent_Create(void* self, void* /*edx*/, std::uint32_t security,
-                                             std::uint32_t manualReset, std::uint32_t initialState,
-                                             std::uint32_t name);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
-std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* /*edx*/, std::uint32_t handle,
-                                                std::uint32_t owned);  // framework/framework_small.cpp
 
 // win32_exceptions.cpp
 void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
@@ -184,8 +179,6 @@ constexpr std::uintptr_t kObjectDestroy = 0x00610330;      // Win32::CObject::~C
 constexpr std::uintptr_t kWaitableConstruct = 0x0060bf50;  // Win32::CWaitable::CWaitable(a, b) ret 8
 constexpr std::uintptr_t kWaitableDestroy = 0x0060bfe0;    // Win32::CWin32Waitable::~CWin32Waitable (on +4)
 constexpr std::uintptr_t kEventConstruct = 0x0060c510;     // Win32::CEvent::CEvent
-constexpr std::uintptr_t kEventCreate = 0x0060c530;        // Win32::CEvent::Create(a, b, c, d) ret 10h
-constexpr std::uintptr_t kHandleSet = 0x0060bf00;          // Win32::CWin32Handle::Set(handle, owned) ret 8
 constexpr std::uintptr_t kGetMember4 = 0x00618250;         // Folded_GetMember4: [ecx+4]
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory(ECX text, EDX file, line)
 constexpr std::uintptr_t kExceptionConstruct = 0x005b9160;  // CDirectInputException::CDirectInputException
@@ -747,9 +740,9 @@ std::uint32_t __fastcall DirectX_CDIMouse_Construct(void* self, void* /*edx*/) {
         S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(texts::kLpEvent.c_str(),
                                                                          texts::kDInputCpp.c_str(), kEventLine);
     }
-    S3RE_CALL_AS(kEventCreate, Win32_CEvent_Create, Member4Fn)(mouse->event, nullptr, 0, 0, 0, 0);
+    reinterpret_cast<framework::CEvent*>(mouse->event)->Create(0, 0, 0, 0);
     const std::uint32_t handle = S3RE_CALL_AS(kGetMember4, Folded_GetMember4, ThisFn)(mouse->event + 4, nullptr);
-    S3RE_CALL_AS(kHandleSet, Win32_CWin32Handle_Set, Member2Fn)(&mouse->base.waitable.handle, nullptr, handle, 0);
+    mouse->base.waitable.handle.Set(handle, 0);
     return Value(self);
 }
 

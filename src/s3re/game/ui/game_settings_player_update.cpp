@@ -215,7 +215,7 @@ std::int32_t FindSetup(GameSettings* self, std::uint32_t id) {
             index = found;
         }
     }
-    S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct)(reinterpret_cast<void*>(Word(local)), nullptr);
+    reinterpret_cast<DirkPlayer*>(local)->Destruct();
     return index;
 }
 

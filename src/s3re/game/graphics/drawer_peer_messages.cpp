@@ -89,7 +89,6 @@ constexpr std::uintptr_t kOption2A = 0x00435aa0;            // GameSettings::Opt
 constexpr std::uintptr_t kPlayerName = 0x005db260;          // DirkPlayer: its name (+0x18) into result
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress(id, variant)
 constexpr std::uintptr_t kShowTextScreen = 0x0042dbb0;      // CDrawer::ShowTextScreen(surface, string)
-constexpr std::uintptr_t kVectorIndex = 0x00428ee0;         // operator[]'s index check
 constexpr std::uintptr_t kIntVectorDestroy = 0x0042f8c0;    // ~WCBareVectorBase<int>
 
 // Text ids: group << 16 | entry (CGraphicsData's text table).
@@ -158,7 +157,7 @@ bool HasPlayer(std::uint32_t index) {
 void AppendPlayerName(String* message, std::uint32_t index) {
     VectorBase ids;
     S3RE_CALL_AS(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1, ThisArgFn)(Settings(), nullptr, reinterpret_cast<std::uintptr_t>(&ids));
-    const std::uint32_t at = S3RE_CALL_AS(kVectorIndex, watcom::PtrVector_Index, ThisArgFn)(&ids, nullptr, index);
+    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&ids)->Index(index);
     const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data + at * 4));
     const std::uint32_t setup = S3RE_CALL_AS(kPlayerSetupById, GameSettings_PlayerSetupById, ThisArgFn)(Settings(), nullptr, id);
     String name;

@@ -42,8 +42,6 @@ namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);     // game/net/lobby_group.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);   // game/net/lobby_group.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(
-    void* self, void*, std::uint32_t id);                                 // game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);  // game/net/lobby_player_records.cpp
 }  // namespace s3re::game
 
@@ -144,7 +142,7 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(void* self, vo
     PrivateChat* const chat = AsChat(self);
     S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_Construct)(&chat->group, nullptr);
     BuildPartner(chat, [chat, id] {
-        S3RE_CALL(kPlayerWithId, LobbyClient_CPlayer_ConstructWithId)(&chat->partner, nullptr, id);
+        chat->partner.ConstructWithId(id);
     });
     return Finish(chat, 0, 0, 0);
 }

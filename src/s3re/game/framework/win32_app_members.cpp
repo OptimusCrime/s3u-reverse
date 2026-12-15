@@ -93,7 +93,7 @@ void Assert(const GameText& expression, const GameText& file, std::uint32_t line
 
 }  // namespace
 
-using IsSameFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* other);
+using IsSameFn = std::uint32_t(__fastcall*)(framework::CWaitable* self, void* edx, void* other);
 using TimeoutFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
 using DisplacementFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using VoidMemberFn = void(__fastcall*)(void* self, void* edx);
@@ -104,7 +104,7 @@ void* __fastcall DirectX_CDirectXMainWindow_Construct(void* self, void* edx);
 void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* edx);
 void* __fastcall Win32_CSemaphore_Construct(void* self, void* edx);
 void* __fastcall Win32_CMutex_Construct(void* self, void* edx);
-std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(void* self, void* edx, void* other);
+std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(framework::CWaitable* self, void* edx, void* other);
 std::uint32_t __fastcall Win32_GetTimeout(std::uint32_t kind);
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);
 std::uint32_t __fastcall Win32_CApplication_Destroy(void* self, void* edx);
@@ -122,7 +122,7 @@ S3RE_HOOK(0x005b5cf0, DirectX_CGameMainWindow_Construct, CtorFn, Original_Direct
 S3RE_HOOK(0x0060c770, Win32_CSemaphore_Construct, CtorFn, Original_Win32_CSemaphore_Construct,
           Win32_CSemaphore_Construct);
 S3RE_HOOK(0x0060c9e0, Win32_CMutex_Construct, CtorFn, Original_Win32_CMutex_Construct, Win32_CMutex_Construct);
-S3RE_HOOK(0x0060c500, Win32_CWin32Waitable_IsSame, IsSameFn, Original_Win32_CWin32Waitable_IsSame,
+S3RE_HOOK(0x0060c500, Win32_CWin32Waitable_IsSame, decltype(&Win32_CWin32Waitable_IsSame), Original_Win32_CWin32Waitable_IsSame,
           Win32_CWin32Waitable_IsSame);
 S3RE_HOOK(0x0060df50, Win32_GetTimeout, TimeoutFn, Original_Win32_GetTimeout, Win32_GetTimeout);
 S3RE_HOOK(0x005b8c10, DirectX_GetTimeout, TimeoutFn, Original_DirectX_GetTimeout, DirectX_GetTimeout);
@@ -175,7 +175,7 @@ void* __fastcall Win32_CMutex_Construct(void* self, void* /*edx*/) {
 
 // Purpose: Whether two waitable objects are the same object (used when
 // waiting for one of several).
-std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(void* self, void* /*edx*/, void* other) {
+std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(framework::CWaitable* self, void* /*edx*/, void* other) {
     return self == other ? 1 : 0;
 }
 
@@ -296,7 +296,7 @@ std::uint32_t RunOp(const Functions& f, int op, std::uint8_t* self, std::uint32_
         case 3: return pointer(f.gameWindow(self, nullptr));
         case 4: return pointer(f.semaphore(self, nullptr));
         case 5: return pointer(f.mutex(self, nullptr));
-        case 6: return f.isSame(self, nullptr, (arg & 1) != 0 ? self : reinterpret_cast<void*>(arg));
+        case 6: return f.isSame(test::AnyPointer(self), nullptr, (arg & 1) != 0 ? self : reinterpret_cast<void*>(arg));
         case 7: return f.win32Timeout(arg & 1);
         case 8: return f.directXTimeout(arg & 1);
         case 9: return f.applicationDestroy(self, nullptr);

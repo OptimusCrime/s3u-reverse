@@ -83,7 +83,6 @@ std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(void* self, void* /*e
 void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*,
                                                const std::uint32_t* data);                  // framework/main_window.cpp
 void __fastcall CSiedlerMainWindow_FlushMouseDelta(CSiedlerMainWindowFields* self, void*);  // framework/main_window.cpp
-std::uint32_t __fastcall GameConfig_HasDirectDraw(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 std::uint32_t __cdecl Win32_HasPendingMessage();                                   // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(void* self, void*,
                                                             std::uint32_t* quitCode);  // framework/win32_timer.cpp
@@ -255,7 +254,7 @@ std::uint32_t __fastcall CConsoleThread_Main(void* part, void*) {
     MouseEvent events[kEventSlots];  // uninitialized, as in the original
     std::uint32_t code;              // written by ProcessMessage when it returns 1
     for (;;) {
-        if (AlOf(CallThis(S3RE_CALL(kWindowActive, GameConfig_HasDirectDraw), thread->main_window))) {
+        if (AlOf(reinterpret_cast<const GameConfig*>(thread->main_window)->HasDirectDraw())) {
             WaitForMouse(thread);
             GuardedMouseEvents(thread, events, true);
             CallThis(S3RE_CALL(kFlushMouseDelta, CSiedlerMainWindow_FlushMouseDelta), thread->main_window);

@@ -19,6 +19,7 @@
 //   1) and its slot cleared.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -61,7 +62,7 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*); 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CEvent_Reset(void* self, void*);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void*);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void*);  // net/lobby_client.cpp
 void __fastcall CLogicThread_PollLobbyStatus(CLogicThread* self, void*);  // logic/logic_lobby.cpp
 void __fastcall CLogicThread_PollLobbyChat(CLogicThread* self, void*);  // logic/logic_lobby.cpp

@@ -66,9 +66,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void* edx, std::uint32_t session,
-                                              const msvc6::String* name, const msvc6::String* password,
-                                              std::uint32_t isPrivate);  // game/net/net_session_open.cpp
 msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(
     msvc6::String* result, std::int32_t code);  // game/framework/directx_input.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
@@ -267,8 +264,8 @@ void DropDescription(void* caught) {
 std::int32_t OpenGame(const MenuNetThreadCreateView* thread) {
     void* caught = nullptr;
     __try {
-        S3RE_CALL_AS(kOpenGame, CNetSession_OpenGame, Member4)(thread->session, nullptr, 0, Word(&thread->name),
-                                                               Word(&thread->password), thread->flag);
+        reinterpret_cast<net::NetSession*>(thread->session)
+            ->OpenGame(0, &thread->name, &thread->password, thread->flag);
         return 0;
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
         DropDescription(caught);

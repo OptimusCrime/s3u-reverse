@@ -83,8 +83,6 @@ std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
 // watcom/list_iterators.cpp
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
-std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
 // watcom/vector_insert.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
 }  // namespace s3re::watcom
@@ -97,7 +95,6 @@ std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 std::uint32_t __fastcall GetMemberDword70(void* self, void*);
 // framework/framework_helpers.cpp
-void __fastcall DirkPlayer_Destruct(void* self, void*);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/win32_locks.cpp
@@ -106,9 +103,7 @@ std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*, st
 // ui/game_player_setup_net_data.cpp
 std::uint32_t __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other);
 // ui/game_settings.cpp
-std::uint32_t __fastcall GameSettings_StartGoods(const GameSettings* self, void*);
 // ui/game_settings_access.cpp
-void __fastcall GameSettings_RequestSlotInfos(GameSettings* self, void*);
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
 // ui/game_settings_vectors.cpp
@@ -131,17 +126,14 @@ constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPla
 constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;     // Dirk::CPlayer::~CPlayer
 constexpr std::uintptr_t kTeamIndexCheck = 0x00437e20;    // WCValSortedVector<CTeam>::IndexCheck
 constexpr std::uintptr_t kSetupIndexCheck = 0x00437950;   // WCValOrderedVector<CPlayer>::IndexCheck
-constexpr std::uintptr_t kIntIndexCheck = 0x00428ee0;     // watcom::PtrVector::IndexCheck
 constexpr std::uintptr_t kTeamPlayerIds = 0x004a07b0;     // Dirk::CTeam::PlayerIds
 S3RE_CODE_CONSTANT std::uintptr_t kDestroyIdsSorted = S3RE_CODE(0x004145f0, VectorDestructor_4145f0);  // ~WCBareVectorBase<int> (after WCSortedVectorBase)
 S3RE_CODE_CONSTANT std::uintptr_t kDestroyIds = S3RE_CODE(0x00414590, WCIntVector_Destroy);        // ~WCBareVectorBase<int> (after WCVectorBase)
 constexpr std::uintptr_t kRequestedParty = 0x0049dec0;    // GetMemberDword70
 constexpr std::uintptr_t kParty = 0x0049f590;             // GetMemberDword14
-constexpr std::uintptr_t kRequestStamp = 0x00412300;      // folded getter of +0x74
 constexpr std::uintptr_t kSetupType = 0x0049f350;         // GetMemberDword5C
 constexpr std::uintptr_t kInsertAt = 0x00428d10;          // watcom::PtrVector::insertAt
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;          // the int vector's removeAt
-constexpr std::uintptr_t kResize = 0x00429a00;            // watcom::PtrVector::resize
 constexpr std::uintptr_t kMissingFreeSlots = 0x004a0890;  // Dirk::CTeam::MissingFreeSlots
 constexpr std::uintptr_t kTakePlayer = 0x0049ff00;        // Dirk::CPlayer::TakePlayer
 constexpr std::uintptr_t kAddWaitingPlayer = 0x004a0ad0;  // Dirk::CTeam::AddWaitingPlayer
@@ -191,7 +183,7 @@ struct IntVector {
     std::uint32_t* Data() const { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(v.data)); }
     // The checked operator[] (the PtrVector index check, the block re-read).
     std::uint32_t& At(std::uint32_t index) {
-        const std::uint32_t checked = Call1(S3RE_CALL(kIntIndexCheck, watcom::PtrVector_Index), Word(&v), index);
+        const std::uint32_t checked = reinterpret_cast<watcom::PtrVector*>(&v)->Index(index);
         return Data()[checked];
     }
     void Append(const std::uint32_t* value) {
@@ -272,7 +264,7 @@ void Resolver::CollectRequests() {
             continue;
         }
         players_.Append(&i);
-        std::uint32_t stamp = Call0(S3RE_CALL(kRequestStamp, GameSettings_StartGoods), Setup(i));
+        std::uint32_t stamp = reinterpret_cast<const GameSettings*>(Setup(i))->StartGoods();
         std::int32_t position = 0;
         if (stamps_.Length() != 0) {
             const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(stamps_.v.vtable));
@@ -296,12 +288,12 @@ void Resolver::SortByStamp() {
             std::uint32_t player = players_.At(k);
             const std::uintptr_t setup = Setup(player);
             const std::uint32_t& stamp = stamps_.At(i);
-            if (Call0(S3RE_CALL(kRequestStamp, GameSettings_StartGoods), setup) != stamp) {
+            if (reinterpret_cast<const GameSettings*>(setup)->StartGoods() != stamp) {
                 continue;
             }
             if (players_.Length() != 0) {  // (always: k is below it)
                 Call1(S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0), Word(&players_.v),
-                      Call1(S3RE_CALL(kIntIndexCheck, watcom::PtrVector_Index), Word(&players_.v), k));
+                      reinterpret_cast<watcom::PtrVector*>(&players_.v)->Index(k));
             }
             players_.Append(&player);
             break;
@@ -322,7 +314,7 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
             framework::UndoOnUnwind(  // state 5
                 [&] {
                     const std::uint32_t checked =
-                        Call1(S3RE_CALL(kIntIndexCheck, watcom::PtrVector_Index), Word(copy), m);
+                        reinterpret_cast<watcom::PtrVector*>(copy)->Index(m);
                     id = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(copy->data))[checked];
                 },
                 [&] { Call0(S3RE_CALL(kSortedIntDestroy, watcom::VectorDestructor_4143b0), Word(&ids)); });
@@ -343,8 +335,8 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
                 Call1(S3RE_CALL(kTakePlayer, DirkPlayer_TakePlayer), Word(waiting), Setup(player));
                 Call1(S3RE_CALL(kAddWaitingPlayer, CTeam_AddWaitingPlayer), Team(request), Word(waiting));
             },
-            [&] { Call0(S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct), Word(waiting)); });
-        Call0(S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct), Word(waiting));
+            [&] { reinterpret_cast<DirkPlayer*>(waiting)->Destruct(); });
+        reinterpret_cast<DirkPlayer*>(waiting)->Destruct();
     }
     ++changes_;
     return true;
@@ -353,7 +345,7 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
 // Step 4 (0x436433..0x4367eb).
 void Resolver::MovePlayers() {
     while (players_.Length() != 0) {
-        Call1(S3RE_CALL(kResize, watcom::PtrVector_Resize), Word(&counts_.v), 0);
+        reinterpret_cast<watcom::PtrVector*>(&counts_.v)->Resize(0);
         counts_.v.length = 0;
         for (std::uint32_t i = 0; i < self_->teams.length; ++i) {
             std::uint32_t missing = Call0(S3RE_CALL(kMissingFreeSlots, CTeam_MissingFreeSlots), Team(i));
@@ -388,7 +380,7 @@ void Resolver::MovePlayers() {
         } else if (players_.Length() != 0) {
             // The moved player removed (the inlined removeAt).
             const auto index = static_cast<std::int32_t>(
-                Call1(S3RE_CALL(kIntIndexCheck, watcom::PtrVector_Index), Word(&players_.v), i));
+                reinterpret_cast<watcom::PtrVector*>(&players_.v)->Index(i));
             for (std::int32_t j = index; j < static_cast<std::int32_t>(players_.Length() - 1); ++j) {
                 players_.Data()[j] = players_.Data()[j + 1];
             }
@@ -481,11 +473,11 @@ void Resolver::RunWithSetup() {
             MovePlayers();
             PlaceWaitingPlayers();
             if (changes_ != 0) {
-                Call0(S3RE_CALL(kRequestSlotInfos, GameSettings_RequestSlotInfos), Word(self_));
+                self_->RequestSlotInfos();
             }
         },
-        [&] { Call0(S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct), Word(unused)); });
-    Call0(S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct), Word(unused));
+        [&] { reinterpret_cast<DirkPlayer*>(unused)->Destruct(); });
+    reinterpret_cast<DirkPlayer*>(unused)->Destruct();
 }
 
 }  // namespace

@@ -93,10 +93,7 @@ std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t);
 std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
 std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
 std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*);
-std::uint32_t __fastcall CStaticText_SetFormat(ui::CStaticText* self, void*, std::uint32_t format);
-std::uint32_t __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_t textId);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_list_view_cells.cpp
 void __fastcall CListView_SetCellProgress(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
                                           std::uint32_t maximum, std::uint32_t value);
@@ -113,7 +110,6 @@ void __fastcall CListView_SetCellFrame(std::uintptr_t self, void*, std::uint32_t
 void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
                                       const msvc6::String* text);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 
@@ -331,13 +327,13 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
         StoreDialogVtables(self, vtables::kCGameStatsDialog, vtables::kCGameStatsDialog_group,
                            vtables::kCGameStatsDialog_element, kVtorDispBase);
 
-        CallThis(S3RE_CALL(kSetFormat, CStaticText_SetFormat), self + kTitle, 0x25);
-        CallThis(S3RE_CALL(kSetFontType, CStaticText_SetFontType), self + kTitle, 9);
+        reinterpret_cast<ui::CStaticText*>(self + kTitle)->SetFormat(0x25);
+        reinterpret_cast<ui::CStaticText*>(self + kTitle)->SetFontType(9);
         const std::int32_t outcome = g_gameOutcome;
-        CallThis(S3RE_CALL(kSetTextId, CStaticText_SetTextId), self + kTitle,
-                 outcome == 1   ? kWonText
-                 : outcome == 0 ? kLostText
-                                : kOtherText);
+        reinterpret_cast<ui::CStaticText*>(self + kTitle)
+            ->SetTextId(outcome == 1   ? kWonText
+                        : outcome == 0 ? kLostText
+                                       : kOtherText);
 
         const std::uintptr_t list = self + kList;
         CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 0, 16, 0, 0);
@@ -405,9 +401,9 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
         CallVirtual(ElementAt(self + kList + 4), kSlotShow, 1);
         Field(self, kButtonResult) = 2;
         const std::uintptr_t group = self + kGroupPart;
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, self + kTitle);
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kList));
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), group, ElementOf(self, kButton));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kTitle);
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kList));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kButton));
         CallThis(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, self + kButton);
         CallThis(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, self + kButton);
     } __finally {

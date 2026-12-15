@@ -85,7 +85,6 @@ std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
 // ui/main_menu_serial.cpp
 std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
 // ui/prompt_for_cd.cpp
@@ -234,8 +233,7 @@ void OpenTutorialMap(void* map) {
 void StartTutorial(std::uintptr_t self, std::uint8_t* listA, std::uint8_t* listB) {
     auto* menu = reinterpret_cast<MainMenuTutorial*>(self);
     void* settings = &g_gameSettings.get();
-    if (S3RE_CALL_AS(kFirstSetupHasParty, GameSettings_FirstSetupHasParty, BoolFn)(
-            reinterpret_cast<std::uintptr_t>(settings), nullptr) != 0) {
+    if (static_cast<std::uint8_t>(reinterpret_cast<GameSettings*>(settings)->FirstSetupHasParty()) != 0) {
         return;
     }
     if (!CdPresent(menu)) {

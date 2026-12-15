@@ -76,10 +76,8 @@ std::uint32_t __fastcall LobbyPrivateChatVector_BareResize(VectorBase* self, voi
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
 String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -88,7 +86,6 @@ namespace s3re::game {
 // framework/game_config_lobby.cpp
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
-void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*);
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_small.cpp
 std::uint32_t __fastcall Menu_FtpCloseHandle(std::uintptr_t self, void*);
@@ -99,7 +96,6 @@ void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
-std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void*, std::uint32_t show, std::uint32_t child);
 
 namespace {
 
@@ -184,8 +180,8 @@ std::uint32_t Address(const void* p) {
 }
 
 void EraseString(std::uintptr_t address) {
-    Call2(S3RE_CALL(kStringErase, msvc6::String_Erase), address, 0, msvc6::detail::Npos());
-    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), address, 1);
+    reinterpret_cast<msvc6::String*>(address)->Erase(0, msvc6::detail::Npos());
+    reinterpret_cast<msvc6::String*>(address)->Tidy(1);
 }
 
 // The member kinds (each followed by ~CScreenElement on the element unless
@@ -290,7 +286,7 @@ void RestoreVtables(std::uintptr_t self) {
 // Step 4's empty strings (0x441a65..0x441b51): made from "" like the
 // framework's string(text) constructor chain does.
 void MakeEmptyString(msvc6::String* s, std::uint8_t* allocatorA, std::uint8_t* allocatorB) {
-    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), Address(s), 0);
+    s->Tidy(0);
     msvc6::String fromText{};
     msvc6::String copy{};
     const std::uint32_t text = Call2(S3RE_CALL(kStringFromText, msvc6::String_FromText), Address(&fromText),
@@ -301,8 +297,8 @@ void MakeEmptyString(msvc6::String* s, std::uint8_t* allocatorA, std::uint8_t* a
                                                          reinterpret_cast<const std::uint8_t*>(Address(allocatorB))));
     (reinterpret_cast<msvc6::String*>(Address(s)))
         ->AssignSubstr(reinterpret_cast<const msvc6::String*>(whole), 0, msvc6::detail::Npos());
-    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), Address(&copy), 1);
-    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), Address(&fromText), 1);
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 // Step 4 (0x441a32..0x441bbb).
@@ -310,7 +306,7 @@ void ClearLobbyLogin(std::uintptr_t self) {
     framework::CLock lock{};  // Win32::CLock
     lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Dword(self - kSharedData)))));
     __try {
-        Call0(S3RE_CALL(kDisconnectFromLobby, CMenuSharedData_DisconnectFromLobby), Dword(self - kSharedData));
+        reinterpret_cast<MenuSharedData*>(Dword(self - kSharedData))->DisconnectFromLobby();
         // The allocator bytes: two uninitialized bytes of the original's frame
         // (the strings are freed again); ours 0.
         std::uint8_t allocators[2] = {};
@@ -372,7 +368,7 @@ std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
     for (const std::uintptr_t offset : kSubDialogs) {
         const std::uintptr_t dialog = self - offset;
         const std::uintptr_t element = dialog + 4 + Displacement(dialog + 4);  // (dialog is never 0)
-        Call2(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self - kGroupPart, 0, static_cast<std::uint32_t>(element));
+        reinterpret_cast<ui::CScreenGroup*>(self - kGroupPart)->ShowChild(0, static_cast<std::uint32_t>(element));
     }
     if (*reinterpret_cast<const std::uint8_t*>(self - kLoggedOn) != 0) {
         ClearLobbyLogin(self);

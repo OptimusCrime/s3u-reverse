@@ -72,18 +72,13 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 // msvc6/string.cpp
-std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
-                                            const char* s, std::uint32_t count);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_SetByte24(GameConfig* self, void*, std::uint32_t value);
 // framework/game_config_lobby.cpp
-void __fastcall GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t flag, const msvc6::String* a,
-                                         const msvc6::String* b, std::uint32_t c);
 // framework/string_members.cpp
 void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String* x);
 // framework/win32_errors.cpp
@@ -91,11 +86,9 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // ui/lobby_serial_prompt.cpp
 msvc6::String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, msvc6::String* result);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_RunModalDialog(menus::CDrawThread* self, void*, std::uint32_t dialog);
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
@@ -219,8 +212,7 @@ void LogOn(LogonDialogFields* d, String* serial, std::uint32_t arg) {
         msvc6::String_Destroy(&temp, nullptr);
     }
     const std::uint32_t remember = CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), d->remember_box) & 0xFF;
-    if (CallThis(S3RE_CALL(kCompare, msvc6::String_CompareChars), serial, 0, serial->len, Word(texts::kEmpty.c_str()),
-                 0) == 0) {
+    if (static_cast<std::uint32_t>(serial->CompareChars(0, serial->len, texts::kEmpty.c_str(), 0)) == 0) {
         return;
     }
     const std::uint32_t base2e0 = Word(VirtualBase(&d->vbptr2e0));
@@ -231,9 +223,7 @@ void LogOn(LogonDialogFields* d, String* serial, std::uint32_t arg) {
             ThrowOutOfMemory(texts::kLpDialog.c_str(), kCreatePlayerLine);
         }
         CallThis(S3RE_CALL(kSetNameText, game::ui::CCreatePlayerDialog_SetNameText), dialog, Word(&d->name));
-        if (CallThis(S3RE_CALL(kRunModalDialog, MenuDrawThread_RunModalDialog),
-                     reinterpret_cast<const void*>(static_cast<std::uintptr_t>(d->thread_c8)),
-                     Word(dialog)) != kModalOk) {
+        if (reinterpret_cast<menus::CDrawThread*>(d->thread_c8)->RunModalDialog(Word(dialog)) != kModalOk) {
             return;
         }
         CallThis(S3RE_CALL(kGetTexts, game::ui::CCreatePlayerDialog_GetTexts), dialog, Word(&d->name),
@@ -242,15 +232,14 @@ void LogOn(LogonDialogFields* d, String* serial, std::uint32_t arg) {
         arg &= ~0xFFu;
     }
     CallThis(S3RE_CALL(kSetString14, SetStringMember14_412130), &g_config.get(), Word(&d->name));
-    CallThis(S3RE_CALL(kSetByte24, GameConfig_SetByte24), &g_config.get(), remember);
+    g_config.get().SetByte24(remember);
     void* dialog = NewDialog(kLogonStatusDialogBytes, kLogonStatusDialog, d->graphics_c4, d->thread_c8,
                              d->value_c0, Word(&d->name), Word(&d->password), arg, remember, 1);
     if (dialog == nullptr) {
         ThrowOutOfMemory(texts::kLpStatusDialog.c_str(), kStatusDialogLine);
     }
     const std::uint32_t result =
-        CallThis(S3RE_CALL(kRunModalDialog, MenuDrawThread_RunModalDialog),
-                 reinterpret_cast<const void*>(static_cast<std::uintptr_t>(d->thread_c8)), Word(dialog));
+        reinterpret_cast<menus::CDrawThread*>(d->thread_c8)->RunModalDialog(Word(dialog));
     if (dialog != nullptr) {
         void* base = VirtualBase(reinterpret_cast<const std::uint32_t*>(static_cast<std::uint8_t*>(dialog) + 4));
         using DeletingFn = void*(__fastcall*)(void*, void*, std::uint32_t);
@@ -258,12 +247,11 @@ void LogOn(LogonDialogFields* d, String* serial, std::uint32_t arg) {
             base, nullptr, 1);
     }
     if (result == kModalOk) {
-        CallThis(S3RE_CALL(kSetLobbyLogin, GameConfig_SetLobbyLogin), &g_config.get(), 1, Word(&d->name),
-                 Word(&d->password), remember);
+        g_config.get().SetLobbyLogin(1, &d->name, &d->password, remember);
     } else if (result == kModalCancel) {
         return;
     }
-    CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), VirtualBase(&d->vbptr), result, 0);
+    reinterpret_cast<ui::CScreenElement*>(VirtualBase(&d->vbptr))->PostCommand(result, 0);
 }
 
 }  // namespace

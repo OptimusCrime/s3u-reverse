@@ -66,19 +66,14 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);
 // framework/win32_cdaudio.cpp
 std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t from, std::uint32_t to);
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
-void __fastcall CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*);
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
 // ui/game_settings_counts.cpp
-std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*);
 // ui/game_settings_lifetime.cpp
-void __fastcall GameSettings_Reset(GameSettings* self, void*);
 // ui/game_setup_choose_map.cpp
 std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(std::uintptr_t self, void*, std::uintptr_t sender);
 // ui/game_setup_read_controls.cpp
@@ -91,7 +86,6 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, vo
 std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
                                            const RECT* rectB);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -209,7 +203,7 @@ std::uint32_t CallSlot0(std::uintptr_t object, int slot) {
 std::uint32_t __fastcall CreditsDialog_OnMessage20(std::uintptr_t, void*, std::uint32_t, std::uint32_t,
                                                    std::uint32_t, std::uint32_t, std::uint32_t) {
     const std::uint32_t track =
-        static_cast<std::uint8_t>(Call0(S3RE_CALL(kGfxGroup61, GameConfig_GfxGroup61), g_config.address())) == 0
+        static_cast<std::uint8_t>(g_config.get().GfxGroup61()) == 0
             ? kCreditsTrack
             : kCreditsTrackGroup61;
     const std::uint32_t played = Call2(S3RE_CALL(kCDAudioPlay, Win32_CCDAudio_Play), g_cdAudio.address(), track, track);
@@ -230,18 +224,18 @@ std::uint32_t __fastcall CreditsDialog_Draw(std::uintptr_t self, void*, std::uin
 std::uint32_t __fastcall GameLaunchDialog_OnCancel(std::uintptr_t self, void*, std::uint32_t) {
     const GameLaunchDialogFields* const dialog = As<GameLaunchDialogFields>(self);
     if (dialog->lobby_game == 0) {
-        Call0(S3RE_CALL(kRequestLeaveSession, CMenuSharedData_RequestLeaveSession), dialog->shared_data);
+        reinterpret_cast<MenuSharedData*>(dialog->shared_data)->RequestLeaveSession();
     } else {
-        Call0(S3RE_CALL(kSettingsReset, GameSettings_Reset), g_gameSettings.address());
+        g_gameSettings.get().Reset();
     }
-    return Call2(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), VirtualBase(self + 4), kResultBack, 0);
+    return reinterpret_cast<ui::CScreenElement*>(VirtualBase(self + 4))->PostCommand(kResultBack, 0);
 }
 
 // Purpose: The launch screen's "Warp" button: the host tells the lobby
 // manager the game's team layout (probably to advertise the game).
 std::uint32_t __fastcall GameLaunchDialog_OnWarp(std::uintptr_t self, void*, std::uint32_t) {
     const std::uint32_t hosts =
-        Call0(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), g_gameSettings.address());
+        g_gameSettings.get().FirstSetupHasParty();
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return hosts;
     }
@@ -251,7 +245,7 @@ std::uint32_t __fastcall GameLaunchDialog_OnWarp(std::uintptr_t self, void*, std
     std::uint32_t result = 0;
     __try {
         const std::uint32_t kind =
-            Call0(S3RE_CALL(kTeamLayoutKind, GameSettings_TeamLayoutKind), g_gameSettings.address());
+            g_gameSettings.get().TeamLayoutKind();
         Call1(S3RE_CALL(kLobbySetGameType, game::ui::CLobbyManager_StartGame),
               As<MenuSharedDataFields>(sharedData)->lobby_manager, kind);
     } __finally {

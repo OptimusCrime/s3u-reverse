@@ -93,7 +93,6 @@ std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t 
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
 // ui/prompt_for_cd.cpp
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
@@ -315,8 +314,7 @@ void StartGame(void* settings, void* map, std::int32_t mission, std::uint8_t* li
 void StartMission(std::uintptr_t self, std::uint8_t* listA, std::uint8_t* listB) {
     auto* dialog = reinterpret_cast<CampaignDialogStart*>(self);
     void* settings = &g_gameSettings.get();
-    if (S3RE_CALL_AS(kFirstSetupHasParty, GameSettings_FirstSetupHasParty, BoolFn)(
-            reinterpret_cast<std::uintptr_t>(settings), nullptr) != 0) {
+    if (static_cast<std::uint8_t>(reinterpret_cast<GameSettings*>(settings)->FirstSetupHasParty()) != 0) {
         return;
     }
     if (!CdPresent(dialog)) {

@@ -121,7 +121,6 @@ namespace s3re::game {
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 void* __fastcall Win32_CFileNotFound_Construct(void* self, void*, const char* name, std::uint32_t mostDerived);  // framework/win32_describe.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void*);  // graphics/gfx_files.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);  // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall IsPathOnRemovableDrive(void*, void*, const msvc6::String* path, std::uint32_t otherwise);  // graphics/gfx_files.cpp
 std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t size);  // framework/win32_detach.cpp
@@ -129,7 +128,6 @@ void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int3
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // logic/draw_data.cpp
 std::uint32_t __fastcall Win32_CFile_Open(void* self, void*, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
 std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void*, void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);  // framework/win32_mapping.cpp
 std::uint32_t __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void*, std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);  // framework/win32_mapping.cpp
 void __fastcall SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c, std::uint32_t method);  // graphics/gfx_spans.cpp
 
@@ -149,23 +147,19 @@ constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kThrowHResult = 0x00611050;
 constexpr std::uintptr_t kCFileNotFoundConstruct = 0x00611db0;
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-constexpr std::uintptr_t kGfxClose = 0x005fa690;
 constexpr std::uintptr_t kStringVectorIndex = 0x00428c80;      // WCValOrderedVector<string>::IndexCheck
 constexpr std::uintptr_t kStringVectorConstruct = 0x005fda00;  // WCValOrderedVector<string>(capacity, grow)
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;   // insertAt(index, const string&)
 constexpr std::uintptr_t kStringVectorDestroy = 0x00409d50;
 constexpr std::uintptr_t kStringDefault = 0x00523540;          // string() (allocator from the stack)
-constexpr std::uintptr_t kStringAppendSubstr = 0x0042f920;     // append(const string&, pos, n)
 constexpr std::uintptr_t kStringNotEqualText = 0x00413ad0;     // fastcall (string*, text): *s != text
 S3RE_CODE_CONSTANT std::uintptr_t kItoa = S3RE_CODE(0x006212f7, Crt_ltoa);
 S3RE_CODE_CONSTANT std::uintptr_t kStringCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);          // compare(const char*)                   // CRT _itoa
-constexpr std::uintptr_t kFindDirectory = 0x005f6a10;
 constexpr std::uintptr_t kIsPathOnRemovableDrive = 0x005fa750;
 constexpr std::uintptr_t kDetachMemory = 0x0061ab60;
 S3RE_CODE_CONSTANT std::uintptr_t kCFileConstruct = S3RE_CODE(0x006195c0, Win32_CFile_Construct);
 constexpr std::uintptr_t kCFileOpen = 0x00619610;
 constexpr std::uintptr_t kCFileGetSize = 0x0061a080;
-constexpr std::uintptr_t kMappingCreate = 0x0061a520;
 constexpr std::uintptr_t kMappingMapView = 0x0061a7d0;
 constexpr std::uintptr_t kSetShadowSpan = 0x005fcd30;
 
@@ -441,7 +435,7 @@ void __fastcall CGraphicsData_Destroy(void* self, void* /*edx*/) {
     CGraphicsData* const gfx = static_cast<CGraphicsData*>(self);
     gfx->vtable = vtables::kCGraphicsData;
     if (gfx->views[0] != 0) {
-        CallAt<MemberFn>(CallAddress(S3RE_CALL(kGfxClose, CGraphicsData_Close)))(self, nullptr);
+        reinterpret_cast<gfx::CGraphicsData*>(self)->Close();
     }
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
         void* const mapping = reinterpret_cast<void*>(gfx->mappings[group]);
@@ -604,10 +598,10 @@ void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, cons
     msvc6::String_AssignSubstr(&formatName, nullptr, &hex, 0, Npos());
     msvc6::String_Destroy(&hex, nullptr);
     HexString(&hex, masks[1], digits[1]);
-    CallAt<AppendFn>(CallAddress(S3RE_CALL(kStringAppendSubstr, msvc6::String_AppendSubstr)))(&formatName, nullptr, &hex, 0, Npos());
+    formatName.AppendSubstr(&hex, 0, Npos());
     msvc6::String_Destroy(&hex, nullptr);
     HexString(&hex, masks[2], digits[2]);
-    CallAt<AppendFn>(CallAddress(S3RE_CALL(kStringAppendSubstr, msvc6::String_AppendSubstr)))(&formatName, nullptr, &hex, 0, Npos());
+    formatName.AppendSubstr(&hex, 0, Npos());
     msvc6::String_Destroy(&hex, nullptr);
 
     // The file to search for: first a "??" pattern, then group 0's file
@@ -645,7 +639,7 @@ void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, cons
     }
     {
         String found;
-        CallAt<FindDirectoryFn>(CallAddress(S3RE_CALL(kFindDirectory, CGraphicsData_FindDirectoryContainingFile)))(self, nullptr, &found, &folders, &file);
+        self->FindDirectoryContainingFile(&found, &folders, &file);
         msvc6::String_AssignSubstr(&gfx->name, nullptr, &found, 0, Npos());
         msvc6::String_Destroy(&found, nullptr);
     }
@@ -680,8 +674,8 @@ void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, cons
                                    OPEN_EXISTING, kFileFlags, nullptr);
         msvc6::String_Destroy(&path, nullptr);
         gfx->fileSizes[group] = CallAt<FileGetSizeFn>(CallAddress(S3RE_CALL(kCFileGetSize, Win32_CFile_GetSize)))(fileObject, nullptr, nullptr);
-        CallAt<MappingCreateFn>(CallAddress(S3RE_CALL(kMappingCreate, Win32_CFileMapping_Create)))(reinterpret_cast<void*>(gfx->mappings[group]), nullptr, fileObject,
-                                            nullptr, detach ? PAGE_WRITECOPY : PAGE_READONLY, 0, 0, nullptr);
+        reinterpret_cast<framework::CFileMapping*>(gfx->mappings[group])
+            ->Create(fileObject, nullptr, detach ? PAGE_WRITECOPY : PAGE_READONLY, 0, 0, nullptr);
         const std::uint32_t view = CallAt<MappingMapViewFn>(CallAddress(S3RE_CALL(kMappingMapView, Win32_CFileMapping_MapView)))(
             reinterpret_cast<void*>(gfx->mappings[group]), nullptr, detach ? FILE_MAP_COPY : FILE_MAP_READ, 0, 0, 0);
         gfx->views[group] = view;

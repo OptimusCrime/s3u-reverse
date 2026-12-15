@@ -93,6 +93,7 @@
 #include "test/fake_win32.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 
 #include <windows.h>
 
@@ -128,7 +129,6 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(void* self, void* /*
                                                             std::uint32_t lParam);  // framework/win32_windows.cpp
 void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindowFields* self,
                                                      void*);           // framework/main_window_input.cpp
-std::uint32_t __fastcall Win32_CEvent_Set(void* self, void* /*edx*/);  // framework/win32_synchronize.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 void* __fastcall DirectX_CDirectDrawException_Construct(void* self, void* /*edx*/, std::int32_t hr, const char* where,
@@ -472,7 +472,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(Self* self, void*,
         const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(self);
         CallThis(vtable[kSlotRestoreCursor], AddressOf(self), hwnd, self->unk28);
     }
-    return CallThis(S3RE_CALL(kEventSet, Win32_CEvent_Set), AddressOf(g_mouseTypeChanged.get()));
+    return reinterpret_cast<framework::CEvent*>(g_mouseTypeChanged.get())->Set();
 }
 
 // Purpose: The mouse moved in the window: moves the software cursor and

@@ -104,7 +104,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // graphics/gfx_loader.cpp
 void* __fastcall CGraphicsData_Construct(void* self, void*);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_Byte60(DirkPlayer* self, void*);
 // net/net_small.cpp
 std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source);
 // sound/sound_data.cpp
@@ -276,7 +275,7 @@ std::uint32_t FirstScreen(CDrawThread* thread) {
     });
     thread->current_screen = screen;  // (stored before the check below, as the original)
     if (thread->menuState == kStateStartupCheck &&
-        static_cast<std::uint8_t>(Call0(S3RE_CALL(kConfigByte60, DirkPlayer_Byte60), g_config.address())) == 0) {
+        static_cast<std::uint8_t>(reinterpret_cast<DirkPlayer*>(g_config.address())->Byte60()) == 0) {
         thread->menuState = kStateMainMenu;
     }
     return screen;

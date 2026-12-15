@@ -200,17 +200,13 @@ std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, voi
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);  // net/lobby_player_records.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
-DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);  // framework/folded_getters.cpp
 msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result);  // ui/game_settings.cpp
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // framework/framework_helpers.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void*);  // net/lobby_client.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
-std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*);  // net/net_player_setup.cpp
 
 namespace {
 
@@ -352,7 +348,9 @@ void FreeWide(WideString* wide) {
 void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, std::uint32_t index,
                        std::uint32_t colour) {
     String text{};
-    Call(CallAddress(S3RE_CALL(kMessageText, LobbyClient_CPlayer_GetName)), Call(CallAddress(S3RE_CALL(kChatIndex, watcom::ChatMessageVector_Index)), messages, index), Address(&text));
+    reinterpret_cast<lobby::Player*>(
+        Call(CallAddress(S3RE_CALL(kChatIndex, watcom::ChatMessageVector_Index)), messages, index))
+        ->GetName(Address(&text));
     c.Push(lobby_frames::kStringDestroy, &text);
     WideString wide;
     using WidenFn = WideString*(__fastcall*)(WideString*, const String*);
@@ -479,7 +477,7 @@ void ConstructStatusVector(Cleanups& c, VectorBase* v) {
 }
 
 std::uint32_t SetupMember(std::uintptr_t getter, std::uint32_t player) {
-    return Call(getter, Call(CallAddress(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup)), &g_gameSettings, player));
+    return Call(getter, reinterpret_cast<GameSettings*>(&g_gameSettings)->PlayerSetup(player));
 }
 
 // Adds every playing player's record; true when a ladder game has a player
@@ -572,7 +570,8 @@ void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
     ConstructStatusVector(c, &v);
     PlayerStatus record;
     Call(CallAddress(S3RE_CALL(kClearPlayerStatus, Lobby_ZeroSixDwords_5ec1e0)), &record);
-    if (self->lobby != nullptr && static_cast<std::uint8_t>(Call(CallAddress(S3RE_CALL(kIsLoggedIn, LobbyClient_CLobbyClient_IsLoggedIn)), self->lobby)) != 0) {
+    if (self->lobby != nullptr &&
+        static_cast<std::uint8_t>(reinterpret_cast<lobby::LobbyClient*>(self->lobby)->IsLoggedIn()) != 0) {
         const bool invalid = CollectPlayers(self, &v, &record);
         const std::int32_t winner = FindWinner(self->world);
         std::uint32_t flags = 0;
@@ -607,7 +606,6 @@ void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
 
 constexpr std::uintptr_t kClearStatus = 0x005dc810;        // Lobby::ZeroThreeDwords (the status record)
 constexpr std::uintptr_t kTakeStatusMessage = 0x00452510;  // CLobbyManager::TakeStatusMessage (AL)
-constexpr std::uintptr_t kStatusKind = 0x0049fbb0;         // GamePlayerSetup::NetPlayer (the record's +0)
 constexpr std::uintptr_t kStatusValue = 0x00618250;        // Folded_GetMember4 (the record's +4)
 constexpr std::uintptr_t kPushMessage = 0x004309c0;        // MessageQueue::Push (message, dwords, 1)
 constexpr std::uint32_t kStatusConnectionLost = 6;
@@ -689,14 +687,15 @@ void PushClearPlayerFlag(CLogicThread* self) {
 void PollStatus(Cleanups& c, CLogicThread* self) {
     std::uint32_t status[3];
     Call(CallAddress(S3RE_CALL(kClearStatus, Lobby_ZeroThreeDwords_5dc810)), status);
-    if (self->lobby == nullptr || static_cast<std::uint8_t>(Call(CallAddress(S3RE_CALL(kIsLoggedIn, LobbyClient_CLobbyClient_IsLoggedIn)), self->lobby)) == 0) {
+    if (self->lobby == nullptr ||
+        static_cast<std::uint8_t>(reinterpret_cast<lobby::LobbyClient*>(self->lobby)->IsLoggedIn()) == 0) {
         return;
     }
     while (static_cast<std::uint8_t>(Call(CallAddress(S3RE_CALL(kTakeStatusMessage, game::ui::CLobbyManager_TakeStatusMessage)), self->lobby_client, Address(status))) != 0) {
         const std::uint32_t value = Call(CallAddress(S3RE_CALL(kStatusValue, Folded_GetMember4)), status);
-        const std::uint32_t kind = Call(CallAddress(S3RE_CALL(kStatusKind, DirkPlayer_NetPlayer)), status);
+        const std::uint32_t kind = reinterpret_cast<DirkPlayer*>(status)->NetPlayer();
         GameDebugLog(texts::kLobbyStatus, kind, value);
-        switch (Call(CallAddress(S3RE_CALL(kStatusKind, DirkPlayer_NetPlayer)), status)) {
+        switch (reinterpret_cast<DirkPlayer*>(status)->NetPlayer()) {
         case kStatusConnectionLost:
             if (Call(CallAddress(S3RE_CALL(kStatusValue, Folded_GetMember4)), status) == 0) {
                 break;

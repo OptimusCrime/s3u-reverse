@@ -106,15 +106,12 @@ msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*,
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-std::int32_t __fastcall String_CompareChars(const String* self, void* /*edx*/, std::uint32_t pos, std::uint32_t n0,
-                                            const char* s, std::uint32_t count);  // ../msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* /*edx*/);            // framework/framework_helpers.cpp
 
 namespace {
 
@@ -124,11 +121,8 @@ using framework::EraseAndFree;
 using msvc6::String;
 
 constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;   // DirectX::ThrowIfDPFailed (hr, where) stdcall
-constexpr std::uintptr_t kRelease = 0x005c2030;           // the folded Release of +4 (CDirectSoundBuffer::Release)
 constexpr std::uintptr_t kDebugLog = 0x00428720;          // DebugLog (cdecl, printf style)
-constexpr std::uintptr_t kPlayerClear = 0x005c0ef0;       // DirectX::CPlayer::Clear
 constexpr std::uintptr_t kStringCopyOf = 0x00444580;      // Lobby_ToUpperCopy: upper-case copy of ECX into (result)
-constexpr std::uintptr_t kStringCompare = 0x0040a140;     // std::string::compare(pos, n0, s, count)
 const std::uintptr_t kGuidDirectPlay = g_clsidDirectPlay.address();
 const std::uintptr_t kGuidDirectPlay4A = g_iidDirectPlay4A.address();
 const std::uintptr_t kGuidDirectPlayLobby = g_clsidDirectPlayLobby.address();
@@ -177,7 +171,7 @@ std::uint32_t ThrowIfFailed(std::int32_t hr, const char* where) {
 }
 
 std::uint32_t ReleasePlay(void* self) {
-    return S3RE_CALL_AS(kRelease, DirectX_CDirectSoundBuffer_Release, ThisFn)(self, nullptr);
+    return reinterpret_cast<framework::CDirectSoundBuffer*>(self)->Release();
 }
 
 const void* Guid(std::uintptr_t address) { return reinterpret_cast<const void*>(address); }
@@ -542,7 +536,7 @@ std::uint32_t __fastcall DirectX_CPlayer_Destroy(void* self, void* /*edx*/) {
     CPlayer* const player = AsPlayer(self);
     player->vtable = vtables::kCPlayer;
     if (player->id != 0) {
-        S3RE_CALL_AS(kPlayerClear, DirectX_CPlayer_Clear, ThisFn)(self, nullptr);
+        reinterpret_cast<framework::CPlayer*>(self)->Clear();
     }
     EraseAndFree(&player->name1c);
     EraseAndFree(&player->name0c);
@@ -617,8 +611,7 @@ bool NameLess(const String* mine, const String* theirs) {
     S3RE_CALL_AS(kStringCopyOf, ui::Lobby_ToUpperCopy, CopyFn)(theirs, nullptr, &theirCopy);
     S3RE_CALL_AS(kStringCopyOf, ui::Lobby_ToUpperCopy, CopyFn)(mine, nullptr, &myCopy);
     const char* const text = msvc6::detail::CStr(&theirCopy);  // null: the static empty string
-    const bool less = S3RE_CALL_AS(kStringCompare, msvc6::String_CompareChars, CompareFn)(
-                          &myCopy, nullptr, 0, myCopy.len, text, theirCopy.len) < 0;
+    const bool less = myCopy.CompareChars(0, myCopy.len, text, theirCopy.len) < 0;
     framework::CallEraseAndFree(&myCopy);
     framework::CallEraseAndFree(&theirCopy);
     return less;

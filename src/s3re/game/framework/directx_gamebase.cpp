@@ -43,8 +43,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* /*edx*/);  // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* /*edx*/);  // framework/win32_locks.cpp
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);                   // framework/win32_app_members.cpp
 
 namespace {
@@ -70,8 +68,6 @@ static_assert(offsetof(GameThreadView, requests) == 0x2c);
 static_assert(offsetof(GameThreadView, section) == 0x34);
 static_assert(offsetof(GameThreadView, stopResult) == 0x3c);
 
-constexpr std::uintptr_t kEnter = 0x0060d670;       // Win32::CCriticalSection::Enter
-constexpr std::uintptr_t kLeave = 0x0060d680;       // Win32::CCriticalSection::Leave
 S3RE_CODE_CONSTANT std::uintptr_t kEventSet = S3RE_CODE(0x0042cf80, Win32_CEvent_Set);    // Win32::CEvent::Set
 S3RE_CODE_CONSTANT std::uintptr_t kEventReset = S3RE_CODE(0x00523110, Win32_CEvent_Reset);  // Win32::CEvent::Reset
 constexpr std::uintptr_t kGetTimeout = 0x005b8c10;  // DirectX::GetTimeout(ECX kind)
@@ -96,10 +92,10 @@ using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a
 GameThreadView* AsThread(void* self) { return static_cast<GameThreadView*>(self); }
 
 std::uint32_t Enter(GameThreadView* thread) {
-    return S3RE_CALL_AS(kEnter, Win32_CCriticalSection_Enter, ThisFn)(thread->section, nullptr);
+    return reinterpret_cast<framework::CCriticalSection*>(thread->section)->Enter();
 }
 std::uint32_t Leave(GameThreadView* thread) {
-    return S3RE_CALL_AS(kLeave, Win32_CCriticalSection_Leave, ThisFn)(thread->section, nullptr);
+    return reinterpret_cast<framework::CCriticalSection*>(thread->section)->Leave();
 }
 
 std::uint32_t CallSlot(void* object, std::uint32_t slot) {

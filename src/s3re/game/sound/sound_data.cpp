@@ -143,7 +143,6 @@ std::uint32_t __fastcall StringVectorDestructor_40a280(VectorBase* self, void*);
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-std::int32_t __fastcall String_CompareText(const String* self, void* /*edx*/, const char* s);  // ../msvc6/string.cpp
 std::uint32_t __fastcall String_EqualsText(const String* self, const char* text);  // ../msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
@@ -158,10 +157,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                 // framework/win32_errors.cpp
 void* __fastcall Win32_CFileMapping_Construct(void* self, void* /*edx*/);  // framework/win32_mapping.cpp
 void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/);               // sound/sound_data.cpp
-std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* self, void* /*edx*/,
-                                                      std::uint32_t view);         // framework/win32_mapping.cpp
 std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(void* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
-std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
 std::uint32_t __fastcall IsPathOnRemovableDrive(void* /*self*/, void* /*edx*/, const msvc6::String* path,
                                                 std::uint32_t otherwise);              // graphics/gfx_files.cpp
 std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t size);  // framework/win32_detach.cpp
@@ -177,12 +173,6 @@ std::uint32_t __fastcall Win32_CFile_Open(void* self, void* /*edx*/, const char*
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
 std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void* /*edx*/,
                                              std::uint32_t* high);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* /*edx*/, void* file, void* security,
-                                                   std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow,
-                                                   const char* name);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void* /*edx*/, std::uint32_t access,
-                                                    std::uint32_t offsetHigh, std::uint32_t offsetLow,
-                                                    std::uint32_t size);  // framework/win32_mapping.cpp
 
 namespace {
 
@@ -192,7 +182,6 @@ using sound::CSoundData;
 using sound::SndFileHeader;
 
 constexpr std::uintptr_t kMappingConstruct = 0x0061a3a0;
-constexpr std::uintptr_t kMappingUnmapView = 0x0061aa40;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
@@ -203,30 +192,20 @@ constexpr std::uintptr_t kDictConstruct = 0x0060b9f0;
 constexpr std::uintptr_t kDictClear = 0x0060bd80;
 constexpr std::uintptr_t kNoOp = 0x0059f200;               // a bare `ret` (the iterators' error hooks)
 constexpr std::uintptr_t kSoundEffectDestroy = 0x005c2b00;  // DirectX::CSoundEffect::~CSoundEffect
-constexpr std::uintptr_t kSoundEffectRestore = 0x005c2d20;  // DirectX::CSoundEffect::Restore
 constexpr std::uintptr_t kGetMember18 = 0x00613900;         // Win32::CHResult's code (+0x18)
 constexpr std::uintptr_t kStringVectorIndex = 0x00428c80;   // WCValOrderedVector<string>::IndexCheck
 constexpr std::uintptr_t kStringVectorConstruct = 0x00457ea0;  // WCBareVectorBase<string>(capacity, grow)
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;
 constexpr std::uintptr_t kStringVectorDestroy = 0x0040a280;
 constexpr std::uintptr_t kStringEqualsText = 0x00444710;    // fastcall (string*, text): *s == text
-constexpr std::uintptr_t kStringCompareText = 0x0040a0e0;   // compare(const char*)
-constexpr std::uintptr_t kFindDirectory = 0x005fdfc0;
 constexpr std::uintptr_t kIsPathOnRemovableDrive = 0x005fa750;
 constexpr std::uintptr_t kDetachMemory = 0x0061ab60;
 constexpr std::uintptr_t kCFileConstruct = 0x006195c0;
 constexpr std::uintptr_t kCFileOpen = 0x00619610;
 constexpr std::uintptr_t kCFileGetSize = 0x0061a080;
-constexpr std::uintptr_t kMappingCreate = 0x0061a520;
-constexpr std::uintptr_t kMappingMapView = 0x0061a7d0;
-constexpr std::uintptr_t kSoundClose = 0x005ff1c0;
-constexpr std::uintptr_t kConnect = 0x005c1d20;
-constexpr std::uintptr_t kDisconnect = 0x005c1da0;
 constexpr std::uintptr_t kSoundConstruct = 0x005c1cc0;   // DirectX::CDirectSound()
 constexpr std::uintptr_t kSoundDestroy = 0x005c1d00;     // ~CDirectSound
 constexpr std::uintptr_t kCheckDSResult = 0x005c1c40;
-constexpr std::uintptr_t kBufferCheckResult = 0x005c2000;
-constexpr std::uintptr_t kBufferGetVolume = 0x005c2150;
 constexpr std::uintptr_t kPrimaryConstruct = 0x005c2180;
 constexpr std::uintptr_t kPrimaryCreate = 0x005c21c0;
 
@@ -455,7 +434,7 @@ bool TryConnect(CSoundData* sound) {
     static const std::int32_t kHandled[] = {kDSErrAllocated, kDSErrNoDriver, kEFail};
     DSCatch clause{kHandled, 3, nullptr};
     __try {
-        S3RE_CALL_AS(kConnect, DirectX_CDirectSound_Connect, ConnectFn)(sound, nullptr, nullptr);
+        reinterpret_cast<framework::CDirectSound*>(sound)->Connect(nullptr);
         return true;
     } __except (CatchDSException(GetExceptionInformation(), &clause)) {
     }
@@ -502,8 +481,7 @@ void SetPrimaryFormat(CSoundData* sound) {
     void* const buffer = PrimaryInterface(sound);
     using SetFormatFn = std::int32_t(__stdcall*)(void* buffer, const void* format);
     const std::int32_t hr = ComMethod<SetFormatFn>(buffer, kBufferSetFormat)(buffer, format);
-    S3RE_CALL_AS(kBufferCheckResult, DirectX_CDirectSoundBuffer_CheckResult, CheckFn)(sound->primary, nullptr, hr,
-                                                                                      texts::kDSSetFormat);
+    reinterpret_cast<framework::CDirectSoundBuffer*>(sound->primary)->CheckResult(hr, texts::kDSSetFormat);
 }
 
 // try { SetFormat } catch DSERR_BADFORMAT: the card's own format stays.
@@ -542,8 +520,7 @@ void OpenDirectSound(CSoundData* sound, std::uint32_t window) {
     using PlayFn = std::int32_t(__stdcall*)(void* buffer, std::uint32_t reserved, std::uint32_t priority,
                                            std::uint32_t flags);
     const std::int32_t hr = ComMethod<PlayFn>(buffer, kBufferPlay)(buffer, 0, 0, kPlayLooping);
-    S3RE_CALL_AS(kBufferCheckResult, DirectX_CDirectSoundBuffer_CheckResult, CheckFn)(sound->primary, nullptr, hr,
-                                                                                      texts::kDSPlay);
+    reinterpret_cast<framework::CDirectSoundBuffer*>(sound->primary)->CheckResult(hr, texts::kDSPlay);
     sound->enabled = 1;
 }
 
@@ -665,7 +642,7 @@ std::uint32_t __fastcall CSoundData_Destroy(void* self, void* /*edx*/) {
     CSoundData* const sound = AsSound(self);
     sound->base.vtable = vtables::kCSoundData;
     if (sound->views[0] != 0) {
-        S3RE_CALL_AS(kSoundClose, CSoundData_Close, MemberFn)(self, nullptr);
+        reinterpret_cast<sound::CSoundData*>(self)->Close();
     }
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         void* const mapping = reinterpret_cast<void*>(sound->mappings[file]);
@@ -702,8 +679,7 @@ void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/) {
         for (std::size_t file = 0; file < sound::kFiles; ++file) {
             if (sound->views[file] != 0) {
                 void* const mapping = reinterpret_cast<void*>(sound->mappings[file]);
-                S3RE_CALL_AS(kMappingUnmapView, Win32_CFileMapping_UnmapView, Member1Fn)(mapping, nullptr,
-                                                                                         sound->views[file]);
+                reinterpret_cast<framework::CFileMapping*>(mapping)->UnmapView(sound->views[file]);
                 CallSlot(mapping, kSlotRelease);
             }
             sound->views[file] = 0;
@@ -711,7 +687,7 @@ void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/) {
         }
     }
     if (sound->base.sound != nullptr) {
-        S3RE_CALL_AS(kDisconnect, DirectX_CDirectSound_Disconnect, MemberFn)(self, nullptr);
+        reinterpret_cast<framework::CDirectSound*>(self)->Disconnect();
     }
     if (sound->primary != nullptr) {
         CallSlot1(sound->primary, kSlotDelete, 1);
@@ -743,7 +719,7 @@ namespace {
 
 void RestoreEffects(CSoundData* sound) {
     for (std::uint32_t node = NextNode(&sound->effects, 0); node != 0; node = NextNode(&sound->effects, node)) {
-        S3RE_CALL_AS(kSoundEffectRestore, DirectX_CSoundEffect_Restore, MemberFn)(NodeValue(node), nullptr);
+        reinterpret_cast<framework::CSoundEffect*>(NodeValue(node))->Restore();
     }
 }
 
@@ -779,8 +755,7 @@ void __fastcall CSoundData_SetVolume(sound::CSoundData* self, void* /*edx*/, std
     void* const buffer = PrimaryInterface(sound);
     using SetVolumeFn = std::int32_t(__stdcall*)(void* buffer, std::int32_t volume);
     const std::int32_t hr = ComMethod<SetVolumeFn>(buffer, kBufferSetVolume)(buffer, volume);
-    S3RE_CALL_AS(kBufferCheckResult, DirectX_CDirectSoundBuffer_CheckResult, CheckFn)(sound->primary, nullptr, hr,
-                                                                                      texts::kDSSetVolume);
+    reinterpret_cast<framework::CDirectSoundBuffer*>(sound->primary)->CheckResult(hr, texts::kDSSetVolume);
 }
 
 S3RE_HOOK(0x005ffa30, CSoundData_GetVolume, SndGetVolumeFn, Original_CSoundData_GetVolume, CSoundData_GetVolume);
@@ -790,8 +765,7 @@ std::int32_t __fastcall CSoundData_GetVolume(sound::CSoundData* self, void* /*ed
     CSoundData* const sound = self;
     std::int32_t volume = 0;
     if (sound->enabled != 0 && sound->primary != nullptr) {
-        S3RE_CALL_AS(kBufferGetVolume, DirectX_CDirectSoundBuffer_DSGetVolume, GetVolumeFn)(sound->primary, nullptr,
-                                                                                            &volume);
+        reinterpret_cast<framework::CDirectSoundBuffer*>(sound->primary)->DSGetVolume(&volume);
     }
     return volume;
 }
@@ -886,8 +860,7 @@ String* __fastcall CSoundData_FindDirectoryContainingFile(void* /*self*/, void* 
             }
         }
         ++index;
-    } while (index < list->length && S3RE_CALL_AS(kStringCompareText, msvc6::String_CompareText, CompareTextFn)(
-                                         &found, nullptr, texts::kEmpty) == 0);
+    } while (index < list->length && found.CompareText(texts::kEmpty) == 0);
     if (g_importSetCurrentDirectoryA.get()(saved) == 0) {
         ThrowWin32Error(texts::kBResult, kLineFinalRestore);
     }
@@ -940,8 +913,7 @@ void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, std::uin
     AppendJoinedFolder(&folders, basePath, texts::kParentFolder);
     {
         String found;
-        S3RE_CALL_AS(kFindDirectory, CSoundData_FindDirectoryContainingFile, FindDirectoryFn)(self, nullptr, &found,
-                                                                                              &folders, &file);
+        self->FindDirectoryContainingFile(&found, &folders, &file);
         msvc6::String_AssignSubstr(&sound->folder, nullptr, &found, 0, Npos());
         msvc6::String_Destroy(&found, nullptr);
     }
@@ -960,8 +932,7 @@ void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, std::uin
 
     // Map both files.
     for (std::size_t index = 0; index < sound::kFiles; ++index) {
-        if (S3RE_CALL_AS(kStringCompareText, msvc6::String_CompareText, CompareTextFn)(&names[index], nullptr,
-                                                                                       texts::kEmpty) == 0) {
+        if (names[index].CompareText(texts::kEmpty) == 0) {
             continue;  // (never: both names are set)
         }
         void* const block = msvc6::GameOperatorNew(kCFileSize);
@@ -984,10 +955,10 @@ void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, std::uin
         sound->fileSizes[index] =
             S3RE_CALL_AS(kCFileGetSize, Win32_CFile_GetSize, FileGetSizeFn)(fileObject, nullptr, nullptr);
         void* const mapping = reinterpret_cast<void*>(sound->mappings[index]);
-        S3RE_CALL_AS(kMappingCreate, Win32_CFileMapping_Create, MappingCreateFn)(
-            mapping, nullptr, fileObject, nullptr, detach ? PAGE_WRITECOPY : PAGE_READONLY, 0, 0, nullptr);
-        const std::uint32_t view = S3RE_CALL_AS(kMappingMapView, Win32_CFileMapping_MapView, MappingMapViewFn)(
-            mapping, nullptr, detach ? FILE_MAP_COPY : FILE_MAP_READ, 0, 0, 0);
+        reinterpret_cast<framework::CFileMapping*>(mapping)->Create(
+            fileObject, nullptr, detach ? PAGE_WRITECOPY : PAGE_READONLY, 0, 0, nullptr);
+        const std::uint32_t view = reinterpret_cast<framework::CFileMapping*>(mapping)->MapView(
+            detach ? FILE_MAP_COPY : FILE_MAP_READ, 0, 0, 0);
         sound->views[index] = view;
         const auto* const header = reinterpret_cast<const SndFileHeader*>(view);
         if (header->unk14 != kNoValue && sound->unk148 == kNoValue) {

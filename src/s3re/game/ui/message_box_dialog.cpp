@@ -79,9 +79,7 @@ std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
 std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
-std::uint32_t __fastcall CStaticText_SetFormat(ui::CStaticText* self, void*, std::uint32_t format);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_static_text.cpp
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
@@ -282,8 +280,7 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             Field(self, kOkButton) = static_cast<std::uint32_t>(button);
             Field(button, kButtonFunctor) = static_cast<std::uint32_t>(self + kOkFunctor);
             state = 1;
-            Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart,
-                  ElementOf(Field(self, kOkButton)));
+            reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart)->AddChild(ElementOf(Field(self, kOkButton)));
             Call1(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, Field(self, kOkButton));
         }
         if ((flags & kFlagCancel) != 0) {  // 0x49299d
@@ -299,8 +296,7 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             Field(self, kCancelButton) = static_cast<std::uint32_t>(button);
             Field(button, kButtonKind) = kCancelKind;
             state = 1;
-            Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart,
-                  ElementOf(Field(self, kCancelButton)));
+            reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart)->AddChild(ElementOf(Field(self, kCancelButton)));
             Call1(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, Field(self, kCancelButton));
         }
         std::uintptr_t textControl = 0;
@@ -323,8 +319,7 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
                 S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpInput, texts::kNetdialogsFile,
                                                                      kLpInputLine);
             }
-            Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart,
-                  ElementOf(Field(self, kInputField)));
+            reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart)->AddChild(ElementOf(Field(self, kInputField)));
             Field(self, kInputImage) = GuiImage(graphics, kInputImageId);
             if ((flags & kFlagInputOption0) != 0) {
                 Byte(Field(self, kInputField), kEditFlags) = 1;
@@ -361,9 +356,9 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
         if (textControl == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpText, texts::kNetdialogsFile, kLpTextLine);
         }
-        Call1(S3RE_CALL(kSetFormat, CStaticText_SetFormat), Field(self, kTextControl), kTextFormat);
+        reinterpret_cast<ui::CStaticText*>(Field(self, kTextControl))->SetFormat(kTextFormat);
         VirtualCall(Field(self, kTextControl), kSlotShow, 1);
-        Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart, Field(self, kTextControl));
+        reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart)->AddChild(Field(self, kTextControl));
         if (Field(self, kInputField) != 0) {
             VirtualCall(ElementOf(Field(self, kInputField)), kSlotFocus, 0);
         }

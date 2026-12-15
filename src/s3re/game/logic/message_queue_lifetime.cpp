@@ -23,6 +23,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -41,9 +42,7 @@ namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void* __fastcall Win32_CWaitable_Construct(void* self, void*, std::uint32_t handle, std::uint32_t b);  // framework/win32_classes.cpp
 std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void*);  // framework/framework_small.cpp
-std::uint32_t __fastcall Win32_CEvent_Create(void* self, void*, std::uint32_t security, std::uint32_t manualReset, std::uint32_t initialState, std::uint32_t name);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
-std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void*, std::uint32_t handle, std::uint32_t owned);  // framework/framework_small.cpp
 void* __fastcall Win32_CCriticalSection_Construct(void* self, void*);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
@@ -127,9 +126,9 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::u
         self->event = NewObject(kEventBytes, CallAddress(S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)));
         ThrowIfNull(self->event, texts::kLpEvent, kLineEvent);
         const auto event = Address(self->event);
-        CallAt<Thiscall4>(CallAddress(S3RE_CALL(kEventCreate, Win32_CEvent_Create)))(event, nullptr, 0, 0, 0, 0);
+        reinterpret_cast<framework::CEvent*>(event)->Create(0, 0, 0, 0);
         const std::uint32_t handle = CallAt(CallAddress(S3RE_CALL(kGetMember4, Folded_GetMember4)))(Address(self->event) + kHandlePart, nullptr);
-        CallAt<Thiscall2>(CallAddress(S3RE_CALL(kHandleSet, Win32_CWin32Handle_Set)))(Address(self) + kHandlePart, nullptr, handle, 0);
+        reinterpret_cast<framework::CWin32Handle*>(Address(self) + kHandlePart)->Set(handle, 0);
         self->lock = NewObject(kLockBytes, CallAddress(S3RE_CALL(kLockConstruct, Win32_CCriticalSection_Construct)));
         ThrowIfNull(self->lock, texts::kLpCriticalSection, kLineLock);
     } __finally {

@@ -99,9 +99,6 @@ std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, vo
 // fileformats/map_file_io.cpp
 game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
                                                            std::uint32_t rethrow);
-void __fastcall CMapFile_Close(game::fileformats::CMapFile* self, void*);
-void __fastcall CMapFile_Destruct(game::fileformats::CMapFile* self, void*);
-void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/ui_dialog_setters.cpp
@@ -272,7 +269,7 @@ void ReadSave(std::uintptr_t self, std::uintptr_t mapFile, const String* folder,
     String path{};
     S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&path, folder, fileName);
     __try {
-        CallThis(S3RE_CALL(kMapFileOpen, CMapFile_Open), mapFile, &path, kOpenMode);
+        reinterpret_cast<fileformats::CMapFile*>(mapFile)->Open(&path, kOpenMode);
     } __finally {
         if (AbnormalTermination()) {
             CallThis(msg::kStringDestroy, &path);
@@ -291,7 +288,7 @@ void ReadSave(std::uintptr_t self, std::uintptr_t mapFile, const String* folder,
             });
         }
     }
-    CallThis(S3RE_CALL(kMapFileClose, CMapFile_Close), mapFile);
+    reinterpret_cast<fileformats::CMapFile*>(mapFile)->Close();
 }
 
 void SetCell(std::uintptr_t self, std::uint32_t row, std::uint32_t column, const char* text, msg::HeldBy held,
@@ -406,7 +403,7 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, v
                 }
                 CallThis(S3RE_CALL(kListScrollTo, CListView_ScrollTo), list, 0u);
             } __finally {
-                CallThis(S3RE_CALL(kMapFileDestruct, CMapFile_Destruct), mapFileAt);
+                reinterpret_cast<fileformats::CMapFile*>(mapFileAt)->Destruct();
             }
         } __finally {
             if (AbnormalTermination()) {

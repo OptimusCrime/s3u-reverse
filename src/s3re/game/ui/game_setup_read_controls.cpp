@@ -54,8 +54,6 @@ void Crt_OperatorDelete();
 // msvc6/string.cpp
 String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
-void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -91,8 +89,6 @@ constexpr std::uintptr_t kIsChecked = 0x0041a9a0;          // CButton::IsChecked
 S3RE_CODE_CONSTANT std::uintptr_t kUpDownGetValue = S3RE_CODE(0x00422b80, CUpDown_GetValue);     // CUpDown::GetValue
 S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);            // CEditControl::GetText(result)
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;       // std::string::assign(x, pos, n)
-constexpr std::uintptr_t kTidy = 0x00402170;               // std::string::_Tidy(built)
-constexpr std::uintptr_t kTidyBuilt = 0x00401d20;          // std::string::_Tidy(true), no argument (unwind)
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;      // std::string::~string (unwind)
 constexpr std::uintptr_t kTeamRow = 0x00488ab0;            // CGameSetupDialog::TeamRow(team) ret 4
 constexpr std::uintptr_t kGetCellUpDown = 0x00425030;      // CListView::GetCellUpDown(row, column) ret 8
@@ -225,13 +221,13 @@ void ReadGameName(std::uintptr_t self, SetupSettingsFields* dialog) {
         state = 1;
         msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
         state = -1;
-        CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &text, 1u);
+        text.Tidy(1u);
     } __finally {
         if (AbnormalTermination()) {
             if (state == 0) {
                 CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);  // 0x63e780
             } else if (state == 1) {
-                CallThis(S3RE_CALL(kTidyBuilt, msvc6::String_TidyFree), &text);  // 0x63e788
+                text.TidyFree();  // 0x63e788
             }
         }
     }
@@ -272,7 +268,7 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void
     ReadGameName(self, dialog);
 
     // The per-team values (0x488c0c).
-    CallThis(S3RE_CALL(kResize, watcom::PtrVector_Resize), &dialog->teamsA, 0u);
+    dialog->teamsA.Resize(0u);
     dialog->teamsA.length = 0;
     ClearInline(&dialog->teamsB);
     for (std::int32_t team = 0; team < dialog->teamRows; ++team) {

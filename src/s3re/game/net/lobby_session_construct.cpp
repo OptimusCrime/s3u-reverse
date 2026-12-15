@@ -338,7 +338,7 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
         Field<std::uint32_t>(self, kValue1a4) = 0xFFFFFFFFu;
         auto& text = Field<String>(self, kString1a8);
         text.allocator = frame[kStringAllocatorAt];
-        Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &text, 0);
+        text.Tidy(0);
         c.Push(kStringDestroy, &text);
         ConstructMember(c, self, kStrings1b8);
         Field<std::uint8_t>(self, kFlag1d4) = 0;

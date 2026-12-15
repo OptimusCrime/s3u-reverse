@@ -35,6 +35,7 @@
 //   0x00551210 AI::LoadGlobals(CMapFile*) stdcall: LoadState; EAX its.
 //   0x00551220 AI::SaveGlobals(CMapFile*) stdcall: SaveState; EAX its.
 
+#include "game/fileformats/map_file.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -61,8 +62,6 @@ using namespace ai;
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __cdecl AI_CEvaLand_ResetGlobals();  // ai/ai_helpers.cpp
 std::uint32_t __cdecl AI_CountPlayersTakingPart();  // ai/ai_agents.cpp
-std::uint8_t* __fastcall CMapFile_GetChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex);  // fileformats/map_file.cpp
-std::uint32_t __fastcall CMapFile_ReleaseChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex);  // fileformats/map_file.cpp
 ai::AiGroupOrders* __fastcall AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
 std::uint32_t __fastcall AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_ResetAgentData(void* self, void*);  // ai/ai_helpers.cpp
@@ -140,12 +139,12 @@ namespace {
 
 const std::uint8_t* GetChunk(void* file, std::uint32_t type) {
     using Fn = const std::uint8_t*(__fastcall*)(void* file, void* edx, std::uint32_t type, std::uint32_t subIndex);
-    return S3RE_CALL_AS(kGetChunk, CMapFile_GetChunk, Fn)(file, nullptr, type, 0);
+    return reinterpret_cast<fileformats::CMapFile*>(file)->GetChunk(type, 0);
 }
 
 void ReleaseChunk(void* file, std::uint32_t type) {
     using Fn = std::uint32_t(__fastcall*)(void* file, void* edx, std::uint32_t type, std::uint32_t subIndex);
-    S3RE_CALL_AS(kReleaseChunk, CMapFile_ReleaseChunk, Fn)(file, nullptr, type, 0);
+    reinterpret_cast<fileformats::CMapFile*>(file)->ReleaseChunk(type, 0);
 }
 
 // Copies a chunk's data into a global and releases the chunk.

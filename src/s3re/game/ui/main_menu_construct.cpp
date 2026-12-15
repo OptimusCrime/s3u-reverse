@@ -114,9 +114,7 @@ std::uint32_t __fastcall CImageButton_SetImages(std::uintptr_t self, void*, std:
                                                 std::uint32_t pressed, std::uint32_t hover);
 std::uint32_t __fastcall CTextButton_SetStyle(std::uintptr_t self, void*, std::uint32_t style);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void*, std::uint32_t show, std::uint32_t child);
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
@@ -517,22 +515,22 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
 
         // 0x475034: the children.
         const std::uintptr_t group = self + kGroupPart;
-        CallThis(S3RE_CALL(kAddChild, CScreenGroup_AddChild), group, ElementOf(self, kTutorialButton));
-        CallThis(S3RE_CALL(kAddChild, CScreenGroup_AddChild), group, ElementOf(self, kButton15c));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kTutorialButton));
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kButton15c));
         const std::uintptr_t element1f0 = ElementOf(self, kButton1f0);
         const bool show1f0 = ConfigFlag(kHasMissionCD) || ConfigFlag(kHasAmazons);
-        CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), group, show1f0 ? 1u : 0u, element1f0);
+        reinterpret_cast<ui::CScreenGroup*>(group)->ShowChild(show1f0 ? 1u : 0u, element1f0);
         if (ConfigFlag(kHasAmazons)) {
-            CallThis(S3RE_CALL(kAddChild, CScreenGroup_AddChild), group, ElementOf(self, kButton284));
+            reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kButton284));
         }
         if (ConfigFlag(kConfigByte15A)) {
-            CallThis(S3RE_CALL(kAddChild, CScreenGroup_AddChild), group, ElementOf(self, kButton5fc));
+            reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kButton5fc));
         }
         for (const std::size_t b : {kSinglePlayerButton, kLanButton, kButton4d4, kButton7b8, kHelpButton,
                                     kCreditsButton, kQuitButton, kOptionButton}) {
-            CallThis(S3RE_CALL(kAddChild, CScreenGroup_AddChild), group, ElementOf(self, b));
+            reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, b));
         }
-        CallThis(S3RE_CALL(kAddChild, CScreenGroup_AddChild), group, self + kTextField);
+        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kTextField);
         CallThis(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, self + kQuitButton);
 
         // 0x47524b: the version text, "Version %i.%2i" (C division).

@@ -24,6 +24,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
@@ -42,8 +43,6 @@ void* __fastcall DirectX_CGameThread_Construct(void* self, void*);  // game/fram
 std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void*);  // game/framework/directx_com_start.cpp
-std::uint32_t __fastcall Win32_CThread_SetPriority(
-    void* self, void*, std::uint32_t priority);  // game/framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     void* self, void*, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);  // game/framework/win32_synchronize.cpp
@@ -123,8 +122,7 @@ void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, std::u
 std::uint32_t __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
     S3RE_CALL(kGameThreadOnStart, DirectX_CGameThread_OnStart)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(self))), nullptr);
-    S3RE_CALL(kSetPriority, Win32_CThread_SetPriority)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(self))), nullptr, kNetThreadPriority);
+    reinterpret_cast<framework::CThread*>(reinterpret_cast<framework::CThread*>(self))->SetPriority(kNetThreadPriority);
     const std::uint32_t result = S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(g_app.get()) + kAppMessageThread)), nullptr,
         kMessageThreadStarted, self->game_counter, 0);

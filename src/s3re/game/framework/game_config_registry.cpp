@@ -179,9 +179,6 @@ std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* s
                                                       msvc6::String value,
                                                       std::uint32_t expand);      // framework/win32_registry.cpp
 void NoOp();                                                                      // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall GameConfig_HasMissionCD(const GameConfig* self, void*);  // framework/game_config.cpp
-void __fastcall GameConfig_SetCampaignId(GameConfig* self, void*, std::int32_t id,
-                                         std::uint32_t add);  // framework/game_config_members.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::config_registry {
@@ -199,10 +196,6 @@ constexpr std::uint32_t kRegBinary = 3;                  // REG_BINARY
 constexpr std::int32_t kPlusMissionBase = 48;            // "CampaignsPlus" holds the missions from 48 on
 constexpr std::int32_t kUnlockedMissions = 24;           // with HasMissionCD set, missions 0..23 count as done
 
-constexpr std::uintptr_t kWriteSerial = 0x0040ff70;      // GameConfig::WriteSerial (ours)
-constexpr std::uintptr_t kHasMissionCD = 0x00413bc0;          // GameConfig::HasMissionCD (verified)
-constexpr std::uintptr_t kSetCampaignId = 0x00413f20;    // GameConfig::SetCampaignId (verified)
-constexpr std::uintptr_t kVectorResize = 0x00429a00;     // watcom::PtrVector::resize (verified)
 constexpr std::uintptr_t kVectorInsertAt = 0x00428d10;   // watcom::PtrVector::insertAt (verified)
 constexpr std::uintptr_t kKeySetValue = 0x00617c80;     // CRegistryKey::SetValue (verified)
 constexpr std::uintptr_t kErrorHook = 0x0059f200;        // the Watcom containers' (empty) error hook
@@ -576,7 +569,7 @@ void InsertAtInlined(watcom::VectorBase* ids, std::int32_t index, std::int32_t v
         }
         const std::uint32_t capacity = ids->capacity + ids->grow;
         using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t count);
-        if (S3RE_CALL_AS(kVectorResize, watcom::PtrVector_Resize, ResizeFn)(ids, nullptr, capacity) == 0) {
+        if (reinterpret_cast<watcom::PtrVector*>(ids)->Resize(capacity) == 0) {
             return;
         }
         if (ids->length > capacity) {
@@ -622,7 +615,7 @@ std::uint32_t __fastcall GameConfig_ReadCampaigns(GameConfig* self, void*) {
 
         watcom::VectorBase* ids = CampaignIds(self);
         using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t count);
-        S3RE_CALL_AS(kVectorResize, watcom::PtrVector_Resize, ResizeFn)(ids, nullptr, 0);
+        reinterpret_cast<watcom::PtrVector*>(ids)->Resize(0);
         ids->length = 0;
 
         TryReadCampaignValues(&key, &campaigns, &plus, &found);
@@ -659,10 +652,10 @@ std::uint32_t __fastcall GameConfig_ReadCampaigns(GameConfig* self, void*) {
 
         // 0x4108bc
         using HasMissionCDFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx);
-        if ((S3RE_CALL_AS(kHasMissionCD, GameConfig_HasMissionCD, HasMissionCDFn)(self, nullptr) & 0xFF) != 0) {
+        if ((self->HasMissionCD() & 0xFF) != 0) {
             using SetIdFn = void(__fastcall*)(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add);
             for (std::int32_t id = 0; id < kUnlockedMissions; ++id) {
-                S3RE_CALL_AS(kSetCampaignId, GameConfig_SetCampaignId, SetIdFn)(self, nullptr, id, 1);
+                self->SetCampaignId(id, 1);
             }
         }
     } __finally {
@@ -859,7 +852,7 @@ std::uint32_t __fastcall GameConfig_WriteSettings(GameConfig* self, void*) {
     __try {
         CallKey(S3RE_CALL(kKeyCreate, Win32_CRegistryKey_Create), &key, kHkeyLocalMachine,
                 Word(CStr(g_settingsKeyPath.get())), 0, 0, kKeyAllAccess, 0, 0);
-        S3RE_CALL_AS(kWriteSerial, GameConfig_WriteSerial, ConfigFn)(self, nullptr);
+        self->WriteSerial();
 
         MakeName(&name, CStr(g_playerNameValueName.get()));
         nameLive = true;
@@ -893,7 +886,7 @@ std::uint32_t __fastcall GameConfig_WriteSettings(GameConfig* self, void*) {
         CallKey(S3RE_CALL(kKeySetDword, Win32_CRegistryKey_SetDword), &key, Word(&g_newbieValueName.get()),
                 self->unk189);
         CallKey(S3RE_CALL(kKeyClose, Win32_CRegistryKey_Close), &key);
-        S3RE_CALL_AS(kWriteCampaigns, GameConfig_WriteCampaigns, ConfigFn)(self, nullptr);
+        self->WriteCampaigns();
     } __finally {
         if (AbnormalTermination()) {
             if (nameLive) {

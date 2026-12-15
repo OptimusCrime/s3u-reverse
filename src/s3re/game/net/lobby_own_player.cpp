@@ -114,9 +114,9 @@ void AssertNoPlayer(std::int32_t line) {
 // result does it (the entry first retargeted to _Tidy(true)).
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(kStringTidyFree);
-    Call(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0, Npos());
+    s->Erase(0, Npos());
     c.Pop();
-    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), s, 1);
+    s->Tidy(1);
 }
 
 void LogClanLogon(Cleanups& c, std::uint32_t message) {
@@ -159,8 +159,7 @@ std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, std::uint32_t me
                 c.Pop();
                 flags = kFirstString;
                 c.PushIf(kStringDestroy, Address(&second), &flags, kFirstString);
-                Call(S3RE_CALL(kStringFromChars, msvc6::String_FromChars), &first, Address(texts::kEmpty.c_str()),
-                     0xFFFFFFFFu);
+                first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString | kSecondString;
                 c.PushIf(kStringDestroy, Address(&first), &flags, kSecondString);
                 Call(S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy), &address, sessionAddress);
@@ -168,8 +167,7 @@ std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, std::uint32_t me
                 made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
                     block, nullptr, id, 0, Address(&first), Address(&second), address, 0);
             } else {
-                Call(S3RE_CALL(kStringFromChars, msvc6::String_FromChars), &first, Address(texts::kEmpty.c_str()),
-                     0xFFFFFFFFu);
+                first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString;
                 c.PushIf(kStringDestroy, Address(&first), &flags, kFirstString);
                 Call(S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy), &address, sessionAddress);

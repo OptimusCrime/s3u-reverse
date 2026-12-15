@@ -61,7 +61,6 @@ void __fastcall CComputerPlayer_Destroy(void* self, void* edx);  // ai/ai_comput
 std::uint32_t __fastcall AI_SendToolSetting10(const void* player, const void* area, const void* value);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
-void __fastcall AI_CEvaLand_AddArea(ai::AiLandEvaluation* self, void*, std::uint32_t area, std::uint32_t player);  // ai/ai_area_events.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void*);  // framework/win32_classes.cpp
 std::uint32_t __fastcall AI_SetCurrentPlayer(void* player);  // ai/ai_helpers.cpp
 void* __fastcall AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
@@ -74,7 +73,6 @@ constexpr std::uintptr_t kCObjectConstruct = 0x00610320;       // Win32::CObject
 constexpr std::uintptr_t kSetCurrentPlayer = 0x00551a30;       // AI::SetCurrentPlayer (fastcall)
 constexpr std::uintptr_t kCreateAgent = 0x0056f6d0;            // AI::CreateAgent (fastcall)
 constexpr std::uintptr_t kAcquire = 0x00553d30;                // CEvaLand::Acquire (cdecl)
-constexpr std::uintptr_t kAddArea = 0x00555260;                // CEvaLand::AddArea (thiscall)
 constexpr std::uintptr_t kToolSetting10 = 0x0058eb40;          // AI::SendToolSetting10 (fastcall)
 constexpr std::uintptr_t kChangeTransportOrder = 0x0058ebc0;   // AI::SendChangeTransportOrder (fastcall)
 constexpr std::uintptr_t kSetAreaCondition = 0x0058ea30;       // AI::SendSetAreaCondition (fastcall)
@@ -99,7 +97,7 @@ void SendAreaCondition(std::uint8_t player, const std::uint32_t* area, std::uint
 // player owns.
 void StartArea(ComputerPlayer& self, std::uint32_t area) {
     using AddAreaFn = void(__fastcall*)(std::uint32_t land, void* edx, std::uint32_t area, std::uint32_t player);
-    S3RE_CALL_AS(kAddArea, AI_CEvaLand_AddArea, AddAreaFn)(self.land_evaluation, nullptr, area, self.player & 0xffff);
+    reinterpret_cast<ai::AiLandEvaluation*>(self.land_evaluation)->AddArea(area, self.player & 0xffff);
     const auto player = static_cast<std::uint8_t>(self.player);
     SendToolSetting(player, &area, 1);
     const std::int32_t race = g_aiWorld.get()->players[self.player].race;

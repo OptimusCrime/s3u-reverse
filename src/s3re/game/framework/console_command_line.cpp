@@ -43,8 +43,6 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, std::uint32_t pos,
-                                     std::uint32_t n);  // ../msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -62,24 +60,17 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall ostream_ApplyManipulator(
     void* self, void*, void(__cdecl* manipulator)(void* stream));  // framework/console_thread_small.cpp
-std::uint32_t __fastcall GameConfig_SetDword2C(GameConfig* self, void*,
-                                               std::uint32_t value);  // framework/game_config_fields.cpp
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kFindText = 0x00409b40;        // find(s, pos, n) (ours)
 constexpr std::uintptr_t kSetDword2C = 0x004120c0;      // GameConfig::SetDword2C (ours)
 constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;   // ostream::operator<<(const char*) (MSVCIRT)
 constexpr std::uintptr_t kStreamPut = 0x0061c4f0;       // ostream::put(char) (MSVCIRT)
 constexpr std::uintptr_t kApplyManipulator = 0x004063f0;  // ostream_ApplyManipulator (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kFlushManipulator = S3RE_CODE(0x00406410, ostream_Flush);  // flush(ostream&)
 constexpr std::uintptr_t kExit = 0x0061f097;            // exit (CRT)
-constexpr std::uintptr_t kConstructEmpty = 0x00407880;  // string(alloc) (ours)
-constexpr std::uintptr_t kConstructText = 0x00407a50;   // string(const char*, alloc) (ours)
-constexpr std::uintptr_t kConstructSubstr = 0x004078a0; // string(x, pos, n, alloc) (ours)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;    // assign(x, pos, n) (ours)
 constexpr std::uintptr_t kTidy = 0x00402170;            // _Tidy(built) (ours)
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kNotFound = 0xffffffffu;
@@ -107,8 +98,7 @@ R CallThis(Target address, const void* self, Args... args) {
 }
 
 bool Has(const String* line, const char* option) {
-    return CallThis<std::uint32_t>(S3RE_CALL(kFindText, msvc6::String_Find), line, option, 0u,
-                                   msvc6::detail::Length(option)) != kNotFound;
+    return line->Find(option, 0u, msvc6::detail::Length(option)) != kNotFound;
 }
 
 void PrintHelp() {
@@ -137,17 +127,15 @@ std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self, vo
     auto* thread = reinterpret_cast<ConsoleThreadFields*>(self);
     const char* commandLine = thread->commandLine;
     String line;
-    CallThis<String*>(S3RE_CALL(kConstructEmpty, msvc6::String_Default), &line, &kAllocatorByte);
+    line.Default(&kAllocatorByte);
     if (commandLine != nullptr) {
         String first;
-        CallThis<String*>(S3RE_CALL(kConstructText, msvc6::String_FromText), &first, commandLine, &kAllocatorByte);
+        first.FromText(commandLine, &kAllocatorByte);
         String second;
-        CallThis<String*>(S3RE_CALL(kConstructSubstr, msvc6::String_FromSubstr), &second,
-                          static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
-        CallThis<String*>(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &line,
-                          static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
-        CallThis<void>(S3RE_CALL(kTidy, msvc6::String_Tidy), &second, 1u);
-        CallThis<void>(S3RE_CALL(kTidy, msvc6::String_Tidy), &first, 1u);
+        second.FromSubstr(static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
+        line.AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
+        second.Tidy(1u);
+        first.Tidy(1u);
     }
     if (Has(&line, texts::kOptionDebug.c_str())) {
         g_debugSwitch = 1;
@@ -166,10 +154,10 @@ std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self, vo
         thread->demo = 1;
     }
     if (Has(&line, texts::kOptionDetach.c_str())) {
-        CallThis<std::uint32_t>(S3RE_CALL(kSetDword2C, GameConfig_SetDword2C), &g_config.get(), kDetachAlways);
+        g_config.get().SetDword2C(kDetachAlways);
     }
     if (Has(&line, texts::kOptionNoDetach.c_str())) {
-        CallThis<std::uint32_t>(S3RE_CALL(kSetDword2C, GameConfig_SetDword2C), &g_config.get(), kDetachNever);
+        g_config.get().SetDword2C(kDetachNever);
     }
     if (Has(&line, texts::kOptionNoPatch.c_str())) {
         g_optionNoPatch = 1;

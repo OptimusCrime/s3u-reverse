@@ -73,17 +73,11 @@ std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);
 // framework/game_config_lobby.cpp
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_shared_data.cpp
-void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*);
-void __fastcall CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*);
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -252,21 +246,20 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
             if (found == 0) {
                 __leave;
             }
-            if (Call0(S3RE_CALL(kNetPlayer, DirkPlayer_NetPlayer), Addr(frame.setup)) == kNetPlayerLost &&
+            if (reinterpret_cast<DirkPlayer*>(frame.setup)->NetPlayer() == kNetPlayerLost &&
                 Call0(S3RE_CALL(kGetMember4, Folded_GetMember4), Addr(frame.setup)) != 0) {
                 break;
             }
         }
         // 0x490fbe: the message.
         const auto* lost = reinterpret_cast<const char*>(
-            static_cast<std::uintptr_t>(Call2(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress),
-                                              Field(self, kGraphics), kLobbyLostText, kTextAnyLanguage)));
+            static_cast<std::uintptr_t>(reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphics))
+                                            ->TextAddress(kLobbyLostText, kTextAnyLanguage)));
         EmptyString(&frame.message, &allocator);
         state = 1;
         BuildString(&frame.message, &frame.text, &frame.copy, lost, &allocator, state, 2);
         state = 4;
-        Call2(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), Addr(&frame.message),
-              1);
+        reinterpret_cast<menus::CDrawThread*>(Field(self, kDrawThread))->ShowMessageBox(Addr(&frame.message), 1);
         state = 5;
         msvc6::String_Erase(&frame.message, nullptr, 0, msvc6::detail::Npos());
         state = 0;
@@ -274,8 +267,8 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
         // 0x4910ad: leave the lobby.
         frame.lock2.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));
         state = 6;
-        Call0(S3RE_CALL(kDisconnect, CMenuSharedData_DisconnectFromLobby), Field(self, kShared));
-        Call0(S3RE_CALL(kLeaveSession, CMenuSharedData_RequestLeaveSession), Field(self, kShared));
+        reinterpret_cast<MenuSharedData*>(Field(self, kShared))->DisconnectFromLobby();
+        reinterpret_cast<MenuSharedData*>(Field(self, kShared))->RequestLeaveSession();
         EmptyString(&frame.name, &allocator);
         state = 7;
         BuildString(&frame.name, &frame.text, &frame.copy, texts::kEmpty.c_str(), &allocator, state, 8);
@@ -296,8 +289,8 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
         msvc6::String_Tidy(&frame.name, nullptr, 1);
         const std::uintptr_t vbptr = self + kElementVbPtr;
         const auto displacement = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Field(vbptr, 0)))[1];
-        Call2(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), vbptr + static_cast<std::intptr_t>(displacement),
-              kCommandLobbyLost, 0);
+        reinterpret_cast<ui::CScreenElement*>(vbptr + static_cast<std::intptr_t>(displacement))
+            ->PostCommand(kCommandLobbyLost, 0);
         state = 0;
         frame.lock2.Unlock();
     } __finally {

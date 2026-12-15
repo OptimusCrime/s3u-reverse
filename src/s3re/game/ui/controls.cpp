@@ -457,7 +457,7 @@ std::uint32_t __fastcall CControl_OnTimer(std::uintptr_t self, void*) {
 // Purpose: The periodic tick of a control that is also a group (list boxes,
 // dropdowns, scroll bars): the control's tick, then the group's slot 5.
 std::uint32_t __fastcall CGroupControl_Tick(std::uintptr_t self, void*) {
-    S3RE_CALL(kControlOnTimer, CControl_OnTimer)(self - kGroupControlControl, nullptr);
+    reinterpret_cast<ui::CControl*>(self - kGroupControlControl)->OnTimer();
     const std::uintptr_t vbptr = self - kGroupControlVbptr;
     S3RE_CALL_AS(kElementSlot5, CScreenElement_AcceptsFocus, Thiscall0)(VirtualBase(vbptr), nullptr);
     // Slot 5 only clears AL; the rest of EAX is the vbtable address the

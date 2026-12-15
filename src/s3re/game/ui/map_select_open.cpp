@@ -75,8 +75,6 @@ std::uint32_t __cdecl Crt_rand();
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
 std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
                                             const char* s, std::uint32_t count);
 std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
@@ -97,14 +95,9 @@ void NoOp();
 void __cdecl Hooked_DebugLog(const char*, ...);
 // fileformats/map_file.cpp
 std::uint32_t __fastcall CMapFile_GetChecksum(game::fileformats::CMapFile* self, void*);
-std::uint32_t __fastcall CMapFile_ReleaseChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                               std::uint32_t subIndex);
 std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
                                            std::uint32_t subIndex);
-void __fastcall CMapFile_SetMemoryOnly(game::fileformats::CMapFile* self, void*);
 // fileformats/map_file_io.cpp
-void __fastcall CMapFile_Close(game::fileformats::CMapFile* self, void*);
-void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
@@ -132,8 +125,6 @@ constexpr std::uintptr_t kCompare = 0x0040a140;         // std::string::compare(
 constexpr std::uintptr_t kCompareCstr = 0x0040a0e0;     // std::string::compare(const char*)
 constexpr std::uintptr_t kConcatCstr = 0x00401c70;      // operator+(const string&, const char*) (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;    // operator+(const string&, const string&) (fastcall)
-constexpr std::uintptr_t kStringFromText = 0x00407a50;  // string(const char*, const allocator&)
-constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
 constexpr std::uintptr_t kMapClose = 0x004a5f40;        // Dirk::CMapFile::Close
@@ -248,7 +239,7 @@ void Empty(String* s) {
 }
 
 void EraseAndFree(String* s) {
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0, msvc6::detail::Npos());
+    s->Erase(0, msvc6::detail::Npos());
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
@@ -269,7 +260,7 @@ std::uint32_t Chunk(std::uintptr_t self, std::uint32_t id) {
     return CallThis(S3RE_CALL(kMapGetChunk, CMapFile_GetChunk), MapFile(self), id, 0u);
 }
 void Release(std::uintptr_t self, std::uint32_t id) {
-    CallThis(S3RE_CALL(kMapReleaseChunk, CMapFile_ReleaseChunk), MapFile(self), id, 0u);
+    reinterpret_cast<fileformats::CMapFile*>(MapFile(self))->ReleaseChunk(id, 0u);
 }
 
 bool AmazonsInstalled() {
@@ -285,7 +276,7 @@ void SetStaticText(std::uintptr_t self, std::size_t control, Frame& f, volatile 
     state = first;
     if (text != nullptr) {
         const std::uint8_t allocator = 0;
-        CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &f.t4c, text, &allocator);
+        f.t4c.FromText(text, &allocator);
         state = first + 1;
         msvc6::String_FromSubstr(&f.t3c, nullptr, &f.t4c, 0, kAll, &allocator);
         state = first + 2;
@@ -299,8 +290,8 @@ void SetStaticText(std::uintptr_t self, std::size_t control, Frame& f, volatile 
 
 // 0x483816: the random map.
 void OpenRandom(std::uintptr_t self, Frame& f, volatile int& state) {
-    CallThis(S3RE_CALL(kMapClose, CMapFile_Close), MapFile(self));
-    CallThis(S3RE_CALL(kMapMemoryOnly, CMapFile_SetMemoryOnly), MapFile(self));
+    reinterpret_cast<fileformats::CMapFile*>(MapFile(self))->Close();
+    reinterpret_cast<fileformats::CMapFile*>(MapFile(self))->SetMemoryOnly();
     Append(f.first, 1);
     Append(f.first, 1);
     Append(f.second, 0);
@@ -336,7 +327,7 @@ void OpenRandom(std::uintptr_t self, Frame& f, volatile int& state) {
 // 0x4839b8: a saved multiplayer game.
 std::uint32_t OpenSavedGame(std::uintptr_t self, Frame& f, volatile int& state) {
     msvc6::String_AssignSubstr(Str(self, kOpenedName), nullptr, Str(self, kName), 0, msvc6::detail::Npos());
-    CallThis(S3RE_CALL(kMapClose, CMapFile_Close), MapFile(self));
+    reinterpret_cast<fileformats::CMapFile*>(MapFile(self))->Close();
     const char* empty = texts::kEmpty.c_str();
     if (CallThis(S3RE_CALL(kCompare, msvc6::String_CompareChars), Str(self, kName), 0u, Str(self, kName)->len, empty,
                  msvc6::detail::Length(empty)) == 0) {
@@ -346,11 +337,11 @@ std::uint32_t OpenSavedGame(std::uintptr_t self, Frame& f, volatile int& state) 
     state = 3;
     const String* path = Concat(&f.t20, folder, Str(self, kName));
     state = 4;
-    CallThis(S3RE_CALL(kMapOpen, CMapFile_Open), MapFile(self), path, kReadOnly);
+    reinterpret_cast<fileformats::CMapFile*>(MapFile(self))->Open(path, kReadOnly);
     state = 5;
     EraseAndFree(&f.t20);
     state = 6;
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.t5c, 0, msvc6::detail::Npos());
+    f.t5c.Erase(0, msvc6::detail::Npos());
     state = 1;
     msvc6::String_Tidy(&f.t5c, nullptr, 1);
 
@@ -380,7 +371,7 @@ std::uint32_t OpenSavedGame(std::uintptr_t self, Frame& f, volatile int& state) 
             state = 13;
             if (name != nullptr) {
                 const std::uint8_t allocator = 0;
-                CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &f.t4c, name, &allocator);
+                f.t4c.FromText(name, &allocator);
                 state = 14;
                 msvc6::String_FromSubstr(&f.t3c, nullptr, &f.t4c, 0, kAll, &allocator);
                 state = 15;
@@ -391,7 +382,7 @@ std::uint32_t OpenSavedGame(std::uintptr_t self, Frame& f, volatile int& state) 
             state = 16;
             CallThis(S3RE_CALL(kAddItem, CListBox_AddItem), self + kPlayerList, &f.t20, 0u);
             state = 17;
-            CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.t20, 0, msvc6::detail::Npos());
+            f.t20.Erase(0, msvc6::detail::Npos());
             state = 1;
             msvc6::String_Tidy(&f.t20, nullptr, 1);
         }
@@ -423,7 +414,7 @@ void ReleaseInline(String* s) {
 // 0x483e38: a map from a folder.
 std::uint32_t OpenMap(std::uintptr_t self, Frame& f, volatile int& state) {
     msvc6::String_AssignSubstr(Str(self, kOpenedName), nullptr, Str(self, kName), 0, msvc6::detail::Npos());
-    CallThis(S3RE_CALL(kMapClose, CMapFile_Close), MapFile(self));
+    reinterpret_cast<fileformats::CMapFile*>(MapFile(self))->Close();
     if (CallThis(S3RE_CALL(kCompareCstr, msvc6::String_CompareText), Str(self, kName), texts::kEmpty.c_str()) == 0) {
         return kResultDone;
     }
@@ -436,7 +427,7 @@ std::uint32_t OpenMap(std::uintptr_t self, Frame& f, volatile int& state) {
     state = 20;
     const String* path = Concat(&f.t5c, c, Str(self, kName));
     state = 21;
-    CallThis(S3RE_CALL(kMapOpen, CMapFile_Open), MapFile(self), path, kReadOnly);
+    reinterpret_cast<fileformats::CMapFile*>(MapFile(self))->Open(path, kReadOnly);
     state = 22;
     EraseAndFree(&f.t5c);
     state = 23;
@@ -444,7 +435,7 @@ std::uint32_t OpenMap(std::uintptr_t self, Frame& f, volatile int& state) {
     state = 24;
     EraseAndFree(&f.t4c);
     state = 25;
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.t3c, 0, msvc6::detail::Npos());
+    f.t3c.Erase(0, msvc6::detail::Npos());
     state = 1;
     msvc6::String_Tidy(&f.t3c, nullptr, 1);
 
@@ -459,7 +450,7 @@ std::uint32_t OpenMap(std::uintptr_t self, Frame& f, volatile int& state) {
     state = 28;
     EraseAndFree(&f.t3c);
     state = 29;
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.t4c, 0, msvc6::detail::Npos());
+    f.t4c.Erase(0, msvc6::detail::Npos());
     state = 1;
     msvc6::String_Tidy(&f.t4c, nullptr, 1);
 
@@ -473,10 +464,10 @@ std::uint32_t OpenMap(std::uintptr_t self, Frame& f, volatile int& state) {
     const bool accepted = static_cast<std::uint8_t>(CallThis(S3RE_CALL(kCheckChecksum, game::ui::CheckMapChecksum),
                                                              &unusedThis, checked, sum, 0u)) != 0;
     state = 32;
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.t20, 0, msvc6::detail::Npos());
+    f.t20.Erase(0, msvc6::detail::Npos());
     ReleaseInline(&f.t20);
     state = 33;
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.t3c, 0, msvc6::detail::Npos());
+    f.t3c.Erase(0, msvc6::detail::Npos());
     state = 1;
     msvc6::String_Tidy(&f.t3c, nullptr, 1);
     if (!accepted) {

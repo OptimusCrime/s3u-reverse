@@ -170,22 +170,15 @@ constexpr std::uintptr_t kIterDestroy = 0x00499620;     // ~WCIterExcept
 constexpr std::uintptr_t kDictIndex = 0x005c3600;       // operator[]
 constexpr std::uintptr_t kNoOp = 0x0059f200;            // the containers' empty error hook
 constexpr std::uintptr_t kEffectBufferConstruct = 0x005c28b0;
-constexpr std::uintptr_t kBufferCopyConstruct = 0x005c1fb0;
 constexpr std::uintptr_t kBufferDestroy = 0x005c1fe0;   // ~CDirectSoundBuffer
 S3RE_CODE_CONSTANT std::uintptr_t kBufferValueDestroy = S3RE_CODE(0x005c3730, SoundEffectList_DestroyBufferAt4);  // the thunk to ~CDirectSoundBuffer(block + 4)
-constexpr std::uintptr_t kBufferAssign = 0x005c2120;
-constexpr std::uintptr_t kBufferCheckResult = 0x005c2000;
-constexpr std::uintptr_t kBufferSetCreateFlags = 0x005c2050;
-constexpr std::uintptr_t kBufferDSGetStatus = 0x005c20b0;
 constexpr std::uintptr_t kSecondaryCreate = 0x005c2220;
-constexpr std::uintptr_t kDuplicateSoundBuffer = 0x005c1f40;
 constexpr std::uintptr_t kDuplicateInto = 0x005c2a60;
 constexpr std::uintptr_t kEffectUnload = 0x005c2ce0;
 constexpr std::uintptr_t kEffectRestore = 0x005c2d20;
 constexpr std::uintptr_t kPurgeStoppedDuplicates = 0x005c3210;
 constexpr std::uintptr_t kKeyVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
 constexpr std::uintptr_t kKeyVectorInsertAt = 0x00428d10;
-constexpr std::uintptr_t kKeyVectorIndex = 0x00428ee0;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kGetApplication = 0x005b8c00;
 constexpr std::uintptr_t kApplicationIsActive = 0x005b8c40;
@@ -252,8 +245,7 @@ CSoundEffect* AsEffect(void* self) {
 }
 
 std::int32_t CheckResult(void* buffer, std::int32_t hr, const char* where) {
-    return S3RE_CALL_AS(kBufferCheckResult, DirectX_CDirectSoundBuffer_CheckResult, CheckFn)(buffer, nullptr, hr,
-                                                                                             where);
+    return reinterpret_cast<framework::CDirectSoundBuffer*>(buffer)->CheckResult(hr, where);
 }
 
 void* BufferInterface(const void* buffer) {
@@ -265,7 +257,7 @@ void DestroyBuffer(void* buffer) {
 }
 
 bool IsPlaying(void* buffer) {
-    return S3RE_CALL_AS(kBufferDSGetStatus, DirectX_CDirectSoundBuffer_DSGetStatus, ThisFn)(buffer, nullptr) != 0;
+    return reinterpret_cast<framework::CDirectSoundBuffer*>(buffer)->DSGetStatus() != 0;
 }
 
 // The locked parts of a buffer (Lock's out values).
@@ -560,8 +552,7 @@ void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* /
     Virtual(file, kSlotFileOpen);
     Method<ThisPtrsFn>(effect->file, kSlotFileGetFormat)(effect->file, nullptr, &effect->format, &effect->bytes);
     std::uint8_t* const block = ReadSample(effect, kLineLoadBlock);
-    S3RE_CALL_AS(kBufferSetCreateFlags, DirectX_CDirectSoundBuffer_SetCreateFlags, ThisArgFn)(&effect->master, nullptr,
-                                                                                              kStaticBuffer);
+    reinterpret_cast<framework::CDirectSoundBuffer*>(&effect->master)->SetCreateFlags(kStaticBuffer);
     S3RE_CALL_AS(kSecondaryCreate, DirectX_CSecondaryBuffer_Create, ThisArgsFn)(
         &effect->master, nullptr, reinterpret_cast<std::uint32_t>(&effect->format), effect->bytes);
     // Lock's out values are uninitialized locals in the original; the first
@@ -676,7 +667,7 @@ std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::
         }
         for (std::uint32_t i = 0; i < keys.length; ++i) {
             const std::uint32_t index =
-                S3RE_CALL_AS(kKeyVectorIndex, watcom::PtrVector_Index, ThisArgFn)(&keys, nullptr, i);
+                reinterpret_cast<watcom::PtrVector*>(&keys)->Index(i);
             dict->keySlot = keys.data[index];
             S3RE_CALL_AS(kDictRemove, watcom::WCSkipNonTempBase_BaseRemove, NodeFn)(dict, nullptr, &dict->keySlot);
         }
@@ -725,12 +716,12 @@ S3RE_HOOK(0x005c2a60, DirectX_CSoundEffectBuffer_DuplicateInto, EffectDuplicateF
 void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(void* self, void* /*edx*/, void* dest) {
     CSoundEffectBuffer* const source = static_cast<CSoundEffectBuffer*>(self);
     CSoundEffectBuffer* const copy = static_cast<CSoundEffectBuffer*>(dest);
-    S3RE_CALL_AS(kBufferAssign, DirectX_CDirectSoundBuffer_Assign, ThisPtrFn)(copy, nullptr, source);
+    reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->Assign(source);
     copy->effect = source->effect;
     void* const shared = copy->base.buffer;
     Method<std::uint32_t(__stdcall*)(void*)>(shared, kComRelease)(shared);
-    S3RE_CALL_AS(kDuplicateSoundBuffer, DirectX_CDirectSound_DSDuplicateSoundBuffer, ThisPtrsFn)(
-        g_directSound.get(), nullptr, source->base.buffer, &copy->base.buffer);
+    reinterpret_cast<framework::CDirectSound*>(g_directSound.get())
+        ->DSDuplicateSoundBuffer(source->base.buffer, &copy->base.buffer);
     copy->effect = source->effect;
     return source->effect;
 }
@@ -762,8 +753,7 @@ std::uint32_t __fastcall EffectBufferDict_NewNode(void* self, void* /*edx*/, con
     *key = *reinterpret_cast<const std::int32_t*>(source);
     auto* const value = reinterpret_cast<CSoundEffectBuffer*>(key + 1);
     const auto* const sourceValue = reinterpret_cast<const CSoundEffectBuffer*>(source + 4);
-    S3RE_CALL_AS(kBufferCopyConstruct, DirectX_CDirectSoundBuffer_CopyConstruct, ThisPtrFn)(value, nullptr,
-                                                                                            sourceValue);
+    reinterpret_cast<framework::CDirectSoundBuffer*>(value)->CopyConstruct(sourceValue);
     value->effect = sourceValue->effect;
     value->base.vtable = vtables::kCSoundEffectBuffer;
     return reinterpret_cast<std::uint32_t>(block) + kNodeKey;
@@ -807,14 +797,14 @@ void* __fastcall EffectBufferDictIter_Value(void* self, void* /*edx*/, void* res
         S3RE_CALL_AS(kNoOp, NoOp, ThisFn)(iter, nullptr);
         CSoundEffectBuffer empty;
         S3RE_CALL_AS(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct, ThisPtrFn)(&empty, nullptr, nullptr);
-        S3RE_CALL_AS(kBufferCopyConstruct, DirectX_CDirectSoundBuffer_CopyConstruct, ThisPtrFn)(copy, nullptr, &empty);
+        reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->CopyConstruct(&empty);
         copy->base.vtable = vtables::kCSoundEffectBuffer;
         copy->effect = empty.effect;
         DestroyBuffer(&empty);
         return result;
     }
     const auto* const source = reinterpret_cast<const CSoundEffectBuffer*>(iter->node - kNodeValue);
-    S3RE_CALL_AS(kBufferCopyConstruct, DirectX_CDirectSoundBuffer_CopyConstruct, ThisPtrFn)(copy, nullptr, source);
+    reinterpret_cast<framework::CDirectSoundBuffer*>(copy)->CopyConstruct(source);
     copy->base.vtable = vtables::kCSoundEffectBuffer;
     copy->effect = source->effect;
     return result;

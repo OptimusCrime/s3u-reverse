@@ -165,17 +165,17 @@ void AssertPosition(StringRecipe fileRecipe, StringRecipe conditionRecipe, std::
 void ReadTextThroughTemporary(Cleanups& c, String* s, std::uint32_t address) {
     String t{};
     std::uint8_t allocator = 0;
-    Call(S3RE_CALL(kStringDefault, msvc6::String_Default), &t, Address(&allocator));
+    t.Default(&allocator);
     c.Push(kStringTidyFree, &t);
     if (address != 0) {
         AssignThroughTemporaries(c, &t, static_cast<const char*>(Pointer(address)), FirstTemp::FromText);
     }
     c.Retarget(kStringDestroy);
-    Call(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr), s, Address(&t), 0, Npos());
+    s->AssignSubstr(&t, 0, Npos());
     c.Retarget(kStringTidyFree);
-    Call(S3RE_CALL(kStringErase, msvc6::String_Erase), &t, 0, Npos());
+    t.Erase(0, Npos());
     c.Pop();
-    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &t, 1);
+    t.Tidy(1);
 }
 
 // The text at `address` into `s` through string(text, -1), destroyed.
@@ -183,7 +183,7 @@ void ReadTextFromChars(Cleanups& c, String* s, std::uint32_t address) {
     String u{};
     Call(S3RE_CALL(kStringFromChars, msvc6::String_FromChars), &u, address, 0xFFFFFFFFu);
     c.Push(kStringDestroy, &u);
-    Call(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr), s, Address(&u), 0, Npos());
+    s->AssignSubstr(&u, 0, Npos());
     c.Pop();
     Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &u);
 }
@@ -192,7 +192,7 @@ void ReadTextFromChars(Cleanups& c, String* s, std::uint32_t address) {
 // reads from an uninitialized byte of its frame.
 void StartLocalString(Cleanups& c, String* s, const std::uint8_t* allocator) {
     s->allocator = *allocator;
-    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), s, 0);
+    s->Tidy(0);
     c.Push(kStringDestroy, s);
 }
 

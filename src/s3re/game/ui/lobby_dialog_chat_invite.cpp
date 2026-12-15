@@ -72,7 +72,6 @@ namespace s3re::msvc6 {
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
-void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -87,7 +86,6 @@ std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, void*, std::uint32_t a0,
                                                                     std::uint32_t a1);
 // net/lobby_client_objects.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(void* self, void*, std::uint32_t id);
 // net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);
@@ -123,7 +121,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kAnswerChat = S3RE_CODE(0x005dd670, LobbyClien
 constexpr std::uintptr_t kOpenChat = 0x0044aba0;         // LobbyDialog_OpenPrivateChat
 constexpr std::uintptr_t kStringTidy = 0x00402170;       // string::_Tidy
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;    // ~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;   // string::_Tidy_free
 
 constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kSharedData = 0xc8;
@@ -156,7 +153,7 @@ static_assert(sizeof(ChatRequest) == 12);
 WatcomVector& Vector(std::uintptr_t self, std::size_t at) { return *reinterpret_cast<WatcomVector*>(self + at); }
 ChatRequest* Requests(const WatcomVector& v) { return reinterpret_cast<ChatRequest*>(v.data); }
 
-void TidyFree(String* s) { CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s); }
+void TidyFree(String* s) { s->TidyFree(); }
 void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
 
 // Takes the first request out of the vector (0x445422..0x4454a7).
@@ -179,7 +176,7 @@ void TakeFirst(std::uintptr_t self, ChatRequest* request) {
 // The requester's index in the player vector (-1: not there).
 std::uint32_t FindPlayer(std::uintptr_t self, std::uint32_t id) {
     alignas(4) std::uint8_t player[kPlayerBytes];
-    CallThis(S3RE_CALL(kPlayerWithId, LobbyClient_CPlayer_ConstructWithId), player, id);
+    reinterpret_cast<lobby::Player*>(player)->ConstructWithId(id);
     std::uint32_t index = 0xffffffffu;
     __try {
         WatcomVector& players = Vector(self, kPlayers);
@@ -242,7 +239,7 @@ void Answer(std::uintptr_t self, std::uint32_t id, bool yes) {
     lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)))));
     __try {
         alignas(4) std::uint8_t chat[kPrivateChatBytes];
-        CallThis(S3RE_CALL(kChatConstruct, LobbyClient_CPrivateChat_ConstructWithId), chat, id);
+        reinterpret_cast<lobby::PrivateChat*>(chat)->ConstructWithId(id);
         __try {
             CallThis(S3RE_CALL(kAnswerChat, LobbyClient_CLobbyClient_AnswerPrivateChat),
                      Field(Field(self, kSharedData), kSharedClient), chat, yes ? 1u : 0u);

@@ -90,7 +90,6 @@ std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(watcom::V
                                                                        std::uint32_t n);
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void*, std::uint32_t show, std::uint32_t child);
 
 namespace {
 
@@ -171,8 +170,8 @@ void ShowAddressControls(std::uintptr_t self, bool show) {
     const std::uintptr_t edit = Field(self, kAddressEdit);
     const std::uintptr_t element = edit == 0 ? 0 : ElementAt(edit + 4);
     const std::uint32_t flag = show ? 1u : 0u;
-    CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self + kGroup, flag, element);
-    CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self + kGroup, flag, Field(self, kAddressLabel));
+    reinterpret_cast<ui::CScreenGroup*>(self + kGroup)->ShowChild(flag, element);
+    reinterpret_cast<ui::CScreenGroup*>(self + kGroup)->ShowChild(flag, Field(self, kAddressLabel));
 }
 
 // The current shortcut = a default one (states 6 / 5).

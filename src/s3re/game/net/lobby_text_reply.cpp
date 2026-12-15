@@ -95,11 +95,6 @@ void* __fastcall Lobby_ReadGamePlayerStatus(void* self, void*, void* result);  /
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);        // game/net/lobby_group.cpp
 void __fastcall DestroyStringMember14_450ae0(void* self, void*);               // game/framework/string_members.cpp
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);               // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void*, std::uint32_t id, std::uint32_t unk28,
-                                                          std::uint32_t name, std::uint32_t text,
-                                                          std::uint32_t unk2c, std::uint32_t entry,
-                                                          std::uint32_t data,
-                                                          std::uint32_t size);  // game/net/lobby_group.cpp
 void __fastcall Lobby_ThrowSyncError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                                      std::int32_t line);  // game/framework/win32_exceptions.cpp
 void* __fastcall Lobby_CGroupEntry_Copy(void* self, void*,
@@ -123,9 +118,6 @@ void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void*,
                                              void* result);  // game/net/lobby_message_fields.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
                                                               std::int32_t index);  // game/ui/ui_list_vectors.cpp
-std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
-    void* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
-    std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CLMMessage21_GetText(void* self, void*,
                                                              ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
@@ -714,8 +706,8 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t messa
         Address(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(frame->entry, nullptr));
     *stage = kEntryBuilt;
     const std::uint32_t id = Call(readId, message);
-    S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_ConstructFull)(frame->group, nullptr, id, 0, Address(&frame->second),
-                                                                 Address(&frame->first), 0, entry, 0, 0);
+    reinterpret_cast<lobby::Group*>(frame->group)
+        ->ConstructFull(id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
     *stage = kGroupBuilt;
     watcom::VectorBase* groups = VectorOf(session->groups11c);
     if (parent >= 0) {  // vf36 / vf37: among the visible groups of the parent group
@@ -1222,8 +1214,8 @@ void RemoveFromParentSteps(RemoveFrame* frame, watcom::VectorBase* groups, std::
     *stage = kRemoveEntry;
     const std::uint32_t id =
         S3RE_CALL(kRemoveChildId, Lobby_CLMRemoveGroupFromGroup_GetDword8)(AsPointer(message), nullptr);
-    S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_ConstructFull)(frame->group, nullptr, id, 0, Address(&frame->second),
-                                                                 Address(&frame->first), 0, entry, 0, 0);
+    reinterpret_cast<lobby::Group*>(frame->group)
+        ->ConstructFull(id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
     *stage = kRemoveGroup;
     const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
         reinterpret_cast<watcom::VectorBase*>(groups), nullptr, index);
@@ -1572,8 +1564,8 @@ void HandOutChat(LobbySession* session, std::uint32_t message, std::uint32_t i) 
             reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(list)), nullptr, i);
         const std::uint32_t text = v->data + at * kStringBytes;
         const std::uint32_t id = S3RE_CALL(kReadMessageDword, Lobby_ReadMessageDword)(AsPointer(message), nullptr);
-        const std::uint32_t made = S3RE_CALL(kChatConstruct, LobbyClient_CChatMessage_ConstructFull)(
-            chat, nullptr, id, 0, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), 0);
+        const std::uint32_t made = reinterpret_cast<lobby::ChatMessage*>(chat)->ConstructFull(
+            id, 0, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), 0);
         stage = 11;
         reinterpret_cast<lobby::LobbySession*>(session)->AddChatMessage(made);
         stage = 10;

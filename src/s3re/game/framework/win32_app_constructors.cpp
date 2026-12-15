@@ -53,6 +53,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/replacements.h"
 
 #include <cstddef>
@@ -72,8 +73,6 @@ std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* /*edx*/, std:
                                                  std::uint32_t b);  // framework/framework_helpers.cpp
 void* __fastcall Win32_CMessageQueue_Construct(void* self, void* /*edx*/,
                                                std::uint32_t window);  // framework/win32_classes.cpp
-std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* /*edx*/, std::uint32_t handle,
-                                                std::uint32_t owned);  // framework/framework_small.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);   // framework/win32_classes.cpp
 
 namespace {
@@ -229,7 +228,7 @@ void* __fastcall Win32_CApplication_Construct(void* self, void* /*edx*/, std::ui
     }
     g_app = object;
     const auto handle = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_importGetCurrentThread.get()()));
-    S3RE_CALL_AS(kHandleSet, Win32_CWin32Handle_Set, Arg2Fn)(vbptr + Entry(vbptr, 1) + 4, nullptr, handle, 0);
+    reinterpret_cast<framework::CWin32Handle*>(vbptr + Entry(vbptr, 1) + 4)->Set(handle, 0);
     const std::uint32_t threadId =
         S3RE_CALL_AS(kGetCurrentThreadId, msvc6::ImportThunk_622a41, std::uint32_t(__stdcall*)())();
     Store(vbptr + Entry(vbptr, 1) + 0x14, threadId);

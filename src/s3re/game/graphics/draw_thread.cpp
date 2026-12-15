@@ -5,6 +5,7 @@
 //   the logic thread that the draw data was taken. EAX = Set's.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -16,7 +17,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CEvent_Set(void* self, void*);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void*);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -42,7 +43,9 @@ S3RE_HOOK(0x0042c810, CDrawThread_SignalFrameDone, SignalFrameDoneFn, Original_C
 // Purpose: tells the logic thread that the draw thread has taken the
 // current draw data (so it may fill the next one).
 std::uint32_t __fastcall CDrawThread_SignalFrameDone(void* self, void* /*edx*/) {
-    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(static_cast<DrawThreadView*>(self)->frame_done, nullptr);
+    return reinterpret_cast<framework::CEvent*>(
+               reinterpret_cast<framework::CEvent*>(static_cast<DrawThreadView*>(self)->frame_done))
+        ->Set();
 }
 
 #if S3RE_WITH_TESTS
@@ -85,7 +88,7 @@ void CompareSignal(test::Context& ctx, SignalFrameDoneFn candidate, int cases) {
 // Wrong: sets the event at +0x60.
 std::uint32_t __fastcall WrongSignalFrameDone(void* self, void* /*edx*/) {
     void* const event = *reinterpret_cast<void**>(static_cast<std::uint8_t*>(self) + 0x60);  // raw-ok: deliberately wrong
-    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(event, nullptr);
+    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(reinterpret_cast<framework::CEvent*>(event), nullptr);
 }
 
 }  // namespace

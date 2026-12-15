@@ -113,8 +113,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void* /*edx*/, std::int32_t hr,
-                                                     const char* where);            // graphics/directx_surface.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);                // framework/win32_classes.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);                   // framework/win32_classes.cpp
 std::uint8_t* __cdecl DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
@@ -136,7 +134,6 @@ using framework::CSimpleSurface;
 using framework::CSurface;
 
 constexpr std::uintptr_t kThrowIfDDFailed = 0x00405d10;
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;       // CSurface::CheckResult
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 constexpr std::uintptr_t kGetApplication = 0x005b8c00;
 constexpr std::uintptr_t kApplicationIsActive = 0x005b8c40;
@@ -146,7 +143,6 @@ constexpr std::uintptr_t kSurfaceConstruct = 0x005bf200;  // CSurface::CSurface
 constexpr std::uintptr_t kSurfaceDestroy = 0x005bf240;    // CSurface::~CSurface
 constexpr std::uintptr_t kSimpleSurfaceConstruct4 = 0x005befe0;
 constexpr std::uintptr_t kSurfaceDestroyThunk = 0x0054be60;  // a jump to ~CSurface
-constexpr std::uintptr_t kSurfaceRestoreIfLost = 0x005bf390;
 constexpr std::uintptr_t kPrimarySurfaceConstruct = 0x005bf790;
 constexpr std::uintptr_t kFlipSurfaceConstruct = 0x005bf5c0;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
@@ -271,7 +267,7 @@ void ThrowIfDDFailed(std::int32_t hr, const char* where) {
 // returns hr.
 std::int32_t CheckResult(void* surface, std::int32_t hr, const char* where) {
     using Fn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
-    return S3RE_CALL_AS(kCheckResult, DirectX_CSurface_CheckResult, Fn)(surface, nullptr, hr, where);
+    return reinterpret_cast<framework::CSurface*>(surface)->CheckResult(hr, where);
 }
 
 CDirectDraw* AsDirectDraw(void* self) { return static_cast<CDirectDraw*>(self); }
@@ -1022,7 +1018,7 @@ S3RE_HOOK(0x005bfb80, DirectX_COffscreenSurface_RestoreIfLost, decltype(&DirectX
 // gone, so the game redraws them.
 std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self, void* /*edx*/) {
     const std::uint32_t restored =
-        S3RE_CALL_AS(kSurfaceRestoreIfLost, DirectX_CSurface_RestoreIfLost, ThisFn)(self, nullptr);
+        self->RestoreIfLost();
     if (restored == 1) {
         reinterpret_cast<COffscreenSurface*>(self)->contentsValid = 0;
     }

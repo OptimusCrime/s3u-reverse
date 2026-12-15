@@ -48,6 +48,7 @@
 // __except handler after the inner frames are unwound, which is what the
 // original's frame handler does too).
 
+#include "game/framework/framework_layout.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/texts.h"
@@ -174,7 +175,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 void RestoreDisplayMode(std::uint32_t directDraw) {
     void* caught = nullptr;
     __try {
-        CallThis(S3RE_CALL(kRestoreDisplayMode, DirectX_CDirectDraw_DDRestoreDisplayMode), directDraw);
+        reinterpret_cast<framework::CDirectDraw*>(directDraw)->DDRestoreDisplayMode();
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }

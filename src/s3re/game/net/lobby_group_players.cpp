@@ -52,8 +52,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(
-    lobby::Group* self, void*, std::uint32_t value);                                // game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);    // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
 }  // namespace s3re::game
@@ -109,8 +107,7 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, std::uint32_t messag
     std::uint32_t textBAddress = 0;
     std::uint32_t count = 0;
     if (h.shape == Shape::AddPlayer) {
-        Call(S3RE_CALL(kStringFromChars, msvc6::String_FromChars), &empty, Address(texts::kEmpty.c_str()),
-             0xFFFFFFFFu);
+        empty.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
         c.Push(kStringDestroy, &empty);
         Call(h.readAddress, message, Address(&address));
         c.Push(kAddressDestroy, &address);
@@ -136,7 +133,7 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, std::uint32_t messag
     const std::uint32_t made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
         &player, nullptr, id, count, textAAddress, textBAddress, address, last);
     c.Push(kPlayerDestroy, &player);
-    Call(S3RE_CALL(kGroupInsertPlayer, LobbyClient_CGroup_InsertVector9c), GroupAt(session, index), made);
+    reinterpret_cast<lobby::Group*>(GroupAt(session, index))->InsertVector9c(made);
     c.Pop();
     Call(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &player);
     if (h.shape == Shape::AddPlayer) {

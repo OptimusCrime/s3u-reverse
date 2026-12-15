@@ -189,9 +189,6 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(void* self, void*, std::uint32_t key,
                                                          std::uint32_t messageId);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(void* self, void* edx, std::uint32_t key,
-                                                                  const void* p,
-                                                                  std::uint32_t n);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
@@ -553,7 +550,6 @@ using msvc6::String;
 
 constexpr std::uintptr_t kFilterReceivedBlock = 0x006081b0;  // CLobbyProtocol::FilterReceivedBlock
 constexpr std::uintptr_t kHandleBlockMessages = 0x006079d0;  // CLobbyProtocol::HandleBlockMessages
-constexpr std::uintptr_t kBlockConstructData = 0x00601400;  // CLMMessageBlock(key, data, size)
 constexpr std::uintptr_t kBlockConstruct = 0x00601370;      // CLMMessageBlock(key, messageId)
 constexpr std::uintptr_t kBlockDestroy = 0x006014b0;        // ~CLMMessageBlock
 constexpr std::uintptr_t kOnlyIds0And1 = 0x00608080;        // Lobby_MessagesHaveOnlyIds0And1(&vMsgs) -> AL
@@ -767,8 +763,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_ReceiveData(void* self, void* /*ed
     alignas(4) std::uint8_t held[kBlockBytes];
     ReceiveFrame frame{self, key, &messages, block, held, 0, false};
     __try {
-        S3RE_CALL(kBlockConstructData, Lobby_CLMMessageBlock_ConstructFromBytes)(block, nullptr, key, Ptr(data),
-                                                                                  size);
+        reinterpret_cast<framework::CLMMessageBlock*>(block)->ConstructFromBytes(key, Ptr(data), size);
         __try {
             S3RE_CALL(kBlockConstruct, Lobby_CLMMessageBlock_Construct)(held, nullptr, 0, 0);
         } __finally {

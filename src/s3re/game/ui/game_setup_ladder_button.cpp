@@ -59,7 +59,6 @@ void __cdecl Crt_sprintf();
 std::int32_t __cdecl Crt_atoi(const char* text);
 // msvc6/string.cpp
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -102,7 +101,6 @@ constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextA
 S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;    // ~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;   // string::_Tidy_free
 
 constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kGraphics = 0xc8;
@@ -144,7 +142,7 @@ std::uint32_t& At(PtrVector* v, std::int32_t index) {
     return v->data[i];
 }
 
-void TidyFree(String* s) { CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s); }
+void TidyFree(String* s) { s->TidyFree(); }
 
 // s (empty, freed by the caller's frame) = string(string(text), 0, -1):
 // the temporaries freed by _Tidy_free when this throws.

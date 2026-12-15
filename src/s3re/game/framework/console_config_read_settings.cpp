@@ -88,19 +88,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/,
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(framework::CRegistryKey* self, void* /*edx*/,
-                                                        std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* /*edx*/,
-                                                       std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
-                                                        std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent, std::uint32_t subKey,
-                                                 std::uint32_t sam);                   // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_GetValueCount(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
-                                                         std::uint32_t index);         // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(void* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* /*edx*/);          // framework/win32_registry.cpp
 std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*,
                                                   const msvc6::String* serial);    // framework/game_config_serial.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
@@ -117,18 +105,10 @@ constexpr std::uint32_t kHkeyLocalMachine = 0x80000002;  // HKEY_LOCAL_MACHINE (
 constexpr std::uint32_t kKeyAllAccess = 0xF003F;         // KEY_ALL_ACCESS (an access mask, raw-ok)
 constexpr std::uint32_t kUserNameBytes = 0x400;
 
-constexpr std::uintptr_t kReadSerial = 0x0040fb40;       // GameConfig::ReadSerial (ours)
-constexpr std::uintptr_t kReadCampaigns = 0x00410370;    // GameConfig::ReadCampaigns (ours)
 constexpr std::uintptr_t kIsValidSerial = 0x00411d10;    // GameConfig::IsValidSerial (ours)
 constexpr std::uintptr_t kVectorResize = 0x0040a580;     // WCValVector<String>::resize (ours)
 constexpr std::uintptr_t kVectorInsertAt = 0x004148a0;   // WCValOrderedVector<String>::insertAt (ours)
-constexpr std::uintptr_t kGetValueCount = 0x00617320;    // CRegistryKey::GetValueCount (ours)
-constexpr std::uintptr_t kGetValueInfo = 0x00617350;     // CRegistryKey::GetValueInfo (ours)
 constexpr std::uintptr_t kValueInfoDestroy = 0x00616320; // ~CRegistryValueInfo (ours)
-constexpr std::uintptr_t kStringDefault = 0x00407880;    // string(alloc) (ours)
-constexpr std::uintptr_t kStringFromText = 0x00407a50;   // string(text, alloc) (ours)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;     // assign(x, pos, n) (ours)
-constexpr std::uintptr_t kTidy = 0x00402170;             // _Tidy(built) (ours)
 
 // The game's settings.
 constexpr std::int32_t kMaxResolution = 2;     // screen layouts 0..2
@@ -181,7 +161,7 @@ int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 bool ValueExists(RegistryKey* key, const String& name) {
-    return (CallThis(S3RE_CALL(kKeyValueExists, Win32_CRegistryKey_ValueExists), key, Word(CStr(name))) & 0xFF) != 0;
+    return (reinterpret_cast<framework::CRegistryKey*>(key)->ValueExists(Word(CStr(name))) & 0xFF) != 0;
 }
 
 // How a block starts its name string.
@@ -191,7 +171,7 @@ void StartName(String* name, NameStart start) {
     if (start == NameStart::Tidy) {
         framework::MakeEmpty(name, kAllocator);
     } else {
-        CallThis(S3RE_CALL(kStringDefault, msvc6::String_Default), name, Word(&kAllocatorByte));
+        name->Default(&kAllocatorByte);
     }
 }
 
@@ -208,7 +188,7 @@ bool ReadDword(RegistryKey* key, const String& valueName, NameStart start, std::
         StartName(&name, start);
         nameLive = true;
         framework::AssignThroughConstructors(&name, text, &kAllocatorByte);
-        *value = CallThis(S3RE_CALL(kKeyQueryDword, Win32_CRegistryKey_QueryDword), key, Word(&name));
+        *value = reinterpret_cast<framework::CRegistryKey*>(key)->QueryDword(Word(&name));
     } __finally {
         if (AbnormalTermination() && nameLive) {
             msvc6::String_Destroy(&name, nullptr);
@@ -232,8 +212,8 @@ void ReadString(RegistryKey* key, const String& valueName, NameStart start, Stri
         framework::AssignThroughConstructors(&name, text, &kAllocatorByte);
         String value;
         const auto* read = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-            CallThis(S3RE_CALL(kKeyQueryString, Win32_CRegistryKey_QueryString), key, Word(&value), Word(&name))));
-        CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), target, Word(read), 0u, msvc6::detail::Npos());
+            reinterpret_cast<framework::CRegistryKey*>(key)->QueryString(Word(&value), Word(&name))));
+        target->AssignSubstr(read, 0u, msvc6::detail::Npos());
         framework::CallEraseAndFree(&value);
     } __finally {
         if (AbnormalTermination() && nameLive) {
@@ -275,18 +255,17 @@ void ReadUserName(GameConfig* self) {
         return;
     }
     String text;
-    CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &text, Word(buffer), Word(&kAllocatorByte));
-    CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &self->player_name, Word(&text), 0u,
-             msvc6::detail::Npos());
-    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &text, 1u);
+    text.FromText(buffer, &kAllocatorByte);
+    self->player_name.AssignSubstr(&text, 0u, msvc6::detail::Npos());
+    text.Tidy(1u);
 }
 
 // 2. (0x40d7b5..0x40f2ff), inside try block 1.
 void ReadValues(GameConfig* self, RegistryKey* key) {
     using N = NameStart;
-    CallThis(S3RE_CALL(kKeyOpen, Win32_CRegistryKey_Open), key, kHkeyLocalMachine, Word(CStr(g_settingsKeyPath.get())),
-             kKeyAllAccess);
-    CallThis(S3RE_CALL(kReadSerial, config_registry::GameConfig_ReadSerial), self);
+    reinterpret_cast<framework::CRegistryKey*>(key)->Open(kHkeyLocalMachine, Word(CStr(g_settingsKeyPath.get())),
+                                                          kKeyAllAccess);
+    self->ReadSerial();
     ReadString(key, g_playerNameValueName.get(), N::Tidy, &self->player_name);
     ReadFlag(key, g_clanFlagValueName.get(), N::Tidy, &self->clan_flag);
 
@@ -388,22 +367,22 @@ void ReadValues(GameConfig* self, RegistryKey* key) {
     case 15: self->dword154 = 4; break;
     default: self->dword154 = 0xffffffffu; break;
     }
-    CallThis(S3RE_CALL(kReadCampaigns, config_registry::GameConfig_ReadCampaigns), self);
+    self->ReadCampaigns();
 }
 
 // 4. (0x40f39d..0x40f402), inside try block 2.
 void ReadIndexServerValues(RegistryKey* key, watcom::VectorBase* servers) {
-    CallThis(S3RE_CALL(kKeyOpen, Win32_CRegistryKey_Open), key, kHkeyLocalMachine,
-             Word(CStr(g_indexServerKeyPath.get())), kKeyAllAccess);
+    reinterpret_cast<framework::CRegistryKey*>(key)->Open(kHkeyLocalMachine, Word(CStr(g_indexServerKeyPath.get())),
+                                                          kKeyAllAccess);
     const auto count =
-        static_cast<std::int32_t>(CallThis(S3RE_CALL(kGetValueCount, Win32_CRegistryKey_GetValueCount), key));
+        static_cast<std::int32_t>(reinterpret_cast<framework::CRegistryKey*>(key)->GetValueCount());
     for (std::int32_t i = 0; i < count; ++i) {
         framework::CRegistryValueInfo info;
         bool infoLive = false;
         __try {
             const auto* got = reinterpret_cast<const framework::CRegistryValueInfo*>(
-                static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetValueInfo, Win32_CRegistryKey_GetValueInfo), key,
-                                                     Word(&info), static_cast<std::uint32_t>(i))));
+                static_cast<std::uintptr_t>(reinterpret_cast<framework::CRegistryKey*>(key)->GetValueInfo(
+                    Word(&info), static_cast<std::uint32_t>(i))));
             infoLive = true;
             CallThis(S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt), servers, servers->length,
                      Word(&got->name));
@@ -440,22 +419,20 @@ void ReadAll(GameConfig* self, RegistryKey* key) {
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
-    CallThis(S3RE_CALL(kKeyClose, Win32_CRegistryKey_Close), key);
+    reinterpret_cast<framework::CRegistryKey*>(key)->Close();
 
     // 3. (0x40f311..0x40f38d)
     if ((self->IsValidSerial(reinterpret_cast<const msvc6::String*>(&self->serial)) & 0xFF) == 0) {
         self->serial_unencoded = 1;
         String empty;
-        CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &empty, Word(texts::kEmpty.c_str()),
-                 Word(&kAllocatorByte));
-        CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &self->serial, Word(&empty), 0u,
-                 msvc6::detail::Npos());
-        CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &empty, 1u);
+        empty.FromText(texts::kEmpty.c_str(), &kAllocatorByte);
+        self->serial.AssignSubstr(&empty, 0u, msvc6::detail::Npos());
+        empty.Tidy(1u);
     }
 
     ReadIndexServers(self, key);
     // 5. (0x40f42b..0x40f455)
-    CallThis(S3RE_CALL(kKeyClose, Win32_CRegistryKey_Close), key);
+    reinterpret_cast<framework::CRegistryKey*>(key)->Close();
     watcom::VectorBase* servers = IndexServers(self);
     if (servers->length == 0) {
         CallThis(S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt), servers, servers->length,

@@ -68,8 +68,6 @@ namespace s3re::msvc6 {
 String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_FromChars(String* self, void*, const char* s, std::uint32_t n);
 String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
                                      const std::uint8_t* allocator);
 String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
@@ -77,7 +75,6 @@ std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint
                                             const char* s, std::uint32_t count);
 std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
@@ -106,7 +103,6 @@ std::uint32_t __fastcall CGameSetupDialog_Validate(std::uintptr_t self, void*);
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -121,14 +117,11 @@ constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLo
 S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, CDrawThread_PromptForCD);        // Menus::CDrawThread::PromptForCD(result, kind, b)
 constexpr std::uintptr_t kCompareText = 0x0040a0e0;        // std::string::compare(text)
 constexpr std::uintptr_t kCompareChars = 0x0040a140;       // std::string::compare(pos, n, text, count)
-constexpr std::uintptr_t kStringErase = 0x00407b10;        // std::string::erase(pos, n)
-constexpr std::uintptr_t kStringTidy = 0x00402170;         // std::string::_Tidy(built)
 constexpr std::uintptr_t kStringFromText = 0x00407a50;     // std::string::string(text, allocator)
 constexpr std::uintptr_t kStringSubstr = 0x004078a0;       // std::string::string(x, pos, n, allocator)
 constexpr std::uintptr_t kStringAssign = 0x00401d60;       // std::string::assign(x, pos, n)
 constexpr std::uintptr_t kConcatString = 0x004077f0;       // operator+(string, string) (fastcall result, left; right)
 constexpr std::uintptr_t kConcatText = 0x00401c70;         // operator+(string, text) (fastcall result, left; text)
-constexpr std::uintptr_t kStringFromTextN = 0x00401a10;    // std::string::string(text, n)
 S3RE_CODE_CONSTANT std::uintptr_t kLoadSaveGame = S3RE_CODE(0x00432b00, GameSettings_LoadSaveGame);       // GameSettings::LoadSaveGame(path, b)
 constexpr std::uintptr_t kNewGame = 0x00431ab0;            // GameSettings::NewGame (13 arguments)
 constexpr std::uintptr_t kIsSavegame = 0x004373c0;         // GameSettings::IsSavegame
@@ -258,7 +251,7 @@ void UnwindOk(OkFrame& frame, int state) {
 // before the function returns: docs/reimplementation_notes.md).
 void StartEmpty(String* s) {
     std::memset(s, 0, sizeof(String));
-    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), s, 0u);
+    s->Tidy(0u);
 }
 
 template <typename F>
@@ -280,16 +273,16 @@ void AssignTextThroughCopies(String* target, String* made, String* copy, const c
         CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), copy, first, 0u, kWholeString, &allocator);
     state = copyState;
     CallThis(S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr), target, second, 0u, msvc6::detail::Npos());
-    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), copy, 1u);
-    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), made, 1u);
+    copy->Tidy(1u);
+    made->Tidy(1u);
 }
 
 // erase() at `erasingState`, then _Tidy(true) at `afterState`.
 void DestroyString(String* s, volatile int& state, int erasingState, int afterState) {
     state = erasingState;
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0u, msvc6::detail::Npos());
+    s->Erase(0u, msvc6::detail::Npos());
     state = afterState;
-    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), s, 1u);
+    s->Tidy(1u);
 }
 
 // The saved multiplayer game (0x488442). Returns LoadSaveGame's result.
@@ -356,10 +349,9 @@ void CreateSession(SetupOkFields* dialog, OkFrame& frame, volatile int& state) {
         DestroyString(&frame.s5c, state, 20, 0);
     } else {
         std::memset(&frame.s5c, 0, sizeof(String));
-        CallThis(S3RE_CALL(kStringFromTextN, msvc6::String_FromChars), &frame.s5c, texts::kEmpty.c_str(), kWholeString);
+        frame.s5c.FromChars(texts::kEmpty.c_str(), kWholeString);
         state = 21;
-        CallThis(S3RE_CALL(kRequestCreateSession, CMenuSharedData_RequestCreateSession), shared, &dialog->gameName,
-                 &frame.s5c);
+        reinterpret_cast<MenuSharedData*>(shared)->RequestCreateSession(&dialog->gameName, &frame.s5c);
         DestroyString(&frame.s5c, state, 22, 0);
     }
 }
@@ -400,7 +392,7 @@ void OkUnderLock(std::uintptr_t self, SetupOkFields* dialog, OkFrame& frame, vol
     if (dialog->ladder == 0) {
         CreateSession(dialog, frame, state);
     }
-    CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), ElementAt(self + 4), kCommandClose, 0u);
+    reinterpret_cast<ui::CScreenElement*>(ElementAt(self + 4))->PostCommand(kCommandClose, 0u);
 }
 
 }  // namespace

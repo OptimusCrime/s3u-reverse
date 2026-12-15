@@ -73,7 +73,6 @@ std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(MenuSharedData* s
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CListBox_GetSelection(std::uintptr_t self, void*);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
@@ -151,8 +150,7 @@ void WithText(std::uintptr_t self, std::size_t edit, String* text, F&& body) {
 }
 
 void OpenConnection(std::uintptr_t self, String* address) {
-    CallThis(S3RE_CALL(kOpenConnection, CMenuSharedData_RequestOpenConnection), Field(self, kShared), Selection(self),
-             address);
+    reinterpret_cast<MenuSharedData*>(Field(self, kShared))->RequestOpenConnection(Selection(self), address);
 }
 
 // OnNewGame's part under the lock (0x47f33e..0x47f453).
@@ -172,7 +170,7 @@ void StartNewGame(std::uintptr_t self) {
                                    0, g_stringNpos.get());
     });
     msvc6::String_Tidy(&again, nullptr, 1);
-    CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), ElementAt(self + kElementVbPtr), kCommandNewGame, 0u);
+    reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kElementVbPtr))->PostCommand(kCommandNewGame, 0u);
 }
 
 }  // namespace

@@ -66,7 +66,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_HasMissionCD(const GameConfig* self, void*);
 // graphics/graphics_helpers.cpp
 // ui/main_menu_serial.cpp
 std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
@@ -238,8 +237,7 @@ void HandleButton(std::uintptr_t self, std::uintptr_t sender, String* cd, const 
             Post(menu, kCommandCampaign);
         }
     } else if (sender == ElementOf(menu->missionCdButton, &menu->missionCdVbptr)) {
-        if (S3RE_CALL_AS(kHasMissionCD, GameConfig_HasMissionCD, ByteFn)(
-                reinterpret_cast<std::uintptr_t>(&g_config.get()), nullptr) != 0) {
+        if (static_cast<std::uint8_t>(g_config.get().HasMissionCD()) != 0) {
             StartWithCd(self, cd, kCdMissionCd, kCommandMissionCd);
         } else {
             ShowNeedsMissionCd(menu, static_cast<std::uint8_t>(sender), senderSlot);

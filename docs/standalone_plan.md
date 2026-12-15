@@ -490,10 +490,17 @@ effects, the net thread, the lobby session, the computer player's lists
 and trees, some controls and `PtrVector` (about 220 calls), then surfaces,
 screen elements, graphics data and the lobby classes, then the computer
 player, DirectPlay, DirectDraw, DirectSound, the registry, sound data, the
-menus' thread and the lobby client (59 classes). Functions that take a
+menus' thread and the lobby client (63 classes). Functions that take a
 value in EDX get no method (`class_methods.py skipped` lists them). How to check such a conversion: the
 compiled code hardly changes (50 of 16,620 functions here), and
 `tools/emutest/run.py --changed` finds and runs exactly those.
+
+A call site that named the function with its own function type (S3RE_CALL_AS,
+the CallThis/Call0 helpers) may declare another return type than the
+function has: a `bool` or signed one, or the whole EAX of a function that
+returns a byte. Turning such a call into a method call changes what is
+compared (`GetError() >= 0` became always true); the site keeps its type
+with a cast, or stays a call by address when the method returns less.
 
 **Typed `this` (2026-12-15).** A method call needs a typed object, so the
 functions themselves take `NetThread* self` instead of `void*` or a number

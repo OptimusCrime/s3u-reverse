@@ -61,7 +61,6 @@ namespace s3re::game {
 // framework/game_config.cpp
 // framework/game_config_lobby.cpp
 // framework/game_config_serial.cpp
-std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const msvc6::String* serial);
 // graphics/graphics_helpers.cpp
 // ui/menu_thread_members.cpp
 
@@ -98,7 +97,7 @@ static_assert(offsetof(MainMenuSerial, graphicsData) == 0xc4);
 using ByteStringFn = std::uint8_t(__fastcall*)(void* self, void* edx, const String* s);
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
 
-void* Config() { return &g_config.get(); }
+game::GameConfig* Config() { return &g_config.get(); }
 
 std::uint32_t Free(String* s) {
     s->Erase(0, g_stringNpos.get());
@@ -130,7 +129,7 @@ void FromTextId(String* target, const MainMenuSerial* menu, std::uint32_t id, st
 }
 
 bool Valid(const String* serial) {
-    return S3RE_CALL_AS(kSerialValid, GameConfig_IsValidSerial, ByteStringFn)(Config(), nullptr, serial) != 0;
+    return static_cast<std::uint8_t>(reinterpret_cast<GameConfig*>(Config())->IsValidSerial(serial)) != 0;
 }
 
 // The loop: asks until a valid serial number is entered (true) or the
@@ -149,12 +148,12 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
             String empty;
             empty.Default(&allocator);
             AssignThroughCopies(&empty, texts::kEmpty.c_str());
-            reinterpret_cast<game::GameConfig*>(Config())->SetSerial(&empty);
+            Config()->SetSerial(&empty);
             Free(&empty);
             return false;
         }
         if (Valid(serial)) {
-            reinterpret_cast<game::GameConfig*>(Config())->SetSerial(serial);
+            Config()->SetSerial(serial);
             return true;
         }
         String message;

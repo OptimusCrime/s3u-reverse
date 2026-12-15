@@ -59,7 +59,6 @@ String* __fastcall String_ConcatChars(String* self, const String* left, const ch
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
 std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_TidyFree(String* self, void*);
 // msvc6/string_search.cpp
 std::uint32_t __fastcall String_EqualsText(const String* self, const char* text);
 }  // namespace s3re::msvc6
@@ -92,7 +91,6 @@ constexpr std::uintptr_t kCompareChars = 0x0040a0e0;    // string::compare_cstr
 constexpr std::uintptr_t kEqualChars = 0x00444710;      // string::equal_cstr (fastcall: string, text)
 constexpr std::uintptr_t kSelectLine = 0x00425090;      // CListView::SelectLine
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // ~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // string::_Tidy_free
 
 constexpr std::size_t kPlayers = 0x5dfc;        // WCValOrderedVector<CPlayer> (data +8)
 constexpr std::size_t kChatEdit = 0x2a5c;       // CEditControl
@@ -116,7 +114,7 @@ void DestroyInline(String* s) {
         msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s);
+            s->TidyFree();
         }
     }
     msvc6::String_Tidy(s, nullptr, 1);

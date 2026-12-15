@@ -89,8 +89,6 @@ std::uint32_t __cdecl Crt_rand();  // ../msvc6/crt_random.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(
-    framework::CSoundEffect* self, void* /*edx*/);                                                    // framework/directx_sound_effect.cpp
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(void* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* /*edx*/);          // framework/framework_small.cpp
@@ -100,8 +98,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
 void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* /*edx*/, const void* format, const void* data,
                                                     std::uint32_t bytes,
                                                     std::uint32_t mode);  // framework/directx_sound_files.cpp
-void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* /*edx*/, void* file,
-                                          std::uint32_t /*unused*/);  // framework/directx_sound_effect.cpp
 
 namespace {
 
@@ -118,16 +114,12 @@ constexpr std::uintptr_t kDictRemove = 0x0060be20;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kSoundEffectConstruct = 0x005c2aa0;
 constexpr std::uintptr_t kSoundEffectDestroy = 0x005c2b00;
-constexpr std::uintptr_t kSoundEffectLoad = 0x005c2ba0;
-constexpr std::uintptr_t kPurgeStoppedDuplicates = 0x005c3210;
 constexpr std::uintptr_t kMemorySoundFileConstruct = 0x005c24e0;
-constexpr std::uintptr_t kPurgeEffects = 0x005ff700;
 constexpr std::uintptr_t kIterConstruct = 0x005ffc60;   // WCSkipListIterBase<...>(dict)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;   // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterKeyValue = 0x005ffc80;    // the current node's key/value pair
 constexpr std::uintptr_t kKeyVectorConstruct = 0x00466110;  // WCBareVectorBase<uint>(capacity, grow)
 constexpr std::uintptr_t kKeyVectorInsertAt = 0x00428d10;
-constexpr std::uintptr_t kKeyVectorIndex = 0x00428ee0;
 constexpr std::uintptr_t kKeyVectorDestroy = 0x00458590;
 constexpr std::uintptr_t kNoOp = 0x0059f200;
 
@@ -183,8 +175,7 @@ const SndSound* SoundOf(const CSoundData* sound, std::uint32_t file, std::uint32
 }
 
 bool PurgeStoppedDuplicates(void* effect) {
-    return S3RE_CALL_AS(kPurgeStoppedDuplicates, DirectX_CSoundEffect_PurgeStoppedDuplicates, BoolFn)(effect,
-                                                                                                      nullptr) != 0;
+    return static_cast<std::uint8_t>(reinterpret_cast<framework::CSoundEffect*>(effect)->PurgeStoppedDuplicates()) != 0;
 }
 
 // The local WCValSkipListDictIter and WCValOrderedVector<unsigned int>.
@@ -260,7 +251,7 @@ void CollectStoppedVariants(CSoundData* sound, KeyVector* keys, std::uint32_t id
 }
 
 std::uint32_t KeyAt(KeyVector* keys, std::uint32_t i) {
-    return keys->data[S3RE_CALL_AS(kKeyVectorIndex, watcom::PtrVector_Index, IndexFn)(keys, nullptr, i)];
+    return keys->data[reinterpret_cast<watcom::PtrVector*>(keys)->Index(i)];
 }
 
 }  // namespace
@@ -351,13 +342,13 @@ void* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t variant, 
             soundFile = S3RE_CALL_AS(kMemorySoundFileConstruct, DirectX_CMemorySoundFile_Construct, FileConstructFn)(
                 fileBlock, nullptr, sample->format, sample->data, sample->size - 0x16, sound->format);
         }
-        S3RE_CALL_AS(kSoundEffectLoad, DirectX_CSoundEffect_Load, LoadFn)(effect, nullptr, soundFile, 1);
+        reinterpret_cast<framework::CSoundEffect*>(effect)->Load(soundFile, 1);
         *ValueSlot(&sound->effects, key) = reinterpret_cast<std::uint32_t>(effect);
     }
     void* const effect = reinterpret_cast<void*>(*ValueSlot(&sound->effects, key));
     std::uint32_t* const lastUse = ValueSlot(&sound->lastUse, key);
     *lastUse = g_importTimeGetTime.get()();
-    S3RE_CALL_AS(kPurgeEffects, CSoundData_PurgeEffects, PurgeFn)(sound, nullptr, kAnyVariant, kAnyVariant, key);
+    sound->PurgeEffects(kAnyVariant, kAnyVariant, key);
     return effect;
 }
 

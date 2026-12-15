@@ -90,12 +90,7 @@ std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...);  /
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall GameConfig_FindCDByValue(GameConfig* self, void*,
-                                                  std::int32_t which);  // framework/game_config_fields.cpp
-msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, msvc6::String* out,
-                                                std::uint32_t index);  // framework/game_config.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void* /*edx*/);  // framework/win32_exception_copies.cpp
-std::uint32_t __fastcall GameConfig_HasMissionCD(const GameConfig* self, void*);  // framework/game_config.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 
@@ -111,8 +106,6 @@ constexpr std::uintptr_t kExceptionCode = 0x00613900;       // GetMemberDword18 
 constexpr std::uintptr_t kConcatChars = 0x00401c70;         // std::string::string_concat_cstr (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;        // std::string::string_concat_string (fastcall)
 constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;     // std::string::string_concat_cstr_left (fastcall)
-constexpr std::uintptr_t kErase = 0x00407b10;               // std::string::erase
-constexpr std::uintptr_t kTidy = 0x00402170;                // std::string::_Tidy
 constexpr std::uintptr_t kDestroy = 0x00401b60;             // std::string::~string
 constexpr std::uintptr_t kSprintf = 0x0061f27e;             // sprintf (CRT)
 constexpr std::uintptr_t kExecl = 0x0061f2fe;               // _execl (CRT)
@@ -155,8 +148,8 @@ void CallConcat(Target address, String* result, Left left, Right right) {
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 void Destroy(String* s) { CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), s); }
 void EraseAndFree(String* s) {
-    CallThis(S3RE_CALL(kErase, msvc6::String_Erase), s, 0, msvc6::detail::Npos());
-    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), s, 1);
+    s->Erase(0, msvc6::detail::Npos());
+    s->Tidy(1);
 }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
@@ -205,7 +198,7 @@ void AskForMissionCD() {
     if (box(nullptr, texts::kMissionFilesMissing, texts::kTheSettlers3, kBoxQuestion) == kIdCancel) {
         Exit(kExitFailure);
     }
-    while (!AlOf(CallThis(S3RE_CALL(kFindCDByValue, GameConfig_FindCDByValue), &g_config.get(), kCDDrive))) {
+    while (!AlOf(g_config.get().FindCDByValue(kCDDrive))) {
         if (box(nullptr, texts::kInsertMissionCD, texts::kTheSettlers3, kBoxQuestion) != kIdOk) {
             Exit(kExitFailure);
         }
@@ -220,7 +213,7 @@ void CopyMissionFile() {
     __try {
         const char* const targetText = CStr(&target);
         String drive{};
-        CallThis(S3RE_CALL(kPathString, GameConfig_PathString), &g_config.get(), Word(&drive), kCDDrive);
+        g_config.get().PathString(&drive, kCDDrive);
         __try {
             String source{};
             CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &source, &drive,
@@ -372,7 +365,7 @@ void DestroyQuotedPath(QuotedPath* path) {
 // starts Update.exe (with FileConvert.exe) to convert it, then ends the
 // game.
 void __fastcall CConsoleThread_InstallMissionCDGraphics(void* /*self*/, void*) {
-    if (!AlOf(CallThis(S3RE_CALL(kMissionCDInstalled, GameConfig_HasMissionCD), &g_config.get()))) {
+    if (!AlOf(g_config.get().HasMissionCD())) {
         return;
     }
     if (MissionFileExists()) {

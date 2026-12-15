@@ -51,7 +51,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void Crt_OperatorDelete();
 // msvc6/string.cpp
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
 void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
@@ -83,7 +82,6 @@ using namespace ui::dialog;
 
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase
 constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock
@@ -203,7 +201,7 @@ void ShowBusyMessage(std::uintptr_t self, Frame& frame, volatile int& state, std
     CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), &frame.message,
              kButtonsOk);
     state = 4;
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &frame.message, 0, msvc6::detail::Npos());
+    frame.message.Erase(0, msvc6::detail::Npos());
     ReleaseInline(frame.message);
 }
 
@@ -236,7 +234,7 @@ void PulseOrThrow(std::uint32_t shared, Frame& frame, volatile int& state, std::
     // 0x47ef79: only reached if the thrower returned.
     state = 5;
     state = 10;
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &frame.second, 0, msvc6::detail::Npos());
+    frame.second.Erase(0, msvc6::detail::Npos());
     msvc6::String_Tidy(&frame.second, nullptr, 1);
 }
 

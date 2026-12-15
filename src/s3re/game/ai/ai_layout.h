@@ -562,7 +562,6 @@ struct AiGroupOrders {
     std::uint32_t AssignMage(std::uint32_t player, std::uint32_t mage);
     std::uint32_t AssignSoldier(std::uint32_t player, std::uint32_t soldier);
     void AttackEnemyCatapults(std::uint32_t player);
-    void CheckGroupTargets(float ratio);
     std::uint32_t CountSpareGroups(std::uint32_t player);
     std::uint32_t CountSpareSoldiers(std::uint32_t player);
     std::uint32_t DisbandWeakGroups();

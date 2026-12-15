@@ -145,7 +145,7 @@ std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void* edx);
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);
 std::uint32_t __fastcall Lobby_FreeBlock_601250(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
-std::uint32_t __fastcall Win32_CWin32Handle_Close(void* self, void* edx);
+std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);
 std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 S3RE_HOOK(0x0049d980, Net_DeletePointee_49d980, ObjFn, Original_Net_DeletePointee_49d980, Net_DeletePointee_49d980);
@@ -297,18 +297,17 @@ std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* /
     return reinterpret_cast<std::uint32_t>(msvc6::String_AssignTextOrEmpty(&self->name0c, nullptr, empty));
 }
 
-S3RE_HOOK(0x0060bf20, Win32_CWin32Handle_Close, ObjFn, Original_Win32_CWin32Handle_Close, Win32_CWin32Handle_Close);
+S3RE_HOOK(0x0060bf20, Win32_CWin32Handle_Close, decltype(&Win32_CWin32Handle_Close), Original_Win32_CWin32Handle_Close, Win32_CWin32Handle_Close);
 
 // Purpose: Closes the Windows handle a framework object owns (events,
 // threads, files) and forgets it.
-std::uint32_t __fastcall Win32_CWin32Handle_Close(void* self, void* /*edx*/) {
-    CWin32Handle* const object = As<CWin32Handle>(self);
-    std::uint32_t result = object->handle;
-    if (result != 0 && object->owned == 1) {
+std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* /*edx*/) {
+    std::uint32_t result = self->handle;
+    if (result != 0 && self->owned == 1) {
         result = static_cast<std::uint32_t>(g_importCloseHandle.get()(reinterpret_cast<HANDLE>(result)));
     }
-    object->handle = 0;
-    object->owned = 0;
+    self->handle = 0;
+    self->owned = 0;
     return result;
 }
 
@@ -366,14 +365,14 @@ FrameworkFunctions OriginalFramework() {
             Original_Credits_TextStyle_Construct, Original_Win32_CFile_Construct,
             Original_NetSession_Init_5bb040, Original_Lobby_Init_5ebfb0,
             Original_Lobby_FreeBlock_601250, reinterpret_cast<ObjFn>(Original_DirectX_CPlayer_Clear),
-            Original_Win32_CWin32Handle_Close, Original_Win32_CThread_Construct};
+            reinterpret_cast<ObjFn>(Original_Win32_CWin32Handle_Close), Original_Win32_CThread_Construct};
 }
 
 FrameworkFunctions OurFramework() {
     return {&Net_DeletePointee_49d980, &NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
             &Lobby_CPlayerIndex_Construct, &Lobby_CMemoryBlock_Construct, &Lobby_ZeroSixDwords_5ec1e0,
             &Credits_TextStyle_Construct, &Win32_CFile_Construct, &NetSession_Init_5bb040, &Lobby_Init_5ebfb0,
-            &Lobby_FreeBlock_601250, reinterpret_cast<ObjFn>(&DirectX_CPlayer_Clear), &Win32_CWin32Handle_Close,
+            &Lobby_FreeBlock_601250, reinterpret_cast<ObjFn>(&DirectX_CPlayer_Clear), reinterpret_cast<ObjFn>(&Win32_CWin32Handle_Close),
             &Win32_CThread_Construct};
 }
 

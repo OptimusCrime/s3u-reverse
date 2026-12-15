@@ -10,6 +10,7 @@
 // compared, then it is deleted. Also compared: EAX, the object bytes, the
 // fake calls.
 
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/vtables.h"
 #include "msvc6/catch_match.h"
@@ -34,25 +35,25 @@ using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 using Member4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c, std::uint32_t d);
 
-std::uint32_t __fastcall Win32_CEvent_Set(void* self, void* edx);
-std::uint32_t __fastcall Win32_CEvent_Reset(void* self, void* edx);
-std::uint32_t __fastcall Win32_CEvent_Pulse(void* self, void* edx);
+std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* edx);
+std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
+std::uint32_t __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CSemaphore_Release(void* self, void* edx, std::uint32_t count);
-std::uint32_t __fastcall Win32_CEvent_Create(void* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
+std::uint32_t __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
                                              std::uint32_t initialState, std::uint32_t name);
 std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* edx, std::uint32_t security, std::uint32_t initial,
                                                  std::uint32_t maximum, std::uint32_t name);
 std::uint32_t __fastcall Win32_CMutex_Create(void* self, void* edx, std::uint32_t security,
                                              std::uint32_t initialOwner, std::uint32_t name);
-std::uint32_t __fastcall Win32_CWin32Waitable_Wait(void* self, void* edx, std::uint32_t timeout,
+std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* edx, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);
-std::uint32_t __fastcall Win32_CThread_SetPriority(void* self, void* edx, std::uint32_t priority);
+std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* edx, std::uint32_t priority);
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void* edx, std::uint32_t message,
                                                                  std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall Win32_CWindowBase_PostMessage(void* self, void* edx, std::uint32_t message,
                                                        std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall Win32_CWindowBase_Destroy(void* self, void* edx);
-std::uint32_t __fastcall Win32_CThread_Start(void* self, void* edx, std::uint32_t parameter);
+std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, std::uint32_t parameter);
 std::uint32_t __fastcall Win32_CWindowBase_Show(void* self, void* edx);
 std::uint32_t __cdecl Win32_HasPendingMessage();
 void* __fastcall Win32_CCriticalSection_Construct(void* self, void* edx);
@@ -60,19 +61,19 @@ std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void* edx);
 using HasPendingMessageFn = std::uint32_t(__cdecl*)();
 using ConstructFn = void*(__fastcall*)(void* self, void* edx);
 
-extern MemberFn Original_Win32_CEvent_Set;
-extern MemberFn Original_Win32_CEvent_Reset;
-extern MemberFn Original_Win32_CEvent_Pulse;
+extern decltype(&Win32_CEvent_Set) Original_Win32_CEvent_Set;
+extern decltype(&Win32_CEvent_Reset) Original_Win32_CEvent_Reset;
+extern decltype(&Win32_CEvent_Pulse) Original_Win32_CEvent_Pulse;
 extern MemberArgFn Original_Win32_CSemaphore_Release;
-extern Member4Fn Original_Win32_CEvent_Create;
+extern decltype(&Win32_CEvent_Create) Original_Win32_CEvent_Create;
 extern Member4Fn Original_Win32_CSemaphore_Create;
 extern Member3Fn Original_Win32_CMutex_Create;
-extern Member2Fn Original_Win32_CWin32Waitable_Wait;
-extern MemberArgFn Original_Win32_CThread_SetPriority;
+extern decltype(&Win32_CWin32Waitable_Wait) Original_Win32_CWin32Waitable_Wait;
+extern decltype(&Win32_CThread_SetPriority) Original_Win32_CThread_SetPriority;
 extern Member3Fn Original_Win32_CMessagedThread_PostThreadMessage;
 extern Member3Fn Original_Win32_CWindowBase_PostMessage;
 extern MemberFn Original_Win32_CWindowBase_Destroy;
-extern MemberArgFn Original_Win32_CThread_Start;
+extern decltype(&Win32_CThread_Start) Original_Win32_CThread_Start;
 extern MemberFn Original_Win32_CWindowBase_Show;
 extern HasPendingMessageFn Original_Win32_HasPendingMessage;
 extern ConstructFn Original_Win32_CCriticalSection_Construct;
@@ -95,22 +96,22 @@ struct Functions {
 };
 
 Functions Originals() {
-    return {Original_Win32_CEvent_Set,         Original_Win32_CEvent_Reset,
-            Original_Win32_CEvent_Pulse,       Original_Win32_CWindowBase_Destroy,
-            Original_Win32_CSemaphore_Release, Original_Win32_CThread_SetPriority,
-            Original_Win32_CEvent_Create,      Original_Win32_CSemaphore_Create,
+    return {test::AnyFunction(Original_Win32_CEvent_Set),         test::AnyFunction(Original_Win32_CEvent_Reset),
+            test::AnyFunction(Original_Win32_CEvent_Pulse),       Original_Win32_CWindowBase_Destroy,
+            Original_Win32_CSemaphore_Release, test::AnyFunction(Original_Win32_CThread_SetPriority),
+            test::AnyFunction(Original_Win32_CEvent_Create),      Original_Win32_CSemaphore_Create,
             Original_Win32_CMutex_Create,      Original_Win32_CMessagedThread_PostThreadMessage,
-            Original_Win32_CWindowBase_PostMessage, Original_Win32_CWin32Waitable_Wait,
-            Original_Win32_CThread_Start, Original_Win32_CWindowBase_Show, Original_Win32_HasPendingMessage,
+            Original_Win32_CWindowBase_PostMessage, test::AnyFunction(Original_Win32_CWin32Waitable_Wait),
+            test::AnyFunction(Original_Win32_CThread_Start), Original_Win32_CWindowBase_Show, Original_Win32_HasPendingMessage,
             Original_Win32_CCriticalSection_Construct, Original_DirectX_CGameThread_OnExit};
 }
 
 Functions Ours() {
-    return {&Win32_CEvent_Set,         &Win32_CEvent_Reset,         &Win32_CEvent_Pulse,
-            &Win32_CWindowBase_Destroy, &Win32_CSemaphore_Release, &Win32_CThread_SetPriority,
-            &Win32_CEvent_Create,      &Win32_CSemaphore_Create,    &Win32_CMutex_Create,
-            &Win32_CMessagedThread_PostThreadMessage, &Win32_CWindowBase_PostMessage, &Win32_CWin32Waitable_Wait,
-            &Win32_CThread_Start, &Win32_CWindowBase_Show, &Win32_HasPendingMessage,
+    return {test::AnyFunction(&Win32_CEvent_Set),         test::AnyFunction(&Win32_CEvent_Reset),         test::AnyFunction(&Win32_CEvent_Pulse),
+            &Win32_CWindowBase_Destroy, &Win32_CSemaphore_Release, test::AnyFunction(&Win32_CThread_SetPriority),
+            test::AnyFunction(&Win32_CEvent_Create),      &Win32_CSemaphore_Create,    &Win32_CMutex_Create,
+            &Win32_CMessagedThread_PostThreadMessage, &Win32_CWindowBase_PostMessage, test::AnyFunction(&Win32_CWin32Waitable_Wait),
+            test::AnyFunction(&Win32_CThread_Start), &Win32_CWindowBase_Show, &Win32_HasPendingMessage,
             &Win32_CCriticalSection_Construct, &DirectX_CGameThread_OnExit};
 }
 
@@ -410,7 +411,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 
 // Wrong: a timeout without throwOnTimeout returns 0 in all of EAX.
 std::uint32_t __fastcall WrongWait(void* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout) {
-    const std::uint32_t eax = Win32_CWin32Waitable_Wait(self, edx, timeout, throwOnTimeout);
+    const std::uint32_t eax = Win32_CWin32Waitable_Wait(reinterpret_cast<framework::CWaitable*>(self), edx, timeout, throwOnTimeout);
     return eax == 0x100 ? 0 : eax;  // noqa-style: AH set
 }
 

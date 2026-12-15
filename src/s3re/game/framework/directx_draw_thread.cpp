@@ -80,8 +80,6 @@ namespace s3re::game {
 std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void* /*edx*/);  // framework/win32_synchronize.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall Win32_CThread_Start(void* self, void* /*edx*/,
-                                             std::uint32_t parameter);      // framework/win32_synchronize.cpp
 void* __fastcall DirectX_CGameThread_Construct(void* self, void* /*edx*/);  // framework/win32_thread_members.cpp
 std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*);    // framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
@@ -235,7 +233,7 @@ std::uint32_t __fastcall DirectX_CGameThread_Start(void* self, void* /*edx*/) {
         const auto* const vbtable = *reinterpret_cast<const std::int32_t* const*>(app + 4);
         parent = reinterpret_cast<std::uint32_t>(app + 4 + vbtable[1]);
     }
-    return S3RE_CALL_AS(kThreadStart, Win32_CThread_Start, Member1Fn)(self, nullptr, parent);
+    return reinterpret_cast<framework::CThread*>(self)->Start(parent);
 }
 
 // Purpose: records whether the application is active (the game threads

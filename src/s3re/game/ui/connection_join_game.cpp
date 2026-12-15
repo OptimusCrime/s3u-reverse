@@ -81,7 +81,6 @@ void __fastcall DestroyStringMember50_45f060(void* self, void*);
 void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String* x);
 // framework/win32_locks.cpp
 // framework/win32_synchronize.cpp
-std::uint32_t __fastcall Win32_CEvent_Pulse(void* self, void*);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/prompt_for_cd.cpp
@@ -90,7 +89,6 @@ msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, ms
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CListBox_GetSelection(std::uintptr_t self, void*);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
@@ -253,8 +251,8 @@ void RequestJoin(std::uintptr_t self, const std::uint8_t* session) {
         const char* empty = texts::kEmpty.c_str();
         msvc6::String_AssignChars(&shared.game_name, nullptr, empty, msvc6::detail::Length(empty));
     }
-    CallThis(S3RE_CALL(kPulse, Win32_CEvent_Pulse), shared.net_to_event);
-    CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), ElementAt(self + kElementVbPtr), kCommandJoin, 0u);
+    reinterpret_cast<framework::CEvent*>(shared.net_to_event)->Pulse();
+    reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kElementVbPtr))->PostCommand(kCommandJoin, 0u);
 }
 
 // Everything between the session's construction and its destruction.

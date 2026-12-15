@@ -179,7 +179,7 @@ void __fastcall CGameData_ChooseNewGameObjectives(CGameData* world, void*) {
     world->end_warning_minutes = kEndWarningMinutes;
     for (std::uint32_t k = 0; k < kNgoObjectiveCount;) {
         const auto id = static_cast<std::uint8_t>(Random(world) % kNgoObjectiveIds + 1);
-        if (S3RE_CALL_AS(0x004ffb90, CGameData_IsNgoObjectiveChosen, IsChosenFn)(world, nullptr, id) || IsExcludedObjective(id)) {
+        if (world->IsNgoObjectiveChosen(id) || IsExcludedObjective(id)) {
             continue;
         }
         NgoObjectives(world)[k] = id;

@@ -160,7 +160,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kCopyRectsMmx = S3RE_CODE(0x005c3f00, SurfaceC
 S3RE_CODE_CONSTANT std::uintptr_t kCopyBlt = S3RE_CODE(0x005c4070, SurfaceCopy_Blt);
 S3RE_CODE_CONSTANT std::uintptr_t kCopyBltFast = S3RE_CODE(0x005c40f0, SurfaceCopy_BltFast);
 constexpr std::uintptr_t kMeasureTime = 0x005c4140;
-constexpr std::uintptr_t kSurfaceLock = 0x005bf050;     // CSurface::Lock(rect, desc, flags)
 constexpr std::uintptr_t kSurfaceBlt = 0x005bf0c0;      // CSurface::DDBlt(dstRect, src, srcRect, flags, fx)
 constexpr std::uintptr_t kSurfaceBltFast = 0x005bf130;  // CSurface::DDBltFast(x, y, src, srcRect, flags)
 constexpr std::uintptr_t kGetBltStatus = 0x005bf1a0;    // CSimpleSurface::DDGetBltStatus(flags)
@@ -231,7 +230,7 @@ std::uint32_t UnlockChecked(void* surface, void* bits) {
 void LockWhole(void* surface, SurfaceCopyDesc* desc, std::uint32_t flags) {
     std::memset(desc, 0, sizeof(*desc));
     desc->size = kDescBytes;
-    S3RE_CALL_AS(kSurfaceLock, DirectX_CSurface_Lock, LockFn)(surface, nullptr, nullptr, desc, flags);
+    reinterpret_cast<framework::CSurface*>(surface)->Lock(nullptr, desc, flags);
 }
 
 // rep movsd + rep movsb (forward, as the original; the intrinsics are the

@@ -62,7 +62,6 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -86,7 +85,6 @@ constexpr std::uintptr_t kVectorError = 0x0059f200;    // NoOp (the library's er
 constexpr std::uintptr_t kGroupsResize = 0x0044d4e0;   // WCValVector<CGroup>::bare_resize
 S3RE_CODE_CONSTANT std::uintptr_t kJoinStateGroup = S3RE_CODE(0x00452160, CLobbyManager_JoinStateGroup); // CLobbyManager::JoinStateGroup
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;  // ~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20; // string::_Tidy_free
 
 constexpr std::size_t kSharedData = 0xc8;
 constexpr std::size_t kSharedManager = 0x164;
@@ -110,7 +108,7 @@ struct GroupVector {
 };
 #pragma pack(pop)
 
-void TidyFree(String* s) { CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s); }
+void TidyFree(String* s) { s->TidyFree(); }
 
 void StartEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;

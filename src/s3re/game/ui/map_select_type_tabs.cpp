@@ -37,7 +37,6 @@ namespace s3re::game {
 // framework/framework_small.cpp
 std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void*, std::uint32_t show, std::uint32_t child);
 
 namespace {
 
@@ -79,11 +78,11 @@ std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(std::uintptr_t self,
         CallThis(kSetChecked, self + kTabButtons[type], static_cast<std::uint32_t>(MapType(self) == type ? 1 : 0));
     }
     const std::uintptr_t random = ElementOf(self, kRandomSettings);
-    CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self + kGroup,
-             static_cast<std::uint32_t>(MapType(self) == kTypeRandom ? 1 : 0), random);
+    reinterpret_cast<ui::CScreenGroup*>(self + kGroup)
+        ->ShowChild(static_cast<std::uint32_t>(MapType(self) == kTypeRandom ? 1 : 0), random);
     const std::uintptr_t saved = ElementOf(self, kSavedGameInfo);
-    CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self + kGroup,
-             static_cast<std::uint32_t>(MapType(self) == kTypeSavedMulti ? 1 : 0), saved);
+    reinterpret_cast<ui::CScreenGroup*>(self + kGroup)
+        ->ShowChild(static_cast<std::uint32_t>(MapType(self) == kTypeSavedMulti ? 1 : 0), saved);
 
     std::uint32_t picture = 0;
     const std::uint32_t type = MapType(self);

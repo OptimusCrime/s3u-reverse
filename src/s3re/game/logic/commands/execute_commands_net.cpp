@@ -12,6 +12,7 @@
 // is a leftover of 0x60b840's own frame (or of our frame for the texts
 // built by 0x53ba60); 0x51e440 doesn't keep it, so it doesn't matter.
 
+#include "game/ui/game_settings_layout.h"
 #include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
@@ -50,7 +51,6 @@ namespace s3re::game {
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);  // net/lobby_group.cpp
 ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, std::uint32_t world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
@@ -162,7 +162,7 @@ void ShowWide(Run& run, const WideString& text, std::uint32_t colour) {
 void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
     String text;
     using FromCharsFn = String*(__fastcall*)(String*, void*, const char*, std::uint32_t);
-    S3RE_CALL_AS(kStringFromChars, msvc6::String_FromChars, FromCharsFn)(&text, nullptr, buffer, kWholeString);
+    text.FromChars(buffer, kWholeString);
     const std::uint32_t colour = ColourOf(colourPlayer);
     WideString wide;
     using WidenFn = WideString*(__fastcall*)(WideString*, const String*);
@@ -181,7 +181,7 @@ void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
 // Shows the text `id` formatted with the player's name (from the game setup / lobby).
 void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint32_t colourPlayer) {
     using SetupFn = void*(__fastcall*)(void*, void*, std::uint32_t);
-    void* setup = S3RE_CALL_AS(kPlayerSetup, game::GameSettings_PlayerSetup, SetupFn)(&g_gameSettings, nullptr, player);
+    void* setup = reinterpret_cast<GameSettings*>(&g_gameSettings)->PlayerSetup(player);
     String name;
     using NameFn = String*(__fastcall*)(void*, void*, String*);
     String* got = S3RE_CALL_AS(kPlayerName, game::LobbyClient_CGroup_GetText, NameFn)(setup, nullptr, &name);

@@ -75,13 +75,9 @@ char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 // msvc6/crt_heap.cpp
 void Crt_OperatorDelete();
 // msvc6/string.cpp
-String* __fastcall String_AppendSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_FromChars(String* self, void*, const char* s, std::uint32_t n);
-String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -139,15 +135,11 @@ using namespace ui::dialog;
 
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
-constexpr std::uintptr_t kStringFromText = 0x00407a50;  // string(const char*, const allocator&)
-constexpr std::uintptr_t kStringFromCstr = 0x00401a10;  // string(const char*, n)
 constexpr std::uintptr_t kConcatCstrLeft = 0x00408e50;  // operator+(const char*, const string&) (fastcall)
 constexpr std::uintptr_t kConcatCstr = 0x00401c70;      // operator+(const string&, const char*) (fastcall)
 constexpr std::uintptr_t kConcatCstr2 = 0x00437480;     // its byte-identical twin
-constexpr std::uintptr_t kAppendSubstr = 0x0042f920;    // std::string::append(x, pos, n)
 constexpr std::uintptr_t kItoa = 0x00621380;            // _itoa
 constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
@@ -297,7 +289,7 @@ void Empty(String* s) {
 }
 
 void EraseAndFree(String* s) {
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0, msvc6::detail::Npos());
+    s->Erase(0, msvc6::detail::Npos());
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
@@ -315,7 +307,7 @@ void ReportError(std::uintptr_t self, Frame& f, volatile int& state, std::uint32
         state = 4;
         EraseAndFree(&f.cat);
         state = 5;
-        CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.err, 0, msvc6::detail::Npos());
+        f.err.Erase(0, msvc6::detail::Npos());
         state = 1;
         msvc6::String_Tidy(&f.err, nullptr, 1);
         CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), &f.message,
@@ -329,7 +321,7 @@ void ReportError(std::uintptr_t self, Frame& f, volatile int& state, std::uint32
     const std::uint32_t object = Field(Shared(self), kSharedEvent);
     if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Field(object, kEventHandle)))) ==
         0) {
-        CallThis(S3RE_CALL(kStringFromCstr, msvc6::String_FromChars), &f.cat, texts::kEmpty.c_str(), kAll);
+        f.cat.FromChars(texts::kEmpty.c_str(), kAll);
         f.flag = 1;
         state = 7;
         const std::uint32_t lastError = g_importGetLastError.get()();
@@ -415,7 +407,7 @@ void AppendBuildNote(std::uintptr_t self, Frame& f, volatile int& state) {
     Empty(&f.err);
     state = 25;
     const std::uint8_t allocator = 0;
-    CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &f.tE8, texts::kSpace.c_str(), &allocator);
+    f.tE8.FromText(texts::kSpace.c_str(), &allocator);
     state = 26;
     msvc6::String_FromSubstr(&f.tD8, nullptr, &f.tE8, 0, kAll, &allocator);
     state = 27;
@@ -427,11 +419,11 @@ void AppendBuildNote(std::uintptr_t self, Frame& f, volatile int& state) {
         S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData), kTextOtherBuild, kAnyVariant));
     const String* joined = S3RE_CALL(kConcatCstr2, msvc6::String_ConcatChars2)(&f.t98, &f.err, text);
     state = 29;
-    CallThis(S3RE_CALL(kAppendSubstr, msvc6::String_AppendSubstr), &f.line, joined, 0, msvc6::detail::Npos());
+    f.line.AppendSubstr(joined, 0, msvc6::detail::Npos());
     state = 30;
     EraseAndFree(&f.t98);
     state = 31;
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.err, 0, msvc6::detail::Npos());
+    f.err.Erase(0, msvc6::detail::Npos());
     state = 9;
     msvc6::String_Tidy(&f.err, nullptr, 1);
 }
@@ -443,7 +435,7 @@ void AppendVersion(std::uintptr_t self, Frame& f, volatile int& state, std::uint
     Empty(&f.cat);
     state = 12;
     const std::uint8_t allocator = 0;
-    CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &f.t68, texts::kOpenParenthesis.c_str(), &allocator);
+    f.t68.FromText(texts::kOpenParenthesis.c_str(), &allocator);
     state = 13;
     msvc6::String_FromSubstr(&f.tF8, nullptr, &f.t68, 0, kAll, &allocator);
     state = 14;
@@ -469,7 +461,7 @@ void AppendVersion(std::uintptr_t self, Frame& f, volatile int& state, std::uint
     const String* d = S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&f.tC8, c, texts::kCloseParenthesis.c_str());
     state = 18;
     state = 19;
-    CallThis(S3RE_CALL(kAppendSubstr, msvc6::String_AppendSubstr), &f.line, d, 0, msvc6::detail::Npos());
+    f.line.AppendSubstr(d, 0, msvc6::detail::Npos());
     state = 20;
     EraseAndFree(&f.tC8);
     state = 21;
@@ -479,7 +471,7 @@ void AppendVersion(std::uintptr_t self, Frame& f, volatile int& state, std::uint
     state = 23;
     EraseAndFree(&f.tA8);
     state = 24;
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.cat, 0, msvc6::detail::Npos());
+    f.cat.Erase(0, msvc6::detail::Npos());
     state = 9;
     msvc6::String_Tidy(&f.cat, nullptr, 1);
 }
@@ -500,7 +492,7 @@ void FillGames(std::uintptr_t self, Frame& f, volatile int& state) {
         state = 10;
         msvc6::String_AssignSubstr(&f.line, nullptr, name, 0, msvc6::detail::Npos());
         state = 11;
-        CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.t78, 0, msvc6::detail::Npos());
+        f.t78.Erase(0, msvc6::detail::Npos());
         state = 9;
         msvc6::String_Tidy(&f.t78, nullptr, 1);
         const std::uint32_t* build = g_buildInfo.get();
@@ -604,7 +596,7 @@ std::uint32_t __fastcall CConnectionDialog_OnIdle(std::uintptr_t self, void*, st
         state = 1;
         f.lockB.Unlock();
         state = 35;
-        CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.line, 0, msvc6::detail::Npos());
+        f.line.Erase(0, msvc6::detail::Npos());
         ReleaseInline(f.line);
         f.line.ptr = nullptr;
         f.line.len = 0;

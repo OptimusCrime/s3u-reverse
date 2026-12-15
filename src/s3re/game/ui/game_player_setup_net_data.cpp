@@ -53,14 +53,12 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Split(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void*);
 // net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);
 // net/lobby_socket_address.cpp
@@ -76,11 +74,9 @@ std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uin
 std::uint32_t __fastcall CLMPlayerdata_Value4(std::uintptr_t self, void*);
 std::uint32_t __fastcall CLMPlayerdata_Value5(std::uintptr_t self, void*);
 // net/net_player_setup_chat.cpp
-std::uint32_t __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*);
 // ui/game_player_setup_net_data.cpp
 std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*);
 // ui/game_settings_local_player.cpp
-void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
 
 namespace {
 
@@ -97,7 +93,6 @@ constexpr std::uintptr_t kPlayerdataClanPack = 0x0049cc00;
 constexpr std::uintptr_t kPlayerdataText = 0x0049cc20;       // (string* result)
 constexpr std::uintptr_t kGenericDestroy = 0x00602190;       // Lobby::CLMGeneric::~CLMGeneric
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;
-constexpr std::uintptr_t kStringSplit = 0x004020a0;
 constexpr std::uint32_t kSlotGetPlayerData = 0x08;           // the network player's slot 2
 constexpr std::uint32_t kDataBytes = 0x400;
 constexpr std::size_t kMessageBytes = 0x18;                  // the CLMPlayerdata local
@@ -146,7 +141,7 @@ void CopyFields(DirkPlayer* setup, void* message) {
             static_cast<std::uintptr_t>(Call1(S3RE_CALL(kPlayerdataText, CLMPlayerdata_Text), message, Ptr(&local))));
         AssignText(&setup->textBC, const_cast<String*>(text));
         // The local destroyed, inlined: _Split, erase(0, npos), _Tidy(true).
-        Call0(S3RE_CALL(kStringSplit, msvc6::String_Split), &local);
+        local.Split();
         msvc6::String_Erase(&local, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&local, nullptr, 1);
     } __finally {
@@ -224,16 +219,15 @@ std::uint32_t __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlay
     setup->party70 = other->party70;
     setup->version = other->version;
     setup->clan = other->clan;
-    Call1(S3RE_CALL(kSetupSetType, DirkPlayer_SetType), other, kTypeHuman);
-    const std::uint32_t eax = Call0(S3RE_CALL(kSetupSendSetup, DirkPlayer_SendSetup), setup);
+    other->SetType(kTypeHuman);
+    const std::uint32_t eax = setup->SendSetup();
     if (setup->net_player == 0) {
         return eax;
     }
     const auto* const name = reinterpret_cast<const String*>(
-        static_cast<std::uintptr_t>(Call0(S3RE_CALL(kPlayerGetName, DirectX_CPlayer_GetName),
-                                          reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup->net_player)))));
+        static_cast<std::uintptr_t>(reinterpret_cast<framework::CPlayer*>(setup->net_player)->GetName()));
     msvc6::String_AssignSubstr(&setup->text18, nullptr, name, 0, msvc6::detail::Npos());
-    return Call0(S3RE_CALL(kSetupReadNetPlayerData, DirkPlayer_ReadNetPlayerData), setup);
+    return setup->ReadNetPlayerData();
 }
 
 using TakePlayerFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, DirkPlayer* other);

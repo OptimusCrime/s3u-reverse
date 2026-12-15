@@ -18,7 +18,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CEvent_Set(void* self, void* /*edx*/);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* /*edx*/);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -32,7 +32,7 @@ std::uint32_t __stdcall Win32_CTimer_TimeProc(std::uint32_t, std::uint32_t, std:
                                               std::uintptr_t) {
     const auto* timer = reinterpret_cast<const framework::CTimer*>(user);
     using SetFn = std::uint32_t(__fastcall*)(std::uintptr_t event, void* edx);
-    return S3RE_CALL_AS(kEventSet, Win32_CEvent_Set, SetFn)(timer->event, nullptr);
+    return reinterpret_cast<framework::CEvent*>(timer->event)->Set();
 }
 
 using TimeProcFn = std::uint32_t(__stdcall*)(std::uint32_t id, std::uint32_t message, std::uintptr_t user,

@@ -134,7 +134,7 @@ void __cdecl NoOp();  // 0x59f200 game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x5e1690 game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall LobbyClient_CHelperThread_OnIdle(void* self, void*);  // 0x5c4520 game/net/lobby_helper_thread_lifetime.cpp
 void __cdecl Hooked_DebugLog(const char*, ...);  // 0x428720 debug_log.cpp
-void __fastcall Win32_CApplication_HandleUnhandledException(void*, void*, std::uint32_t kind, void* exception);  // 0x60f010 game/framework/win32_unhandled.cpp
+void __fastcall Win32_CApplication_HandleUnhandledException(framework::CThread*, void*, std::uint32_t kind, void* exception);  // 0x60f010 game/framework/win32_unhandled.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Main(void* self, void*);  // 0x60f470 game/framework/win32_app_start.cpp
 std::uint32_t __fastcall Win32_CWindowedApp_OnStart(void* self, void*);  // 0x60f880 game/framework/win32_app_start.cpp
 std::uintptr_t __fastcall Win32_CWindowedApp_DeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x6102b0 game/framework/win32_app_destructors.cpp

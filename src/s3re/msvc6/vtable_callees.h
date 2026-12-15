@@ -93,8 +93,8 @@ struct VectorBase;
 namespace s3re::game {
 void __fastcall Win32_CMessageQueue_OnIdle(void*, void*);  // 0x60d720 game/framework/win32_app_members.cpp
 void __cdecl CConsoleThread_DeletingDestructorThunk();  // 0x40a810 game/framework/forwarding_thunks.cpp
-std::uint32_t __fastcall Win32_CWin32Handle_Close(void* self, void*);  // 0x60bf20 game/framework/framework_helpers.cpp
-std::uint32_t __fastcall Win32_CWin32Waitable_Wait(void* self, void*, std::uint32_t timeout, std::uint32_t throwOnTimeout);  // 0x60c060 game/framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void*);  // 0x60bf20 game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void*, std::uint32_t timeout, std::uint32_t throwOnTimeout);  // 0x60c060 game/framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(s3re::game::Waitable* self, void*, std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c2c0 game/framework/win32_waitable_wait.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(s3re::game::Waitable* self, void*, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c3e0 game/framework/win32_waitable_wait.cpp
 void __fastcall Win32_CWindowedApp_Start(void*, void*);  // 0x60f860 game/framework/win32_app_members.cpp
@@ -147,7 +147,7 @@ void __fastcall CDrawThread_OnStart(void* self, void*);  // 0x42c390 game/graphi
 std::uint32_t __fastcall DirectX_CGameThread_Main(void* self, void*);  // 0x5b63d0 game/framework/directx_gamebase.cpp
 std::uint32_t __fastcall CDrawThread_OnExit(void* self, void*);  // 0x42c670 game/graphics/draw_thread_steps.cpp
 std::uint32_t __fastcall Win32_CThread_Execute(void*, void*);  // 0x60e2d0 game/framework/win32_thread_execute.cpp
-void __fastcall Win32_CThread_HandleUnhandledException(void* self, void*, std::uint32_t kind, void* exception);  // 0x60e5e0 game/framework/win32_unhandled.cpp
+void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self, void*, std::uint32_t kind, void* exception);  // 0x60e5e0 game/framework/win32_unhandled.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_Step(void* self, void*);  // 0x5b66a0 game/framework/directx_draw_thread.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(void* self, void*, std::uint32_t active);  // 0x5b6710 game/framework/directx_draw_thread.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(void* self, void*, void* window);  // 0x5b65c0 game/framework/directx_draw_thread.cpp

@@ -64,7 +64,6 @@ std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
 std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
 std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 
 namespace {
 
@@ -175,11 +174,11 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
         const std::uintptr_t button = self + kButton;
         Call1(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, button);
         Call1(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, button);
-        Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart, self + kImage);
+        reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart)->AddChild(self + kImage);
         // 0x476ead: the button's element (null for a null button).
         const std::uintptr_t buttonElement =
             button == 0 ? 0 : self + kButtonVbPtr + static_cast<std::size_t>(Displacement(self + kButtonVbPtr));
-        Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart, buttonElement);
+        reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart)->AddChild(buttonElement);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, state, builtBase);

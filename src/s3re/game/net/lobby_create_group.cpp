@@ -79,9 +79,9 @@ constexpr StringRecipe kOtherRecipe{Make::TidyThenTemps, FirstTemp::FromText};
 // A finished string (top entry, ~string) erased and freed inline.
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(kStringTidyFree);
-    Call(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0, Npos());
+    s->Erase(0, Npos());
     c.Pop();
-    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), s, 1);
+    s->Tidy(1);
 }
 
 }  // namespace

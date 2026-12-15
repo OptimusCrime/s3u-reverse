@@ -51,7 +51,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -83,12 +82,8 @@ std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rec
                                             std::uint32_t mostDerived);
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
-std::uint32_t __fastcall CStaticText_SetFormat(ui::CStaticText* self, void*, std::uint32_t format);
-std::uint32_t __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_t textId);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, std::uint32_t child);
 // ui/ui_static_text.cpp
-std::uint32_t __fastcall CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
@@ -121,7 +116,6 @@ constexpr std::uintptr_t kSetFormat = 0x0041ca50;            // CStaticText::Set
 constexpr std::uintptr_t kSetFontType = 0x0041ca60;          // CStaticText::SetFontType
 constexpr std::uintptr_t kGroupAddChild = 0x00416f10;        // CScreenGroup::AddChild
 constexpr std::uintptr_t kConfigDword28 = 0x004120a0;        // GameConfig::Dword28
-constexpr std::uintptr_t kAssignCharsN = 0x004021c0;         // std::string::assign(const char*, n)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);        // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy(true)
 
@@ -273,8 +267,7 @@ void CopyText(Context& c, String* m, String* a, String* b2, const char* text, st
     }
     a->allocator = alloc;
     msvc6::String_Tidy(a, nullptr, 0);
-    CallThis(S3RE_CALL(kAssignCharsN, msvc6::String_AssignChars), a, text,
-             static_cast<std::uint32_t>(std::strlen(text)));
+    a->AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     b2->allocator = alloc;
     c.state = b + 1;
     msvc6::String_Tidy(b2, nullptr, 0);
@@ -328,7 +321,7 @@ void SetTextByValue(Context& c, std::size_t field, const char* text, std::uint8_
     CopyText(c, &f.argument, &f.s[s58], &f.s[s68], text, alloc, g, releaseInline);
     c.state = 77;
     S3RE_CALL(kSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(c.self + field), nullptr, f.argument);
-    CallThis(S3RE_CALL(kSetFormat, CStaticText_SetFormat), c.self + field, kTextFormat);
+    reinterpret_cast<ui::CStaticText*>(c.self + field)->SetFormat(kTextFormat);
 }
 
 const char* Text(std::uint32_t address) { return reinterpret_cast<const char*>(static_cast<std::uintptr_t>(address)); }
@@ -339,7 +332,7 @@ void AddChildren(Context& c, std::initializer_list<std::int32_t> children) {
     for (const std::int32_t child : children) {
         const std::uintptr_t target = child < 0 ? ElementOf(c.self, static_cast<std::size_t>(-child))
                                                 : c.self + static_cast<std::size_t>(child);
-        CallThis(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), c.self + kGroupPart, target);
+        reinterpret_cast<ui::CScreenGroup*>(c.self + kGroupPart)->AddChild(target);
     }
 }
 
@@ -358,12 +351,12 @@ void SetUpMode0(Context& c, std::uint32_t graphics) {
     Field(self, 0x1e8) = 16;
     Field(self, 0x258) = 14;
     Field(self, 0x380) = 16;
-    CallThis(S3RE_CALL(kSetFormat, CStaticText_SetFormat), self + kCaptions[0], kCaptionFormat);
-    CallThis(S3RE_CALL(kSetFontType, CStaticText_SetFontType), self + kCaptions[0], kCaptionFontType);
+    reinterpret_cast<ui::CStaticText*>(self + kCaptions[0])->SetFormat(kCaptionFormat);
+    reinterpret_cast<ui::CStaticText*>(self + kCaptions[0])->SetFontType(kCaptionFontType);
     const std::pair<std::size_t, std::uint32_t> labels[] = {{0x650, 0x900ea}, {0x694, 0x900eb}, {0x6d8, 0x900ec}};
     for (const auto& [field, id] : labels) {
-        CallThis(S3RE_CALL(kSetTextId, CStaticText_SetTextId), self + field, id);
-        CallThis(S3RE_CALL(kSetFormat, CStaticText_SetFormat), self + field, kLabelFormat);
+        reinterpret_cast<ui::CStaticText*>(self + field)->SetTextId(id);
+        reinterpret_cast<ui::CStaticText*>(self + field)->SetFormat(kLabelFormat);
     }
     AddChildren(c, {-0xb6c, 0x650, 0x6d8, 0x694, -0xc4, -0x134, -0x1a4, -0x214, -0x2a8, -0x33c, 0xaa0});
 }
@@ -378,8 +371,8 @@ void SetUpMode1(Context& c, std::uint32_t graphics) {
     Field(self, 0x514) = 19;
     Field(self, 0x82c) = 17;
     Field(self, 0x90c) = 19;
-    CallThis(S3RE_CALL(kSetFormat, CStaticText_SetFormat), self + kCaptions[1], kCaptionFormat);
-    CallThis(S3RE_CALL(kSetFontType, CStaticText_SetFontType), self + kCaptions[1], kCaptionFontType);
+    reinterpret_cast<ui::CStaticText*>(self + kCaptions[1])->SetFormat(kCaptionFormat);
+    reinterpret_cast<ui::CStaticText*>(self + kCaptions[1])->SetFontType(kCaptionFontType);
     auto text = [&](std::uint32_t id) {
         const std::uint32_t index = CallThis(S3RE_CALL(kConfigDword28, GameConfig_Dword28), g_config.address());
         return Text(CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), graphics, id, index));
@@ -402,8 +395,8 @@ void SetUpMode2(Context& c, std::uint32_t graphics) {
     Field(self, 0xa04) = 20;
     Field(self, 0x614) = 21;
     Field(self, 0xa74) = 21;
-    CallThis(S3RE_CALL(kSetFormat, CStaticText_SetFormat), self + kCaptions[2], kCaptionFormat);
-    CallThis(S3RE_CALL(kSetFontType, CStaticText_SetFontType), self + kCaptions[2], kCaptionFontType);
+    reinterpret_cast<ui::CStaticText*>(self + kCaptions[2])->SetFormat(kCaptionFormat);
+    reinterpret_cast<ui::CStaticText*>(self + kCaptions[2])->SetFontType(kCaptionFontType);
     SetTextByValue(c, 0x938,
                    Text(CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), graphics, 0x90164u, kAll)),
                    c.allocator, 87, false);

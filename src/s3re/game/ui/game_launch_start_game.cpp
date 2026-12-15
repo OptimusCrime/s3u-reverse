@@ -43,7 +43,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -89,7 +88,6 @@ constexpr std::uintptr_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLo
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock (ours)
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock (ours)
 constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand (ours)
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20; // std::string::_Tidy_free (ours)
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kDrawThread = 0xc0;
@@ -169,7 +167,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(std::uintptr_t self, void
         msvc6::String_Erase(&answer, nullptr, 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &answer);
+            answer.TidyFree();
         }
     }
     const std::uint32_t released = ui::message::ReleaseInline(&answer);

@@ -7,6 +7,7 @@
 // the calls (pointers into the pool as pool offsets).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -28,7 +29,7 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* edx, std::uint32_t a,
                                                  std::uint32_t b);           // framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* edx);      // framework/framework_small.cpp
-std::uint32_t __fastcall Win32_CEvent_Create(void* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
+std::uint32_t __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
                                              std::uint32_t initialState,
                                              std::uint32_t name);            // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void* edx);       // framework/win32_thread_destructors.cpp
@@ -369,7 +370,7 @@ void* __fastcall ConstructWithoutCatch(void* self, void* /*edx*/) {
                                               S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)(memory, nullptr)))
                                         : nullptr;
         std::memcpy(bytes + 0x38, &event, 4);
-        S3RE_CALL(kEventCreate, Win32_CEvent_Create)(event, nullptr, 0, 1, 1, 0);
+        S3RE_CALL(kEventCreate, Win32_CEvent_Create)(reinterpret_cast<framework::CEvent*>(event), nullptr, 0, 1, 1, 0);
     } catch (...) {
         S3RE_CALL(kThreadPartDestruct, Win32_CThread_Destroy)(bytes + 4, nullptr);
         throw;

@@ -97,9 +97,6 @@
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void*,
                                                     std::uint32_t id);  // game/net/lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(
-    void* self, void*, const void* data, std::uint32_t size,
-    std::int32_t maxSize);  // game/net/protocol_messages.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void*);                  // game/framework/win32_classes.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void*);                     // game/framework/win32_classes.cpp
 }  // namespace s3re::game
@@ -235,7 +232,8 @@ std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std
 // Purpose: Builds a player-data message from received bytes.
 std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(std::uintptr_t self, void*, std::uint32_t data,
                                                          std::uint32_t size) {
-    S3RE_CALL(kGenericConstructData, Lobby_CLMGeneric_ConstructFromData)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size, 0);
+    reinterpret_cast<framework::CLMGeneric*>(self)->ConstructFromData(
+        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size, 0);
     *As<std::uint32_t>(self) = vtables::kCLMPlayerdata;
     return static_cast<std::uint32_t>(self);
 }

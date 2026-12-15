@@ -87,7 +87,6 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::r
                                const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 // msvc6/string.cpp
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
 String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
                                      const std::uint8_t* allocator);
 String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
@@ -113,11 +112,8 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
 // ui/menu_drawer_video.cpp
 std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*, const msvc6::String* file);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 // ui/menu_thread_screens.cpp
-std::uint32_t __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
-                                                        std::uint32_t screen);
 // ui/prompt_for_cd.cpp
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
@@ -136,7 +132,6 @@ constexpr std::uintptr_t kSetActualScreen = 0x00494550;    // Menus::CDrawThread
 constexpr std::uintptr_t kMissionCD = 0x00413bf0;          // GameConfig::CampaignMissionCD
 constexpr std::uintptr_t kPromptForCD = 0x00497040;        // Menus::CDrawThread::PromptForCD
 constexpr std::uintptr_t kCompareText = 0x0040a0e0;        // std::string::compare_cstr
-constexpr std::uintptr_t kStringErase = 0x00407b10;        // std::string::erase
 constexpr std::uintptr_t kShutdown = 0x00416760;           // Dialog::Shutdown
 constexpr std::uintptr_t kVideoDirectory = 0x00412c30;     // GameConfig::GetCDVideoDirectory
 constexpr std::uintptr_t kConcat = 0x004077f0;             // std::string::string_concat_string (fastcall)
@@ -251,7 +246,7 @@ void UnwindFrame(Frame& frame, int state) {
 std::int32_t& Mission(std::uintptr_t self) { return Int(self, kMission); }
 
 void SetActualScreen(std::uintptr_t self, std::uint32_t state, std::uint32_t screen) {
-    CallThis(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, state, screen);
+    reinterpret_cast<menus::CDrawThread*>(self)->SetActualScreen(state, screen);
 }
 
 // `video` = the text (through a temporary; state `tempState`), or "" when
@@ -272,7 +267,7 @@ void SetVideo(Frame& frame, const char* file, volatile int& state, int tempState
 }
 
 void EraseAndFree(String* s) {
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0, msvc6::detail::Npos());
+    s->Erase(0, msvc6::detail::Npos());
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
@@ -307,7 +302,7 @@ void PlayCampaignVideo(std::uintptr_t self, Frame& frame, volatile int& state, s
         return;
     }
     // 0x496503: the error message.
-    CallThis(S3RE_CALL(kOnVideoFinished, MenuDrawThread_OnVideoFinished), self);
+    reinterpret_cast<menus::CDrawThread*>(self)->OnVideoFinished();
     const std::uint32_t errorText = CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress),
                                              Field(self, kResources), kVideoErrorText, kAnyVariant);
     CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), frame.text, texts::kVideoErrorFormat.c_str(), errorText, code);
@@ -341,7 +336,7 @@ void ContinueCampaign(std::uintptr_t self, Frame& frame, volatile int& state) {
     const char* empty = texts::kEmpty.c_str();
     const bool haveCD = path->CompareChars(0, path->len, empty, msvc6::detail::Length(empty)) != 0;
     state = 6;
-    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &frame.temp, 0, msvc6::detail::Npos());
+    frame.temp.Erase(0, msvc6::detail::Npos());
     state = 2;
     msvc6::String_Tidy(&frame.temp, nullptr, 1);
     if (!haveCD) {

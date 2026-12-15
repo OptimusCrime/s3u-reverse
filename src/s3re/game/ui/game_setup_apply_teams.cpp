@@ -55,7 +55,6 @@ namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/ptr_vector.cpp
 std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
-std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
 // watcom/vector_insert.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
 }  // namespace s3re::watcom
@@ -75,7 +74,6 @@ using watcom::PtrVector;
 
 constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;  // Dirk::CMapFile::ReadPartySetup
 constexpr std::uintptr_t kIndexCheck = 0x00428ee0;      // watcom::PtrVector::IndexCheck
-constexpr std::uintptr_t kResize = 0x00429a00;          // watcom::PtrVector::resize
 constexpr std::uintptr_t kInsertAt = 0x00428d10;        // watcom::PtrVector::insertAt
 
 constexpr std::size_t kMapOwner = 0x31b0;
@@ -108,7 +106,7 @@ std::uint32_t At(PtrVector* v, std::int32_t index) {
 
 // resize(0) and length 0.
 void Reset(PtrVector* v) {
-    CallThis(S3RE_CALL(kResize, watcom::PtrVector_Resize), v, 0u);
+    v->Resize(0u);
     v->length = 0;
 }
 

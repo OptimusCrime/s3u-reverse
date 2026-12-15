@@ -79,8 +79,6 @@ std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self,
                                                              void*);      // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);  // game/net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void*,
-                                                         std::uint32_t player);  // game/net/lobby_group.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 
@@ -136,8 +134,7 @@ void ClosePartnerChats(Cleanups& c, LobbySession* session, std::uint32_t message
     std::uint32_t i = 0;
     while (i < chats->length) {
         if (ChatOfGroup(session, chats, index, i)) {
-            Call(S3RE_CALL(kPlayerFromId, LobbyClient_CPlayer_ConstructWithId), &partner,
-                 Call(kReadPlayerId, message));
+            partner.ConstructWithId(Call(kReadPlayerId, message));
             c.Push(kPlayerDestroy, &partner);
             const std::uint32_t chat = ChatAt(chats, i);
             const bool samePlayer = (Call(S3RE_CALL(kEqualId, Lobby_EqualField4),
@@ -205,7 +202,7 @@ std::uint32_t HandleRemovePlayer(void* self, std::uint32_t sender, std::uint32_t
         const std::uint32_t made = Call(S3RE_CALL(kPlayerFromId, LobbyClient_CPlayer_ConstructWithId), &player,
                                         Call(kReadPlayerId, message));
         c.Push(kPlayerDestroy, &player);
-        Call(S3RE_CALL(kGroupRemovePlayer, LobbyClient_CGroup_RemovePlayer), GroupAt(session, index), made);
+        reinterpret_cast<lobby::Group*>(GroupAt(session, index))->RemovePlayer(made);
         c.Pop();
         Call(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &player);
         ClosePartnerChats(c, session, message, index, options);

@@ -6,6 +6,7 @@
 //   (+0x3d4, Win32::CEvent::Set 0x42cf80); EAX is Set's.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "hooks.h"
@@ -20,7 +21,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CEvent_Set(void* self, void*);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void*);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -37,7 +38,7 @@ std::uint32_t __fastcall CLogicThread_PublishDrawData(CLogicThread* self, void*)
         static_cast<volatile std::int32_t*>(self->draw_slot),
         static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(self->draw_data)));
     self->draw_data = reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(previous)));
-    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(self->draw_event, nullptr);
+    return reinterpret_cast<framework::CEvent*>(reinterpret_cast<framework::CEvent*>(self->draw_event))->Set();
 }
 
 S3RE_HOOK(0x0051f0e0, CLogicThread_PublishDrawData, PublishFn, Original_CLogicThread_PublishDrawData,
@@ -100,7 +101,7 @@ void ComparePublish(test::Context& ctx, PublishFn candidate, int cases) {
 std::uint32_t __fastcall WrongPublish(CLogicThread* self, void*) {
     *static_cast<volatile std::uint32_t*>(self->draw_slot) =
         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_data));
-    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(self->draw_event, nullptr);
+    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(reinterpret_cast<framework::CEvent*>(self->draw_event), nullptr);
 }
 
 }  // namespace
