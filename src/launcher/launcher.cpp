@@ -258,6 +258,7 @@
 #include <vector>
 
 #include "launcher/game_build.h"
+#include "s3re/host/reserve_range.h"
 
 namespace {
 
@@ -1032,7 +1033,7 @@ int wmain(int argc, wchar_t** argv) {
     if (!FileExists(exePath)) {
         return Fail(L"game executable not found: %s", exePath);
     }
-    if (!FileExists(dllPath)) {
+    if (!FileExists(dllPath) && !(hostMode && FileExists(DirectoryOf(dllPath) + L"\\s3re.exe"))) {
         return Fail(L"hook DLL not found next to the launcher: %s", dllPath);
     }
 
@@ -1177,7 +1178,11 @@ int wmain(int argc, wchar_t** argv) {
         if (originalMode || testMode) {
             return Fail(L"--host runs our code only: not with --original or --test%s");
         }
-        const std::wstring hostPath = DirectoryOf(dllPath) + L"\\s3re_host.exe";
+        // The direct build is one program, s3re.exe; otherwise s3re_host.exe
+        // loads s3re.dll.
+        const std::wstring programPath = DirectoryOf(dllPath) + L"\\s3re.exe";
+        const bool direct = FileExists(programPath);
+        const std::wstring hostPath = direct ? programPath : DirectoryOf(dllPath) + L"\\s3re_host.exe";
         if (!FileExists(hostPath)) {
             return Fail(L"s3re_host.exe not found next to the launcher: %s", hostPath);
         }
@@ -1193,10 +1198,15 @@ int wmain(int argc, wchar_t** argv) {
         }
         wprintf(L"Launching %s (host)\n", hostLine.c_str());
         if (!CreateProcessW(hostPath.c_str(), hostLine.data(), nullptr, nullptr, FALSE,
-                            CREATE_DEFAULT_ERROR_MODE, nullptr, gameDir.c_str(), &startup, &process)) {
-            fwprintf(stderr, L"s3re_launcher: failed to start s3re_host.exe (error %lu)\n", GetLastError());
+                            CREATE_DEFAULT_ERROR_MODE | CREATE_SUSPENDED, nullptr, gameDir.c_str(), &startup,
+                            &process)) {
+            fwprintf(stderr, L"s3re_launcher: failed to start %s (error %lu)\n", hostPath.c_str(), GetLastError());
             return 1;
         }
+        if (direct) {
+            s3re::host::ReserveGuardRange(process.hProcess);  // s3re_host.log says whether it worked
+        }
+        ResumeThread(process.hThread);
     } else {
         wprintf(L"Launching %s%s\n  with %s\n", commandLine.c_str(),
                 testMode ? L" (test mode)" : L"", dllPath.c_str());

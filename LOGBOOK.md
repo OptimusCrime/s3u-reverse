@@ -18,9 +18,8 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 replay, savegame, random map and menus are identical to the original
 (`docs/standalone_plan.md`, stage 3 step 6). **Next:** the rest of stage
 3: real C++ variables and tables instead of offsets into the copies of
-S3.EXE's sections (`standalone_deps.py`: texts vs variables first), LAN,
-lobby and fault checks on the direct build, one executable instead of
-host + DLL; then Stage 4 (idiomatic C++). Whole-game coverage is 92.45%
+S3.EXE's sections (`standalone_deps.py`: texts vs variables first),
+lobby and fault checks on the direct build; then Stage 4 (idiomatic C++). Whole-game coverage is 92.45%
 (round done 2026-12-14; what is left is mostly dead in practice).
 
 **Session 72 (2026-12-11): whole-game coverage 74.5% -> 91.3%** of the
@@ -178,6 +177,11 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   missing from the relocated pointers (typed as integers); MSVC casts the
   address instead of the value of a constexpr variable bound to a
   reference template parameter (`S3RE_CODE_PARAM`).
+- The direct build is one program, `s3re.exe` (step 7); a LAN game on the
+  direct build is identical to the original's.
+- The LAN tooling read the menu data's one-byte busy flag as four bytes
+  (the guest could wait forever on uninitialized padding); original-mode
+  tooling version 37.
 - Builds compile in parallel (`/MP`): 12+ minutes -> about 70 s.
 - Check scripts: `--build x86-direct/Release` takes the original's side
   from the normal build; `check_menus.py` / `check_scripted.py --host`.

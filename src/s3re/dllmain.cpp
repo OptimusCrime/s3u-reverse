@@ -1,3 +1,6 @@
+// The direct build has no DLL: s3re.exe's main (src/host/host_main.cpp) calls
+// StartProgram here, and the program's TLS callback does the shutdown.
+//
 // s3re.dll: loaded into the original S3.EXE by s3re_launcher before any game
 // code runs. Installs the hooks that redirect original functions to our
 // reimplementations.
@@ -53,14 +56,6 @@ bool IsExpectedGameBuild() {
 
 void Startup(HMODULE self) {
     s3re::log::Open(self);
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-    // The direct build has no hooks (game/call.h): it can't run in S3.EXE.
-    if (!s3re::host::Active()) {
-        S3RE_LOG("the direct build only runs in s3re_host.exe (s3re_launcher --host)");
-        s3re::log::Close();
-        ExitProcess(1);
-    }
-#endif
     // The direct build's game variables (game/global_access.h): filled from
     // S3.EXE's .data before anything else reads or writes one.
     if (s3re::host::Active() && s3re::host::CopyOurData()) {
@@ -99,6 +94,35 @@ void Shutdown() {
 
 }  // namespace
 
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+
+namespace {
+bool g_started = false;
+}
+
+namespace s3re {
+// Purpose: What loading s3re.dll does in the injected build.
+void StartProgram() {
+    g_started = true;
+    Startup(GetModuleHandleW(nullptr));
+}
+}  // namespace s3re
+
+// Called by Windows when the process ends, after its other threads are gone:
+// the program's counterpart of DLL_PROCESS_DETACH.
+extern "C" void NTAPI S3reOnProcessEnd(void*, DWORD reason, void*) {
+    if (reason == DLL_PROCESS_DETACH && g_started) {
+        Shutdown();
+    }
+}
+#pragma comment(linker, "/INCLUDE:__tls_used")
+#pragma comment(linker, "/INCLUDE:_s3re_tls_callback")
+#pragma const_seg(".CRT$XLY")
+extern "C" extern const PIMAGE_TLS_CALLBACK s3re_tls_callback = &S3reOnProcessEnd;
+#pragma const_seg()
+
+#else
+
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*reserved*/) {
     if (DetourIsHelperProcess()) {
         return TRUE;
@@ -118,3 +142,5 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*reserved*/) {
     }
     return TRUE;
 }
+
+#endif

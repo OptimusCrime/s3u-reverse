@@ -181,7 +181,7 @@ constexpr std::uint32_t kConnAddressEdit = 0x154;    // CEditControl* the host a
 
 // CMenuSharedData (re/ui_classes.md).
 constexpr std::uint32_t kSharedNetState = 0x8;
-constexpr std::uint32_t kSharedBusy = 0x14;
+constexpr std::uint32_t kSharedBusy = 0x14;  // byte: inside a blocking DirectPlay call
 constexpr std::uint32_t kSharedRequest = 0xc;      // the dialogs' requested net state
 constexpr std::uint32_t kSharedProcessing = 0x10;  // the request the net thread works on (-1: none)
 constexpr std::uint32_t kSharedErrorFlag = 0x70;   // byte: the net thread stops stepping toward the request
@@ -704,6 +704,12 @@ void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
 // step and what it waits on, so a run that stalls says where.
 constexpr DWORD kHeartbeatMilliseconds = 10000;
 
+// The shared data's busy flag is a byte; the three after it are padding the
+// game never writes.
+bool Busy(std::uintptr_t shared) {
+    return *reinterpret_cast<const std::uint8_t*>(shared + kSharedBusy) != 0;
+}
+
 void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
     const std::uintptr_t screen = thread->current_screen;
     const std::uint32_t vtable = screen != 0 ? At(screen) : 0;
@@ -712,7 +718,7 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
         S3RE_LOG("lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u; connection dialog: "
                  "net state %u, busy %u, sessions %u",
                  static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134,
-                 At(shared + kSharedNetState), At(shared + kSharedBusy),
+                 At(shared + kSharedNetState), static_cast<unsigned>(Busy(shared)),
                  reinterpret_cast<const watcom::VectorBase*>(shared + kSharedSessions)->length);
         return;
     }
@@ -721,7 +727,7 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
                  "net state %d, request %d, processing %d, busy %u, error flag %u",
                  static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134, vtable,
                  static_cast<int>(At(s.shared + kSharedNetState)), static_cast<int>(At(s.shared + kSharedRequest)),
-                 static_cast<int>(At(s.shared + kSharedProcessing)), At(s.shared + kSharedBusy),
+                 static_cast<int>(At(s.shared + kSharedProcessing)), static_cast<unsigned>(Busy(s.shared)),
                  *reinterpret_cast<const std::uint8_t*>(s.shared + kSharedErrorFlag));
         return;
     }
@@ -735,7 +741,7 @@ void DriveConnectionDialog(LanState& s, std::uintptr_t dialog) {
     const std::uint32_t providers =
         reinterpret_cast<const watcom::VectorBase*>(shared + kSharedProviders)->length;
     const std::uint32_t sessions = reinterpret_cast<const watcom::VectorBase*>(shared + kSharedSessions)->length;
-    const bool busy = At(shared + kSharedBusy) != 0;
+    const bool busy = Busy(shared);
     switch (s.step) {
     case Step::Provider: {
         if (providers == 0 || busy) {
@@ -949,7 +955,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
             const bool connection = screen0 != 0 && At(screen0) == game::vtables::kCConnectionDialog;
             S3RE_LOG("lan: a message box is shown (menu state %u, step %d%s%u): \"%s\"; left alone",
                      thread->menuState, static_cast<int>(s.step), connection ? ", connection dialog busy " : ", ",
-                     connection ? At(At(screen0 + kConnShared) + kSharedBusy) : 0u,
+                     connection ? static_cast<unsigned>(Busy(At(screen0 + kConnShared))) : 0u,
                      MessageBoxText(thread->message_box).c_str());
             s.loggedBox = true;
         }

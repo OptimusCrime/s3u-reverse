@@ -79,6 +79,11 @@ constexpr bool kDirectBuild = false;
 // Direct build: every function we provide, sorted by original address.
 std::vector<Jump> g_functions;
 
+// Our code's module: s3re.dll, or s3re.exe in the direct build.
+HMODULE OwnModule() {
+    return GetModuleHandleA(kDirectBuild ? nullptr : "s3re.dll");
+}
+
 bool InCode(std::uintptr_t address) {
     return address >= kCodeStart && address < kCodeEnd;
 }
@@ -104,12 +109,12 @@ void LogException(const EXCEPTION_RECORD* record) {
              GetCurrentThreadId());
     if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && record->NumberParameters >= 2) {
         S3RE_LOG("host:   %s 0x%08x (s3re.dll at %p)", record->ExceptionInformation[0] == 0 ? "reading" : "writing",
-                 static_cast<unsigned>(record->ExceptionInformation[1]), GetModuleHandleA("s3re.dll"));
+                 static_cast<unsigned>(record->ExceptionInformation[1]), OwnModule());
     }
     if (*type != '\0') {
         const auto* object = reinterpret_cast<const std::uint32_t*>(record->ExceptionInformation[1]);
         S3RE_LOG("host:   thrown object %08x %08x %08x %08x (s3re.dll at %p)", object[0], object[1], object[2],
-                 object[3], GetModuleHandleA("s3re.dll"));
+                 object[3], OwnModule());
         if (type[0] == '.' && type[1] == 'P') {  // a pointer: what it points at
             const auto* pointee = reinterpret_cast<const std::uint32_t*>(object[0]);
             S3RE_LOG("host:   *pointer %08x %08x %08x %08x %08x %08x %08x %08x", pointee[0], pointee[1], pointee[2],

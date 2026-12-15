@@ -21,11 +21,12 @@
 //      address and ends the process. Then its HostRun does the C runtime's
 //      startup our way and calls WinMain.
 //
-// The direct build (S3RE_DIRECT_CALLS, docs/standalone_plan.md stage 3)
-// needs none of those addresses: there the image is a block of memory
-// wherever Windows puts it (S3RE_HOST_BLOCK tells s3re.dll), our functions
-// and data are s3re.dll's own, and the reserved range 0x400000..0x7ed000
-// stays inaccessible, so that any use of an original address faults at once.
+// In the direct build (S3RE_DIRECT_CALLS, docs/standalone_plan.md stage 3)
+// this file is the main of s3re.exe, one program with everything that is
+// s3re.dll otherwise. It needs none of those addresses: the image is a block
+// of memory wherever Windows puts it (S3RE_HOST_BLOCK tells the rest), our
+// functions and data are the program's own, and 0x400000..0x7ed000 is kept
+// inaccessible (s3re/host/reserve_range.h).
 //
 // Started by `s3re_launcher --host` (same options as for S3.EXE); the
 // environment variable S3RE_HOST_IMAGE names the S3.EXE to read. Started by
@@ -44,12 +45,21 @@
 #include "host/cd_audio.h"
 #include "launcher/game_build.h"
 #include "s3re/host/image_data.h"
+#include "s3re/host/reserve_range.h"
+
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+namespace s3re {
+void StartProgram();  // s3re/dllmain.cpp
+}
+extern "C" int __cdecl HostRun();  // s3re/host/host_mode.cpp
+#endif
 
 namespace {
 
 constexpr std::uintptr_t kImageBase = 0x00400000;
 constexpr std::uintptr_t kImageEnd = 0x007ed000;  // SizeOfImage 0x3ed000
 
+#if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
 // The reserved range (see 1. above). Uninitialized, so it costs nothing in
 // the file. The linker puts it after our code and data, which start at
 // 0x101000: 7 MB cover 0x400000..0x7ed000 for any start between 0xed000
@@ -58,6 +68,7 @@ constexpr std::uintptr_t kImageEnd = 0x007ed000;  // SizeOfImage 0x3ed000
 #pragma bss_seg(".s3img")
 unsigned char g_imageRange[0x00700000];
 #pragma bss_seg()
+#endif
 
 // Where the image goes: its own addresses, or in the direct build a block.
 std::uint8_t* g_image = reinterpret_cast<std::uint8_t*>(kImageBase);
@@ -68,7 +79,6 @@ std::uint8_t* InImage(std::uintptr_t address) {
 }
 
 bool PrepareImageRange() {
-    DWORD old = 0;
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     g_image = static_cast<std::uint8_t*>(
         VirtualAlloc(nullptr, kImageEnd - kImageBase, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
@@ -78,8 +88,9 @@ bool PrepareImageRange() {
     wchar_t text[16];
     std::swprintf(text, 16, L"%x", static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(g_image)));
     SetEnvironmentVariableW(L"S3RE_HOST_BLOCK", text);
-    return VirtualProtect(reinterpret_cast<void*>(kImageBase), kImageEnd - kImageBase, PAGE_NOACCESS, &old) != 0;
+    return true;
 #else
+    DWORD old = 0;
     return VirtualProtect(reinterpret_cast<void*>(kImageBase), kImageEnd - kImageBase, PAGE_EXECUTE_READWRITE,
                           &old) != 0;
 #endif
@@ -208,12 +219,16 @@ int StartFromGameFolder(const std::wstring& selfPath) {
     STARTUPINFOW startup = {};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process = {};
-    if (!CreateProcessW(selfPath.c_str(), commandLine.data(), nullptr, nullptr, FALSE, CREATE_DEFAULT_ERROR_MODE,
-                        nullptr, gameDir.c_str(), &startup, &process)) {
+    if (!CreateProcessW(selfPath.c_str(), commandLine.data(), nullptr, nullptr, FALSE,
+                        CREATE_DEFAULT_ERROR_MODE | CREATE_SUSPENDED, nullptr, gameDir.c_str(), &startup, &process)) {
         std::fwprintf(stderr, L"s3re_host: cannot start itself in %ls (error %lu)\n", gameDir.c_str(),
                       GetLastError());
         return 1;
     }
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    s3re::host::ReserveGuardRange(process.hProcess);  // the new process logs whether it worked
+#endif
+    ResumeThread(process.hThread);
     WaitForSingleObject(process.hProcess, INFINITE);
     DWORD code = 1;
     GetExitCodeProcess(process.hProcess, &code);
@@ -356,12 +371,14 @@ bool ResolveImports(const std::wstring& gameDir) {
 }  // namespace
 
 int main() {
+#if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
     const auto rangeStart = reinterpret_cast<std::uintptr_t>(g_imageRange);
     if (rangeStart > kImageBase || rangeStart + sizeof(g_imageRange) < kImageEnd) {
         std::fprintf(stderr, "s3re_host: the reserved range %p..%p does not cover S3.EXE's image\n",
                      g_imageRange, g_imageRange + sizeof(g_imageRange));
         return 1;
     }
+#endif
     wchar_t selfPath[MAX_PATH] = {};
     GetModuleFileNameW(nullptr, selfPath, MAX_PATH);
     const std::wstring selfDir = DirectoryOf(selfPath);
@@ -412,6 +429,12 @@ int main() {
     Log("s3re_host: S3.EXE's image is in place at %p", g_image);
 
     SetEnvironmentVariableW(L"S3RE_HOST", L"1");
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    Log("s3re_host: S3.EXE's address range is %s",
+        s3re::host::GuardRangeIsReserved() ? "reserved, nothing in it" : "NOT reserved: stray uses may go unnoticed");
+    s3re::StartProgram();
+    return HostRun();
+#else
     HMODULE dll = LoadLibraryW((selfDir + L"\\s3re.dll").c_str());
     if (dll == nullptr) {
         return Fail("cannot load s3re.dll");
@@ -424,4 +447,5 @@ int main() {
     const int code = run();
     Log("s3re_host: HostRun returned %d", code);
     return code;
+#endif
 }

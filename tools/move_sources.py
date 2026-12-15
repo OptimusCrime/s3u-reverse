@@ -264,7 +264,7 @@ def main():
 
     cmake = SRC / "CMakeLists.txt"
     text = cmake.read_text(encoding="utf-8")
-    start = text.index("add_library(s3re SHARED\n") + len("add_library(s3re SHARED\n")
+    start = text.index("set(S3RE_SOURCES\n") + len("set(S3RE_SOURCES\n")
     end = text.index(")\n", start)
     new = text[:start] + cmake_sources(final) + text[end:]
     if new != text:

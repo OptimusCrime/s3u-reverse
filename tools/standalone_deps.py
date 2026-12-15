@@ -171,7 +171,8 @@ def main():
 
     bindir = build_dirs.bin_dir(args.build)
     symbols, base = read_map(os.path.join(bindir, "s3re.map"))
-    pe = pefile.PE(os.path.join(bindir, "s3re.dll"))
+    program = os.path.join(bindir, "s3re.exe")  # the direct build has no DLL
+    pe = pefile.PE(program if os.path.exists(program) else os.path.join(bindir, "s3re.dll"))
     image_base = pe.OPTIONAL_HEADER.ImageBase
     if image_base != base:
         print(f"map base 0x{base:x} != dll base 0x{image_base:x}", file=sys.stderr)

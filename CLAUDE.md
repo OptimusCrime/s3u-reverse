@@ -248,8 +248,8 @@ C++ code.
   - `src/s3re/host/` and `src/host/`: host mode, `s3re_host.exe` running
     the game from S3.EXE's image as data, none of its code
     (`s3re_launcher --host`; `docs/standalone_plan.md`). The **direct
-    build** (preset `direct-release`) runs only there and uses no S3.EXE
-    address: call originals with `S3RE_CALL`, take a function's address
+    build** (preset `direct-release`) is one program, `s3re.exe`, and uses
+    no S3.EXE address: call originals with `S3RE_CALL`, take a function's address
     with `S3RE_CODE` (`game/call.h`), never a bare literal, and put tests
     in `#if S3RE_WITH_TESTS` or a `*_tests.cpp`.
   - `src/s3re/test/`: the differential test harness (`difftest.h`).

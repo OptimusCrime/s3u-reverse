@@ -99,10 +99,12 @@ def main():
     parser.add_argument("--load-ticks", type=int, default=300)
     parser.add_argument("--original-twice", action="store_true")
     parser.add_argument("--build", default="Debug")
+    parser.add_argument("--host", action="store_true",
+                        help="our runs in s3re_host.exe (s3re_launcher --host); no coverage log")
     parser.add_argument("--no-coverage-log", action="store_true")
     args = parser.parse_args()
 
-    bin_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)
+    bin_dir = build_dirs.bin_dir(args.build)
     launcher = os.path.join(bin_dir, "s3re_launcher.exe")
     if not os.path.exists(launcher):
         print(f"launcher not found: {launcher} (build first)")

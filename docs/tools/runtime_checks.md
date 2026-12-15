@@ -107,7 +107,8 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   provide yet, and logs every exception the host sees with its C++ type
   and message ("host: exception ...").
   **The direct build** (`--build x86-direct/Release`, CMake preset
-  `direct-release`) only runs in the host, with S3.EXE's address range
+  `direct-release`) is one program, `s3re.exe`, which `--host` starts
+  there instead of s3re_host.exe, with S3.EXE's address range
   inaccessible; the checks take the original's side from the normal build
   (`build/x86/bin/Release`, so build that too). `check_menus.py` and
   `check_scripted.py` take `--host` as well (2026-12-15).

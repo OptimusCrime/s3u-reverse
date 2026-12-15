@@ -19,7 +19,7 @@ import os
 import subprocess
 import sys
 
-WATCHED = ("bash.exe", "python.exe", "S3.EXE", "s3re_launcher.exe", "s3re_host.exe", "cmake.exe",
+WATCHED = ("bash.exe", "python.exe", "S3.EXE", "s3re_launcher.exe", "s3re_host.exe", "s3re.exe", "cmake.exe",
            "MSBuild.exe", "cl.exe", "ninja.exe", "timeout.exe")
 
 

@@ -546,7 +546,7 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
     not wrapped in `#if S3RE_WITH_TESTS` (they compile in the direct
     build, unused): wrap them when a file is touched, or split the tests
     into `*_tests.cpp`;
-  - not run on the direct build without the image yet: LAN and lobby
+  - not run on the direct build without the image yet: lobby
     games, the fault and focus-loss checks (`check_scripted.py --host`).
 - **Release-only test failures:** 34 in-process tests fail in the Release
   build (before and after the round: HostEh, PngGamma, DirectDrawDevices,

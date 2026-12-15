@@ -351,12 +351,21 @@ Remove the fixed addresses one kind at a time, each with a lint in
      re/globals.csv, so data_pointers.py had skipped them).
    Evidence, direct build against the original: REPLAY OK (3,000 ticks),
    SAVE CHECK OK, RANDOM MAP CHECK OK, MENU CHECK PASS (menus, cancels,
-   campaign, tutorial).
+   campaign, tutorial), and a LAN game (1,000 ticks: host = guest =
+   original).
+
+7. **One program (done 2026-12-15).** The direct build is `s3re.exe`:
+   everything that is s3re.dll otherwise, with the host's main linked in
+   (`src/s3re/CMakeLists.txt`). Whoever starts it (`s3re_launcher --host`,
+   or s3re.exe itself when started by hand) creates it suspended and
+   reserves S3.EXE's range in it before Windows puts a heap there
+   (`host/reserve_range.h`; s3re_host.log says "address range is
+   reserved, nothing in it"). Replay (3,000 ticks), savegame: identical
+   to the original. The injected build keeps s3re_host.exe + s3re.dll.
 
 What is left of stage 3: real C++ variables and tables instead of offsets
 into the copies, the data file as a format of our own instead of S3.EXE's
-sections, one executable instead of s3re_host.exe + s3re.dll (the
-reserved range goes with it), then 64-bit. Phase 2 (a portable layer
+sections, then 64-bit. Phase 2 (a portable layer
 instead of DirectX, macOS) starts from there.
 
 ### Stage 4: idiomatic C++ (user decision, 2026-12-14)

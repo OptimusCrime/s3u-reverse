@@ -83,7 +83,7 @@ import compare_traces  # noqa: E402
 import game_lock  # noqa: E402
 import whole_game  # noqa: E402
 
-COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map", "s3re_host.exe")  # the host for --standalone
+COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map", "s3re_host.exe", "s3re.exe")  # the host for --standalone
 LOG_LINE = re.compile(r"give-up:|SendGameStatus|\] (lan:|lobby-[a-z]+:|net-schedule:|stay-active:|menu-hang:|NET:|determinism trace:|exit-after)")
 
 
@@ -401,23 +401,24 @@ def main():
     if args.lobby and not args.no_go_build:
         check_lobby.build_server()
 
-    host_dir = build_dirs.bin_dir(args.build)
-    guest_dirs = [host_dir + "-" + role for role in guest_roles(args)]
+    # The original's instances come from the normal build when ours is the direct one.
+    host_dirs = {"ours": build_dirs.bin_dir(args.build), "original": build_dirs.original_bin_dir(args.build)}
+    guest_dirs = {mode: [folder + "-" + role for role in guest_roles(args)] for mode, folder in host_dirs.items()}
     out_dir = os.path.join(ROOT, "build", "x86", "multiplayer")
-    for folder in guest_dirs:
-        os.makedirs(folder, exist_ok=True)
     os.makedirs(out_dir, exist_ok=True)
-    for name in COPIED:
-        for folder in guest_dirs:
-            if os.path.exists(os.path.join(host_dir, name)):
-                shutil.copy2(os.path.join(host_dir, name), folder)
+    for mode, host_dir in host_dirs.items():
+        for folder in guest_dirs[mode]:
+            os.makedirs(folder, exist_ok=True)
+            for name in COPIED:
+                if os.path.exists(os.path.join(host_dir, name)):
+                    shutil.copy2(os.path.join(host_dir, name), folder)
     modes = ["original"] if args.original else ["ours", "original"] if args.against_original else ["ours"]
 
     results = {}
     # One lock for both instances of each pair: the owner starts and waits for both.
     with game_lock.held("check_multiplayer"):
         for mode in modes:
-            results[mode] = run_pair(mode, host_dir, guest_dirs, out_dir, args)
+            results[mode] = run_pair(mode, host_dirs[mode], guest_dirs[mode], out_dir, args)
 
     ok = True
     for mode in modes:

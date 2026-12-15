@@ -1,4 +1,4 @@
-add_library(s3re SHARED
+set(S3RE_SOURCES
     # src/s3re/: DLL main, hooks, logs
     dllmain.cpp
     crash_log.cpp
@@ -929,24 +929,33 @@ add_library(s3re SHARED
     game/ui/game_launch_race_button.cpp
 )
 
+# Stage 3 of the standalone plan (game/call.h): S3RE_CALL sites call our
+# replacements directly instead of the original addresses. Off for the
+# injected build (tests and the emulator rely on calls by address). The
+# x86-direct preset turns it on and makes one ordinary program of it,
+# s3re.exe, with the host's main (src/host) linked in.
+option(S3RE_DIRECT_CALLS "s3re.exe: our functions called directly, no S3.EXE address" OFF)
+if(S3RE_DIRECT_CALLS)
+    # No original code to compare with: the tests are left out. What is left
+    # of them (helpers outside the S3RE_WITH_TESTS sections) is unused.
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "_tests\\.cpp$")
+    add_executable(s3re ${S3RE_SOURCES} ../host/host_main.cpp ../host/cd_audio.cpp ../host/cd_audio.h)
+    target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1)
+    set_source_files_properties(../host/host_main.cpp PROPERTIES COMPILE_DEFINITIONS
+        "UNICODE;_UNICODE;S3RE_DEFAULT_GAME_DIR=L\"${S3RE_GAME_DIR}\"")
+    target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/wd4505>)
+    target_link_libraries(s3re PRIVATE bcrypt winmm stb_vorbis)
+    # The options of s3re_host.exe (src/host/CMakeLists.txt says why), but
+    # for the base: away from S3.EXE's range, which stays inaccessible.
+    target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /SAFESEH:NO /MANIFESTUAC:NO)
+else()
+    add_library(s3re SHARED ${S3RE_SOURCES})
+endif()
+
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(s3re PRIVATE detours)
 target_compile_definitions(s3re PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 
-# Stage 3 of the standalone plan (game/call.h): S3RE_CALL sites call our
-# replacements directly instead of the original addresses. Off for the
-# injected build (tests and the emulator rely on calls by address); the
-# x86-direct preset builds it for the standalone host.
-option(S3RE_DIRECT_CALLS "S3RE_CALL sites call our functions directly" OFF)
-if(S3RE_DIRECT_CALLS)
-    target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1)
-    # No original code to compare with: the tests are left out. What is left
-    # of them (helpers outside the S3RE_WITH_TESTS sections) is unused.
-    get_target_property(S3RE_SOURCES s3re SOURCES)
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "_tests\\.cpp$")
-    set_target_properties(s3re PROPERTIES SOURCES "${S3RE_SOURCES}")
-    target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/wd4505>)
-endif()
 # The test sections of the source files (`#if S3RE_WITH_TESTS`).
 target_compile_definitions(s3re PRIVATE S3RE_WITH_TESTS=$<NOT:$<BOOL:${S3RE_DIRECT_CALLS}>>)
 target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
