@@ -20,8 +20,6 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 CGameData* __fastcall CGameData_Construct(CGameData* self, void*);  // world/game_data_ctor.cpp
-std::uint32_t __fastcall CGameData_GenerateRandomMap(CGameData* world, void*, std::uint32_t seed, std::int32_t mapSize,
-                                                     std::uint32_t symmetry);  // mapgen/world_create.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::map_test {
@@ -36,7 +34,7 @@ inline void ConstructWorld(CGameData* world) {
 
 // CGameData::GenerateRandomMap (0x5166d0, replaced and verified) on a world.
 inline void GenerateRandomMap(CGameData* world, std::uint32_t seed, std::int32_t size, std::uint32_t symmetry) {
-    S3RE_CALL(0x005166d0, CGameData_GenerateRandomMap)(world, nullptr, seed, size, symmetry);
+    world->GenerateRandomMap(seed, size, symmetry);
 }
 
 // The writable sections of S3.EXE (its globals).

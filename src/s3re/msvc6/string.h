@@ -32,6 +32,38 @@ struct String {
     char* ptr;               // _Ptr: characters, or null when empty
     std::uint32_t len;       // _Len: length, excluding the terminating zero
     std::uint32_t res;       // _Res: capacity, excluding the terminating zero
+
+    // <generated methods: python tools/class_methods.py gen>
+    msvc6::String* AppendSubstr(const msvc6::String* x, std::uint32_t pos, std::uint32_t n);
+    msvc6::String* AssignChars(const char* s, std::uint32_t n);
+    msvc6::String* AssignRepeat(std::uint32_t n, std::uint32_t c);
+    msvc6::String* AssignSubstr(const msvc6::String* x, std::uint32_t pos, std::uint32_t n);
+    msvc6::String* AssignText(const char* s);
+    msvc6::String* AssignTextOrEmpty(const char* s);
+    char* At(std::uint32_t pos);
+    const char* CStr() const;
+    std::int32_t CompareChars(std::uint32_t pos, std::uint32_t n0, const char* s, std::uint32_t count) const;
+    std::int32_t Compare(const msvc6::String* other) const;
+    std::int32_t CompareText(const char* s) const;
+    void Copy(std::uint32_t n);
+    msvc6::String* Default(const std::uint8_t* allocator);
+    void Eos(std::uint32_t n);
+    msvc6::String* Erase(std::uint32_t pos, std::uint32_t n);
+    std::uint32_t Find(const char* s, std::uint32_t pos, std::uint32_t n) const;
+    std::uint32_t FindText(const char* s, std::uint32_t pos) const;
+    void Freeze();
+    msvc6::String* FromChars(const char* s, std::uint32_t n);
+    msvc6::String* FromRepeat(std::uint32_t n, std::uint32_t c, const std::uint8_t* allocator);
+    msvc6::String* FromSubstr(const msvc6::String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
+    msvc6::String* FromSubstrDefault(const msvc6::String* x, std::uint32_t pos, std::uint32_t n);
+    msvc6::String* FromText(const char* s, const std::uint8_t* allocator);
+    bool Grow(std::uint32_t n, std::uint32_t trim);
+    const char* IndexConst(std::uint32_t pos) const;
+    std::uint32_t MaxSize() const;
+    void Split();
+    void Tidy(std::uint32_t built);
+    void TidyFree();
+    // </generated methods>
 };
 static_assert(sizeof(String) == 16, "must match the MSVC 6.0 layout");
 
@@ -250,3 +282,5 @@ std::uint32_t TidyFreeReturningEax(String* s);
 }  // namespace detail
 
 }  // namespace s3re::msvc6
+
+#include "msvc6/string_methods.h"

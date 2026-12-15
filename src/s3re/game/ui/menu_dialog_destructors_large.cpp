@@ -94,11 +94,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void Crt_OperatorDelete();
 // msvc6/string.cpp
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
-String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
 void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
@@ -503,16 +499,16 @@ void ThrowPulseEventError() {
     std::uint8_t allocators[2] = {};
     msvc6::String fromText;
     msvc6::String copy;
-    const std::uint32_t text = reinterpret_cast<std::uint32_t>(S3RE_CALL(kStringFromText, msvc6::String_FromText)(
-        reinterpret_cast<msvc6::String*>(self(&fromText)), nullptr,
-        reinterpret_cast<const char*>(static_cast<std::uint32_t>(texts::kEmpty.address())),
-        reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[0])))));
-    const std::uint32_t whole = reinterpret_cast<std::uint32_t>(S3RE_CALL(kStringFromSubstr, msvc6::String_FromSubstr)(
-        reinterpret_cast<msvc6::String*>(self(&copy)), nullptr, reinterpret_cast<const msvc6::String*>(text), 0,
-        0xffffffffu, reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[1])))));
-    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(reinterpret_cast<msvc6::String*>(self(&message)),
-                                                               nullptr, reinterpret_cast<const msvc6::String*>(whole),
-                                                               0, msvc6::detail::Npos());
+    const std::uint32_t text = reinterpret_cast<std::uint32_t>(
+        (reinterpret_cast<msvc6::String*>(self(&fromText)))
+            ->FromText(reinterpret_cast<const char*>(static_cast<std::uint32_t>(texts::kEmpty.address())),
+                       reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[0])))));
+    const std::uint32_t whole = reinterpret_cast<std::uint32_t>(
+        (reinterpret_cast<msvc6::String*>(self(&copy)))
+            ->FromSubstr(reinterpret_cast<const msvc6::String*>(text), 0, 0xffffffffu,
+                         reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[1])))));
+    (reinterpret_cast<msvc6::String*>(self(&message)))
+        ->AssignSubstr(reinterpret_cast<const msvc6::String*>(whole), 0, msvc6::detail::Npos());
     Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), self(&copy), 1);
     Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), self(&fromText), 1);
     const std::uint32_t error = g_importGetLastError.get()();

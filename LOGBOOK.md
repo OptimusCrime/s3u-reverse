@@ -18,7 +18,11 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 replay, savegame, random map and menus are identical to the original
 (`docs/standalone_plan.md`, stage 3 steps 6 to 12). Variables, tables, texts, class data and imports
 are all our own; only the numbers of the tables come from the user's
-game, through `s3re_data.dat`. **Next:** Stage 4 (idiomatic C++), then
+game, through `s3re_data.dat`.
+
+**Stage 4 (idiomatic C++) has started:** ten classes have real methods
+(`world->TileSlope(x, y)`, `tools/class_methods.py`). **Next:** the same for
+the other classes (`docs/standalone_plan.md`, Stage 4, "Methods"), then
 64-bit. Whole-game coverage is 92.45%
 (round done 2026-12-14; what is left is mostly dead in practice).
 

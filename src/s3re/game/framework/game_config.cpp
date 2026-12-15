@@ -380,7 +380,7 @@ void MakeMember(msvc6::String& s, const char* text, std::uint8_t count) {
     s.len = 0;
     s.res = 0;
     if (text[0] != 0) {
-        S3RE_CALL(0x00401a10, msvc6::String_FromChars)(&s, nullptr, text, 0xffffffff);
+        s.FromChars(text, 0xffffffff);
         s.ptr[-1] = static_cast<char>(count);
     }
 }

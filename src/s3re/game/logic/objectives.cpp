@@ -50,7 +50,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall GameSettings_NgoTimeout(const GameSettings* self, void*);  // ui/game_settings.cpp
 
 namespace {
 
@@ -174,7 +173,7 @@ void __fastcall CGameData_ChooseNewGameObjectives(CGameData* world, void*) {
     if (NgoEnabled(world) == 0) {
         return;
     }
-    const std::uint32_t timeout = S3RE_CALL(0x00437470, GameSettings_NgoTimeout)(&g_gameSettings.get(), nullptr);
+    const std::uint32_t timeout = g_gameSettings->NgoTimeout();
     world->objective_timeout = static_cast<std::int32_t>(timeout);
     GameDebugLog(texts::kNgoTimeoutNew, timeout);
     world->end_warning_minutes = kEndWarningMinutes;

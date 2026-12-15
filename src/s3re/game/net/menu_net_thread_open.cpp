@@ -70,8 +70,6 @@ msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(
     msvc6::String* result, std::int32_t code);  // game/framework/directx_input.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
                                                 const char* where);  // game/graphics/directx_surface.cpp
-std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const ::s3re::game::MenuSharedData* self,
-                                                             void*);  // game/net/menu_shared_data.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -194,8 +192,8 @@ MenuSharedData* Shared(const MenuNetThreadOpenView* thread) {
     return reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
 }
 bool Superseded(const MenuNetThreadOpenView* thread) {
-    return (S3RE_CALL(kIsSuperseded, CMenuSharedData_IsRequestSuperseded)(
-                reinterpret_cast<const MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr) &
+    return ((reinterpret_cast<const MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))
+                ->IsRequestSuperseded() &
             0xff) != 0;
 }
 

@@ -97,16 +97,9 @@ void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
     void* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);            // game/framework/directx_netsession.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
-void* __fastcall CMenuSharedData_GetLock(::s3re::game::MenuSharedData*, void*);  // game/net/menu_shared_data.cpp
 ::s3re::watcom::VectorBase* __fastcall CNetSession_GetUsableConnections(
     std::uint32_t self, void*, ::s3re::watcom::VectorBase* result);  // game/net/net_session_connections.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);     // game/framework/win32_locks.cpp
-std::uint32_t __fastcall CMenuSharedData_Lock(::s3re::game::MenuSharedData*,
-                                              void*);  // game/net/menu_shared_data.cpp
-std::uint32_t __fastcall GameSettings_LocalPlayerId(::s3re::game::GameSettings* self,
-                                                    void*);  // game/ui/game_settings_access.cpp
-std::uint32_t __fastcall CMenuSharedData_Unlock(::s3re::game::MenuSharedData*,
-                                                void*);  // game/net/menu_shared_data.cpp
 ::s3re::game::DirkPlayer* __fastcall GameSettings_PlayerSetupById(
     ::s3re::game::GameSettings* self, void*, std::uint32_t id);  // game/ui/game_settings_players.cpp
 ::s3re::watcom::VectorBase* __fastcall DirkPlayer_TakeTypedKeys(
@@ -289,8 +282,8 @@ std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
     S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
         &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
-            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr)))));
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+            Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
     __try {
         Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         VectorBase list;  // filled by the callee
@@ -322,18 +315,13 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
     keys.grow = kKeysGrow;
     keys.length = 0;
     keys.vtable = kKeysVtable;
-    S3RE_CALL(kSharedLock, CMenuSharedData_Lock)(
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr);
+    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->Lock();
     const auto state = static_cast<MenuNetState>(Shared(thread)->net_state);
-    const auto player = static_cast<std::int32_t>(S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId)(
-        reinterpret_cast<GameSettings*>(
-            static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))),
-        nullptr));
-    S3RE_CALL(kSharedUnlock, CMenuSharedData_Unlock)(
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr);
+    const auto player = static_cast<std::int32_t>((reinterpret_cast<GameSettings*>(
+            static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))))->LocalPlayerId());
+    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->Unlock();
     if ((state == MenuNetState::kJoin || state == MenuNetState::kCreate) && player != kNoPlayer) {
-        S3RE_CALL(kSharedLock, CMenuSharedData_Lock)(
-            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr);
+        (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->Lock();
         VectorBase typed;  // filled by TakeTypedKeys
         const std::uint32_t setup = Word(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
             reinterpret_cast<GameSettings*>(
@@ -352,8 +340,7 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
                 reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
         }
         DestroyKeys(&typed);
-        S3RE_CALL(kSharedUnlock, CMenuSharedData_Unlock)(
-            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr);
+        (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->Unlock();
         if (keys.length != 0) {
             S3RE_CALL(kSendKeys, CNetSession_SendTypedKeys)(thread->session, nullptr,
                                                             reinterpret_cast<const watcom::VectorBase*>(&keys));
@@ -370,8 +357,8 @@ std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void*,
     std::uint32_t lock = 0;
     S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
         &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
-            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr)))));
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+            Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
     __try {
         Shared(thread)->net_state = static_cast<std::int32_t>(state);
         S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(
@@ -385,9 +372,8 @@ std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void*,
         S3RE_CALL(kSessionInit, NetSession_Init_5bb040)(&empty, nullptr);
         MenuSharedData* const shared = Shared(thread);
         std::memcpy(shared->session, empty.bytes, kSessionCopyBytes);
-        S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(
-            reinterpret_cast<msvc6::String*>(&shared->session_name), nullptr,
-            reinterpret_cast<const msvc6::String*>(&empty.name), 0, msvc6::detail::Npos());
+        (reinterpret_cast<msvc6::String*>(&shared->session_name))
+            ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&empty.name), 0, msvc6::detail::Npos());
         // 0x461b12..0x461bd3: the local's string destroyed inline; Init left it
         // without a buffer, so only its fields are zeroed (a local).
     } __finally {

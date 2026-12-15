@@ -91,15 +91,15 @@ void DestroyName(String* s) {
     if (old != nullptr) {
         const std::uint8_t count = static_cast<std::uint8_t>(old[-1]);
         if (count != 0 && count != kFrozen) {  // shared: split (inlined _Split)
-            S3RE_CALL(kStringTidy, msvc6::String_Tidy)(s, nullptr, 1);
-            S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars)(s, nullptr, old, msvc6::detail::Length(old));
+            s->Tidy(1);
+            s->AssignChars(old, msvc6::detail::Length(old));
         }
     }
     const std::uint32_t n = s->len < npos ? s->len : npos;  // erase(0, npos)
     if (n > 0) {
         S3RE_CALL(kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + n, s->len - n);
         const std::uint32_t rest = s->len - n;
-        if (S3RE_CALL(kStringGrow, msvc6::String_Grow)(s, nullptr, rest, 0)) {
+        if (s->Grow(rest, 0)) {
             s->len = rest;
             s->ptr[rest] = 0;
         }
@@ -141,9 +141,9 @@ void CopyName(String* to, const String* x, std::uint8_t allocator) {
         ++reinterpret_cast<std::uint8_t*>(to->ptr)[-1];
         return;
     }
-    if (S3RE_CALL(kStringGrow, msvc6::String_Grow)(to, nullptr, n, 1)) {
+    if (to->Grow(n, 1)) {
         std::memcpy(to->ptr, text, n);
-        S3RE_CALL(kStringEos, msvc6::String_Eos)(to, nullptr, n);
+        to->Eos(n);
     }
 }
 
@@ -170,7 +170,7 @@ std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void*
             to->name.ptr = nullptr;
             to->name.len = 0;
             to->name.res = 0;
-            S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(&to->name, nullptr, &from->name, 0, kCopyAll);
+            to->name.AssignSubstr(&from->name, 0, kCopyAll);
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {

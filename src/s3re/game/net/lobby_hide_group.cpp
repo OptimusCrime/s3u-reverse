@@ -60,7 +60,6 @@ constexpr std::int32_t kLineContains = 2477;
 
 constexpr std::uintptr_t kRemoveAt = 0x005e0730;        // WCValOrderedVector<CGroup>::RemoveAt
 constexpr std::uintptr_t kThrowSyncError = 0x00600170;  // Lobby::ThrowSyncError(text, file; line)
-constexpr std::uintptr_t kFromSubstr = 0x004078a0;      // string(x, pos, n, allocator)
 
 using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const void* value, std::uint32_t mode,
                                           std::int32_t* at);
@@ -80,7 +79,7 @@ void BuildCheckString(String* target, const char* text, std::uint8_t allocator) 
     msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
     const std::uint8_t copyAllocator = 0;  // the original's is an uninitialized stack byte (a temporary)
     String copy{};
-    const String* made = S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&copy, nullptr, &fromText, 0,
+    const String* made = copy.FromSubstr(&fromText, 0,
                                                                           0xFFFFFFFFu, &copyAllocator);
     msvc6::String_AssignSubstr(target, nullptr, made, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);

@@ -278,6 +278,8 @@ def check() -> int:
     import class_data  # msvc6/class_data.cpp from game/vtables.h
     if not class_data.up_to_date():
         errors.append("src/s3re/msvc6/class_data.cpp is out of date: python tools/class_data.py gen")
+    import class_methods  # the classes' methods (game/world_methods.h, ...) from the replacements
+    errors.extend(class_methods.errors())
     import game_texts  # game/texts.h against S3.EXE
     errors.extend(game_texts.findings())
     import game_variables  # the direct build's variables (S3RE_GLOBAL, game/global_access.h)

@@ -64,15 +64,8 @@ namespace s3re::msvc6 {
 void Crt_OperatorDelete();
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
-String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
@@ -92,11 +85,7 @@ void NoOp();
 // fileformats/map_file_io.cpp
 game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
                                                            std::uint32_t rethrow);
-void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
 // fileformats/map_party_setup.cpp
-std::uint32_t __fastcall CMapFile_ReadPartySetup(game::fileformats::CMapFile* self, void*, std::uint32_t subIndex,
-                                                 watcom::VectorBase* parties, watcom::VectorBase* computers,
-                                                 std::uint8_t* hasComputer);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 // framework/game_config.cpp
@@ -178,7 +167,7 @@ using DeleteFn = void(__cdecl*)(void* block);
 
 void Destroy(String* s) { S3RE_CALL(kDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(s), nullptr); }
 void TidyUnwind(String* s) { S3RE_CALL_AS(kTidyUnwind, msvc6::String_TidyFree, TidyFn)(s, nullptr, 1); }
-void Tidy(String* s, std::uint32_t built) { S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, built); }
+void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
 
 void ConstructList(std::uint8_t* list) {
     S3RE_CALL(kListCtor, WCIntVector_Construct)(list, nullptr, kListLength, kListGrow);
@@ -191,7 +180,7 @@ void SetVtable(std::uint8_t* list, std::uint32_t vtable) { std::memcpy(list, &vt
 // erase(0, npos) (unwinding: _Tidy), then _Tidy(true).
 void EraseAndFree(String* s) {
     __try {
-        S3RE_CALL(kErase, msvc6::String_Erase)(s, nullptr, 0, g_stringNpos.get());
+        s->Erase(0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
             TidyUnwind(s);
@@ -217,7 +206,7 @@ bool CdPresent(const CampaignDialogStart* dialog) {
     const String* got =
         S3RE_CALL(kPromptForCd, CDrawThread_PromptForCD)(dialog->drawThread, nullptr, &cd, which, kCdPromptFlag);
     __try {  // state 2 from here
-        present = S3RE_CALL(kCompareChars, msvc6::String_CompareText)(got, nullptr, texts::kEmpty.c_str()) != 0;
+        present = got->CompareText(texts::kEmpty.c_str()) != 0;
     } __finally {
         if (AbnormalTermination()) {
             Destroy(&cd);
@@ -258,8 +247,7 @@ void OpenMissionMap(void* map, std::int32_t mission) {
         String path;
         const String* full = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&path, left, MissionMapName(mission));
         __try {  // state 6
-            S3RE_CALL(kMapOpen, CMapFile_Open)(reinterpret_cast<game::fileformats::CMapFile*>(map), nullptr, full,
-                                               kOpenMode);
+            (reinterpret_cast<game::fileformats::CMapFile*>(map))->Open(full, kOpenMode);
         } __finally {
             if (AbnormalTermination()) {
                 Destroy(&path);
@@ -278,13 +266,13 @@ void OpenMissionMap(void* map, std::int32_t mission) {
 void AssignMapName(String* name, const char* chars) {
     String text;
     const std::uint8_t textAllocator = 0;  // an uninitialized stack byte in the original
-    S3RE_CALL(kStringFromChars, msvc6::String_FromText)(&text, nullptr, chars, &textAllocator);
+    text.FromText(chars, &textAllocator);
     __try {
         String copy;
         const std::uint8_t copyAllocator = 0;  // likewise
-        S3RE_CALL(kStringFromSubstr, msvc6::String_FromSubstr)(&copy, nullptr, &text, 0, 0xffffffffu, &copyAllocator);
+        copy.FromSubstr(&text, 0, 0xffffffffu, &copyAllocator);
         __try {
-            S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(name, nullptr, &copy, 0, g_stringNpos.get());
+            name->AssignSubstr(&copy, 0, g_stringNpos.get());
         } __finally {
             if (AbnormalTermination()) {
                 TidyUnwind(&copy);
@@ -348,9 +336,9 @@ void StartMission(std::uintptr_t self, std::uint8_t* listA, std::uint8_t* listB)
     }
     OpenMissionMap(map, dialog->mission);
     std::uint8_t flag = 0;  // ReadPartySetup's out byte (an uninitialized stack byte before)
-    S3RE_CALL(kReadPartySetup, CMapFile_ReadPartySetup)(reinterpret_cast<game::fileformats::CMapFile*>(map), nullptr, 0,
-                                                        reinterpret_cast<watcom::VectorBase*>(listA),
-                                                        reinterpret_cast<watcom::VectorBase*>(listB), &flag);
+    (reinterpret_cast<game::fileformats::CMapFile*>(map))
+        ->ReadPartySetup(0, reinterpret_cast<watcom::VectorBase*>(listA), reinterpret_cast<watcom::VectorBase*>(listB),
+                         &flag);
     StartGame(settings, map, dialog->mission, listA, listB, flag);
     S3RE_CALL_AS(kSettingsNoOp, NoOp, ThisFn)(settings, nullptr);
     PostToElement(dialog, kCommandStartMission);

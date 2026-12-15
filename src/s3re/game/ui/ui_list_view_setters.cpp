@@ -100,7 +100,6 @@ std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -251,7 +250,7 @@ void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t 
     }
     const std::uint32_t label = CellAs(self, key, type_descriptor::kCStaticText);
     msvc6::String copy{};
-    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(&copy, nullptr, text, 0, msvc6::detail::Npos());
+    copy.AssignSubstr(text, 0, msvc6::detail::Npos());
     using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, msvc6::String text);
     S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(reinterpret_cast<void*>(label), nullptr, copy);
 }

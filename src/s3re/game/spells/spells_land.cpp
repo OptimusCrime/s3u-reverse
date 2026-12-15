@@ -93,20 +93,15 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // spells/godly_events.cpp
-std::uint32_t __fastcall CGameData_HasManaForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell);
 // spells/godly_events.cpp
-void __fastcall CGameData_PayForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell);
 // map/map.cpp
-std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // map/map.cpp
-std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // environment/map_effects.cpp
 void* __fastcall MapEffect_Make_543930(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
 void* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2);  // environment/map_effects.cpp
 // environment/map_effects.cpp
-std::uint32_t __fastcall MapEffects_Add(layout::MapEffectTable* self, void*, const layout::MapEffect* effect);
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file,
                                             std::int32_t line);  // framework/win32_errors.cpp
 
@@ -118,21 +113,14 @@ using layout::MapOffset;
 using layout::Tile;
 using U = std::uint32_t;
 
-constexpr std::uintptr_t kHasManaForSpell = 0x0054b240;
-constexpr std::uintptr_t kPayForSpell = 0x0054b2b0;
-constexpr std::uintptr_t kRandom = 0x004feb70;
 constexpr std::uintptr_t kCrtRand = 0x0061f802;  // the C runtime's rand()
 constexpr std::uintptr_t kNeighbourX = 0x00503700;
 constexpr std::uintptr_t kNeighbourY = 0x00503730;
-constexpr std::uintptr_t kIsOnMap = 0x005194e0;
 constexpr std::uintptr_t kBlockTile = 0x0051b6f0;
 constexpr std::uintptr_t kUnblockTile = 0x0051b770;
 constexpr std::uintptr_t kWearPath = 0x0051b7f0;
-constexpr std::uintptr_t kTileScreenX = 0x00519610;
-constexpr std::uintptr_t kTileScreenY = 0x00519640;
 constexpr std::uintptr_t kMakeStationary = 0x00543f70;
 constexpr std::uintptr_t kMakeMoving = 0x00543930;
-constexpr std::uintptr_t kAddMapEffect = 0x005445e0;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 
 constexpr std::uintptr_t kTransformTerrainAround = 0x00548380;
@@ -152,6 +140,8 @@ constexpr U kKindBurntGround = 32;                // UpdateEnvironment, burning 
 
 constexpr U kChainStart = 0xff;  // NextTransformTerrain's "from" for the fill's start
 
+}  // namespace
+
 // The grid of TransformTerrainAround, on its stack; SpreadTerrainTransform
 // gets a pointer to it.
 constexpr std::int32_t kGridStride = 64;
@@ -163,8 +153,6 @@ struct TerrainGrid {
     std::uint8_t can_change[kGridStride][kGridStride];  // 0x0018 [gx][gy] 1 = may change, 0 = not (border)
     std::uint8_t terrain[kGridStride][kGridStride];     // 0x1018 [gx][gy] the new terrain
 };
-
-}  // namespace
 
 // Defined below; the helpers above them call them through S3RE_CALL.
 U __fastcall CGameData_IsTransformableTerrain(CGameData* world, void*, U kind, U terrain);
@@ -216,15 +204,15 @@ bool IsOneOf(U value, std::initializer_list<U> values) {
 }
 
 bool HasMana(CGameData* world, U player, U spell) {
-    return (S3RE_CALL(kHasManaForSpell, CGameData_HasManaForSpell)(world, nullptr, player, spell) & 0xff) != 0;
+    return (world->HasManaForSpell(player, spell) & 0xff) != 0;
 }
 
 void Pay(CGameData* world, U player, U spell) {
-    S3RE_CALL(kPayForSpell, CGameData_PayForSpell)(world, nullptr, player, spell);
+    world->PayForSpell(player, spell);
 }
 
 U Random(CGameData* world) {
-    return S3RE_CALL(kRandom, CGameData_Random)(world, nullptr);
+    return world->Random();
 }
 
 // NeighbourX/Y are stdcall; the original calls them with the world in ECX
@@ -251,37 +239,35 @@ Tile& TileAtMap(CGameData* world, std::int32_t x, std::int32_t y) {
 }
 
 bool IsTransformable(CGameData* world, U kind, std::uint8_t terrain) {
-    return (S3RE_CALL(kIsTransformableTerrain, CGameData_IsTransformableTerrain)(world, nullptr, kind, terrain) &
-            0xff) != 0;
+    return (world->IsTransformableTerrain(kind, terrain) & 0xff) != 0;
 }
 
 std::uint8_t NextTerrain(CGameData* world, TerrainGrid* grid, U from, U to) {
-    return static_cast<std::uint8_t>(
-        S3RE_CALL(kNextTransformTerrain, CGameData_NextTransformTerrain)(world, nullptr, grid, from, to));
+    return static_cast<std::uint8_t>(world->NextTransformTerrain(grid, from, to));
 }
 
 bool CanBorder(CGameData* world, TerrainGrid* grid, std::uint8_t a, std::uint8_t b) {
-    return (S3RE_CALL(kCanTerrainsBorder, CGameData_CanTerrainsBorder)(world, nullptr, grid, a, b) & 0xff) != 0;
+    return (world->CanTerrainsBorder(grid, a, b) & 0xff) != 0;
 }
 
 // Two map effects of a spell at (x, y), starting `delay` ticks from now
 // (SpellCreateStones: moving + stationary; SpellTreeCurse: stationary).
 void AddMovingEffect(CGameData* world, U x, U y, U delay, U a0, U graphics) {
-    const U sy = S3RE_CALL(kTileScreenY, CGameData_TileScreenY)(world, nullptr, x, y);
-    const U sx = S3RE_CALL(kTileScreenX, CGameData_TileScreenX)(world, nullptr, x, y);
+    const U sy = world->TileScreenY(x, y);
+    const U sx = world->TileScreenX(x, y);
     MapEffect effect;
     void* const tick = reinterpret_cast<void*>(static_cast<std::uintptr_t>(g_gameTick + delay));
     S3RE_CALL(kMakeMoving, MapEffect_Make_543930)(&effect, tick, a0, sx, sy, x, y, graphics);
-    S3RE_CALL(kAddMapEffect, MapEffects_Add)(&world->map_effects, nullptr, &effect);
+    world->map_effects.Add(&effect);
 }
 
 void AddStationaryEffect(CGameData* world, U x, U y, U delay, U kind) {
-    const U sy = S3RE_CALL(kTileScreenY, CGameData_TileScreenY)(world, nullptr, x, y);
-    const U sx = S3RE_CALL(kTileScreenX, CGameData_TileScreenX)(world, nullptr, x, y);
+    const U sy = world->TileScreenY(x, y);
+    const U sx = world->TileScreenX(x, y);
     MapEffect effect;
     void* const tick = reinterpret_cast<void*>(static_cast<std::uintptr_t>(g_gameTick + delay));
     S3RE_CALL(kMakeStationary, MapEffect_Make_543f70)(&effect, tick, sx, sy, kind);
-    S3RE_CALL(kAddMapEffect, MapEffects_Add)(&world->map_effects, nullptr, &effect);
+    world->map_effects.Add(&effect);
 }
 
 // rand() % 8 with C's signed remainder (rand() is never negative).
@@ -490,8 +476,7 @@ U __fastcall CGameData_TransformTerrainAround(CGameData* world, void*, U kind, s
         const std::int32_t gx = o.dx + grid.cx;
         const std::int32_t gy = o.dy + grid.cy;
         if (gx >= 0 && gx < grid.side && gy >= 0 && gy < grid.side && grid.can_change[gx][gy] != 0) {
-            S3RE_CALL(kSpreadTerrainTransform, CGameData_SpreadTerrainTransform)(
-                world, nullptr, &grid, static_cast<U>(gx), static_cast<U>(gy));
+            world->SpreadTerrainTransform(&grid, static_cast<U>(gx), static_cast<U>(gy));
         }
     }
 
@@ -512,15 +497,15 @@ U __fastcall CGameData_TransformTerrainAround(CGameData* world, void*, U kind, s
                 const MapOffset& o = world->offsets[k];
                 const U nx = static_cast<U>(o.dx + gx + grid.x0);
                 const U ny = static_cast<U>(o.dy + gy + grid.y0);
-                if (S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, nx, ny) != 0) {
+                if (world->IsOnMap(nx, ny) != 0) {
                     TileAtOffset(world, TileOffset(nx, ny)).seen_object &= static_cast<std::uint16_t>(~kSeenWornPath);
                 }
             }
             if (kind == kKindSwamp) {
                 tile.object = 0;
-                S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, static_cast<U>(tx), static_cast<U>(ty));
+                world->UnblockTile(static_cast<U>(tx), static_cast<U>(ty));
             } else if (kind == kKindSnow) {
-                S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, static_cast<U>(tx), static_cast<U>(ty));
+                world->UnblockTile(static_cast<U>(tx), static_cast<U>(ty));
             } else if (kind == kKindDesertify || kind == kKindGreenDesert || kind == kKindBurntGround) {
                 const bool keep = (tile.flags & layout::kTileBlocked) != 0 ||
                                   (tile.object >= kObjectFirstStone && tile.object <= kObjectStoneUsedUp);
@@ -538,7 +523,7 @@ U __fastcall CGameData_TransformTerrainAround(CGameData* world, void*, U kind, s
                 const std::int32_t tx = grid.x0 + gx;
                 const std::int32_t ty = grid.y0 + gy;
                 if ((TileAtMap(world, tx, ty).flags & layout::kTileBuildingFootprint) != 0) {
-                    S3RE_CALL(kWearPath, CGameData_WearPath)(world, nullptr, static_cast<U>(tx), static_cast<U>(ty));
+                    world->WearPath(static_cast<U>(tx), static_cast<U>(ty));
                 }
             }
         }
@@ -552,8 +537,7 @@ U __fastcall CGameData_SpellTransformLand(CGameData* world, void*, U player, std
     if (!HasMana(world, player, spell)) {
         return 0;
     }
-    const U changed = S3RE_CALL(kTransformTerrainAround, CGameData_TransformTerrainAround)(
-        world, nullptr, spell, static_cast<U>(x), static_cast<U>(y));
+    const U changed = world->TransformTerrainAround(spell, static_cast<U>(x), static_cast<U>(y));
     if ((changed & 0xff) != 0) {
         Pay(world, player, spell);
     }
@@ -612,11 +596,11 @@ U __fastcall CGameData_SpellCreateStones(CGameData* world, void*, U player, std:
         placed = true;
         const U r = Random(world) & 0xffff;
         tile.object = static_cast<std::uint8_t>(kObjectFirstStone + ((r * kStoneVariants) >> 16));
-        S3RE_CALL(kBlockTile, CGameData_BlockTile)(world, nullptr, static_cast<U>(tx), static_cast<U>(ty));
+        world->BlockTile(static_cast<U>(tx), static_cast<U>(ty));
         for (std::int32_t direction = 0; direction < kDirections; ++direction) {
             const U nx = NeighbourXOf(world, static_cast<U>(tx), static_cast<U>(direction));
             const U ny = NeighbourYOf(world, static_cast<U>(ty), static_cast<U>(direction));
-            S3RE_CALL(kBlockTile, CGameData_BlockTile)(world, nullptr, nx, ny);
+            world->BlockTile(nx, ny);
         }
         const U delay = EffectDelay();
         AddMovingEffect(world, static_cast<U>(tx), static_cast<U>(ty), delay, kStoneSparkleA0, kStoneSparkleGraphics);
@@ -674,7 +658,7 @@ U __fastcall CGameData_SpellTreeCurse(CGameData* world, void*, U player, std::in
         }
         ++planted;
         world->tiles[tx][ty].object = kObjectSapling;
-        S3RE_CALL(kBlockTile, CGameData_BlockTile)(world, nullptr, static_cast<U>(tx), static_cast<U>(ty));
+        world->BlockTile(static_cast<U>(tx), static_cast<U>(ty));
         AddStationaryEffect(world, static_cast<U>(tx), static_cast<U>(ty), EffectDelay(), kSpellFlashKind);
     }
     GameDebugLog(texts::kTreeCurseTreesSet, planted);

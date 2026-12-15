@@ -53,8 +53,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-std::uint32_t __fastcall String_Find(const ::s3re::msvc6::String* self, void*, const char* s, std::uint32_t pos,
-                                     std::uint32_t n);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 namespace s3re::game {
 std::uint32_t __fastcall Win32_CThread_Construct(void* self, void*, std::uint32_t a,
@@ -100,11 +98,6 @@ constexpr std::uintptr_t kFtpSessionCtor = 0x00619110;      // Win32::CFTPSessio
 constexpr std::uintptr_t kStringVectorCtor = 0x00457ea0;    // WCOrderedVectorBase<String>(10, 5)
 constexpr std::uintptr_t kUIntVectorCtor = 0x00466110;      // WCOrderedVectorBase<unsigned>(n, grow)
 constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;   // DwordVector_Assign(other)
-constexpr std::uintptr_t kStringFromCstr = 0x00407a50;      // std::string(const char*, const allocator&)
-constexpr std::uintptr_t kStringSubstr = 0x004078a0;        // std::string(const string&, pos, n, const allocator&)
-constexpr std::uintptr_t kStringFind = 0x00409b40;          // std::string::find(const char*, pos, n)
-constexpr std::uintptr_t kStringErase = 0x00407b10;         // std::string::erase(pos, n)
-constexpr std::uintptr_t kStringDefault = 0x00407880;       // std::string(const allocator&)
 constexpr std::uintptr_t kStringVectorIndex = 0x00428c80;   // WCValOrderedVector<String>::IndexCheck
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt(i, s*)
 constexpr std::uintptr_t kPtrVectorInsertAt = 0x00428d10;     // watcom::PtrVector::insertAt(i, value*)
@@ -153,19 +146,19 @@ const char* CStrOrNull(const String& s) { return s.ptr != nullptr ? s.ptr : g_st
 
 // The slash after "ftp://host": find("/", from, 1).
 std::uint32_t FindSlash(const String* s, std::uint32_t from) {
-    return S3RE_CALL(kStringFind, msvc6::String_Find)(
-        reinterpret_cast<const msvc6::String*>(s), nullptr, reinterpret_cast<const char*>(texts::kSlash.c_str()),
-        from, static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
+    return (reinterpret_cast<const msvc6::String*>(s))
+        ->Find(reinterpret_cast<const char*>(texts::kSlash.c_str()), from,
+               static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
 }
 
 // target = substr; then the temporary emptied (erase) and released.
 void AssignPiece(String* target, const String* source, std::uint32_t pos, std::uint32_t n, const void* allocator) {
     String piece{};
-    S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr)(reinterpret_cast<msvc6::String*>(&piece), nullptr,
-                                                       reinterpret_cast<const msvc6::String*>(source), pos, n,
-                                                       reinterpret_cast<const std::uint8_t*>(allocator));
+    (reinterpret_cast<msvc6::String*>(&piece))
+        ->FromSubstr(reinterpret_cast<const msvc6::String*>(source), pos, n,
+                     reinterpret_cast<const std::uint8_t*>(allocator));
     msvc6::String_AssignSubstr(target, nullptr, &piece, 0, kNpos);
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&piece), nullptr, 0, kNpos);
+    (reinterpret_cast<msvc6::String*>(&piece))->Erase(0, kNpos);
     msvc6::String_Tidy(&piece, nullptr, 1);
 }
 
@@ -199,13 +192,12 @@ void ConstructBases(std::uint32_t self, std::uint32_t owner, std::uint32_t mostD
 void SetStatusText(FtpThreadView* ftp, const void* allocator1, const void* allocator2) {
     String text{};
     String copy{};
-    S3RE_CALL(kStringFromCstr, msvc6::String_FromText)(
-        reinterpret_cast<msvc6::String*>(&text), nullptr,
-        reinterpret_cast<const char*>(texts::kFtpNoProblems.c_str()),
-        reinterpret_cast<const std::uint8_t*>(allocator1));
-    S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr)(reinterpret_cast<msvc6::String*>(&copy), nullptr,
-                                                       reinterpret_cast<const msvc6::String*>(&text), 0, kNpos,
-                                                       reinterpret_cast<const std::uint8_t*>(allocator2));
+    (reinterpret_cast<msvc6::String*>(&text))
+        ->FromText(reinterpret_cast<const char*>(texts::kFtpNoProblems.c_str()),
+                   reinterpret_cast<const std::uint8_t*>(allocator1));
+    (reinterpret_cast<msvc6::String*>(&copy))
+        ->FromSubstr(reinterpret_cast<const msvc6::String*>(&text), 0, kNpos,
+                     reinterpret_cast<const std::uint8_t*>(allocator2));
     msvc6::String_AssignSubstr(&ftp->status, nullptr, &copy, 0, kNpos);
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&text, nullptr, 1);
@@ -303,30 +295,25 @@ std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, con
     ftp->progress = 0;
     ftp->total = 0;
     ftp->done = 0;
-    S3RE_CALL(kStringDefault, msvc6::String_Default)(reinterpret_cast<msvc6::String*>(&ftp->status), nullptr,
-                                                     reinterpret_cast<const std::uint8_t*>(&mostDerived));
+    (reinterpret_cast<msvc6::String*>(&ftp->status))->Default(reinterpret_cast<const std::uint8_t*>(&mostDerived));
     const std::uint8_t uninitialized[2] = {};  // the temporaries' allocators (uninitialized in the original)
     SetStatusText(ftp, &owner, &uninitialized[0]);
     SetBaseVtables(self);
     String directory{};
     String file{};
-    S3RE_CALL(kStringDefault, msvc6::String_Default)(reinterpret_cast<msvc6::String*>(&directory), nullptr,
-                                                     reinterpret_cast<const std::uint8_t*>(&uninitialized[0]));
-    S3RE_CALL(kStringDefault, msvc6::String_Default)(reinterpret_cast<msvc6::String*>(&file), nullptr,
-                                                     reinterpret_cast<const std::uint8_t*>(&uninitialized[1]));
+    (reinterpret_cast<msvc6::String*>(&directory))->Default(reinterpret_cast<const std::uint8_t*>(&uninitialized[0]));
+    (reinterpret_cast<msvc6::String*>(&file))->Default(reinterpret_cast<const std::uint8_t*>(&uninitialized[1]));
     S3RE_CALL(kPtrVectorInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(&ftp->sizes),
                                                               nullptr, ftp->sizes.length, Word(&value));
     SplitUrl(ftp, url, &url);
     // The file: what follows the path's last slash.
     msvc6::String_AssignSubstr(&file, nullptr, &ftp->path, 0, kNpos);
-    while (S3RE_CALL(kStringFind, msvc6::String_Find)(
-               reinterpret_cast<const msvc6::String*>(&file), nullptr,
-               reinterpret_cast<const char*>(texts::kSlash.c_str()), 0,
-               static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str()))) != kNpos) {
-        const std::uint32_t slash = S3RE_CALL(kStringFind, msvc6::String_Find)(
-            reinterpret_cast<const msvc6::String*>(&file), nullptr,
-            reinterpret_cast<const char*>(texts::kSlash.c_str()), 0,
-            static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
+    while ((reinterpret_cast<const msvc6::String*>(&file))
+               ->Find(reinterpret_cast<const char*>(texts::kSlash.c_str()), 0,
+                      static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str()))) != kNpos) {
+        const std::uint32_t slash = (reinterpret_cast<const msvc6::String*>(&file))
+                                        ->Find(reinterpret_cast<const char*>(texts::kSlash.c_str()), 0,
+                                               static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
         AssignPiece(&file, &file, slash + 1, kNpos, &url);
     }
     // The path keeps the directory.
@@ -341,7 +328,7 @@ std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, con
                               sizeof(String)));
     GameDebugLog(texts::kFtpThreeStrings, CStrOrNull(ftp->host), CStrOrNull(ftp->path), CStrOrNull(*first));
     // `file` destroyed: erase, then _Tidy(true) inlined.
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&file), nullptr, 0, kNpos);
+    (reinterpret_cast<msvc6::String*>(&file))->Erase(0, kNpos);
     if (file.ptr != nullptr) {
         auto* const count = reinterpret_cast<std::uint8_t*>(file.ptr - 1);
         if (*count == 0 || *count == 0xff) {
@@ -353,7 +340,7 @@ std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, con
     file.ptr = nullptr;
     file.len = 0;
     file.res = 0;
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&directory), nullptr, 0, kNpos);
+    (reinterpret_cast<msvc6::String*>(&directory))->Erase(0, kNpos);
     msvc6::String_Tidy(&directory, nullptr, 1);
     return self;
 }

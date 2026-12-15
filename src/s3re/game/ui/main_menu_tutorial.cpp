@@ -58,10 +58,7 @@ void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
@@ -79,11 +76,7 @@ void NoOp();
 // fileformats/map_file_io.cpp
 game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
                                                            std::uint32_t rethrow);
-void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
 // fileformats/map_party_setup.cpp
-std::uint32_t __fastcall CMapFile_ReadPartySetup(game::fileformats::CMapFile* self, void*, std::uint32_t subIndex,
-                                                 watcom::VectorBase* parties, watcom::VectorBase* computers,
-                                                 std::uint8_t* hasComputer);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
@@ -172,13 +165,13 @@ std::uint32_t DestroyList(std::uint8_t* list) {
 
 void EraseAndFree(String* s) {
     __try {
-        S3RE_CALL(kErase, msvc6::String_Erase)(s, nullptr, 0, g_stringNpos.get());
+        s->Erase(0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL_AS(kTidyUnwind, msvc6::String_TidyFree, TidyFn)(s, nullptr, 1);
         }
     }
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, 1);
+    s->Tidy(1);
 }
 
 // The CD is there (PromptForCD returned a non-empty string).
@@ -188,7 +181,7 @@ bool CdPresent(const MainMenuTutorial* menu) {
     __try {
         const String* got = S3RE_CALL(kPromptForCd, CDrawThread_PromptForCD)(menu->drawThread, nullptr, &cd,
                                                                              kCdPromptMode, kCdPromptFlag);
-        present = S3RE_CALL(kCompareChars, msvc6::String_CompareText)(got, nullptr, texts::kEmpty.c_str()) != 0;
+        present = got->CompareText(texts::kEmpty.c_str()) != 0;
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL(kDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&cd), nullptr);
@@ -224,8 +217,7 @@ void OpenTutorialMap(void* map) {
         String path;
         __try {
             const String* full = S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&path, left, TutorialMapName());
-            S3RE_CALL(kMapOpen, CMapFile_Open)(reinterpret_cast<game::fileformats::CMapFile*>(map), nullptr, full,
-                                               kOpenMode);
+            (reinterpret_cast<game::fileformats::CMapFile*>(map))->Open(full, kOpenMode);
         } __finally {
             if (AbnormalTermination()) {
                 S3RE_CALL(kDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&path), nullptr);
@@ -260,9 +252,9 @@ void StartTutorial(std::uintptr_t self, std::uint8_t* listA, std::uint8_t* listB
     }
     OpenTutorialMap(map);
     std::uint8_t flag = 0;  // never read back (an uninitialized stack byte in the original)
-    S3RE_CALL(kReadPartySetup, CMapFile_ReadPartySetup)(reinterpret_cast<game::fileformats::CMapFile*>(map), nullptr, 0,
-                                                        reinterpret_cast<watcom::VectorBase*>(listA),
-                                                        reinterpret_cast<watcom::VectorBase*>(listB), &flag);
+    (reinterpret_cast<game::fileformats::CMapFile*>(map))
+        ->ReadPartySetup(0, reinterpret_cast<watcom::VectorBase*>(listA), reinterpret_cast<watcom::VectorBase*>(listB),
+                         &flag);
     const std::uint32_t race = S3RE_CALL(kHasAmazons, GameConfig_HasAmazons)(
         reinterpret_cast<const game::GameConfig*>(&g_config.get()), nullptr);
     S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(static_cast<GameSettings*>(settings), nullptr, 0, 0, 0,

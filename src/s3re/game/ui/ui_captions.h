@@ -37,7 +37,7 @@ inline void MakeCaption(msvc6::String* caption, std::uint32_t allocatorFrom) {
     msvc6::String empty = EmptyCaptionString(allocatorFrom);
     msvc6::String_AssignChars(&empty, nullptr, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
     msvc6::String copy = EmptyCaptionString(allocatorFrom);
-    S3RE_CALL(0x00401d60, msvc6::String_AssignSubstr)(&copy, nullptr, &empty, 0, kWhole);
+    copy.AssignSubstr(&empty, 0, kWhole);
     msvc6::String_AssignSubstr(caption, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&empty, nullptr, 1);

@@ -4,6 +4,7 @@
 // and "Commands and lockstep" in CLAUDE.md) that our code uses. Only these
 // fields are named; the object is much larger (its size is not known here).
 
+#include "game/class_types.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -135,6 +136,58 @@ struct CLogicThread {
     std::uint8_t game_status_sent;  // +0x674 SendGameStatusToLobby: a winner was reported (sent once unless forced); was unk674
     std::uint8_t desync_detected;  // +0x675 set by ExecuteCommands 0xfb when another player's RNG history word (0x7dfb58) differs ("Desync!")
     std::uint8_t unk676[2];
+
+    // <generated methods: python tools/class_methods.py gen>
+    void AdvanceTutorialStep();
+    std::uint32_t AgeMessages();
+    std::uint32_t ChatInputChar(std::uint32_t character);
+    std::uint32_t ChatInputKey(std::uint32_t key);
+    std::uint8_t CheckGameEnd();
+    void CheckLobbyConnections();
+    std::int32_t CheckVictoryConditions();
+    std::uint32_t ClearMessages();
+    std::uint32_t ClearPendingUiRefresh();
+    std::uint32_t ClearSelection();
+    std::uint32_t CommitMultiplayerSave();
+    std::uint32_t CountMilitaryBuildings(std::int32_t* out);
+    std::uint32_t CountTilesOwnedBy(std::uint32_t player, const std::int32_t* points, std::int32_t count);
+    std::uint32_t CountTilesOwnedByEither(std::uint32_t playerA, std::uint32_t playerB, const std::int32_t* points, std::int32_t count);
+    std::uint32_t DiscardMultiplayerTempSave();
+    void DrawBuildingRouteOverlay(std::uint32_t building);
+    std::uint32_t DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
+    std::uint32_t DrawWorkAreaOverlay(std::uint32_t building);
+    std::uint32_t ExecuteCommands();
+    void FinishGame();
+    std::uint32_t GoodsPriorityPosition(std::uint32_t area, std::uint32_t good);
+    bool IsBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t type, std::int32_t player);
+    void LoadSaveGame(fileformats::CMapFile* file);
+    void OnExit();
+    void OnStart();
+    void PlayNextMusicTrack();
+    void PollLobbyChat();
+    void PollLobbyStatus();
+    std::uint32_t PrepareDrawData(std::uint32_t force);
+    void ProcessEvents();
+    std::uint32_t PublishDrawData();
+    std::uint32_t PushUiFeedback(std::uint32_t value);
+    std::uint32_t ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, msvc6::String* label, msvc6::String* race, msvc6::String* date);
+    bool SaveGame(const msvc6::String* name);
+    std::uint32_t SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot);
+    std::uint32_t SelectSettlerGroup(std::uint32_t group);
+    std::uint32_t SelectSettlersOfType(std::uint32_t type, std::uint32_t mode);
+    void SendGameStatusToLobby(std::uint32_t force);
+    std::uint32_t Setup(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
+    void ShowTutorialText(const msvc6::WString* text, std::int32_t kind);
+    void StartMusic(std::int32_t playlist);
+    void StopMusic();
+    std::uint32_t StoreSettlerGroup(std::uint32_t slot);
+    std::uint32_t SumGoldPerPlayer(std::int32_t* out);
+    std::uint32_t SumGoodsNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t good, std::int32_t player);
+    std::uint32_t TakeDrawRequest();
+    std::uint32_t UpdateGroupMenu(std::uint32_t group);
+    void UpdateLobby();
+    void UpdateTutorial();
+    // </generated methods>
 };
 
 #pragma pack(pop)
@@ -212,3 +265,5 @@ struct LogicRecord24 {
 static_assert(sizeof(LogicRecord24) == 0x24);
 
 }  // namespace s3re::game
+
+#include "game/logic/logic_thread_methods.h"

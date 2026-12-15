@@ -66,11 +66,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __fastcall WString_Tidy(::s3re::msvc6::WString* self, void*, std::uint32_t built);  // msvc6/wstring.cpp
 void __cdecl Std_Xlen();                                                                 // msvc6/std_xthrow.cpp
 std::size_t __cdecl Crt_wcslen(const wchar_t* text);                                     // msvc6/crt_misc.cpp
-::s3re::msvc6::WString* __fastcall WString_AssignChars(::s3re::msvc6::WString* self, void*, const std::uint16_t* s,
-                                                       std::uint32_t n);  // msvc6/wstring_assign_chars.cpp
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct UShortVectorBase;
@@ -107,10 +104,6 @@ namespace {
 using msvc6::WString;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kWStringTidy = 0x004286d0;         // _Tidy(built)
-constexpr std::uintptr_t kWStringGrow = 0x004288a0;         // _Grow(n, trim)
-constexpr std::uintptr_t kWStringAssign = 0x00428400;       // assign(x, pos, n)
-constexpr std::uintptr_t kWStringAssignChars = 0x004a0f50;  // assign(const ushort*, n)
 constexpr std::uintptr_t kWcslen = 0x0061fe1b;
 constexpr std::uintptr_t kXlen = 0x0061e4fa;                 // std::_Xlen
 constexpr std::uintptr_t kPlusChar = 0x004a1240;             // WString_PlusChar (below)
@@ -144,8 +137,7 @@ std::uint32_t Word(const void* p) {
 
 // assign(x, pos, n) on a 16-bit string.
 void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
-    S3RE_CALL(kWStringAssign, msvc6::WString_AssignSubstr)(reinterpret_cast<msvc6::WString*>(self), nullptr,
-                                                           reinterpret_cast<const msvc6::WString*>(x), pos, n);
+    (reinterpret_cast<msvc6::WString*>(self))->AssignSubstr(reinterpret_cast<const msvc6::WString*>(x), pos, n);
 }
 // The inlined assign(const wstring&): assign(x, 0, npos).
 void AssignWhole(WString* self, const WString* x) {
@@ -160,7 +152,7 @@ void InitEmpty(WString* s, std::uint8_t allocator) {
 }
 // The inlined destructor: _Tidy(true) (one reference less, or freed).
 void Release(WString* s) {
-    S3RE_CALL(kWStringTidy, msvc6::WString_Tidy)(reinterpret_cast<msvc6::WString*>(s), nullptr, 1);
+    (reinterpret_cast<msvc6::WString*>(s))->Tidy(1);
 }
 
 DirkPlayer* Setup(std::uintptr_t self) {
@@ -231,9 +223,7 @@ WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uin
         S3RE_CALL(kXlen, msvc6::Std_Xlen)();
     }
     const std::uint32_t length = local.len + 1;
-    if (static_cast<std::uint32_t>(S3RE_CALL(kWStringGrow, msvc6::WString_Grow)(
-            reinterpret_cast<msvc6::WString*>(&local), nullptr, length, 0)) &
-        0xff) {
+    if (static_cast<std::uint32_t>((reinterpret_cast<msvc6::WString*>(&local))->Grow(length, 0)) & 0xff) {
         local.ptr[local.len] = static_cast<std::uint16_t>(ch);
         local.len = length;
         local.ptr[length] = 0;
@@ -266,9 +256,7 @@ std::uint32_t __fastcall DirkPlayer_TypeChatKey(std::uintptr_t self, void*, std:
         const std::uint16_t* const text = g_setupWideText.get();
         const std::uint32_t length = static_cast<std::uint32_t>(
             S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(reinterpret_cast<const wchar_t*>(text)));
-        S3RE_CALL(kWStringAssignChars, msvc6::WString_AssignChars)(
-            reinterpret_cast<msvc6::WString*>(&line), nullptr, reinterpret_cast<const std::uint16_t*>(text),
-            length);
+        (reinterpret_cast<msvc6::WString*>(&line))->AssignChars(reinterpret_cast<const std::uint16_t*>(text), length);
         if (S3RE_CALL(kIsAttached, CSoundData_IsEnabled)(setup, nullptr) & 0xff) {
             S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(reinterpret_cast<watcom::VectorBase*>(keys),
                                                                        nullptr, 0);
@@ -281,7 +269,7 @@ std::uint32_t __fastcall DirkPlayer_TypeChatKey(std::uintptr_t self, void*, std:
         if (length > 0) {
             WString shorter;
             shorter.allocator = localAllocator;
-            S3RE_CALL(kWStringTidy, msvc6::WString_Tidy)(reinterpret_cast<msvc6::WString*>(&shorter), nullptr, 0);
+            (reinterpret_cast<msvc6::WString*>(&shorter))->Tidy(0);
             Assign(&shorter, &line, 0, length - 1);
             AssignWhole(&line, &shorter);
             Release(&shorter);

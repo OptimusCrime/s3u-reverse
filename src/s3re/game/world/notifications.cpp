@@ -35,8 +35,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 layout::MapEffectTable* __fastcall MapEffects_Construct(layout::MapEffectTable* self, void*);  // environment/map_effect_queries.cpp
-std::int32_t __fastcall MapEffects_SetMapSize(layout::MapEffectTable* self, void* edx, std::int32_t a,
-                                              std::int32_t b);  // environment/map_effects.cpp
 std::uint32_t __fastcall MapEffects_Spawn_5450d0(layout::MapEffectTable* self, void* edx, std::uint32_t a1,
                                                  std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                  std::uint32_t a5);  // environment/map_effects.cpp
@@ -290,7 +288,7 @@ void CompareGoTo(test::Context& ctx, GoToFn candidate, int cases) {
     // are added to it).
     full.Both([](CGameData* w) {
         S3RE_CALL(0x005442c0, MapEffects_Construct)(&w->map_effects, nullptr);
-        S3RE_CALL(0x00544320, MapEffects_SetMapSize)(&w->map_effects, nullptr, 384, 200);
+        w->map_effects.SetMapSize(384, 200);
     });
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t list = 1 + ctx.rng().Below(4);

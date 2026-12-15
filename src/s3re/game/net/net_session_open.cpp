@@ -37,10 +37,6 @@
 namespace s3re::game {
 std::uint32_t __fastcall DirectX_CDirectPlay_DPGetCaps(void* self, void*, std::uint32_t a,
                                                        std::uint32_t b);  // game/framework/directx_play.cpp
-std::uint32_t __fastcall GameSettings_HumanPlayerCount(::s3re::game::GameSettings* self,
-                                                       void*);  // game/ui/game_settings_counts.cpp
-std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const ::s3re::game::GameSettings* self,
-                                                       void*);  // game/ui/game_settings_access.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_Open(
     void* self, void*, std::uint32_t desc, std::uint32_t flags);  // game/framework/directx_netsession_game.cpp
 const void* __fastcall DirectX_CRunningSession_GetInstance(void* self,
@@ -134,20 +130,19 @@ std::uint32_t __fastcall CNetSession_OpenGame(std::uint32_t self, void*, std::ui
     desc.size = kDescBytes;
     desc.flags = kSessionMigrateHost | kSessionKeepAlive;
     std::memcpy(desc.application, &g_applicationGuid.get(), sizeof(desc.application));
-    desc.max_players = S3RE_CALL(kHumanPlayerCount, GameSettings_HumanPlayerCount)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())), nullptr);
+    desc.max_players =
+        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))->HumanPlayerCount();
     desc.name = TextOf(name);
     desc.password = TextOf(password);
     desc.user[0] = g_buildInfo.get()[0];
     desc.user[1] = g_buildInfo.get()[1];
     desc.user[2] = static_cast<std::uint32_t>(g_versionNumber.get());
-    desc.user[3] =
-        (static_cast<std::uint32_t>(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons)(
-             reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())),
-             nullptr)) &
-         0xff) != 0
-            ? 1
-            : 0;
+    desc.user[3] = (static_cast<std::uint32_t>(
+                        (reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
+                            ->RandomRaceAmazons()) &
+                    0xff) != 0
+                       ? 1
+                       : 0;
     const auto* const netSession = reinterpret_cast<const NetSessionView*>(static_cast<std::uintptr_t>(self));
     if (netSession->version >= kProtocolVersion && (caps.flags & kCapsGuaranteedSupported) == 0) {
         desc.flags |= kSessionDirectPlayProtocol;

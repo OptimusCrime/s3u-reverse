@@ -23,6 +23,7 @@
 #include "game/layout.h"
 #include "game/settlers/settler_groups.h"
 #include "game/texts.h"
+#include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -35,11 +36,9 @@
 namespace s3re::game {
 
 // Our replacement called here (S3RE_CALL, game/call.h; environment/map_effects.cpp).
-std::int32_t __fastcall MapEffects_SetMapSize(layout::MapEffectTable* self, void* edx, std::int32_t a, std::int32_t b);
 
 namespace {
 
-constexpr std::uintptr_t kSetMapSize = 0x00544320;  // MapEffects::SetMapSize (a, b), ECX = the table
 constexpr std::int32_t kEffectMargin = 200;          // its second argument (pixels around the map)
 constexpr std::int32_t kStartCursorMode = 6;
 constexpr std::uint32_t kStartLandscapeStep = 13;
@@ -88,8 +87,7 @@ std::uint32_t __fastcall CGameData_FinishInitialising(CGameData* world, void*) {
     std::memset(&g_settlerGroupChanged.get(), 0, sizeof(g_settlerGroupChanged.get()));
     std::memset(GlobalSettlerGroups().counts, 0, sizeof(GlobalSettlerGroups().counts));
     g_currentSettlerGroup = 0;
-    S3RE_CALL(kSetMapSize, MapEffects_SetMapSize)(&world->map_effects, nullptr, static_cast<std::int32_t>(world->map_size),
-                                                kEffectMargin);
+    world->map_effects.SetMapSize(static_cast<std::int32_t>(world->map_size), kEffectMargin);
     world->chart_max = 0;
     if (world->objectives_enabled != 0) {
         world->ui_selection_mode = kObjectivesMenu;

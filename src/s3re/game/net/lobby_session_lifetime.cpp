@@ -251,10 +251,9 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
         DestroyMember(object, member, state);
     }
     *state = kStateTextErase;
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(object + kText1a8), nullptr, 0,
-                                                 msvc6::detail::Npos());
+    (reinterpret_cast<msvc6::String*>(object + kText1a8))->Erase(0, msvc6::detail::Npos());
     *state = kStateTextTidy;
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(object + kText1a8), nullptr, 1);
+    (reinterpret_cast<msvc6::String*>(object + kText1a8))->Tidy(1);
     for (const Member& member : kMembersAfterText) {
         DestroyMember(object, member, state);
     }

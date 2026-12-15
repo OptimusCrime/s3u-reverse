@@ -77,27 +77,11 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // buildings/building_sites.cpp
-std::uint32_t __fastcall CGameData_AddBuildingSite(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
-                                                   std::uint32_t player, std::uint32_t type);
 // buildings/building_done.cpp
-void __fastcall CGameData_BuildingDone(CGameData* world, void*, std::uint32_t buildingId);
-std::uint32_t __fastcall CGameData_DropGoodNear(CGameData* world, void*, std::uint32_t good, std::uint32_t amount,
-                                                std::uint32_t x, std::uint32_t y);  // economy/pile_goods_moves.cpp
 // world/player_queries.cpp
-std::uint32_t __fastcall CGameData_FindPlayerByField0C(CGameData* world, void*, std::uint32_t value);
-std::uint32_t __fastcall CGameData_IsFreeSmallTowerSite(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
-                                                        std::uint32_t y);  // buildings/building_sites.cpp
 // buildings/building_sites.cpp
-std::uint32_t __fastcall CGameData_IsGoodStartPosition(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
-                                                       std::uint32_t y, std::uint32_t attempts);
 // map/territory.cpp
-std::uint32_t __fastcall CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_SpawnSettlersAround(CGameData* world, void*, std::uint32_t count, std::uint32_t type,
-                                                       std::uint32_t player, std::uint32_t x,
-                                                       std::uint32_t y);  // settlers/settler_spawn.cpp
 // map/terrain_updates.cpp
-std::uint32_t __fastcall CGameData_UpdateShadeAround(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall GameSettings_StartGoods(const GameSettings* self, void*);  // ui/game_settings.cpp
 
 namespace {
 
@@ -112,22 +96,7 @@ using S = SettlerType;
 
 // The callees, at their S3.EXE addresses (all replaced; called there so
 // that tests and the emulator can probe them).
-constexpr std::uintptr_t kStartGoods = 0x00412300;           // GameSettings, () -> level
-constexpr std::uintptr_t kBuildingDone = 0x004dbc50;         // (building)
-constexpr std::uintptr_t kAddBuildingSite = 0x004dd280;      // (x, y, player, type) -> building
-constexpr std::uintptr_t kDropGoodNear = 0x005046b0;         // (good, amount, x, y)
-constexpr std::uintptr_t kCreateSettler = 0x0050c9e0;        // (x, y, type, player) -> settler
-constexpr std::uintptr_t kSpawnSettlersAround = 0x0050cb20;  // (count, type, player, x, y)
-constexpr std::uintptr_t kUpdateShadeAround = 0x00519670;    // (x, y)
-constexpr std::uintptr_t kRecalculateTerritory = 0x00519a90; // (x, y)
-constexpr std::uintptr_t kBlockTile = 0x0051b6f0;            // (x, y)
-constexpr std::uintptr_t kWearPath = 0x0051b7f0;             // (x, y)
-constexpr std::uintptr_t kRandom = 0x004feb70;               // () -> 0..0x7fff
 constexpr std::uintptr_t kTileDistance = 0x004ff320;         // stdcall (x1, y1, x2, y2), ECX = world
-constexpr std::uintptr_t kFindPlayerByTeam = 0x00507f10;     // FindPlayerByField0C (team) -> player or -1
-constexpr std::uintptr_t kIsGoodStartPosition = 0x005081a0;  // (player, x, y, attempt)
-constexpr std::uintptr_t kIsFreeSmallTowerSite = 0x00508420; // (player, x, y)
-constexpr std::uintptr_t kPlaceTown = 0x00506cf0;            // (player, x, y)
 
 // TileDistance: stdcall, called with ECX = world. A __fastcall with the
 // world in ECX and the four values on the stack (callee-popped) is the same
@@ -214,8 +183,7 @@ constexpr SettlerGroup kHighDonkeys = {6, S::Donkey, 3, 6};
 constexpr SettlerGroup kComputerSoldiers = {10, S::Swordsman1, 8, 16};
 
 void Spawn(CGameData* world, std::uint32_t player, std::uint32_t x, std::uint32_t y, const SettlerGroup& group) {
-    S3RE_CALL(kSpawnSettlersAround, CGameData_SpawnSettlersAround)(world, nullptr, group.count, Value(group.type),
-                                                                   player, x + group.dx, y + group.dy);
+    world->SpawnSettlersAround(group.count, Value(group.type), player, x + group.dx, y + group.dy);
 }
 
 template <std::size_t SettlerCount, std::size_t GoodsCount>
@@ -225,7 +193,7 @@ void PlaceStartGoods(CGameData* world, std::uint32_t player, std::uint32_t x, st
         Spawn(world, player, x, y, group);
     }
     for (const GoodsDrop& drop : goods) {
-        S3RE_CALL(kDropGoodNear, CGameData_DropGoodNear)(world, nullptr, Value(drop.good), drop.amount, x, y);
+        world->DropGoodNear(Value(drop.good), drop.amount, x, y);
     }
 }
 
@@ -240,9 +208,9 @@ void MarkStartFootprint(CGameData* world, std::uint32_t race, std::uint32_t x, s
         const std::uint32_t tx = p[0] + x;
         const std::uint32_t ty = p[1] + y;
         TileAtOffset(world, TileOffset(tx, ty)).flags |= layout::kTileBuildingFootprint;
-        S3RE_CALL(kBlockTile, CGameData_BlockTile)(world, nullptr, tx, ty);
+        world->BlockTile(tx, ty);
         TileAtOffset(world, TileOffset(tx, ty)).object = 0;
-        S3RE_CALL(kWearPath, CGameData_WearPath)(world, nullptr, tx, ty);
+        world->WearPath(tx, ty);
     }
     ++p;
     while (*p != kMarkEnd) {
@@ -252,7 +220,7 @@ void MarkStartFootprint(CGameData* world, std::uint32_t race, std::uint32_t x, s
         const std::uint32_t tx = p[0] + x;
         const std::uint32_t ty = p[1] + y;
         TileAtOffset(world, TileOffset(tx, ty)).flags |= layout::kTileBuildingFootprint;
-        S3RE_CALL(kWearPath, CGameData_WearPath)(world, nullptr, tx, ty);
+        world->WearPath(tx, ty);
         p += 2;
     }
 }
@@ -268,8 +236,7 @@ void ApplyLevelledHeights(CGameData* world, std::uint32_t x, std::uint32_t y) {
     }
     for (std::int32_t j = 0; j < kGrid; ++j) {
         for (std::int32_t i = 0; i < kGrid; ++i) {
-            S3RE_CALL(kUpdateShadeAround, CGameData_UpdateShadeAround)(world, nullptr, x + i - kGridCentre,
-                                                                       y + j - kGridCentre);
+            world->UpdateShadeAround(x + i - kGridCentre, y + j - kGridCentre);
         }
     }
 }
@@ -277,8 +244,7 @@ void ApplyLevelledHeights(CGameData* world, std::uint32_t x, std::uint32_t y) {
 // 0x506eed..0x506f4e: the first soldier sits in the tower.
 void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t player, std::uint32_t x,
                         std::uint32_t y) {
-    const std::uint32_t settler =
-        S3RE_CALL(kCreateSettler, CGameData_CreateSettler)(world, nullptr, x, y, Value(S::Swordsman1), player);
+    const std::uint32_t settler = world->CreateSettler(x, y, Value(S::Swordsman1), player);
     world->buildings[building].garrison = static_cast<std::uint16_t>(settler);
     Settler& soldier = world->settlers[settler];
     soldier.next = 0;
@@ -298,17 +264,16 @@ using PlaceTownFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std:
 std::uint32_t __fastcall CGameData_PlaceTown(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
                                              std::uint32_t y) {
     GameDebugLog(texts::kPlacingTown, player, x, y);
-    const std::uint32_t building =
-        S3RE_CALL(kAddBuildingSite, CGameData_AddBuildingSite)(world, nullptr, x, y, player, Value(kStartBuilding));
+    const std::uint32_t building = world->AddBuildingSite(x, y, player, Value(kStartBuilding));
     Player& record = world->players[player];
     MarkStartFootprint(world, static_cast<std::uint32_t>(record.race), x, y);
     ApplyLevelledHeights(world, x, y);
-    S3RE_CALL(kBuildingDone, CGameData_BuildingDone)(world, nullptr, building);
+    world->BuildingDone(building);
     world->buildings[building].garrison = kNoGarrison;
-    S3RE_CALL(kRecalculateTerritory, CGameData_RecalculateTerritory)(world, nullptr, x, y);
+    world->RecalculateTerritory(x, y);
     GarrisonStartTower(world, building, player, x, y);
 
-    const std::uint32_t level = S3RE_CALL(kStartGoods, GameSettings_StartGoods)(&g_gameSettings, nullptr);
+    const std::uint32_t level = g_gameSettings->StartGoods();
     if (level == kGoodsLow) {
         PlaceStartGoods(world, player, x, y, kLowSettlers, kLowGoods);
     } else if (level == kGoodsMapOwn || level == kGoodsMedium) {
@@ -357,26 +322,25 @@ struct Position {
 };
 
 std::uint32_t FindMirrorPlayer(CGameData* world, std::uint32_t team) {
-    return S3RE_CALL(kFindPlayerByTeam, CGameData_FindPlayerByField0C)(world, nullptr, team);
+    return world->FindPlayerByField0C(team);
 }
 
 bool IsGoodStart(CGameData* world, std::uint32_t player, Position at, std::uint32_t attempt) {
-    return S3RE_CALL(kIsGoodStartPosition, CGameData_IsGoodStartPosition)(world, nullptr, player, at.x, at.y,
-                                                                          attempt) != 0;
+    return world->IsGoodStartPosition(player, at.x, at.y, attempt) != 0;
 }
 
 bool IsFreeSite(CGameData* world, std::uint32_t player, Position at) {
-    return S3RE_CALL(kIsFreeSmallTowerSite, CGameData_IsFreeSmallTowerSite)(world, nullptr, player, at.x, at.y) != 0;
+    return world->IsFreeSmallTowerSite(player, at.x, at.y) != 0;
 }
 
 void PlaceTownAt(CGameData* world, std::uint32_t player, Position at) {
-    S3RE_CALL(kPlaceTown, CGameData_PlaceTown)(world, nullptr, player, at.x, at.y);
+    world->PlaceTown(player, at.x, at.y);
 }
 
 // 0x50753c..0x507565: one random coordinate (signed arithmetic as the
 // original's imul / cdq / sar).
 std::uint32_t RandomCoordinate(CGameData* world, std::int32_t margin) {
-    const std::uint32_t r = S3RE_CALL(kRandom, CGameData_Random)(world, nullptr) & 0xffff;
+    const std::uint32_t r = world->Random() & 0xffff;
     const std::int32_t span = static_cast<std::int32_t>(world->map_size) - 2 * margin + 1;
     const auto product = static_cast<std::int32_t>(r * static_cast<std::uint32_t>(span));
     return static_cast<std::uint32_t>(product / 65536 + margin);

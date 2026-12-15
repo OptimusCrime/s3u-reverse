@@ -128,7 +128,6 @@ constexpr std::uintptr_t kWriteDword = 0x006038e0;            // Lobby::CLMGener
 constexpr std::uintptr_t kWriteString = 0x00602830;           // Lobby::CLMGeneric::WriteString (ours)
 constexpr std::uintptr_t kReadDword = 0x00602e20;             // Lobby::CLMGeneric::ReadDword (ours)
 constexpr std::uintptr_t kReadString = 0x00602af0;            // Lobby::CLMGeneric::ReadString (ours)
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;    // std::string::assign(x, pos, n) (ours)
 constexpr std::uintptr_t kObjectConstruct = 0x00610320;       // Win32::CObject::CObject (ours)
 constexpr std::uintptr_t kObjectDestroy = 0x00610330;         // Win32::CObject::~CObject (ours)
 constexpr std::uintptr_t kFstreamConstruct = 0x0061d1cb;      // MSVCIRT fstream::fstream() (platform)
@@ -284,9 +283,8 @@ std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uin
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(
-        reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(resultAddress)), nullptr,
-        reinterpret_cast<const msvc6::String*>(&text), 0, 0xffffffffu);
+    (reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(resultAddress)))
+        ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&text), 0, 0xffffffffu);
     // The local's destructor, inlined: erase(0, npos), then drop its buffer.
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
     if (text.ptr != nullptr) {

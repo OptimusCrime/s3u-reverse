@@ -69,10 +69,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
-std::uint32_t __fastcall CMapFile_ReleaseChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                               std::uint32_t subIndex);
-std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex);
 // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 
@@ -152,8 +148,6 @@ struct RandomMapChunkValues {
 #pragma pack(pop)
 static_assert(sizeof(RandomMapChunkValues) == 0x18);
 
-constexpr std::uintptr_t kGetChunkAddress = 0x004a60f0;      // Dirk::CMapFile::GetChunk (verified)
-constexpr std::uintptr_t kReleaseChunkAddress = 0x004a6310;  // Dirk::CMapFile::ReleaseChunk (verified)
 
 // Purpose: Gives the network session the random map's parameters (size,
 // symmetry, seed) and the game's seed.
@@ -161,13 +155,13 @@ void __fastcall GameSettings_RandomMapParams(const GameSettings* self, void*, st
                                              std::uint32_t* field0c, std::uint32_t* symmetry,
                                              std::uint32_t* mapSeed, std::uint32_t* settingsSeed) {
     const auto* chunk = reinterpret_cast<const RandomMapChunkValues*>(
-        S3RE_CALL(kGetChunkAddress, CMapFile_GetChunk)(self->map_file, nullptr, kRandomMapChunkType, 0));
+        self->map_file->GetChunk(kRandomMapChunkType, 0));
     if (chunk != nullptr) {
         *mapSize = chunk->map_size;
         *field0c = chunk->field0c;
         *symmetry = chunk->symmetry;
         *mapSeed = chunk->seed;
-        S3RE_CALL(kReleaseChunkAddress, CMapFile_ReleaseChunk)(self->map_file, nullptr, kRandomMapChunkType, 0);
+        self->map_file->ReleaseChunk(kRandomMapChunkType, 0);
     }
     // 0x436fcd: the seed is read as a dword (the word +0x88 and the two
     // bytes after it).

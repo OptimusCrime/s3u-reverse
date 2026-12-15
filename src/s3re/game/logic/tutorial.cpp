@@ -58,7 +58,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CLogicThread_ClearMessages(CLogicThread* self, void*);  // logic/logic_thread_members.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 void __fastcall CGameData_StartTutorialWait(CGameData* world, void*);  // logic/ui_state.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
@@ -85,7 +84,6 @@ using msvc6::WString;
 
 constexpr std::uintptr_t kClearMessages = 0x0051e650;      // CLogicThread::ClearMessages
 constexpr std::uintptr_t kShowMessage = 0x0051e440;        // CLogicThread::ShowMessage(wstring, kind)
-constexpr std::uintptr_t kSubstrConstruct = 0x00541410;    // wstring(const wstring&, pos, n, const allocator&)
 constexpr std::uintptr_t kStartTutorialWait = 0x00515af0;  // CGameData::StartTutorialWait
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress(id, language)
 constexpr std::uintptr_t kWiden = 0x0060b840;              // NarrowToWideString (fastcall wide out, narrow)
@@ -285,7 +283,7 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
 void __fastcall CLogicThread_UpdateTutorial(CLogicThread* self, void* /*edx*/) {
     const std::int32_t step = self->world->tutorial_step;
     if (step == 0 || TutorialGoalReached(self, step)) {
-        S3RE_CALL(kAdvanceTutorialStep, CLogicThread_AdvanceTutorialStep)(self, nullptr);
+        self->AdvanceTutorialStep();
     }
 }
 
@@ -293,7 +291,7 @@ void __fastcall CLogicThread_UpdateTutorial(CLogicThread* self, void* /*edx*/) {
 // most 75 characters at spaces, the first four lines shown.
 void __fastcall CLogicThread_ShowTutorialText(CLogicThread* self, void* /*edx*/, const WString* text,
                                               std::int32_t kind) {
-    S3RE_CALL(kClearMessages, CLogicThread_ClearMessages)(self, nullptr);
+    self->ClearMessages();
     std::uint32_t length = text->len;
     std::int32_t line = 0;
     for (std::uint32_t pos = 0; pos < length; ++line) {
@@ -314,7 +312,7 @@ void __fastcall CLogicThread_ShowTutorialText(CLogicThread* self, void* /*edx*/,
             }
             WString part;
             const std::uint8_t allocator = 0;
-            S3RE_CALL(kSubstrConstruct, msvc6::WString_SubstrConstruct)(&part, nullptr, text, pos, end - pos, &allocator);
+            part.SubstrConstruct(text, pos, end - pos, &allocator);
             S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, part, lineKind);
         }
         length = text->len;
@@ -342,7 +340,7 @@ void __fastcall CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* /*edx
     }
     WString wide;
     const WString* widened = S3RE_CALL(kWiden, NarrowToWideString)(&wide, &narrow);
-    S3RE_CALL(kShowTutorialText, CLogicThread_ShowTutorialText)(self, nullptr, widened, entry.kind);
+    self->ShowTutorialText(widened, entry.kind);
     DestroyWide(&wide);
     framework::EraseAndFree(&narrow);
 }

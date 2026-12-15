@@ -99,14 +99,9 @@ std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void*);   // game/framework/directx_com_start.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
-void* __fastcall CMenuSharedData_GetLock(::s3re::game::MenuSharedData*, void*);  // game/net/menu_shared_data.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
 std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self,
                                                      void*);  // game/net/menu_net_thread_enter.cpp
-std::uint32_t __fastcall CMenuSharedData_Lock(::s3re::game::MenuSharedData*,
-                                              void*);  // game/net/menu_shared_data.cpp
-std::uint32_t __fastcall CMenuSharedData_Unlock(::s3re::game::MenuSharedData*,
-                                                void*);  // game/net/menu_shared_data.cpp
 std::uint32_t __fastcall CNetSession_SendAliveToPlayers(std::uintptr_t self,
                                                         void*);  // game/net/net_session_send_alive.cpp
 }  // namespace s3re::game
@@ -149,8 +144,6 @@ constexpr std::uintptr_t kErrorHook = 0x0059f200;            // the Watcom conta
 constexpr std::uintptr_t kRemoveWaitable = 0x00462ff0;       // Menu_RemoveWaitable (ours)
 constexpr std::uintptr_t kMenu460e80 = 0x00460e80;           // Menus::CNetThread::EnterSession (ours)
 constexpr std::uintptr_t kSessionPoll = 0x004715b0;          // CNetSession::SendAliveToPlayers (ours)
-constexpr std::uintptr_t kStringErase = 0x00407b10;          // std::string::erase (ours)
-constexpr std::uintptr_t kStringTidy = 0x00402170;           // std::string::_Tidy (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kUIntVectorDestroy = S3RE_CODE(0x00458590, WCUIntVector_Destroy);    // ~WCBareVectorBase<unsigned int> (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00414770, StringVectorDestructor_414770);  // ~WCBareVectorBase<String> (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kInternetHandleDestroy = S3RE_CODE(0x00618560, Win32_CInternetHandle_Destroy);  // Win32::CInternetHandle::~CInternetHandle (ours)
@@ -255,8 +248,7 @@ void AppendToList(MenuNetThread* thread, std::uint32_t element) {
 
 // erase() and the inlined _Tidy(true) (CFTPThread's string at - 0x6c).
 void EraseAndTidyInline(String* s) {
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(s), nullptr, 0,
-                                                 msvc6::detail::Npos());
+    (reinterpret_cast<msvc6::String*>(s))->Erase(0, msvc6::detail::Npos());
     if (s->ptr != nullptr) {
         msvc6::detail::Release(s->ptr);
     }
@@ -267,9 +259,8 @@ void EraseAndTidyInline(String* s) {
 
 // erase() and _Tidy(true) through their out-of-line members.
 void EraseAndTidy(String* s) {
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(s), nullptr, 0,
-                                                 msvc6::detail::Npos());
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(s), nullptr, 1);
+    (reinterpret_cast<msvc6::String*>(s))->Erase(0, msvc6::detail::Npos());
+    (reinterpret_cast<msvc6::String*>(s))->Tidy(1);
 }
 
 }  // namespace
@@ -362,8 +353,8 @@ std::uint32_t __fastcall MenuCNetThread_OnStart(std::uintptr_t self, void*) {
     std::uint32_t lock = 0;  // a Win32::CLock on the stack
     S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
         &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
-            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr)))));
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+            Address((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
     __try {
         AppendToList(thread, *reinterpret_cast<const std::uint32_t*>(thread->shared));  // raw-ok: CMenuSharedData +0
         AppendToList(thread, thread->timer);
@@ -384,11 +375,9 @@ std::uint32_t __fastcall MenuCNetThread_OnStart(std::uintptr_t self, void*) {
 // polled (at once while the countdown lasts, then every 2.5 seconds).
 std::uint32_t __fastcall MenuCNetThread_PollSession(std::uintptr_t self, void*) {
     MenuNetThread* const thread = AsThread(self);
-    S3RE_CALL(kSharedLock, CMenuSharedData_Lock)(
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr);
+    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->Lock();
     const std::uint32_t state = *reinterpret_cast<const std::uint32_t*>(thread->shared + 8);  // raw-ok: CMenuSharedData +8
-    S3RE_CALL(kSharedUnlock, CMenuSharedData_Unlock)(
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr);
+    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->Unlock();
     if (state != kStateJoin && state != kStateCreate) {
         return 0;
     }

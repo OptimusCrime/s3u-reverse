@@ -110,6 +110,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
+#include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -1326,7 +1327,6 @@ S3RE_HOOK(0x00568890, T_ECONOMY_AGENT_ConsiderResidences, ConditionFn, Original_
 namespace {
 
 constexpr std::uintptr_t kCountSitesOfType = 0x0059db30;  // AI::CountSitesOfType (fastcall)
-constexpr std::uintptr_t kRandom = 0x004feb70;            // CGameData::Random (thiscall)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;           // the CRT's sprintf
 constexpr std::uintptr_t kDebugLog = 0x00428720;          // DebugLog (cdecl)
 constexpr std::size_t kTextBytes = 256;                   // the original's stack buffer (0x100 bytes)
@@ -1407,7 +1407,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* /*edx*/) 
         return;
     }
     const std::uint32_t draw =
-        static_cast<std::uint32_t>(S3RE_CALL(kRandom, CGameData_Random)(g_aiWorld, nullptr) & 0xffff) % 100;
+        static_cast<std::uint32_t>(g_aiWorld->Random() & 0xffff) % 100;
     char text[kTextBytes];
     using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, texts::kAiResidentialRandom.c_str(), draw);

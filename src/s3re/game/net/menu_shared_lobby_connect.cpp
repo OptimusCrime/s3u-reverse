@@ -48,7 +48,6 @@ void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
 namespace s3re::game {
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
-void* __fastcall CMenuSharedData_GetLock(::s3re::game::MenuSharedData*, void*);  // game/net/menu_shared_data.cpp
 std::uint32_t __fastcall GameConfig_Object3C(const ::s3re::game::GameConfig* self,
                                              void*);  // game/framework/game_config_fields.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(void* self,
@@ -79,8 +78,6 @@ constexpr std::uintptr_t kNewSession = 0x005dcbd0;       // LobbyClient::CLobbyC
 constexpr std::uintptr_t kManagerLogon = 0x00450e60;     // Lobby_sub_450e60 (the lobby manager)
 constexpr std::uintptr_t kGroupClear = 0x005dadf0;       // LobbyClient::CGroup::Clear
 constexpr std::uintptr_t kEmptyHook = 0x0059f200;        // NoOp (the vector's empty hook)
-constexpr std::uintptr_t kStringErase = 0x00407b10;      // std::string::erase(pos, n)
-constexpr std::uintptr_t kStringTidy = 0x00402170;       // std::string::_Tidy(built)
 
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
@@ -141,11 +138,8 @@ std::uint32_t DestroyLocal(watcom::VectorBase& v) {
     S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Word(&v), nullptr);
     for (std::int32_t i = 0; i < v.filled; ++i) {
         const std::uint32_t element = v.data + static_cast<std::uint32_t>(i) * kStringBytes;
-        S3RE_CALL(kStringErase, msvc6::String_Erase)(
-            reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(element)), nullptr, 0,
-            g_stringNpos.get());
-        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(
-            reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(element)), nullptr, 1);
+        (reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(element)))->Erase(0, g_stringNpos.get());
+        (reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(element)))->Tidy(1);
     }
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v.data)));
 }
@@ -168,8 +162,8 @@ std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(std::uint32_t self, void
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
     S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
         &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
-            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)), nullptr)))));
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+            Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)))->GetLock()))));
     __try {
         AssignLocal(
             servers,

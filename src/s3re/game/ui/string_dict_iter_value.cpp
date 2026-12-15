@@ -26,9 +26,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -42,9 +39,6 @@ namespace {
 using msvc6::String;
 using EmptyFn = void(__fastcall*)(std::uintptr_t self, void* edx);
 
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;  // assign(x, pos, n) (ours)
-constexpr std::uintptr_t kErase = 0x00407b10;         // erase(pos, n) (ours)
-constexpr std::uintptr_t kTidy = 0x00402170;          // _Tidy(built) (ours)
 constexpr std::uintptr_t kEmptyHook = 0x0059f200;     // NoOp: the iterator's error hook
 constexpr std::uint32_t kAll = 0xffffffffu;           // the literal -1 the original pushes as n
 constexpr std::uint32_t kValueBeforeLink = 0x10;      // the node's value lies 0x10 bytes before +0xc's target
@@ -56,10 +50,10 @@ struct DictIter {
 };
 #pragma pack(pop)
 
-void Tidy(String* s, bool built) { S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, built ? 1 : 0); }
+void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
 void Assign(String* to, const String* from, std::uint32_t n) {
-    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(to, nullptr, from, 0, n);
+    to->AssignSubstr(from, 0, n);
 }
 
 }  // namespace
@@ -85,7 +79,7 @@ String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, String* resu
     copy.allocator = allocator;
     Tidy(&copy, false);
     Assign(&copy, &empty, kAll);
-    S3RE_CALL(kErase, msvc6::String_Erase)(&empty, nullptr, 0, msvc6::detail::Npos());
+    empty.Erase(0, msvc6::detail::Npos());
     Tidy(&empty, true);
     result->allocator = allocator;
     Tidy(result, false);

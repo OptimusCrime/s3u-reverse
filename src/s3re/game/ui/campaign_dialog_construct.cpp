@@ -72,8 +72,6 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
-std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
-                                            const char* s, std::uint32_t count);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -147,7 +145,6 @@ constexpr std::uintptr_t kSetDefaultButton = 0x00427920;   // CDialog::SetDefaul
 constexpr std::uintptr_t kSetCancelButton = 0x00427930;    // CDialog::SetCancelButton
 constexpr std::uintptr_t kMissionCD = 0x00413bf0;          // GameConfig::CampaignMissionCD
 constexpr std::uintptr_t kPromptForCD = 0x00497040;        // Menus::CDrawThread::PromptForCD
-constexpr std::uintptr_t kCompareChars = 0x0040a140;       // std::string::compare(pos, n, s, count)
 constexpr std::uintptr_t kPathIndex = 0x00414050;          // GameConfig::PathIndexForFileKind
 constexpr std::uintptr_t kPathString = 0x00412b00;         // GameConfig::PathString
 constexpr std::uintptr_t kConcatChars2 = 0x00437480;       // string(left + chars) (__fastcall helper)
@@ -342,8 +339,7 @@ std::uint32_t MissionText(std::uintptr_t self, std::uint32_t textId, bool middle
 
 bool HasPath(const String* path) {
     const char* empty = texts::kEmpty.c_str();
-    return S3RE_CALL(kCompareChars, msvc6::String_CompareChars)(path, nullptr, 0, path->len, empty,
-                                                                msvc6::detail::Length(empty)) != 0;
+    return path->CompareChars(0, path->len, empty, msvc6::detail::Length(empty)) != 0;
 }
 
 std::uint32_t AudioFile(std::int32_t mission) {

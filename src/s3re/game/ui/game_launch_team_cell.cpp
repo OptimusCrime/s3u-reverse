@@ -45,11 +45,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
 void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
@@ -104,10 +99,6 @@ constexpr std::uintptr_t kSetReady = 0x0049f610;            // Dirk::CPlayer::Se
 constexpr std::uintptr_t kRequestParty = 0x0049f5a0;        // Dirk::CPlayer::RequestParty
 constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(built)
 constexpr std::uintptr_t kDestroy = 0x00401b60;             // ~string (unwinding)
-constexpr std::uintptr_t kAssignChars = 0x004021c0;         // string::assign(text, n)
-constexpr std::uintptr_t kFromSubstr = 0x004078a0;          // string(x, pos, n, allocator)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;        // string::assign(x, pos, n)
-constexpr std::uintptr_t kErase = 0x00407b10;               // string::erase(pos, n)
 
 constexpr std::uint32_t kStateSetup = 4;  // the shared data's states in which teams can change
 constexpr std::uint32_t kStateSetupToo = 5;
@@ -166,12 +157,12 @@ std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, con
             first.allocator = *allocator;
             Tidy(&first, 0);
             __try {
-                S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&first, nullptr, text,
+                first.AssignChars(text,
                                                                    static_cast<std::uint32_t>(std::strlen(text)));
                 String copy;
-                S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&copy, nullptr, &first, 0, kWhole, allocator);
+                copy.FromSubstr(&first, 0, kWhole, allocator);
                 __try {
-                    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&message, nullptr, &copy, 0,
+                    message.AssignSubstr(&copy, 0,
                                                                          g_stringNpos.get());
                 } __finally {
                     if (AbnormalTermination()) {
@@ -188,7 +179,7 @@ std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, con
         }
         S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(
             dialog->drawThread, nullptr, reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
-        S3RE_CALL(kErase, msvc6::String_Erase)(&message, nullptr, 0, g_stringNpos.get());
+        message.Erase(0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL(kDestroy, msvc6::String_Destroy)(&message, nullptr);

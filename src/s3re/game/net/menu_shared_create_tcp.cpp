@@ -41,8 +41,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall CMenuSharedData_Lock(::s3re::game::MenuSharedData*,
-                                              void*);  // game/net/menu_shared_data.cpp
 void* __fastcall DirectX_CTCPConnectionShortcut_Construct(
     void* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
 void* __fastcall DirectX_CConnectionShortcut_Assign(
@@ -53,8 +51,6 @@ std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self,
 std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(
     std::uintptr_t self, void*, const ::s3re::msvc6::String* gameName,
     const ::s3re::msvc6::String* password);  // game/net/menu_shared_requests.cpp
-std::uint32_t __fastcall CMenuSharedData_Unlock(::s3re::game::MenuSharedData*,
-                                                void*);  // game/net/menu_shared_data.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -68,8 +64,6 @@ constexpr std::uintptr_t kTcpShortcutConstruct = 0x005bacb0;  // DirectX::CTCPCo
 constexpr std::uintptr_t kShortcutAssign = 0x005ba9c0;        // DirectX::CConnectionShortcut::operator=
 constexpr std::uintptr_t kShortcutDestroy = 0x005ba7b0;       // ~CConnectionShortcut
 constexpr std::uintptr_t kStringTidy = 0x00402170;            // std::string::_Tidy(built)
-constexpr std::uintptr_t kStringAssignChars = 0x004021c0;     // std::string::assign(ptr, n)
-constexpr std::uintptr_t kStringAssign = 0x00401d60;          // std::string::assign(x, pos, n)
 
 constexpr std::uint32_t kCurrentShortcut = 0x7c;  // CMenuSharedData: the current connection shortcut
 constexpr std::uint32_t kShortcutBytes = 0x40;    // a CConnectionShortcut (local)
@@ -125,26 +119,22 @@ namespace {
 
 std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName, std::uint32_t playerName,
                                       std::uint8_t allocator) {
-    S3RE_CALL(kLock, CMenuSharedData_Lock)(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)),
-                                           nullptr);
+    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)))->Lock();
     // 0x467ca2: string(""), built into the by-value argument.
     msvc6::String name = NewString(allocator);
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&name), nullptr, 0);
+    (reinterpret_cast<msvc6::String*>(&name))->Tidy(0);
     msvc6::String chars = NewString(allocator);
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&chars), nullptr, 0);
+    (reinterpret_cast<msvc6::String*>(&chars))->Tidy(0);
     const char* const empty = texts::kEmpty.c_str();
-    S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars)(reinterpret_cast<msvc6::String*>(&chars), nullptr,
-                                                             reinterpret_cast<const char*>(empty),
-                                                             static_cast<std::uint32_t>(std::strlen(empty)));
+    (reinterpret_cast<msvc6::String*>(&chars))
+        ->AssignChars(reinterpret_cast<const char*>(empty), static_cast<std::uint32_t>(std::strlen(empty)));
     msvc6::String copy = NewString(allocator);
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&copy), nullptr, 0);
-    S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(reinterpret_cast<msvc6::String*>(&copy), nullptr,
-                                                         reinterpret_cast<const msvc6::String*>(&chars), 0,
-                                                         0xffffffffu);
-    S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(reinterpret_cast<msvc6::String*>(&name), nullptr,
-                                                         reinterpret_cast<const msvc6::String*>(&copy), 0,
-                                                         g_stringNpos.get());
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&copy), nullptr, 1);
+    (reinterpret_cast<msvc6::String*>(&copy))->Tidy(0);
+    (reinterpret_cast<msvc6::String*>(&copy))
+        ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&chars), 0, 0xffffffffu);
+    (reinterpret_cast<msvc6::String*>(&name))
+        ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&copy), 0, g_stringNpos.get());
+    (reinterpret_cast<msvc6::String*>(&copy))->Tidy(1);
     DestroyInline(chars);
     // 0x467d9d: the shortcut made current.
     alignas(4) std::uint8_t shortcut[kShortcutBytes] = {};
@@ -157,8 +147,7 @@ std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName
     S3RE_CALL(kRequestCreateSession, CMenuSharedData_RequestCreateSession)(
         self, nullptr, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),
         reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(playerName)));
-    return S3RE_CALL(kUnlock, CMenuSharedData_Unlock)(
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)), nullptr);
+    return (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)))->Unlock();
 }
 
 }  // namespace

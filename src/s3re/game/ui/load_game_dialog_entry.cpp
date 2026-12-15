@@ -66,7 +66,6 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -106,7 +105,6 @@ constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::Te
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);      // std::string::_Tidy(true)
-constexpr std::uintptr_t kCompareText = 0x0040a0e0;         // std::string::compare(const char*)
 constexpr std::uintptr_t kConcatString = 0x004077f0;        // string(left + right) (__fastcall helper)
 
 constexpr std::size_t kDrawThread = 0xc0;
@@ -182,7 +180,7 @@ void UnwindFrame(Frame& frame, int state) {
 }
 
 bool IsEmptyText(const String* s) {
-    return S3RE_CALL(kCompareText, msvc6::String_CompareText)(s, nullptr, texts::kEmpty.c_str()) == 0;
+    return s->CompareText(texts::kEmpty.c_str()) == 0;
 }
 
 std::int32_t CampaignNumber(std::uintptr_t self, std::int32_t index) {

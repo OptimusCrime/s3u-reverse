@@ -73,7 +73,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
-void __fastcall CGameData_BuildOffsetTable(CGameData* world, void* edx);                // world/offset_table.cpp
 
 namespace {
 
@@ -1144,7 +1143,7 @@ std::vector<std::uint8_t> SnapshotGlobals() {
 }
 
 void BuildOffsetTable(CGameData* world) {
-    S3RE_CALL(0x00516530, CGameData_BuildOffsetTable)(world, nullptr);
+    world->BuildOffsetTable();
 }
 
 // The state a freshly constructed world has where GenerateRandomMap and its callees

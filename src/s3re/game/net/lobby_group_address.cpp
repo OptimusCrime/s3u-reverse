@@ -40,7 +40,6 @@ S3RE_HOOK(0x005db390, LobbyClient_CGroup_GetAddressText, GroupAddressTextFn, Ori
 namespace {
 
 constexpr std::uintptr_t kAddressText = 0x005ecee0;  // CSocketAddress: the address as text (result, withPort)
-constexpr std::uintptr_t kTidyFree = 0x00401d20;     // std::string::_Tidy(true), out of line
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the copy passes a literal -1
 
 void CopyText(String* result, String* local) {
@@ -52,7 +51,7 @@ void CopyText(String* result, String* local) {
         msvc6::String_AssignSubstr(result, nullptr, local, 0, kLiteralNpos);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kTidyFree, msvc6::String_TidyFree)(local, nullptr);
+            local->TidyFree();
         }
     }
 }

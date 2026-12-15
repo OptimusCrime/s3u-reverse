@@ -44,10 +44,6 @@
 namespace s3re::game {
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
                                                std::uint32_t b);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall GameSettings_LocalPlayerId(::s3re::game::GameSettings* self,
-                                                    void*);  // game/ui/game_settings_access.cpp
-watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
-    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 }  // namespace s3re::game
@@ -122,13 +118,12 @@ std::uint32_t __fastcall CNetSession_SendAliveToPlayers(std::uintptr_t self, voi
     AliveMessage message{};
     message.type = kMessageAlive;
     message.size = static_cast<std::uint8_t>(kMessageBytes);
-    message.player = static_cast<std::uint8_t>(S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr));
+    message.player = static_cast<std::uint8_t>(
+        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->LocalPlayerId());
     if (message.player != kNoPlayerByte) {
         VectorBase fetched;  // filled by the callee
-        const std::uint32_t from = Word(S3RE_CALL(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr,
-            reinterpret_cast<watcom::VectorBase*>(&fetched)));
+        const std::uint32_t from = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
+                                            ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
         if (Word(&ids) != from) {
             if (S3RE_CALL(kIntVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
                                                                       nullptr, 0) != 0 &&
@@ -142,8 +137,8 @@ std::uint32_t __fastcall CNetSession_SendAliveToPlayers(std::uintptr_t self, voi
         fetched.vtable = vtables::kWCVectorBase_int;
         S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&fetched, nullptr);
         for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const std::uint32_t local = S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId)(
-                reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr);
+            const std::uint32_t local =
+                (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->LocalPlayerId();
             const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data));
             if (data[i] == local) {
                 continue;

@@ -69,8 +69,6 @@ S3RE_CODE_CONSTANT Layout kMessage33{S3RE_CODE(0x005eb1c0, Lobby_CLMMessage33_Ge
 constexpr std::uintptr_t kGetSize = 0x006021b0;         // CLMGeneric::GetSize
 constexpr std::uintptr_t kGetData = 0x00602580;         // CLMGeneric::GetData
 constexpr std::uintptr_t kCheckedAt = 0x00600f10;       // CMemoryBlock::CheckedAt(index)
-constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase(pos, n)
-constexpr std::uintptr_t kFromSubstr = 0x004078a0;      // string(x, pos, n, allocator)
 constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;  // Lobby::ThrowDataError(text, file; line)
 
 using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -81,8 +79,7 @@ std::uint32_t TextLength(void* self, std::uintptr_t getter, String* temp) {
 }
 
 void EraseAll(String* s) {
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(s), nullptr, 0,
-                                                 msvc6::detail::Npos());
+    (reinterpret_cast<msvc6::String*>(s))->Erase(0, msvc6::detail::Npos());
 }
 
 // One string of the failed check: target = string(string(text)).
@@ -94,7 +91,7 @@ void BuildCheckString(String* target, const char* text) {
     msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
     const std::uint8_t copyAllocator = 0;
     String copy{};
-    const String* made = S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&copy, nullptr, &fromText, 0,
+    const String* made = copy.FromSubstr(&fromText, 0,
                                                                           0xFFFFFFFFu, &copyAllocator);
     msvc6::String_AssignSubstr(target, nullptr, made, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);

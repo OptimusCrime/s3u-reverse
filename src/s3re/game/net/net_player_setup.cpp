@@ -85,16 +85,8 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                  // game/framework/win32_errors.cpp
 std::uint32_t __fastcall DirkPlayer_SendSetup(std::uintptr_t self, void*);  // game/net/net_player_setup_chat.cpp
 std::uint32_t __fastcall DirkPlayer_RefreshSlots(std::uintptr_t, void*);    // game/net/net_player_setup.cpp
-std::uint32_t __fastcall GameSettings_IsMultiplayer(::s3re::game::GameSettings* self,
-                                                    void*);  // game/ui/game_settings_load.cpp
 void __fastcall GameSettings_RequestSlotInfos(::s3re::game::GameSettings* self,
                                               void*);  // game/ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_IsHost(::s3re::game::GameSettings* self,
-                                             void*);  // game/ui/game_settings_load.cpp
-std::uint32_t __fastcall GameSettings_NextRequestStamp(::s3re::game::GameSettings* self,
-                                                       void*);  // game/ui/game_settings_request_stamp.cpp
-std::uint32_t __fastcall GameSettings_ResolveTeamRequests(::s3re::game::GameSettings* self,
-                                                          void*);  // game/ui/game_settings_team_requests.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -295,8 +287,8 @@ std::uint32_t __fastcall DirkPlayer_SetRace(std::uintptr_t self, void*, std::uin
 
 // Purpose: In a network game, asks for fresh slot infos.
 std::uint32_t __fastcall DirkPlayer_RefreshSlots(std::uintptr_t, void*) {
-    const std::uint32_t multiplayer = S3RE_CALL(kIsMultiplayer, GameSettings_IsMultiplayer)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr);
+    const std::uint32_t multiplayer =
+        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->IsMultiplayer();
     if ((multiplayer & 0xff) == 0) {
         return multiplayer;
     }
@@ -308,9 +300,7 @@ std::uint32_t __fastcall DirkPlayer_RefreshSlots(std::uintptr_t, void*) {
 std::uint32_t __fastcall DirkPlayer_SetRequestedRace(std::uintptr_t self, void*, std::uint32_t race) {
     DirkPlayer* const setup = Setup(self);
     setup->race6c = race;
-    if ((S3RE_CALL(kIsHost, GameSettings_IsHost)(
-             reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr) &
-         0xff) != 0) {
+    if (((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->IsHost() & 0xff) != 0) {
         S3RE_CALL(kSetRace, DirkPlayer_SetRace)(self, nullptr, setup->race6c);
     }
     return S3RE_CALL(kSendSetup, DirkPlayer_SendSetup)(self, nullptr);
@@ -325,14 +315,10 @@ std::uint32_t __fastcall DirkPlayer_RequestParty(std::uintptr_t self, void*, std
         setup->request74 = 0;
         return static_cast<std::uint32_t>(self);  // the caller's EAX, which is `this` at the one call
     }
-    setup->request74 = S3RE_CALL(kRequestStamp, GameSettings_NextRequestStamp)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr);
+    setup->request74 = (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->NextRequestStamp();
     setup->party70 = party;
-    if ((S3RE_CALL(kIsHost, GameSettings_IsHost)(
-             reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr) &
-         0xff) != 0) {
-        S3RE_CALL(kResolveTeamRequests, GameSettings_ResolveTeamRequests)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr);
+    if (((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->IsHost() & 0xff) != 0) {
+        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->ResolveTeamRequests();
     }
     return S3RE_CALL(kSendSetup, DirkPlayer_SendSetup)(self, nullptr);
 }

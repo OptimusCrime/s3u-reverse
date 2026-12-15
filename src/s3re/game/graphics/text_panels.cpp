@@ -123,7 +123,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall CDrawer_DrawGlyphRow(CDrawer* self, void*, std::uint32_t column, std::uint32_t row, std::uint32_t bits);  // graphics/drawer_queues.cpp
 void __fastcall CDrawer_ClearTextRect(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // below
 void __fastcall CDrawer_BlitTextRect(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // below
 std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
@@ -146,9 +145,6 @@ constexpr std::uintptr_t kLock = 0x004a8bd0;             // Dirk::CTextSurface::
 constexpr std::uintptr_t kUnlock = 0x004a8e00;           // Dirk::CTextSurface::Unlock
 constexpr std::uintptr_t kDrawText = 0x004a8090;         // Dirk::CTextSurface::DrawText
 S3RE_CODE_CONSTANT std::uintptr_t kDrawTextF = S3RE_CODE(0x004a87d0, CTextSurface_DrawTextF);        // Dirk::CTextSurface::DrawTextF
-constexpr std::uintptr_t kDrawGlyphRow = 0x004d6950;     // CDrawer::DrawGlyphRow
-constexpr std::uintptr_t kClearTextRect = 0x004d65e0;
-constexpr std::uintptr_t kBlitTextRect = 0x004d6740;
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress(id, -1)
 S3RE_CODE_CONSTANT std::uintptr_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);          // the CRT's sprintf
 constexpr std::uintptr_t kAddFont = 0x004a7df0;          // Dirk::CTextSurface::AddFont
@@ -227,7 +223,7 @@ void UnlockTextSurface(CDrawer* drawer) {
 }
 
 void GlyphRow(CDrawer* drawer, std::uint32_t column, std::uint32_t row, std::uint32_t bits) {
-    S3RE_CALL(kDrawGlyphRow, CDrawer_DrawGlyphRow)(drawer, nullptr, column, row, bits);
+    drawer->DrawGlyphRow(column, row, bits);
 }
 
 // The panel rect at +0x5f684.
@@ -248,17 +244,15 @@ void SetPanelRect(CDrawer* drawer, std::uint32_t left, std::uint32_t top, std::u
 void ClearPanelRect(CDrawer* drawer) {
     const auto left = static_cast<std::uint32_t>(drawer->panel_text_left);
     const auto top = static_cast<std::uint32_t>(drawer->panel_text_top);
-    S3RE_CALL(kClearTextRect, CDrawer_ClearTextRect)(drawer, nullptr, left, top,
-                                             static_cast<std::uint32_t>(drawer->panel_text_right) - left,
-                                             static_cast<std::uint32_t>(drawer->panel_text_bottom) - top);
+    drawer->ClearTextRect(left, top, static_cast<std::uint32_t>(drawer->panel_text_right) - left,
+                          static_cast<std::uint32_t>(drawer->panel_text_bottom) - top);
 }
 
 void BlitPanelRect(CDrawer* drawer) {
     const auto top = static_cast<std::uint32_t>(drawer->panel_text_top);
     const auto left = static_cast<std::uint32_t>(drawer->panel_text_left);
-    S3RE_CALL(kBlitTextRect, CDrawer_BlitTextRect)(drawer, nullptr, left, top,
-                                            static_cast<std::uint32_t>(drawer->panel_text_right) - left,
-                                            static_cast<std::uint32_t>(drawer->panel_text_bottom) - top);
+    drawer->BlitTextRect(left, top, static_cast<std::uint32_t>(drawer->panel_text_right) - left,
+                         static_cast<std::uint32_t>(drawer->panel_text_bottom) - top);
 }
 
 const char* GameText(CDrawer* drawer, std::uint32_t id) {
@@ -444,10 +438,9 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void* /*edx*/, const D
                               static_cast<std::int32_t>(header(2) * cell),
                               static_cast<std::int32_t>(header(3) * cell + bottomEdge)};
     if (data->message_header.shown != 0) {
-        S3RE_CALL(kClearTextRect, CDrawer_ClearTextRect)(
-            self, nullptr, static_cast<std::uint32_t>(headerRect.left), static_cast<std::uint32_t>(headerRect.top),
-            static_cast<std::uint32_t>(headerRect.right - headerRect.left),
-            static_cast<std::uint32_t>(headerRect.bottom - headerRect.top));
+        self->ClearTextRect(static_cast<std::uint32_t>(headerRect.left), static_cast<std::uint32_t>(headerRect.top),
+                            static_cast<std::uint32_t>(headerRect.right - headerRect.left),
+                            static_cast<std::uint32_t>(headerRect.bottom - headerRect.top));
         TextRect drawn;
         S3RE_CALL(kDrawWideText, CTextSurface_DrawWideText)(self->text_surface, nullptr, &drawn, 0, &headerRect, kOneLine,
                                                         &data->message_header.text);
@@ -463,9 +456,8 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void* /*edx*/, const D
                             static_cast<std::int32_t>(static_cast<std::uint32_t>(g_displayHeight.get()) + (line(1) - up) * cell),
                             static_cast<std::int32_t>(line(2) * cell),
                             static_cast<std::int32_t>((line(3) - up) * cell + static_cast<std::uint32_t>(g_displayHeight.get()))};
-        S3RE_CALL(kClearTextRect, CDrawer_ClearTextRect)(self, nullptr, static_cast<std::uint32_t>(rect.left),
-                                                 static_cast<std::uint32_t>(rect.top), (line(2) - line(0)) * cell,
-                                                 kMessageLineCells * cell);
+        self->ClearTextRect(static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
+                            (line(2) - line(0)) * cell, kMessageLineCells * cell);
         if (message.unk10 != 0) {
             TextRect drawn;
             S3RE_CALL(kDrawWideText, CTextSurface_DrawWideText)(self->text_surface, nullptr, &drawn, 0, &rect, kOneLine,
@@ -551,8 +543,7 @@ void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void* /*edx*/, const Dra
 
     const DrawMessageHeader& head = data->message_header;
     if (head.shown != 0 || DiffersFrom(head.text, g_setupWideText.get())) {
-        S3RE_CALL(kBlitTextRect, CDrawer_BlitTextRect)(self, nullptr, headerLeft, headerTop, headerRight - headerLeft,
-                                                headerBottom - headerTop);
+        self->BlitTextRect(headerLeft, headerTop, headerRight - headerLeft, headerBottom - headerTop);
         DrawIconSprite(self, head.unk10 != 0 ? kHeaderIconSet : kHeaderIconUnset, (header(0) - 2) * CellSize(),
                        (header(1) + 3) * CellSize() + bottomEdge(), &clip);
     }
@@ -598,8 +589,8 @@ void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void* /*edx*/, const Dra
             }
         }
         const std::uint32_t c = CellSize();
-        S3RE_CALL(kBlitTextRect, CDrawer_BlitTextRect)(self, nullptr, line(0) * c, (line(1) - up) * c + bottomEdge(),
-                                                (line(2) - line(0)) * c, kMessageLineCells * c);
+        self->BlitTextRect(line(0) * c, (line(1) - up) * c + bottomEdge(), (line(2) - line(0)) * c,
+                           kMessageLineCells * c);
     }
 }
 

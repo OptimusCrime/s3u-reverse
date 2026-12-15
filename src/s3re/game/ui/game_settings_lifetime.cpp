@@ -106,7 +106,6 @@ constexpr std::uintptr_t kPlayerVectorResize = 0x00437820;        // WCValOrdere
 constexpr std::uintptr_t kIntVectorDestruct = 0x00414590;         // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kPlayerVectorDestruct = 0x004146d0;      // ~WCBareVectorBase<Dirk::CPlayer>
 constexpr std::uintptr_t kTeamDeletingDestructor = 0x00414b90;    // Dirk::CTeam's scalar deleting destructor
-constexpr std::uintptr_t kReset = 0x00433810;                     // GameSettings::Reset (ours, through its hook)
 using ResetFn = void(__fastcall*)(GameSettings* self, void* edx);
 constexpr std::uintptr_t kTime = 0x0061f6a7;   // the CRT's time
 constexpr std::uintptr_t kSrand = 0x0061f7f5;  // the CRT's srand
@@ -202,7 +201,7 @@ GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
     self->net_ids.vtable = vtables::kWCValOrderedVector_int;
     {
         GameLock lock(self->lock);
-        S3RE_CALL(kReset, GameSettings_Reset)(self, nullptr);
+        self->Reset();
         S3RE_CALL(kSrand, msvc6::Crt_srand)(static_cast<std::uint32_t>(S3RE_CALL(kTime, msvc6::HostCrt_Time)(nullptr)));
     }
     return self;

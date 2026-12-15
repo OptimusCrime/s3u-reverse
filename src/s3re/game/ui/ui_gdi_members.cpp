@@ -85,8 +85,6 @@ std::int32_t __fastcall TypeInfo_Equals(const void* self, void*, const void* oth
 // msvc6/crt_rtti.cpp
 const msvc6::rtti::TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr);
 // msvc6/string.cpp
-std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
-                                            const char* s, std::uint32_t count);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -163,7 +161,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kGroupDraw = S3RE_CODE(0x00417480, CScreenGrou
 S3RE_CODE_CONSTANT std::uintptr_t kPixelFormat = S3RE_CODE(0x00416880, Dialog_PixelFormat);         // Dialog::PixelFormat (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDialogSurface = S3RE_CODE(0x00416870, Dialog_Surface);       // Dialog::Surface (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDialogFont = S3RE_CODE(0x004168a0, Dialog_Font);          // Dialog::Font (ours)
-constexpr std::uintptr_t kCompareChars = 0x0040a140;        // std::string::compare(pos, n, s, count) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kStaticTextConstruct = S3RE_CODE(0x0041c3e0, CStaticText_Construct);  // CStaticText::CStaticText (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kStaticTextSetFontType = S3RE_CODE(0x0041ca60, CStaticText_SetFontType);  // CStaticText::SetFontType (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kThrowOutOfMemory = S3RE_CODE(0x00610960, Win32_ThrowOutOfMemory);    // Win32::ThrowOutOfMemory (ours)
@@ -377,8 +374,8 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
         return self->tooltip;
     }
     const char* empty = texts::kEmpty;
-    const std::int32_t differs = S3RE_CALL(kCompareChars, msvc6::String_CompareChars)(
-        &self->tooltip_text, nullptr, 0, self->tooltip_text.len, empty, static_cast<std::uint32_t>(std::strlen(empty)));
+    const std::int32_t differs = self->tooltip_text.CompareChars(0, self->tooltip_text.len, empty,
+                                                                 static_cast<std::uint32_t>(std::strlen(empty)));
     if (differs == 0) {
         return 0;
     }

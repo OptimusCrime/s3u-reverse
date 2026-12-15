@@ -76,6 +76,7 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
+#include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -97,7 +98,6 @@ std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uin
 std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y);  // settlers/miner_jobs.cpp
 std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
@@ -270,7 +270,6 @@ namespace {
 
 constexpr std::uintptr_t kResourceAmountAt = 0x00599990;  // AI::ResourceAmountAt (fastcall, pointers)
 constexpr std::uintptr_t kResourceKindAt = 0x005999e0;    // AI::ResourceKindAt (fastcall, pointers)
-constexpr std::uintptr_t kTileSlope = 0x004faa70;         // CGameData::TileSlope (thiscall)
 constexpr std::uintptr_t kCountResourceInOwnersLand = 0x00599a30;
 
 
@@ -301,8 +300,7 @@ bool IsFieldLand(std::int32_t x, std::int32_t y, bool swampyGrass, bool steep) {
     if (!ground || (tile.flags & kTileNotFree) != 0) {
         return false;
     }
-    const std::uint32_t slope = S3RE_CALL(kTileSlope, CGameData_TileSlope)(
-        g_aiWorld, nullptr, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+    const std::uint32_t slope = g_aiWorld->TileSlope(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
     return steep ? slope >= kFieldSlope : slope <= kFieldSlope;
 }
 
@@ -735,7 +733,7 @@ std::uint32_t __fastcall WrongCount(std::uint32_t cellX, std::uint32_t cellY, st
     for (std::int32_t y = top; y < top + kCellTiles; ++y) {
         for (std::int32_t x = left; x < left + kCellTiles; ++x) {
             if (OwnedBy(x, y, static_cast<std::uint16_t>(player)) && IsFieldLand(x, y, false, false) &&
-                S3RE_CALL(kTileSlope, CGameData_TileSlope)(g_aiWorld, nullptr, x, y) < kFieldSlope) {
+                g_aiWorld->TileSlope(x, y) < kFieldSlope) {
                 ++sum;
             }
         }

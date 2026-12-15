@@ -38,6 +38,7 @@
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"
 #include "game/enums/terrain.h"
+#include "game/world.h"
 
 #include <cstdint>
 
@@ -58,11 +59,11 @@ constexpr std::uint8_t kTileOccupiedMask = 0x0f;   // Tile::flags bits that keep
 // ------------------------------------------------------------------ helpers
 
 std::uint32_t RandomWord(CGameData* world) {
-    return static_cast<std::uint16_t>(S3RE_CALL(kRandom, CGameData_Random)(world, nullptr));  // only AX is defined
+    return static_cast<std::uint16_t>(world->Random());  // only AX is defined
 }
 
 bool IsOnMap(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, x, y) != 0;
+    return world->IsOnMap(x, y) != 0;
 }
 
 bool Inside(CGameData* world, std::uint32_t x, std::uint32_t y) {
@@ -81,7 +82,7 @@ Tile& OwnTile(SettlerContext& ctx) {
 }
 
 void SetTarget(SettlerContext& ctx, std::uint32_t x, std::uint32_t y) {
-    S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(ctx.world, nullptr, ctx.number, x, y);
+    ctx.world->SetSettlerTarget(ctx.number, x, y);
 }
 
 // Starts walking to the target just set (job UnitWalk).
@@ -141,8 +142,7 @@ bool StepAside(SettlerContext& ctx, std::uint32_t side, Job walkJob) {
         ctx.frame.slot20 = x;
         const std::uint32_t y = S3RE_CALL(kNeighbourY, NeighbourY)(settler.y, direction);
         ctx.frame.slot14 = y;
-        if (Inside(world, x, y) && S3RE_CALL(kCanSettlerEnterTile, CGameData_CanSettlerEnterTile)(
-                                       world, nullptr, x, y, settler.owner, settler.art) != 0) {
+        if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, settler.art) != 0) {
             SetTarget(ctx, x, y);
             settler.job = walkJob;
             if (walkJob == Job::UnitWalk) {
@@ -169,7 +169,7 @@ JobResult NewSettler(SettlerContext& ctx) {
     const std::uint32_t n = ctx.number;
     settler.frame = 0;
     settler.counter = 0;
-    settler.direction = S3RE_CALL(kRandomBelow6, CGameData_RandomBelow6)(world, nullptr);
+    settler.direction = world->RandomBelow6();
     if ((&g_settlerTypeClass[0])[settler.art] != 0) {
         // Units: their player's idle list per type.
         settler.job = Job::UnitIdle;
@@ -206,13 +206,13 @@ JobResult NewSettler(SettlerContext& ctx) {
 
 // 0x4e9884: after a fight.
 JobResult AfterFight(SettlerContext& ctx) {
-    if (S3RE_CALL(kUpdateSoldier, CGameData_UpdateSoldier)(ctx.world, nullptr, ctx.number) != 0) {
+    if (ctx.world->UpdateSoldier(ctx.number) != 0) {
         return JobResult::Next;
     }
     ctx.settler.job = Job::UnitIdle;
     ctx.settler.counter = 5;
     ctx.settler.frame = 0;  // AL of UpdateSoldier's 0
-    ctx.settler.direction = S3RE_CALL(kRandomBelow6, CGameData_RandomBelow6)(ctx.world, nullptr);
+    ctx.settler.direction = ctx.world->RandomBelow6();
     return JobResult::Next;
 }
 
@@ -421,9 +421,7 @@ JobResult LeaveBlockedTile(SettlerContext& ctx) {
         ctx.frame.slot20 = x;
         const std::uint32_t y = settler.y + static_cast<std::uint32_t>(o.dy);
         ctx.frame.slot14 = y;
-        if (Inside(world, x, y) &&
-            S3RE_CALL(kCanSettlerEnterTile, CGameData_CanSettlerEnterTile)(world, nullptr, x, y, settler.owner,
-                                                                           settler.art) != 0 &&
+        if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, settler.art) != 0 &&
             (TileAt(world, x, y).flags & kTileOccupiedMask) == 0) {
             SetTarget(ctx, x, y);
             StartUnitWalk(settler);
@@ -460,7 +458,7 @@ JobResult UnitIdle(SettlerContext& ctx) {
     if (RandomWord(world) > 50000) {
         const std::int32_t typeClass = (&g_settlerTypeClass[0])[settler.art];
         if (typeClass >= 1 && typeClass <= 9 &&
-            S3RE_CALL(kUpdateSoldier, CGameData_UpdateSoldier)(world, nullptr, ctx.number) != 0) {
+            world->UpdateSoldier(ctx.number) != 0) {
             return JobResult::Next;
         }
     }
@@ -512,7 +510,7 @@ JobResult GuardBuilding(SettlerContext& ctx) {
         }
     }
     if (enemyNear) {
-        if (S3RE_CALL(kUpdateSoldier, CGameData_UpdateSoldier)(world, nullptr, ctx.number) == 0) {
+        if (world->UpdateSoldier(ctx.number) == 0) {
             settler.counter = 5;
             settler.direction = 2;
         }
@@ -520,8 +518,7 @@ JobResult GuardBuilding(SettlerContext& ctx) {
     }
     // Nobody to fight: a new guard (type 37) takes over inside.
     TileAt(world, settler.x, settler.y).settler = 0;
-    const std::uint32_t guard =
-        S3RE_CALL(kCreateSettler, CGameData_CreateSettler)(world, nullptr, settler.x, settler.y, 37, settler.owner);
+    const std::uint32_t guard = world->CreateSettler(settler.x, settler.y, 37, settler.owner);
     Settler& created = SettlerAt(world, guard);
     created.job = Job::GuardHeal;
     created.building = settler.building;
@@ -532,7 +529,7 @@ JobResult GuardBuilding(SettlerContext& ctx) {
     if (typeClass == 1) {
         settler.job = Job::SwordsmanInTower;
     } else if (typeClass == 2) {
-        S3RE_CALL(kEnterBuildingSlot, CGameData_EnterBuildingSlot)(world, nullptr, ctx.number);
+        world->EnterBuildingSlot(ctx.number);
         settler.job = Job::BowmanInTower;
     } else if (typeClass == 3) {
         settler.job = Job::PikemanInTower;
@@ -560,7 +557,7 @@ JobResult SeekOwnArea(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
     if (ctx.typeClass != 0) {
-        S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, ctx.number);
+        world->ClearSettlerJob(ctx.number);
         return JobResult::Next;
     }
     std::uint32_t found = 0;  // 1: in its own area (target set), 2: elsewhere (fallback)
@@ -660,8 +657,8 @@ JobResult Nothing(SettlerContext& ctx) {
         }
         if ((settler.flags & kSettlerFlagMarked) != 0) {
             const std::uint32_t animation =
-                (S3RE_CALL(kRandom, CGameData_Random)(world, nullptr) & 1) != 0 ? 0x123 : 0x124;
-            S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, ctx.number, animation);
+                (world->Random() & 1) != 0 ? 0x123 : 0x124;
+            world->SetSettlerAnimation(ctx.number, animation);
             return JobResult::Next;
         }
         settler.counter = 5;
@@ -670,7 +667,7 @@ JobResult Nothing(SettlerContext& ctx) {
     const std::int32_t side = CrowdedSide(world, here);
     if (side >= 0) {
         if (!StepAside(ctx, static_cast<std::uint32_t>(side), Job::StepAside)) {
-            S3RE_CALL(kResetSettlerToIdle, CGameData_ResetSettlerToIdle)(world, nullptr, ctx.number);
+            world->ResetSettlerToIdle(ctx.number);
         }
         return JobResult::Next;
     }
@@ -692,7 +689,7 @@ JobResult Nothing(SettlerContext& ctx) {
             return JobResult::Next;
         }
     }
-    S3RE_CALL(kResetSettlerToIdle, CGameData_ResetSettlerToIdle)(world, nullptr, ctx.number);
+    world->ResetSettlerToIdle(ctx.number);
     return JobResult::Next;
 }
 
@@ -707,23 +704,23 @@ JobResult WalkCountingDown(SettlerContext& ctx) {
             ctx.settler.job = Job::UnitWalk;
         }
     }
-    S3RE_CALL(kWalkSettler, CGameData_WalkSettler)(ctx.world, nullptr, ctx.number);  // EAX ignored
+    ctx.world->WalkSettler(ctx.number);  // EAX ignored
     return JobResult::Next;
 }
 
 // 0x4eacfc: a walking unit; soldiers may fight on the way.
 JobResult UnitWalk(SettlerContext& ctx) {
     if (ctx.typeClass >= 1 && ctx.typeClass <= 9 &&
-        S3RE_CALL(kUpdateSoldier, CGameData_UpdateSoldier)(ctx.world, nullptr, ctx.number) != 0) {
+        ctx.world->UpdateSoldier(ctx.number) != 0) {
         return JobResult::Next;
     }
-    S3RE_CALL(kWalkSettler, CGameData_WalkSettler)(ctx.world, nullptr, ctx.number);  // EAX ignored
+    ctx.world->WalkSettler(ctx.number);  // EAX ignored
     return JobResult::Next;
 }
 
 // 0x4ead27: the walking jobs.
 JobResult Walk(SettlerContext& ctx) {
-    return S3RE_CALL(kWalkSettler, CGameData_WalkSettler)(ctx.world, nullptr, ctx.number) != 0 ? JobResult::Again
+    return ctx.world->WalkSettler(ctx.number) != 0 ? JobResult::Again
                                                                                                : JobResult::Next;
 }
 
@@ -731,17 +728,17 @@ JobResult Walk(SettlerContext& ctx) {
 
 // The common start of a work chain: into the building, first job, its animation.
 JobResult StartWork(SettlerContext& ctx, Job job, std::uint32_t animation) {
-    S3RE_CALL(kMoveSettlerToBuildingTileA, CGameData_MoveSettlerToBuildingTileA)(ctx.world, nullptr, ctx.number);
+    ctx.world->MoveSettlerToBuildingTileA(ctx.number);
     ctx.settler.job = job;
-    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(ctx.world, nullptr, ctx.number, animation);
+    ctx.world->SetSettlerAnimation(ctx.number, animation);
     return JobResult::Next;
 }
 
 // Soldiers: into the building, first job, the soldier animation of its slot.
 JobResult StartGuard(SettlerContext& ctx, Job job) {
-    S3RE_CALL(kMoveSettlerToBuildingTileA, CGameData_MoveSettlerToBuildingTileA)(ctx.world, nullptr, ctx.number);
+    ctx.world->MoveSettlerToBuildingTileA(ctx.number);
     ctx.settler.job = job;
-    S3RE_CALL(kSetSoldierAnimationInBuilding, CGameData_SetSoldierAnimationInBuilding)(ctx.world, nullptr, ctx.number);
+    ctx.world->SetSoldierAnimationInBuilding(ctx.number);
     return JobResult::Next;
 }
 
@@ -756,11 +753,10 @@ JobResult Wait(SettlerContext& ctx) {
 JobResult CarrierArrives(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     const std::uint32_t area = OwnTile(ctx).area;
-    const std::uint32_t civilians =
-        S3RE_CALL(kCountAreaSettlersOfClass0, CGameData_CountAreaSettlersOfClass0)(world, nullptr, area);
+    const std::uint32_t civilians = world->CountAreaSettlersOfClass0(area);
     const std::uint32_t keep = civilians * AreaAt(world, area).settings_extra[0] / 100;
-    if (keep >= S3RE_CALL(kCountAreaSettlersOfType, CGameData_CountAreaSettlersOfType)(world, nullptr, area, 0)) {
-        S3RE_CALL(kResetSettlerToIdle, CGameData_ResetSettlerToIdle)(world, nullptr, ctx.number);
+    if (keep >= world->CountAreaSettlersOfType(area, 0)) {
+        world->ResetSettlerToIdle(ctx.number);
         return JobResult::Next;
     }
     ctx.settler.job = Job::RecruitAtBarracks;

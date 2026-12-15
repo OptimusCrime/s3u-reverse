@@ -80,7 +80,6 @@ struct SessionDescValue;  // the by-value DPSESSIONDESC2, game/framework/directx
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
                                                 const char* where);  // game/graphics/directx_surface.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
-void* __fastcall CMenuSharedData_GetLock(::s3re::game::MenuSharedData*, void*);  // game/net/menu_shared_data.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
 std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*,
@@ -94,8 +93,6 @@ std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);         // g
 std::uint32_t __fastcall MenuCNetThread_LeaveSession(
     std::uint32_t self, void*, std::uint32_t state,
     std::uint32_t setRequest);  // game/net/menu_net_thread_leave.cpp
-std::uint32_t __fastcall CMenuSharedData_SetNetError(::s3re::game::MenuSharedData* self, void*,
-                                                     std::int32_t code);  // game/net/menu_shared_data.cpp
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -228,8 +225,8 @@ public:
     explicit SharedLock(const MenuNetThreadView* thread) {
         S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
             &lock_, nullptr,
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
-                reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr)))));
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+                Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
     }
     ~SharedLock() { S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock_, nullptr); }
     SharedLock(const SharedLock&) = delete;
@@ -431,9 +428,8 @@ std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(std::uint32_t self, 
         shared->status_text = kStatusSessionsListed;
         if (hr < 0) {
             S3RE_CALL(kLeaveSession, MenuCNetThread_LeaveSession)(self, nullptr, 1, 1);
-            S3RE_CALL(kSetNetError, CMenuSharedData_SetNetError)(
-                reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr,
-                static_cast<std::uint32_t>(hr));
+            (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))
+                ->SetNetError(static_cast<std::uint32_t>(hr));
         }
         VectorBase* const sessions = &Shared(thread)->sessions;
         if (sessions != &list) {

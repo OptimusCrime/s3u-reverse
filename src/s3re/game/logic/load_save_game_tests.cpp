@@ -39,9 +39,6 @@ using fileformats::CMapFile;
 using fileformats::SaveChunk;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void*, std::uint32_t type,
-                                               std::uint32_t subIndex);  // fileformats/map_file.cpp
-std::uint32_t __fastcall CMapFile_GetError(CMapFile* self, void*);       // fileformats/map_file.cpp
 
 void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void* edx, CMapFile* file);
 using LoadSaveGameFn = void(__fastcall*)(CLogicThread* self, void* edx, CMapFile* file);
@@ -491,7 +488,7 @@ void __fastcall WrongLoadGlobal(CLogicThread* self, void* edx, CMapFile* file) {
 // Wrong: chunk 0 released (the original keeps it cached).
 void __fastcall WrongLoadRelease(CLogicThread* self, void* edx, CMapFile* file) {
     CLogicThread_LoadSaveGame(self, edx, file);
-    S3RE_CALL(0x004a6310, CMapFile_ReleaseChunk)(file, nullptr, 0, 0);
+    file->ReleaseChunk(0, 0);
 }
 
 }  // namespace
@@ -511,7 +508,7 @@ S3RE_TEST(CLogicThread_LoadSaveGame_AllSaveGames) {
     for (const std::string& path : files) {
         CMapFile* a = OpenMapFile(path, fileformats::kOpenRead);
         CMapFile* b = OpenMapFile(path, fileformats::kOpenRead);
-        const bool opened = S3RE_CALL(0x004a60d0, CMapFile_GetError)(a, nullptr) == 0;
+        const bool opened = a->GetError() == 0;
         const std::vector<std::uint8_t> raw = ReadWholeFile(path);
         if (opened && StoredWord(raw, 4) == fileformats::kFileTypeSaveGame) {
             std::uint32_t colourCount = kPlayers;

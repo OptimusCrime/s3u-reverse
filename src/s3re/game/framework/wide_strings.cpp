@@ -301,7 +301,7 @@ void CompareNarrowToWide(test::Context& ctx, NarrowToWideFn candidate, int cases
                    S3RE_EXPECT_MEM_EQ(a.ptr, b.ptr, (a.len + 1) * 2);
         }
         for (msvc6::WString& r : results) {
-            S3RE_CALL(kWStringTidy, msvc6::WString_Tidy)(&r, nullptr, 1);
+            r.Tidy(1);
         }
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: length %u", i, length);

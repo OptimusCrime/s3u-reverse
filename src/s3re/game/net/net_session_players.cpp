@@ -41,13 +41,6 @@
 namespace s3re::game {
 std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(
     void* self, void*, std::uint32_t id);  // game/framework/directx_netsession_game.cpp
-std::uint32_t __fastcall GameSettings_NetIdOfPlayer(::s3re::game::GameSettings* self, void*,
-                                                    std::uint32_t id);  // game/ui/game_settings_player_update.cpp
-std::uint32_t __fastcall GameSettings_HasPlayerId(::s3re::game::GameSettings* self, void*,
-                                                  std::uint32_t id);  // game/ui/game_settings_players.cpp
-std::uint32_t __fastcall GameSettings_DestroyPlayer(
-    ::s3re::game::GameSettings* self, void*, std::uint32_t id,
-    std::uint32_t flag);  // game/ui/game_settings_player_update.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_OnDestroyPlayer(
     void* self, void*, const std::uint32_t* message);  // game/framework/directx_netsession_game.cpp
 }  // namespace s3re::game
@@ -132,8 +125,8 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(std::uintptr_t self, void*, 
     const auto* const leaving = reinterpret_cast<const DirectPlayPlayerView*>(player);
     Log(texts::kNetOnDeletePlayer, leaving->id);
     const std::uintptr_t settings = g_gameSettings.address();
-    const std::uint32_t index = S3RE_CALL(kSettingsPlayerIndex, GameSettings_NetIdOfPlayer)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr, leaving->id);
+    const std::uint32_t index =
+        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))->NetIdOfPlayer(leaving->id);
     if (GetPlayerGuarded(self, leaving->id) == session->pending_player) {
         session->pending_player = 0;
         if (session->closed == 0) {
@@ -141,12 +134,11 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(std::uintptr_t self, void*, 
         }
     }
     if (index != kNoIndex) {
-        const std::uint32_t has = S3RE_CALL(kHasPlayerId, GameSettings_HasPlayerId)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr, index);
+        const std::uint32_t has =
+            (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))->HasPlayerId(index);
         if ((has & 0xff) != 0) {
-            S3RE_CALL(kSettings434a00, GameSettings_DestroyPlayer)(
-                reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr, index,
-                (has & 0xffffff00u) | session->closed);
+            (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))
+                ->DestroyPlayer(index, (has & 0xffffff00u) | session->closed);
         }
     }
     S3RE_CALL(kBaseOnDeletePlayer, DirectX_CGameNetSession_OnDestroyPlayer)(

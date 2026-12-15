@@ -83,17 +83,11 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CDrawer_QueueSprite(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);  // graphics/drawer_queues.cpp
 std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // sound/sound_data.cpp
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
 void* __fastcall CSoundData_GetEffect(void* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 std::int32_t __fastcall DirectX_CSoundEffect_Play(void* self, void*, std::int32_t volume, std::int32_t pan, std::uint32_t flags);  // framework/directx_sound_effect.cpp
 std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CDrawer_QueueColourLayer(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t colourLayer);  // graphics/drawer_queues.cpp
-std::int32_t __fastcall CDrawer_AmbientSoundVolume(CDrawer* self, void*, std::uint32_t kind, std::int32_t low, std::int32_t high, std::int32_t offset);  // graphics/screen_layout.cpp
-std::int32_t __fastcall CDrawer_AmbientSoundPan(CDrawer* self, void*, std::uint32_t kind);  // graphics/screen_layout.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
@@ -203,11 +197,11 @@ struct Drawing {
     }
 
     void QueueShadow(std::uint32_t queueRow, std::uint32_t image) const {
-        S3RE_CALL(kQueueShadow, CDrawer_QueueShadow)(self, nullptr, queueRow, x, ScreenY(), image);
+        self->QueueShadow(queueRow, x, ScreenY(), image);
     }
     void QueueSprite(std::uint32_t queueRow, std::uint32_t image, std::uint32_t parameter) {
         lastSprite = image;
-        S3RE_CALL(kQueueSprite, CDrawer_QueueSprite)(self, nullptr, queueRow, x, ScreenY(), image, parameter);
+        self->QueueSprite(queueRow, x, ScreenY(), image, parameter);
     }
     bool SoundEnabled() const { return S3RE_CALL_AS(kSoundIsEnabled, CSoundData_IsEnabled, bool(__fastcall*)(void* self, void* edx))(self->sound, nullptr); }
     bool NearView() const { return S3RE_CALL_AS(kIsNearView, Render_IsNearView, Arg2Fn)(self, nullptr, x, ScreenY()) != 0; }
@@ -239,11 +233,11 @@ void QueueRaceMarker(Drawing& d, std::uint32_t slot, std::uint32_t frame, std::u
     const std::uint32_t colourAnimation = d.ColourAnimation(g_raceAnimations[slot + 1][d.Race(owner)]);
     const std::uint32_t colourImage = Drawing::ImageOf(CallAddress(S3RE_CALL(kListImage, GfxDword_ListImage)), colourAnimation, frame);
     const std::uint32_t layer =
-        S3RE_CALL(kQueueColourLayer, CDrawer_QueueColourLayer)(d.self, nullptr, row, d.x, d.ScreenY(), colourImage, palette);
+        d.self->QueueColourLayer(row, d.x, d.ScreenY(), colourImage, palette);
     const std::uint32_t animation = d.Animation(g_raceAnimations[slot + 2][d.Race(owner)]);
     const std::uint32_t sprite = Drawing::FrameOf(animation, static_cast<std::int32_t>(frame));
     d.lastSprite = sprite;
-    S3RE_CALL(kQueueSpriteWithColour, CDrawer_QueueSpriteWithColour)(d.self, nullptr, row, d.x, d.ScreenY(), sprite, d.param, layer);
+    d.self->QueueSpriteWithColour(row, d.x, d.ScreenY(), sprite, d.param, layer);
 }
 
 // --- object 0 (0x4d4829..0x4d52cc): the water animations.
@@ -435,8 +429,8 @@ void QueueObject(Drawing& d, std::uint32_t object) {
         if (object >= 0xf8 && d.self->ambient_count[kAmbientKind] > 0 &&  // noqa-style: object and range ids
             S3RE_CALL_AS(kRand, msvc6::Crt_rand, RandFn)() > kAmbientChance) {
             const std::uint32_t volume =
-                S3RE_CALL(kAmbientSoundVolume, CDrawer_AmbientSoundVolume)(d.self, nullptr, kAmbientKind, 1, 100, 0xfffffce0u);
-            const std::uint32_t pan = S3RE_CALL(kAmbientSoundPan, CDrawer_AmbientSoundPan)(d.self, nullptr, kAmbientKind);
+                d.self->AmbientSoundVolume(kAmbientKind, 1, 100, 0xfffffce0u);
+            const std::uint32_t pan = d.self->AmbientSoundPan(kAmbientKind);
             if (d.SoundEnabled()) {
                 d.PlaySound(kSoundObjectF8, volume, pan);
             }

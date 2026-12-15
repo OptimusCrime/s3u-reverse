@@ -3,7 +3,7 @@
 // Calls of other replaced functions: stage 3, step 1 of the standalone plan
 // (docs/standalone_plan.md, "Stage 3: delinking").
 //
-//   S3RE_CALL(0x004feb70, CGameData_Random)(world, nullptr)
+//   world->Random()
 //
 // names the original function's address and our replacement of it. The
 // function's type is taken from our replacement, so a call can no longer

@@ -72,20 +72,7 @@
 namespace s3re::game {
 std::uint32_t __fastcall CNetSession_RememberRemotePlayer(std::uintptr_t self, void*,
                                                           std::uint32_t player);  // game/net/net_small.cpp
-std::uint32_t __fastcall GameSettings_RemoteSetup(
-    ::s3re::game::GameSettings* self, void*, std::uint32_t playerCount, std::uint32_t option2a,
-    std::uint32_t byClan, const ::s3re::msvc6::String* mapName, std::uint32_t checksum, std::uint32_t startGoods,
-    std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry,
-    std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter,
-    std::uint32_t savedSeed, std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective,
-    std::uint32_t ngoTimeout);  // game/ui/game_settings_remote_setup.cpp
-std::uint8_t __fastcall GameSettings_IsSavegame(const ::s3re::game::GameSettings* self,
-                                                void*);                        // game/ui/game_settings_access.cpp
 std::uint32_t __fastcall GameSettings_LocalNetId(std::uintptr_t self, void*);  // game/ui/game_settings_net.cpp
-std::uint32_t __fastcall GameSettings_NetIdOfPlayer(::s3re::game::GameSettings* self, void*,
-                                                    std::uint32_t id);  // game/ui/game_settings_player_update.cpp
-std::uint32_t __fastcall GameSettings_LocalPlayerId(::s3re::game::GameSettings* self,
-                                                    void*);  // game/ui/game_settings_access.cpp
 std::uint32_t __fastcall DirkPlayer_AddPing(std::uintptr_t self, void*,
                                             std::uint32_t sent);  // game/net/net_player_setup.cpp
 ::s3re::game::DirkPlayer* __fastcall GameSettings_PlayerSetupById(
@@ -93,8 +80,6 @@ std::uint32_t __fastcall DirkPlayer_AddPing(std::uintptr_t self, void*,
 std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // game/sound/sound_data.cpp
 std::uint32_t __fastcall DirkPlayer_TypeChatKey(std::uintptr_t self, void*,
                                                 std::uint32_t ch);  // game/net/net_player_setup_chat.cpp
-std::uint32_t __fastcall GameSettings_IsHost(::s3re::game::GameSettings* self,
-                                             void*);                  // game/ui/game_settings_load.cpp
 std::uint32_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*);  // game/net/net_small.cpp
 std::uint32_t __fastcall CNetSession_SendPlayerSetups(std::uintptr_t self, void*,
                                                       std::uint32_t closed);  // game/net/net_session_setups.cpp
@@ -105,9 +90,6 @@ std::uint32_t __fastcall DirkPlayer_SetValue58(std::uintptr_t self, void*,
 std::uint32_t __fastcall CNetSession_SyncPlayerList(
     std::uintptr_t self, void*, std::uint32_t records);  // game/net/net_session_sync_players.cpp
 void NoOp();                                             // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall GameSettings_AddNetPlayer(
-    ::s3re::game::GameSettings* self, void*, std::uintptr_t player,
-    std::uint32_t netId);  // game/ui/game_settings_player_update.cpp
 std::uint32_t __fastcall CNetSession_SendKillPlayer(std::uintptr_t self, void*, std::uint32_t to,
                                                     std::uint32_t target,
                                                     std::uint32_t reason);  // game/net/net_small.cpp
@@ -285,16 +267,15 @@ void HandleGameSetup(NetSessionReceiveView* session, std::uint32_t self, std::ui
     std::uint32_t accepted = 0;
     framework::UndoOnUnwind(  // state 3
         [&] {
-            accepted = S3RE_CALL(kRemoteSetup, GameSettings_RemoteSetup)(
-                reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, setup->race,
-                (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
-                (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u),
-                reinterpret_cast<const msvc6::String*>(&name), setup->map_checksum, startGoods,
-                setup->random_map[4], setup->random_map[0], setup->random_map[1], setup->random_map[2],
-                setup->random_map[3], flagsDword & 0xffffff01u,
-                reinterpret_cast<const std::uint32_t*>(setup->game_guid), setup->saved_tick, setup->saved_seed,
-                static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u, (flags >> 2) & 1u,
-                static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
+            accepted = (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
+                           ->RemoteSetup(setup->race, (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
+                                         (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u),
+                                         reinterpret_cast<const msvc6::String*>(&name), setup->map_checksum, startGoods,
+                                         setup->random_map[4], setup->random_map[0], setup->random_map[1],
+                                         setup->random_map[2], setup->random_map[3], flagsDword & 0xffffff01u,
+                                         reinterpret_cast<const std::uint32_t*>(setup->game_guid), setup->saved_tick,
+                                         setup->saved_seed, static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u,
+                                         (flags >> 2) & 1u, static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
         },
         [&] { msvc6::String_Destroy(&name, nullptr); });
     // State 4: the inline destructor's erase, _Tidy_free if it throws.
@@ -308,8 +289,8 @@ void HandleGameSetup(NetSessionReceiveView* session, std::uint32_t self, std::ui
         }
         return;
     }
-    if (!Flag(static_cast<std::uint32_t>(S3RE_CALL(kIsSavegame, GameSettings_IsSavegame)(
-            reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr)))) {
+    if (!Flag(static_cast<std::uint32_t>(
+            (reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(Settings())))->IsSavegame()))) {
         return;
     }
     GameDebugLog(texts::kNetRequestingNetId, S3RE_CALL(kLocalNetId, GameSettings_LocalNetId)(Settings(), nullptr));
@@ -320,16 +301,14 @@ void HandleGameSetup(NetSessionReceiveView* session, std::uint32_t self, std::ui
 
 // 0x471214..0x4712af: message 0x10.
 void HandlePing(const NetSessionReceiveView* session, std::uint32_t from, const std::uint8_t* message) {
-    if (S3RE_CALL(kNetIdOfPlayer, GameSettings_NetIdOfPlayer)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, PlayerIdOf(from)) ==
+    if ((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->NetIdOfPlayer(PlayerIdOf(from)) ==
         kNone) {
         return;
     }
     const std::uint32_t player = message[4];
-    if (player == S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId)(
-                      reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr)) {
-        const std::uint32_t index = S3RE_CALL(kNetIdOfPlayer, GameSettings_NetIdOfPlayer)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, PlayerIdOf(from));
+    if (player == (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->LocalPlayerId()) {
+        const std::uint32_t index =
+            (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->NetIdOfPlayer(PlayerIdOf(from));
         std::uint32_t value = 0;
         std::memcpy(&value, message + 8, 4);
         S3RE_CALL(kAddPing, DirkPlayer_AddPing)(
@@ -349,13 +328,12 @@ void HandlePing(const NetSessionReceiveView* session, std::uint32_t from, const 
 
 // 0x4712b4..0x471323: message 0x1b.
 void HandleChatKeys(std::uint32_t from, const std::uint8_t* message, std::uint32_t size) {
-    if (S3RE_CALL(kNetIdOfPlayer, GameSettings_NetIdOfPlayer)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, PlayerIdOf(from)) ==
+    if ((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->NetIdOfPlayer(PlayerIdOf(from)) ==
         kNone) {
         return;
     }
-    const std::uint32_t index = S3RE_CALL(kNetIdOfPlayer, GameSettings_NetIdOfPlayer)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, PlayerIdOf(from));
+    const std::uint32_t index =
+        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->NetIdOfPlayer(PlayerIdOf(from));
     if (((size - 4) & ~1u) == 0) {
         return;
     }
@@ -374,23 +352,20 @@ void UpdateWhileOpen(const NetSessionReceiveView* session, std::uint32_t self) {
     if (session->closed != 0) {
         return;
     }
-    if (Flag(S3RE_CALL(kIsHost, GameSettings_IsHost)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr)) &&
+    if (Flag((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->IsHost()) &&
         Flag(S3RE_CALL(kFtpFlag, Menu_FtpByte8C)(Settings(), nullptr))) {
         GameDebugLog(texts::kNetSendSlotinfos);
         S3RE_CALL(kSendPlayerSetups, CNetSession_SendPlayerSetups)(self, nullptr, 0);
     }
     if (session->closed != 0 ||
-        S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr) == kNone) {
+        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->LocalPlayerId() == kNone) {
         return;
     }
     const std::uint32_t flags = S3RE_CALL(kCombinedSyncFlags, CNetSession_CombinedSyncFlags)(self, nullptr);
     S3RE_CALL(kSetValue58, DirkPlayer_SetValue58)(
         Word(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
             reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr,
-            S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId)(
-                reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr))),
+            (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->LocalPlayerId())),
         nullptr, flags);
 }
 
@@ -455,9 +430,8 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(std::uint32_t self, voi
             GameDebugLog(texts::kNetLoadGameInfoReceived);
             std::uint32_t slot = 0;
             std::memcpy(&slot, message + 4, 4);
-            if (!Flag(S3RE_CALL(kAddNetPlayer, GameSettings_AddNetPlayer)(
-                    reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, from,
-                    slot))) {
+            if (!Flag((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
+                          ->AddNetPlayer(from, slot))) {
                 S3RE_CALL(kSendKillPlayer, CNetSession_SendKillPlayer)(self, nullptr, from, kNone,
                                                                        kKillReasonGameFull);
             }

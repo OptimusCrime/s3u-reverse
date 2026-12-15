@@ -84,8 +84,6 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::r
 // msvc6/host_crt_time.cpp
 std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);
 // msvc6/string.cpp
-std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
-                                            const char* s, std::uint32_t count);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -239,8 +237,7 @@ bool HasStartupMap() {
     const char* const empty = texts::kEmpty.c_str();
     bool differs = false;
     __try {
-        differs = S3RE_CALL(kCompareChars, msvc6::String_CompareChars)(result, nullptr, 0, result->len, empty,
-                                                                       msvc6::detail::Length(empty)) != 0;
+        differs = result->CompareChars(0, result->len, empty, msvc6::detail::Length(empty)) != 0;
     } __finally {
         if (AbnormalTermination()) {
             // EH state 4 (0x493436): the unwind action 0x63fe51 destroys

@@ -91,18 +91,9 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void Crt_OperatorDelete();
 // msvc6/string.cpp
-String* __fastcall String_AssignRepeat(String* self, void*, std::uint32_t n, std::uint32_t c);
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 // msvc6/wstring.cpp
 WString* __cdecl WString_Concat(WString* result, const WString* left, const WString* right);
-WString* __fastcall WString_AssignRepeat(WString* self, void*, std::uint32_t n, std::uint32_t ch);
-WString* __fastcall WString_AssignSubstr(WString* self, void*, const WString* x, std::uint32_t pos, std::uint32_t n);
-bool __fastcall WString_Grow(WString* self, void*, std::uint32_t n, std::uint32_t trim);
 void __fastcall WString_Tidy(WString* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
@@ -132,13 +123,10 @@ using msvc6::WString;
 
 constexpr std::uintptr_t kScrollToCursor = 0x00419630;  // CEditControl::ScrollToCursor
 constexpr std::uintptr_t kWideTidy = 0x004286d0;        // std::wstring::_Tidy (ours)
-constexpr std::uintptr_t kWideAssignSubstr = 0x00428400;  // std::wstring::assign(x, pos, n) (ours)
 constexpr std::uintptr_t kWideConcat = 0x00429600;      // operator+(wstring, wstring) (ours)
-constexpr std::uintptr_t kWideGrow = 0x004288a0;        // std::wstring::_Grow (ours)
 constexpr std::uintptr_t kWideEos = 0x00428880;         // std::wstring::_Eos (ours)
 constexpr std::uintptr_t kCopyWords = 0x00418fb0;       // UI_CopyWords (ours)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;  // the game's operator delete
-constexpr std::uintptr_t kWideAssignRepeat = 0x00428610;  // std::wstring::assign(n, c) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswctype);        // the CRT's iswctype
 S3RE_CODE_CONSTANT std::uintptr_t kIswascii = S3RE_CODE(0x0061fe38, HostCrt_Iswascii);        // the CRT's iswascii
 constexpr std::uintptr_t kNotifyRejected = 0x0041a570;  // CEditControl::NotifyRejectedChar (ours)
@@ -211,7 +199,7 @@ void ClearText(WString* text) {
     while (empty[n] != 0) {  // (wcslen 0x61fe1b)
         ++n;
     }
-    if (S3RE_CALL(kWideGrow, msvc6::WString_Grow)(text, nullptr, n, 1)) {
+    if (text->Grow(n, 1)) {
         S3RE_CALL(kCopyWords, UI_CopyWords_418fb0)(text->ptr, empty, n);
         S3RE_CALL(kWideEos, std_wstring_Eos)(text, nullptr, n);
     }
@@ -222,23 +210,23 @@ void ClearText(WString* text) {
 void RemoveAtCursor(WString* text, std::uint32_t cursor, std::uint8_t allocator, WString* head) {
     WString tail;
     tail.allocator = allocator;
-    S3RE_CALL(kWideTidy, msvc6::WString_Tidy)(&tail, nullptr, 0);
-    S3RE_CALL(kWideAssignSubstr, msvc6::WString_AssignSubstr)(&tail, nullptr, text, cursor + 1, 0xffffffffu);
+    tail.Tidy(0);
+    tail.AssignSubstr(text, cursor + 1, 0xffffffffu);
     head->allocator = allocator;
-    S3RE_CALL(kWideTidy, msvc6::WString_Tidy)(head, nullptr, 0);
-    S3RE_CALL(kWideAssignSubstr, msvc6::WString_AssignSubstr)(head, nullptr, text, 0, cursor);
+    head->Tidy(0);
+    head->AssignSubstr(text, 0, cursor);
     WString joined;
     WString* sum = S3RE_CALL(kWideConcat, msvc6::WString_Concat)(&joined, head, &tail);
-    S3RE_CALL(kWideAssignSubstr, msvc6::WString_AssignSubstr)(text, nullptr, sum, 0, g_wstringNpos.get());
+    text->AssignSubstr(sum, 0, g_wstringNpos.get());
     DestroyInline(&joined);
     DestroyInline(head);
     DestroyInline(&tail);
 }
 
-void Tidy(WString* s, bool built) { S3RE_CALL(kWideTidy, msvc6::WString_Tidy)(s, nullptr, built ? 1 : 0); }
+void Tidy(WString* s, bool built) { s->Tidy(built ? 1 : 0); }
 
 void AssignSubstr(WString* s, const WString* x, std::uint32_t pos, std::uint32_t n) {
-    S3RE_CALL(kWideAssignSubstr, msvc6::WString_AssignSubstr)(s, nullptr, x, pos, n);
+    s->AssignSubstr(x, pos, n);
 }
 
 WString* Concat(WString* result, const WString* left, const WString* right) {
@@ -255,7 +243,7 @@ void InsertAtCursor(WString* text, std::uint32_t& cursor, std::uint32_t c) {
     WString character;
     character.allocator = kAllocator;
     Tidy(&character, false);
-    S3RE_CALL(kWideAssignRepeat, msvc6::WString_AssignRepeat)(&character, nullptr, 1, c);
+    character.AssignRepeat(1, c);
     WString head;
     head.allocator = kAllocator;
     Tidy(&head, false);
@@ -310,9 +298,6 @@ std::uint32_t Refresh(std::uintptr_t self) {
 
 constexpr std::uintptr_t kSurfaceDDGetDC = 0x00419ae0;  // DirectX::CSurface::DDGetDC (ours)
 constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;    // WideToNarrowString (ours; ECX = result, EDX = wide)
-constexpr std::uintptr_t kStringTidy = 0x00402170;      // std::string::_Tidy (ours)
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;  // std::string::assign(x, pos, n) (ours)
-constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase(pos, n) (ours)
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string (ours)
 
 
@@ -326,8 +311,6 @@ constexpr std::int32_t kCursor = 0x60;
 
 constexpr std::uintptr_t kControlDraw = 0x004187d0;     // CControl::Draw (ours)
 constexpr std::uintptr_t kDialogPen = 0x00416c50;       // Dialog::Pen (ours)
-constexpr std::uintptr_t kStringAssignRepeat = 0x0041f430;  // std::string::assign(n, c) (ours)
-constexpr std::uintptr_t kStringFromSubstr = 0x004078a0;    // string(x, pos, n, const allocator&) (ours)
 
 using WideTidyResultFn = std::uint32_t(__fastcall*)(WString* self, void* edx, std::uint32_t built);
 
@@ -351,7 +334,7 @@ constexpr std::uint32_t kPasswordChar = '*';
 constexpr std::uint32_t kEditFormat = 0x24;      // DT_VCENTER | DT_SINGLELINE
 constexpr std::int32_t kCursorGap = 2;           // the cursor line is this far right of the text before it
 
-void DestroyWide(WString* s) { S3RE_CALL(kWideTidy, msvc6::WString_Tidy)(s, nullptr, 1); }
+void DestroyWide(WString* s) { s->Tidy(1); }
 
 constexpr std::uint32_t kEditFont = 1;
 constexpr std::uint32_t kLineEditFont = 0x528;
@@ -377,14 +360,14 @@ void DestroyNarrow(msvc6::String* s) { S3RE_CALL(kStringDestroy, msvc6::String_D
 // How many characters of text[first..] fit the width (0x4197c8..0x41998d).
 std::int32_t FittingChars(HDC dc, std::uintptr_t control, std::int32_t width, std::uint32_t first,
                           WString* visible, msvc6::String* draw) {
-    S3RE_CALL(kWideTidy, msvc6::WString_Tidy)(visible, nullptr, 0);
+    visible->Tidy(0);
     AssignSubstr(visible, &Field<WString>(control, sc::kText), first, 0xffffffffu);
     msvc6::String narrow;
     msvc6::String* narrowed = S3RE_CALL(kWideToNarrow, WideToNarrowString)(&narrow, visible);
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(draw, nullptr, 0);
-    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(draw, nullptr, narrowed, 0, 0xffffffffu);
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(&narrow, nullptr, 0, g_stringNpos.get());
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&narrow, nullptr, 1);
+    draw->Tidy(0);
+    draw->AssignSubstr(narrowed, 0, 0xffffffffu);
+    narrow.Erase(0, g_stringNpos.get());
+    narrow.Tidy(1);
     if (draw->len == 0) {
         return 0;
     }
@@ -445,8 +428,8 @@ std::int32_t __fastcall CEditControl_ScrollToCursor(std::uintptr_t self, void*) 
                 const std::int32_t back = first - kScrollStep;
                 first = back < 0 ? 0 : back;
             }
-            S3RE_CALL(kStringErase, msvc6::String_Erase)(&draw, nullptr, 0, g_stringNpos.get());
-            S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&draw, nullptr, 1);
+            draw.Erase(0, g_stringNpos.get());
+            draw.Tidy(1);
             drawGuard.armed = false;
             DestroyInline(&visible);
             visibleGuard.armed = false;
@@ -463,26 +446,26 @@ std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint
     const auto areaByte = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(area));
     WString visible;
     visible.allocator = areaByte;
-    S3RE_CALL(kWideTidy, msvc6::WString_Tidy)(&visible, nullptr, 0);
+    visible.Tidy(0);
     UnwindDestroy<WString> visibleGuard{&visible, &DestroyWide};
     AssignSubstr(&visible, &Field<WString>(self, ed::kText), Field<std::uint32_t>(self, edd::kFirstVisible),
                  0xffffffffu);
     msvc6::String shown;
     shown.allocator = static_cast<std::uint8_t>(surface);
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&shown, nullptr, 0);
+    shown.Tidy(0);
     UnwindDestroy<msvc6::String> shownGuard{&shown, &DestroyNarrow};
     msvc6::String source;
     if (Field<std::uint8_t>(self, edd::kPassword) == 0) {
         msvc6::String* narrowed = S3RE_CALL(kWideToNarrow, WideToNarrowString)(&source, &visible);
-        S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(&shown, nullptr, narrowed, 0, g_stringNpos.get());
+        shown.AssignSubstr(narrowed, 0, g_stringNpos.get());
     } else {
         source.allocator = areaByte;
-        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&source, nullptr, 0);
-        S3RE_CALL(kStringAssignRepeat, msvc6::String_AssignRepeat)(&source, nullptr, visible.len, kPasswordChar);
-        S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(&shown, nullptr, &source, 0, g_stringNpos.get());
+        source.Tidy(0);
+        source.AssignRepeat(visible.len, kPasswordChar);
+        shown.AssignSubstr(&source, 0, g_stringNpos.get());
     }
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(&source, nullptr, 0, g_stringNpos.get());
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&source, nullptr, 1);
+    source.Erase(0, g_stringNpos.get());
+    source.Tidy(1);
 
     S3RE_CALL(kControlDraw, CControl_Draw)(self + edd::kControl, nullptr, surface,
                                            reinterpret_cast<std::uint32_t>(area), b);
@@ -503,13 +486,13 @@ std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void*, std::uint
     if (reinterpret_cast<const ui::CScreenElement*>(element)->has_focus != 0) {
         const std::uint32_t before = Field<std::uint32_t>(self, ed::kCursor) - Field<std::uint32_t>(self, edd::kFirstVisible);
         msvc6::String head;
-        S3RE_CALL(kStringFromSubstr, msvc6::String_FromSubstr)(&head, nullptr, &shown, 0, before, &areaByte);
+        head.FromSubstr(&shown, 0, before, &areaByte);
         SIZE extent;
         const std::uint32_t count = Field<std::uint32_t>(self, ed::kCursor) - Field<std::uint32_t>(self, edd::kFirstVisible);
         const int measured =
             g_importGetTextExtentPoint32A.get()(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
-        S3RE_CALL(kStringErase, msvc6::String_Erase)(&head, nullptr, 0, g_stringNpos.get());
-        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&head, nullptr, 1);
+        head.Erase(0, g_stringNpos.get());
+        head.Tidy(1);
         if (measured == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineCursorExtent, areaByte);
         }

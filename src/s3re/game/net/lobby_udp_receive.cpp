@@ -88,8 +88,6 @@ constexpr std::uintptr_t kLastError = 0x005ec8c0;        // WSAGetLastError wrap
 constexpr std::uintptr_t kThrowSocketError = 0x005edd80;  // (fastcall text, file; line, error)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall text, file; line)
 constexpr std::uintptr_t kAddressConstruct = 0x005ecd00;  // CSocketAddress(const sockaddr*)
-constexpr std::uintptr_t kStringErase = 0x00407b10;      // string::erase(pos, n)
-constexpr std::uintptr_t kStringTidy = 0x00402170;       // string::_Tidy(bool)
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize
 constexpr std::uintptr_t kInsertAt = 0x00428d10;         // insertAt(index, &value)
 constexpr std::uint32_t kSockAddrBytes = 16;
@@ -115,9 +113,8 @@ void* Ptr(std::uint32_t p) {
 constexpr std::uint32_t kNpos = 0xffffffffu;
 
 void DestroyText(SocketAddressTemp* address) {
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(address->text), nullptr, 0,
-                                                 kNpos);
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(address->text), nullptr, 1);
+    (reinterpret_cast<msvc6::String*>(address->text))->Erase(0, kNpos);
+    (reinterpret_cast<msvc6::String*>(address->text))->Tidy(1);
 }
 
 std::uint32_t Find(VectorBase* senders, std::uint32_t* key, std::uint32_t mode, std::uint32_t* index) {

@@ -45,8 +45,6 @@ using fileformats::CMapFile;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
-std::uint8_t* __fastcall CMapFile_GetChunk(CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex);  // fileformats/map_file.cpp
 
 void __fastcall CGameData_LoadMap(CGameData* world, void* edx, CMapFile* file, const std::uint32_t* slotToPlayer);
 using LoadMapFn = void(__fastcall*)(CGameData* world, void* edx, CMapFile* file, const std::uint32_t* slotToPlayer);
@@ -548,7 +546,7 @@ void __fastcall WrongLoadMapColour(CGameData* world, void* edx, CMapFile* file, 
 // The landscape chunk left cached (one GetChunk too many).
 void __fastcall WrongLoadMapChunk(CGameData* world, void* edx, CMapFile* file, const std::uint32_t* slotToPlayer) {
     CGameData_LoadMap(world, edx, file, slotToPlayer);
-    S3RE_CALL(0x004a60f0, CMapFile_GetChunk)(file, nullptr, 6, 0);
+    file->GetChunk(6, 0);
 }
 
 }  // namespace

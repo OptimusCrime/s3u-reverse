@@ -53,7 +53,6 @@ namespace {
 constexpr std::uintptr_t kMusicEnabled = 0x00412810;  // GameConfig::Byte5E (g_config +0x5e)
 constexpr std::uintptr_t kCdPlay = 0x00615ea0;        // Win32::CCDAudio::Play(from, to)
 constexpr std::uintptr_t kCdStop = 0x00615f70;        // Win32::CCDAudio::Stop()
-constexpr std::uintptr_t kPlayNextMusicTrack = 0x0053f5f0;
 
 constexpr std::int32_t kCyclePlaylists = -1;  // music_fixed_playlist: no fixed list
 constexpr std::int32_t kNoPlaylist = -1;
@@ -107,7 +106,7 @@ void CdStop() {
 }
 
 void CallPlayNextMusicTrack(CLogicThread* thread) {
-    S3RE_CALL(kPlayNextMusicTrack, CLogicThread_PlayNextMusicTrack)(thread, nullptr);
+    thread->PlayNextMusicTrack();
 }
 
 }  // namespace

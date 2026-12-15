@@ -90,8 +90,6 @@ String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uin
 String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
                                      const std::uint8_t* allocator);
 String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
-std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
-                                            const char* s, std::uint32_t count);
 std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 }  // namespace s3re::msvc6
 
@@ -136,7 +134,6 @@ constexpr std::uintptr_t kMainMenuConstruct = 0x00474010;  // CMainMenu::CMainMe
 constexpr std::uintptr_t kSetActualScreen = 0x00494550;    // Menus::CDrawThread::SetActualScreen
 constexpr std::uintptr_t kMissionCD = 0x00413bf0;          // GameConfig::CampaignMissionCD
 constexpr std::uintptr_t kPromptForCD = 0x00497040;        // Menus::CDrawThread::PromptForCD
-constexpr std::uintptr_t kCompareChars = 0x0040a140;       // std::string::compare_pos_chars
 constexpr std::uintptr_t kCompareText = 0x0040a0e0;        // std::string::compare_cstr
 constexpr std::uintptr_t kStringErase = 0x00407b10;        // std::string::erase
 constexpr std::uintptr_t kShutdown = 0x00416760;           // Dialog::Shutdown
@@ -341,8 +338,7 @@ void ContinueCampaign(std::uintptr_t self, Frame& frame, volatile int& state) {
         CallThis(S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), self, &frame.temp, cd, 1));
     state = 5;
     const char* empty = texts::kEmpty.c_str();
-    const bool haveCD = S3RE_CALL(kCompareChars, msvc6::String_CompareChars)(path, nullptr, 0, path->len, empty,
-                                                                             msvc6::detail::Length(empty)) != 0;
+    const bool haveCD = path->CompareChars(0, path->len, empty, msvc6::detail::Length(empty)) != 0;
     state = 6;
     CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &frame.temp, 0, msvc6::detail::Npos());
     state = 2;

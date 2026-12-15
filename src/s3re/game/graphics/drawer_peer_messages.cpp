@@ -42,6 +42,7 @@
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -73,7 +74,6 @@ std::uint32_t __fastcall CDrawer_ShowTextScreen(void* self, void*, void* surface
 watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings* self, void*, watcom::VectorBase* result);  // ui/game_settings_ids.cpp
 DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);  // ui/game_settings_players.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void*, std::uint32_t result);  // net/lobby_group.cpp
-std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void*);  // ui/game_settings_load.cpp
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 
 namespace {
@@ -186,7 +186,7 @@ void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/,
     const std::uint8_t allocator = 0;
     String message;
     msvc6::String_Default(&message, nullptr, &allocator);
-    if ((S3RE_CALL(kIsMultiplayer, GameSettings_IsMultiplayer)(Settings(), nullptr) & 0xff) != 0) {
+    if (((Settings())->IsMultiplayer() & 0xff) != 0) {
         // 1. The heading, then one line per player.
         String line;
         TextLine(&line, Text(graphics, kTextInitiating));

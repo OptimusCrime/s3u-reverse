@@ -104,10 +104,7 @@ std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);
 void Impuls_Now();
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
-void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::credits {
@@ -406,10 +403,7 @@ namespace {
 
 constexpr std::uintptr_t kGetSurfaceDescSlot = 0x58;
 constexpr std::uintptr_t kConcatChars = 0x00401c70;   // std::string::string_concat_cstr
-constexpr std::uintptr_t kStringErase = 0x00407b10;   // std::string::erase
-constexpr std::uintptr_t kStringTidy = 0x00402170;    // std::string::_Tidy
 constexpr std::uintptr_t kStringDestroy = 0x00401b60; // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;
 constexpr std::uintptr_t kLoad = 0x005a1f70;          // CreditsText::Load
 constexpr std::uintptr_t kTimerRestart = 0x0059f2a0;  // cmy::impuls::Timer::Restart
 constexpr std::uint32_t kSurfaceDescBytes = 0x6c;     // DDSURFACEDESC
@@ -463,9 +457,9 @@ void LoadText(CreditsView* self, void* dc, msvc6::String* path, PathState* state
     S3RE_CALL(kLoad, Credits_CreditsText_Load)(reinterpret_cast<game::credits::CreditsText*>(&self->text), nullptr,
                                                name, dc, self->width, self->height);
     *state = PathState::Erasing;
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(path, nullptr, 0, g_stringNpos.get());
+    path->Erase(0, g_stringNpos.get());
     *state = PathState::None;
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(path, nullptr, 1);
+    path->Tidy(1);
 }
 
 }  // namespace
@@ -496,7 +490,7 @@ std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx
             if (state == PathState::Built) {
                 S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(&path, nullptr);
             } else if (state == PathState::Erasing) {
-                S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(&path, nullptr);
+                path.TidyFree();
             }
         }
     }

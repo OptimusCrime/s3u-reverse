@@ -43,7 +43,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-std::int32_t __fastcall String_CompareText(const String* self, void* /*edx*/, const char* s);  // ../msvc6/string.cpp
 char* __cdecl Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);         // ../msvc6/crt_convert.cpp
 }  // namespace s3re::msvc6
 
@@ -75,7 +74,6 @@ struct TextSocketAddress {
 static_assert(sizeof(TextSocketAddress) == 0x24);
 
 constexpr std::uintptr_t kResolve = 0x005ed710;     // CSocketAddress::Resolve
-constexpr std::uintptr_t kCompareText = 0x0040a0e0;  // std::string::compare(const char*)
 constexpr std::uintptr_t kLtoa = 0x006212f7;         // _ltoa
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;
 constexpr std::uint32_t kRadix = 10;
@@ -105,7 +103,7 @@ void EraseAndFree(String* s) {
 
 // The address part of the text (inside state 1).
 void SetAddressText(TextSocketAddress* a, String* text, std::uint8_t u1) {
-    if (S3RE_CALL(kCompareText, msvc6::String_CompareText)(&a->host, nullptr, texts::kEmpty.c_str()) != 0) {
+    if (a->host.CompareText(texts::kEmpty.c_str()) != 0) {
         msvc6::String_AssignSubstr(text, nullptr, &a->host, 0, msvc6::detail::Npos());
         return;
     }

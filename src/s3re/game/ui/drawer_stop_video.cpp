@@ -41,10 +41,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -58,10 +54,6 @@ namespace {
 using msvc6::String;
 using Slot1Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t argument);
 
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;  // assign(x, pos, n) (ours)
-constexpr std::uintptr_t kAssignChars = 0x004021c0;   // assign(s, n) (ours)
-constexpr std::uintptr_t kErase = 0x00407b10;         // erase(pos, n) (ours)
-constexpr std::uintptr_t kTidy = 0x00402170;          // _Tidy(built) (ours)
 constexpr std::uintptr_t kSetCursor = 0x004986b0;     // Menus::priv::CDrawer::SetCursor
 constexpr std::uint32_t kAll = 0xffffffffu;           // the literal -1 the original pushes as n
 constexpr std::uint8_t kAllocator = 0;                // uninitialized stack bytes in the original
@@ -82,7 +74,7 @@ struct DrawerFields {
 #pragma pack(pop)
 static_assert(offsetof(DrawerFields, window) == 0x0c);
 
-void Tidy(String* s, bool built) { S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, built ? 1 : 0); }
+void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
 void Empty(String* s) {
     s->allocator = kAllocator;
@@ -95,7 +87,7 @@ struct AliasString {
     String text;
     AliasString() { Empty(&text); }
     ~AliasString() {
-        S3RE_CALL(kErase, msvc6::String_Erase)(&text, nullptr, 0, msvc6::detail::Npos());
+        text.Erase(0, msvc6::detail::Npos());
         Tidy(&text, true);
     }
     AliasString(const AliasString&) = delete;
@@ -114,11 +106,11 @@ void __fastcall MenuDrawer_StopVideo(std::uintptr_t self, void*) {
         String first;
         Empty(&first);
         const char* name = texts::kVideoAlias.c_str();
-        S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&first, nullptr, name, msvc6::detail::Length(name));
+        first.AssignChars(name, msvc6::detail::Length(name));
         String second;
         Empty(&second);
-        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&second, nullptr, &first, 0, kAll);
-        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&alias.text, nullptr, &second, 0, msvc6::detail::Npos());
+        second.AssignSubstr(&first, 0, kAll);
+        alias.text.AssignSubstr(&second, 0, msvc6::detail::Npos());
         Tidy(&second, true);
         Tidy(&first, true);
     }
@@ -237,7 +229,7 @@ void __fastcall WrongStopVideo(std::uintptr_t self, void*) {
     auto* drawer = reinterpret_cast<DrawerFields*>(self);
     AliasString alias;
     const char* name = texts::kVideoAlias.c_str();
-    S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&alias.text, nullptr, name, msvc6::detail::Length(name));
+    alias.text.AssignChars(name, msvc6::detail::Length(name));
     GameDebugLog(texts::kStopAvi);
     char command[kCommandBytes];
     char answer[kAnswerBytes];

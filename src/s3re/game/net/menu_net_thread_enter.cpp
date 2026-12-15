@@ -67,10 +67,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLo
 S3RE_CODE_CONSTANT std::uintptr_t kIsHost = S3RE_CODE(0x004318a0, GameSettings_IsHost);             // GameSettings::IsHost
 S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);     // WCBareVectorBase<CRunningSession>::resize
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);         // std::string::_Tidy(built)
-constexpr std::uintptr_t kStringAssignChars = 0x004021c0;  // std::string::assign(ptr, n)
-constexpr std::uintptr_t kStringSubstr = 0x004078a0;       // string(x, pos, n, allocator&)
-constexpr std::uintptr_t kStringAssign = 0x00401d60;       // std::string::assign(x, pos, n)
-constexpr std::uintptr_t kStringErase = 0x00407b10;        // std::string::erase(pos, n)
 
 constexpr std::uint32_t kStatusEntering = 0x90012;  // status text id  // raw-ok: text id
 constexpr std::uint32_t kPlayerLinkOffset = 0x2c;   // the local player's list link
@@ -110,18 +106,18 @@ void MakeEmptyString(msvc6::String& result) {
     const char* const empty = texts::kEmpty.c_str();
     msvc6::String chars{};
     Call1(kStringTidy, Word(&chars), 0);
-    S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars)(&chars, nullptr, empty,
+    chars.AssignChars(empty,
                                                              static_cast<std::uint32_t>(std::strlen(empty)));
     msvc6::String copy;
     const msvc6::String* const made =
-        S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr)(&copy, nullptr, &chars, 0, 0xffffffffu, &allocator);
-    S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(&result, nullptr, made, 0, g_stringNpos.get());
+        copy.FromSubstr(&chars, 0, 0xffffffffu, &allocator);
+    result.AssignSubstr(made, 0, g_stringNpos.get());
     Call1(kStringTidy, Word(&copy), 1);
     Call1(kStringTidy, Word(&chars), 1);
 }
 
 void DestroyString(msvc6::String& s) {
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(&s, nullptr, 0, g_stringNpos.get());
+    s.Erase(0, g_stringNpos.get());
     Call1(kStringTidy, Word(&s), 1);
 }
 

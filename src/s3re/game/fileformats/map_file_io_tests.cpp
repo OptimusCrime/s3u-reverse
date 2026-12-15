@@ -28,10 +28,6 @@ std::uintptr_t __fastcall ScalarDeletingDestructor_4a5b20(std::uintptr_t self, v
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CMapFileStream_Seek(fileformats::CMapFileStream* self, void*, std::int32_t offset,
-                                             std::uint32_t origin);  // fileformats/map_file_stream.cpp
-std::int32_t __fastcall CMapFileStream_Write(fileformats::CMapFileStream* self, void*, const void* buffer,
-                                             std::uint32_t size);  // fileformats/map_file_stream.cpp
 
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
@@ -319,9 +315,9 @@ void __fastcall WrongWriteChunkData(CMapFile* self, void* /*edx*/, std::uint32_t
     std::vector<std::uint8_t> encoded(data, data + size);
     fileformats::EncodeChunkData(encoded.data(), 0, size, static_cast<std::uint8_t>(subIndex + 1), 0x18a);
     const ChunkHeader header{fileformats::ChunkKey(type, subIndex), size + 8};
-    S3RE_CALL(0x004a5930, CMapFileStream_Seek)(&self->stream, nullptr, 0, FILE_END);
-    S3RE_CALL(0x004a5870, CMapFileStream_Write)(&self->stream, nullptr, &header, 8);
-    S3RE_CALL(0x004a5870, CMapFileStream_Write)(&self->stream, nullptr, encoded.data(), size);
+    self->stream.Seek(0, FILE_END);
+    self->stream.Write(&header, 8);
+    self->stream.Write(encoded.data(), size);
 }
 
 // Wrong: the checksum not written on close.

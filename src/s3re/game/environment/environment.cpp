@@ -70,40 +70,14 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGameData_ClearSightSlice(CGameData* world, void*, std::uint32_t first);  // map/map_marks.cpp
 // buildings/building_crush.cpp
-std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::uint32_t number);
-void __fastcall CGameData_DispatchPileCarrier(CGameData* world, void*, std::uint32_t number);  // economy/economy.cpp
 // spells/spells.cpp
-std::uint32_t __fastcall CGameData_ExecuteSpell(CGameData* world, void*, std::uint32_t player, std::int32_t x,
-                                                std::int32_t y, std::uint32_t a4, std::uint32_t spell);
-void __fastcall CGameData_MarkBuildingSight(CGameData* world, void*, std::uint32_t first);  // map/fog_of_war.cpp
-void __fastcall CGameData_MarkRevealPointsSight(CGameData* world, void*);                   // map/fog_of_war.cpp
-void __fastcall CGameData_MarkSettlerSight(CGameData* world, void*, std::uint32_t first);   // map/fog_of_war.cpp
-std::uint32_t __fastcall CGameData_NotifyLocalPlayer(CGameData* world, void*, std::uint32_t player, std::uint32_t type,
-                                                     std::uint32_t x, std::uint32_t y);  // world/notifications.cpp
-void __fastcall CGameData_ShiftStatistics(CGameData* world, void*);                      // world/statistics.cpp
-void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, std::uint32_t, std::int32_t x, std::int32_t y,
-                                            std::uint32_t, std::uint32_t spell);  // spells/spell_effects.cpp
 // world/players.cpp
 std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void*, std::uint32_t player,
                                                          std::uint32_t index, std::uint32_t amount);
 // map/map.cpp
-std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // map/map.cpp
-std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_TransformTerrainAround(CGameData* world, void*, std::uint32_t kind, std::int32_t x,
-                                                          std::int32_t y);                   // spells/spells_land.cpp
-void __fastcall CGameData_UpdateFogSlice(CGameData* world, void*, std::uint32_t slice);      // map/fog_of_war.cpp
-void __fastcall CGameData_UpdateMinimapSlice(CGameData* world, void*, std::uint32_t slice);  // map/minimap.cpp
 // environment/map_effect_expiry.cpp
-void __fastcall MapEffects_ExpireSome(layout::MapEffectTable* self, void*, std::uint32_t tick);
-std::uint32_t __fastcall MapEffects_Spawn_544f80(layout::MapEffectTable* self, void*, std::uint32_t a1,
-                                                 std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                                 std::uint32_t a5);  // environment/map_effects.cpp
-std::uint32_t __fastcall MapEffects_Spawn_545070(layout::MapEffectTable* self, void*, std::uint32_t a1,
-                                                 std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                                 std::uint32_t a5);  // environment/map_effects.cpp
 
 using layout::Tile;
 
@@ -163,26 +137,19 @@ constexpr std::uintptr_t kExecuteSpell = 0x005480b0;
 constexpr std::uintptr_t kQueuePendingEvent = 0x004e8ba0;
 constexpr std::uintptr_t kNotifyLocalPlayer = 0x004fec10;
 constexpr std::uintptr_t kCrushBuilding = 0x004d9250;
-constexpr std::uintptr_t kTileScreenX = 0x00519610;
-constexpr std::uintptr_t kTileScreenY = 0x00519640;
 constexpr std::uintptr_t kSpawnCatapultHit = 0x00544f80;  // MapEffects::Spawn_544f80
 constexpr std::uintptr_t kSpawnShipHit = 0x00545070;      // MapEffects::Spawn_545070
 constexpr std::uintptr_t kSubtractPlayerCounter = 0x004ffb40;
 constexpr std::uintptr_t kClearSightSlice = 0x00518ec0;
 constexpr std::uintptr_t kMarkBuildingSight = 0x00519fa0;
-constexpr std::uintptr_t kMarkRevealPointsSight = 0x00518f20;
 constexpr std::uintptr_t kMarkSettlerSight = 0x0051a150;
 constexpr std::uintptr_t kUpdateFogSlice = 0x00519010;
 constexpr std::uintptr_t kUpdateMinimapSlice = 0x004fb520;
-constexpr std::uintptr_t kIsOnMap = 0x005194e0;
 constexpr std::uintptr_t kUnblockTile = 0x0051b770;
 constexpr std::uintptr_t kRandom = 0x004feb70;
 constexpr std::uintptr_t kSpellOnArea = 0x00548380;
-constexpr std::uintptr_t kDecayTraffic = 0x00503980;
-constexpr std::uintptr_t kRandomBelow6 = 0x00503880;
 constexpr std::uintptr_t kNeighbourX = 0x00503700;
 constexpr std::uintptr_t kNeighbourY = 0x00503730;
-constexpr std::uintptr_t kShiftStatistics = 0x004ff470;
 constexpr std::uintptr_t kExpireSome = 0x00545d40;
 constexpr std::uintptr_t kDebugLogFn = 0x00428720;
 
@@ -248,11 +215,11 @@ void UnlinkSettler(CGameData* world, Settler& s, U type) {
 }
 
 U ScreenX(CGameData* world, U x, U y) {
-    return S3RE_CALL(kTileScreenX, CGameData_TileScreenX)(world, nullptr, x, y);
+    return world->TileScreenX(x, y);
 }
 
 U ScreenY(CGameData* world, U x, U y) {
-    return S3RE_CALL(kTileScreenY, CGameData_TileScreenY)(world, nullptr, x, y);
+    return world->TileScreenY(x, y);
 }
 
 // Event type 5: a building hit (by a catapult stone, probably).
@@ -263,9 +230,8 @@ void BuildingHit(CGameData* world, const Timer& e) {
     if (b.hit_points >= damage) {
         b.hit_points = static_cast<std::uint16_t>(b.hit_points - damage);
     } else {
-        S3RE_CALL(kNotifyLocalPlayer, CGameData_NotifyLocalPlayer)(world, nullptr, b.owner, kNoticeBuildingDestroyed,
-                                                                   b.x, b.y);
-        S3RE_CALL(kCrushBuilding, CGameData_CrushBuilding)(world, nullptr, number);
+        world->NotifyLocalPlayer(b.owner, kNoticeBuildingDestroyed, b.x, b.y);
+        world->CrushBuilding(number);
     }
     DebugLog(texts::kBuildingHit, e.params[1]);
 }
@@ -294,7 +260,7 @@ void CatapultHit(CGameData* world, const Timer& e) {
             const U y = s.y;
             const U sy = ScreenY(world, x, y);
             const U sx = ScreenX(world, x, y);
-            S3RE_CALL(kSpawnCatapultHit, MapEffects_Spawn_544f80)(&world->map_effects, nullptr, Tick(), sx, sy, x, y);
+            world->map_effects.Spawn_544f80(Tick(), sx, sy, x, y);
         }
     }
     DebugLog(texts::kCatapultHit, e.params[1]);
@@ -308,8 +274,7 @@ void ShipHit(CGameData* world, const Timer& e) {
         const U damage = e.params[1];
         if (s.health >= damage) {
             s.health = static_cast<std::uint8_t>(s.health - damage);
-            S3RE_CALL(kNotifyLocalPlayer, CGameData_NotifyLocalPlayer)(world, nullptr, s.owner, kNoticeShipHit, s.x,
-                                                                       s.y);
+            world->NotifyLocalPlayer(s.owner, kNoticeShipHit, s.x, s.y);
         } else {
             DebugLog(texts::kShipSinks);
             // A ferry is not unlinked: its next link chains its passengers.
@@ -346,13 +311,12 @@ void ShipHit(CGameData* world, const Timer& e) {
                     subtract(world, nullptr, s.owner, static_cast<U>(s.saved_counter) >> 8, static_cast<U>(s.cargo_amounts23) >> 4);
                 }
             }
-            S3RE_CALL(kNotifyLocalPlayer, CGameData_NotifyLocalPlayer)(world, nullptr, s.owner, kNoticeShipSunk, s.x,
-                                                                       s.y);
+            world->NotifyLocalPlayer(s.owner, kNoticeShipSunk, s.x, s.y);
             const U x = s.x;
             const U y = s.y;
             const U sy = ScreenY(world, x, y);
             const U sx = ScreenX(world, x, y);
-            S3RE_CALL(kSpawnShipHit, MapEffects_Spawn_545070)(&world->map_effects, nullptr, Tick(), sx, sy, x, y);
+            world->map_effects.Spawn_545070(Tick(), sx, sy, x, y);
             TileAt(world, s.x, s.y).settler = 0;
             s.owner = kNobody;
         }
@@ -374,14 +338,11 @@ void RunTimedEvents(CGameData* world) {
         }
         switch (e.type) {
         case kEventSpellEffects:
-            S3RE_CALL(kSpawnSpellEffects, CGameData_SpawnSpellEffects)(world, nullptr, e.params[0], e.params[1],
-                                                                       e.params[2], e.params[3], e.params[4]);
+            world->SpawnSpellEffects(e.params[0], e.params[1], e.params[2], e.params[3], e.params[4]);
             break;
         case kEventSpell:
-            S3RE_CALL(kExecuteSpell, CGameData_ExecuteSpell)(world, nullptr, e.params[0], e.params[1], e.params[2],
-                                                             e.params[3], e.params[4]);
-            S3RE_CALL(kQueuePendingEvent, CGameData_QueuePendingEvent)(world, nullptr, kPendingTileChanged, e.params[1],
-                                                                       e.params[2]);
+            world->ExecuteSpell(e.params[0], e.params[1], e.params[2], e.params[3], e.params[4]);
+            world->QueuePendingEvent(kPendingTileChanged, e.params[1], e.params[2]);
             break;
         case kEventSettlerFlags:
             world->settlers[e.params[0]].flags &= static_cast<std::uint8_t>(e.params[1]);
@@ -467,7 +428,7 @@ void UpdateLandscapeTile(CGameData* world) {
 
     // A field (terrain 0x16) without crops (0x55..0x6f) around turns back into grass.
     if (TileAt(world, x(), y()).terrain == kTerrainField &&
-        S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, x(), y()) != 0) {
+        world->IsOnMap(x(), y()) != 0) {
         const U cx = x();
         const U cy = y();
         static constexpr std::int32_t kAround[7][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
@@ -520,7 +481,7 @@ void UpdateLandscapeTile(CGameData* world) {
         for (U i = 0; i <= 200; ++i) {
             const U tx = static_cast<U>(world->offsets[i].dx) + x();
             const U ty = static_cast<U>(world->offsets[i].dy) + y();
-            if (S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, tx, ty) != 0) {
+            if (world->IsOnMap(tx, ty) != 0) {
                 const std::uint8_t o = TileAt(world, tx, ty).object;
                 if (o >= kObjectFirstTree && o <= kObjectLastCuttableTree) {
                     if (!treeNear && i <= 18) {
@@ -536,7 +497,7 @@ void UpdateLandscapeTile(CGameData* world) {
                 --o;
             } else {
                 o = kObjectNone;
-                S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, x(), y());
+                world->UnblockTile(x(), y());
             }
         } else if (object() < kObjectHiveFull) {
             const U chance = trees < 10 ? trees * 10 : 100;
@@ -558,13 +519,13 @@ void UpdateLandscapeTile(CGameData* world) {
     }
     if (object() == kObjectFireOut) {
         object() = kObjectNone;
-        S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, x(), y());
-        S3RE_CALL(kQueuePendingEvent, CGameData_QueuePendingEvent)(world, nullptr, kPendingTileChanged, x(), y());
+        world->UnblockTile(x(), y());
+        world->QueuePendingEvent(kPendingTileChanged, x(), y());
     }
     if (object() >= kObjectFireStart && object() <= kObjectFireLast) {
         ++object();
         if (object() == kObjectFireBurning) {
-            S3RE_CALL(kSpellOnArea, CGameData_TransformTerrainAround)(world, nullptr, 0x20, x(), y());
+            world->TransformTerrainAround(0x20, x(), y());
         }
         // Fire spreads to trees (0x44..0x53) at ring offsets 19..60.
         for (U i = 19; i < 19 + 0x2a; ++i) {
@@ -580,16 +541,16 @@ void UpdateLandscapeTile(CGameData* world) {
             if (t.object >= kObjectFirstTree && t.object <= kObjectLastTree &&
                 TileAt(world, tx + 1, ty + 1).settler == 0) {
                 t.object = kObjectFireStart;
-                S3RE_CALL(kQueuePendingEvent, CGameData_QueuePendingEvent)(world, nullptr, kPendingTileChanged, tx, ty);
+                world->QueuePendingEvent(kPendingTileChanged, tx, ty);
             }
         }
     }
-    S3RE_CALL(kDecayTraffic, CGameData_DecayTraffic)(world, nullptr, x(), y());
+    world->DecayTraffic(x(), y());
     // Fish (resources of kind 0, amount 1..15) move to a random neighbour in
     // the water.
     const std::uint8_t fish = TileAt(world, x(), y()).resources;
     if (fish <= kResourceMaxAmount && fish != 0) {
-        const U direction = S3RE_CALL(kRandomBelow6, CGameData_RandomBelow6)(world, nullptr);
+        const U direction = world->RandomBelow6();
         const U nx = S3RE_CALL(kNeighbourX, NeighbourX)(x(), direction);
         const U ny = S3RE_CALL(kNeighbourY, NeighbourY)(y(), direction);
         if (nx < world->map_size && ny < world->map_size) {
@@ -628,7 +589,7 @@ void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*) {
         }
         const Area& area = world->areas[TileAt(world, pile.x, pile.y).area];
         if ((&area.settings5[0])[pile.good] == 1 && pile.amount > pile.leaving) {
-            S3RE_CALL(kDispatchPileCarrier, CGameData_DispatchPileCarrier)(world, nullptr, n);
+            world->DispatchPileCarrier(n);
         }
     }
     RunTimedEvents(world);
@@ -648,16 +609,16 @@ void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*) {
     if (!fastForwarding()) {
         const U step = world->fog_cycle;
         if (step < kFogClearSteps) {
-            S3RE_CALL(kClearSightSlice, CGameData_ClearSightSlice)(world, nullptr, step);
+            world->ClearSightSlice(step);
         } else if (step - kFogBuildingStep < kFogMarkSteps) {
-            S3RE_CALL(kMarkBuildingSight, CGameData_MarkBuildingSight)(world, nullptr, step - kFogBuildingStep);
+            world->MarkBuildingSight(step - kFogBuildingStep);
             if (step - kFogBuildingStep == 0) {
-                S3RE_CALL(kMarkRevealPointsSight, CGameData_MarkRevealPointsSight)(world, nullptr);
+                world->MarkRevealPointsSight();
             }
         } else if (step - kFogSettlerStep < kFogMarkSteps) {
-            S3RE_CALL(kMarkSettlerSight, CGameData_MarkSettlerSight)(world, nullptr, step - kFogSettlerStep);
+            world->MarkSettlerSight(step - kFogSettlerStep);
         } else {
-            S3RE_CALL(kUpdateFogSlice, CGameData_UpdateFogSlice)(world, nullptr, step - kFogUpdateStep);
+            world->UpdateFogSlice(step - kFogUpdateStep);
         }
         resetFog = ++world->fog_cycle == kFogCycle;
     }
@@ -669,7 +630,7 @@ void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*) {
         if (++world->minimap_cycle >= kMinimapCycle) {
             world->minimap_cycle = 0;
         }
-        S3RE_CALL(kUpdateMinimapSlice, CGameData_UpdateMinimapSlice)(world, nullptr, world->minimap_cycle);
+        world->UpdateMinimapSlice(world->minimap_cycle);
     }
     // Landscape: size * size / 2000 tiles per step.
     auto tilesPerStep = [world] {
@@ -692,9 +653,9 @@ void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*) {
         } while (done < tilesPerStep());
     }
     if (Tick() % kStatisticsInterval == 0) {
-        S3RE_CALL(kShiftStatistics, CGameData_ShiftStatistics)(world, nullptr);
+        world->ShiftStatistics();
     }
-    S3RE_CALL(kExpireSome, MapEffects_ExpireSome)(&world->map_effects, nullptr, Tick());
+    world->map_effects.ExpireSome(Tick());
 }
 
 S3RE_HOOK(0x004e7810, CGameData_UpdateEnvironment, UpdateFn, Original_CGameData_UpdateEnvironment,

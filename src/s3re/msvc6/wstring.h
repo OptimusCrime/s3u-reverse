@@ -20,6 +20,22 @@ struct WString {
     std::uint16_t* ptr;      // _Ptr: characters, or null when empty
     std::uint32_t len;       // _Len
     std::uint32_t res;       // _Res
+
+    // <generated methods: python tools/class_methods.py gen>
+    msvc6::WString* AssignChars(const std::uint16_t* s, std::uint32_t n);
+    msvc6::WString* AssignCopy(const msvc6::WString* x);
+    msvc6::WString* AssignRepeat(std::uint32_t n, std::uint32_t ch);
+    msvc6::WString* AssignSubstr(const msvc6::WString* x, std::uint32_t pos, std::uint32_t n);
+    std::int32_t CompareChars(std::uint32_t pos, std::uint32_t n0, const std::uint16_t* s, std::uint32_t count) const;
+    void Copy(std::uint32_t n);
+    msvc6::WString* CopyConstruct(const msvc6::WString* x);
+    msvc6::WString* Erase(std::uint32_t pos, std::uint32_t n);
+    msvc6::WString* FromWcs(const std::uint16_t* text, const std::uint8_t* allocator);
+    bool Grow(std::uint32_t n, std::uint32_t trim);
+    void Split();
+    msvc6::WString* SubstrConstruct(const msvc6::WString* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
+    void Tidy(std::uint32_t built);
+    // </generated methods>
 };
 #pragma pack(pop)
 static_assert(sizeof(WString) == 16);
@@ -100,3 +116,5 @@ WString* __cdecl WString_Concat(WString* result, const WString* left, const WStr
 extern WStringConcatFn Original_WString_Concat;
 
 }  // namespace s3re::msvc6
+
+#include "msvc6/wstring_methods.h"

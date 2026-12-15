@@ -311,7 +311,7 @@ void Unwind(Frame& f) {
             S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&f.text), nullptr);
             break;
         case kTextErase:
-            S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&f.text), nullptr);
+            (reinterpret_cast<msvc6::String*>(&f.text))->TidyFree();
             break;
         case kLinkServer:
         case kLinkChat:
@@ -352,10 +352,9 @@ std::uint32_t Body(Frame& f, LobbySession* session, std::uint32_t address, std::
         S3RE_CALL_AS(kNoOp, Hooked_DebugLog, DebugLogFn)(texts::kLogConnectionClosed.c_str(), chars,
                                                          byLocal & 0xFF, reason);
         f.stage = kTextErase;
-        S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&f.text), nullptr, 0,
-                                                     msvc6::detail::Npos());
+        (reinterpret_cast<msvc6::String*>(&f.text))->Erase(0, msvc6::detail::Npos());
         f.stage = kPlayer;
-        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&f.text), nullptr, 1);
+        (reinterpret_cast<msvc6::String*>(&f.text))->Tidy(1);
         if (address == session->connectionArg) {
             ServerClosed(f, session, byLocal, reason);
         } else {

@@ -74,10 +74,7 @@ std::uint32_t __fastcall LobbyPrivateChatVector_BareResize(VectorBase* self, voi
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
 String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
 void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
@@ -300,12 +297,12 @@ void MakeEmptyString(msvc6::String* s, std::uint8_t* allocatorA, std::uint8_t* a
     msvc6::String copy{};
     const std::uint32_t text = Call2(S3RE_CALL(kStringFromText, msvc6::String_FromText), Address(&fromText),
                                      static_cast<std::uint32_t>(texts::kEmpty.address()), Address(allocatorA));
-    const std::uint32_t whole = reinterpret_cast<std::uint32_t>(S3RE_CALL(kStringFromSubstr, msvc6::String_FromSubstr)(
-        reinterpret_cast<msvc6::String*>(Address(&copy)), nullptr, reinterpret_cast<const msvc6::String*>(text), 0,
-        0xffffffffu, reinterpret_cast<const std::uint8_t*>(Address(allocatorB))));
-    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(reinterpret_cast<msvc6::String*>(Address(s)), nullptr,
-                                                               reinterpret_cast<const msvc6::String*>(whole), 0,
-                                                               msvc6::detail::Npos());
+    const std::uint32_t whole =
+        reinterpret_cast<std::uint32_t>((reinterpret_cast<msvc6::String*>(Address(&copy)))
+                                            ->FromSubstr(reinterpret_cast<const msvc6::String*>(text), 0, 0xffffffffu,
+                                                         reinterpret_cast<const std::uint8_t*>(Address(allocatorB))));
+    (reinterpret_cast<msvc6::String*>(Address(s)))
+        ->AssignSubstr(reinterpret_cast<const msvc6::String*>(whole), 0, msvc6::detail::Npos());
     Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), Address(&copy), 1);
     Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), Address(&fromText), 1);
 }

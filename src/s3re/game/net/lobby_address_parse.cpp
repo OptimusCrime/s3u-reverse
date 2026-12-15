@@ -38,8 +38,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, std::uint32_t pos,
-                                     std::uint32_t n);  // ../msvc6/string_search.cpp
 std::int32_t __cdecl Crt_atoi(const char* text);       // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
@@ -74,7 +72,6 @@ constexpr std::uint16_t kAfInet = 2;
 constexpr std::uint32_t kInaddrNone = 0xFFFFFFFFu;
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;
 constexpr char kSeparator = ':';
-constexpr std::uintptr_t kFind = 0x00409b40;  // std::string::find(const char*, pos, n)
 constexpr std::uintptr_t kAtoi = 0x0061f39d;  // atoi
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
@@ -131,8 +128,7 @@ void* __fastcall Lobby_CSocketAddress_ConstructFromText(void* self, void* /*edx*
                 msvc6::String_FromRepeat(&separator, nullptr, 1, static_cast<std::uint8_t>(kSeparator), &uninitialized);
                 std::uint32_t pos = 0;
                 WithStringLive(&separator, [&] {  // state 3
-                    pos = S3RE_CALL(kFind, msvc6::String_Find)(text, nullptr, msvc6::detail::CStr(&separator), 0,
-                                                               separator.len);
+                    pos = text->Find(msvc6::detail::CStr(&separator), 0, separator.len);
                 });
                 EraseAndFree(&separator);  // state 4
 

@@ -53,11 +53,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CGameData_BuildOffsetTable(CGameData* world, void*);          // world/offset_table.cpp
-std::uint32_t __fastcall CGameData_InitReciprocals(CGameData* world, void*);  // pathing/reciprocals.cpp
-void __fastcall CGameData_InitStatisticsKernel(CGameData* world, void*);      // world/statistics.cpp
 // logic/commands/command_helpers.cpp
-std::int32_t __fastcall CGameData_SetPromotionCost(CGameData* world, void*, std::uint32_t player);
 // environment/map_effect_queries.cpp
 layout::MapEffectTable* __fastcall MapEffects_Construct(layout::MapEffectTable* self, void*);
 void* __fastcall Win32_CObject_Construct(void* self, void*);  // framework/win32_classes.cpp
@@ -172,7 +168,7 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
         RawAt<std::int32_t>(bytes, at) = 0;
     }
     RawAt<std::int32_t>(bytes, 0x84) = 0xffff;
-    S3RE_CALL(kSetPromotionCost, CGameData_SetPromotionCost)(world, nullptr, p);
+    world->SetPromotionCost(p);
     std::memset(bytes + 0x20, 0, 0x18 * 4);
     for (std::size_t at = 0x94; at < 0xb4; at += 4) {  // noqa-style: offsets
         RawAt<std::int32_t>(bytes, at) = 1;
@@ -215,8 +211,8 @@ CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
     g_unk7dfd78 = 0;
     g_unk7dfd7c = 0;
     g_unk730f50 = 3;
-    S3RE_CALL(kBuildOffsetTable, CGameData_BuildOffsetTable)(self, nullptr);
-    S3RE_CALL(kInitReciprocals, CGameData_InitReciprocals)(self, nullptr);
+    self->BuildOffsetTable();
+    self->InitReciprocals();
     ResetRecordTables(self);
     for (const Block& block : kBlocks) {
         Zero(self, block);
@@ -238,7 +234,7 @@ CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
     RawAt<std::uint8_t>(self, 0x15394b0) = 0;
     std::memset(Bytes(self) + 0x38, 0, 0xb400 * 4);  // statistics history (raw-ok)
     RawAt<std::int32_t>(self, 0x2d244) = 0;
-    S3RE_CALL(kInitStatisticsKernel, CGameData_InitStatisticsKernel)(self, nullptr);
+    self->InitStatisticsKernel();
     g_unk7deb4c = 0;
     std::memset(&g_syncChecksums.get(), 0, kSyncBlockBytes);
     return self;

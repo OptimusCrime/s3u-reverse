@@ -51,11 +51,6 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);         // game/f
 std::uint32_t __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(
     void* self, void*, std::uint32_t name, std::uint32_t data,
     std::uint32_t size);  // game/framework/directx_play_players.cpp
-std::uint32_t __fastcall GameSettings_IsHost(::s3re::game::GameSettings* self,
-                                             void*);  // game/ui/game_settings_load.cpp
-std::uint32_t __fastcall GameSettings_SetupLocalPlayer(
-    ::s3re::game::GameSettings* self, void*, std::uint32_t netPlayer,
-    std::uint32_t clan);                                               // game/ui/game_settings_local_player.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
 
@@ -189,12 +184,9 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(std::uintptr_t self, void
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(session->local_player)), nullptr, Address(&dpname),
         bytes, size);
     const std::uintptr_t settings = g_gameSettings.address();
-    if ((S3RE_CALL(kIsHost, GameSettings_IsHost)(
-             reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr) &
-         0xff) != 0) {
-        S3RE_CALL(kSetupLocalPlayer, GameSettings_SetupLocalPlayer)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr, session->local_player,
-            clan);
+    if (((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))->IsHost() & 0xff) != 0) {
+        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))
+            ->SetupLocalPlayer(session->local_player, clan);
     }
     const std::uint32_t result = session->local_player;
     S3RE_CALL(kGenericDestruct, Lobby_CLMGeneric_Destroy)(

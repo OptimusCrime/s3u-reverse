@@ -74,28 +74,18 @@ std::uint32_t __cdecl Crt_rand();  // msvc6/crt_random.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGameData_DropGoodNear(CGameData* world, void*, std::uint32_t good, std::uint32_t amount,
-                                                std::uint32_t x, std::uint32_t y);  // economy/pile_goods_moves.cpp
 // spells/godly_events.cpp
-std::uint32_t __fastcall CGameData_HasManaForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell);
 // spells/godly_events.cpp
-void __fastcall CGameData_PayForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell);
 // economy/pile_goods_moves.cpp
-std::uint32_t __fastcall CGameData_StealGoodFromPile(CGameData* world, void*, std::uint32_t pile);
 // world/players.cpp
-std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void*, std::uint32_t player,
-                                                         std::uint32_t index, std::uint32_t amount);
 // map/map.cpp
-std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // map/map.cpp
-std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // environment/map_effects.cpp
 void* __fastcall MapEffect_Make_543930(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
 void* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2);  // environment/map_effects.cpp
 // environment/map_effects.cpp
-std::uint32_t __fastcall MapEffects_Add(layout::MapEffectTable* self, void*, const layout::MapEffect* effect);
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file,
                                             std::int32_t line);  // framework/win32_errors.cpp
 
@@ -109,18 +99,10 @@ using layout::Settler;
 using layout::Tile;
 using U = std::uint32_t;
 
-constexpr std::uintptr_t kHasManaForSpell = 0x0054b240;
-constexpr std::uintptr_t kPayForSpell = 0x0054b2b0;
-constexpr std::uintptr_t kRandom = 0x004feb70;
-constexpr std::uintptr_t kIsOnMap = 0x005194e0;
 constexpr std::uintptr_t kStealGoodFromPile = 0x00505c20;
 constexpr std::uintptr_t kDropGoodNear = 0x005046b0;
-constexpr std::uintptr_t kSubtractPlayerCounter = 0x004ffb40;
-constexpr std::uintptr_t kTileScreenX = 0x00519610;
-constexpr std::uintptr_t kTileScreenY = 0x00519640;
 constexpr std::uintptr_t kMakeMoving = 0x00543930;      // MapEffect::Make_543930
 constexpr std::uintptr_t kMakeStationary = 0x00543f70;  // MapEffect::Make_543f70
-constexpr std::uintptr_t kAddEffect = 0x005445e0;       // MapEffects::Add
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::uintptr_t kCrtRand = 0x0061f802;  // the C runtime's rand(), not CGameData::Random
 constexpr std::uintptr_t kCrtSrand = 0x0061f7f5;
@@ -150,15 +132,15 @@ constexpr std::int32_t kConvertAssertLine = 0x456;  // 1110
 constexpr std::int32_t kGodlyAssertLine = 0x411;    // 1041
 
 bool HasMana(CGameData* world, U player, U spell) {
-    return (S3RE_CALL(kHasManaForSpell, CGameData_HasManaForSpell)(world, nullptr, player, spell) & 0xff) != 0;
+    return (world->HasManaForSpell(player, spell) & 0xff) != 0;
 }
 
 void Pay(CGameData* world, U player, U spell) {
-    S3RE_CALL(kPayForSpell, CGameData_PayForSpell)(world, nullptr, player, spell);
+    world->PayForSpell(player, spell);
 }
 
 U Random(CGameData* world) {
-    return S3RE_CALL(kRandom, CGameData_Random)(world, nullptr);
+    return world->Random();
 }
 
 int CrtRand() {
@@ -170,22 +152,22 @@ void* Tick(U tick) {
 }
 
 void AddEffect(CGameData* world, const MapEffect& effect) {
-    S3RE_CALL(kAddEffect, MapEffects_Add)(&world->map_effects, nullptr, &effect);
+    world->map_effects.Add(&effect);
 }
 
 // A moving map effect (Make_543930) at the screen position of (x, y);
 // TileScreenY is called first, as in the original.
 void SpawnMovingEffect(CGameData* world, U kind, U x, U y, U graphics, U tick) {
-    const U sy = S3RE_CALL(kTileScreenY, CGameData_TileScreenY)(world, nullptr, x, y);
-    const U sx = S3RE_CALL(kTileScreenX, CGameData_TileScreenX)(world, nullptr, x, y);
+    const U sy = world->TileScreenY(x, y);
+    const U sx = world->TileScreenX(x, y);
     MapEffect effect;
     S3RE_CALL(kMakeMoving, MapEffect_Make_543930)(&effect, Tick(tick), kind, sx, sy, x, y, graphics);
     AddEffect(world, effect);
 }
 
 void SpawnStationaryEffect(CGameData* world, U x, U y, U graphics, U tick) {
-    const U sy = S3RE_CALL(kTileScreenY, CGameData_TileScreenY)(world, nullptr, x, y);
-    const U sx = S3RE_CALL(kTileScreenX, CGameData_TileScreenX)(world, nullptr, x, y);
+    const U sy = world->TileScreenY(x, y);
+    const U sx = world->TileScreenX(x, y);
     MapEffect effect;
     S3RE_CALL(kMakeStationary, MapEffect_Make_543f70)(&effect, Tick(tick), sx, sy, graphics);
     AddEffect(world, effect);
@@ -218,14 +200,14 @@ U PileOn(CGameData* world, U x, U y) {
 // with the unit's good (read before the call) in `good`.
 bool StealUnit(CGameData* world, U pile, U& good) {
     good = world->piles[pile].good;
-    return (S3RE_CALL(kStealGoodFromPile, CGameData_StealGoodFromPile)(world, nullptr, pile) & 0xff) != 0;
+    return (world->StealGoodFromPile(pile) & 0xff) != 0;
 }
 
 // The owner of the pile's tile loses the unit from its tallies.
 void SubtractFromOwner(CGameData* world, U pile, U good) {
     const Pile& p = world->piles[pile];
     const U owner = world->tiles[p.x][p.y].owner;
-    S3RE_CALL(kSubtractPlayerCounter, CGameData_SubtractPlayerCounter)(world, nullptr, owner, good, 1);
+    world->SubtractPlayerCounter(owner, good, 1);
 }
 
 }  // namespace
@@ -257,7 +239,7 @@ U __fastcall CGameData_SpellConvertGoods(CGameData* world, void*, U player, U x,
         const MapOffset& o = world->offsets[i];
         const U tx = o.dx + x;
         const U ty = o.dy + y;
-        if (S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, tx, ty) == 0) {
+        if (world->IsOnMap(tx, ty) == 0) {
             // Original bug (0x549cd2): i is not advanced, so this repeats
             // forever; kept for identical behaviour.
             continue;
@@ -276,8 +258,7 @@ U __fastcall CGameData_SpellConvertGoods(CGameData* world, void*, U player, U x,
                 ++k;
                 U good = 0;
                 if (StealUnit(world, pile, good)) {
-                    S3RE_CALL(kDropGoodNear, CGameData_DropGoodNear)(world, nullptr,
-                                                                     static_cast<U>(g_convertGoodsTo[race]), 1, tx, ty);
+                    world->DropGoodNear(static_cast<U>(g_convertGoodsTo[race]), 1, tx, ty);
                     SubtractFromOwner(world, pile, good);
                     ++count;
                 } else {
@@ -324,8 +305,7 @@ U __fastcall CGameData_SpellGodlyGoods(CGameData* world, void*, U player, U x, U
         if (amount > kGodlyMaxAmount) {
             amount = kGodlyMaxAmount;
         }
-        S3RE_CALL(kDropGoodNear, CGameData_DropGoodNear)(world, nullptr, static_cast<U>(good), static_cast<U>(amount),
-                                                         x, y);
+        world->DropGoodNear(static_cast<U>(good), static_cast<U>(amount), x, y);
         const int delay = CrtRand() % kEffectDelays;
         const U ex = x + static_cast<U>(CrtRand() % kScatter - kScatterShift);
         const U ey = y + static_cast<U>(CrtRand() % kScatter - kScatterShift);
@@ -358,7 +338,7 @@ void MovePileUnits(CGameData* world, U pile, U spell, U& count, U x, U y, Drop d
             U toX = 0;
             U toY = 0;
             drop(toX, toY);
-            S3RE_CALL(kDropGoodNear, CGameData_DropGoodNear)(world, nullptr, good, 1, toX, toY);
+            world->DropGoodNear(good, 1, toX, toY);
             SubtractFromOwner(world, pile, good);
             ++count;
             SpawnMovingEffect(world, kEffectKindSettler, x, y, kEffectSettlerGraphics, g_gameTick);
@@ -387,7 +367,7 @@ U __fastcall CGameData_SpellGoodsBan(CGameData* world, void*, U player, U x, U y
         const Settler& centre = world->settlers[settler];
         const U tx = centre.x + o.dx;
         const U ty = centre.y + o.dy;
-        if (S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, tx, ty) == 0) {
+        if (world->IsOnMap(tx, ty) == 0) {
             continue;
         }
         const U pile = PileOn(world, tx, ty);
@@ -422,7 +402,7 @@ U __fastcall CGameData_SpellGoodsSummon(CGameData* world, void*, U player, U x, 
         const MapOffset& o = world->offsets[i];
         const U tx = o.dx + x;
         const U ty = o.dy + y;
-        if (S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, tx, ty) == 0) {
+        if (world->IsOnMap(tx, ty) == 0) {
             continue;
         }
         const U pile = PileOn(world, tx, ty);

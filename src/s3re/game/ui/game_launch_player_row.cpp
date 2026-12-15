@@ -55,7 +55,6 @@ void NoOp();
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_TeamCount(GameSettings* self, void*);
 // ui/game_settings_counts.cpp
 CTeam* __fastcall GameSettings_TeamAt(GameSettings* self, void*, std::int32_t index);
 // ui/game_teams.cpp
@@ -97,7 +96,7 @@ std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, s
     ids.vtable = vtables::kWCValSortedVector_int;
     std::uint32_t first = 0;
     for (std::int32_t team = 0;
-         team < static_cast<std::int32_t>(S3RE_CALL(kTeamCount, GameSettings_TeamCount)(settings, nullptr)); ++team) {
+         team < static_cast<std::int32_t>(settings->TeamCount()); ++team) {
         watcom::VectorBase teamIds;
         const std::uintptr_t teamObject =
             reinterpret_cast<std::uintptr_t>(S3RE_CALL(kTeamAt, GameSettings_TeamAt)(settings, nullptr, team));

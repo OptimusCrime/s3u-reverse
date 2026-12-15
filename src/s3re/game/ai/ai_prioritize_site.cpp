@@ -57,7 +57,6 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);  // ui/game_settings_load.cpp
 
 namespace {
 
@@ -70,7 +69,7 @@ constexpr std::uint16_t kMaxOpenRequests = 10;  // Player::settler_lists[2]
 constexpr std::size_t kOpenRequests = 2;
 
 std::uint32_t IsHost() {
-    return S3RE_CALL(kIsHost, GameSettings_IsHost)(&g_gameSettings.get(), nullptr);
+    return g_gameSettings->IsHost();
 }
 
 std::uint32_t Push(std::uint32_t queue, const std::uint8_t* message) {

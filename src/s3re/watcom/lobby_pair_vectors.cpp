@@ -76,7 +76,6 @@ constexpr std::uint32_t kSecondText = 0x10;     // the second string
 constexpr std::uint32_t kAddressBytes = 0x24;   // Lobby::CSocketAddress
 constexpr std::uint32_t kHostName = 0x14;       // its host name string
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the copies pass a literal -1
-constexpr std::uintptr_t kTidyFree = 0x00401d20;     // std::string::_Tidy(true), out of line
 constexpr std::uintptr_t kDebugLog = 0x00428720;     // DebugLog (a bare `ret` in this build)
 constexpr std::uintptr_t kAddressCopy = 0x005ecd50;  // CSocketAddress(const CSocketAddress&)
 
@@ -92,7 +91,7 @@ void CallDebugLog(std::uint32_t a, std::uint32_t b) {
 }
 
 void CallTidyFree(String* text) {
-    S3RE_CALL(kTidyFree, msvc6::String_TidyFree)(text, nullptr);
+    text->TidyFree();
 }
 
 // The fields of an unbuilt string emptied inline, with an allocator byte.

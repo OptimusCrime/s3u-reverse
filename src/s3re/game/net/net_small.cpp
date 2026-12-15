@@ -162,8 +162,6 @@ std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // ga
 ::s3re::game::DirkPlayer* __fastcall GameSettings_PlayerSetupById(
     ::s3re::game::GameSettings* self, void*, std::uint32_t id);             // game/ui/game_settings_players.cpp
 std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
-std::uint32_t __fastcall GameSettings_HasPlayerId(::s3re::game::GameSettings* self, void*,
-                                                  std::uint32_t id);  // game/ui/game_settings_players.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);         // game/framework/folded_getters.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_OpenFromLobby(
     void* self, void*, std::uint32_t value);  // game/framework/directx_netsession_game.cpp
@@ -531,9 +529,7 @@ std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id) {
 // Purpose: Tells whether a network player id belongs to the local player.
 std::uint32_t __stdcall Net_IsLocalPlayerId(std::uint32_t id) {
     const std::uint32_t player = id & 0xff;
-    if ((S3RE_CALL(kHasPlayerId, GameSettings_HasPlayerId)(
-             reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, player) &
-         0xff) == 0) {
+    if (((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->HasPlayerId(player) & 0xff) == 0) {
         return 0;
     }
     const std::uint32_t setup = static_cast<std::uint32_t>(

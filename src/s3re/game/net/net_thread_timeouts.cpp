@@ -62,8 +62,6 @@
 namespace s3re::game {
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
                                                std::uint32_t b);  // game/framework/framework_small.cpp
-watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
-    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
 std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(std::uintptr_t self, void*,
                                                          std::uint32_t player);  // game/net/net_help_types.cpp
 std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);           // game/net/net_help_types.cpp
@@ -180,9 +178,9 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self, void
             if (thread->status_zero != 0 && thread->ttp_refused == 0) {
                 const std::uint32_t now = thread->now;
                 VectorBase ids;
-                const std::uint32_t from = Word(S3RE_CALL(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1)(
-                    reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())),
-                    nullptr, reinterpret_cast<watcom::VectorBase*>(&ids)));
+                const std::uint32_t from =
+                    Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
+                             ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&ids)));
                 framework::UndoOnUnwind(  // state 1
                     [&] {
                         if (Word(&players) != from) {

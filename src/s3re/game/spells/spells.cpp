@@ -66,35 +66,9 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // spells/godly_events.cpp
-std::uint32_t __fastcall CGameData_HasManaForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell);
 // spells/godly_events.cpp
-void __fastcall CGameData_PayForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell);
-std::uint32_t __fastcall CGameData_SpellConvertGoods(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
-                                                     std::uint32_t y);  // spells/spell_goods.cpp
-std::uint32_t __fastcall CGameData_SpellConvertSettlers(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
-                                                        std::uint32_t y);  // spells/spell_units.cpp
-std::uint32_t __fastcall CGameData_SpellCreateStones(CGameData* world, void*, std::uint32_t player, std::int32_t x,
-                                                     std::int32_t y);  // spells/spells_land.cpp
-std::uint32_t __fastcall CGameData_SpellDisarmBowmen(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
-                                                     std::uint32_t y);  // spells/spell_units.cpp
 // spells/spell_units.cpp
-std::uint32_t __fastcall CGameData_SpellGatherUnits(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
-                                                    std::uint32_t y, std::uint32_t centreSettler);
-std::uint32_t __fastcall CGameData_SpellGodlyGoods(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
-                                                   std::uint32_t y);  // spells/spell_goods.cpp
-std::uint32_t __fastcall CGameData_SpellGoodsBan(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
-                                                 std::uint32_t y, std::uint32_t settler);  // spells/spell_goods.cpp
-std::uint32_t __fastcall CGameData_SpellGoodsSummon(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
-                                                    std::uint32_t y, std::uint32_t settler);  // spells/spell_goods.cpp
-std::uint32_t __fastcall CGameData_SpellMarkSoldiers(CGameData* world, void*, std::uint32_t player, std::int32_t x,
-                                                     std::int32_t y, std::uint32_t spell);  // spells/spell_units.cpp
 // spells/spell_units.cpp
-std::uint32_t __fastcall CGameData_SpellTeleportEnemies(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
-                                                        std::uint32_t y, std::uint32_t centreSettler);
-std::uint32_t __fastcall CGameData_SpellTransformLand(CGameData* world, void*, std::uint32_t player, std::int32_t x,
-                                                      std::int32_t y, std::uint32_t spell);  // spells/spells_land.cpp
-std::uint32_t __fastcall CGameData_SpellTreeCurse(CGameData* world, void*, std::uint32_t player, std::int32_t x,
-                                                  std::int32_t y);  // spells/spells_land.cpp
 
 namespace {
 
@@ -102,9 +76,6 @@ using layout::MapOffset;
 using layout::Tile;
 using U = std::uint32_t;
 
-constexpr std::uintptr_t kHasManaForSpell = 0x0054b240;
-constexpr std::uintptr_t kPayForSpell = 0x0054b2b0;
-constexpr std::uintptr_t kRandom = 0x004feb70;
 constexpr std::uintptr_t kPushUiFeedback = 0x004febe0;
 
 constexpr std::int32_t kRevealPoints = 50;
@@ -145,11 +116,11 @@ void DebugLog(const GameText& format) {
 }
 
 bool HasMana(CGameData* world, U player, U spell) {
-    return (S3RE_CALL(kHasManaForSpell, CGameData_HasManaForSpell)(world, nullptr, player, spell) & 0xff) != 0;
+    return (world->HasManaForSpell(player, spell) & 0xff) != 0;
 }
 
 void Pay(CGameData* world, U player, U spell) {
-    S3RE_CALL(kPayForSpell, CGameData_PayForSpell)(world, nullptr, player, spell);
+    world->PayForSpell(player, spell);
 }
 
 // Calls visit(tile) for the map tiles among the first g_spellRingCounts[spell]
@@ -217,7 +188,7 @@ U __fastcall CGameData_SpellRevealMap(CGameData* world, void*, U player) {
             Pay(world, player, kSpell);
             return 0;
         }
-        S3RE_CALL(kPushUiFeedback, CGameData_PushUiFeedback)(world, nullptr, kFeedbackMapAlreadyRevealed);
+        world->PushUiFeedback(kFeedbackMapAlreadyRevealed);
     }
     Pay(world, player, kSpell);
     return 0;
@@ -254,7 +225,7 @@ U __fastcall CGameData_SpellAddFish(CGameData* world, void*, U player, std::int3
             return;
         }
         done = true;
-        const U r = S3RE_CALL(kRandom, CGameData_Random)(world, nullptr) & 0xffff;
+        const U r = world->Random() & 0xffff;
         // Byte arithmetic: the store comes first, then the cap.
         const auto fish = static_cast<std::uint8_t>(t.resources + static_cast<std::uint8_t>(r % kFishVariants + 1));
         t.resources = fish;
@@ -337,41 +308,41 @@ U __fastcall CGameData_ExecuteSpell(CGameData* world, void*, U player, std::int3
     // The spell is a dword (same width as Spell); values past 31 do nothing.
     switch (static_cast<Spell>(spell)) {
     case Spell::Spell0: case Spell::Spell1: case Spell::Spell2: case Spell::Spell3:
-        return S3RE_CALL(kSpellArea, CGameData_SpellTransformLand)(world, nullptr, player, ux, uy, spell);
-    case Spell::Spell4: return S3RE_CALL(kSpell4, CGameData_SpellCreateStones)(world, nullptr, player, ux, uy);
-    case Spell::RevealSpot: return S3RE_CALL(kRevealSpot, CGameData_SpellRevealSpot)(world, nullptr, player, ux, uy);
-    case Spell::BurnTrees: return S3RE_CALL(kBurnTrees, CGameData_SpellBurnTrees)(world, nullptr, player, ux, uy);
-    case Spell::AddFish: return S3RE_CALL(kAddFish, CGameData_SpellAddFish)(world, nullptr, player, ux, uy);
+        return world->SpellTransformLand(player, ux, uy, spell);
+    case Spell::Spell4: return world->SpellCreateStones(player, ux, uy);
+    case Spell::RevealSpot: return world->SpellRevealSpot(player, ux, uy);
+    case Spell::BurnTrees: return world->SpellBurnTrees(player, ux, uy);
+    case Spell::AddFish: return world->SpellAddFish(player, ux, uy);
     case Spell::HalveResources:
-        return S3RE_CALL(kHalveResources, CGameData_SpellHalveResources)(world, nullptr, player, ux, uy);
-    case Spell::GrowCrops: return S3RE_CALL(kGrowCrops, CGameData_SpellGrowCrops)(world, nullptr, player, ux, uy);
+        return world->SpellHalveResources(player, ux, uy);
+    case Spell::GrowCrops: return world->SpellGrowCrops(player, ux, uy);
     case Spell::Spell10: case Spell::Spell12: case Spell::Spell16: case Spell::Spell17: case Spell::Spell24:
     case Spell::Spell25:
-        return S3RE_CALL(kSpell549f40, CGameData_SpellMarkSoldiers)(world, nullptr, player, ux, uy, spell);
-    case Spell::Spell11: return S3RE_CALL(kSpell11, CGameData_SpellConvertSettlers)(world, nullptr, player, ux, uy);
-    case Spell::Spell13: return S3RE_CALL(kSpell13, CGameData_SpellTeleportEnemies)(world, nullptr, player, ux, uy, a4);
-    case Spell::Spell14: return S3RE_CALL(kSpell14, CGameData_SpellGatherUnits)(world, nullptr, player, ux, uy, a4);
-    case Spell::Spell15: return S3RE_CALL(kSpell15, CGameData_SpellDisarmBowmen)(world, nullptr, player, ux, uy);
+        return world->SpellMarkSoldiers(player, ux, uy, spell);
+    case Spell::Spell11: return world->SpellConvertSettlers(player, ux, uy);
+    case Spell::Spell13: return world->SpellTeleportEnemies(player, ux, uy, a4);
+    case Spell::Spell14: return world->SpellGatherUnits(player, ux, uy, a4);
+    case Spell::Spell15: return world->SpellDisarmBowmen(player, ux, uy);
     case Spell::ConvertGoodsRoman: case Spell::ConvertGoodsEgyptian: case Spell::ConvertGoodsAsian:
     case Spell::ConvertGoodsAmazon:
         DebugLog(texts::kExecuteConvertGoods);
-        return S3RE_CALL(kConvert, CGameData_SpellConvertGoods)(world, nullptr, player, ux, uy);
+        return world->SpellConvertGoods(player, ux, uy);
     case Spell::GodlyGoodsRoman: case Spell::GodlyGoodsEgyptian: case Spell::GodlyGoodsAsian:
     case Spell::GodlyGoodsAmazon:
         DebugLog(texts::kExecuteGodlyGoods);
-        return S3RE_CALL(kGodly, CGameData_SpellGodlyGoods)(world, nullptr, player, ux, uy);
+        return world->SpellGodlyGoods(player, ux, uy);
     case Spell::GoodsBan:
         DebugLog(texts::kExecuteGoodsBan);
-        return S3RE_CALL(kGoodsB, CGameData_SpellGoodsBan)(world, nullptr, player, ux, uy, a4);
+        return world->SpellGoodsBan(player, ux, uy, a4);
     case Spell::GoodsSummon:
         DebugLog(texts::kExecuteGoodsSummon);
-        return S3RE_CALL(kGoodsS, CGameData_SpellGoodsSummon)(world, nullptr, player, ux, uy, a4);
+        return world->SpellGoodsSummon(player, ux, uy, a4);
     case Spell::TreeCurse:
         DebugLog(texts::kExecuteTreeCurse);
-        return S3RE_CALL(kTreeCut, CGameData_SpellTreeCurse)(world, nullptr, player, ux, uy);
+        return world->SpellTreeCurse(player, ux, uy);
     case Spell::RevealMap:
         DebugLog(texts::kExecuteRevealMap);
-        return S3RE_CALL(kRevealMapSpell, CGameData_SpellRevealMap)(world, nullptr, player);
+        return world->SpellRevealMap(player);
     default:
         return 0;
     }

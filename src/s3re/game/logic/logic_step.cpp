@@ -84,6 +84,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/world.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "hooks.h"
@@ -112,11 +113,9 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
-std::uint32_t __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force);  // logic/prepare_draw_data.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
-void __fastcall CGameData_UpdateMinimapSlice(CGameData* world, void*, std::uint32_t slice);  // map/minimap.cpp
 std::uint32_t __fastcall CGameData_BuildMinimap(CGameData* world, void*);  // map/minimap.cpp
 std::uint32_t __fastcall CGameData_UpdateAllBorderFlags(CGameData* world, void*);  // map/map_terrain.cpp
 void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*);  // environment/environment.cpp
@@ -238,7 +237,7 @@ std::uint32_t CallThread(void* self, std::uintptr_t address) {
 }
 
 void PrepareDrawData(CLogicThread* self, bool requested) {
-    S3RE_CALL(kPrepareDrawData, CLogicThread_PrepareDrawData)(self, nullptr, requested ? 1 : 0);
+    self->PrepareDrawData(requested ? 1 : 0);
 }
 
 // PrepareDrawData between the update phases, unless the game's own
@@ -385,7 +384,7 @@ void CheckObjectiveTime(CLogicThread* self) {
         }
         self->world->minimap_ready = 1;
         for (std::uint32_t slice = 0; slice < kMinimapSlices; ++slice) {
-            S3RE_CALL(kUpdateMinimapSlice, CGameData_UpdateMinimapSlice)(self->world, nullptr, slice);
+            self->world->UpdateMinimapSlice(slice);
         }
         CallWorld(self->world, CallAddress(S3RE_CALL(kUpdateAllBorderFlags, CGameData_UpdateAllBorderFlags)));
         return;

@@ -70,7 +70,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_FromChars(String* self, void*, const char* s, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -99,7 +98,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kTextButtonConstruct = S3RE_CODE(0x0041b470, C
 S3RE_CODE_CONSTANT std::uintptr_t kUpDownConstruct = S3RE_CODE(0x00422830, CUpDown_Construct);       // CUpDown::CUpDown
 S3RE_CODE_CONSTANT std::uintptr_t kProgressConstruct = S3RE_CODE(0x00422ef0, CProgressBar_Construct);     // CProgressBar::CProgressBar
 S3RE_CODE_CONSTANT std::uintptr_t kSetTooltip = S3RE_CODE(0x00418330, CControl_SetTooltipTextId);            // CControl::SetTooltipTextId (ours)
-constexpr std::uintptr_t kStringFromChars = 0x00401a10;       // string(const char*, n) (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (ours; never returns)
 
 constexpr std::uint32_t kStaticTextBytes = 0x44;
@@ -273,7 +271,7 @@ void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t l
             // The string argument and the call inside the block's unwind state.
             __try {
                 String text{};
-                S3RE_CALL(kStringFromChars, msvc6::String_FromChars)(&text, nullptr, texts::kEmpty.c_str(), kWhole);
+                text.FromChars(texts::kEmpty.c_str(), kWhole);
                 edit = S3RE_CALL(kEditConstruct, CEditControl_Construct)(block, nullptr, arguments.rect, text, 1);
             } __finally {
                 if (AbnormalTermination()) {

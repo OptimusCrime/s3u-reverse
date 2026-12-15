@@ -125,8 +125,6 @@ std::uint32_t __fastcall CNetThread_OnNetCurrentStep(std::uintptr_t self, void*,
                                                      std::uint32_t player);  // game/net/net_small.cpp
 std::uint32_t __fastcall CNetThread_PostStatus(std::uintptr_t self, void*,
                                                std::uint32_t message);  // game/net/net_small.cpp
-std::uint32_t __fastcall GameSettings_NetIdOfPlayer(::s3re::game::GameSettings* self, void*,
-                                                    std::uint32_t id);  // game/ui/game_settings_player_update.cpp
 std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
                                           std::int32_t dwords);  // game/net/net_small.cpp
 std::uint32_t __fastcall CNetThread_ReportBadPacket(std::uintptr_t self, void*,
@@ -429,9 +427,9 @@ std::uint32_t __fastcall CNetThread_ReceivePackets(std::uintptr_t self, void*) {
             continue;
         }
         const std::uint32_t netId = *reinterpret_cast<const std::uint32_t*>(sender + kPlayerNetId);  // raw-ok: CPlayer +8
-        const std::uint32_t index = S3RE_CALL(kSettingsPlayerIndex, GameSettings_NetIdOfPlayer)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())), nullptr,
-            netId);
+        const std::uint32_t index =
+            (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
+                ->NetIdOfPlayer(netId);
         if (thread->debug_log != 0) {
             GameDebugLog(texts::kNetReceivedPacket, LocalStep(thread), index, size);
         }

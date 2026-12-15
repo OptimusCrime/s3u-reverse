@@ -82,7 +82,6 @@ std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::
 std::uint32_t __fastcall CMouseSurface_SetHotspot(void* self, void*, std::int32_t x, std::int32_t y);  // graphics/mouse_surface.cpp
 std::uint32_t __fastcall CMouseSurface_Clear(void* self, void*);  // graphics/mouse_surface.cpp
 void __fastcall CGraphicsData_Close(void* self, void*);  // graphics/gfx_files.cpp
-std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh, std::uint32_t);  // graphics/drawer_display_mode.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
@@ -266,7 +265,7 @@ std::uint32_t __fastcall CDrawer_RestoreSurfaces(CDrawer* self, void* /*edx*/) {
         return static_cast<std::uint32_t>(cursor);
     }
     self->cursor_id = kNoCursor;
-    return S3RE_CALL(kSetMouseCursor, CDrawer_SetMouseCursor)(self, nullptr, static_cast<std::uint32_t>(cursor));
+    return self->SetMouseCursor(static_cast<std::uint32_t>(cursor));
 }
 
 // Purpose: releases the drawing surfaces (before a display mode change or
@@ -303,10 +302,9 @@ std::uint32_t __fastcall CDrawer_CreateSurfaces(CDrawer* self, void* /*edx*/, st
 
 // Purpose: switches to the display mode of the game's settings.
 std::uint32_t __fastcall CDrawer_SetConfiguredDisplayMode(CDrawer* self, void* /*edx*/) {
-    return S3RE_CALL(kSetDisplayMode, CDrawer_SetDisplayMode)(
-        self, nullptr, static_cast<std::uint32_t>(g_displayWidth.get()),
-        static_cast<std::uint32_t>(g_displayHeight.get()), static_cast<std::uint32_t>(g_displayBitsPerPixel.get()),
-        0, 0);
+    return self->SetDisplayMode(static_cast<std::uint32_t>(g_displayWidth.get()),
+                                static_cast<std::uint32_t>(g_displayHeight.get()),
+                                static_cast<std::uint32_t>(g_displayBitsPerPixel.get()), 0, 0);
 }
 
 #if S3RE_WITH_TESTS

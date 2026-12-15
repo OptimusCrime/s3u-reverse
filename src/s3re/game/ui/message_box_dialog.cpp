@@ -54,7 +54,6 @@ namespace s3re::msvc6 {
 void Crt_OperatorDelete();
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
-String* __fastcall String_FromSubstrDefault(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -312,9 +311,9 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             std::uintptr_t edit = 0;
             if (block != 0) {
                 StringBytes copy;
-                S3RE_CALL(kStringSubstr, msvc6::String_FromSubstrDefault)(
-                    reinterpret_cast<msvc6::String*>(reinterpret_cast<std::uintptr_t>(&copy)), nullptr,
-                    reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(text)), 0, kNpos);
+                (reinterpret_cast<msvc6::String*>(reinterpret_cast<std::uintptr_t>(&copy)))
+                    ->FromSubstrDefault(reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(text)), 0,
+                                        kNpos);
                 edit = S3RE_CALL_AS(kEditConstruct, CEditControl_Construct, EditFn)(block, nullptr,
                                                                                     Scaled(55, 69, 145, 75), copy, 1);
             }

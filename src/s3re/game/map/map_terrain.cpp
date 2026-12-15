@@ -497,8 +497,6 @@ namespace {
 
 constexpr std::uint8_t kEdgeShade = 0x1f;
 constexpr std::uint8_t kEdgeTerrain = 7;  // deep water around the map
-constexpr std::uintptr_t kTileShade = 0x00519720;
-constexpr std::uintptr_t kUpdateAllBorderFlags = 0x0051a420;
 
 Tile& TileAtXY(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y));
@@ -512,7 +510,7 @@ Tile& TileAtXY(CGameData* world, std::uint32_t x, std::uint32_t y) {
 std::uint32_t __fastcall CGameData_InitTileShadesAndMapEdge(CGameData* world, void*) {
     for (std::uint32_t y = 1; y < world->map_size - 1; ++y) {
         for (std::uint32_t x = 1; x < world->map_size - 1; ++x) {
-            const std::uint32_t shade = S3RE_CALL(kTileShade, CGameData_TileShade)(world, nullptr, x, y);
+            const std::uint32_t shade = world->TileShade(x, y);
             TileAtXY(world, x, y).shade = static_cast<std::uint8_t>(shade);
         }
     }
@@ -528,7 +526,7 @@ std::uint32_t __fastcall CGameData_InitTileShadesAndMapEdge(CGameData* world, vo
         TileAtXY(world, last, i).terrain = kEdgeTerrain;
     }
     GameDebugLog(texts::kSectorsDone);
-    S3RE_CALL(kUpdateAllBorderFlags, CGameData_UpdateAllBorderFlags)(world, nullptr);
+    world->UpdateAllBorderFlags();
     return 0;
 }
 

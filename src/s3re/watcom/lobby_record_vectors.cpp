@@ -158,7 +158,6 @@ constexpr std::uint32_t kGameChunkSize = 0x120;  // GameChunkDescription
 constexpr std::uintptr_t kStringCopyPart = 0x0040a380;    // the String vector's copy part
 constexpr std::uintptr_t kRecord18Destroy = 0x0044e320;  // the 0x18-byte record's deleting destructor
 constexpr std::uintptr_t kRecord18Copy = 0x0044c7d0;      // the 0x18-byte record's copy constructor (ours)
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;  // std::string::assign(x, pos, n)
 constexpr std::uintptr_t kPlayerVectorResize = 0x0044d0d0;
 constexpr std::uintptr_t kGroupVectorResize = 0x0044d4e0;
 constexpr std::uintptr_t kPrivateChatVectorResize = 0x0044d9e0;
@@ -752,9 +751,7 @@ std::uint32_t __fastcall LobbyRecord18Vector_Last(VectorBase* self, void*, std::
     Dword(result) = Dword(element);
     Dword(result + 4) = Dword(element + 4);
     ConstructEmpty(result + 8, result);
-    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(
-        reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(result + 8)), nullptr,
-        reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(element + 8)), 0, kWholeString);
+    (reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(result + 8)))->AssignSubstr(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(element + 8)), 0, kWholeString);
     return result;
 }
 

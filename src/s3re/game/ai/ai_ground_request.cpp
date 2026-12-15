@@ -56,6 +56,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/typed_fields.h"
+#include "game/world.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -76,7 +77,6 @@ std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y,
 void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t typeArg);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall CGameData_CheckBuildingSite(CGameData* world, void*, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player, std::uint32_t mode);  // buildings/building_sites.cpp
 std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
 void __fastcall AI_WrappedPos_Step(ai::WrappedPos* self, void*, std::uint32_t direction);  // ai/ai_wrapped_pos.cpp
 
@@ -218,8 +218,8 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(void* self, void* /
         return 0;
     }
     const std::uint16_t type = note.request.building_type;
-    const auto value = static_cast<std::uint8_t>(S3RE_CALL(kCheckBuildingSite, CGameData_CheckBuildingSite)(
-        reinterpret_cast<CGameData*>(g_aiPlayer.get()->world), nullptr, x, y, type, g_aiPlayerNumber, 0));
+    const auto value = static_cast<std::uint8_t>(
+        reinterpret_cast<CGameData*>(g_aiPlayer.get()->world)->CheckBuildingSite(x, y, type, g_aiPlayerNumber, 0));
     if (value == 0) {
         return 0;
     }
@@ -248,9 +248,8 @@ bool FindBestMinePlace(const HouseGroundRequestNote& note, std::uint16_t x, std:
         if (placeX >= world->map_size || placeY >= world->map_size) {
             continue;
         }
-        if (S3RE_CALL(kCheckBuildingSite, CGameData_CheckBuildingSite)(
-                reinterpret_cast<CGameData*>(g_aiPlayer.get()->world), nullptr, placeX, placeY,
-                note.request.building_type, g_aiPlayerNumber, 0) == 0) {
+        if (reinterpret_cast<CGameData*>(g_aiPlayer.get()->world)
+                ->CheckBuildingSite(placeX, placeY, note.request.building_type, g_aiPlayerNumber, 0) == 0) {
             continue;
         }
         world = g_aiWorld;  // read again after the call

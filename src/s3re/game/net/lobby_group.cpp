@@ -213,7 +213,6 @@ constexpr std::uintptr_t kImagesBareDestroy = 0x005de5e0;  // ~WCBareVectorBase<
 constexpr std::uintptr_t kGroupInit = 0x005dadf0;       // the constructor's last call (Lobby_sub_5dadf0)
 constexpr std::uintptr_t kPlayerAssign = 0x005da500;    // LobbyClient::CPlayer::operator=
 constexpr std::uintptr_t kSessionGroups = 0x005c6150;   // CLobbySession::GetMember11c (its group vector)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;    // std::string::assign(x, pos, n)
 S3RE_CODE_CONSTANT std::uintptr_t kAddressCopy = S3RE_CODE(0x005ecd50, Lobby_CSocketAddress_Copy);     // Lobby::CSocketAddress(const CSocketAddress&)
 S3RE_CODE_CONSTANT std::uintptr_t kPlayersVector = S3RE_CODE(0x005dde80, VectorConstructor_5dde80);   // WCVectorBase<CPlayer>(capacity, grow)
 S3RE_CODE_CONSTANT std::uintptr_t kPlayersAssign = S3RE_CODE(0x0044e360, LobbyPlayerVector_Assign);   // WCValVector<CPlayer>::assign
@@ -340,10 +339,10 @@ void BuildVector(Group* group, std::uint32_t offset, std::uintptr_t bareConstruc
 void BuildGroup(Group* group, volatile std::int32_t* state) {
     group->id = 0;
     group->name.allocator = 0;  // an uninitialized byte in the original
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&group->name), nullptr, 0);
+    (reinterpret_cast<msvc6::String*>(&group->name))->Tidy(0);
     *state = 0;
     group->text18.allocator = 0;
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&group->text18), nullptr, 0);
+    (reinterpret_cast<msvc6::String*>(&group->text18))->Tidy(0);
     *state = 1;
     group->unk28 = 0;
     group->unk2c = 0;
@@ -391,20 +390,18 @@ std::uint32_t DestroyGroup(Group* group, volatile std::int32_t* state) {
     // The entry record's host name.
     String* const host = StringAt(group, kEntryHost);
     *state = 8;
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(host), nullptr, 0,
-                                                 msvc6::detail::Npos());
+    (reinterpret_cast<msvc6::String*>(host))->Erase(0, msvc6::detail::Npos());
     *state = 1;
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(host), nullptr, 1);
+    (reinterpret_cast<msvc6::String*>(host))->Tidy(1);
     // The text.
     *state = 9;
     msvc6::String_Split(&group->text18, nullptr);
     msvc6::detail::Erase(&group->text18, 0, msvc6::detail::Npos());
     *state = 0;
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&group->text18), nullptr, 1);
+    (reinterpret_cast<msvc6::String*>(&group->text18))->Tidy(1);
     // The name.
     *state = 10;
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&group->name), nullptr, 0,
-                                                 msvc6::detail::Npos());
+    (reinterpret_cast<msvc6::String*>(&group->name))->Erase(0, msvc6::detail::Npos());
     return msvc6::detail::TidyFreeReturningEax(&group->name);
 }
 
@@ -613,9 +610,9 @@ using GroupFullFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint3
                                                std::uint32_t entry, std::uint32_t data, std::uint32_t size);
 
 void AssignString(String* s, std::uint32_t from) {
-    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(
-        reinterpret_cast<msvc6::String*>(s), nullptr,
-        reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(from)), 0, msvc6::detail::Npos());
+    (reinterpret_cast<msvc6::String*>(s))
+        ->AssignSubstr(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(from)), 0,
+                       msvc6::detail::Npos());
 }
 
 void MakeEmptyString(String* s, std::uint8_t allocator) {
@@ -827,7 +824,7 @@ void AssignFromEmptyLocal(String* target) {
     const char* const empty = texts::kEmpty.c_str();
     Call2(kAssignChars, &local, Word(empty), msvc6::detail::Length(empty));
     __try {
-        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(target, nullptr, &local, 0, msvc6::detail::Npos());
+        target->AssignSubstr(&local, 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
             Call0(kTidyFree, &local);

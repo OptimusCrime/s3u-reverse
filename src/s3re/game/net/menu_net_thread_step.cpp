@@ -95,13 +95,10 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
 std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(std::uint32_t self,
                                                          void*);  // game/net/net_session_receive_setup.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
-void* __fastcall CMenuSharedData_GetLock(::s3re::game::MenuSharedData*, void*);  // game/net/menu_shared_data.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
 std::uint32_t __fastcall MenuCNetThread_LeaveSession(
     std::uint32_t self, void*, std::uint32_t state,
     std::uint32_t setRequest);  // game/net/menu_net_thread_leave.cpp
-std::uint32_t __fastcall CMenuSharedData_SetNetError(::s3re::game::MenuSharedData* self, void*,
-                                                     std::int32_t code);  // game/net/menu_shared_data.cpp
 void* __fastcall DirectX_CConnectionShortcut_Assign(
     void* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
@@ -128,8 +125,6 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(void* self, void*);
 std::uint32_t __fastcall MenuCNetThread_PollSession(std::uintptr_t self, void*);  // game/net/menu_net_thread.cpp
 std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self,
                                                       void*);  // game/net/menu_net_thread_lists.cpp
-std::uint32_t __fastcall GameSettings_HumanPlayerCount(::s3re::game::GameSettings* self,
-                                                       void*);  // game/ui/game_settings_counts.cpp
 void __fastcall CNetSession_SetMaxPlayers(std::uintptr_t self, void*,
                                           std::uint32_t count);  // game/net/net_session_small.cpp
 void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self,
@@ -268,9 +263,8 @@ void ReceiveSetupMessages(MenuNetThread& thread) {
             std::uint32_t lock = 0;  // Win32::CLock (one dword)
             S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
                 &lock, nullptr,
-                reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetLock,
-                                                                                   CMenuSharedData_GetLock)(
-                    reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)), nullptr)))));
+                reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+                    Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)))->GetLock()))));
             SharedOf(thread).net_state = static_cast<std::int32_t>(MenuNetState::kConnected);
             S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
             continue;
@@ -285,8 +279,7 @@ void ReceiveSetupMessages(MenuNetThread& thread) {
         default: continue;
         }
         S3RE_CALL(kLeaveSession, MenuCNetThread_LeaveSession)(Word(&thread), nullptr, 1, 1);
-        S3RE_CALL(kSetNetError, CMenuSharedData_SetNetError)(
-            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)), nullptr, error);
+        (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)))->SetNetError(error);
     }
 }
 
@@ -295,8 +288,8 @@ Snapshot TakeSnapshot(MenuNetThread& thread, Locals& l) {
     std::uint32_t lock = 0;
     S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
         &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
-            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)), nullptr)))));
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+            Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)))->GetLock()))));
     Snapshot s{};
     __try {
         MenuSharedData& shared = SharedOf(thread);
@@ -452,8 +445,8 @@ void UpdateSession(MenuNetThread& thread) {
     std::uint32_t lock = 0;
     S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
         &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
-            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)), nullptr)))));
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+            Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)))->GetLock()))));
     __try {
         const MenuSharedData& shared = SharedOf(thread);
         if (shared.online != 0 &&
@@ -470,10 +463,8 @@ void UpdateSession(MenuNetThread& thread) {
     S3RE_CALL(kPollSession, MenuCNetThread_PollSession)(Word(&thread), nullptr);
     S3RE_CALL(kSendTypedKeys, MenuCNetThread_SendTypedKeys)(Word(&thread), nullptr);
     if (SharedOf(thread).net_state == static_cast<std::int32_t>(MenuNetState::kCreate)) {
-        const std::uint32_t humans = S3RE_CALL(kHumanPlayerCount, GameSettings_HumanPlayerCount)(
-            reinterpret_cast<GameSettings*>(
-                static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))),
-            nullptr);
+        const std::uint32_t humans = (reinterpret_cast<GameSettings*>(
+                static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))))->HumanPlayerCount();
         S3RE_CALL(kSetMaxPlayers, CNetSession_SetMaxPlayers)(thread.session, nullptr, humans);
     }
 }

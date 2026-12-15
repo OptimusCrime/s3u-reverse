@@ -33,6 +33,7 @@
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/settlers/jobs/settler_jobs_test.h"
 #include "game/typed_fields.h"
+#include "game/world.h"
 #include "test/callee_stub.h"
 
 #include <windows.h>
@@ -100,8 +101,7 @@ JobResult WaitTen(Settler& settler) {
 JobResult WalkToDoor(SettlerContext& ctx) {
     ctx.settler.counter = 0;
     const Building& building = BuildingAt(ctx.world, ctx.settler.building);
-    S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(ctx.world, nullptr, ctx.number, building.door_x,
-                                                             building.door_y);
+    ctx.world->SetSettlerTarget(ctx.number, building.door_x, building.door_y);
     return JobResult::Next;
 }
 
@@ -109,8 +109,7 @@ JobResult WalkToDoor(SettlerContext& ctx) {
 JobResult WalkToDoorAgain(SettlerContext& ctx) {
     ctx.settler.counter = 0;
     const Building& building = BuildingAt(ctx.world, ctx.settler.building);
-    S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(ctx.world, nullptr, ctx.number, building.door_x,
-                                                             building.door_y);
+    ctx.world->SetSettlerTarget(ctx.number, building.door_x, building.door_y);
     return JobResult::Again;
 }
 
@@ -150,12 +149,12 @@ JobResult DiggerDig(SettlerContext& ctx) {
     const std::uint32_t b = settler.building;
     if (BuildingAt(world, b).buildup != 1) {
         ReleaseDiggerSlot(BuildingAt(world, b), false);  // 0x4eb839
-        S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, ctx.number);
+        world->ClearSettlerJob(ctx.number);
         return JobResult::Next;
     }
-    const std::uint32_t r1 = S3RE_CALL(kRandom, CGameData_Random)(world, nullptr) & 0xffff;
+    const std::uint32_t r1 = world->Random() & 0xffff;
     std::uint32_t row = (r1 * 31) >> 16;
-    const std::uint32_t r2 = S3RE_CALL(kRandom, CGameData_Random)(world, nullptr) & 0xffff;
+    const std::uint32_t r2 = world->Random() & 0xffff;
     std::uint32_t column = (r2 * 31) >> 16;
     const std::uint8_t* entry = SiteEntry(world, BuildingAt(world, b).levelling_slot, settler.owner);
     std::uint32_t tries = 0;
@@ -206,7 +205,7 @@ JobResult DiggerDig(SettlerContext& ctx) {
                 Sleep(1000);
             }
         }
-        S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(world, nullptr, ctx.number, tx, ty);
+        world->SetSettlerTarget(ctx.number, tx, ty);
         settler.job = J::DiggerWalkToSpot;
         settler.counter = 0;
         const std::uint8_t* now = SiteEntry(world, BuildingAt(world, settler.building).levelling_slot, settler.owner);
@@ -221,13 +220,13 @@ JobResult DiggerDig(SettlerContext& ctx) {
     }
     if (!any && BuildingAt(world, b).buildup == 1) {
         BuildingAt(world, b).buildup = 2;
-        S3RE_CALL(kClearBuildingFlag10, CGameData_ClearBuildingFlag10)(world, nullptr, settler.building);
+        world->ClearBuildingFlag10(settler.building);
         SiteEntry(world, BuildingAt(world, settler.building).levelling_slot, settler.owner)[0] = 0;
     }
     const std::uint32_t site = settler.building;
     settler.building = 0;
     ReleaseDiggerSlot(BuildingAt(world, site), true);
-    S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, ctx.number);
+    world->ClearSettlerJob(ctx.number);
     return JobResult::Next;
 }
 
@@ -263,18 +262,18 @@ JobResult DiggerLevel(SettlerContext& ctx) {
     }
     if (height > wanted) {
         settler.job = J::DiggerLower;
-        S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, ctx.number, 1);
+        world->SetSettlerAnimation(ctx.number, 1);
         tile.height = static_cast<std::uint8_t>(tile.height - 1);
     } else {
         settler.job = J::DiggerRaise;
-        S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, ctx.number, 1);
+        world->SetSettlerAnimation(ctx.number, 1);
         tile.height = static_cast<std::uint8_t>(tile.height + 1);
     }
     --BuildingAt(world, settler.building).work_x;  // +0x30: tiles left to level
     tile.draw_flags |= layout::kTileDrawRedraw;
     world->redraw = 0;
-    S3RE_CALL(kUpdateShadeAround, CGameData_UpdateShadeAround)(world, nullptr, x, y);
-    S3RE_CALL(kWearPath, CGameData_WearPath)(world, nullptr, x, y);
+    world->UpdateShadeAround(x, y);
+    world->WearPath(x, y);
     return JobResult::Next;
 }
 
@@ -302,7 +301,7 @@ JobResult RecruitAtBarracks(SettlerContext& ctx) {
         ++missing;
     }
     if (static_cast<std::uint16_t>(missing) != 0) {
-        S3RE_CALL(kResetSettlerToIdle, CGameData_ResetSettlerToIdle)(world, nullptr, ctx.number);  // 0x4eabc5
+        world->ResetSettlerToIdle(ctx.number);  // 0x4eabc5
         return JobResult::Next;
     }
     const std::uint32_t owner = settler.owner;
@@ -318,8 +317,7 @@ JobResult RecruitAtBarracks(SettlerContext& ctx) {
             settler.art = Value(kSoldiers[kind - 1][level]);
         }
     }
-    settler.health = static_cast<std::uint8_t>(
-        S3RE_CALL(kSettlerStartHealth, CGameData_SettlerStartHealth)(world, nullptr, ctx.number));
+    settler.health = static_cast<std::uint8_t>(world->SettlerStartHealth(ctx.number));
     const std::uint32_t b = settler.building;
     Building& building = BuildingAt(world, b);
     // Take the weapon from the input pile of the soldier's class.
@@ -328,13 +326,13 @@ JobResult RecruitAtBarracks(SettlerContext& ctx) {
             continue;
         }
         const std::uint32_t input = static_cast<std::uint32_t>(typeClass - 1);
-        S3RE_CALL(kPileIncAmountLeaving, CGameData_PileIncAmountLeaving)(world, nullptr, building.piles[input]);
-        S3RE_CALL(kTakeGoodFromPile, CGameData_TakeGoodFromPile)(world, nullptr, building.piles[input]);
+        world->PileIncAmountLeaving(building.piles[input]);
+        world->TakeGoodFromPile(building.piles[input]);
         --building.recruiting.recruits[input];
-        S3RE_CALL(kSubtractPlayerCounter, CGameData_SubtractPlayerCounter)(world, nullptr, settler.owner, 18 + input,
-                                                                           1);  // goods 18..20: sword, bow, pike
+        world->SubtractPlayerCounter(settler.owner, 18 + input,
+                                     1);  // goods 18..20: sword, bow, pike
     }
-    S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, ctx.number);
+    world->ClearSettlerJob(ctx.number);
     return JobResult::Next;
 }
 
@@ -346,48 +344,42 @@ JobResult CarrierTakeTool(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
     const std::uint32_t areaNumber = OwnTile(ctx).area;
-    const std::uint32_t carriers =
-        S3RE_CALL(kCountAreaSettlersOfClass0, CGameData_CountAreaSettlersOfClass0)(world, nullptr, areaNumber);
+    const std::uint32_t carriers = world->CountAreaSettlersOfClass0(areaNumber);
     const Area& area = AreaAt(world, areaNumber);
-    const std::uint32_t diggers =
-        S3RE_CALL(kCountAreaSettlersOfType, CGameData_CountAreaSettlersOfType)(world, nullptr, areaNumber, 0);
+    const std::uint32_t diggers = world->CountAreaSettlersOfType(areaNumber, 0);
     if ((area.settings_extra[0] * carriers) / 100 >= diggers) {
-        S3RE_CALL(kResetSettlerToIdle, CGameData_ResetSettlerToIdle)(world, nullptr, ctx.number);
+        world->ResetSettlerToIdle(ctx.number);
         return JobResult::Next;
     }
     bool go = false;
     if (settler.tool_type == 1) {
-        const std::uint32_t count =
-            S3RE_CALL(kCountAreaSettlersOfType, CGameData_CountAreaSettlersOfType)(world, nullptr, areaNumber, 1);
+        const std::uint32_t count = world->CountAreaSettlersOfType(areaNumber, 1);
         go = (area.settings_extra[1] * carriers) / 100 > count;
     }
     if (!go && settler.tool_type == 2) {
-        const std::uint32_t count =
-            S3RE_CALL(kCountAreaSettlersOfType, CGameData_CountAreaSettlersOfType)(world, nullptr, areaNumber, 2);
+        const std::uint32_t count = world->CountAreaSettlersOfType(areaNumber, 2);
         go = (area.settings_extra[2] * carriers) / 100 > count;
     }
     if (!go && (settler.tool_type == 1 || settler.tool_type == 2)) {
-        S3RE_CALL(kResetSettlerToIdle, CGameData_ResetSettlerToIdle)(world, nullptr, ctx.number);
+        world->ResetSettlerToIdle(ctx.number);
         return JobResult::Next;
     }
     // 0x4ebf01
     const Tile& tile = OwnTile(ctx);
     const std::uint16_t pile = tile.object_number;
     if (pile == 0 || (tile.flags & layout::kTileHasBuilding) != 0 || PileAt(world, pile).amount == 0) {
-        S3RE_CALL(kResetSettlerToIdle, CGameData_ResetSettlerToIdle)(world, nullptr, ctx.number);
+        world->ResetSettlerToIdle(ctx.number);
         return JobResult::Next;
     }
     const Building& building = BuildingAt(world, settler.building);
-    S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(world, nullptr, ctx.number, building.door_x,
-                                                             building.door_y);
+    world->SetSettlerTarget(ctx.number, building.door_x, building.door_y);
     settler.job = J::WalkToWork;
     settler.art = settler.tool_type;
     settler.counter = 0;
     const std::uint32_t taken = OwnTile(ctx).object_number;
     ctx.frame.slot30 = taken;
-    S3RE_CALL(kSubtractPlayerCounter, CGameData_SubtractPlayerCounter)(world, nullptr, settler.owner,
-                                                                       PileAt(world, taken).good, 1);
-    S3RE_CALL(kTakeGoodFromPile, CGameData_TakeGoodFromPile)(world, nullptr, taken);
+    world->SubtractPlayerCounter(settler.owner, PileAt(world, taken).good, 1);
+    world->TakeGoodFromPile(taken);
     return JobResult::Next;
 }
 
@@ -396,8 +388,8 @@ JobResult CarrierTakeTool(SettlerContext& ctx) {
 // Purpose: A carrier at a pile bends down (animation 0x6f, then 0x70).
 // 0x4ec00f (job 0xb) and 0x4ec27e (job 0xd)
 JobResult CarrierBend(SettlerContext& ctx, J next) {
-    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(ctx.world, nullptr, ctx.number, 0x6f);
-    S3RE_CALL(kSetSettlerSavedAnimation, CGameData_SetSettlerSavedAnimation)(ctx.world, nullptr, ctx.number, 0x70);
+    ctx.world->SetSettlerAnimation(ctx.number, 0x6f);
+    ctx.world->SetSettlerSavedAnimation(ctx.number, 0x70);
     ctx.settler.job = next;
     return JobResult::Next;
 }
@@ -406,11 +398,11 @@ JobResult CarrierBend(SettlerContext& ctx, J next) {
 // 0x4ec031..0x4ec085 (job 0xa9)
 JobResult CarrierPickUp(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
-    S3RE_CALL(kRestoreSettlerAnimation, CGameData_RestoreSettlerAnimation)(ctx.world, nullptr, ctx.number);
+    ctx.world->RestoreSettlerAnimation(ctx.number);
     settler.slot = settler.good;  // +0x15: the good carried
     const std::uint32_t pile = OwnTile(ctx).object_number;
     ctx.frame.slot30 = pile;
-    S3RE_CALL(kTakeGoodFromPile, CGameData_TakeGoodFromPile)(ctx.world, nullptr, pile);
+    ctx.world->TakeGoodFromPile(pile);
     settler.job = J::CarrierLeavePile;
     return JobResult::Next;
 }
@@ -425,8 +417,7 @@ JobResult CarrierLeavePile(SettlerContext& ctx) {
     const Building& building = BuildingAt(world, settler.building);
     if (building.buildup != 0) {
         if (settler.good == Value(Good::Board) || settler.good == Value(Good::Stone)) {
-            S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(world, nullptr, ctx.number, building.door_x,
-                                                                     building.door_y);
+            world->SetSettlerTarget(ctx.number, building.door_x, building.door_y);
         }
     } else {
         const std::uint32_t art = building.art;
@@ -439,7 +430,7 @@ JobResult CarrierLeavePile(SettlerContext& ctx) {
             const std::uint32_t index = (race * 57 + art) * 3 + input;
             const std::uint32_t y = building.y + static_cast<std::uint32_t>(g_buildingInputOffsets[index][1]);
             const std::uint32_t x = building.x + static_cast<std::uint32_t>(g_buildingInputOffsets[index][0]);
-            S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(world, nullptr, ctx.number, x, y);
+            world->SetSettlerTarget(ctx.number, x, y);
             break;
         }
     }
@@ -456,13 +447,13 @@ JobResult CarrierLeavePile(SettlerContext& ctx) {
 JobResult CarrierAtSourcePile(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const Pile& target = PileAt(ctx.world, settler.building);
-    S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(ctx.world, nullptr, ctx.number, target.x, target.y);
+    ctx.world->SetSettlerTarget(ctx.number, target.x, target.y);
     settler.job = J::CarrierWalkToTargetPile;
     settler.counter = 0;
     settler.slot = settler.good;
     const std::uint32_t pile = OwnTile(ctx).object_number;
     ctx.frame.slot30 = pile;
-    S3RE_CALL(kTakeGoodFromPile, CGameData_TakeGoodFromPile)(ctx.world, nullptr, pile);
+    ctx.world->TakeGoodFromPile(pile);
     return JobResult::Next;
 }
 
@@ -473,7 +464,7 @@ JobResult CarrierAtSourcePile(SettlerContext& ctx) {
 JobResult CarrierDeliver(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
-    S3RE_CALL(kRestoreSettlerAnimation, CGameData_RestoreSettlerAnimation)(world, nullptr, ctx.number);
+    world->RestoreSettlerAnimation(ctx.number);
     settler.job = J::CarrierDone;
     const std::uint32_t b = settler.building;
     Building& building = BuildingAt(world, b);
@@ -482,17 +473,17 @@ JobResult CarrierDeliver(SettlerContext& ctx) {
         if (settler.slot == 1) {
             const std::uint32_t pile = building.piles[0];
             ctx.frame.slot30 = pile;
-            S3RE_CALL(kAddGoodsToPile, CGameData_AddGoodsToPile)(world, nullptr, pile);
+            world->AddGoodsToPile(pile);
             if (PileAt(world, pile).amount == building.site.boards_missing) {
-                S3RE_CALL(kClearBuildingFlag02, CGameData_ClearBuildingFlag02)(world, nullptr, b);
+                world->ClearBuildingFlag02(b);
                 cleared = true;
             }
         } else if (settler.slot == 2) {
             const std::uint32_t pile = building.piles[1];
             ctx.frame.slot30 = pile;
-            S3RE_CALL(kAddGoodsToPile, CGameData_AddGoodsToPile)(world, nullptr, pile);
+            world->AddGoodsToPile(pile);
             if (PileAt(world, pile).amount == building.site.stones_missing) {
-                S3RE_CALL(kClearBuildingFlag04, CGameData_ClearBuildingFlag04)(world, nullptr, b);
+                world->ClearBuildingFlag04(b);
                 cleared = true;
             }
         }
@@ -504,7 +495,7 @@ JobResult CarrierDeliver(SettlerContext& ctx) {
         for (std::uint32_t input = 0; input < 3; ++input) {
             const std::uint32_t pile = building.piles[input];
             if (settler.slot == PileAt(world, pile).good) {
-                S3RE_CALL(kAddGoodsToPile, CGameData_AddGoodsToPile)(world, nullptr, pile);
+                world->AddGoodsToPile(pile);
                 break;
             }
         }
@@ -526,9 +517,9 @@ JobResult CarrierAtTargetPile(SettlerContext& ctx) {
     ctx.frame.slot30 = pileNumber;
     Pile& pile = PileAt(world, pileNumber);
     if (KindOf(pile) != PileKind::TradeRing) {
-        S3RE_CALL(kAddGoodsToPile, CGameData_AddGoodsToPile)(world, nullptr, pileNumber);  // 0x4ec571
+        world->AddGoodsToPile(pileNumber);  // 0x4ec571
         settler.slot = 0;
-        S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, ctx.number);
+        world->ClearSettlerJob(ctx.number);
         return JobResult::Next;
     }
     layout::Trade& trade = *(world->trades + BuildingAt(world, pile.prev).trade);
@@ -543,15 +534,15 @@ JobResult CarrierAtTargetPile(SettlerContext& ctx) {
         }
         --coming[settler.slot];
         settler.slot = 0;
-        S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, ctx.number);
+        world->ClearSettlerJob(ctx.number);
         return JobResult::Next;
     }
     pile.leaving = static_cast<std::uint8_t>(pile.leaving + 0xf0);  // 0x4ec4f1
     --coming[settler.slot];
-    S3RE_CALL(kDropGoodNear, CGameData_DropGoodNear)(world, nullptr, settler.slot, 1, settler.x, settler.y);
-    S3RE_CALL(kSubtractPlayerCounter, CGameData_SubtractPlayerCounter)(world, nullptr, settler.owner, settler.slot, 1);
+    world->DropGoodNear(settler.slot, 1, settler.x, settler.y);
+    world->SubtractPlayerCounter(settler.owner, settler.slot, 1);
     settler.slot = 0;
-    S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, ctx.number);
+    world->ClearSettlerJob(ctx.number);
     return JobResult::Next;
 }
 
@@ -568,8 +559,7 @@ bool FreeForBuilder(SettlerContext& ctx, std::uint32_t x, std::uint32_t y) {
     if (x >= world->map_size || y >= world->map_size) {
         return false;
     }
-    return S3RE_CALL(kCanSettlerEnterTile, CGameData_CanSettlerEnterTile)(world, nullptr, x, y, ctx.settler.owner,
-                                                                          ctx.settler.art) != 0 &&
+    return world->CanSettlerEnterTile(x, y, ctx.settler.owner, ctx.settler.art) != 0 &&
            (TileAt(world, x, y).flags & 0x0f) == 0;
 }
 
@@ -611,7 +601,7 @@ JobResult BuilderStart(SettlerContext& ctx) {
             }
         }
         TileAt(world, x, y).flags |= kTileTargeted;
-        S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(world, nullptr, ctx.number, x, y);
+        world->SetSettlerTarget(ctx.number, x, y);
         settler.job = J::BuilderWalkToSpot;
         settler.counter = 0;
         settler.food = static_cast<std::uint8_t>(value);  // +0x17: the builder's animation variant
@@ -619,7 +609,7 @@ JobResult BuilderStart(SettlerContext& ctx) {
     }
     if (buildup == 0) {
         ReleaseBuilderSlot(building);
-        S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, ctx.number);  // 0x4ec67f (also job 0x51)
+        world->ClearSettlerJob(ctx.number);  // 0x4ec67f (also job 0x51)
         return JobResult::Next;
     }
     // 0x4ec68c: wait next to the door.
@@ -637,7 +627,7 @@ JobResult BuilderStart(SettlerContext& ctx) {
         }
     } else {
         // 0x4ec777: a random free neighbour.
-        std::uint32_t direction = S3RE_CALL(kRandomBelow6, CGameData_RandomBelow6)(world, nullptr);
+        std::uint32_t direction = world->RandomBelow6();
         bool found = false;
         for (std::uint32_t tries = 0; tries < 6 && !found; ++tries) {
             x = S3RE_CALL(kNeighbourX, NeighbourX)(settler.x, direction);
@@ -652,7 +642,7 @@ JobResult BuilderStart(SettlerContext& ctx) {
             return JobResult::Next;
         }
     }
-    S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(world, nullptr, ctx.number, x, y);
+    world->SetSettlerTarget(ctx.number, x, y);
     settler.job = J::BuilderWalkToWait;
     settler.counter = 0;
     return JobResult::Next;
@@ -671,7 +661,7 @@ JobResult BuilderBuild(SettlerContext& ctx) {
     if (building.buildup == 0) {
         OwnTile(ctx).flags &= static_cast<std::uint8_t>(~kTileTargeted);
         ReleaseBuilderSlot(building);
-        S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, ctx.number);
+        world->ClearSettlerJob(ctx.number);
         return JobResult::Next;
     }
     if (building.buildup == 3) {
@@ -688,23 +678,22 @@ JobResult BuilderBuild(SettlerContext& ctx) {
                 --building.site.stones_missing;
             }
             building.buildup = 4;
-            S3RE_CALL(kSubtractPlayerCounter, CGameData_SubtractPlayerCounter)(
-                world, nullptr, settler.owner, material + 1, 1);  // goods 1 boards, 2 stones
+            world->SubtractPlayerCounter(settler.owner, material + 1, 1);  // goods 1 boards, 2 stones
             const std::uint32_t pile = building.piles[material];
             ctx.frame.slot30 = pile;
-            S3RE_CALL(kPileIncAmountLeaving, CGameData_PileIncAmountLeaving)(world, nullptr, pile);
-            S3RE_CALL(kTakeGoodFromPile, CGameData_TakeGoodFromPile)(world, nullptr, pile);
+            world->PileIncAmountLeaving(pile);
+            world->TakeGoodFromPile(pile);
             took = true;
         }
         if (!took) {
             // 0x4ecb45: nothing to build in.
             if (building.site.stones_missing + building.site.boards_missing == 0) {
-                S3RE_CALL(kClearBuildingFlag08, CGameData_ClearBuildingFlag08)(world, nullptr, b);
-                S3RE_CALL(kBuildingDone, CGameData_BuildingDone)(world, nullptr, b);
+                world->ClearBuildingFlag08(b);
+                world->BuildingDone(b);
             }
             OwnTile(ctx).flags &= static_cast<std::uint8_t>(~kTileTargeted);
             ReleaseBuilderSlot(building);
-            S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, ctx.number);
+            world->ClearSettlerJob(ctx.number);
         }
     }
     // 0x4ecbfd
@@ -718,9 +707,8 @@ JobResult BuilderBuild(SettlerContext& ctx) {
     } else {
         building.buildup = static_cast<std::uint8_t>(stage + 1);
     }
-    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, ctx.number,
-                                                                   settler.food == 0 ? 2 : 3);
-    if ((S3RE_CALL(kRandom, CGameData_Random)(world, nullptr) & 1) != 0) {
+    world->SetSettlerAnimation(ctx.number, settler.food == 0 ? 2 : 3);
+    if ((world->Random() & 1) != 0) {
         --settler.counter;
     }
     return JobResult::Next;
@@ -743,7 +731,7 @@ JobResult SoldierEnter(SettlerContext& ctx, J next, std::uint8_t& coming) {
     settler.next = building.garrison;
     BuildingAt(world, settler.building).garrison = static_cast<std::uint16_t>(ctx.number);
     if (settler.next == 0) {
-        S3RE_CALL(kRecalculateTerritory, CGameData_RecalculateTerritory)(world, nullptr, settler.x, settler.y);
+        world->RecalculateTerritory(settler.x, settler.y);
     }
     return JobResult::Next;
 }
@@ -759,9 +747,9 @@ JobResult BowmanEnter(SettlerContext& ctx) {
     settler.next = BuildingAt(world, settler.building).garrison;
     BuildingAt(world, settler.building).garrison = static_cast<std::uint16_t>(ctx.number);
     if (settler.next == 0) {
-        S3RE_CALL(kRecalculateTerritory, CGameData_RecalculateTerritory)(world, nullptr, settler.x, settler.y);
+        world->RecalculateTerritory(settler.x, settler.y);
     }
-    S3RE_CALL(kEnterBuildingSlot, CGameData_EnterBuildingSlot)(world, nullptr, ctx.number);
+    world->EnterBuildingSlot(ctx.number);
     settler.counter = 0;
     return JobResult::Next;
 }
@@ -811,7 +799,7 @@ JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
         ty = building.work_y + static_cast<std::uint32_t>(offset.dy);
         ctx.frame.slot14 = ty;
         const std::uint32_t limit = world->map_size - 2;
-        const bool onMap = kind.onMapByIsOnMap ? S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, tx, ty) != 0
+        const bool onMap = kind.onMapByIsOnMap ? world->IsOnMap(tx, ty) != 0
                                                : tx < limit && ty < limit;
         if (onMap) {
             const Building& now = BuildingAt(world, settler.building);
@@ -820,8 +808,7 @@ JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
             const std::uint8_t object = TileAtOffset(world, offsetHere).object;
             if (spot.area == TileAt(world, now.door_x, now.door_y).area && object >= kind.firstObject &&
                 object <= kind.lastObject &&
-                S3RE_CALL(kCanSettlerEnterTile, CGameData_CanSettlerEnterTile)(
-                    world, nullptr, tx + kind.step, ty + kind.step, settler.owner, settler.art) != 0) {
+                world->CanSettlerEnterTile(tx + kind.step, ty + kind.step, settler.owner, settler.art) != 0) {
                 found = true;
             }
         }
@@ -840,9 +827,8 @@ JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
     if (settler.next >= 3000) {
         settler.next = 0;
         if (settler.tool_type == 0) {  // +0x18: the last search found something
-            S3RE_CALL(kQueuePendingEvent, CGameData_QueuePendingEvent)(world, nullptr, 7, settler.building, 0);
-            S3RE_CALL(kNotifyLocalPlayer, CGameData_NotifyLocalPlayer)(world, nullptr, settler.owner, kind.notification,
-                                                                       settler.x, settler.y);
+            world->QueuePendingEvent(7, settler.building, 0);
+            world->NotifyLocalPlayer(settler.owner, kind.notification, settler.x, settler.y);
         }
         settler.tool_type = 0;
     }
@@ -850,10 +836,9 @@ JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
         return WaitTen(settler);
     }
     OwnTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
-    S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(world, nullptr, ctx.number, tx + kind.step,
-                                                             ty + kind.step);
+    world->SetSettlerTarget(ctx.number, tx + kind.step, ty + kind.step);
     settler.job = kind.next;
-    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, ctx.number, kind.animation);
+    world->SetSettlerAnimation(ctx.number, kind.animation);
     settler.tool_type = 1;
     return JobResult::Next;
 }
@@ -868,7 +853,7 @@ constexpr CutterSearch kStonecutterSearch{2,     false, kObjectFirstStone,   kOb
 // Purpose: The worker steps out of the building and walks to its spot.
 // 0x4ed4a4 (job 0x1e) and 0x4ed4c3 (job 0x1f)
 JobResult LeaveBuilding(SettlerContext& ctx, J walk) {
-    S3RE_CALL(kMoveSettlerToBuildingTileB, CGameData_MoveSettlerToBuildingTileB)(ctx.world, nullptr, ctx.number);
+    ctx.world->MoveSettlerToBuildingTileB(ctx.number);
     ctx.settler.counter = 0;
     ctx.settler.job = walk;
     return JobResult::Again;
@@ -882,7 +867,7 @@ JobResult WoodcutterAtTree(SettlerContext& ctx) {
     const std::uint8_t object = TileNear(ctx.world, TileOff(settler.x, settler.y), -1, -1).object;
     if (object >= kObjectFirstTree && object <= kObjectLastCuttableTree) {
         settler.job = J::WoodcutterCut;
-        S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(ctx.world, nullptr, ctx.number, 6);
+        ctx.world->SetSettlerAnimation(ctx.number, 6);
         settler.food = 0;  // +0x17: cutting state
         return JobResult::Next;
     }
@@ -898,7 +883,7 @@ JobResult StonecutterAtStone(SettlerContext& ctx) {
     const std::uint8_t object = TileNear(ctx.world, TileOff(settler.x, settler.y), -2, -2).object;
     if (object >= kObjectFirstStone && object <= kObjectLastStone) {
         settler.job = J::StonecutterCut;
-        S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(ctx.world, nullptr, ctx.number, 0x11);
+        ctx.world->SetSettlerAnimation(ctx.number, 0x11);
         settler.food = 0;
         return JobResult::Next;
     }
@@ -919,7 +904,7 @@ JobResult WoodcutterCut(SettlerContext& ctx) {
     }
     Tile& tree = TileNear(world, TileOff(settler.x, settler.y), -1, -1);
     if (state == 9) {
-        S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, settler.x - 1u, settler.y - 1u);  // 0x4ed774
+        world->UnblockTile(settler.x - 1u, settler.y - 1u);  // 0x4ed774
         settler.slot = 3;  // carries a log
         settler.job = J::WoodcutterWalkHome;
         return WalkToDoorAgain(ctx);  // 0x4f82a0
@@ -932,7 +917,7 @@ JobResult WoodcutterCut(SettlerContext& ctx) {
     } else {
         tree.object = static_cast<std::uint8_t>(tree.object + 8);
     }
-    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, ctx.number, kAnimations[state - 1]);
+    world->SetSettlerAnimation(ctx.number, kAnimations[state - 1]);
     return JobResult::Next;
 }
 
@@ -956,15 +941,15 @@ JobResult StonecutterCut(SettlerContext& ctx) {
     if (TileNear(world, TileOff(settler.x, settler.y), -2, -2).object == kObjectStoneUsedUp) {
         const std::uint32_t x = settler.x;
         const std::uint32_t y = settler.y;
-        S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, x - 3, y - 3);
-        S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, x - 2, y - 3);
-        S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, x - 3, y - 2);
-        S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, x - 2, y - 2);
-        S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, x - 1, y - 2);
-        S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, x - 2, y - 1);
-        S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, x - 1, y - 1);
+        world->UnblockTile(x - 3, y - 3);
+        world->UnblockTile(x - 2, y - 3);
+        world->UnblockTile(x - 3, y - 2);
+        world->UnblockTile(x - 2, y - 2);
+        world->UnblockTile(x - 1, y - 2);
+        world->UnblockTile(x - 2, y - 1);
+        world->UnblockTile(x - 1, y - 1);
     }
-    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, ctx.number, 0x12);
+    world->SetSettlerAnimation(ctx.number, 0x12);
     return JobResult::Next;
 }
 
@@ -977,7 +962,7 @@ JobResult HomeWithGoods(SettlerContext& ctx, J put, std::uint32_t putAnimation, 
                         std::uint32_t insideAnimation) {
     if (ctx.settler.slot != 0) {
         ctx.settler.job = put;
-        S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(ctx.world, nullptr, ctx.number, putAnimation);
+        ctx.world->SetSettlerAnimation(ctx.number, putAnimation);
         return JobResult::Next;
     }
     return GoInside(ctx, inside, insideAnimation);
@@ -988,13 +973,12 @@ JobResult HomeWithGoods(SettlerContext& ctx, J put, std::uint32_t putAnimation, 
 JobResult PutOnPile(SettlerContext& ctx, Good good, J next, std::uint32_t animation) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
-    S3RE_CALL(kPileIncAmountComing, CGameData_PileIncAmountComing)(world, nullptr,
-                                                                   BuildingAt(world, settler.building).pile_ring);
-    S3RE_CALL(kAddGoodsToPile, CGameData_AddGoodsToPile)(world, nullptr, BuildingAt(world, settler.building).pile_ring);
-    S3RE_CALL(kAddStatistic, CGameData_AddStatistic)(world, nullptr, settler.owner, Value(good), 1);
-    S3RE_CALL(kAddPlayerCounter, CGameData_AddPlayerCounter)(world, nullptr, settler.owner, Value(good), 1);
+    world->PileIncAmountComing(BuildingAt(world, settler.building).pile_ring);
+    world->AddGoodsToPile(BuildingAt(world, settler.building).pile_ring);
+    world->AddStatistic(settler.owner, Value(good), 1);
+    world->AddPlayerCounter(settler.owner, Value(good), 1);
     settler.job = next;
-    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, ctx.number, animation);
+    world->SetSettlerAnimation(ctx.number, animation);
     settler.slot = 0;
     return JobResult::Next;
 }
@@ -1054,21 +1038,20 @@ JobResult ForesterSearch(SettlerContext& ctx) {
     if (!found) {
         return WaitTen(settler);
     }
-    if (S3RE_CALL(kCanSettlerEnterTile, CGameData_CanSettlerEnterTile)(world, nullptr, tx, ty - 1, settler.owner,
-                                                                       settler.art) == 0) {
+    if (world->CanSettlerEnterTile(tx, ty - 1, settler.owner, settler.art) == 0) {
         return JobResult::Next;
     }
     OwnTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
-    S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(world, nullptr, ctx.number, tx, ty - 1);
+    world->SetSettlerTarget(ctx.number, tx, ty - 1);
     settler.job = J::ForesterLeave;
-    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, ctx.number, 0x1d);
+    world->SetSettlerAnimation(ctx.number, 0x1d);
     return JobResult::Next;
 }
 
 // Purpose: The forester leaves the building with a sapling.
 // 0x4eddbe..0x4edde3 (job 0x2c)
 JobResult ForesterLeave(SettlerContext& ctx) {
-    S3RE_CALL(kMoveSettlerToBuildingTileB, CGameData_MoveSettlerToBuildingTileB)(ctx.world, nullptr, ctx.number);
+    ctx.world->MoveSettlerToBuildingTileB(ctx.number);
     ctx.settler.slot = 1;
     ctx.settler.counter = 0;
     ctx.settler.job = J::ForesterWalkToSpot;
@@ -1093,12 +1076,12 @@ JobResult ForesterAtSpot(SettlerContext& ctx) {
     for (const auto& d : kRing) {
         ok = ok && (TileNear(world, here, d[0], d[1]).flags & 0x09) == 0;
     }
-    if (ok && S3RE_CALL(kIsFreeOfCatapultsNearby, CGameData_IsFreeOfCatapultsNearby)(world, nullptr, x, y + 1) != 0) {
+    if (ok && world->IsFreeOfCatapultsNearby(x, y + 1) != 0) {
         const std::uint8_t terrain = TileNear(world, TileOff(settler.x, settler.y), 0, 1).terrain;
         if ((terrain & kTerrainClassMask) == kTerrainClassGrass && terrain != kTerrainWornPath) {
-            S3RE_CALL(kBlockTile, CGameData_BlockTile)(world, nullptr, settler.x, settler.y + 1u);
+            world->BlockTile(settler.x, settler.y + 1u);
             settler.job = J::ForesterPlant;
-            S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, ctx.number, 0x1e);
+            world->SetSettlerAnimation(ctx.number, 0x1e);
             settler.food = 0;
             return JobResult::Next;
         }
@@ -1114,7 +1097,7 @@ JobResult ForesterPlant(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const std::uint8_t state = ++settler.food;
     if (state == 1) {
-        S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(ctx.world, nullptr, ctx.number, 0x1f);
+        ctx.world->SetSettlerAnimation(ctx.number, 0x1f);
         settler.slot = 0;
         return JobResult::Next;
     }
@@ -1136,25 +1119,24 @@ JobResult SawmillStart(SettlerContext& ctx) {
         settler.counter = kWaitTicks;
         return JobResult::Next;
     }
-    if ((S3RE_CALL(kBuildingPileHasGoods, CGameData_BuildingPileHasGoods)(world, nullptr, settler.building, 1) &
-         0xff) == 0) {
+    if ((world->BuildingPileHasGoods(settler.building, 1) & 0xff) == 0) {
         return WaitTen(settler);
     }
     const Building& building = BuildingAt(world, settler.building);
     if (PileAt(world, building.pile_ring).amount > kPileFull) {
         return WaitTen(settler);
     }
-    S3RE_CALL(kPileIncAmountLeaving, CGameData_PileIncAmountLeaving)(world, nullptr, building.piles[0]);
+    world->PileIncAmountLeaving(building.piles[0]);
     OwnTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
     settler.job = J::SawmillerTakeLog;
-    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, ctx.number, 0x17);
+    world->SetSettlerAnimation(ctx.number, 0x17);
     return JobResult::Next;
 }
 
 JobResult GoInside(SettlerContext& ctx, J inside, std::uint32_t animation) {
-    S3RE_CALL(kMoveSettlerToBuildingTileA, CGameData_MoveSettlerToBuildingTileA)(ctx.world, nullptr, ctx.number);
+    ctx.world->MoveSettlerToBuildingTileA(ctx.number);
     ctx.settler.job = inside;
-    S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(ctx.world, nullptr, ctx.number, animation);
+    ctx.world->SetSettlerAnimation(ctx.number, animation);
     return JobResult::Next;
 }
 
@@ -1182,7 +1164,7 @@ JobResult RunBuildingJobs(SettlerContext& ctx) {
     case J::CarrierAtTargetPile: return CarrierAtTargetPile(ctx);
     case J::BuilderStart: return BuilderStart(ctx);
     case J::CarrierDone:
-        S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, ctx.number);  // 0x4ec67f
+        world->ClearSettlerJob(ctx.number);  // 0x4ec67f
         return JobResult::Next;
     case J::BuilderBuild: return BuilderBuild(ctx);
     case J::SwordsmanEnterTower:
@@ -1194,7 +1176,7 @@ JobResult RunBuildingJobs(SettlerContext& ctx) {
                             BuildingAt(world, settler.building).military.class3_coming);
     case J::BowmanInTower:
         // 0x4ece16: a bowman in its building; it waits while it doesn't shoot.
-        if (S3RE_CALL(kUpdateSoldier, CGameData_UpdateSoldier)(world, nullptr, ctx.number) == 0) {
+        if (world->UpdateSoldier(ctx.number) == 0) {
             settler.counter = 0;
         }
         return JobResult::Next;

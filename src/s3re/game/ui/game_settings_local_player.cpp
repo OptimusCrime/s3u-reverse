@@ -51,7 +51,7 @@
 //   race) if byte +0x68 is 0 and `type` isn't 3, +0x6c = +0x64, +0x70 = +0x14,
 //   +0x18 = "" (assign 0x413d70) unless `type` is 3, +0x78, +0xa4, +0xb8 = 0.
 //   Then +0x5c = type; for a type other than 1 and 3 byte +0x54 = 1 and
-//   +0x64 = 0xff if byte +0x68 is 0. Last, if g_gameSettings.IsHost()
+//   +0x64 = 0xff if byte +0x68 is 0. Last, if g_gameSettings->IsHost()
 //   (0x4318a0), 0x49fea0 (network).
 // Dirk::CPlayer::AttachNetPlayer (0x0049f190): (id, b, netPlayer, flag)
 //   ret 0x10: byte +0x0c = flag, +0x04 = b, +0x10 = id, +0x00 = netPlayer.

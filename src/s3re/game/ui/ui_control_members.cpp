@@ -115,7 +115,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void Crt_OperatorDelete();
 // msvc6/string.cpp
-String* __fastcall String_AssignTextOrEmpty(String* self, void*, const char* s);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -260,9 +259,9 @@ std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, st
     const auto control = reinterpret_cast<std::uintptr_t>(self);
     const auto tooltipText = reinterpret_cast<std::uintptr_t>(&self->tooltip_text);
     if (textId == 0) {
-        return reinterpret_cast<std::uint32_t>(S3RE_CALL(kAssignText, msvc6::String_AssignTextOrEmpty)(
-            reinterpret_cast<msvc6::String*>(tooltipText), nullptr,
-            reinterpret_cast<const char*>(static_cast<std::uint32_t>(texts::kEmpty.address()))));
+        return reinterpret_cast<std::uint32_t>((reinterpret_cast<msvc6::String*>(tooltipText))
+                                                   ->AssignTextOrEmpty(reinterpret_cast<const char*>(
+                                                       static_cast<std::uint32_t>(texts::kEmpty.address()))));
     }
     // GraphicsData takes no arguments (`mov eax, [g]; ret`); the original
     // pushes TextAddress's two arguments before calling it.
@@ -270,8 +269,8 @@ std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, st
         S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(VirtualBase(control, 4), nullptr);
     const std::uint32_t text = S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(reinterpret_cast<void*>(graphics),
                                                                                   nullptr, textId, 0xFFFFFFFFu);
-    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kAssignText, msvc6::String_AssignTextOrEmpty)(
-        reinterpret_cast<msvc6::String*>(tooltipText), nullptr, reinterpret_cast<const char*>(text)));
+    return reinterpret_cast<std::uint32_t>(
+        (reinterpret_cast<msvc6::String*>(tooltipText))->AssignTextOrEmpty(reinterpret_cast<const char*>(text)));
 }
 
 // Purpose: Whether a screen has UI messages waiting.

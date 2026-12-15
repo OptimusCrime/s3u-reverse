@@ -42,7 +42,6 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void* edx)
 
 namespace {
 
-constexpr std::uintptr_t kTidyFree = 0x00401d20;  // std::string::_Tidy(true), out of line
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
@@ -85,8 +84,7 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void* /*ed
         eax = DestroyText(&message->text);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&message->text),
-                                                         nullptr);
+            (reinterpret_cast<msvc6::String*>(&message->text))->TidyFree();
         }
     }
     return eax;

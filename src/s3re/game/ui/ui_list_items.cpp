@@ -200,9 +200,8 @@ void RemoveFirstItem(std::uintptr_t vector) {
     for (std::int32_t i = first; i < static_cast<std::int32_t>(length - 1); ++i) {
         const std::uint32_t data = Field<std::uint32_t>(vector, off::kVectorData);
         const std::uint32_t at = data + static_cast<std::uint32_t>(i) * kStringBytes;
-        S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(
-            reinterpret_cast<msvc6::String*>(at), nullptr, reinterpret_cast<const msvc6::String*>(at + kStringBytes), 0,
-            msvc6::detail::Npos());
+        (reinterpret_cast<msvc6::String*>(at))
+            ->AssignSubstr(reinterpret_cast<const msvc6::String*>(at + kStringBytes), 0, msvc6::detail::Npos());
     }
     const std::uint32_t last = Field<std::uint32_t>(vector, off::kVectorData) + (length - 1) * kStringBytes;
     S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(last), nullptr);

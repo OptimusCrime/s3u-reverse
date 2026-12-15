@@ -42,7 +42,7 @@
 //       (0x4506c0) ("lpLobbyManager", 0x175); the list destroyed inline;
 //     +0x9c missing: new(0x9ac) CNetSession (0x46f9c0) ("lpNetSession",
 //       0x17c); Startup (0x5bb630); lobby = IsLobbyConnected (0x5bb800);
-//       g_gameSettings.SetValue80(+0x9c) (0x435a70);
+//       g_gameSettings->SetValue80(+0x9c) (0x435a70);
 //   state +0x44: 0 EnterMenus(lobby) (0x405450), 1 EnterGame (0x405630),
 //   else ThrowAssertmentFailed("Invalid GameState", Console.cpp, 0x190).
 //

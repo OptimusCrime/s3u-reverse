@@ -39,17 +39,10 @@ using fileformats::CMapFile;
 using fileformats::SaveChunk;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint8_t* __fastcall CMapFile_GetChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex);  // fileformats/map_file.cpp
-std::uint32_t __fastcall CMapFile_ReleaseChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex);  // fileformats/map_file.cpp
-std::uint32_t __fastcall CGameData_UnblockCastleTiles(CGameData* world, void*);  // map/area_split.cpp
 
 namespace {
 
 // The callees, at their S3.EXE addresses (all replaced and verified).
-constexpr std::uintptr_t kGetChunk = 0x004a60f0;
-constexpr std::uintptr_t kReleaseChunk = 0x004a6310;
-constexpr std::uintptr_t kUnblockCastleTiles = 0x004dfa60;
-constexpr std::uintptr_t kAssignTextOrEmpty = 0x00413d70;
 
 // The drawn camera position after loading: far off, so the next frame
 // redraws everything (0x508fd9).
@@ -62,11 +55,11 @@ constexpr std::uint8_t kFreeArea = 0xff;
 template <typename Chunk>
 const Chunk* GetChunk(CMapFile* file, SaveChunk type, std::uint32_t subIndex = 0) {
     return reinterpret_cast<const Chunk*>(
-        S3RE_CALL(kGetChunk, CMapFile_GetChunk)(file, nullptr, static_cast<std::uint32_t>(type), subIndex));
+        file->GetChunk(static_cast<std::uint32_t>(type), subIndex));
 }
 
 void ReleaseChunk(CMapFile* file, SaveChunk type, std::uint32_t subIndex = 0) {
-    S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk)(file, nullptr, static_cast<std::uint32_t>(type), subIndex);
+    file->ReleaseChunk(static_cast<std::uint32_t>(type), subIndex);
 }
 
 // Copies `bytes` from a chunk into a world field (the original's rep movs).
@@ -101,7 +94,7 @@ void LoadGeneral(CGameData* world, CMapFile* file) {
     for (const fileformats::SavedPlayerInfo& saved : general->players) {
         info->unk00 = saved.unk00;
         info->rank = saved.rank;
-        S3RE_CALL(kAssignTextOrEmpty, msvc6::String_AssignTextOrEmpty)(&info->name, nullptr, saved.name);
+        info->name.AssignTextOrEmpty(saved.name);
         std::memcpy(info->stats.words(), saved.fields, sizeof(info->stats));
         ++info;
     }
@@ -322,7 +315,7 @@ void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void* /*edx*/, CMa
 
     GameDebugLog(texts::kSavefileVersion, header->version);
     LoadVersionedChunks(world, file, header->version);
-    S3RE_CALL(kUnblockCastleTiles, CGameData_UnblockCastleTiles)(world, nullptr);
+    world->UnblockCastleTiles();
     DropUnusedSectors(world);
     world->minimap_ready = 1;
 }

@@ -64,13 +64,9 @@ namespace s3re::game {
 std::uint32_t __fastcall CNetThreadBase_OnStart(net::NetThreadBase* self, void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-std::uint32_t __fastcall GameSettings_NetIdOfPlayer(::s3re::game::GameSettings* self, void*,
-                                                    std::uint32_t id);  // game/ui/game_settings_player_update.cpp
 std::uint32_t __fastcall CNetThread_InitCrcTable(std::uintptr_t self, void*);   // game/net/net_small.cpp
 std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*);    // game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CNetSession_RemotePlayer(std::uintptr_t self, void*);  // game/net/net_small.cpp
-watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
-    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source);  // game/net/net_small.cpp
@@ -78,11 +74,7 @@ std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall CEventFile_Open(std::uintptr_t self, void*, const msvc6::String* path,
                                          std::uint32_t mode);  // game/net/event_file_open.cpp
-msvc6::String* __fastcall GameSettings_String18(::s3re::game::GameSettings* self,
-                                                void*);        // game/ui/game_settings_access.cpp
 std::uint32_t __fastcall GetMemberDword70(void* self, void*);  // game/framework/folded_getters.cpp
-std::uint32_t __fastcall GameSettings_ValueC8(::s3re::game::GameSettings* self,
-                                              void*);  // game/ui/game_settings_access.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
                                                std::uint32_t b);  // game/framework/framework_small.cpp
 }  // namespace s3re::game
@@ -165,9 +157,8 @@ std::uint32_t Settings() {
     return static_cast<std::uint32_t>(g_gameSettings.address());
 }
 std::uint32_t PlayerNetId(std::uint32_t player) {
-    return S3RE_CALL(kNetIdOfPlayer, GameSettings_NetIdOfPlayer)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr,
-        *reinterpret_cast<const std::uint32_t*>(std::uintptr_t{player} + 8));
+    return (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
+        ->NetIdOfPlayer(*reinterpret_cast<const std::uint32_t*>(std::uintptr_t{player} + 8));
 }
 std::uint32_t& Element(const VectorBase& v, std::uint32_t index) {
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(v.data))[index];
@@ -198,9 +189,8 @@ void FindPlayers(NetThread* thread) {
 // 0x46a7cb..0x46a816: ids = the settings' player ids of type 1.
 void FetchIds(VectorBase* ids) {
     VectorBase fetched;  // filled by the callee
-    const std::uint32_t from = Word(S3RE_CALL(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr,
-        reinterpret_cast<watcom::VectorBase*>(&fetched)));
+    const std::uint32_t from = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
+                                        ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
     framework::UndoOnUnwind(
         [&] {
             if (Word(ids) != from) {
@@ -261,16 +251,14 @@ void OpenEventFile(NetThread* thread, OnStartView* view) {
     if (thread->recording != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
             thread->event_file, nullptr,
-            reinterpret_cast<const msvc6::String*>(
-                static_cast<std::uintptr_t>(Word(S3RE_CALL(kSettingsString18, GameSettings_String18)(
-                    reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr)))),
+            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(
+                Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->String18()))),
             kWriteMode);
     } else if (thread->playing != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
             thread->event_file, nullptr,
-            reinterpret_cast<const msvc6::String*>(
-                static_cast<std::uintptr_t>(Word(S3RE_CALL(kSettingsString18, GameSettings_String18)(
-                    reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr)))),
+            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(
+                Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->String18()))),
             kReadMode);
         view->play_header_value = S3RE_CALL(kEventFileHeaderValue, GetMemberDword70)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event_file)), nullptr);
@@ -278,8 +266,7 @@ void OpenEventFile(NetThread* thread, OnStartView* view) {
 }
 
 std::uint32_t SilenceTimeout() {
-    switch (S3RE_CALL(kSettingsValueC8, GameSettings_ValueC8)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr)) {
+    switch ((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->ValueC8()) {
         case 1:
             return kTimeout1;
         case 2:

@@ -43,11 +43,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/wstring.cpp
-WString* __fastcall WString_AssignSubstr(WString* self, void*, const WString* x, std::uint32_t pos, std::uint32_t n);
-bool __fastcall WString_Grow(WString* self, void*, std::uint32_t n, std::uint32_t trim);
-std::int32_t __fastcall WString_CompareChars(const WString* self, void*, std::uint32_t pos, std::uint32_t n0,
-                                             const std::uint16_t* s, std::uint32_t count);
-void __fastcall WString_Tidy(WString* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -70,10 +65,6 @@ constexpr std::int32_t kMaxLength = 0x68;
 constexpr std::uint32_t kInvalidateSlot = 0x1c;
 constexpr std::uint32_t kWholeRest = 0xffffffffu;  // the literal -1 of the local's assign
 
-constexpr std::uintptr_t kCompareChars = 0x00429980;    // std::wstring::compare(pos, n0, s, count) (ours)
-constexpr std::uintptr_t kAssignSubstr = 0x00428400;    // std::wstring::assign(x, pos, n) (ours)
-constexpr std::uintptr_t kTidy = 0x004286d0;            // std::wstring::_Tidy (ours)
-constexpr std::uintptr_t kGrow = 0x004288a0;            // std::wstring::_Grow (ours)
 constexpr std::uintptr_t kCopyWords = 0x00418fb0;       // UI_CopyWords (ours; fastcall to, from; count)
 constexpr std::uintptr_t kScrollToCursor = 0x00419630;  // CEditControl::ScrollToCursor (ours)
 
@@ -89,7 +80,7 @@ std::uint16_t* CharsOf(const WString& s) {
 }
 
 void AssignSubstr(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
-    S3RE_CALL(kAssignSubstr, msvc6::WString_AssignSubstr)(self, nullptr, x, pos, n);
+    self->AssignSubstr(x, pos, n);
 }
 
 // The local's ~wstring, inlined.
@@ -120,14 +111,14 @@ void AssignFromLocal(WString& text, WString& local) {
         count = g_wstringNpos;
     }
     if (count > 0 && count == local.len && CountByte(CharsOf(local)) < kMaxShared) {
-        S3RE_CALL(kTidy, msvc6::WString_Tidy)(&text, nullptr, 1);
+        text.Tidy(1);
         text.ptr = CharsOf(local);
         text.len = local.len;
         text.res = local.res;
         ++CountByte(text.ptr);
         return;
     }
-    if (S3RE_CALL(kGrow, msvc6::WString_Grow)(&text, nullptr, count, 1)) {
+    if (text.Grow(count, 1)) {
         S3RE_CALL(kCopyWords, UI_CopyWords_418fb0)(text.ptr, CharsOf(local), count);
         text.len = count;
         text.ptr[count] = 0;
@@ -140,7 +131,7 @@ void AssignFromLocal(WString& text, WString& local) {
 // puts the cursor at the end.
 std::uint32_t __fastcall CEditControl_SetTextW(std::uintptr_t self, void*, const WString* text) {
     WString& current = Field<WString>(self, kText);
-    if (S3RE_CALL(kCompareChars, msvc6::WString_CompareChars)(&current, nullptr, 0, current.len, CharsOf(*text),
+    if (current.CompareChars(0, current.len, CharsOf(*text),
                                                               text->len) == 0) {
         return 0;
     }

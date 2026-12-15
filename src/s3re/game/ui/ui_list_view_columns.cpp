@@ -50,8 +50,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -86,7 +84,6 @@ constexpr std::uintptr_t kLayoutColumns = 0x00425150;    // CListView::LayoutCol
 constexpr std::uintptr_t kLayoutCells = 0x004258f0;      // CListView::LayoutCells (ours)
 constexpr std::uintptr_t kGraphicsData = 0x004168c0;     // Dialog::GraphicsData (ours, no arguments)
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress (ours)
-constexpr std::uintptr_t kStringFromSubstr = 0x004078a0;  // string(x, pos, n, allocator) (ours)
 
 constexpr std::int32_t kHeaderGroup = 0x4f4;      // the CScreenGroup of the column headers
 constexpr std::uint32_t kAddChildSlot = 0x00;     // CScreenGroup slot 0
@@ -155,7 +152,7 @@ void __fastcall CListView_AddColumn(std::uintptr_t self, void*, std::uint32_t ty
     AssignText(&empty, texts::kEmpty.c_str());
     String copy{};
     const std::uint8_t copyAllocator = 0;
-    S3RE_CALL(kStringFromSubstr, msvc6::String_FromSubstr)(&copy, nullptr, &empty, 0, 0xffffffffu, &copyAllocator);
+    copy.FromSubstr(&empty, 0, 0xffffffffu, &copyAllocator);
     msvc6::String_AssignSubstr(&caption, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&empty, nullptr, 1);

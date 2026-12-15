@@ -79,8 +79,6 @@ std::uint32_t __fastcall CEventFile_ReadEvent(std::uintptr_t self, void*);  // g
 std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
 std::uint32_t __fastcall CEventFile_Open(std::uintptr_t self, void*, const msvc6::String* path,
                                          std::uint32_t mode);  // game/net/event_file_open.cpp
-msvc6::String* __fastcall GameSettings_String18(::s3re::game::GameSettings* self,
-                                                void*);        // game/ui/game_settings_access.cpp
 std::uint32_t __fastcall GetMemberDword70(void* self, void*);  // game/framework/folded_getters.cpp
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);     // game/framework/wait_times.cpp
 }  // namespace s3re::game
@@ -309,16 +307,14 @@ std::uint32_t __fastcall CNetBounceThread_Construct(std::uint32_t self, void*) {
     if (thread->recording != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
             thread->event_file, nullptr,
-            reinterpret_cast<const msvc6::String*>(
-                static_cast<std::uintptr_t>(Word(S3RE_CALL(kSettingsString18, GameSettings_String18)(
-                    reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr)))),
+            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(
+                Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))->String18()))),
             kOpenWrite);
     } else if (thread->playing != 0) {
         S3RE_CALL(kEventFileOpen, CEventFile_Open)(
             thread->event_file, nullptr,
-            reinterpret_cast<const msvc6::String*>(
-                static_cast<std::uintptr_t>(Word(S3RE_CALL(kSettingsString18, GameSettings_String18)(
-                    reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr)))),
+            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(
+                Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))->String18()))),
             kOpenRead);
         thread->last_step = S3RE_CALL(kEventFileHeaderValue, GetMemberDword70)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event_file)), nullptr);

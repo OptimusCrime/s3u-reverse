@@ -39,12 +39,8 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -55,14 +51,10 @@ using msvc6::String;
 
 constexpr std::uintptr_t kConcatTextLeft = 0x00408e50;  // string = text + string (ours)
 constexpr std::uintptr_t kConcatChars = 0x00401c70;     // string = string + text (ours)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;    // assign(x, pos, n) (ours)
-constexpr std::uintptr_t kAssignChars = 0x004021c0;     // assign(s, n) (ours)
-constexpr std::uintptr_t kErase = 0x00407b10;           // erase(pos, n) (ours)
-constexpr std::uintptr_t kTidy = 0x00402170;            // _Tidy(built) (ours)
 
-void Tidy(String* s, bool built) { S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, built ? 1 : 0); }
+void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
-void Erase(String* s) { S3RE_CALL(kErase, msvc6::String_Erase)(s, nullptr, 0, msvc6::detail::Npos()); }
+void Erase(String* s) { s->Erase(0, msvc6::detail::Npos()); }
 
 // An empty local string with the given allocator byte (_Tidy(false)).
 void Empty(String* s, std::uint8_t allocator) {
@@ -72,7 +64,7 @@ void Empty(String* s, std::uint8_t allocator) {
 
 // The local `to` takes over `from` (assign(from, 0, npos)).
 void TakeOver(String* to, const String* from) {
-    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(to, nullptr, from, 0, msvc6::detail::Npos());
+    to->AssignSubstr(from, 0, msvc6::detail::Npos());
 }
 
 // A local built from a constant text through a temporary, taken over by
@@ -80,7 +72,7 @@ void TakeOver(String* to, const String* from) {
 void BuildFromText(String* to, const char* text, std::uint8_t allocator) {
     String temporary;
     Empty(&temporary, allocator);
-    S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&temporary, nullptr, text, msvc6::detail::Length(text));
+    temporary.AssignChars(text, msvc6::detail::Length(text));
     TakeOver(to, &temporary);
     Tidy(&temporary, true);
 }

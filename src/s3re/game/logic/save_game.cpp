@@ -67,14 +67,8 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const std::uint8_t* chunk);  // fileformats/map_file_io.cpp
 void __fastcall CMapFile_WriteChunkWithTail(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const std::uint8_t* chunk, std::uint32_t tailSize, const std::uint8_t* tail);  // fileformats/map_file_io.cpp
 void __fastcall CMapFile_WriteChunkData(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);  // fileformats/map_file_io.cpp
-void __fastcall CMapFile_Open(fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);  // fileformats/map_file_io.cpp
-msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result);  // ui/game_settings.cpp
 fileformats::CMapFile* __fastcall CMapFile_Construct(fileformats::CMapFile* self, void*, std::uint32_t rethrow);  // fileformats/map_file_io.cpp
-void __fastcall GameSettings_SaveSetup(GameSettings* self, void*, fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed);  // ui/game_settings_players.cpp
 std::uint32_t __stdcall AI_SaveGlobals(void* file);  // ai/ai_state.cpp
-std::uint32_t __fastcall CMapFile_GetError(fileformats::CMapFile* self, void*);  // fileformats/map_file.cpp
-void __fastcall CMapFile_Close(fileformats::CMapFile* self, void*);  // fileformats/map_file_io.cpp
-void __fastcall CMapFile_Destruct(fileformats::CMapFile* self, void*);  // fileformats/map_file_io.cpp
 
 namespace {
 
@@ -87,17 +81,11 @@ using WriteChunkDataFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint3
                                            std::uint32_t bytes, const void* data);
 using AiSaveFn = void(__fastcall*)(std::uint32_t computerPlayer, void* edx, CMapFile* file);
 constexpr std::uintptr_t kConstruct = 0x004a5a70;            // Dirk::CMapFile::CMapFile (verified)
-constexpr std::uintptr_t kDestruct = 0x004a5b50;             // Dirk::CMapFile::~CMapFile (original)
-constexpr std::uintptr_t kOpen = 0x004a5c80;                 // verified
-constexpr std::uintptr_t kClose = 0x004a5f40;                // verified
-constexpr std::uintptr_t kGetError = 0x004a60d0;             // verified
 constexpr std::uintptr_t kWriteChunk = 0x004a6540;           // verified
 constexpr std::uintptr_t kWriteChunkWithTail = 0x004a6600;   // verified
 constexpr std::uintptr_t kWriteChunkData = 0x004a66d0;       // verified
 constexpr std::uintptr_t kMakeDirectory = 0x00621556;        // the CRT's _mkdir
 constexpr std::uintptr_t kTime = 0x0061f6a7;                 // the CRT's time
-constexpr std::uintptr_t kMapName = 0x00436a60;              // GameSettings::MapName
-constexpr std::uintptr_t kSaveSetup = 0x00433490;            // GameSettings::SaveSetup (ours, verified)
 constexpr std::uintptr_t kAiSave = 0x00551220;               // AI::SaveGlobals (AI range)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory, never returns
 
@@ -201,7 +189,7 @@ void OpenSaveFile(CMapFile* file, const msvc6::String* name) {
     msvc6::String_ConcatChars(&folder, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
     msvc6::String path;
     msvc6::String_ConcatString(&path, &folder, name);
-    S3RE_CALL(kOpen, CMapFile_Open)(file, nullptr, &path, fileformats::kOpenWrite);
+    file->Open(&path, fileformats::kOpenWrite);
     msvc6::String_Destroy(&path, nullptr);
     msvc6::String_Destroy(&folder, nullptr);
 }
@@ -218,7 +206,7 @@ void WriteHeader(CGameData* world, CMapFile* file) {
     header->local_race = world->players[world->local_player].race;
     header->save_time = S3RE_CALL(kTime, msvc6::HostCrt_Time)(nullptr);
     msvc6::String mapName;
-    S3RE_CALL(kMapName, GameSettings_MapName)(&g_gameSettings.get(), nullptr, &mapName);
+    g_gameSettings->MapName(&mapName);
     CopyText(header->map_name, msvc6::detail::CStr(&mapName));
     msvc6::String_Destroy(&mapName, nullptr);
     WriteChunk(file, SaveChunk::Header, header);
@@ -446,8 +434,7 @@ bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const m
     WriteHeader(self->world, file);
     // 0x50a03c..0x50a060: chunks 0x14, 0x1a, 0x1b, 0x1e (the original pushes
     // the seed as a word; SaveSetup reads only that word).
-    S3RE_CALL(kSaveSetup, GameSettings_SaveSetup)(&g_gameSettings.get(), nullptr, file, self->tick,
-                                              self->world->random_state[0]);
+    g_gameSettings->SaveSetup(file, self->tick, self->world->random_state[0]);
     CGameData* world = self->world;
     WriteGeneral(world, file);
     WriteEvents(world, file);
@@ -477,14 +464,14 @@ bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const m
 
     // 0x50abd6..0x50ac15: the result: no file error before or after Close.
     bool ok = true;
-    if (S3RE_CALL(kGetError, CMapFile_GetError)(file, nullptr) < 0) {
+    if (file->GetError() < 0) {
         ok = false;
     }
-    S3RE_CALL(kClose, CMapFile_Close)(file, nullptr);
-    if (S3RE_CALL(kGetError, CMapFile_GetError)(file, nullptr) < 0) {
+    file->Close();
+    if (file->GetError() < 0) {
         ok = false;
     }
-    S3RE_CALL(kDestruct, CMapFile_Destruct)(file, nullptr);
+    file->Destruct();
     return ok;
 }
 

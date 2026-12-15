@@ -60,7 +60,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CLogicThread_PushUiFeedback(CLogicThread* self, void*, std::uint32_t value);  // logic/ui_state.cpp
 
 namespace {
 
@@ -122,7 +121,7 @@ using ChatInputKeyFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx,
 // Purpose: Shows a message on the screen (chat, notifications, tutorial
 // texts) in the next line of the message area.
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, WString text, std::int32_t kind) {
-    S3RE_CALL(kPushUiFeedback, CLogicThread_PushUiFeedback)(self, nullptr, kFeedbackMessage);
+    self->PushUiFeedback(kFeedbackMessage);
     MessageLine& line = self->messages[self->message_index];
     Assign(TextOf(line), &text, 0, g_wstringNpos);
     MessageLine& current = self->messages[self->message_index];
@@ -163,7 +162,6 @@ using MessageLineAssignFn = MessageLine*(__fastcall*)(MessageLine* self, void* e
 using ChatInputCharFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t character);
 
 S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswctype);      // the CRT's iswctype(c, mask)
-constexpr std::uintptr_t kAssignRepeat = 0x00428610;  // std::wstring::assign(n, c)
 constexpr std::uintptr_t kWideConcat = 0x00429600;    // operator+(const wstring&, const wstring&), cdecl
 constexpr std::uint32_t kPrintable = 0x157;           // _ALPHA | _DIGIT | _PUNCT | _BLANK
 constexpr std::uint32_t kControl = 0x20;              // _CONTROL
@@ -183,7 +181,7 @@ std::uint32_t __fastcall CLogicThread_ChatInputChar(CLogicThread* self, void*, s
     }
     WString typed{};
     typed.allocator = static_cast<std::uint8_t>(character);
-    S3RE_CALL(kAssignRepeat, msvc6::WString_AssignRepeat)(&typed, nullptr, 1, character);
+    typed.AssignRepeat(1, character);
     WString joined;
     const WString* sum = S3RE_CALL(kWideConcat, msvc6::WString_Concat)(&joined, &chat->text, &typed);
     Assign(&chat->text, sum, 0, g_wstringNpos);

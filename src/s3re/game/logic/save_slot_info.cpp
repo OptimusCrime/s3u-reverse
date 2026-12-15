@@ -60,10 +60,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 fileformats::CMapFile* __fastcall CMapFile_Construct(fileformats::CMapFile* self, void*, std::uint32_t rethrow);  // fileformats/map_file_io.cpp
-void __fastcall CMapFile_Open(fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);  // fileformats/map_file_io.cpp
-std::uint8_t* __fastcall CMapFile_GetChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex);  // fileformats/map_file.cpp
-void __fastcall CMapFile_Close(fileformats::CMapFile* self, void*);  // fileformats/map_file_io.cpp
-void __fastcall CMapFile_Destruct(fileformats::CMapFile* self, void*);  // fileformats/map_file_io.cpp
 void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const std::uint8_t* chunk);  // fileformats/map_file_io.cpp
 
 namespace {
@@ -81,10 +77,6 @@ using LocaltimeFn = void*(__cdecl*)(const std::uint32_t* time);
 using StrftimeFn = std::uint32_t(__cdecl*)(char* buffer, std::uint32_t size, const char* format, const void* time);
 
 constexpr std::uintptr_t kMapFileConstruct = 0x004a5a70;  // Dirk::CMapFile::CMapFile (verified)
-constexpr std::uintptr_t kMapFileDestruct = 0x004a5b50;   // Dirk::CMapFile::~CMapFile
-constexpr std::uintptr_t kMapFileOpen = 0x004a5c80;       // (verified)
-constexpr std::uintptr_t kMapFileClose = 0x004a5f40;      // (verified)
-constexpr std::uintptr_t kGetChunk = 0x004a60f0;          // Dirk::CMapFile::GetChunk (verified)
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;       // CGraphicsData::TextAddress (verified)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;           // the CRT's sprintf
 constexpr std::uintptr_t kLocaltime = 0x0061f547;         // the CRT's localtime
@@ -228,7 +220,7 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
     {
         String path;
         msvc6::String_ConcatString(&path, &folder, &name);
-        S3RE_CALL(kMapFileOpen, CMapFile_Open)(&file, nullptr, &path, kOpenForReading);
+        file.Open(&path, kOpenForReading);
         CallEraseAndFree(&path);
     }
     {
@@ -242,7 +234,7 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
 
     // 0x50b8bc..0x50bf25: chunk 0.
     const auto* header =
-        reinterpret_cast<const SaveHeaderChunk*>(S3RE_CALL(kGetChunk, CMapFile_GetChunk)(&file, nullptr, 0, 0));
+        reinterpret_cast<const SaveHeaderChunk*>(file.GetChunk(0, 0));
     if (header != nullptr && header->version >= kOldestLoadableVersion && header->version <= g_versionNumber) {
         valid = 1;
         ReadDate(buffer, header, date);
@@ -250,9 +242,9 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
         ReadLabel(buffer, header, label);
     }
 
-    S3RE_CALL(kMapFileClose, CMapFile_Close)(&file, nullptr);
+    file.Close();
     CallEraseAndFree(&name);
-    S3RE_CALL(kMapFileDestruct, CMapFile_Destruct)(&file, nullptr);
+    file.Destruct();
     msvc6::String_Destroy(&folder, nullptr);
     return valid;
 }

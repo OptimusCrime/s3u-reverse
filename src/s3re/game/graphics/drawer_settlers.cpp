@@ -60,15 +60,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CDrawer_QueueSprite(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CDrawer_QueueColourLayer(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t colourLayer);  // graphics/drawer_queues.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
-void __fastcall CDrawer_ClearTextRect(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // graphics/text_panels.cpp
-void __fastcall CDrawer_BlitTextRect(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // graphics/text_panels.cpp
-std::uint32_t __fastcall CDrawer_QueueShadowPart(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t fraction);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CDrawer_QueueSpritePart(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t fraction);  // graphics/drawer_queues.cpp
 std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(void* self, void*, std::uint32_t out, std::uint32_t id, std::uint32_t frame);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // sound/sound_data.cpp
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
@@ -374,19 +366,19 @@ struct Drawing {
     }
 
     void QueueShadow(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, std::uint32_t image) const {
-        S3RE_CALL(kQueueShadow, CDrawer_QueueShadow)(self, nullptr, queueRow, sx, sy, image);
+        self->QueueShadow(queueRow, sx, sy, image);
     }
     void QueueSprite(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, std::uint32_t image,
                      std::uint32_t spriteParam) const {
-        S3RE_CALL(kQueueSprite, CDrawer_QueueSprite)(self, nullptr, queueRow, sx, sy, image, spriteParam);
+        self->QueueSprite(queueRow, sx, sy, image, spriteParam);
     }
     std::uint32_t QueueColourLayer(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, std::uint32_t image,
                                    std::uint32_t palette) const {
-        return S3RE_CALL(kQueueColourLayer, CDrawer_QueueColourLayer)(self, nullptr, queueRow, sx, sy, image, palette);
+        return self->QueueColourLayer(queueRow, sx, sy, image, palette);
     }
     void QueueSpriteWithColour(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, std::uint32_t image,
                                std::uint32_t layer) const {
-        S3RE_CALL(kQueueSpriteWithColour, CDrawer_QueueSpriteWithColour)(self, nullptr, queueRow, sx, sy, image, param, layer);
+        self->QueueSpriteWithColour(queueRow, sx, sy, image, param, layer);
     }
     void AddHitArea(std::uint32_t kind, std::int32_t hx) const {
         S3RE_CALL_AS(kAddHitArea, CDrawer_AddHitArea, Arg5Fn)(self, nullptr, kind, hx, y, cell->id, 0);
@@ -478,16 +470,16 @@ void QueueNumberLabel(const Drawing& d, bool checkRace) {
     drawer.number_label_left = d.x - 5;
     drawer.number_label_right = d.x + 5;
     const std::int32_t left = drawer.number_label_left;
-    S3RE_CALL(kClearTextRect, CDrawer_ClearTextRect)(d.self, nullptr, left, drawer.number_label_top, d.x + 5 - left,
-                                             drawer.number_label_bottom - drawer.number_label_top);
+    d.self->ClearTextRect(left, drawer.number_label_top, d.x + 5 - left,
+                          drawer.number_label_bottom - drawer.number_label_top);
     TextRect result;
     S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(drawer.text_surface, &result, kLabelFont,
                                               reinterpret_cast<const TextRect*>(&drawer.number_label_left),
                                               kLabelFlags, texts::kFormatUnsigned, d.cell->good);
     // (the rect is read back after the drawing)
-    S3RE_CALL(kBlitTextRect, CDrawer_BlitTextRect)(d.self, nullptr, drawer.number_label_left, drawer.number_label_top,
-                                            drawer.number_label_right - drawer.number_label_left,
-                                            drawer.number_label_bottom - drawer.number_label_top);
+    d.self->BlitTextRect(drawer.number_label_left, drawer.number_label_top,
+                         drawer.number_label_right - drawer.number_label_left,
+                         drawer.number_label_bottom - drawer.number_label_top);
 }
 
 // The status markers of flags 1, 2, 4, 8, 0x80 (types with a class), 0x10
@@ -621,9 +613,9 @@ void QueueShip(Drawing& d) {
         const std::uint32_t fraction =
             quotient < kFractionKnee ? quotient >> 1 : (quotient * 0xb1dfu + 0x936fa440u) / 25535u + 20000u;
         const std::uint32_t shadow = Drawing::ImageOf(CallAddress(S3RE_CALL(kListImageChecked, GfxDword_ListImageChecked)), d.ShadowAnimation(d.RaceAnimation(shadowSlot)), frame);
-        S3RE_CALL(kQueueShadowPart, CDrawer_QueueShadowPart)(d.self, nullptr, d.row, d.x, d.y, shadow, fraction);
+        d.self->QueueShadowPart(d.row, d.x, d.y, shadow, fraction);
         const std::uint32_t sprite = InlineFrame(d.Animation(d.RaceAnimation(slot + 5)), d.frame);
-        S3RE_CALL(kQueueSpritePart, CDrawer_QueueSpritePart)(d.self, nullptr, d.row, d.x, d.y, sprite, d.param, fraction);
+        d.self->QueueSpritePart(d.row, d.x, d.y, sprite, d.param, fraction);
         return;
     }
     d.QueueShadow(d.row, d.x, d.y, Drawing::ImageOf(CallAddress(S3RE_CALL(kListImageChecked, GfxDword_ListImageChecked)), d.ShadowAnimation(d.RaceAnimation(shadowSlot)), frame));

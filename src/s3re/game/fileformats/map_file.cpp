@@ -61,10 +61,6 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void*, std::ui
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::int32_t __fastcall CMapFileStream_Read(fileformats::CMapFileStream* self, void*, void* buffer,
-                                            std::uint32_t size);  // map_file_stream.cpp
-std::uint32_t __fastcall CMapFileStream_Seek(fileformats::CMapFileStream* self, void*, std::int32_t offset,
-                                             std::uint32_t origin);  // map_file_stream.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                          // framework/win32_errors.cpp
 bool __fastcall CMapFileStream_HasError(fileformats::CMapFileStream* self, void*);  // below
@@ -94,20 +90,17 @@ void DecodeChunkData(std::uint8_t* data, std::uint32_t size, std::uint8_t key) {
 namespace {
 
 // The CMapFileStream members GetChunk calls (S3RE_CALL).
-constexpr std::uintptr_t kStreamRead = 0x004a57b0;
-constexpr std::uintptr_t kStreamSeek = 0x004a5930;
-constexpr std::uintptr_t kStreamHasError = 0x004a5a60;
 
 std::int32_t StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) {
-    return S3RE_CALL(kStreamRead, CMapFileStream_Read)(stream, nullptr, buffer, size);
+    return stream->Read(buffer, size);
 }
 
 void StreamSeek(CMapFileStream* stream, std::int32_t offset, std::uint32_t origin) {
-    S3RE_CALL(kStreamSeek, CMapFileStream_Seek)(stream, nullptr, offset, origin);
+    stream->Seek(offset, origin);
 }
 
 bool StreamHasError(CMapFileStream* stream) {
-    return S3RE_CALL(kStreamHasError, CMapFileStream_HasError)(stream, nullptr);
+    return stream->HasError();
 }
 
 // The skip-list dictionary code (WCSkipNonTempBase).

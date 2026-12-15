@@ -47,10 +47,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
-std::uint32_t __fastcall CMapFile_ReleaseChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                               std::uint32_t subIndex);
-std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex);
 // framework/framework_helpers.cpp
 void __fastcall DirkPlayer_Destruct(void* self, void*);
 
@@ -100,19 +96,17 @@ struct RandomMapChunk {
 #pragma pack(pop)
 static_assert(sizeof(RandomMapChunk) == 0x18);
 
-constexpr std::uintptr_t kGetChunk = 0x004a60f0;      // Dirk::CMapFile::GetChunk (verified)
-constexpr std::uintptr_t kReleaseChunk = 0x004a6310;  // Dirk::CMapFile::ReleaseChunk (verified)
 
 // A field of chunk 5, or 0 without the chunk.
 template <std::uint32_t RandomMapChunk::*Field>
 std::uint32_t RandomMapValue(const GameSettings* self) {
     const auto* chunk = reinterpret_cast<const RandomMapChunk*>(
-        S3RE_CALL(kGetChunk, CMapFile_GetChunk)(self->map_file, nullptr, kRandomMapChunk, 0));
+        self->map_file->GetChunk(kRandomMapChunk, 0));
     if (chunk == nullptr) {
         return 0;
     }
     const std::uint32_t value = chunk->*Field;
-    S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk)(self->map_file, nullptr, kRandomMapChunk, 0);
+    self->map_file->ReleaseChunk(kRandomMapChunk, 0);
     return value;
 }
 

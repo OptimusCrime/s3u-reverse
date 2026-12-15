@@ -34,15 +34,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_strings.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
-String* __fastcall String_AssignRepeat(String* self, void*, std::uint32_t n, std::uint32_t c);
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-bool __fastcall String_Grow(String* self, void*, std::uint32_t n, std::uint32_t trim);
-void __fastcall String_Eos(String* self, void*, std::uint32_t n);
-void __fastcall String_Split(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 // msvc6/string_search.cpp
-std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, std::uint32_t pos, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -59,14 +51,6 @@ using namespace ui::gdi;
 using msvc6::String;
 
 constexpr std::uintptr_t kSurfaceReleaseDC = 0x00421210;   // DirectX::CSurface::ReleaseDC (ours)
-constexpr std::uintptr_t kStringTidy = 0x00402170;         // std::string::_Tidy (ours)
-constexpr std::uintptr_t kStringAssignRepeat = 0x0041f430;  // std::string::assign(n, c) (ours)
-constexpr std::uintptr_t kStringFind = 0x00409b40;         // std::string::find(s, pos, n) (ours)
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;  // std::string::assign(x, pos, n) (ours)
-constexpr std::uintptr_t kStringErase = 0x00407b10;        // std::string::erase(pos, n) (ours)
-constexpr std::uintptr_t kStringSplit = 0x004020a0;        // std::string::_Split (ours)
-constexpr std::uintptr_t kStringGrow = 0x00401f80;         // std::string::_Grow (ours)
-constexpr std::uintptr_t kStringEos = 0x00401f60;          // std::string::_Eos (ours)
 constexpr std::uintptr_t kMemmove = 0x0061e860;            // the game's memmove
 
 
@@ -94,26 +78,26 @@ T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: the text view's
     return *reinterpret_cast<T*>(self + offset);
 }
 
-void Tidy(String* s, bool built) { S3RE_CALL(kStringTidy, msvc6::String_Tidy)(s, nullptr, built ? 1 : 0); }
+void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
 // 0x4210c0..0x4211d8: the text after its first "\n" (all of it when there
 // is none: npos + 1 = 0).
 void DropFirstLine(String* text) {
     String newline{};
     Tidy(&newline, false);
-    S3RE_CALL(kStringAssignRepeat, msvc6::String_AssignRepeat)(&newline, nullptr, 1, kNewline);
+    newline.AssignRepeat(1, kNewline);
     const std::uint32_t at =
-        S3RE_CALL(kStringFind, msvc6::String_Find)(text, nullptr, Chars(newline), 0, newline.len) + 1;
+        text->Find(Chars(newline), 0, newline.len) + 1;
 
     String rest{};
     Tidy(&rest, false);
-    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(&rest, nullptr, text, at, 0xffffffffu);
-    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(text, nullptr, &rest, 0, g_stringNpos.get());
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(&rest, nullptr, 0, g_stringNpos.get());
+    rest.AssignSubstr(text, at, 0xffffffffu);
+    text->AssignSubstr(&rest, 0, g_stringNpos.get());
+    rest.Erase(0, g_stringNpos.get());
     Tidy(&rest, true);
 
     // The newline string's destructor, inlined: _Split, erase(0, npos), _Tidy(true).
-    S3RE_CALL(kStringSplit, msvc6::String_Split)(&newline, nullptr);
+    newline.Split();
     std::uint32_t count = g_stringNpos.get();
     if (newline.len < count) {
         count = newline.len;
@@ -121,8 +105,8 @@ void DropFirstLine(String* text) {
     if (count != 0) {
         S3RE_CALL(kMemmove, msvc6::Crt_memmove)(newline.ptr, newline.ptr + count, newline.len - count);
         const std::uint32_t length = newline.len - count;
-        if (S3RE_CALL(kStringGrow, msvc6::String_Grow)(&newline, nullptr, length, 0)) {
-            S3RE_CALL(kStringEos, msvc6::String_Eos)(&newline, nullptr, length);
+        if (newline.Grow(length, 0)) {
+            newline.Eos(length);
         }
     }
     Tidy(&newline, true);

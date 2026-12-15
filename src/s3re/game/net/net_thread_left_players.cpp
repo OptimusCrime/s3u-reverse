@@ -99,8 +99,6 @@ void NoOp();                                                                    
 std::uint32_t __fastcall NetPendingPacket_FreeData(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
 std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(std::uintptr_t self, void*,
                                                          std::uint32_t player);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall GameSettings_HasPlayerId(::s3re::game::GameSettings* self, void*,
-                                                  std::uint32_t id);  // game/ui/game_settings_players.cpp
 std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(::s3re::game::net::NetThread* self,
                                                               void*);  // game/net/net_thread_broadcast_execute.cpp
 std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
@@ -314,8 +312,8 @@ void HandleLeftPlayer(PresenceView* thread, std::uint32_t self, std::uint32_t p)
         reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)), nullptr,
         reinterpret_cast<const std::uint32_t*>(&left), 2, 0);
     if (thread->status_zero != 0 &&
-        Flag(S3RE_CALL(kHasPlayerId, GameSettings_HasPlayerId)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())), nullptr, p))) {
+        Flag(
+            (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))->HasPlayerId(p))) {
         if (RemotePlayerOf(thread, p) != 0) {
             Virtual0(RemotePlayerOf(thread, p), kSlotRemoteLeft);
         } else {

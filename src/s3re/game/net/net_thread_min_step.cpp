@@ -38,8 +38,6 @@ namespace s3re::game {
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
                                                std::uint32_t b);  // game/framework/framework_small.cpp
-watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
-    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
@@ -88,10 +86,9 @@ std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) 
     S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     VectorBase fetched;  // filled by the callee
-    const std::uint32_t from = Word(S3RE_CALL(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1)(
-        reinterpret_cast<GameSettings*>(
-            static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))),
-        nullptr, reinterpret_cast<watcom::VectorBase*>(&fetched)));
+    const std::uint32_t from = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(
+                                         static_cast<std::uint32_t>(g_gameSettings.address()))))
+                                        ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
     if (Word(&ids) != from) {
         if (S3RE_CALL(kIntVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
                                                                   nullptr, 0) != 0 &&

@@ -189,8 +189,6 @@ constexpr std::uintptr_t kSoundIsEnabled = 0x005ff4d0;  // CSoundData::IsEnabled
 constexpr std::uintptr_t kSoundGetEffect = 0x005ff4f0;  // CSoundData::GetEffect(id, variant)
 constexpr std::uintptr_t kEffectPlay = 0x005c2fc0;      // DirectX::CSoundEffect::Play(volume, pan, flags)
 constexpr std::uintptr_t kCrtRand = 0x0061f802;         // the C runtime's rand()
-constexpr std::uintptr_t kAmbientPan = 0x004c79f0;
-constexpr std::uintptr_t kAmbientVolume = 0x004c7a50;
 constexpr std::int32_t kAnyVariant = -1;
 
 // One ambient sound: the source kind, the count it needs, the rand()
@@ -240,9 +238,8 @@ std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const D
             if (S3RE_CALL_AS(kCrtRand, msvc6::Crt_rand, int(__cdecl*)())() <= sound.chance) {
                 continue;
             }
-            const std::int32_t pan = S3RE_CALL(kAmbientPan, CDrawer_AmbientSoundPan)(self, nullptr, sound.kind);
-            const std::int32_t volume = S3RE_CALL(kAmbientVolume, CDrawer_AmbientSoundVolume)(
-                self, nullptr, sound.kind, sound.minimum, sound.full, sound.offset);
+            const std::int32_t pan = self->AmbientSoundPan(sound.kind);
+            const std::int32_t volume = self->AmbientSoundVolume(sound.kind, sound.minimum, sound.full, sound.offset);
             PlayEffect(self, sound.effect, volume, pan);
         }
     }

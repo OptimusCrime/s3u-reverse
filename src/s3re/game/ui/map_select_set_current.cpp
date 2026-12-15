@@ -45,9 +45,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
-                                            const char* s, std::uint32_t count);
-void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -55,8 +52,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 // fileformats/map_file.cpp
-std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // ui/map_select_fill_list.cpp
@@ -77,7 +72,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kCompareChars = 0x0040a140;    // std::string::compare(pos, n0, s, count) (ours)
 constexpr std::uintptr_t kAssert = 0x006119b0;          // Win32::ThrowAssertmentFailed (ours)
 constexpr std::uintptr_t kGetChunk = 0x004a60f0;        // Dirk::CMapFile::GetChunk (ours)
 constexpr std::uintptr_t kSetSelection = 0x00422120;    // CDropdown::SetSelection (ours)
@@ -86,7 +80,6 @@ constexpr std::uintptr_t kFillMapList = 0x004821a0;     // CMapSelectDialog::Fil
 constexpr std::uintptr_t kUpdateTabs = 0x00482d00;      // CMapSelectDialog::UpdateMapTypeTabs (original)
 constexpr std::uintptr_t kSelectString = 0x0041f4f0;    // CListBox::SelectString (ours)
 constexpr std::uintptr_t kOpenSelected = 0x00483760;    // CMapSelectDialog::OpenSelectedMap (original)
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // std::string::_Tidy_free (ours)
 
 constexpr std::size_t kDropdownA = 0xa20;
 constexpr std::size_t kDropdownB = 0x10f0;
@@ -118,8 +111,7 @@ String* StringAt(std::uintptr_t self, std::size_t offset) {
 }
 
 bool Equals(const String* directory, const char* chars, std::uint32_t count) {
-    return S3RE_CALL(kCompareChars, msvc6::String_CompareChars)(directory, nullptr, 0, directory->len, chars, count) ==
-           0;
+    return directory->CompareChars(0, directory->len, chars, count) == 0;
 }
 bool EqualsStatic(const String* directory, const String& name) {
     const char* chars = name.ptr != nullptr ? name.ptr : g_stringNullBuffer.get();
@@ -152,14 +144,14 @@ struct Frame {
 void Unwind(Frame& frame, int state) {
     switch (state) {
     case 2:
-        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(&frame.copy, nullptr);
+        frame.copy.TidyFree();
         [[fallthrough]];
     case 1:
-        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(&frame.text, nullptr);
+        frame.text.TidyFree();
         [[fallthrough]];
     case 0:
     case 4:
-        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(&frame.result, nullptr);
+        frame.result.TidyFree();
         break;
     case 3:
         msvc6::String_Destroy(&frame.result, nullptr);
@@ -188,8 +180,8 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, voi
     msvc6::String_AssignSubstr(StringAt(self, kDirectory), nullptr, directory, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(StringAt(self, kName), nullptr, name, 0, msvc6::detail::Npos());
     Dword(self, kMap) = static_cast<std::uint32_t>(map);
-    const auto chunk = static_cast<std::uintptr_t>(reinterpret_cast<std::uint32_t>(S3RE_CALL(
-        kGetChunk, CMapFile_GetChunk)(reinterpret_cast<game::fileformats::CMapFile*>(map), nullptr, kChunkId, 0)));
+    const auto chunk = static_cast<std::uintptr_t>(
+        reinterpret_cast<std::uint32_t>((reinterpret_cast<game::fileformats::CMapFile*>(map))->GetChunk(kChunkId, 0)));
     if (chunk != 0) {
         std::memcpy(reinterpret_cast<void*>(self + kChunk), reinterpret_cast<const void*>(chunk), kChunkBytes);
     }

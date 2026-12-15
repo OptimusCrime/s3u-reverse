@@ -33,9 +33,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -52,9 +49,6 @@ using msvc6::String;
 
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress (ours)
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox (ours)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;    // assign(x, pos, n) (ours)
-constexpr std::uintptr_t kAssignChars = 0x004021c0;     // assign(s, n) (ours)
-constexpr std::uintptr_t kTidy = 0x00402170;            // _Tidy(built) (ours)
 constexpr std::uint32_t kMessageText = 0x90159;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::int32_t kAllVariants = -1;
 constexpr std::uint32_t kAll = 0xffffffffu;             // the literal -1 the original pushes as n
@@ -71,7 +65,7 @@ struct LobbyMessageOwner {
 static_assert(offsetof(LobbyMessageOwner, graphics) == 0xc4);
 static_assert(offsetof(LobbyMessageOwner, drawThread) == 0xc8);
 
-void Tidy(String* s, bool built) { S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, built ? 1 : 0); }
+void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
 void Empty(String* s) {
     s->allocator = kAllocator;
@@ -91,11 +85,11 @@ std::uint32_t __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std:
     if (text != nullptr) {
         String first;
         Empty(&first);
-        S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&first, nullptr, text, msvc6::detail::Length(text));
+        first.AssignChars(text, msvc6::detail::Length(text));
         String second;
         Empty(&second);
-        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&second, nullptr, &first, 0, kAll);
-        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&message, nullptr, &second, 0, msvc6::detail::Npos());
+        second.AssignSubstr(&first, 0, kAll);
+        message.AssignSubstr(&second, 0, msvc6::detail::Npos());
         Tidy(&second, true);
         msvc6::detail::TidyFreeReturningEax(&first);
     }
@@ -189,7 +183,7 @@ std::uint32_t __fastcall WrongFunctor(std::uintptr_t self, void*, std::uint32_t)
     String message;
     Empty(&message);
     if (text != nullptr) {
-        S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&message, nullptr, text, msvc6::detail::Length(text));
+        message.AssignChars(text, msvc6::detail::Length(text));
     }
     S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(owner->drawThread, nullptr,
                                                               reinterpret_cast<std::uint32_t>(&message), 0);

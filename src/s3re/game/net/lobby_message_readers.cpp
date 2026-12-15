@@ -90,7 +90,6 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kReadDword = 0x00602e20;          // Lobby::CLMGeneric::ReadDword(&cursor)
 constexpr std::uintptr_t kReadString = 0x00602af0;         // Lobby::CLMGeneric::ReadString(result, &cursor)
 constexpr std::uintptr_t kGetText = 0x005e9fc0;            // Lobby::CLMMessage21::GetText(result)
-constexpr std::uintptr_t kStringErase = 0x00407b10;        // std::string::erase(pos, n)
 S3RE_CODE_CONSTANT std::uintptr_t kImageVectorConstruct = S3RE_CODE(0x005ddf10, VectorConstructor_5ddf10);  // WCVectorBase<CImageDescription>(capacity, grow)
 constexpr std::uintptr_t kImageVectorDestroy = 0x005de5e0;    // ~WCBareVectorBase<CImageDescription>
 S3RE_CODE_CONSTANT std::uintptr_t kImageVectorCopy = S3RE_CODE(0x005e07b0, LobbyImageVector_CopyPart);       // its base copy
@@ -134,8 +133,7 @@ String* ReadString(void* message, String* result, std::uint32_t* cursor) {
 
 // erase(0, npos) out of line, then _Tidy(true) inlined.
 void DestroyWithCall(String* s) {
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(s), nullptr, 0,
-                                                 msvc6::detail::Npos());
+    (reinterpret_cast<msvc6::String*>(s))->Erase(0, msvc6::detail::Npos());
     msvc6::String_Tidy(s, nullptr, 1);
 }
 

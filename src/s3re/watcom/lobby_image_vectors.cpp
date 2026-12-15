@@ -66,7 +66,6 @@ namespace {
 
 constexpr std::uint32_t kImageBytes = 0x18;  // Lobby::CImageDescription
 constexpr std::uint32_t kImageText = 0x08;   // its string
-constexpr std::uintptr_t kTidyFree = 0x00401d20;  // std::string::_Tidy(true), out of line
 constexpr std::uintptr_t kDebugLog = 0x00428720;  // DebugLog (a bare `ret` in this build)
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
@@ -108,7 +107,7 @@ void DestroyImageText(String* text) {
         msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kTidyFree, msvc6::String_TidyFree)(text, nullptr);
+            text->TidyFree();
         }
     }
     msvc6::detail::TidyFreeReturningEax(text);

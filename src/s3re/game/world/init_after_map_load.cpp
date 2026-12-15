@@ -25,12 +25,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGameData_BuildMinimap(CGameData* world, void*);               // map/minimap.cpp
-std::uint32_t __fastcall CGameData_CenterCameraOnLocalPlayer(CGameData* world, void*);  // logic/ui_state.cpp
-std::uint32_t __fastcall CGameData_ClearPlayerListLengths(CGameData* world, void*);     // world/players.cpp
-void __fastcall CGameData_InitPlayerInfo(CGameData* world, void*);                      // world/player_info.cpp
-std::uint32_t __fastcall CGameData_InitTileShadesAndMapEdge(CGameData* world, void*);   // map/map_terrain.cpp
-void __fastcall CGameData_RebuildFogOfWar(CGameData* world, void*);                     // map/fog_of_war.cpp
 
 namespace {
 
@@ -55,16 +49,16 @@ S3RE_HOOK(0x004fd020, CGameData_InitAfterMapLoad, InitAfterMapLoadFn, Original_C
 // Purpose: Finishes a world built from a map: shades, fog of war, minimap,
 // the players' info and start mana, the camera on the local player.
 void __fastcall CGameData_InitAfterMapLoad(CGameData* world, void*) {
-    S3RE_CALL(kInitTileShadesAndMapEdge, CGameData_InitTileShadesAndMapEdge)(world, nullptr);
-    S3RE_CALL(kRebuildFogOfWar, CGameData_RebuildFogOfWar)(world, nullptr);
-    S3RE_CALL(kRebuildFogOfWar, CGameData_RebuildFogOfWar)(world, nullptr);
-    S3RE_CALL(kBuildMinimap, CGameData_BuildMinimap)(world, nullptr);
-    S3RE_CALL(kClearPlayerListLengths, CGameData_ClearPlayerListLengths)(world, nullptr);
-    S3RE_CALL(kInitPlayerInfo, CGameData_InitPlayerInfo)(world, nullptr);
+    world->InitTileShadesAndMapEdge();
+    world->RebuildFogOfWar();
+    world->RebuildFogOfWar();
+    world->BuildMinimap();
+    world->ClearPlayerListLengths();
+    world->InitPlayerInfo();
     world->counter_110a57c = 0;
     world->camera_drawn_x = kCameraNotDrawn;
     world->camera_drawn_y = kCameraNotDrawn;
-    S3RE_CALL(kCenterCameraOnLocalPlayer, CGameData_CenterCameraOnLocalPlayer)(world, nullptr);
+    world->CenterCameraOnLocalPlayer();
     world->fog_cycle = 0;
     world->minimap_cycle = kMinimapCycleStart;
     for (layout::Player& player : world->players) {

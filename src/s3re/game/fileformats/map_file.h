@@ -11,6 +11,7 @@
 //
 // The layouts below mirror the original objects (packed, offsets asserted).
 
+#include "game/class_types.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
 
@@ -56,6 +57,16 @@ struct CMapFileStream {
     std::uint8_t pad01[3];         // +0x01
     framework::CWin32Handle file;  // +0x04 Win32::CFile (vtable 0x65d9b8)
     std::uint32_t error;           // +0x10 0, or the error code of the caught exception
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Close();
+    std::uint32_t GetSize();
+    bool HasError();
+    std::uint32_t Open(const msvc6::String* path, std::uint32_t mode);
+    std::int32_t Read(void* buffer, std::uint32_t size);
+    std::uint32_t Seek(std::int32_t offset, std::uint32_t origin);
+    std::int32_t Write(const void* buffer, std::uint32_t size);
+    // </generated methods>
 };
 static_assert(offsetof(CMapFileStream, file) == 0x04);
 static_assert(offsetof(CMapFileStream, error) == 0x10);
@@ -73,6 +84,22 @@ struct CMapFile {
     SkipListDict chunks;         // +0x030 key -> chunk buffer (header included)
     SkipListDict references;     // +0x0b0 key -> reference count
     std::uint32_t checksum;      // +0x130 stored checksum (read mode) or the one written
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t AddChunk(std::uint32_t type, std::uint32_t subIndex, const std::uint8_t* data);
+    void Close();
+    void Destruct();
+    std::uint32_t GetChecksum();
+    std::uint8_t* GetChunk(std::uint32_t type, std::uint32_t subIndex);
+    std::uint32_t GetError();
+    void Open(const msvc6::String* path, std::uint32_t mode);
+    std::uint32_t ReadPartySetup(std::uint32_t subIndex, watcom::VectorBase* parties, watcom::VectorBase* computers, std::uint8_t* hasComputer);
+    std::uint32_t ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
+    void SetMemoryOnly();
+    void WriteChunk(std::uint32_t type, std::uint32_t subIndex, const std::uint8_t* chunk);
+    void WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);
+    void WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const std::uint8_t* chunk, std::uint32_t tailSize, const std::uint8_t* tail);
+    // </generated methods>
 };
 static_assert(offsetof(CMapFile, memory_only) == 0x04);
 static_assert(offsetof(CMapFile, stream) == 0x08);
@@ -123,3 +150,7 @@ inline constexpr std::uint32_t ChecksumStep(std::uint32_t checksum, std::uint32_
 }
 
 }  // namespace s3re::game::fileformats
+
+#include "game/fileformats/map_file_methods.h"
+
+#include "game/fileformats/map_file_stream_methods.h"

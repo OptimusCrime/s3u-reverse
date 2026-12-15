@@ -60,7 +60,6 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, voi
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
-const char* __fastcall String_CStr(const String* self, void*);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game::commands {
@@ -87,7 +86,6 @@ constexpr std::uintptr_t kWideFromText = 0x0053ba60;    // thiscall (wide text, 
 constexpr std::uintptr_t kShowMessage = 0x0051e440;     // thiscall on the thread (wide string, colour)
 constexpr std::uintptr_t kPlayerSetup = 0x004351e0;     // thiscall on g_gameSettings (player)
 constexpr std::uintptr_t kPlayerName = 0x005db260;      // thiscall (std::string* out) -> out
-constexpr std::uintptr_t kCStr = 0x00411fc0;            // std::string::c_str
 S3RE_CODE_CONSTANT std::uintptr_t kGameOverFor = S3RE_CODE(0x00540500, CLogicThread_SendGameStatusToLobby);     // thiscall on the thread (0)
 S3RE_CODE_CONSTANT std::uintptr_t kUpdatePlayers = S3RE_CODE(0x005411b0, CLogicThread_CheckLobbyConnections);   // thiscall on the thread
 constexpr std::uintptr_t kNewComputerPlayer = 0x00550900;  // CComputerPlayer::CComputerPlayer
@@ -185,7 +183,7 @@ void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint3
     String name;
     using NameFn = String*(__fastcall*)(void*, void*, String*);
     String* got = S3RE_CALL_AS(kPlayerName, game::LobbyClient_CGroup_GetText, NameFn)(setup, nullptr, &name);
-    const char* nameText = S3RE_CALL(kCStr, msvc6::String_CStr)(got, nullptr);
+    const char* nameText = got->CStr();
     char buffer[2048];
     Format(buffer, GfxText(id), nameText);
     S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(&name, nullptr);

@@ -62,8 +62,6 @@ std::uint32_t __fastcall CNetThread_MinActivePlayerStep(::s3re::game::net::NetTh
                                                         void*);  // game/net/net_thread_min_step.cpp
 std::uint32_t __fastcall CNetThread_OnNetExecuteTo(
     ::s3re::game::net::NetThread* self, void*, const std::uint8_t* message);  // game/net/net_thread_execute_to.cpp
-watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
-    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 std::uint32_t __fastcall CNetThread_BundleNetDataServer(
     std::uint32_t self, void*, std::uint32_t id, const std::uint8_t* message, std::uint32_t withStatus,
@@ -203,9 +201,9 @@ std::uint32_t __fastcall CNetThread_SendStepMessages(std::uint32_t self, void*) 
         }
         // 0x46b393: the players.
         watcom::VectorBase found;
-        const std::uint32_t result = Word(S3RE_CALL(kSortedIds, GameSettings_SortedPlayerIdsOfType1)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())), nullptr,
-            reinterpret_cast<watcom::VectorBase*>(&found)));
+        const std::uint32_t result =
+            Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
+                     ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&found)));
         if (result != Word(&ids)) {
             S3RE_CALL(kResizeClamp, watcom::PtrVector_ResizeClampLength)(
                 reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, 0);

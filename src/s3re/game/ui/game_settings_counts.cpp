@@ -111,7 +111,6 @@ constexpr std::uintptr_t kOption2A = 0x00435aa0;         // GameSettings::Option
 constexpr std::uintptr_t kNetForget = 0x004717e0;        // Net_sub_4717e0 (network code; original)
 constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;       // DirkPlayer's +0x10 getter (verified)
 constexpr std::uintptr_t kSetupSetType = 0x0049f360;     // Dirk::CPlayer::SetType (verified)
-constexpr std::uintptr_t kTeamLayoutKind = 0x00436b90;   // GameSettings::TeamLayoutKind (ours, through its hook)
 
 bool TeamTest(std::uintptr_t team, std::int32_t a, std::int32_t b, std::int32_t c, std::int32_t d) {
     return (S3RE_CALL(kTeamTest, CTeam_FitsPlayerCounts)(
@@ -214,7 +213,7 @@ void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32
         }
         S3RE_CALL(kSetupSetType, DirkPlayer_SetType)(GrowingSetupAt(self, index), nullptr, type);
     }
-    if (S3RE_CALL(kTeamLayoutKind, GameSettings_TeamLayoutKind)(self, nullptr) != team_layout::kPairsWithOption) {
+    if (self->TeamLayoutKind() != team_layout::kPairsWithOption) {
         self->option2a = 0;
         self->by_clan = 0;
     }

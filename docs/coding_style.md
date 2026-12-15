@@ -139,6 +139,13 @@ from elsewhere becomes a job).
 - Formatting: 4 spaces, braces on the same line, ~110 columns (as the
   existing code).
 
+**Calling a member function of the game** (2026-12-15): as a method,
+`world->AddTileTraffic(x, y)`, `g_gameSettings->IsHost()`, for the classes
+in `tools/class_methods.py` (CLASSES). After adding or renaming a
+replacement of such a class: `python tools/class_methods.py gen`
+(`inventory.py check` tells). Constructors, destructors and the other
+classes: `S3RE_CALL` (`game/call.h`).
+
 ## 6. Comments
 
 - Explain *why* and *what the game means*, not what the C++ already says.

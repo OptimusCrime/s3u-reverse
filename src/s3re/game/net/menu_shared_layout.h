@@ -7,6 +7,7 @@
 // +0xa4. Every access holds the critical section at the start of
 // g_gameSettings (0x7a7a18). Field notes: re/ui_classes.md "CMenuSharedData".
 
+#include "game/class_types.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
@@ -61,6 +62,19 @@ struct MenuSharedData {
     watcom::VectorBase strings2a0;     // +0x2a0 WCValOrderedVector<String>
     watcom::VectorBase uints2bc;       // +0x2bc WCValOrderedVector<unsigned int>
     std::uint32_t unk2d8;              // +0x2d8
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t BeginNetOperation(std::uint32_t keep);
+    void DisconnectFromLobby();
+    std::uint32_t EndNetOperation(std::uint32_t keep);
+    void* GetLock();
+    std::uint32_t IsRequestSuperseded() const;
+    std::uint32_t Lock();
+    void RequestLeaveSession();
+    std::uint32_t SetNetError(std::int32_t code);
+    std::uint32_t UnlinkFromLobbyGame();
+    std::uint32_t Unlock();
+    // </generated methods>
 };
 #pragma pack(pop)
 static_assert(offsetof(MenuSharedData, shortcuts) == 0x18);
@@ -92,3 +106,5 @@ struct RunningSessionArg {
 static_assert(sizeof(RunningSessionArg) == 0x60);
 
 }  // namespace s3re::game
+
+#include "game/net/menu_shared_methods.h"

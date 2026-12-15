@@ -70,8 +70,6 @@ constexpr std::uintptr_t kSortedInsert = 0x005f3fc0;     // WCValSortedVector<un
 constexpr std::uintptr_t kVectorCopy = 0x005f3cc0;       // its copy constructor
 constexpr std::uintptr_t kVectorDestroy = 0x005de2d0;    // its destructor
 constexpr std::uintptr_t kListUnwind = 0x00457a10;       // the local's destructor (unwinding)
-constexpr std::uintptr_t kFromText = 0x00407a50;         // string(const char*, allocator)
-constexpr std::uintptr_t kFromSubstr = 0x004078a0;       // string(x, pos, n, allocator)
 constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;   // Lobby::ThrowDataError(text, file; line)
 
 constexpr std::uint32_t kListCapacity = 10;
@@ -101,8 +99,8 @@ void BuildCheckString(String* target, const char* text) {
     msvc6::String_Tidy(target, nullptr, 0);
     String fromText{};
     String copy{};
-    const String* made = S3RE_CALL(kFromText, msvc6::String_FromText)(&fromText, nullptr, text, &allocator);
-    made = S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&copy, nullptr, made, 0, 0xFFFFFFFFu, &allocator);
+    const String* made = fromText.FromText(text, &allocator);
+    made = copy.FromSubstr(made, 0, 0xFFFFFFFFu, &allocator);
     msvc6::String_AssignSubstr(target, nullptr, made, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&fromText, nullptr, 1);

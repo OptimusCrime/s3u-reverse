@@ -83,19 +83,6 @@ std::uint32_t __fastcall CNetSession_SendKillPlayer(std::uintptr_t self, void*, 
                                                     std::uint32_t reason);  // game/net/net_small.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(
     void* self, void*, std::uint32_t id);  // game/framework/directx_netsession_game.cpp
-std::uint32_t __fastcall GameSettings_AttachNetPlayerToSlot(
-    ::s3re::game::GameSettings* self, void*, std::uintptr_t player);  // game/ui/game_settings_player_update.cpp
-std::uint32_t __fastcall GameSettings_AddNetPlayer(
-    ::s3re::game::GameSettings* self, void*, std::uintptr_t player,
-    std::uint32_t netId);  // game/ui/game_settings_player_update.cpp
-void __fastcall GameSettings_RandomMapParams(const ::s3re::game::GameSettings* self, void*, std::uint32_t* mapSize,
-                                             std::uint32_t* field0c, std::uint32_t* symmetry,
-                                             std::uint32_t* mapSeed,
-                                             std::uint32_t* settingsSeed);  // game/ui/game_settings_access.cpp
-msvc6::String* __fastcall GameSettings_MapName(const ::s3re::game::GameSettings* self, void*,
-                                               msvc6::String* result);  // game/ui/game_settings.cpp
-std::uint32_t __fastcall CMapFile_GetChecksum(::s3re::game::fileformats::CMapFile* self,
-                                              void*);                           // game/fileformats/map_file.cpp
 void* __fastcall GameSettings_GameGuid(void* self, void*, std::uint32_t* out);  // game/framework/misc_helpers.cpp
 std::uint32_t __fastcall GameSettings_SavedTickAndSeed(std::uintptr_t self, void*, std::uint32_t tick,
                                                        std::uint32_t seed);  // game/ui/game_settings_net.cpp
@@ -245,11 +232,9 @@ void KillJoiningPlayer(std::uint32_t self, std::uint32_t id, std::uint32_t reaso
 
 void AttachPlayerGuarded(std::uint32_t self, std::uint32_t id) {
     __try {
-        S3RE_CALL(kAttachNetPlayer, GameSettings_AttachNetPlayerToSlot)(
-            reinterpret_cast<GameSettings*>(
-                static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))),
-            nullptr,
-            S3RE_CALL(kGetPlayer, DirectX_CGameNetSession_GetPlayer)(
+        (reinterpret_cast<GameSettings*>(
+             static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))))
+            ->AttachNetPlayerToSlot(S3RE_CALL(kGetPlayer, DirectX_CGameNetSession_GetPlayer)(
                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, id));
     } __finally {
         if (AbnormalTermination()) {
@@ -263,13 +248,12 @@ std::uint8_t AddPlayerGuarded(std::uint32_t self, std::uint32_t id) {
     std::uint8_t added = 1;
     __try {
         if (SettingsFlag(kIsSavegame) == 0) {
-            added = static_cast<std::uint8_t>(S3RE_CALL(kAddNetPlayer, GameSettings_AddNetPlayer)(
-                reinterpret_cast<GameSettings*>(
-                    static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))),
-                nullptr,
-                S3RE_CALL(kGetPlayer, DirectX_CGameNetSession_GetPlayer)(
-                    reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, id),
-                kAllPlayers));
+            added = static_cast<std::uint8_t>(
+                (reinterpret_cast<GameSettings*>(
+                     static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))))
+                    ->AddNetPlayer(S3RE_CALL(kGetPlayer, DirectX_CGameNetSession_GetPlayer)(
+                                       reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, id),
+                                   kAllPlayers));
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -301,11 +285,10 @@ void BuildGameSetup(GameSetupPacket* packet) {
     const auto settings = static_cast<std::uint32_t>(g_gameSettings.address());
     Settings0(kIsSavegame);  // called once more, the result unused
     std::uint32_t values[5] = {};
-    S3RE_CALL(kRandomMapParams, GameSettings_RandomMapParams)(
-        reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr,
-        reinterpret_cast<std::uint32_t*>(&values[0]), reinterpret_cast<std::uint32_t*>(&values[1]),
-        reinterpret_cast<std::uint32_t*>(&values[2]), reinterpret_cast<std::uint32_t*>(&values[3]),
-        reinterpret_cast<std::uint32_t*>(&values[4]));
+    (reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(settings)))
+        ->RandomMapParams(reinterpret_cast<std::uint32_t*>(&values[0]), reinterpret_cast<std::uint32_t*>(&values[1]),
+                          reinterpret_cast<std::uint32_t*>(&values[2]), reinterpret_cast<std::uint32_t*>(&values[3]),
+                          reinterpret_cast<std::uint32_t*>(&values[4]));
     packet->type = kPacketGameSetup;
     packet->to = kToEveryone;
     if (SettingsFlag(kOption2A) != 0) {
@@ -319,15 +302,13 @@ void BuildGameSetup(GameSetupPacket* packet) {
     packet->race = Settings0(S3RE_CALL(kRequestedRace, DirkPlayer_RequestedRace));
     msvc6::String name{};
     const auto* const result = reinterpret_cast<const msvc6::String*>(
-        static_cast<std::uintptr_t>(Word(S3RE_CALL(kMapName, GameSettings_MapName)(
-            reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr,
-            reinterpret_cast<msvc6::String*>(&name)))));
+        static_cast<std::uintptr_t>(Word((reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(settings)))
+                                             ->MapName(reinterpret_cast<msvc6::String*>(&name)))));
     std::strcpy(packet->map_name, result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get());
     msvc6::String_Destroy(&name, nullptr);
-    packet->map_checksum = S3RE_CALL(kMapChecksum, CMapFile_GetChecksum)(
-        reinterpret_cast<fileformats::CMapFile*>(
-            static_cast<std::uintptr_t>(Settings0(S3RE_CALL(kMapFile, GetMemberDword84)))),
-        nullptr);
+    packet->map_checksum = (reinterpret_cast<fileformats::CMapFile*>(
+                                static_cast<std::uintptr_t>(Settings0(S3RE_CALL(kMapFile, GetMemberDword84)))))
+                               ->GetChecksum();
     const std::uint8_t savegame = SettingsFlag(kIsSavegame) & 1;
     std::uint8_t guid[16];
     const auto* const guidResult = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(Word(

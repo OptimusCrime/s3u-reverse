@@ -56,10 +56,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
-std::uint32_t __fastcall CMapFile_ReleaseChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                               std::uint32_t subIndex);
-std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex);
 // framework/directx_draw.cpp
 std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void*, void* rect, void* desc, std::uint32_t flags);
 // framework/framework_small.cpp
@@ -183,8 +179,8 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::
     if (tab == kTabNoPreview1 || tab == kTabNoPreview2) {
         return tab;
     }
-    const std::uint32_t chunk = reinterpret_cast<std::uint32_t>(S3RE_CALL(kGetChunk, CMapFile_GetChunk)(
-        reinterpret_cast<game::fileformats::CMapFile*>(Field(self - kMapSelectFile)), nullptr, kPreviewChunk, 0));
+    const std::uint32_t chunk = reinterpret_cast<std::uint32_t>(
+        (reinterpret_cast<game::fileformats::CMapFile*>(Field(self - kMapSelectFile)))->GetChunk(kPreviewChunk, 0));
     if (chunk != 0 && Field(chunk + kChunkWidth) == kPreviewWidth) {
         DDSURFACEDESC desc;
         Lock(surface, &rect, &desc);
@@ -197,8 +193,8 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::
         }
         UnlockChecked(reinterpret_cast<Surface*>(static_cast<std::uintptr_t>(surface)), desc.lpSurface);
     }
-    return S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk)(
-        reinterpret_cast<game::fileformats::CMapFile*>(Field(self - kMapSelectFile)), nullptr, kPreviewChunk, 0);
+    return (reinterpret_cast<game::fileformats::CMapFile*>(Field(self - kMapSelectFile)))
+        ->ReleaseChunk(kPreviewChunk, 0);
 }
 
 // Purpose: Draws the mission briefing dialog with a small preview picture
@@ -210,8 +206,8 @@ std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::u
                                              reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
     const std::uint32_t mapFile =
         S3RE_CALL(kGetMapFile, GetMemberDword84)(reinterpret_cast<const void*>(g_gameSettings.address()), nullptr);
-    const std::uint32_t chunk = reinterpret_cast<std::uint32_t>(S3RE_CALL(kGetChunk, CMapFile_GetChunk)(
-        reinterpret_cast<game::fileformats::CMapFile*>(mapFile), nullptr, kPreviewChunk, 0));
+    const std::uint32_t chunk = reinterpret_cast<std::uint32_t>(
+        (reinterpret_cast<game::fileformats::CMapFile*>(mapFile))->GetChunk(kPreviewChunk, 0));
     DDSURFACEDESC desc;
     Lock(surface, &rect, &desc);
     if (chunk != 0 && Field(chunk + kChunkWidth) == kPreviewWidth) {

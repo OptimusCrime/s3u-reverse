@@ -207,9 +207,6 @@ std::uint32_t __fastcall SocketAddressVector_CheckIndex(::s3re::watcom::VectorBa
                                                         std::uint32_t index);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
-std::int32_t __fastcall String_CompareChars(const ::s3re::msvc6::String* self, void*, std::uint32_t pos,
-                                            std::uint32_t n0, const char* s,
-                                            std::uint32_t count);      // msvc6/string.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
 std::uint32_t __cdecl Crt_rand();                                      // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
@@ -401,20 +398,18 @@ void ClearName(msvc6::String* name, std::uint8_t allocator) {
     msvc6::String temp{};
     temp.allocator = allocator;
     const char* const empty = reinterpret_cast<const char*>(texts::kEmpty.address());  // "" (0x7a7868)
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&temp), nullptr, 0);
-    S3RE_CALL(kStringAssignText, msvc6::String_AssignChars)(reinterpret_cast<msvc6::String*>(&temp), nullptr,
-                                                            reinterpret_cast<const char*>(empty),
-                                                            static_cast<std::uint32_t>(std::strlen(empty)));
+    (reinterpret_cast<msvc6::String*>(&temp))->Tidy(0);
+    (reinterpret_cast<msvc6::String*>(&temp))
+        ->AssignChars(reinterpret_cast<const char*>(empty), static_cast<std::uint32_t>(std::strlen(empty)));
     __try {
-        S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(reinterpret_cast<msvc6::String*>(name), nullptr,
-                                                                   reinterpret_cast<const msvc6::String*>(&temp),
-                                                                   0, msvc6::detail::Npos());
+        (reinterpret_cast<msvc6::String*>(name))
+            ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&temp), 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&temp), nullptr);
+            (reinterpret_cast<msvc6::String*>(&temp))->TidyFree();
         }
     }
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&temp), nullptr, 1);
+    (reinterpret_cast<msvc6::String*>(&temp))->Tidy(1);
 }
 
 // A Watcom value vector's clear, inlined: the elements' virtual
@@ -536,14 +531,13 @@ std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, std::u
         RequestText(session, id);
     }
     const char* const empty = EmptyText();
-    if (static_cast<std::uint32_t>(S3RE_CALL(kStringCompareChars, msvc6::String_CompareChars)(
-            reinterpret_cast<const msvc6::String*>(&session->text), nullptr, 0, session->text.len,
-            reinterpret_cast<const char*>(empty), static_cast<std::uint32_t>(std::strlen(empty)))) == 0) {
+    if (static_cast<std::uint32_t>((reinterpret_cast<const msvc6::String*>(&session->text))
+                                       ->CompareChars(0, session->text.len, reinterpret_cast<const char*>(empty),
+                                                      static_cast<std::uint32_t>(std::strlen(empty)))) == 0) {
         return 0;
     }
-    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(
-        reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(text)), nullptr,
-        reinterpret_cast<const msvc6::String*>(&session->text), 0, msvc6::detail::Npos());
+    (reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(text)))
+        ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&session->text), 0, msvc6::detail::Npos());
     AssignStrings(static_cast<watcom::VectorBase*>(AsPointer(arguments)), VectorOf(session->textArguments));
     ClearName(&session->text, allocator);
     ResetStrings(VectorOf(session->textArguments));
@@ -593,16 +587,14 @@ std::uint32_t DestroyStringInline(msvc6::String* string, SplitBy split, EraseEnd
     const std::uint8_t count = string->ptr != nullptr ? static_cast<std::uint8_t>(string->ptr[-1]) : 0;
     if (string->ptr != nullptr && count != 0 && count != kCountFrozen) {  // _Split
         const char* const old = string->ptr;
-        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(string), nullptr, 1);
+        (reinterpret_cast<msvc6::String*>(string))->Tidy(1);
         const std::uint32_t length = static_cast<std::uint32_t>(std::strlen(old));
         if (split == SplitBy::Assign) {
-            S3RE_CALL(kStringAssignText, msvc6::String_AssignChars)(
-                reinterpret_cast<msvc6::String*>(string), nullptr, reinterpret_cast<const char*>(old), length);
-        } else if ((static_cast<std::uint32_t>(S3RE_CALL(kStringGrow, msvc6::String_Grow)(
-                        reinterpret_cast<msvc6::String*>(string), nullptr, length, 1)) &
-                    0xFF) != 0) {
+            (reinterpret_cast<msvc6::String*>(string))->AssignChars(reinterpret_cast<const char*>(old), length);
+        } else if ((static_cast<std::uint32_t>((reinterpret_cast<msvc6::String*>(string))->Grow(length, 1)) & 0xFF) !=
+                   0) {
             std::memcpy(string->ptr, old, length);
-            S3RE_CALL(kStringEos, msvc6::String_Eos)(reinterpret_cast<msvc6::String*>(string), nullptr, length);
+            (reinterpret_cast<msvc6::String*>(string))->Eos(length);
         }
     }
     const std::uint32_t npos = msvc6::detail::Npos();
@@ -611,11 +603,9 @@ std::uint32_t DestroyStringInline(msvc6::String* string, SplitBy split, EraseEnd
         using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::uint32_t count);
         S3RE_CALL(kMemmove, msvc6::Crt_memmove)(string->ptr, string->ptr + erased, string->len - erased);
         const std::uint32_t rest = string->len - erased;
-        if ((static_cast<std::uint32_t>(S3RE_CALL(kStringGrow, msvc6::String_Grow)(
-                 reinterpret_cast<msvc6::String*>(string), nullptr, rest, 0)) &
-             0xFF) != 0) {
+        if ((static_cast<std::uint32_t>((reinterpret_cast<msvc6::String*>(string))->Grow(rest, 0)) & 0xFF) != 0) {
             if (end == EraseEnd::Eos) {
-                S3RE_CALL(kStringEos, msvc6::String_Eos)(reinterpret_cast<msvc6::String*>(string), nullptr, rest);
+                (reinterpret_cast<msvc6::String*>(string))->Eos(rest);
             } else {
                 string->len = rest;
                 string->ptr[rest] = 0;
@@ -774,11 +764,10 @@ void UnwindGroupLocals(GroupStage stage, GroupEntryValue* entry, SocketAddressVa
         S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980)(copy, nullptr);
         break;
     case GroupStage::CopyDestroying:
-        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&copy->host), nullptr);
+        (reinterpret_cast<msvc6::String*>(&copy->host))->TidyFree();
         break;
     case GroupStage::EntryDestroying:
-        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&entry->address.host),
-                                                           nullptr);
+        (reinterpret_cast<msvc6::String*>(&entry->address.host))->TidyFree();
         return;
     }
     S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(entry, nullptr);
@@ -905,22 +894,20 @@ void LogLogonTarget(std::uint32_t element) {
         stage = Stage::Built;
         GameDebugLog(texts::kSearchingLobbyServer, string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get());
         stage = Stage::Erasing;
-        S3RE_CALL(kStringSplit, msvc6::String_Split)(reinterpret_cast<msvc6::String*>(&text), nullptr);
+        (reinterpret_cast<msvc6::String*>(&text))->Split();
         const std::uint32_t npos = msvc6::detail::Npos();
         const std::uint32_t erased = text.len < npos ? text.len : npos;
         if (erased != 0) {
             using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::uint32_t count);
             S3RE_CALL(kMemmove, msvc6::Crt_memmove)(text.ptr, text.ptr + erased, text.len - erased);
             const std::uint32_t rest = text.len - erased;
-            if ((static_cast<std::uint32_t>(S3RE_CALL(kStringGrow, msvc6::String_Grow)(
-                     reinterpret_cast<msvc6::String*>(&text), nullptr, rest, 0)) &
-                 0xFF) != 0) {
+            if ((static_cast<std::uint32_t>((reinterpret_cast<msvc6::String*>(&text))->Grow(rest, 0)) & 0xFF) != 0) {
                 text.len = rest;
                 text.ptr[rest] = 0;
             }
         }
         stage = Stage::None;
-        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&text), nullptr, 1);
+        (reinterpret_cast<msvc6::String*>(&text))->Tidy(1);
     } __finally {
         if (AbnormalTermination() && stage != Stage::None) {
             Call(stage == Stage::Erasing ? kStringTidyFree : kStringDestroy, Address(&text));

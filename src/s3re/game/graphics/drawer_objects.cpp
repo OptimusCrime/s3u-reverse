@@ -47,9 +47,7 @@ void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  //
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_ListImageChecked(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite);  // graphics/drawer_queues.cpp
 std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
-std::uint32_t __fastcall CDrawer_QueueSprite(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);  // graphics/drawer_queues.cpp
 
 namespace {
 
@@ -130,7 +128,7 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t
     const std::uint32_t shadow =
         *S3RE_CALL_AS(kListImageChecked, GfxDword_ListImageChecked, OutGetterFn)(&locals[2], nullptr, &slot, static_cast<std::uint32_t>(frame));
     locals[3] = shadow;
-    S3RE_CALL(kQueueShadow, CDrawer_QueueShadow)(self, nullptr, 2 * row, x, screenY, shadow);
+    self->QueueShadow(2 * row, x, screenY, shadow);
 
     // The sprite (the frame's image inlined).
     std::uint32_t spriteSlot = owner;
@@ -144,7 +142,7 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t
     } else {
         std::memcpy(&offset, bytes + 8, sizeof(offset));
     }
-    S3RE_CALL(kQueueSprite, CDrawer_QueueSprite)(self, nullptr, 2 * row - 1, x, screenY, offset + sequence, param);
+    self->QueueSprite(2 * row - 1, x, screenY, offset + sequence, param);
 }
 
 #if S3RE_WITH_TESTS

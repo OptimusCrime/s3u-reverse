@@ -176,7 +176,7 @@ void FinishMilitaryBuilding(CGameData* world, std::uint32_t buildingId, Building
         x = building.x + static_cast<std::uint32_t>(kGuardTile[kind][race][0]);
         y = building.y + static_cast<std::uint32_t>(kGuardTile[kind][race][1]);
     }
-    S3RE_CALL(kUnblockTile, CGameData_UnblockTile)(world, nullptr, x, y);
+    world->UnblockTile(x, y);
     const std::uint32_t guard = CGameData_CreateSettler(world, nullptr, x, y, Value(kGuardType), building.owner);
     world->settlers[guard].job = SettlerJob::GuardHeal;
     world->settlers[guard].building = static_cast<std::uint16_t>(buildingId);

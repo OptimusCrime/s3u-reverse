@@ -59,14 +59,8 @@ void Crt_OperatorDelete();
 // msvc6/crt_strings.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
-String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
 bool __fastcall String_Grow(String* self, void*, std::uint32_t n, std::uint32_t trim);
 void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Eos(String* self, void*, std::uint32_t n);
-void __fastcall String_Split(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
@@ -97,12 +91,7 @@ constexpr std::uintptr_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread
 constexpr std::uintptr_t kPostCommand = 0x00416140;        // CScreenElement::PostCommand
 constexpr std::uintptr_t kTidy = 0x00402170;               // string::_Tidy(built)
 constexpr std::uintptr_t kDestroy = 0x00401b60;            // ~string (unwinding)
-constexpr std::uintptr_t kAssignChars = 0x004021c0;        // string::assign(text, n)
-constexpr std::uintptr_t kFromSubstr = 0x004078a0;         // string(x, pos, n, allocator)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;       // string::assign(x, pos, n)
-constexpr std::uintptr_t kSplit = 0x004020a0;              // string::_Split
 constexpr std::uintptr_t kGrow = 0x00401f80;               // string::_Grow(n, trim)
-constexpr std::uintptr_t kEos = 0x00401f60;                // string::_Eos(n)
 constexpr std::uintptr_t kMemmove = 0x0061e860;            // the CRT's memmove
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
@@ -150,7 +139,7 @@ void FillMessage(String* message, const char* text, CopyKind kind) {
     String first;
     MakeEmpty(&first);
     __try {
-        S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&first, nullptr, text,
+        first.AssignChars(text,
                                                            static_cast<std::uint32_t>(std::strlen(text)));
         String second;
         const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
@@ -159,11 +148,11 @@ void FillMessage(String* message, const char* text, CopyKind kind) {
         }
         __try {
             if (kind == CopyKind::kAssign) {
-                S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&second, nullptr, &first, 0, kWhole);
+                second.AssignSubstr(&first, 0, kWhole);
             } else {
-                S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&second, nullptr, &first, 0, kWhole, &allocator);
+                second.FromSubstr(&first, 0, kWhole, &allocator);
             }
-            S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(message, nullptr, &second, 0, g_stringNpos.get());
+            message->AssignSubstr(&second, 0, g_stringNpos.get());
         } __finally {
             if (AbnormalTermination()) {
                 S3RE_CALL(kDestroy, msvc6::String_Destroy)(&second, nullptr);
@@ -185,14 +174,13 @@ enum class EraseKind { kAllInline, kCalls };
 // message.erase(0, npos), inlined (0x475fcf..0x476059, 0x476203..0x47625c).
 void EraseMessage(String* message, EraseKind kind) {
     if (kind == EraseKind::kCalls) {
-        S3RE_CALL(kSplit, msvc6::String_Split)(message, nullptr);
+        message->Split();
     } else if (message->ptr != nullptr) {
         char* const old = message->ptr;
         const auto count = static_cast<std::uint8_t>(old[-1]);
         if (count != kSharedCount && count != kFrozenCount) {
             Tidy(message, 1);
-            S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(message, nullptr, old,
-                                                               static_cast<std::uint32_t>(std::strlen(old)));
+            message->AssignChars(old, static_cast<std::uint32_t>(std::strlen(old)));
         }
     }
     const std::uint32_t npos = g_stringNpos.get();
@@ -204,7 +192,7 @@ void EraseMessage(String* message, EraseKind kind) {
     const std::uint32_t length = message->len - n;
     if (S3RE_CALL_AS(kGrow, msvc6::String_Grow, GrowFn)(message, nullptr, length, 0) != 0) {
         if (kind == EraseKind::kCalls) {
-            S3RE_CALL(kEos, msvc6::String_Eos)(message, nullptr, length);
+            message->Eos(length);
         } else {
             message->len = length;
             message->ptr[length] = 0;

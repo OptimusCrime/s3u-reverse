@@ -78,56 +78,18 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGameData_AddBuildingGoodsRequest(CGameData* world, void*, std::uint32_t building,
-                                                           std::uint32_t goods, std::uint32_t amount,
-                                                           std::uint32_t condition);  // buildings/building_goods.cpp
-std::uint32_t __fastcall CGameData_BuildingInputWord24(CGameData* world, void*, std::uint32_t building,
-                                                       std::uint32_t goods);  // buildings/building_goods.cpp
 // settlers/settler_records.cpp
-std::uint32_t __fastcall CGameData_ClearSettlerJob(CGameData* world, void*, std::uint32_t settler);
 // world/counting.cpp
-std::uint32_t __fastcall CGameData_CountAreaSettlersOfClass0(CGameData* world, void*, std::uint32_t area);
-std::uint32_t __fastcall CGameData_CountAreaSettlersOfType(CGameData* world, void*, std::uint32_t area,
-                                                           std::uint32_t type);                // world/counting.cpp
-std::uint32_t __fastcall CGameData_CountDownTimers(CGameData* world, void*);                   // world/world_tables.cpp
-void __fastcall CGameData_DispatchPileCarrier(CGameData* world, void*, std::uint32_t number);  // economy/economy.cpp
 // settlers/settler_queries.cpp
-void __fastcall CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std::uint32_t area, std::uint32_t building,
-                                                    std::uint32_t goods);
-std::uint32_t __fastcall CGameData_GoodsRequestPriority(CGameData* world, void*, std::uint32_t amount,
-                                                        std::uint32_t coming);  // buildings/building_goods.cpp
 // buildings/building_tiles.cpp
-std::uint32_t __fastcall CGameData_LeaveBuildingSlot(CGameData* world, void*, std::uint32_t settlerId);
-std::uint32_t __fastcall CGameData_NotifyLocalPlayer(CGameData* world, void*, std::uint32_t player, std::uint32_t type,
-                                                     std::uint32_t x, std::uint32_t y);  // world/notifications.cpp
 // economy/area_piles.cpp
-std::uint32_t __fastcall CGameData_PileIncAmountComing(CGameData* world, void*, std::uint32_t pile);
-void __fastcall CGameData_RecountPlayerPopulation(CGameData* world, void*);  // economy/economy.cpp
-std::uint32_t __fastcall CGameData_RequestSettlerForBuilding(CGameData* world, void*, std::uint32_t number,
-                                                             std::uint32_t type);  // economy/economy.cpp
 // settlers/settler_queries.cpp
-std::uint32_t __fastcall CGameData_SendNearestSettlerToBuilding(CGameData* world, void*, std::uint32_t building);
 // settlers/settler_queries.cpp
-std::uint32_t __fastcall CGameData_SendNearestSettlerToPile(CGameData* world, void*, std::uint32_t pile,
-                                                            std::uint32_t player, std::uint32_t building);
 // settlers/settler_queries.cpp
-std::uint32_t __fastcall CGameData_SendNearestWorkerToBuilding(CGameData* world, void*, std::uint32_t building,
-                                                               std::uint32_t list, std::uint32_t maxDistance);
-std::uint32_t __fastcall CGameData_SetAreaBuildingSlotA(CGameData* world, void*, std::uint32_t building,
-                                                        std::uint32_t slot);  // map/map_areas.cpp
-std::uint32_t __fastcall CGameData_SetAreaBuildingSlotB(CGameData* world, void*, std::uint32_t building,
-                                                        std::uint32_t slot);  // map/map_areas.cpp
-std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void*, std::uint32_t settler,
-                                                       std::uint32_t kind);  // logic/logic_helpers.cpp
 // economy/economy.cpp
-std::uint32_t __fastcall CGameData_SetTowerSoldierAnimation(CGameData* world, void*, std::uint32_t settler);
 // world/players.cpp
-std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void*, std::uint32_t player,
-                                                         std::uint32_t index, std::uint32_t amount);
 // map/area_split.cpp
-std::uint32_t __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void*, std::uint32_t building);
 // economy/pile_goods_moves.cpp
-std::uint32_t __fastcall CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_t pile);
 
 namespace {
 
@@ -140,14 +102,10 @@ using layout::Settler;
 using layout::Tile;
 
 // Callees (S3.EXE addresses).
-constexpr std::uintptr_t kCountDownTimers = 0x004fee00;
-constexpr std::uintptr_t kRecountPlayerPopulation = 0x005104c0;
-constexpr std::uintptr_t kIsOnMap = 0x005194e0;
 constexpr std::uintptr_t kRequestSettlerForBuilding = 0x004dacd0;
 constexpr std::uintptr_t kIsFreeOfCatapultsNearby = 0x005199e0;
 constexpr std::uintptr_t kBlockTile = 0x0051b6f0;
 constexpr std::uintptr_t kAddBuildingGoodsRequest = 0x004ddf30;
-constexpr std::uintptr_t kGoodsRequestPriority = 0x004ff380;
 constexpr std::uintptr_t kSendNearestWorkerToBuilding = 0x004db500;
 constexpr std::uintptr_t kNotifyLocalPlayer = 0x004fec10;
 constexpr std::uintptr_t kLeaveBuildingSlot = 0x0050cc10;
@@ -260,19 +218,17 @@ std::uint8_t& SiteBuilders(Building& b) { return b.site.builders; }
 // --- callee wrappers ------------------------------------------------------
 
 std::uint32_t RequestSettler(CGameData* world, std::uint32_t building, SettlerType type) {
-    return S3RE_CALL(kRequestSettlerForBuilding, CGameData_RequestSettlerForBuilding)(world, nullptr, building,
-                                                                                      Value(type));
+    return world->RequestSettlerForBuilding(building, Value(type));
 }
 std::uint32_t Priority(CGameData* world, std::uint32_t amount, std::uint32_t coming) {
-    return S3RE_CALL(kGoodsRequestPriority, CGameData_GoodsRequestPriority)(world, nullptr, amount, coming);
+    return world->GoodsRequestPriority(amount, coming);
 }
 void AddRequest(CGameData* world, std::uint32_t building, Good good, std::uint32_t priority,
                 std::uint32_t consumerSlot) {
-    S3RE_CALL(kAddBuildingGoodsRequest, CGameData_AddBuildingGoodsRequest)(world, nullptr, building, Value(good),
-                                                                           priority, consumerSlot);
+    world->AddBuildingGoodsRequest(building, Value(good), priority, consumerSlot);
 }
 void Dispatch(CGameData* world, std::uint32_t pile) {
-    S3RE_CALL(kDispatchPileCarrier, CGameData_DispatchPileCarrier)(world, nullptr, pile);
+    world->DispatchPileCarrier(pile);
 }
 std::uint32_t Distance(CGameData* world, std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
     return S3RE_CALL_AS(kTileDistance, TileDistance, TileDistanceThisFn)(world, nullptr, x0, y0, x1, y1);
@@ -412,8 +368,7 @@ void FinishLevelling(CGameData* world, Building& site) {
     const auto tileY = [&](const std::int32_t* p) { return std::uint32_t{site.y} + p[1]; };
     bool blocked = false;
     for (const std::int32_t* p = SiteTileList(site); *p != kEndBlockList; p += 2) {
-        if (S3RE_CALL(kIsFreeOfCatapultsNearby, CGameData_IsFreeOfCatapultsNearby)(world, nullptr, tileX(p),
-                                                                                   tileY(p)) == 0) {
+        if (world->IsFreeOfCatapultsNearby(tileX(p), tileY(p)) == 0) {
             blocked = true;  // the original tests every tile
         }
     }
@@ -423,7 +378,7 @@ void FinishLevelling(CGameData* world, Building& site) {
     site.buildup = kSiteBuilding;
     const std::int32_t* p = SiteTileList(site);
     for (; *p != kEndBlockList; p += 2) {
-        S3RE_CALL(kBlockTile, CGameData_BlockTile)(world, nullptr, tileX(p), tileY(p));
+        world->BlockTile(tileX(p), tileY(p));
         TileAt(world, tileX(p), tileY(p)).object = 0;
     }
     for (; *p != kEndClearList; p += 2) {
@@ -512,13 +467,13 @@ void SendOutSoldier(CGameData* world, Building& building, SettlerClass leaving) 
     }
     Settler& record = SettlerAt(world, soldier);
     if (ClassOf(record) == SettlerClass::Bowman) {
-        S3RE_CALL(kLeaveBuildingSlot, CGameData_LeaveBuildingSlot)(world, nullptr, soldier);
+        world->LeaveBuildingSlot(soldier);
     }
-    S3RE_CALL(kClearSettlerJob, CGameData_ClearSettlerJob)(world, nullptr, soldier);
+    world->ClearSettlerJob(soldier);
     record.x = building.door_x;
     record.y = building.door_y;
     DoorTile(world, building).settler = static_cast<std::uint16_t>(soldier);
-    S3RE_CALL(kSetTowerSoldierAnimation, CGameData_SetTowerSoldierAnimation)(world, nullptr, soldier);
+    world->SetTowerSoldierAnimation(soldier);
     record.counter = 0;
 }
 
@@ -527,7 +482,7 @@ bool EnemyNear(CGameData* world, const Building& building) {
     for (const MapOffset* offset = world->offsets; offset->distance < 10; ++offset) {
         const std::uint32_t x = std::uint32_t{building.x} + static_cast<std::uint32_t>(offset->dx);
         const std::uint32_t y = std::uint32_t{building.y} + static_cast<std::uint32_t>(offset->dy);
-        if (S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, x, y) == 0) {
+        if (world->IsOnMap(x, y) == 0) {
             continue;
         }
         const std::uint32_t other = TileAt(world, x, y).settler;
@@ -601,8 +556,7 @@ void UpdateMilitaryBuilding(CGameData* world, std::uint32_t n) {
         bool sent = false;
         for (const std::uint32_t distance : {20u, 40u, 80u}) {
             for (const SettlerType type : wanted.types) {
-                if (!sent && S3RE_CALL(kSendNearestWorkerToBuilding, CGameData_SendNearestWorkerToBuilding)(
-                                 world, nullptr, n, Value(type), distance) != 0) {
+                if (!sent && world->SendNearestWorkerToBuilding(n, Value(type), distance) != 0) {
                     sent = true;
                 }
             }
@@ -615,8 +569,7 @@ void UpdateMilitaryBuilding(CGameData* world, std::uint32_t n) {
                                           std::uint32_t{building.military.class3_coming} +
                                           std::uint32_t{building.military.class1_coming} ==
                                       0) {
-        S3RE_CALL(kNotifyLocalPlayer, CGameData_NotifyLocalPlayer)(world, nullptr, building.owner,
-                                                                   kNotifyBuildingUnmanned, building.x, building.y);
+        world->NotifyLocalPlayer(building.owner, kNotifyBuildingUnmanned, building.x, building.y);
     }
 }
 
@@ -659,12 +612,10 @@ void UpdateBarracks(CGameData* world, std::uint32_t n) {
     Building& barracks = BuildingAt(world, n);
     const std::uint32_t areaNumber = DoorTile(world, barracks).area;
     Area& area = AreaAt(world, areaNumber);
-    const std::uint32_t civilians =
-        S3RE_CALL(kCountAreaSettlersOfClass0, CGameData_CountAreaSettlersOfClass0)(world, nullptr, areaNumber);
+    const std::uint32_t civilians = world->CountAreaSettlersOfClass0(areaNumber);
     // settings_extra[0]: the share of civilians (percent) kept as carriers.
     const std::uint32_t carriersKept = civilians * area.settings_extra[0] / 100 + 2;
-    const std::uint32_t carriers = S3RE_CALL(kCountAreaSettlersOfType, CGameData_CountAreaSettlersOfType)(
-        world, nullptr, areaNumber, Value(SettlerType::Carrier));
+    const std::uint32_t carriers = world->CountAreaSettlersOfType(areaNumber, Value(SettlerType::Carrier));
     if (carriersKept < carriers) {
         for (std::uint32_t slot = 0; slot < 3; ++slot) {
             std::uint8_t& recruits = barracks.recruiting.recruits[slot];
@@ -712,11 +663,10 @@ void UpdateResidence(CGameData* world, std::uint32_t n, std::uint32_t animation)
     if (player.population > player.population_limit) {
         return;
     }
-    const std::uint32_t settler = S3RE_CALL(kCreateSettler, CGameData_CreateSettler)(
-        world, nullptr, house.door_x, house.door_y, Value(SettlerType::Carrier), owner);
+    const std::uint32_t settler = world->CreateSettler(house.door_x, house.door_y, Value(SettlerType::Carrier), owner);
     if (settler != 0) {
         SettlerAt(world, settler).job = SettlerJob::LeaveHouse;
-        S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, settler, animation);
+        world->SetSettlerAnimation(settler, animation);
     }
 }
 
@@ -751,7 +701,7 @@ void UpdateWorkshop(CGameData* world, std::uint32_t n, const WorkshopSpec& spec)
         return;
     }
     if (building.workshop.state != 0 && building.workshop.extra_tiles == kNoExtraTilesYet) {
-        S3RE_CALL(kTakeBuildingExtraTiles, CGameData_TakeBuildingExtraTiles)(world, nullptr, n);
+        world->TakeBuildingExtraTiles(n);
         if (spec.logGong) {
             GameDebugLog(texts::kBuildGong, std::uint32_t{building.workshop.extra_tiles});
         }
@@ -780,7 +730,7 @@ void UpdateShipyard(CGameData* world, std::uint32_t n) {
         return;
     }
     if (shipyard.workshop.state != 0 && shipyard.workshop.extra_tiles == kNoExtraTilesYet) {
-        S3RE_CALL(kTakeBuildingExtraTiles, CGameData_TakeBuildingExtraTiles)(world, nullptr, n);
+        world->TakeBuildingExtraTiles(n);
         if (shipyard.workshop.extra_tiles == kExtraTilesTaken) {
             const std::uint8_t state = shipyard.workshop.state;
             int column = -1;
@@ -853,9 +803,9 @@ void UpdateTradeBuilding(CGameData* world, std::uint32_t n, bool isMarketplace) 
         const std::uint8_t ordered = trade.ordered[good];
         if (wanted[good] != 0 && ordered != 0 && ordered != trade.coming[good]) {
             if (trade.mode == 1) {
-                S3RE_CALL(kSetAreaBuildingSlotA, CGameData_SetAreaBuildingSlotA)(world, nullptr, n, good);
+                world->SetAreaBuildingSlotA(n, good);
             } else if (trade.mode == 2) {
-                S3RE_CALL(kSetAreaBuildingSlotB, CGameData_SetAreaBuildingSlotB)(world, nullptr, n, good);
+                world->SetAreaBuildingSlotB(n, good);
             }
         }
     }
@@ -873,7 +823,7 @@ void UpdateTradeBuilding(CGameData* world, std::uint32_t n, bool isMarketplace) 
             pile = PileAt(world, pile).next;
         }
         if (holdsGoods) {
-            S3RE_CALL(kSendNearestSettlerToBuilding, CGameData_SendNearestSettlerToBuilding)(world, nullptr, n);
+            world->SendNearestSettlerToBuilding(n);
             building.trading.call_countdown = 6;
         }
         return;
@@ -882,8 +832,7 @@ void UpdateTradeBuilding(CGameData* world, std::uint32_t n, bool isMarketplace) 
     for (std::uint32_t k = 0; k < kRingPiles; ++k) {
         const Pile& pile = PileAt(world, pileNumber);
         if (pile.amount != 0 && pile.amount != (pile.leaving & 0xf)) {
-            S3RE_CALL(kSendNearestSettlerToPile, CGameData_SendNearestSettlerToPile)(world, nullptr, pileNumber,
-                                                                                     building.owner, n);
+            world->SendNearestSettlerToPile(pileNumber, building.owner, n);
         }
         pileNumber = PileAt(world, pileNumber).next;
     }
@@ -902,12 +851,12 @@ void UpdateTemple(CGameData* world, std::uint32_t n) {
     if (temple.temple.points < 2 || DoorTile(world, temple).settler != 0) {
         return;
     }
-    const std::uint32_t settler = S3RE_CALL(kCreateSettler, CGameData_CreateSettler)(
-        world, nullptr, temple.door_x, temple.door_y, Value(SettlerType::Mage), temple.owner);
+    const std::uint32_t settler =
+        world->CreateSettler(temple.door_x, temple.door_y, Value(SettlerType::Mage), temple.owner);
     if (settler != 0) {
         Settler& mage = SettlerAt(world, settler);
         mage.job = SettlerJob::LeaveHouse;
-        S3RE_CALL(kSetSettlerAnimation, CGameData_SetSettlerAnimation)(world, nullptr, settler, 281u);
+        world->SetSettlerAnimation(settler, 281u);
         ++PlayerAt(world, mage.owner).population_limit_base;
     }
     temple.temple.points = static_cast<std::uint8_t>(temple.temple.points - 2);
@@ -923,16 +872,15 @@ void UpdateOffering(CGameData* world, std::uint32_t n, Good drink, bool twice) {
     if (temple.temple.countdown == 0) {
         if (PileAt(world, temple.piles[0]).amount != 0) {
             temple.temple.countdown = 30;
-            S3RE_CALL(kPileIncAmountLeaving, CGameData_PileIncAmountLeaving)(world, nullptr, temple.piles[0]);
+            world->PileIncAmountLeaving(temple.piles[0]);
         }
         return;
     }
     if (--temple.temple.countdown != 0) {
         return;
     }
-    S3RE_CALL(kTakeGoodFromPile, CGameData_TakeGoodFromPile)(world, nullptr, temple.piles[0]);
-    S3RE_CALL(kSubtractPlayerCounter, CGameData_SubtractPlayerCounter)(world, nullptr, temple.owner,
-                                                                       PileAt(world, temple.piles[0]).good, 1u);
+    world->TakeGoodFromPile(temple.piles[0]);
+    world->SubtractPlayerCounter(temple.owner, PileAt(world, temple.piles[0]).good, 1u);
     const int offerings = twice ? 2 : 1;
     for (int k = 0; k < offerings; ++k) {
         PlayerAt(world, temple.owner).mana += static_cast<std::int32_t>(g_manaPerOffering.get());
@@ -1074,8 +1022,8 @@ void UpdateFinishedBuilding(CGameData* world, std::uint32_t n) {
 
 // Purpose: Phase 0: starts a new cycle of the economy update.
 void StartEconomyCycle(CGameData* world) {
-    S3RE_CALL(kCountDownTimers, CGameData_CountDownTimers)(world, nullptr);
-    S3RE_CALL(kRecountPlayerPopulation, CGameData_RecountPlayerPopulation)(world, nullptr);
+    world->CountDownTimers();
+    world->RecountPlayerPopulation();
     for (std::uint32_t a = 1; a <= world->area_high_water; ++a) {
         Area& area = AreaAt(world, a);
         for (std::uint32_t good = 0; good < layout::kGoodsTypes; ++good) {
@@ -1125,7 +1073,7 @@ void MarkMilitaryPresence(CGameData* world, std::uint32_t phase) {
         if (settler.owner == kFree || !MarksPresence(TypeOf(settler))) {
             continue;
         }
-        if (S3RE_CALL(kIsOnMap, CGameData_IsOnMap)(world, nullptr, settler.x, settler.y) != 0) {
+        if (world->IsOnMap(settler.x, settler.y) != 0) {
             std::uint8_t* const block = world->warmap_b[std::uint32_t{settler.x} >> 4][std::uint32_t{settler.y} >> 4].player;
             block[PlayerAt(world, settler.owner).team] = 1;
         }
@@ -1207,7 +1155,7 @@ std::uint32_t ChooseConsumer(CGameData* world, Area& area, std::uint32_t good, s
             if (IsConsumerBuilding(world, q, wantedType)) {
                 found = true;
             }
-            q = S3RE_CALL(kBuildingInputWord2A, CGameData_BuildingInputWord2A)(world, nullptr, q, good);
+            q = world->BuildingInputWord2A(q, good);
         }
         if (found) {
             best = share;
@@ -1265,7 +1213,7 @@ std::uint32_t NearestCarrier(CGameData* world, const Area& area, const Pile& sou
 // unit of `good` from pile `source` for building `target`.
 void SendCarrier(CGameData* world, Area& area, std::uint32_t carrierNumber, std::uint32_t source, std::uint32_t target,
                  std::uint32_t good) {
-    S3RE_CALL(kPileIncAmountLeaving, CGameData_PileIncAmountLeaving)(world, nullptr, source);
+    world->PileIncAmountLeaving(source);
     Settler& carrier = SettlerAt(world, carrierNumber);
     if (carrier.prev != 0) {
         SettlerAt(world, carrier.prev).next = carrier.next;
@@ -1275,8 +1223,7 @@ void SendCarrier(CGameData* world, Area& area, std::uint32_t carrierNumber, std:
     if (carrier.next != 0) {
         SettlerAt(world, carrier.next).prev = carrier.prev;
     }
-    S3RE_CALL(kSetSettlerTarget, CGameData_SetSettlerTarget)(world, nullptr, carrierNumber, PileAt(world, source).x,
-                                                             PileAt(world, source).y);
+    world->SetSettlerTarget(carrierNumber, PileAt(world, source).x, PileAt(world, source).y);
     carrier.job = SettlerJob::CarrierWalkToPile;
     carrier.counter = 0;
     carrier.building = static_cast<std::uint16_t>(target);
@@ -1284,15 +1231,15 @@ void SendCarrier(CGameData* world, Area& area, std::uint32_t carrierNumber, std:
     Building& building = BuildingAt(world, target);
     if (building.buildup != 0) {
         if (good == Value(Good::Board)) {
-            S3RE_CALL(kPileIncAmountComing, CGameData_PileIncAmountComing)(world, nullptr, building.piles[0]);
+            world->PileIncAmountComing(building.piles[0]);
         } else if (good == Value(Good::Stone)) {
-            S3RE_CALL(kPileIncAmountComing, CGameData_PileIncAmountComing)(world, nullptr, building.piles[1]);
+            world->PileIncAmountComing(building.piles[1]);
         }
         return;
     }
     for (std::uint32_t slot = 0; slot < 3; ++slot) {
         if (good == PileAt(world, building.piles[slot]).good) {
-            S3RE_CALL(kPileIncAmountComing, CGameData_PileIncAmountComing)(world, nullptr, building.piles[slot]);
+            world->PileIncAmountComing(building.piles[slot]);
             return;
         }
     }
@@ -1309,7 +1256,7 @@ void DistributeGoods(CGameData* world, std::uint32_t areaNumber, std::uint32_t g
     std::uint32_t candidates[kMaxCandidates];
     std::uint32_t count = 0;
     for (std::uint32_t q = area.requests_by_goods[good]; q != 0;
-         q = S3RE_CALL(kBuildingInputWord2A, CGameData_BuildingInputWord2A)(world, nullptr, q, good)) {
+         q = world->BuildingInputWord2A(q, good)) {
         if (count == kMaxCandidates) {
             break;
         }
@@ -1334,8 +1281,7 @@ void DistributeGoods(CGameData* world, std::uint32_t areaNumber, std::uint32_t g
                 scores[k] = 0;
                 continue;
             }
-            const std::uint32_t requested =
-                S3RE_CALL(kBuildingInputWord24, CGameData_BuildingInputWord24)(world, nullptr, q, good) << 16;
+            const std::uint32_t requested = world->BuildingInputWord24(q, good) << 16;
             // Construction sites are not weighted by distance.
             scores[k] = building.buildup == 0 ? requested / nearest : requested;
             sources[k] = source;
@@ -1395,8 +1341,7 @@ void DistributeAreaGoods(CGameData* world) {
         for (std::uint32_t good = 1; good < kGoodCount; ++good) {
             const std::uint32_t building = area.buildings_b[good];
             if (building != 0) {
-                S3RE_CALL(kFetchGoodsToTradeBuilding, CGameData_FetchGoodsToTradeBuilding)(world, nullptr, a, building,
-                                                                                           good);
+                world->FetchGoodsToTradeBuilding(a, building, good);
             }
         }
         ranks = PriorityRanks(RaceOf(PlayerAt(world, area.player)), ranks);
@@ -1410,8 +1355,7 @@ void DistributeAreaGoods(CGameData* world) {
         for (std::uint32_t good = 1; good < kGoodCount; ++good) {
             const std::uint32_t building = area.buildings_a[good];
             if (building != 0) {
-                S3RE_CALL(kFetchGoodsToTradeBuilding, CGameData_FetchGoodsToTradeBuilding)(world, nullptr, a, building,
-                                                                                           good);
+                world->FetchGoodsToTradeBuilding(a, building, good);
             }
         }
     }

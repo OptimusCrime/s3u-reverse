@@ -90,6 +90,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/typed_fields.h"
+#include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -112,7 +113,6 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y);  // settlers/miner_jobs.cpp
 void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_CEvaLand_GridSumAround(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
@@ -134,7 +134,6 @@ constexpr std::uintptr_t kStoneAmountAt = 0x00599910;     // AI::StoneAmountAt (
 constexpr std::uintptr_t kIsTreeAt = 0x00599950;          // AI::IsTreeAt (fastcall, pointers)
 constexpr std::uintptr_t kResourceAmountAt = 0x00599990;  // AI::ResourceAmountAt (fastcall, pointers)
 constexpr std::uintptr_t kResourceKindAt = 0x005999e0;    // AI::ResourceKindAt (fastcall, pointers)
-constexpr std::uintptr_t kTileSlope = 0x004faa70;         // CGameData::TileSlope (thiscall)
 
 using CoordFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y);
 using CellCallFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y);
@@ -170,7 +169,7 @@ struct CellTally {
 };
 
 bool IsSteep(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(kTileSlope, CGameData_TileSlope)(g_aiWorld, nullptr, x, y) >= kSteepSlope;
+    return g_aiWorld->TileSlope(x, y) >= kSteepSlope;
 }
 
 void CountGrainOrWineLand(CellTally& tally, std::uint32_t x, std::uint32_t y) {

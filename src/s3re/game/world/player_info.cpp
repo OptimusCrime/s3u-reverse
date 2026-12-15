@@ -55,10 +55,8 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // world/player_queries.cpp
-std::uint32_t __fastcall CGameData_LogPlayerLandResources(CGameData* world, void*, std::uint32_t player);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
-std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void*);  // ui/game_settings_load.cpp
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void*, std::uint32_t result);  // net/lobby_group.cpp
@@ -75,17 +73,11 @@ constexpr std::uint32_t kTextComputer = 0x90053;     // a computer player's name
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::int32_t kOutcomeUndecided = -1;
 
-constexpr std::uintptr_t kStringTidy = 0x00402170;
-constexpr std::uintptr_t kStringAssignChars = 0x004021c0;
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;
-constexpr std::uintptr_t kStringErase = 0x00407b10;
 constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;  // text + string
 constexpr std::uintptr_t kConcatChars = 0x00401c70;      // string + text
 constexpr std::uintptr_t kPlayerSetup = 0x004351e0;      // GameSettings::PlayerSetup
-constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;
 constexpr std::uintptr_t kLobbyPlayerName = 0x005db260;  // (std::string* out) -> out, network code
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
-constexpr std::uintptr_t kLogPlayerLand = 0x00507f60;    // CGameData::LogPlayerLandResources
 
 template <typename T>
 std::uint32_t AddressOf(const T* p) {
@@ -97,29 +89,28 @@ std::uint32_t Npos() {
 }
 
 void AssignString(String* name, const String* from) {
-    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(name, nullptr, from, 0, Npos());
+    name->AssignSubstr(from, 0, Npos());
 }
 
 // std::string::operator=(const char*) as inlined here: a null text assigns
 // "" directly, any other through a local copy.
 void AssignText(String* name, const char* text) {
     if (text == nullptr) {
-        S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars)(
-            name, nullptr, texts::kEmpty.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kEmpty)));
+        name->AssignChars(texts::kEmpty.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kEmpty)));
         return;
     }
     String local{};
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&local, nullptr, 0);
-    S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars)(&local, nullptr, text,
+    local.Tidy(0);
+    local.AssignChars(text,
                                                              static_cast<std::uint32_t>(std::strlen(text)));
     AssignString(name, &local);
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&local, nullptr, 1);
+    local.Tidy(1);
 }
 
 // ~std::string as compiled here: erase(0, npos), then _Tidy(true).
 void DestroyString(String* s) {
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(s, nullptr, 0, Npos());
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(s, nullptr, 1);
+    s->Erase(0, Npos());
+    s->Tidy(1);
 }
 
 const DirkPlayer* SetupOf(std::uint32_t player) {
@@ -141,7 +132,7 @@ String* LobbyName(std::uint32_t player, String* out) {
 void SetName(String* name, std::uint32_t player) {
     const std::uint32_t type = SetupOf(player)->type;  // (the getter 0x49f350)
     if (type == kTypeLocalPlayer) {
-        if ((S3RE_CALL(kIsMultiplayer, GameSettings_IsMultiplayer)(&g_gameSettings.get(), nullptr) & 0xff) != 0) {
+        if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {
             String lobby;
             AssignString(name, LobbyName(player, &lobby));
             DestroyString(&lobby);
@@ -190,7 +181,7 @@ void __fastcall CGameData_InitPlayerInfo(CGameData* world, void*) {
             *counter = 0;
         }
         if (player.active != 0) {
-            S3RE_CALL(kLogPlayerLand, CGameData_LogPlayerLandResources)(world, nullptr, p);
+            world->LogPlayerLandResources(p);
             player.chat_recipient = 1;
             g_activePlayerCount = g_activePlayerCount + 1;
         } else {

@@ -478,6 +478,22 @@ class by class:
 - `S3RE_CALL` sites become plain calls once the injected build is no
   longer needed for a class.
 
+**Methods (started 2026-12-15).** `tools/class_methods.py` gives a class
+methods generated from our replacements: `world->TileSlope(x, y)` instead
+of `S3RE_CALL(kTileSlope, CGameData_TileSlope)(world, nullptr, x, y)`. The
+function's address is written once, in the generated header, so this works
+in both builds and the tests still see the call at the original address.
+Done for the world, the map effect table, `GameSettings`, `CMapFile` and
+its stream, the menus' shared data, `CDrawer`, `CLogicThread`, `String` and
+`WString`: about 1,160 calls converted. How to check such a conversion: the
+compiled code hardly changes (38 of 16,620 functions here), and
+`tools/emutest/run.py --changed` finds and runs exactly those.
+
+Next: the other classes with a struct (the Watcom vectors, the computer
+player's trees and lists), then those whose functions still take `void*`
+(dialogs and controls, lobby protocol, network session), which need their
+struct first.
+
 Order: after stage 3, because stage 3 keeps every layout byte-identical
 and every function 1:1 with the original, which the function-level
 evidence (emulator, in-process tests) needs. Stage 4 ends that, so it

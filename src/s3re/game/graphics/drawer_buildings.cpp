@@ -53,12 +53,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CDrawer_QueueSprite(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CDrawer_QueueShadowPart(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t fraction);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CDrawer_QueueSpritePart(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t fraction);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CDrawer_QueueColourLayer(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t colourLayer);  // graphics/drawer_queues.cpp
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(void* self, void*, std::uint32_t id);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(void* self, void*, std::uint32_t out, std::uint32_t id, std::uint32_t frame);  // graphics/gfx_images.cpp
@@ -224,24 +218,24 @@ struct Drawing {
     }
 
     void QueueShadow(std::uint32_t queueRow, std::uint32_t image) const {
-        S3RE_CALL(kQueueShadow, CDrawer_QueueShadow)(self, nullptr, queueRow, x, ScreenY(), image);
+        self->QueueShadow(queueRow, x, ScreenY(), image);
     }
     void QueueSprite(std::uint32_t queueRow, std::uint32_t sx, std::uint32_t sy, std::uint32_t image) const {
-        S3RE_CALL(kQueueSprite, CDrawer_QueueSprite)(self, nullptr, queueRow, sx, sy, image, param);
+        self->QueueSprite(queueRow, sx, sy, image, param);
     }
     void QueueSprite(std::uint32_t queueRow, std::uint32_t image) const { QueueSprite(queueRow, x, ScreenY(), image); }
     void QueueShadowPart(std::uint32_t queueRow, std::uint32_t image, std::uint32_t fraction) const {
-        S3RE_CALL(kQueueShadowPart, CDrawer_QueueShadowPart)(self, nullptr, queueRow, x, ScreenY(), image, fraction);
+        self->QueueShadowPart(queueRow, x, ScreenY(), image, fraction);
     }
     void QueueSpritePart(std::uint32_t queueRow, std::uint32_t image, std::uint32_t fraction) const {
-        S3RE_CALL(kQueueSpritePart, CDrawer_QueueSpritePart)(self, nullptr, queueRow, x, ScreenY(), image, param, fraction);
+        self->QueueSpritePart(queueRow, x, ScreenY(), image, param, fraction);
     }
     // A sprite with a colour layer at (sx, sy).
     void QueueColoured(std::uint32_t queueRow, std::uint32_t sx, std::uint32_t sy, std::uint32_t colourImage,
                        std::uint32_t palette, std::uint32_t sprite) const {
         const std::uint32_t layer =
-            S3RE_CALL(kQueueColourLayer, CDrawer_QueueColourLayer)(self, nullptr, queueRow, sx, sy, colourImage, palette);
-        S3RE_CALL(kQueueSpriteWithColour, CDrawer_QueueSpriteWithColour)(self, nullptr, queueRow, sx, sy, sprite, param, layer);
+            self->QueueColourLayer(queueRow, sx, sy, colourImage, palette);
+        self->QueueSpriteWithColour(queueRow, sx, sy, sprite, param, layer);
     }
     // A phase that varies per building position: ((row + origin_row) * 0x1847d
     // + (column + origin_column) * 18 + (clock >> shift)) - offset.
@@ -310,9 +304,9 @@ void QueueWorker(const Drawing& d) {
     const std::uint32_t sy = (static_cast<std::uint32_t>(offset[1]) - d.cell->lift) + d.y;
     // (the colour layer is queued before the sprite's image is looked up)
     const std::uint32_t layer =
-        S3RE_CALL(kQueueColourLayer, CDrawer_QueueColourLayer)(d.self, nullptr, d.Row2(), sx, sy, colourImage, palette);
+        d.self->QueueColourLayer(d.Row2(), sx, sy, colourImage, palette);
     const std::uint32_t sprite = Drawing::FrameOf(d.Animation(d.RaceAnimation(kWorkerSpriteSlot)), frame);
-    S3RE_CALL(kQueueSpriteWithColour, CDrawer_QueueSpriteWithColour)(d.self, nullptr, d.Row2(), sx, sy, sprite, d.param, layer);
+    d.self->QueueSpriteWithColour(d.Row2(), sx, sy, sprite, d.param, layer);
 }
 
 // Extra workers of types 0xf, 0x10, 0x12 (one per flag +0x12 + i), the
@@ -331,11 +325,11 @@ void QueueExtraWorkers(const Drawing& d, std::uint32_t first, std::uint32_t coun
         const std::uint32_t colour = d.ColourAnimation(g_raceAnimations[kExtraWorkerColourSlot][k]);
         const std::uint32_t colourImage = Drawing::ImageOf(CallAddress(S3RE_CALL(kListImage, GfxDword_ListImage)), colour, static_cast<std::uint32_t>(entry[2]));
         const std::uint32_t layer =
-            S3RE_CALL(kQueueColourLayer, CDrawer_QueueColourLayer)(d.self, nullptr, d.Row2(), sx, sy, colourImage, palette);
+            d.self->QueueColourLayer(d.Row2(), sx, sy, colourImage, palette);
         const std::uint32_t k2 = S3RE_CALL(kEntry204, Render_Entry204)(d.self, nullptr, owner);
         const std::uint32_t sprite =
             Drawing::FrameOf(d.Animation(g_raceAnimations[kExtraWorkerSpriteSlot][k2]), static_cast<std::uint32_t>(entry[2]));
-        S3RE_CALL(kQueueSpriteWithColour, CDrawer_QueueSpriteWithColour)(d.self, nullptr, d.Row2(), sx, sy, sprite, d.param, layer);
+        d.self->QueueSpriteWithColour(d.Row2(), sx, sy, sprite, d.param, layer);
     }
 }
 
@@ -513,8 +507,8 @@ void __fastcall CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* 
                                                              (column * kDrawCellRows + row) * sizeof(BuildingCell));
     const Drawing d{self, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kParamMask) * 4};
     if (cell->building == static_cast<std::uint32_t>(g_selectedBuilding)) {
-        S3RE_CALL(kQueueSprite, CDrawer_QueueSprite)(self, nullptr, kRowMenuMarker, x, d.ScreenY(),
-                                               Drawing::FrameOf(d.Animation(kMenuMarker), 0), kParamMenuMarker);
+        self->QueueSprite(kRowMenuMarker, x, d.ScreenY(), Drawing::FrameOf(d.Animation(kMenuMarker), 0),
+                          kParamMenuMarker);
     }
     if (static_cast<std::int32_t>(d.param) > kDetailParam) {
         for (const auto& area : kHitAreas) {

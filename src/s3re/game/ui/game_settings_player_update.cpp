@@ -121,21 +121,17 @@ std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(void* self, void*);
 // ui/game_settings.cpp
 DirkPlayer* __fastcall DirkPlayer_ScalarDeletingDestructor(DirkPlayer* self, void*, std::uint32_t flags);
 // ui/game_settings_access.cpp
-void __fastcall GameSettings_RequestSlotInfos(GameSettings* self, void*);
 // ui/game_settings_load.cpp
-std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);
 // ui/game_settings_local_player.cpp
 std::uint32_t __fastcall CTeam_CheckClans(CTeam* self, void*, std::uint32_t);
 std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_t id, std::uint32_t b,
                                                     std::uint32_t netPlayer, std::uint32_t flag);
 std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings* self, void*, std::uint32_t clan);
-std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*);
 void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall DirkPlayer_ConstructId(DirkPlayer* self, void* edx, std::uint32_t id);
 DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void*, const DirkPlayer* from);
 // ui/game_settings_team_requests.cpp
-std::uint32_t __fastcall GameSettings_ResolveTeamRequests(GameSettings* self, void*);
 // ui/game_settings_vectors.cpp
 std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
 std::int32_t __fastcall TeamVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
@@ -306,8 +302,7 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
         alignas(4) std::uint8_t message[0x14];  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
         S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(Word(message), nullptr,
                                                                          static_cast<std::uint32_t>(Word(data)), size);
-        const std::uint32_t freeId = S3RE_CALL(kLowestFreeNetId, GameSettings_LowestFreeNetId)(
-            reinterpret_cast<game::GameSettings*>(Word(self)), nullptr);
+        const std::uint32_t freeId = (reinterpret_cast<game::GameSettings*>(Word(self)))->LowestFreeNetId();
         auto setupField = [self](std::uintptr_t getter, std::uint32_t i) {
             const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
                 reinterpret_cast<watcom::VectorBase*>(Setups(self)), nullptr, static_cast<std::int32_t>(i));
@@ -324,9 +319,9 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
                 }
             }
         } else if (self->by_clan != 0) {
-            const std::uint32_t team = S3RE_CALL(kFindTeamForClan, GameSettings_FindTeamForClan)(
-                reinterpret_cast<game::GameSettings*>(Word(self)), nullptr,
-                S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(Word(message), nullptr));
+            const std::uint32_t team =
+                (reinterpret_cast<game::GameSettings*>(Word(self)))
+                    ->FindTeamForClan(S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(Word(message), nullptr));
             for (; i < self->player_setups.length; ++i) {
                 if (setupField(kSetupType, i) == kTypeOpen && setupField(kParty, i) == team) {
                     break;
@@ -357,8 +352,7 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
             S3RE_CALL_AS(kAttachNetPlayer, DirkPlayer_AttachNetPlayer, AttachNetFn)(
                 InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), index), nullptr, freeId,
                 playerId, player, 0);
-            S3RE_CALL(kRequestSlotInfos, GameSettings_RequestSlotInfos)(
-                reinterpret_cast<game::GameSettings*>(Word(self)), nullptr);
+            (reinterpret_cast<game::GameSettings*>(Word(self)))->RequestSlotInfos();
             added = 1;
         }
         for (std::uint32_t j = 0; j < self->player_setups.length; ++j) {
@@ -504,15 +498,13 @@ std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, vo
         const std::int32_t index = FindSetup(self, id);
         S3RE_CALL(kReadNetData, DirkPlayer_ReadNetPlayerData)(
             reinterpret_cast<void*>(SetupAddress(self, SetupIndex(self, index))), nullptr);
-        if (S3RE_CALL(kIsHost, GameSettings_IsHost)(reinterpret_cast<game::GameSettings*>(Word(self)), nullptr) &
-            0xff) {
+        if ((reinterpret_cast<game::GameSettings*>(Word(self)))->IsHost() & 0xff) {
             const std::int32_t from = SetupIndex(self, index);
             const std::int32_t to = SetupIndex(self, index);
             const std::uint32_t race =
                 S3RE_CALL(kRequestedRace, DirkPlayer_RequestedRace)(SetupAddress(self, from), nullptr);
             S3RE_CALL(kSetRace, DirkPlayer_SetRace)(SetupAddress(self, to), nullptr, race);
-            S3RE_CALL(kResolveRequests, GameSettings_ResolveTeamRequests)(
-                reinterpret_cast<game::GameSettings*>(Word(self)), nullptr);
+            (reinterpret_cast<game::GameSettings*>(Word(self)))->ResolveTeamRequests();
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0

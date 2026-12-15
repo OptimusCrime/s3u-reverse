@@ -132,7 +132,6 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);  // ui/game_settings_load.cpp
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::int32_t __fastcall AI_CountEnemyBowmenOnTerritoryNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
@@ -172,7 +171,7 @@ void PutWord(std::uint8_t* at, std::uint32_t value) {
 }
 
 std::uint32_t IsHost() {
-    return S3RE_CALL(kIsHost, GameSettings_IsHost)(&g_gameSettings.get(), nullptr);
+    return g_gameSettings->IsHost();
 }
 
 std::uint32_t Push(std::uint32_t queue, const std::uint8_t* message) {

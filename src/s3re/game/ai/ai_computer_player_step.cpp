@@ -249,7 +249,8 @@ std::uint32_t IsLand(const void* p) { return p == LandOf(g_recorder.self) ? 1 : 
 
 template <std::uintptr_t Callee>
 std::uint32_t __fastcall RecordThis(void* self, void*) {
-    g_recorder.Add(Callee, Callee == kUpdateNextCells || Callee == kProcessPendingEvents ? IsLand(self) : IsSelf(self));
+    g_recorder.Add(Callee,
+                    Callee == kUpdateNextCells || Callee == kProcessPendingEvents ? IsLand(self) : IsSelf(self));
     return Callee == kProcessPendingEvents ? g_recorder.pendingResult : 0;
 }
 

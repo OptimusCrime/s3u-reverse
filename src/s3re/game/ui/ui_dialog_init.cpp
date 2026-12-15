@@ -61,9 +61,6 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
-void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -88,9 +85,6 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kFontName = 0x00413070;      // GameConfig::FontName (ours)
 constexpr std::uintptr_t kFontSize = 0x004131a0;      // GameConfig::FontSize (ours)
 constexpr std::uintptr_t kLanguage = 0x004120a0;      // GameConfig::Dword28 (ours)
-constexpr std::uintptr_t kStringErase = 0x00407b10;   // std::string::erase (ours)
-constexpr std::uintptr_t kStringTidy = 0x00402170;    // std::string::_Tidy (ours)
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // std::string::_Tidy_free (ours)
 constexpr std::uintptr_t kVectorInsertAt = 0x00428d10;  // watcom::PtrVector::insertAt (ours)
 constexpr std::uintptr_t kVectorResize = 0x00429a00;    // watcom::PtrVector::resize (ours)
 constexpr std::uintptr_t kVectorErrorHook = 0x0059f200;  // the containers' error hook (`ret`)
@@ -265,14 +259,13 @@ std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::u
     __try {
         const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
         std::memcpy(font.lfFaceName, text, msvc6::detail::Length(text) + 1);
-        S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&name), nullptr, 0,
-                                                     msvc6::detail::Npos());
+        (reinterpret_cast<msvc6::String*>(&name))->Erase(0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&name), nullptr);
+            (reinterpret_cast<msvc6::String*>(&name))->TidyFree();
         }
     }
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&name), nullptr, 1);
+    (reinterpret_cast<msvc6::String*>(&name))->Tidy(1);
 
     font.lfHeight = static_cast<LONG>(
         S3RE_CALL(kFontSize, GameConfig_FontSize)(reinterpret_cast<const game::GameConfig*>(Config()), nullptr));

@@ -49,13 +49,8 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // buildings/building_crush.cpp
-std::uint32_t __fastcall CGameData_DestroyBuildingAt(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // settlers/settler_idle.cpp
-std::uint32_t __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint32_t settlerNumber);
-std::uint32_t __fastcall CGameData_SetOwnerOfFreeTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
-                                                      std::uint32_t owner);  // map/area_split.cpp
 // map/area_split.cpp
-void __fastcall CGameData_SplitAreaAtTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 
 namespace {
 
@@ -74,7 +69,7 @@ constexpr std::uintptr_t kResetSettlerToIdle = 0x0050cf50;
 constexpr std::uintptr_t kSplitAreaAtTile = 0x004e5d50;
 
 void ResetSettlerToIdle(CGameData* world, std::uint32_t settler) {
-    S3RE_CALL(kResetSettlerToIdle, CGameData_ResetSettlerToIdle)(world, nullptr, settler);
+    world->ResetSettlerToIdle(settler);
 }
 
 Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
@@ -174,7 +169,7 @@ void __fastcall CGameData_ClearTileOwner(CGameData* world, void*, std::uint32_t 
     CGameData_LosePileOnTile(world, nullptr, x, y);
     owner = kFree;
     if (IsLandArea(TileAt(world, x, y).area)) {
-        S3RE_CALL(kSplitAreaAtTile, CGameData_SplitAreaAtTile)(world, nullptr, x, y);
+        world->SplitAreaAtTile(x, y);
     }
 }
 
@@ -321,7 +316,7 @@ std::uint32_t __fastcall CGameData_RecalculateTerritory(CGameData* world, void*,
                 if (player == kNoPlayer) {
                     continue;
                 }
-                S3RE_CALL(kSetOwnerOfFreeTile, CGameData_SetOwnerOfFreeTile)(world, nullptr, ux, uy, player);
+                world->SetOwnerOfFreeTile(ux, uy, player);
                 tile.flags |= layout::kTileOwned;
                 continue;
             }
@@ -335,10 +330,10 @@ std::uint32_t __fastcall CGameData_RecalculateTerritory(CGameData* world, void*,
                 continue;
             }
             if ((tile.flags & layout::kTileBuildingFootprint) != 0) {
-                S3RE_CALL(kDestroyBuildingAt, CGameData_DestroyBuildingAt)(world, nullptr, ux, uy);
+                world->DestroyBuildingAt(ux, uy);
             }
-            S3RE_CALL(kClearTileOwner, CGameData_ClearTileOwner)(world, nullptr, ux, uy);
-            S3RE_CALL(kSetOwnerOfFreeTile, CGameData_SetOwnerOfFreeTile)(world, nullptr, ux, uy, player);
+            world->ClearTileOwner(ux, uy);
+            world->SetOwnerOfFreeTile(ux, uy, player);
             tile.flags |= layout::kTileOwned;
         }
     }
@@ -507,7 +502,7 @@ void __fastcall WrongClearTileOwner(CGameData* world, void* edx, std::uint32_t x
     const bool owned = TileAt(world, x, y).owner != kFree;
     CGameData_ClearTileOwner(world, edx, x, y);
     if (owned && TileAt(world, x, y).area >= layout::kTileAreaWater) {
-        S3RE_CALL(kSplitAreaAtTile, CGameData_SplitAreaAtTile)(world, nullptr, x, y);
+        world->SplitAreaAtTile(x, y);
     }
 }
 

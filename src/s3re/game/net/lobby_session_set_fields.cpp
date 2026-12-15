@@ -51,7 +51,6 @@ constexpr std::uint32_t kFlagBytes = 0x40;
 constexpr std::uintptr_t kRecordAssign = 0x005ed590;  // LobbyRecord_Assign
 constexpr std::uintptr_t kFreeBlock = 0x00601250;     // Lobby::FreeBlock_601250
 constexpr std::uintptr_t kAppendBytes = 0x006011c0;   // CMemoryBlock::AppendBytes(p, n)
-constexpr std::uintptr_t kStringErase = 0x00407b10;   // std::string::erase(pos, n)
 
 #pragma pack(push, 1)
 struct SessionFields {
@@ -82,8 +81,8 @@ void AssignString(String* self, const String* x) {
     const std::uint32_t npos = msvc6::detail::Npos();
     const std::uint32_t n = x->len < npos ? x->len : npos;
     if (self == x) {
-        S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(self), nullptr, n, npos);
-        S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(self), nullptr, 0, 0);
+        (reinterpret_cast<msvc6::String*>(self))->Erase(n, npos);
+        (reinterpret_cast<msvc6::String*>(self))->Erase(0, 0);
         return;
     }
     if (n != 0 && n == x->len) {

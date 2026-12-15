@@ -41,8 +41,6 @@ std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*,
                                                    std::uint32_t capacity);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
                                           std::int32_t dwords);  // game/net/net_small.cpp
-watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
-    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
 ::s3re::game::DirkPlayer* __fastcall GameSettings_PlayerSetupById(
     ::s3re::game::GameSettings* self, void*, std::uint32_t id);             // game/ui/game_settings_players.cpp
 std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
@@ -140,9 +138,9 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(std::uint32_t self, void*, 
 
     // 0x46c759: ids = GameSettings::SortedPlayerIdsOfType1().
     watcom::VectorBase found;
-    const std::uint32_t result = Word(S3RE_CALL(kSortedIds, GameSettings_SortedPlayerIdsOfType1)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())), nullptr,
-        reinterpret_cast<watcom::VectorBase*>(&found)));
+    const std::uint32_t result =
+        Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
+                 ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&found)));
     if (result != Word(&ids)) {
         if (S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
                                                                   nullptr, 0) != 0 &&

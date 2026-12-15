@@ -74,11 +74,10 @@ static_assert(offsetof(DrawData, effect_records) == 0xc690c);
 static_assert(sizeof(DrawData) == 0xc7720);
 
 using StringEmptyFn = msvc6::String*(__fastcall*)(msvc6::String* self, void* edx);
-constexpr std::uintptr_t kStringEmpty = 0x00523540;     // std::string::string_empty (ours)
 constexpr std::uintptr_t kRecordConstruct = 0x005437b0;  // LogicRecord24::LogicRecord24 (verified)
 
 void ConstructEmpty(msvc6::String* s) {
-    S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(s, nullptr);
+    S3RE_CALL(0x00523540, String_EmptyHighByteAllocator)(s, nullptr);
 }
 
 }  // namespace

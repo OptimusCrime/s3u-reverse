@@ -64,8 +64,6 @@ const void* __fastcall DirectX_CRunningSession_GetInstance(void* self,
                                                            void*);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Logout(void* self, void*);  // game/net/lobby_client.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Clear(void* self, void*);         // game/net/lobby_group.cpp
-std::uint32_t __fastcall GameSettings_TeamLayoutKind(::s3re::game::GameSettings* self,
-                                                     void*);  // game/ui/game_settings_counts.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
 std::uint32_t __fastcall CLobbyManager_UnlinkGameGroups(std::uintptr_t self, void*,
@@ -142,36 +140,31 @@ std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const MenuSharedDat
 // Purpose: The net thread marks itself busy before a blocking network call
 // (and takes over the current request).
 std::uint32_t __fastcall CMenuSharedData_BeginNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
-    S3RE_CALL(kLock, CMenuSharedData_Lock)(
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))), nullptr);
+    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Lock();
     self->busy = 1;
     if (static_cast<std::uint8_t>(keep) == 0) {
         self->processing_request = self->requested_state;
     }
-    return S3RE_CALL(kUnlock, CMenuSharedData_Unlock)(
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))), nullptr);
+    return (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Unlock();
 }
 
 // Purpose: The net thread marks itself idle after a blocking network call.
 std::uint32_t __fastcall CMenuSharedData_EndNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
-    S3RE_CALL(kLock, CMenuSharedData_Lock)(
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))), nullptr);
+    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Lock();
     self->busy = 0;
     if (static_cast<std::uint8_t>(keep) == 0) {
         self->processing_request = kNoRequest;
     }
-    return S3RE_CALL(kUnlock, CMenuSharedData_Unlock)(
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))), nullptr);
+    return (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Unlock();
 }
 
 // Purpose: The net thread reports a failed network operation to the menus
 // (unless the menus have already asked for something newer).
 std::uint32_t __fastcall CMenuSharedData_SetNetError(MenuSharedData* self, void*, std::int32_t code) {
-    S3RE_CALL(kLock, CMenuSharedData_Lock)(
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))), nullptr);
+    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Lock();
     const bool superseded =
-        static_cast<std::uint8_t>(S3RE_CALL(kIsRequestSuperseded, CMenuSharedData_IsRequestSuperseded)(
-            reinterpret_cast<const MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))), nullptr)) != 0;
+        static_cast<std::uint8_t>((reinterpret_cast<const MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))
+                                      ->IsRequestSuperseded()) != 0;
     GameDebugLog(texts::kNetErrorBufferedSelected, self->processing_request, self->requested_state);
     self->status_text = kStatusTextNetError;
     self->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
@@ -181,8 +174,7 @@ std::uint32_t __fastcall CMenuSharedData_SetNetError(MenuSharedData* self, void*
         self->last_error = code;
     }
     self->processing_request = self->requested_state;
-    return S3RE_CALL(kUnlock, CMenuSharedData_Unlock)(
-        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))), nullptr);
+    return (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Unlock();
 }
 
 // Purpose: The menus ask the net thread to leave the current session: go
@@ -205,9 +197,9 @@ void __fastcall CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*)
 
 // Purpose: Logs off from the online lobby.
 void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*) {
-    GameLock lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
-            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))), nullptr))))));
+    GameLock lock(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+            (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->GetLock())))));
     S3RE_CALL(kLobbyClientDisconnect, LobbyClient_CLobbyClient_Logout)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->lobby_client)), nullptr);
     self->online = 0;
@@ -219,8 +211,8 @@ void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*)
 // shared data's destructor doesn't log off).
 std::uint32_t __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*) {
     self->unlinked = 1;
-    const std::uint32_t kind = S3RE_CALL(kTeamLayoutKind, GameSettings_TeamLayoutKind)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Address(&g_gameSettings))), nullptr);
+    const std::uint32_t kind =
+        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Address(&g_gameSettings))))->TeamLayoutKind();
     return S3RE_CALL(kLobbyUnlink, game::ui::CLobbyManager_UnlinkGameGroups)(self->lobby_manager, nullptr, kind);
 }
 

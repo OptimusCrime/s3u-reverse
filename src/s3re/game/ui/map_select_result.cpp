@@ -49,8 +49,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
-std::uint32_t __fastcall CMapFile_AddChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex, const std::uint8_t* data);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
@@ -143,14 +141,13 @@ std::uint32_t __fastcall MapSelectDialog_GetSelectedMap(std::uintptr_t self, voi
                                                       &text);
         chunk.seed = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(msvc6::detail::CStr(&text));
         msvc6::String_Destroy(&text, nullptr);
-        S3RE_CALL(kAddChunk, CMapFile_AddChunk)(reinterpret_cast<game::fileformats::CMapFile*>(dialog->map), nullptr,
-                                                kRandomMapChunk, 0, reinterpret_cast<const std::uint8_t*>(&chunk));
+        (reinterpret_cast<game::fileformats::CMapFile*>(dialog->map))
+            ->AddChunk(kRandomMapChunk, 0, reinterpret_cast<const std::uint8_t*>(&chunk));
         const std::uint32_t edge = chunk.mapSize - kMinSize;
         const std::uint32_t value = ((edge * edge) >> kAreaShift) + 1;
         dialog->value2664 = value < kMaxValue2664 ? value : kMaxValue2664;
-        S3RE_CALL(kAddChunk, CMapFile_AddChunk)(reinterpret_cast<game::fileformats::CMapFile*>(dialog->map), nullptr,
-                                                kSetupChunk, 0,
-                                                reinterpret_cast<const std::uint8_t*>(dialog->setupChunk));
+        (reinterpret_cast<game::fileformats::CMapFile*>(dialog->map))
+            ->AddChunk(kSetupChunk, 0, reinterpret_cast<const std::uint8_t*>(dialog->setupChunk));
     }
     *isType1 = dialog->mapType == kMapTypeTyped1 ? 1 : 0;
     *map = dialog->map;

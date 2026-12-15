@@ -119,9 +119,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 // msvc6/wstring.cpp
-WString* __fastcall WString_AssignSubstr(WString* self, void*, const WString* x, std::uint32_t pos, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -135,8 +133,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file_io.cpp
-void __fastcall CMapFile_WriteChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t,
-                                    const std::uint8_t* chunk);
 // framework/framework_helpers.cpp
 void __fastcall DirkPlayer_Destruct(void* self, void*);
 // ui/game_settings_players.cpp
@@ -157,7 +153,6 @@ constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPla
 constexpr std::uintptr_t kSetupCopyConstruct = 0x0049eaf0;  // Dirk::CPlayer::CPlayer(const&)
 constexpr std::uintptr_t kSetupAssign = 0x0049edf0;       // Dirk::CPlayer::operator=
 constexpr std::uintptr_t kSetupDestroy = 0x0049ec80;      // Dirk::CPlayer::~CPlayer (ours)
-constexpr std::uintptr_t kWriteChunk = 0x004a6540;        // Dirk::CMapFile::WriteChunk (verified)
 
 // The destructor through its S3.EXE address (our hook in the game; the
 // emulator tests probe the address).
@@ -244,9 +239,8 @@ void InitChunkHeader(Chunk& chunk, SaveChunk type) {
 }
 
 void WriteChunk(CMapFile* file, SaveChunk type, const void* chunk) {
-    S3RE_CALL(kWriteChunk, CMapFile_WriteChunk)(reinterpret_cast<game::fileformats::CMapFile*>(file), nullptr,
-                                                static_cast<std::uint32_t>(type), 0,
-                                                reinterpret_cast<const std::uint8_t*>(chunk));
+    (reinterpret_cast<game::fileformats::CMapFile*>(file))
+        ->WriteChunk(static_cast<std::uint32_t>(type), 0, reinterpret_cast<const std::uint8_t*>(chunk));
 }
 
 }  // namespace
@@ -357,10 +351,10 @@ const msvc6::WString* WideNameOf(const DirkPlayer* setup) {
 // std::string::assign(x, 0, n) 0x401d60 and std::wstring::assign(x, 0, n)
 // 0x428400 through their S3.EXE addresses (ours in the game).
 void AssignString(msvc6::String* self, const msvc6::String* x, std::uint32_t n) {
-    S3RE_CALL(0x00401d60, msvc6::String_AssignSubstr)(self, nullptr, x, 0, n);
+    self->AssignSubstr(x, 0, n);
 }
 void AssignWide(msvc6::WString* self, const msvc6::WString* x, std::uint32_t n) {
-    S3RE_CALL(0x00428400, msvc6::WString_AssignSubstr)(self, nullptr, x, 0, n);
+    self->AssignSubstr(x, 0, n);
 }
 
 }  // namespace

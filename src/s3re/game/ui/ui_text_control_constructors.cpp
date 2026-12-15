@@ -121,8 +121,6 @@ namespace s3re::msvc6 {
 void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
                                const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 // msvc6/string.cpp
-String* __fastcall String_FromChars(String* self, void*, const char* s, std::uint32_t n);
-void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -196,8 +194,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kDropdownOnList = S3RE_CODE(0x00422670, CDropd
 S3RE_CODE_CONSTANT std::uintptr_t kGroupAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004168d0, Dialog_GetLineHeight);             // Dialog::GetLineHeight (ours)
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;           // fastcall (ECX = wide string out, EDX = text)
-constexpr std::uintptr_t kStringFromText = 0x00401a10;         // std::string(const char*, n) (ours)
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;         // std::string::_Tidy_free (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (ours)
 constexpr std::uintptr_t kOffscreenConstruct = 0x005bfab0;     // DirectX::COffscreenSurface::COffscreenSurface (ours)
 constexpr std::uintptr_t kOffscreenCreate = 0x005bfaf0;        // DirectX::COffscreenSurface::Create (ours)
@@ -506,7 +502,7 @@ std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, REC
     } __finally {
         if (AbnormalTermination()) {
             if (state == kEditWideText) {
-                S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(U(&text)), nullptr);
+                (reinterpret_cast<msvc6::String*>(U(&text)))->TidyFree();
             } else {
                 if (state >= kEditControl) {
                     Destroy(kControlDestroy, self + kEditControlPart);
@@ -686,9 +682,8 @@ std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const 
         const RECT field{rect->left, rect->top, Minus(rect->right, kFieldArrowGap), rect->bottom};
         state = kDropGroup;
         String text;  // string("", npos), handed to the field (which destroys it)
-        S3RE_CALL(kStringFromText, msvc6::String_FromChars)(reinterpret_cast<msvc6::String*>(U(&text)), nullptr,
-                                                            reinterpret_cast<const char*>(U(texts::kEmpty.c_str())),
-                                                            msvc6::detail::Npos());
+        (reinterpret_cast<msvc6::String*>(U(&text)))
+            ->FromChars(reinterpret_cast<const char*>(U(texts::kEmpty.c_str())), msvc6::detail::Npos());
         S3RE_CALL(kEditConstruct, CEditControl_Construct)(self + kDropdownField, nullptr, field, text, 1);
         state = kDropField;
         const RECT arrow{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};

@@ -52,7 +52,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall CDrawer_ApplyScreenLayout(CDrawer* self, void*);  // graphics/screen_layout.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(void* self, void*);  // framework/directx_drawer_destroy.cpp
 void* __fastcall DirectX_CGameDrawer_Construct(void* self, void*, void* directDraw);  // framework/directx_drawer_lifetime.cpp
 void* __fastcall CGraphicsData_Construct(void* self, void*);  // graphics/gfx_loader.cpp
@@ -136,7 +135,7 @@ void ConstructMembers(CDrawer* self, void* thread, std::uint32_t lobby) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kSoundDataNotNull, texts::kDrawFile,
                                                                 kSoundLine);
     }
-    S3RE_CALL(kApplyScreenLayout, CDrawer_ApplyScreenLayout)(self, nullptr);
+    self->ApplyScreenLayout();
 }
 
 void ConstructMembersGuarded(CDrawer* self, void* thread, std::uint32_t lobby) {

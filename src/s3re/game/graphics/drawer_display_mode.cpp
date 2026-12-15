@@ -53,7 +53,6 @@ namespace {
 
 constexpr std::uintptr_t kDDGetDisplayMode = 0x005bed70;    // DirectX::CDirectDraw::DDGetDisplayMode(desc)
 constexpr std::uintptr_t kRequestFullRedraw = 0x005b6730;   // DirectX::CGameDrawThread::RequestFullRedraw
-constexpr std::uintptr_t kSetDisplayMode = 0x0042ce90;
 
 constexpr std::uint32_t kSlotReleaseSurfaces = 5;
 constexpr std::uint32_t kSlotCreateSurfaces = 11;
@@ -169,9 +168,8 @@ std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const D
     for (const ModeLayout& layout : kModeLayouts) {
         if (options->display_mode == layout.mode && g_displayMode != layout.mode) {
             ApplyModeLayout(layout);
-            S3RE_CALL(kSetDisplayMode, CDrawer_SetDisplayMode)(self, nullptr, static_cast<std::uint32_t>(layout.width),
-                                                                static_cast<std::uint32_t>(layout.height),
-                                                                kBitsPerPixel, 0, 0);
+            self->SetDisplayMode(static_cast<std::uint32_t>(layout.width), static_cast<std::uint32_t>(layout.height),
+                                 kBitsPerPixel, 0, 0);
             g_logicStartState = kRedoFirstStep;
         }
     }

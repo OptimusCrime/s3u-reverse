@@ -44,7 +44,6 @@ namespace {
 using msvc6::String;
 
 constexpr std::uintptr_t kGetId = 0x006021a0;           // CLMGeneric::GetId (AL)
-constexpr std::uintptr_t kFromSubstr = 0x004078a0;      // string(x, pos, n, allocator)
 constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;  // Lobby::ThrowDataError(text, file; line)
 constexpr std::int32_t kLineInvalid = 821;
 
@@ -88,7 +87,7 @@ void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /
         String fromText{};
         FromText(&fromText, texts::kFalse.c_str(), allocator);
         String copy{};
-        const String* made = S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&copy, nullptr, &fromText, 0,
+        const String* made = copy.FromSubstr(&fromText, 0,
                                                                               0xFFFFFFFFu, &allocator);
         msvc6::String_AssignSubstr(&expression, nullptr, made, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);

@@ -48,7 +48,6 @@ void* __fastcall MapEffect_DefaultConstruct(layout::MapEffect* self, void*);  //
 void __fastcall MapEffect_PositionAt(layout::MapEffect* self, void*, std::int32_t tick, std::int32_t* x,
                                      std::int32_t* y);
 // environment/map_effects.cpp
-std::int32_t __fastcall MapEffects_CellOfPosition(layout::MapEffectTable* self, void*, std::int32_t x, std::int32_t y);
 
 using layout::MapEffect;
 using layout::MapEffectTable;
@@ -348,7 +347,6 @@ S3RE_HOOK(0x00544100, MapEffect_MakeDrawRecord, MakeDrawRecordFn, Original_MapEf
 //   and its MakeDrawRecord into a stack temporary, copied to out[count].
 namespace {
 
-constexpr std::uintptr_t kCellOfPosition = 0x00545eb0;
 constexpr std::uintptr_t kIsVisibleIn = 0x00544030;
 constexpr std::uintptr_t kMakeDrawRecord = 0x00544100;
 constexpr std::uint32_t kOffMapBrightness = 0xff;
@@ -356,7 +354,7 @@ constexpr std::uint32_t kBrightnessPerFogLevel = 36;
 constexpr std::uint8_t kFogLevelMask = 0x07;
 
 std::int32_t CellOf(MapEffectTable* table, std::int32_t x, std::int32_t y) {
-    return S3RE_CALL(kCellOfPosition, MapEffects_CellOfPosition)(table, nullptr, x, y);
+    return table->CellOfPosition(x, y);
 }
 
 }  // namespace

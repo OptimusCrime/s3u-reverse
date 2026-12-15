@@ -111,7 +111,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
-String* __fastcall String_AssignTextOrEmpty(String* self, void*, const char* s);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -417,9 +416,8 @@ std::uint32_t __fastcall CTextView_SetMaxLines(std::uintptr_t self, void*, std::
 
 // Purpose: Empties a text view (chat and message windows).
 std::uint32_t __fastcall CTextView_Clear(std::uintptr_t self, void*) {
-    S3RE_CALL(kAssignText, msvc6::String_AssignTextOrEmpty)(reinterpret_cast<msvc6::String*>(self + off::kTextViewText),
-                                                            nullptr,
-                                                            reinterpret_cast<const char*>(texts::kEmpty.address()));
+    (reinterpret_cast<msvc6::String*>(self + off::kTextViewText))
+        ->AssignTextOrEmpty(reinterpret_cast<const char*>(texts::kEmpty.address()));
     Field<std::uint32_t>(self, off::kTextViewLineCount) = 0;
     return S3RE_CALL(kReflow, CTextView_Reflow)(self, nullptr);
 }
@@ -446,8 +444,8 @@ std::uint32_t __fastcall CStaticText_SetTextId(std::uintptr_t self, void*, std::
     const std::uint32_t graphics = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
     const std::uint32_t text = S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(reinterpret_cast<void*>(graphics),
                                                                                   nullptr, textId, kNoTextVariant);
-    S3RE_CALL(kAssignText, msvc6::String_AssignTextOrEmpty)(
-        reinterpret_cast<msvc6::String*>(self + off::kStaticTextText), nullptr, reinterpret_cast<const char*>(text));
+    (reinterpret_cast<msvc6::String*>(self + off::kStaticTextText))
+        ->AssignTextOrEmpty(reinterpret_cast<const char*>(text));
     return Invalidate(self);
 }
 

@@ -46,7 +46,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CGameData_BuildOffsetTable(CGameData* world, void*);  // world/offset_table.cpp
 
 namespace {
 
@@ -217,7 +216,7 @@ constexpr std::uint32_t kAreaCount = 4096;
 // Builds the offset table with the game's own builder (0x516530, run by the
 // world constructor).
 void BuildOffsetTable(CGameData* world) {
-    S3RE_CALL(0x00516530, CGameData_BuildOffsetTable)(world, nullptr);
+    world->BuildOffsetTable();
 }
 
 void Zero(test::WorldPair& worlds, std::size_t offset, std::size_t size) {

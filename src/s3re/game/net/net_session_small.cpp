@@ -81,8 +81,6 @@ namespace s3re::game {
 std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(::s3re::game::net::NetThread* self,
                                                               void*);  // game/net/net_thread_broadcast_execute.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
-std::uint32_t __fastcall GameSettings_NetIdOfPlayer(::s3re::game::GameSettings* self, void*,
-                                                    std::uint32_t id);  // game/ui/game_settings_player_update.cpp
 std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
                                           std::int32_t dwords);               // game/net/net_small.cpp
 std::uint32_t __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
@@ -97,10 +95,6 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(
 std::uint32_t __fastcall CNetSession_SendPlayerSetups(std::uintptr_t self, void*,
                                                       std::uint32_t closed);  // game/net/net_session_setups.cpp
 void NoOp();                                                                  // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall GameSettings_FirstSetupHasParty(::s3re::game::GameSettings* self,
-                                                         void*);  // game/ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(
-    ::s3re::game::GameSettings* self, void*, std::uint32_t id);  // game/ui/game_settings_player_update.cpp
 void* __fastcall DirectX_CGameRemotePlayer_Construct(
     void* self, void*, std::uint32_t id, std::uint32_t name);  // game/framework/directx_netsession_game.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -272,9 +266,8 @@ std::uint32_t __fastcall CNetThread_OnNetNewHost(std::uintptr_t self, void*, std
     const std::uint32_t host =
         S3RE_CALL_AS(kSessionHostRecord, NetPlayerOfId, Member1)(thread->session, nullptr, player);
     thread->unk0a0 = host;
-    thread->status_player = S3RE_CALL(kSettingsPlayerIndex, GameSettings_NetIdOfPlayer)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())), nullptr,
-        DwordAt(host + 8));
+    thread->status_player = (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())))
+                                ->NetIdOfPlayer(DwordAt(host + 8));
     std::uint32_t packet[1 + kMaxExecuteToDwords] = {0, message[0], message[1], message[2]};
     packet[0] = S3RE_CALL(kCrc32, CNetThread_Crc32)(self, nullptr, Address(&packet[1]), kMaxExecuteToDwords);
     const std::uint32_t localPlayer = thread->local_player;
@@ -324,12 +317,12 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(std::uintptr_t self,
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, 0, Address(buffer), Address(&size));
     const auto* const settings = reinterpret_cast<const ConnectionSettings*>(buffer);
     NetSession* const session = AsSession(self);
-    S3RE_CALL(kStringAssignText, msvc6::String_AssignTextOrEmpty)(
-        reinterpret_cast<msvc6::String*>(session->short_name), nullptr,
-        reinterpret_cast<const char*>(static_cast<std::uintptr_t>(DwordAt(settings->player_name + 8))));
-    S3RE_CALL(kStringAssignText, msvc6::String_AssignTextOrEmpty)(
-        reinterpret_cast<msvc6::String*>(session->long_name), nullptr,
-        reinterpret_cast<const char*>(static_cast<std::uintptr_t>(DwordAt(settings->player_name + 12))));
+    (reinterpret_cast<msvc6::String*>(session->short_name))
+        ->AssignTextOrEmpty(
+            reinterpret_cast<const char*>(static_cast<std::uintptr_t>(DwordAt(settings->player_name + 8))));
+    (reinterpret_cast<msvc6::String*>(session->long_name))
+        ->AssignTextOrEmpty(
+            reinterpret_cast<const char*>(static_cast<std::uintptr_t>(DwordAt(settings->player_name + 12))));
     auto* const desc = reinterpret_cast<SessionDesc*>(static_cast<std::uintptr_t>(settings->session_desc));
     desc->flags = kSessionFlagsLobby;
     desc->max_players = kLobbyMaxPlayers;
@@ -365,16 +358,15 @@ std::uint32_t __fastcall CNetSession_SetPlayerData(std::uintptr_t self, void*, s
     if (id == DwordAt(session->local_player + 8)) {
         return 0;
     }
-    if (static_cast<std::uint8_t>(S3RE_CALL(kSettingsAcceptsPlayerData, GameSettings_FirstSetupHasParty)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())), nullptr)) == 0) {
+    if (static_cast<std::uint8_t>((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())))
+                                      ->FirstSetupHasParty()) == 0) {
         return 0;
     }
-    const std::uint32_t index = S3RE_CALL(kSettingsPlayerIndex, GameSettings_NetIdOfPlayer)(
-        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())), nullptr,
-        DwordAt(player + 8));
+    const std::uint32_t index = (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())))
+                                    ->NetIdOfPlayer(DwordAt(player + 8));
     if (index != 0xFFFFFFFFu) {
-        S3RE_CALL(kSettingsSetPlayerData, GameSettings_UpdatePlayerFromNet)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())), nullptr, index);
+        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(GameSettingsAddress())))
+            ->UpdatePlayerFromNet(index);
         return 0;
     }
     GameDebugLog(texts::kNetSetPlayerDataNoNetId, DwordAt(player + 8));

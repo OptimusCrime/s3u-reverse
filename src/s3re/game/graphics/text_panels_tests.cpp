@@ -660,7 +660,7 @@ void __fastcall WrongRenderMessageTexts(CDrawer* self, void* edx, const DrawData
     CDrawer_RenderMessageTexts(self, edx, data);
     g_uiCellSize = saved;
     if (data->messages[1].shown != 0) {
-        S3RE_CALL(kClearTextRect, CDrawer_ClearTextRect)(self, nullptr, 0, 0, 0, 0);
+        self->ClearTextRect(0, 0, 0, 0);
     }
 }
 

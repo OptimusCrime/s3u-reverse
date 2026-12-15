@@ -111,8 +111,6 @@ std::uint32_t __fastcall LobbyClient_CLobbyClientError_Describe(void* self, void
 
 namespace {
 
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;   // std::string::assign(x, pos, n)
-constexpr std::uintptr_t kAssignChars = 0x004021c0;    // std::string::assign(const char*, n)
 S3RE_CODE_CONSTANT std::uintptr_t kTidy = S3RE_CODE(0x00402170, String_Tidy);           // std::string::_Tidy(built)
 S3RE_CODE_CONSTANT std::uintptr_t kTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy(true), out of line
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);  // std::string::~string
@@ -153,7 +151,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 }
 
 void CallAssignSubstr(String* s, const String* x) {
-    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(s, nullptr, x, 0, msvc6::detail::Npos());
+    s->AssignSubstr(x, 0, msvc6::detail::Npos());
 }
 
 std::uint32_t CallTidy(String* s, std::uint32_t built) {
@@ -326,7 +324,7 @@ void DestroyErrorText(ClientError* error) {
 // the copy.
 void AssignThroughCopies(String* result, const char* buffer) {
     String local{};
-    S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&local, nullptr, buffer, msvc6::detail::Length(buffer));
+    local.AssignChars(buffer, msvc6::detail::Length(buffer));
     __try {
         String copy{};
         CallTidy(&copy, 0);
