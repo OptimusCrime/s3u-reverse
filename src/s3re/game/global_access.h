@@ -61,7 +61,11 @@
 namespace s3re::game {
 
 inline constexpr std::uintptr_t kDataBegin = 0x00692000;  // raw-ok: S3.EXE's .data
-inline constexpr std::uintptr_t kDataBytes = 0x00158ac8;  // its VirtualSize (initialized part 0x116000)
+// What we copy of it: up to the last constant. Its initialized content ends
+// at 0x7a72b4; the rest of the section (VirtualSize 0x158ac8) is zeros, and
+// everything used there is a variable of ours (tools/game_variables.py
+// refuses a GameGlobal or GameText beyond the copy).
+inline constexpr std::uintptr_t kDataBytes = 0x00115870;
 inline constexpr std::uintptr_t kRdataBegin = 0x00655000;  // raw-ok: S3.EXE's .rdata (import slots first)
 inline constexpr std::uintptr_t kRdataBytes = 0x0003cb36;  // its VirtualSize
 
@@ -87,9 +91,13 @@ inline std::uintptr_t OurDataAddress(std::uintptr_t address) {
     return address;
 }
 
-// Whether `address` is inside one of our copies.
+// Whether `address` is inside one of our variables (S3RE_GLOBAL).
+bool InVariable(std::uintptr_t address);  // host/our_data.cpp
+
+// Whether `address` is inside one of our copies or variables.
 inline bool InOurData(std::uintptr_t address) {
-    return address - reinterpret_cast<std::uintptr_t>(g_ourData) < kDataBytes ||
+    return InVariable(address) ||
+           address - reinterpret_cast<std::uintptr_t>(g_ourData) < kDataBytes ||
            address - reinterpret_cast<std::uintptr_t>(g_ourRdata) < kRdataBytes ||
            address - reinterpret_cast<std::uintptr_t>(g_ourCodeData) < kCodeDataBytes;
 }
@@ -97,7 +105,8 @@ inline bool InOurData(std::uintptr_t address) {
 
 // Where the object at S3.EXE's `address` is: in one of our variables
 // (S3RE_GLOBAL), or else in the copies. Looks it up: for startup code and
-// the generated stubs.
+// the generated stubs. An address we have nothing for stays as it is, in
+// the range the host keeps inaccessible.
 std::uintptr_t VariableAddress(std::uintptr_t address);  // host/our_data.cpp
 #else
 constexpr std::uintptr_t VariableAddress(std::uintptr_t address) {

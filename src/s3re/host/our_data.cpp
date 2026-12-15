@@ -35,6 +35,14 @@ std::uintptr_t VariableAddress(std::uintptr_t address) {
     }
     return OurDataAddress(address);
 }
+
+bool InVariable(std::uintptr_t address) {
+    std::size_t count = 0;
+    const GameVariableRow* const rows = GameVariables(&count);
+    return std::any_of(rows, rows + count, [address](const GameVariableRow& row) {
+        return address - reinterpret_cast<std::uintptr_t>(row.storage) < row.bytes;
+    });
+}
 #endif
 
 }  // namespace s3re::game
@@ -80,13 +88,16 @@ bool CopyOurData() {
     std::size_t count = 0;
     const game::GameVariableRow* const rows = game::GameVariables(&count);
     for (std::size_t k = 0; k < count; ++k) {
-        std::memcpy(rows[k].storage, reinterpret_cast<const void*>(game::OurDataAddress(rows[k].address)),
-                    rows[k].bytes);
+        CopyFromImage(rows[k].storage, rows[k].address, rows[k].bytes);
         std::memset(rows[k].storage + rows[k].bytes, game::kRedZoneByte, game::kRedZoneBytes);
     }
     constexpr int kStaleByte = 0xDD;
     for (std::size_t k = 0; k < count; ++k) {
-        std::memset(reinterpret_cast<void*>(game::OurDataAddress(rows[k].address)), kStaleByte, rows[k].bytes);
+        const std::uintptr_t offset = rows[k].address - game::kDataBegin;
+        if (offset < game::kDataBytes) {
+            std::memset(game::g_ourData + offset, kStaleByte,
+                        (std::min<std::size_t>)(rows[k].bytes, game::kDataBytes - offset));
+        }
     }
     S3RE_LOG("host: %u variables of our own filled with S3.EXE's initial values", static_cast<unsigned>(count));
     return true;

@@ -569,7 +569,7 @@ address,name,type,status,notes
 0x0079ec70,texts::kSpaceAt,char[],identified,"String "" at "" Declared in src/s3re/game/texts.h; used by win32_throwers.cpp."
 0x00655378,g_importCoCreateGuid,CoCreateGuidImport,classified,S3.EXE's import slot of CoCreateGuid (ole32); GameSettings::LoadSaveGame calls through it for a savegame without chunk 0x1a. Declared in src/s3re/game/globals.h (session 58).
 0x00655254,g_importHeapAlloc,HeapAllocImport,classified,S3.EXE's import slot of HeapAlloc (KERNEL32); the C runtime's _heap_alloc 0x6217c2 calls through it for blocks above the small-block threshold. Declared in src/s3re/game/globals.h; used by tooling/fault_inject.cpp (--fault heap-alloc).
-0x007a8248,g_setupWideText,const uint16_t[1],classified,A 16-bit text Dirk::CPlayer::SetType / AttachNetPlayer reset a setup's +0x28 string to (zero in the image). Declared in src/s3re/game/tables.h (session 58).
+0x007a8248,g_setupWideText,const uint16_t[1],classified,A 16-bit text Dirk::CPlayer::SetType / AttachNetPlayer reset a setup's +0x28 string to (zero in the image). Declared in src/s3re/game/globals.h (session 58).
 0x00699514,texts::kLpMapFile,char[],identified,"String ""lpMapFile"" (LoadSaveGame). Declared in src/s3re/game/texts.h."
 0x00699498,texts::kGameParamsFile,char[],identified,"String ""E:\Siedler3\Dirk\GameParams.cpp"". Declared in src/s3re/game/texts.h."
 0x006995ac,texts::kCfgCounter,char[],identified,"String ""CFG: Counter %i"". Declared in src/s3re/game/texts.h."
@@ -2329,3 +2329,11 @@ address,name,type,status,notes
 0x0065de10,texts::kCrtAmPm,char[],identified,"String ""am/pm"" (_store_winword 0x620e0f). Declared in src/s3re/game/texts.h; used by host_crt_time.cpp."
 0x0065de0c,texts::kCrtAP,char[],identified,"String ""a/p"" (_store_winword 0x620e0f). Declared in src/s3re/game/texts.h; used by host_crt_time.cpp."
 0x0062eef0,g_mouseObjectFormats,const uint32_t[7][4],identified,"c_dfDIMouse's object formats (DIOBJECTDATAFORMAT x 7: X, Y, Z axes and four buttons; dinput.lib data in the code section, pointed to by g_mouseDataFormat). Declared in src/s3re/game/tables.h; used by host/host_mode.cpp (kept when the host fills the code with int 3)."
+0x007a7fc8,g_settingsBaseKey,msvc6::String,identified,The registry base key of g_settingsKeyPath and the index server key (static initializers). Declared in src/s3re/game/globals.h.
+0x007a7838,g_patchBaseKey,msvc6::String,identified,The registry base key g_patchesKeyPath is built from (static initializer). Declared in src/s3re/game/globals.h.
+0x007a91e8,g_ftpBaseKey,msvc6::String,identified,The registry base key g_ftpPatchesKeyPath is built from (static initializer). Declared in src/s3re/game/globals.h.
+0x007e9180,g_cdAudioWindows,watcom skip-list dictionary,identified,WCValSkipListDict<HWND; CCDAudio*>: the CD audio players by window (CCDAudio::CallbackWindowProc 0x615bd0). Declared in src/s3re/game/globals.h.
+0x007a8040,g_dialogFontHandlesDestroyed,uint8_t,identified,Guard bit of the destructor of g_dialogFontHandles (0x4155f0). Declared in src/s3re/game/globals.h.
+0x007e9200,g_cdAudioWindowsDestroyed,uint8_t,identified,Guard bit of the destructor of g_cdAudioWindows (0x615bb0). Declared in src/s3re/game/globals.h.
+0x007e9724,g_emptyStaticGuard1,uint8_t,identified,Guard bit of a static object with an empty destructor (27 stubs; e.g. 0x61e6a0). Declared in src/s3re/game/globals.h.
+0x007e9725,g_emptyStaticGuard2,uint8_t,identified,Guard bit of a static object with an empty destructor (0x61e6a0). Declared in src/s3re/game/globals.h.

@@ -17,9 +17,9 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 (2026-12-15).** 0x400000..0x7ed000 is inaccessible while the game runs;
 replay, savegame, random map and menus are identical to the original
 (`docs/standalone_plan.md`, stage 3 step 6). **Next:** the rest of stage
-3: the variables and tables that are still places in the copies of S3.EXE's
-sections (307 variables are real ones since step 8; next: the 183
-static objects that are used and have no variable yet, then the tables),
+3: the constant tables and texts that are still places in the copies of
+S3.EXE's sections (the variables are all real ones since step 8), the
+data file as a format of our own,
 lobby and fault checks on the direct build; then Stage 4 (idiomatic C++). Whole-game coverage is 92.45%
 (round done 2026-12-14; what is left is mostly dead in practice).
 
@@ -180,7 +180,7 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   reference template parameter (`S3RE_CODE_PARAM`).
 - The direct build is one program, `s3re.exe` (step 7); a LAN game on the
   direct build is identical to the original's.
-- **Real variables (step 8):** 307 `S3RE_GLOBAL`s have storage of their
+- **Real variables (step 8, done):** 316 `S3RE_GLOBAL`s have storage of their
   own in the direct build, with red zones. Five declarations were too
   small for the original's object (g_syncChecksums, g_cdAudio, g_cout,
   g_cerr, g_protectCdImage). Constants stay in the copies: the serial
@@ -188,8 +188,9 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - Eight names are parts of a larger variable (`S3RE_GLOBAL_PART`); they
   had separate storage in 61fa4f21 (wrong, fixed after it), overlaps no
   longer compile. `AiVector` starts at the vector's allocator word now.
-- The direct build no longer constructs the 3,454 static objects nothing
-  uses (`tools/unused_statics.py`): 221 C++ initializers instead of 3,675.
+- The direct build no longer constructs the 3,493 static objects nothing
+  uses (`tools/unused_statics.py`): 182 C++ initializers instead of 3,675.
+- Our copy of .data ends at its last constant: no variable is left in it.
 - `check_spells.py` / `check_save_during_run.py --host`; both identical
   to the original on the direct build.
 - Full `--test` (Debug): 2282/2282, on the build before the LAN tooling

@@ -1147,6 +1147,15 @@ S3RE_GLOBAL(g_stoppingThreads, 0x7e8c08, std::uint8_t);
 // by static initializers; Dirk\ConsoleInit.cpp).
 // The settings key: the base key 0x7a7fc8 + "\General" (initializer 0x40bb40).
 S3RE_GLOBAL(g_settingsKeyPath, 0x7a7fb8, msvc6::String);
+// The game's registry key, "Software\\BlueByte\\Siedler3\\1.0", in the three
+// source files that build key paths from it (static initializers only).
+S3RE_GLOBAL(g_settingsBaseKey, 0x7a7fc8, msvc6::String);
+S3RE_GLOBAL(g_patchBaseKey, 0x7a7838, msvc6::String);
+S3RE_GLOBAL(g_ftpBaseKey, 0x7a91e8, msvc6::String);
+// An empty 16-bit text: Dirk::CPlayer::SetType 0x49f360 and AttachNetPlayer
+// 0x49f190 reset the setup's 16-bit string +0x28 to it, chat inputs are
+// compared with it (0x419065, 0x48d7a0 and the lobby).
+S3RE_GLOBAL(g_setupWideText, 0x7a8248, const std::uint16_t[1]);
 // The value the serial number is stored in (initializer 0x40bf60; S3.EXE's
 // GOG patch renamed it, so that it is never found there).
 S3RE_GLOBAL(g_serialValueName, 0x7a7f88, msvc6::String);
@@ -1204,6 +1213,16 @@ S3RE_GLOBAL(g_defaultIndexServer, 0x7a7c98, msvc6::String);  // "siedler3svr.blu
 // The key the CD callback window's procedure looks its CCDAudio up with
 // (an HWND; the skip-list dictionary 0x7e9180 takes it by address).
 S3RE_GLOBAL(g_cdAudioWindowKey, 0x7e91f8, std::uint32_t);
+// The CD audio players by their window: a WCValSkipListDict<HWND, CCDAudio*>
+// (watcom/skiplist_base.cpp; CCDAudio::CallbackWindowProc 0x615bd0).
+S3RE_GLOBAL(g_cdAudioWindows, 0x7e9180, std::uint8_t[0x78]);
+// Static objects' "already constructed / destroyed" bits (bit 0; the
+// compiler stubs in msvc6/static_stub_*.cpp): of g_dialogFontHandles, of
+// g_cdAudioWindows, and of two statics with empty destructors.
+S3RE_GLOBAL(g_dialogFontHandlesDestroyed, 0x7a8040, std::uint8_t);
+S3RE_GLOBAL(g_cdAudioWindowsDestroyed, 0x7e9200, std::uint8_t);
+S3RE_GLOBAL(g_emptyStaticGuard1, 0x7e9724, std::uint8_t);
+S3RE_GLOBAL(g_emptyStaticGuard2, 0x7e9725, std::uint8_t);
 // (end of console-r12)
 // framework-r12: MSVCIRT's ios::basefield (a static const long: dec | oct |
 // hex; the inlined "<< hex" of CStructuredException::Describe).

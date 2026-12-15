@@ -363,7 +363,7 @@ Remove the fixed addresses one kind at a time, each with a lint in
    reserved, nothing in it"). Replay (3,000 ticks), savegame: identical
    to the original. The injected build keeps s3re_host.exe + s3re.dll.
 
-8. **Real variables (2026-12-15).** 307 of the game's variables are
+8. **Real variables (done 2026-12-15).** 316 of the game's variables are
    declared `S3RE_GLOBAL(g_x, 0x..., type)` in `game/globals.h`. In the
    injected build that is the GameGlobal it was; in the direct build each
    is a variable of ours with its own storage, defined in the generated
@@ -371,10 +371,13 @@ Remove the fixed addresses one kind at a time, each with a lint in
    check` notices when it is out of date) and filled with the original's
    initial value at startup. `VariableAddress` maps an original address
    to it, for the relocation and the generated stubs.
-   - Still places in the copies: constants and constant tables (on
-     purpose: the game's data, and the original reads past the end of
-     some, e.g. the serial check's 0x655554), import slots, arrays of
-     unknown length (`T[]`), and variables only the compiler stubs know.
+   - No variable is left in the copies: our copy of .data ends at the
+     last constant (0x7a7870, `kDataBytes`), the section's zero-filled
+     rest is not copied, and an address there that no variable covers
+     stays in the closed range (a fault, not a silent read). Still places
+     in the copies: constants and constant tables (on purpose: the game's
+     data, and the original reads past the end of some, e.g. the serial
+     check's 0x655554) and import slots.
    - A type smaller than the real object would now overwrite a
      neighbour. Each variable is followed by a red zone, checked when the
      game ends: s3re.log says "N variables checked, 0 written past their
@@ -391,21 +394,22 @@ Remove the fixed addresses one kind at a time, each with a lint in
      and its neighbours. No check had caught it. Now the generated file
      has a static_assert per variable (no overlap with the next declared
      object; parts inside their whole).
-   - **Unused static objects (done 2026-12-15).** 3,454 of the 3,637
+   - **Unused static objects (done 2026-12-15).** 3,493 of the 3,637
      objects with a static initializer (header constants repeated per
      source file: strings, ratios) have no user; `tools/unused_statics.py`
-     finds them in S3.EXE's bytes (doubt keeps an object) and writes
+     finds them in S3.EXE's bytes (doubt keeps an object, except the
+     matches listed there as checked by hand) and writes
      `re/unused_statics.txt`. The direct build leaves their initializers
-     out (`S3RE_VISIT_UNUSED` in static_init_table.cpp): 221 run instead
+     out (`S3RE_VISIT_UNUSED` in static_init_table.cpp): 182 run instead
      of 3,675. Their stub functions are still linked in, through the
      function table.
-   - Identical to the original on s3re.exe: replay (3,000 ticks),
-     savegame, random map (1,000 each), Roman spells, saving during a run,
-     all 11 menu scripts, a LAN game (1,000 ticks); after the parts fix:
-     replay and the 8-player computer game (vulcan8, 6,000 ticks).
+   - Identical to the original on s3re.exe (2026-12-15, all on the final
+     state of this step): replay (3,000 ticks), the 8-player computer game
+     (vulcan8, 6,000 ticks), savegame, random map (1,000 each), Roman
+     spells, saving during a run, all 11 menu scripts, a LAN game (600).
 
-What is left of stage 3: the variables and tables that are still places
-in the copies, the data file as a format of our own instead of S3.EXE's
+What is left of stage 3: the constant tables and texts that are still
+places in the copies, the data file as a format of our own instead of S3.EXE's
 sections, then 64-bit. Phase 2 (a portable layer
 instead of DirectX, macOS) starts from there.
 

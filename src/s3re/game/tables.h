@@ -377,10 +377,6 @@ inline constexpr GameGlobal<const std::uint8_t[16]> g_iidDirectDrawSurface3{0x65
 // wip/console-r9: GUID_SysMouse (GameConfig::DetectDirectX creates the DirectInput mouse with it).
 inline constexpr GameGlobal<const std::uint8_t[16]> g_guidSysMouse{0x65b388};
 // ---- wip/settings-load (session 58)
-// A 16-bit text Dirk::CPlayer::SetType 0x49f360 and AttachNetPlayer
-// 0x49f190 reset the setup's 16-bit string +0x28 to (zero in the image;
-// written elsewhere: 0x419065, 0x48d7a0 and the lobby).
-inline constexpr GameGlobal<const std::uint16_t[1]> g_setupWideText{0x7a8248};
 // wip/ui-gdi batch: the serial number check digit (GameConfig::SerialCheckDigit
 // 0x411fd0, a Verhoeff-like scheme over 12 positions). The tables are read
 // as one dword array each; the original indexes the position table with the

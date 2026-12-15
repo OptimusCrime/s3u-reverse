@@ -67,6 +67,15 @@ def layout_checks(rows):
             places.append((int(address, 16), name, None))
         if header == "globals.h":
             parts = PART.findall(text)
+    with open(os.path.join(GAME, "global_access.h"), encoding="utf-8") as f:
+        access = f.read()
+    end = sum(int(re.search(rf"{name} = (0x[0-9a-fA-F]+)", access).group(1), 16)
+              for name in ("kDataBegin", "kDataBytes"))
+    for header in ("globals.h", "tables.h", "texts.h", "vtables.h"):
+        with open(os.path.join(GAME, header), encoding="utf-8") as f:
+            for name, address in re.findall(r"constexpr Game\w+(?:<[^;]+?>)?\s+(\w+)\{(0x[0-9a-fA-F]+)\}", f.read()):
+                if int(address, 16) >= end:
+                    sys.exit(f"{header}: {name} {address} is beyond our copy of .data: declare it S3RE_GLOBAL")
     places.sort(key=lambda place: place[0])
     out = []
     for (address, name, kind), (following, next_name, _) in zip(places, places[1:]):

@@ -95,14 +95,14 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00403830, StaticInitEntry_7a7598)));  // 0x692114
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00403880, StaticInitEntry_7a7588)));  // 0x692118
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004038d0, StaticInitEntry_7a7578)));  // 0x69211c
-    visit(CallAddress(S3RE_CALL(0x00403920, StaticInitEntry_7a7858)));  // 0x692120
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00403920, StaticInitEntry_7a7858)));  // 0x692120
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00403970, StaticInitEntry_7a7848)));  // 0x692124
     visit(CallAddress(S3RE_CALL(0x004039c0, StaticInitEntry_7a7838)));  // 0x692128
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00403a10, StaticInitEntry_7a7828)));  // 0x69212c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00403b70, StaticInitEntry_7a7818)));  // 0x692130
     visit(CallAddress(S3RE_CALL(0x00403cd0, StaticInitEntry_7a7808)));  // 0x692134
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00403e30, StaticInitEntry_7a77f8)));  // 0x692138
-    visit(CallAddress(S3RE_CALL(0x00403e80, StaticInitEntry_7a77e8)));  // 0x69213c
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00403e80, StaticInitEntry_7a77e8)));  // 0x69213c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00403ed0, StaticInitEntry_7a77d8)));  // 0x692140
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00403f20, StaticInitEntry_7a77c8)));  // 0x692144
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00403f70, StaticInitEntry_7a77b8)));  // 0x692148
@@ -144,7 +144,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0040b300, StaticInitEntry_7a7890)));  // 0x6921d8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0040b350, StaticInitEntry_7a7880)));  // 0x6921dc
     visit(CallAddress(S3RE_CALL(0x0040b3a0, StaticInitEntry_7a7870)));  // 0x6921e0
-    visit(CallAddress(S3RE_CALL(0x0040ba40, StaticInitEntry_7a7fe8)));  // 0x6921e4
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0040ba40, StaticInitEntry_7a7fe8)));  // 0x6921e4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0040ba90, StaticInitEntry_7a7fd8)));  // 0x6921e8
     visit(CallAddress(S3RE_CALL(0x0040bae0, StaticInitEntry_7a7fc8)));  // 0x6921ec
     visit(CallAddress(S3RE_CALL(0x0040bb30, StaticInitEntry_7a7fb8)));  // 0x6921f0
@@ -202,7 +202,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     visit(CallAddress(S3RE_CALL(0x0040ce90, StaticInitEntry_7a7af0)));  // 0x6922c0
     visit(CallAddress(S3RE_CALL(0x0040ced0, StaticInitEntry_7a7a18)));  // 0x6922c4
     visit(CallAddress(S3RE_CALL(0x0040d0a0, StaticInitEntry_7a7a00)));  // 0x6922c8
-    visit(CallAddress(S3RE_CALL(0x00414bb0, StaticInitEntry_7a8228)));  // 0x6922cc
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00414bb0, StaticInitEntry_7a8228)));  // 0x6922cc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00414c00, StaticInitEntry_7a8218)));  // 0x6922d0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00414c50, StaticInitEntry_7a8208)));  // 0x6922d4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00414ca0, StaticInitEntry_7a81f8)));  // 0x6922d8
@@ -227,7 +227,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     visit(CallAddress(S3RE_CALL(0x004155c0, StaticInitEntry_7a8048)));  // 0x692324
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042b8c0, StaticInitEntry_7a83a0)));  // 0x692328
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042b910, StaticInitEntry_7a8390)));  // 0x69232c
-    visit(CallAddress(S3RE_CALL(0x0042b960, StaticInitEntry_7a8380)));  // 0x692330
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042b960, StaticInitEntry_7a8380)));  // 0x692330
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042b9b0, StaticInitEntry_7a8370)));  // 0x692334
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042bb10, StaticInitEntry_7a8360)));  // 0x692338
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042bc70, StaticInitEntry_7a8350)));  // 0x69233c
@@ -237,7 +237,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042bec0, StaticInitEntry_7a8310)));  // 0x69234c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042bf10, StaticInitEntry_7a8300)));  // 0x692350
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042bf60, StaticInitEntry_7a82f0)));  // 0x692354
-    visit(CallAddress(S3RE_CALL(0x0042bfb0, StaticInitEntry_7a82e0)));  // 0x692358
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042bfb0, StaticInitEntry_7a82e0)));  // 0x692358
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042c000, StaticInitEntry_7a82d0)));  // 0x69235c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042c050, StaticInitEntry_7a82c0)));  // 0x692360
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0042c0a0, StaticInitEntry_7a82b0)));  // 0x692364
@@ -323,7 +323,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00438670, StaticInitEntry_7a8910)));  // 0x6924a4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004387d0, StaticInitEntry_7a8900)));  // 0x6924a8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00438820, StaticInitEntry_7a88f0)));  // 0x6924ac
-    visit(CallAddress(S3RE_CALL(0x00438870, StaticInitEntry_7a88e0)));  // 0x6924b0
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00438870, StaticInitEntry_7a88e0)));  // 0x6924b0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004388c0, StaticInitEntry_7a88d0)));  // 0x6924b4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00438910, StaticInitEntry_7a88c0)));  // 0x6924b8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00438960, StaticInitEntry_7a88b0)));  // 0x6924bc
@@ -385,7 +385,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0045a030, StaticInitEntry_7a8af0)));  // 0x69259c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0045a080, StaticInitEntry_7a8ae0)));  // 0x6925a0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0045a0d0, StaticInitEntry_7a8ad0)));  // 0x6925a4
-    visit(CallAddress(S3RE_CALL(0x0045a1f0, StaticInitEntry_7a8dc0)));  // 0x6925a8
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0045a1f0, StaticInitEntry_7a8dc0)));  // 0x6925a8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0045a240, StaticInitEntry_7a8db0)));  // 0x6925ac
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0045a290, StaticInitEntry_7a8da0)));  // 0x6925b0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0045a2e0, StaticInitEntry_7a8d90)));  // 0x6925b4
@@ -523,9 +523,9 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00468f90, StaticInitEntry_7a9378)));  // 0x6927c4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004695f0, StaticInitEntry_7a9628)));  // 0x6927c8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00469640, StaticInitEntry_7a9618)));  // 0x6927cc
-    visit(CallAddress(S3RE_CALL(0x00469690, StaticInitEntry_7a9608)));  // 0x6927d0
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00469690, StaticInitEntry_7a9608)));  // 0x6927d0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004696e0, StaticInitEntry_7a95f8)));  // 0x6927d4
-    visit(CallAddress(S3RE_CALL(0x00469840, StaticInitEntry_7a95e8)));  // 0x6927d8
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00469840, StaticInitEntry_7a95e8)));  // 0x6927d8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004699a0, StaticInitEntry_7a95d8)));  // 0x6927dc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00469b00, StaticInitEntry_7a95c8)));  // 0x6927e0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00469b50, StaticInitEntry_7a95b8)));  // 0x6927e4
@@ -639,7 +639,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0049e800, StaticInitEntry_7a9af8)));  // 0x692994
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0049e850, StaticInitEntry_7a9ae8)));  // 0x692998
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0049e8a0, StaticInitEntry_7a9ad8)));  // 0x69299c
-    visit(CallAddress(S3RE_CALL(0x004a14a0, StaticInitEntry_7a9d88)));  // 0x6929a0
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004a14a0, StaticInitEntry_7a9d88)));  // 0x6929a0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004a14f0, StaticInitEntry_7a9d78)));  // 0x6929a4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004a1540, StaticInitEntry_7a9d68)));  // 0x6929a8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004a1590, StaticInitEntry_7a9d58)));  // 0x6929ac
@@ -775,7 +775,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004b4c60, StaticInitEntry_7aa350)));  // 0x692bb4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004b4cb0, StaticInitEntry_7aa340)));  // 0x692bb8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004c6330, StaticInitEntry_7aa5f0)));  // 0x692bbc
-    visit(CallAddress(S3RE_CALL(0x004c6380, StaticInitEntry_7aa5e0)));  // 0x692bc0
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004c6380, StaticInitEntry_7aa5e0)));  // 0x692bc0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004c63d0, StaticInitEntry_7aa5d0)));  // 0x692bc4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004c6420, StaticInitEntry_7aa5c0)));  // 0x692bc8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004c6580, StaticInitEntry_7aa5b0)));  // 0x692bcc
@@ -899,7 +899,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004d8f30, StaticInitEntry_7aac10)));  // 0x692da4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004d8f80, StaticInitEntry_7aac00)));  // 0x692da8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004d8fd0, StaticInitEntry_7aabf0)));  // 0x692dac
-    visit(CallAddress(S3RE_CALL(0x004d9020, StaticInitEntry_7aabe0)));  // 0x692db0
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004d9020, StaticInitEntry_7aabe0)));  // 0x692db0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004d9070, StaticInitEntry_7aabd0)));  // 0x692db4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004d90c0, StaticInitEntry_7aabc0)));  // 0x692db8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004d9110, StaticInitEntry_7aabb0)));  // 0x692dbc
@@ -952,9 +952,9 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004e5400, StaticInitEntry_7aae40)));  // 0x692e78
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004e6e00, StaticInitEntry_7ab0f0)));  // 0x692e7c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004e6e50, StaticInitEntry_7ab0e0)));  // 0x692e80
-    visit(CallAddress(S3RE_CALL(0x004e6ea0, StaticInitEntry_7ab0d0)));  // 0x692e84
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004e6ea0, StaticInitEntry_7ab0d0)));  // 0x692e84
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004e6ef0, StaticInitEntry_7ab0c0)));  // 0x692e88
-    visit(CallAddress(S3RE_CALL(0x004e7050, StaticInitEntry_7ab0b0)));  // 0x692e8c
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004e7050, StaticInitEntry_7ab0b0)));  // 0x692e8c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004e71b0, StaticInitEntry_7ab0a0)));  // 0x692e90
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004e7310, StaticInitEntry_7ab090)));  // 0x692e94
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x004e7360, StaticInitEntry_7ab080)));  // 0x692e98
@@ -1157,7 +1157,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00510a80, StaticInitEntry_7abd30)));  // 0x6931ac
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00510be0, StaticInitEntry_7abd20)));  // 0x6931b0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00510d40, StaticInitEntry_7abd10)));  // 0x6931b4
-    visit(CallAddress(S3RE_CALL(0x00510d90, StaticInitEntry_7abd00)));  // 0x6931b8
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00510d90, StaticInitEntry_7abd00)));  // 0x6931b8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00510de0, StaticInitEntry_7abcf0)));  // 0x6931bc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00510e30, StaticInitEntry_7abce0)));  // 0x6931c0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00510e80, StaticInitEntry_7abcd0)));  // 0x6931c4
@@ -1420,7 +1420,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00542540, StaticInitEntry_7acba0)));  // 0x6935c8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00542590, StaticInitEntry_7acb90)));  // 0x6935cc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005425e0, StaticInitEntry_7acb80)));  // 0x6935d0
-    visit(CallAddress(S3RE_CALL(0x00542da0, StaticInitEntry_7ace50)));  // 0x6935d4
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00542da0, StaticInitEntry_7ace50)));  // 0x6935d4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00542df0, StaticInitEntry_7ace40)));  // 0x6935d8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00542e40, StaticInitEntry_7ace30)));  // 0x6935dc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00542e90, StaticInitEntry_7ace20)));  // 0x6935e0
@@ -1442,7 +1442,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005436c0, StaticInitEntry_7acd20)));  // 0x693620
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00543710, StaticInitEntry_7acd10)));  // 0x693624
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00543760, StaticInitEntry_7acd00)));  // 0x693628
-    visit(CallAddress(S3RE_CALL(0x00545f30, StaticInitEntry_7dfd18)));  // 0x69362c
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00545f30, StaticInitEntry_7dfd18)));  // 0x69362c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00545f80, StaticInitEntry_7dfd08)));  // 0x693630
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00545fd0, StaticInitEntry_7dfcf8)));  // 0x693634
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00546020, StaticInitEntry_7dfce8)));  // 0x693638
@@ -1488,7 +1488,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00547440, StaticInitEntry_7dfdc8)));  // 0x6936d8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00547490, StaticInitEntry_7dfdb8)));  // 0x6936dc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054b320, StaticInitEntry_7e0068)));  // 0x6936e0
-    visit(CallAddress(S3RE_CALL(0x0054b370, StaticInitEntry_7e0058)));  // 0x6936e4
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054b370, StaticInitEntry_7e0058)));  // 0x6936e4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054b3c0, StaticInitEntry_7e0048)));  // 0x6936e8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054b410, StaticInitEntry_7e0038)));  // 0x6936ec
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054b570, StaticInitEntry_7e0028)));  // 0x6936f0
@@ -1509,7 +1509,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054bc40, StaticInitEntry_7dff38)));  // 0x69372c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054bc90, StaticInitEntry_7dff28)));  // 0x693730
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054bce0, StaticInitEntry_7dff18)));  // 0x693734
-    visit(CallAddress(S3RE_CALL(0x0054e7c0, StaticInitEntry_7e02e0)));  // 0x693738
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054e7c0, StaticInitEntry_7e02e0)));  // 0x693738
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054e810, StaticInitEntry_7e02d0)));  // 0x69373c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054e860, StaticInitEntry_7e02c0)));  // 0x693740
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054e8b0, StaticInitEntry_7e02b0)));  // 0x693744
@@ -1556,7 +1556,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054f960, StaticInitEntry_7e0134)));  // 0x6937e8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054f9b0, StaticInitEntry_7e0130)));  // 0x6937ec
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054fa10, StaticInitEntry_7e012c)));  // 0x6937f0
-    visit(CallAddress(S3RE_CALL(0x0054fa60, StaticInitEntry_7e0128)));  // 0x6937f4
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054fa60, StaticInitEntry_7e0128)));  // 0x6937f4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054fab0, StaticInitEntry_7e0124)));  // 0x6937f8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054fb10, StaticInitEntry_7e0120)));  // 0x6937fc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0054fb60, StaticInitEntry_7e011c)));  // 0x693800
@@ -1599,7 +1599,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00550800, StaticInitEntry_7e0088)));  // 0x693894
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00550860, StaticInitEntry_7e0084)));  // 0x693898
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005508b0, StaticInitEntry_7e0080)));  // 0x69389c
-    visit(CallAddress(S3RE_CALL(0x00551bf0, StaticInitEntry_7e0558)));  // 0x6938a0
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00551bf0, StaticInitEntry_7e0558)));  // 0x6938a0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00551c40, StaticInitEntry_7e0548)));  // 0x6938a4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00551c90, StaticInitEntry_7e0538)));  // 0x6938a8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00551ce0, StaticInitEntry_7e0528)));  // 0x6938ac
@@ -1689,7 +1689,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00553c30, StaticInitEntry_7e0300)));  // 0x6939fc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00553c90, StaticInitEntry_7e02fc)));  // 0x693a00
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00553ce0, StaticInitEntry_7e02f8)));  // 0x693a04
-    visit(CallAddress(S3RE_CALL(0x0055aca0, StaticInitEntry_7e06d0)));  // 0x693a08
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0055aca0, StaticInitEntry_7e06d0)));  // 0x693a08
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0055acf0, StaticInitEntry_7e06c0)));  // 0x693a0c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0055ad40, StaticInitEntry_7e06b0)));  // 0x693a10
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0055ad90, StaticInitEntry_7e06a0)));  // 0x693a14
@@ -2109,7 +2109,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00565e50, StaticInitEntry_7e1410)));  // 0x69408c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00565ea0, StaticInitEntry_7e1400)));  // 0x694090
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00565ef0, StaticInitEntry_7e13f0)));  // 0x694094
-    visit(CallAddress(S3RE_CALL(0x00565f40, StaticInitEntry_7e13e0)));  // 0x694098
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00565f40, StaticInitEntry_7e13e0)));  // 0x694098
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00565f90, StaticInitEntry_7e13d0)));  // 0x69409c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00565fe0, StaticInitEntry_7e13c0)));  // 0x6940a0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00566030, StaticInitEntry_7e13b0)));  // 0x6940a4
@@ -2189,7 +2189,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0056acb0, StaticInitEntry_7e1720)));  // 0x6941cc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0056ae10, StaticInitEntry_7e1710)));  // 0x6941d0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0056af70, StaticInitEntry_7e1700)));  // 0x6941d4
-    visit(CallAddress(S3RE_CALL(0x0056b0d0, StaticInitEntry_7e16f0)));  // 0x6941d8
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0056b0d0, StaticInitEntry_7e16f0)));  // 0x6941d8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0056b120, StaticInitEntry_7e16e0)));  // 0x6941dc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0056b170, StaticInitEntry_7e16d0)));  // 0x6941e0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0056b1c0, StaticInitEntry_7e16c0)));  // 0x6941e4
@@ -2446,7 +2446,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005718d0, StaticInitEntry_7e19f4)));  // 0x6945d0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00571930, StaticInitEntry_7e19f0)));  // 0x6945d4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00571980, StaticInitEntry_7e19ec)));  // 0x6945d8
-    visit(CallAddress(S3RE_CALL(0x005719d0, StaticInitEntry_7e19e8)));  // 0x6945dc
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005719d0, StaticInitEntry_7e19e8)));  // 0x6945dc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00571a30, StaticInitEntry_7e19e4)));  // 0x6945e0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00571a90, StaticInitEntry_7e19e0)));  // 0x6945e4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00571ae0, StaticInitEntry_7e19dc)));  // 0x6945e8
@@ -2740,7 +2740,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0057b3f0, StaticInitEntry_7e2510)));  // 0x694a68
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0057b440, StaticInitEntry_7e2500)));  // 0x694a6c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0057b490, StaticInitEntry_7e24f0)));  // 0x694a70
-    visit(CallAddress(S3RE_CALL(0x0057b4e0, StaticInitEntry_7e24e0)));  // 0x694a74
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0057b4e0, StaticInitEntry_7e24e0)));  // 0x694a74
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0057b530, StaticInitEntry_7e24d0)));  // 0x694a78
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0057b580, StaticInitEntry_7e24c0)));  // 0x694a7c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0057b5d0, StaticInitEntry_7e24b0)));  // 0x694a80
@@ -2821,7 +2821,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00580650, StaticInitEntry_7e2810)));  // 0x694bac
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005807b0, StaticInitEntry_7e2800)));  // 0x694bb0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00580800, StaticInitEntry_7e27f0)));  // 0x694bb4
-    visit(CallAddress(S3RE_CALL(0x00580850, StaticInitEntry_7e27e0)));  // 0x694bb8
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00580850, StaticInitEntry_7e27e0)));  // 0x694bb8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005808a0, StaticInitEntry_7e27d0)));  // 0x694bbc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005808f0, StaticInitEntry_7e27c0)));  // 0x694bc0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00580940, StaticInitEntry_7e27b0)));  // 0x694bc4
@@ -3010,7 +3010,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00584e80, StaticInitEntry_7e2c60)));  // 0x694ea0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00584ed0, StaticInitEntry_7e2c50)));  // 0x694ea4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00584f20, StaticInitEntry_7e2c40)));  // 0x694ea8
-    visit(CallAddress(S3RE_CALL(0x00584f70, StaticInitEntry_7e2c30)));  // 0x694eac
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00584f70, StaticInitEntry_7e2c30)));  // 0x694eac
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00584fc0, StaticInitEntry_7e2c20)));  // 0x694eb0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00585010, StaticInitEntry_7e2c10)));  // 0x694eb4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00585060, StaticInitEntry_7e2c00)));  // 0x694eb8
@@ -3083,7 +3083,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00586730, StaticInitEntry_7e2ae8)));  // 0x694fc4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00586790, StaticInitEntry_7e2ae4)));  // 0x694fc8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005867e0, StaticInitEntry_7e2ae0)));  // 0x694fcc
-    visit(CallAddress(S3RE_CALL(0x00586cd0, StaticInitEntry_7e2ea0)));  // 0x694fd0
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00586cd0, StaticInitEntry_7e2ea0)));  // 0x694fd0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00586d20, StaticInitEntry_7e2e90)));  // 0x694fd4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00586d70, StaticInitEntry_7e2e80)));  // 0x694fd8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00586dc0, StaticInitEntry_7e2e70)));  // 0x694fdc
@@ -3105,7 +3105,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005875f0, StaticInitEntry_7e2d70)));  // 0x69501c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00587640, StaticInitEntry_7e2d60)));  // 0x695020
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00587690, StaticInitEntry_7e2d50)));  // 0x695024
-    visit(CallAddress(S3RE_CALL(0x005876e0, StaticInitEntry_7e3120)));  // 0x695028
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005876e0, StaticInitEntry_7e3120)));  // 0x695028
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00587730, StaticInitEntry_7e3110)));  // 0x69502c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00587780, StaticInitEntry_7e3100)));  // 0x695030
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005877d0, StaticInitEntry_7e30f0)));  // 0x695034
@@ -3240,7 +3240,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058bf20, StaticInitEntry_7e32b8)));  // 0x695238
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058bf70, StaticInitEntry_7e32a8)));  // 0x69523c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058bfc0, StaticInitEntry_7e3298)));  // 0x695240
-    visit(CallAddress(S3RE_CALL(0x0058c010, StaticInitEntry_7e3678)));  // 0x695244
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058c010, StaticInitEntry_7e3678)));  // 0x695244
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058c060, StaticInitEntry_7e3668)));  // 0x695248
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058c0b0, StaticInitEntry_7e3658)));  // 0x69524c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058c100, StaticInitEntry_7e3648)));  // 0x695250
@@ -3330,8 +3330,8 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058e050, StaticInitEntry_7e3420)));  // 0x6953a0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058e0b0, StaticInitEntry_7e341c)));  // 0x6953a4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058e100, StaticInitEntry_7e3418)));  // 0x6953a8
-    visit(CallAddress(S3RE_CALL(0x0058e150, StaticInitEntry_7e33f8)));  // 0x6953ac
-    visit(CallAddress(S3RE_CALL(0x0058ee00, StaticInitEntry_7e7cb8)));  // 0x6953b0
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058e150, StaticInitEntry_7e33f8)));  // 0x6953ac
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058ee00, StaticInitEntry_7e7cb8)));  // 0x6953b0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058ee50, StaticInitEntry_7e7ca8)));  // 0x6953b4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058eea0, StaticInitEntry_7e7c98)));  // 0x6953b8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058eef0, StaticInitEntry_7e7c88)));  // 0x6953bc
@@ -3352,7 +3352,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058f6d0, StaticInitEntry_7e7b98)));  // 0x6953f8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058f720, StaticInitEntry_7e7b88)));  // 0x6953fc
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058f770, StaticInitEntry_7e7b78)));  // 0x695400
-    visit(CallAddress(S3RE_CALL(0x0058f7c0, StaticInitEntry_7e7b68)));  // 0x695404
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0058f7c0, StaticInitEntry_7e7b68)));  // 0x695404
     visit(CallAddress(S3RE_CALL(0x0058f810, StaticInitEntry_7e5ef8)));  // 0x695408
     visit(CallAddress(S3RE_CALL(0x0058f830, StaticInitEntry_7e5de8)));  // 0x69540c
     visit(CallAddress(S3RE_CALL(0x0058f850, StaticInitEntry_at_58f850)));  // 0x695410
@@ -3382,7 +3382,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00596f80, StaticInitEntry_7e7cf8)));  // 0x695470
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00596fd0, StaticInitEntry_7e7ce8)));  // 0x695474
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00597020, StaticInitEntry_7e7cd8)));  // 0x695478
-    visit(CallAddress(S3RE_CALL(0x005973d0, StaticInitEntry_7e8098)));  // 0x69547c
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005973d0, StaticInitEntry_7e8098)));  // 0x69547c
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00597420, StaticInitEntry_7e8088)));  // 0x695480
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x00597470, StaticInitEntry_7e8078)));  // 0x695484
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005974c0, StaticInitEntry_7e8068)));  // 0x695488
@@ -3538,7 +3538,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0059f110, StaticInitEntry_7e8390)));  // 0x6956e0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0059f160, StaticInitEntry_7e8380)));  // 0x6956e4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0059f1b0, StaticInitEntry_7e8370)));  // 0x6956e8
-    visit(CallAddress(S3RE_CALL(0x0059f2c0, StaticInitEntry_7e8620)));  // 0x6956ec
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0059f2c0, StaticInitEntry_7e8620)));  // 0x6956ec
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0059f310, StaticInitEntry_7e8610)));  // 0x6956f0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0059f360, StaticInitEntry_7e8600)));  // 0x6956f4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x0059f3b0, StaticInitEntry_7e85f0)));  // 0x6956f8
@@ -3627,7 +3627,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005a34a0, StaticInitEntry_7e8918)));  // 0x695844
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005a34f0, StaticInitEntry_7e8908)));  // 0x695848
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005a3540, StaticInitEntry_7e88f8)));  // 0x69584c
-    visit(CallAddress(S3RE_CALL(0x005a3590, StaticInitEntry_7e8ba8)));  // 0x695850
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005a3590, StaticInitEntry_7e8ba8)));  // 0x695850
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005a35e0, StaticInitEntry_7e8b98)));  // 0x695854
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005a3630, StaticInitEntry_7e8b88)));  // 0x695858
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005a3680, StaticInitEntry_7e8b78)));  // 0x69585c
@@ -3659,7 +3659,7 @@ void ForEachCppInitializer(void (*visit)(std::uintptr_t function)) {
     visit(CallAddress(S3RE_CALL(0x005c4390, StaticGuardEntry_5c4390)));  // 0x6958c4
     visit(CallAddress(S3RE_CALL(0x005e1160, StaticGuardEntry_5e1160)));  // 0x6958c8
     visit(CallAddress(S3RE_CALL(0x005f4800, StaticGuardEntry_5f4800)));  // 0x6958cc
-    visit(CallAddress(S3RE_CALL(0x005f5a20, StaticInitEntry_7e8dc8)));  // 0x6958d0
+    S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005f5a20, StaticInitEntry_7e8dc8)));  // 0x6958d0
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005f5a70, StaticInitEntry_7e8db8)));  // 0x6958d4
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005f5ac0, StaticInitEntry_7e8da8)));  // 0x6958d8
     S3RE_VISIT_UNUSED(CallAddress(S3RE_CALL(0x005f5b10, StaticInitEntry_7e8d98)));  // 0x6958dc
