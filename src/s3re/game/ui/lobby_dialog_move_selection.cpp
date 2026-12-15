@@ -34,6 +34,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -45,7 +46,6 @@
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_manager_members.cpp
-std::uint32_t __fastcall CLobbyManager_MoveSelection(std::uintptr_t self, void*, std::uint32_t direction);
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
@@ -96,8 +96,7 @@ std::uint32_t MoveUnderLock(std::uintptr_t self, std::uint32_t mask) {
     framework::CLock lock{};  // a Win32::CLock: the critical section's address
     lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)))));
     __try {
-        CallThis(S3RE_CALL(kMoveSelection, game::ui::CLobbyManager_MoveSelection),
-                 Field(Field(self, kSharedData), kSharedManager), mask);
+        reinterpret_cast<CLobbyManager*>(Field(Field(self, kSharedData), kSharedManager))->MoveSelection(mask);
     } __finally {
         if (AbnormalTermination()) {
             lock.Unlock();

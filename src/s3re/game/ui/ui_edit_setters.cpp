@@ -52,7 +52,6 @@ namespace s3re::game {
 // framework/framework_small.cpp
 std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
 // ui/ui_edit_text.cpp
-std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*);
 
 namespace {
 
@@ -146,7 +145,7 @@ std::uint32_t __fastcall CEditControl_SetTextW(ui::CEditControl* self, void*, co
     }
     self->cursor = current.len;
     self->first_visible = 0;
-    S3RE_CALL(kScrollToCursor, CEditControl_ScrollToCursor)(self, nullptr);
+    self->ScrollToCursor();
     const std::uintptr_t element = ElementOf(reinterpret_cast<std::uintptr_t>(self));
     return Slot<Thiscall0>(element, kInvalidateSlot)(element, nullptr);
 }

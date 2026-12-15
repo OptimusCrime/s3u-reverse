@@ -296,8 +296,8 @@ std::uint32_t __fastcall CDropdown_SetSelection(CDropdown* self, void*, std::uin
 std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items) {
     const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + dropdown::kListBox;
     CallAt(kListBoxSetItems)(list, nullptr, static_cast<std::uint32_t>(items));
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), dropdown::kListRectB) = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + dropdown::kListRectBValue);
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), dropdown::kListRectA) = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + dropdown::kListRectAValue);
+    self->list.listener = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + dropdown::kListRectBValue);
+    self->arrow.button.click_functor = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + dropdown::kListRectAValue);
     const std::uint32_t count = Field<std::uint32_t>(items, off::kVectorLength);
     const std::uintptr_t element = VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kElementVbPtr);
     if (count != 0) {

@@ -1,6 +1,6 @@
 """Lists processes a session or agent may have left running (CLAUDE.md
 "Background work"): shells (bash.exe), Python, the game and our programs
-(S3.EXE, s3re_launcher, s3re_host) and builds (cmake, MSBuild, cl).
+(S3.EXE, s3re_launcher, s3re_host, lobbyserver) and builds (cmake, MSBuild, cl).
 
 Run it before reporting that work is finished or that nothing is running,
 and after TaskStop (on Windows TaskStop can end a task's wrapper and leave
@@ -20,7 +20,8 @@ import subprocess
 import sys
 
 WATCHED = ("bash.exe", "python.exe", "S3.EXE", "s3re_launcher.exe", "s3re_host.exe", "s3re.exe", "cmake.exe",
-           "MSBuild.exe", "cl.exe", "ninja.exe", "timeout.exe")
+           "MSBuild.exe", "cl.exe", "ninja.exe", "timeout.exe",
+           "lobbyserver.exe")
 
 
 def processes():

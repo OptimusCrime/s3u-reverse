@@ -79,6 +79,7 @@
 #include "game/sound/sound_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -94,7 +95,6 @@ std::uint32_t __fastcall LobbyPlayerVector_BareResize(VectorBase* self, void*, s
 
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CLobbyManager_GetStateGroup(std::uint32_t self, void*, std::uint32_t result, std::uint32_t which);  // ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
@@ -169,7 +169,6 @@ constexpr std::uintptr_t kListInsert = 0x0060b430;            // WCIsvList::inse
 constexpr std::uintptr_t kNoOp = 0x0059f200;                  // (the Watcom exception hooks)
 constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;     // Win32::CMessagedThread::PostThreadMessage
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kLobbyGetGroup = 0x00452390;         // lobby client: (result group*, 0)
 constexpr std::uintptr_t kMemberLobbyId = 0x00618250;         // the member's +4
 constexpr std::uintptr_t kMembersResize = 0x0044d0d0;         // the members vector's resize(n)
 
@@ -533,7 +532,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
         return;
     }
     LobbyGroup group;
-    Call(CallAddress(S3RE_CALL(kLobbyGetGroup, game::ui::CLobbyManager_GetStateGroup)), self->lobby_client, U(&group), 0);
+    reinterpret_cast<CLobbyManager*>(self->lobby_client)->GetStateGroup(U(&group), 0);
     framework::UndoOnUnwind(  // state 3
         [&] {
             self->player_flags[i] = 1;

@@ -30,6 +30,7 @@
 
 #include "game/call.h"
 #include "game/tables.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -78,7 +79,7 @@ std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(
 // Purpose: Sends the lobby server an update of the hosted game's group with
 // a new game description (after a player was removed or a slot closed in
 // the game launch dialog).
-std::uint32_t __fastcall CLobbyManager_UpdateGameGroup(std::uintptr_t self, void*, std::uint32_t name,
+std::uint32_t __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, std::uint32_t name,
                                                        std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                        std::uint32_t c) {
     alignas(4) std::uint8_t description[gu::kDescriptionBytes];
@@ -93,7 +94,7 @@ std::uint32_t __fastcall CLobbyManager_UpdateGameGroup(std::uintptr_t self, void
     const std::uint32_t infoResult = CallThis(gu::kGroupInfoConstruct, Address(info));
     const std::uint32_t size = CallThis(gu::kBlockSize, CallThis(gu::kGetData, Address(description)));
     const std::uint32_t member4 = CallThis(gu::kGetMember4, CallThis(gu::kGetData, Address(description)));
-    CallThis(gu::kUpdateGroup, Field<std::uintptr_t>(self, gu::kClient), self + gu::kGameGroup, gu::kGameUpdateKind,
+    CallThis(gu::kUpdateGroup, static_cast<std::uintptr_t>(self->client), reinterpret_cast<std::uintptr_t>(self) + gu::kGameGroup, gu::kGameUpdateKind,
              Address(&texts[2]), Address(&texts[1]), Address(&texts[0]), 0u, value, infoResult, member4, size);
     // 0x455071..0x45512f: the info's host name, then the texts (last first).
     auto* hostName = reinterpret_cast<msvc6::String*>(info + gu::kInfoHostName);
@@ -106,11 +107,11 @@ std::uint32_t __fastcall CLobbyManager_UpdateGameGroup(std::uintptr_t self, void
     return CallThis(gu::kGenericDestroy, Address(description));
 }
 
-using UpdateGameGroupFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t name,
+using UpdateGameGroupFn = std::uint32_t(__fastcall*)(CLobbyManager* self, void* edx, std::uint32_t name,
                                                      std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                      std::uint32_t c);
 
-S3RE_HOOK(0x00454db0, CLobbyManager_UpdateGameGroup, UpdateGameGroupFn, Original_CLobbyManager_UpdateGameGroup,
+S3RE_HOOK(0x00454db0, CLobbyManager_UpdateGameGroup, decltype(&CLobbyManager_UpdateGameGroup), Original_CLobbyManager_UpdateGameGroup,
           CLobbyManager_UpdateGameGroup);
 
 #if S3RE_WITH_TESTS
@@ -161,7 +162,7 @@ int CompareUpdateGameGroup(test::Context& ctx, UpdateGameGroupFn ours, int cases
             for (std::uint32_t& arg : args) {
                 arg = r.Next32();
             }
-            fn(base + kThis, nullptr, args[0], args[1], args[2], args[3], args[4]);
+            fn(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, args[0], args[1], args[2], args[3], args[4]);
             return 0u;  // EAX unused by the callers
         };
     };
@@ -172,7 +173,7 @@ int CompareUpdateGameGroup(test::Context& ctx, UpdateGameGroupFn ours, int cases
 }
 
 // Wrong: passes the texts in source order.
-std::uint32_t __fastcall WrongUpdateGameGroup(std::uintptr_t self, void* edx, std::uint32_t name, std::uint32_t value,
+std::uint32_t __fastcall WrongUpdateGameGroup(CLobbyManager* self, void* edx, std::uint32_t name, std::uint32_t value,
                                               std::uint32_t b, std::uint32_t a, std::uint32_t c) {
     return CLobbyManager_UpdateGameGroup(self, edx, name, value, a, b, c);
 }

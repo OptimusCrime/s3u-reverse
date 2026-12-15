@@ -54,6 +54,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -66,11 +67,8 @@
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_manager_game_update.cpp
-std::uint32_t __fastcall CLobbyManager_UpdateGameGroup(std::uintptr_t self, void*, std::uint32_t name,
-                                                       std::uint32_t value, std::uint32_t b, std::uint32_t a,
-                                                       std::uint32_t c);
 // ui/lobby_manager_members.cpp
-std::uintptr_t __fastcall CLobbyManager_GetStateGroup(std::uintptr_t self, void*, std::uintptr_t result,
+std::uintptr_t __fastcall CLobbyManager_GetStateGroup(CLobbyManager* self, void*, std::uintptr_t result,
                                                       std::uint32_t which);
 }  // namespace s3re::game::ui
 
@@ -371,8 +369,8 @@ void UpdateLobby(std::uintptr_t self, Frame& frame, volatile int& state, bool in
             CallThis(S3RE_CALL(kComputerCount, GameSettings_ComputerPlayerCount), g_gameSettings.address());
         const std::uint32_t humans =
             CallThis(S3RE_CALL(kHumanCount, GameSettings_HumanPlayerCount), g_gameSettings.address());
-        CallThis(S3RE_CALL(kUpdateGameGroup, game::ui::CLobbyManager_UpdateGameGroup),
-                 Field(SharedData(self), kSharedLobbyManager), map, humans, computers, teams, ladder);
+        reinterpret_cast<CLobbyManager*>(Field(SharedData(self), kSharedLobbyManager))
+            ->UpdateGameGroup(map, humans, computers, teams, ladder);
         state = lockState + 2;
         if (inlineErase) {
             msvc6::detail::Erase(name, 0, msvc6::detail::Npos());

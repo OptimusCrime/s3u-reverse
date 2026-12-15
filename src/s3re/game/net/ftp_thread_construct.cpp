@@ -293,7 +293,7 @@ std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, con
     ftp->progress = 0;
     ftp->total = 0;
     ftp->done = 0;
-    (&ftp->status)->Default(reinterpret_cast<const std::uint8_t*>(&mostDerived));
+    ftp->status.Default(reinterpret_cast<const std::uint8_t*>(&mostDerived));
     const std::uint8_t uninitialized[2] = {};  // the temporaries' allocators (uninitialized in the original)
     SetStatusText(ftp, &owner, &uninitialized[0]);
     SetBaseVtables(self);

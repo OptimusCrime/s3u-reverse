@@ -127,6 +127,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -182,10 +183,8 @@ std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::
 
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CLobbyManager_TakeChatMessages(std::uint32_t self, void*, std::uint32_t result);  // ui/lobby_manager_members.cpp
 std::uint32_t __fastcall Folded_GetMember8(const void* self, void*);  // ui/lobby_manager_members.cpp
-std::uint32_t __fastcall CLobbyManager_SendGameStatus(std::uint32_t self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t e);  // ui/lobby_manager_members.cpp
-std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(std::uint32_t self, void*, std::uint32_t message);  // ui/lobby_manager_status.cpp
+std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(CLobbyManager* self, void*, std::uint32_t message);  // ui/lobby_manager_status.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -392,7 +391,7 @@ void PollChat(Cleanups& c, CLogicThread* self) {
     c.Push(kChatVectorDestroy, &messages);
     {
         VectorBase taken{};
-        const std::uint32_t result = Call(CallAddress(S3RE_CALL(kTakeChatMessages, game::ui::CLobbyManager_TakeChatMessages)), self->lobby_client, Address(&taken));
+        const std::uint32_t result = static_cast<CLobbyManager*>(self->lobby_client)->TakeChatMessages(Address(&taken));
         c.Push(kChatVectorDestroy, &taken);
         if (result != Address(&messages)) {
             Call(CallAddress(S3RE_CALL(kChatVectorResize, watcom::LobbyChatMessageVector_Resize)), &messages, 0);
@@ -557,8 +556,9 @@ void SendResult(Cleanups& c, CLogicThread* self, VectorBase* v, std::uint32_t fl
     String name{};
     const std::uint32_t result = Call(CallAddress(S3RE_CALL(kMapName, GameSettings_MapName)), &g_gameSettings, Address(&name));
     c.Push(lobby_frames::kStringDestroy, &name);
-    Call(CallAddress(S3RE_CALL(kLobbySendGameStatus, game::ui::CLobbyManager_SendGameStatus)), self->lobby_client, result, Address(v), flags, static_cast<std::uint32_t>(winner),
-         static_cast<std::uint32_t>(g_gameTick));
+    static_cast<CLobbyManager*>(self->lobby_client)
+        ->SendGameStatus(result, Address(v), flags, static_cast<std::uint32_t>(winner),
+                         static_cast<std::uint32_t>(g_gameTick));
     c.Retarget(lobby_frames::kStringTidyFree);
     msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
     c.Pop();

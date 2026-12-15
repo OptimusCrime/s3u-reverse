@@ -37,6 +37,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -48,7 +49,7 @@
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_manager_members.cpp
-std::uint32_t __fastcall CLobbyManager_JoinStateGroup(std::uintptr_t self, void*, std::uint32_t, std::uintptr_t group,
+std::uint32_t __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::uint32_t, std::uintptr_t group,
                                                       std::uint32_t flag);
 }  // namespace s3re::game::ui
 

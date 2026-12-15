@@ -123,9 +123,9 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(void* self, void
                                                                std::uint32_t partner, std::uint32_t value178,
                                                                std::uint32_t flag175) {
     PrivateChat* const chat = AsChat(self);
-    (&chat->group)->Copy(group);
+    chat->group.Copy(group);
     BuildPartner(chat, [chat, partner] {
-        (&chat->partner)->Copy(partner);
+        chat->partner.Copy(partner);
     });
     return Finish(chat, 0, static_cast<std::uint8_t>(flag175), value178);
 }
@@ -150,9 +150,9 @@ S3RE_HOOK(0x005dc660, LobbyClient_CPrivateChat_Copy, decltype(&LobbyClient_CPriv
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* /*edx*/, std::uint32_t other) {
     PrivateChat* const chat = self;
     const PrivateChat* const source = AsChat(other);
-    (&chat->group)->Copy(Word(&source->group));
+    chat->group.Copy(Word(&source->group));
     BuildPartner(chat, [chat, source] {
-        (&chat->partner)->Copy(Word(&source->partner));
+        chat->partner.Copy(Word(&source->partner));
     });
     return Finish(chat, source->flag174, source->flag175, source->unk178);
 }
@@ -177,8 +177,8 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(lobby::PrivateChat* sel
     PrivateChat* const chat = self;
     const PrivateChat* const source = AsChat(other);
     if (chat != source) {
-        (&chat->group)->Assign(Word(&source->group));
-        (&chat->partner)->Assign(Word(&source->partner));
+        chat->group.Assign(Word(&source->group));
+        chat->partner.Assign(Word(&source->partner));
         chat->flag174 = source->flag174;
         chat->flag175 = source->flag175;
         chat->unk178 = source->unk178;

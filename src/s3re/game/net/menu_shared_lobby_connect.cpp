@@ -26,6 +26,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -51,7 +52,7 @@ namespace s3re::game {
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
-std::uint32_t __fastcall CLobbyManager_Start(std::uintptr_t self, void*, const msvc6::String* playerName,
+std::uint32_t __fastcall CLobbyManager_Start(CLobbyManager* self, void*, const msvc6::String* playerName,
                                              std::uint32_t value,
                                              std::uint32_t offline);  // game/ui/lobby_manager_start.cpp
 }  // namespace s3re::game::ui
@@ -161,9 +162,8 @@ std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, vo
         (reinterpret_cast<lobby::LobbyClient*>(self->lobby_client))->NewSession();
         const std::uint32_t value =
             (reinterpret_cast<const GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))->Dword28();
-        S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(
-            self->lobby_manager, nullptr, reinterpret_cast<const msvc6::String*>(&self->player_name), value,
-            1);
+        reinterpret_cast<CLobbyManager*>(reinterpret_cast<CLobbyManager*>(self->lobby_manager))
+            ->Start(reinterpret_cast<const msvc6::String*>(&self->player_name), value, 1);
         self->online = 1;
         (reinterpret_cast<lobby::Group*>(self->lobby_group))->Clear();
     } __finally {
@@ -259,7 +259,7 @@ std::uint32_t __fastcall WrongSkipsSession(std::uint32_t self, void*) {
     lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
     AssignLocal(servers, Call0(kConfigServers, g_config.address()));
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
-    S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(shared->lobby_manager, nullptr, &shared->player_name,
+    S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(reinterpret_cast<CLobbyManager*>(shared->lobby_manager), nullptr, &shared->player_name,
                                                             value, 1);
     shared->online = 1;
     Call0(kGroupClear, Word(shared->lobby_group));
@@ -277,7 +277,7 @@ std::uint32_t __fastcall WrongLeaks(std::uint32_t self, void* edx) {
     AssignLocal(servers, Call0(kConfigServers, g_config.address()));
     Call0(kNewSession, shared->lobby_client);
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
-    S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(shared->lobby_manager, nullptr, &shared->player_name,
+    S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(reinterpret_cast<CLobbyManager*>(shared->lobby_manager), nullptr, &shared->player_name,
                                                             value, 1);
     shared->online = 1;
     Call0(kGroupClear, Word(shared->lobby_group));

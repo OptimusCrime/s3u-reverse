@@ -25,6 +25,7 @@
 
 #include "game/call.h"
 #include "game/ui/lobby_kit.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -114,7 +115,7 @@ void AssignOptionGroup(std::uintptr_t option, std::uint32_t bit) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyManager_StartGame(std::uintptr_t self, void* edx, Dword mask);
+std::uint32_t __fastcall CLobbyManager_StartGame(CLobbyManager* self, void* edx, Dword mask);
 using StartGameFn = decltype(&CLobbyManager_StartGame);
 
 S3RE_HOOK(0x00455340, CLobbyManager_StartGame, StartGameFn, Original_CLobbyManager_StartGame, CLobbyManager_StartGame);
@@ -122,7 +123,7 @@ S3RE_HOOK(0x00455340, CLobbyManager_StartGame, StartGameFn, Original_CLobbyManag
 // Purpose: Starts the lobby game: creates the group of the game's first
 // chosen option in the game group, updates the game group (no longer
 // flag 0x1000, probably "open") and remembers the game as started.
-std::uint32_t __fastcall CLobbyManager_StartGame(std::uintptr_t self, void*, Dword mask) {
+std::uint32_t __fastcall CLobbyManager_StartGame(CLobbyManager* self, void*, Dword mask) {
     alignas(4) std::uint8_t option[kGroupBytes];
     std::memset(option, 0, sizeof(option));  // CGroup() leaves bytes unset: frame leftovers in the original
     CallThis(fn::kGroupDefault, Addr(option));
@@ -132,8 +133,8 @@ std::uint32_t __fastcall CLobbyManager_StartGame(std::uintptr_t self, void*, Dwo
             break;
         }
     }
-    const Dword client = Field<Dword>(self, manager::kClient);
-    const std::uintptr_t game = self + sg::kGameGroup;
+    const Dword client = self->client;
+    const std::uintptr_t game = reinterpret_cast<std::uintptr_t>(self) + sg::kGameGroup;
     CallThis(sg::kCreateGroup, client, Addr(option), game);
     String a, b, c;
     FromEmptyText(&a);
@@ -148,8 +149,8 @@ std::uint32_t __fastcall CLobbyManager_StartGame(std::uintptr_t self, void*, Dwo
     Destroy(&c);
     Destroy(&b);
     Destroy(&a);
-    CallThis(sg::kListInsert, self + sg::kStartedList, Addr(option));
-    Field<std::uint8_t>(self, sg::kStarted) = 1;
+    CallThis(sg::kListInsert, reinterpret_cast<std::uintptr_t>(self) + sg::kStartedList, Addr(option));
+    self->game_flag821 = 1;
     CallThis(fn::kGroupDestroy, Addr(option));
     return 0;
 }
@@ -241,7 +242,7 @@ int Compare(test::Context& ctx, StartGameFn ours, int cases) {
             const Dword client = scene::SceneAt(0x100);
             std::memcpy(g_manager + manager::kClient, &client, 4);
             return scene::Run(initial, options, [&] {
-                f(Addr(g_manager), nullptr, mask);
+                f(reinterpret_cast<CLobbyManager*>(Addr(g_manager)), nullptr, mask);
                 return 0u;
             });
         };
@@ -268,14 +269,14 @@ std::uint32_t __fastcall WrongStartGame(std::uintptr_t self, void* edx, Dword ma
             top = 1u << bit;
         }
     }
-    return CLobbyManager_StartGame(self, edx, top);
+    return CLobbyManager_StartGame(reinterpret_cast<CLobbyManager*>(self), edx, top);
 }
 
 S3RE_TEST(LobbyStartGame_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyManager_StartGame, 3000), 0); }
 
 S3RE_TEST(LobbyStartGame_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongStartGame, 500) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<StartGameFn>(&WrongStartGame), 500) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

@@ -69,6 +69,7 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -82,7 +83,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game::ui {
-std::uint32_t __fastcall CLobbyManager_Update(std::uintptr_t self, void* edx,
+std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void* edx,
                                               std::uint32_t unused);  // game/ui/lobby_manager_update.cpp
 }  // namespace s3re::game::ui
 namespace s3re::game {
@@ -437,7 +438,7 @@ void UpdateSession(MenuNetThread& thread) {
         if (shared.online != 0 &&
             static_cast<std::uint8_t>((reinterpret_cast<lobby::LobbyClient*>(shared.lobby_client))->IsLoggedIn()) !=
                 0) {
-            S3RE_CALL(kLobbyManagerUpdate, ui::CLobbyManager_Update)(SharedOf(thread).lobby_manager, nullptr, 1);
+            S3RE_CALL(kLobbyManagerUpdate, ui::CLobbyManager_Update)(reinterpret_cast<CLobbyManager*>(SharedOf(thread).lobby_manager), nullptr, 1);
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 17

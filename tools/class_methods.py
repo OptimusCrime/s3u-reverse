@@ -178,6 +178,8 @@ CLASSES = [
           "game/ui/text_button_methods.h"),
     Class("CDropdown", "CDropdown", "s3re::game", "game/ui/controls_layout.h",
           "game/ui/dropdown_methods.h"),
+    Class("CLobbyManager", "CLobbyManager", "s3re::game", "game/ui/lobby_manager_layout.h",
+          "game/ui/lobby_manager_methods.h"),
     Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
     Class("String", "String", "s3re::msvc6", "msvc6/string.h", "msvc6/string_methods.h"),
     Class("WString", "WString", "s3re::msvc6", "msvc6/wstring.h", "msvc6/wstring_methods.h"),

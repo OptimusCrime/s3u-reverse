@@ -74,7 +74,6 @@ namespace s3re::game {
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void*, void* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
 watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings* self, void*, watcom::VectorBase* result);  // ui/game_settings_ids.cpp
-DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);  // ui/game_settings_players.cpp
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 
 namespace {
@@ -159,7 +158,7 @@ void AppendPlayerName(String* message, std::uint32_t index) {
     S3RE_CALL_AS(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1, ThisArgFn)(Settings(), nullptr, reinterpret_cast<std::uintptr_t>(&ids));
     const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&ids)->Index(index);
     const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data + at * 4));
-    auto* setup = reinterpret_cast<lobby::Group*>(S3RE_CALL_AS(kPlayerSetupById, GameSettings_PlayerSetupById, ThisArgFn)(Settings(), nullptr, id));
+    auto* setup = reinterpret_cast<lobby::Group*>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetupById(id));
     String name;
     (setup)->GetText(reinterpret_cast<std::uintptr_t>(&name));
     String line;

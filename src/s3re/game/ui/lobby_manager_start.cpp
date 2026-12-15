@@ -27,6 +27,7 @@
 
 #include "game/call.h"
 #include "game/tables.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -74,15 +75,15 @@ std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args)
 // Purpose: Starts the lobby screen for a player: remembers the player's name
 // and a config value, then enters the lobby state (or, offline, only marks
 // the state).
-std::uint32_t __fastcall CLobbyManager_Start(std::uintptr_t self, void*, const msvc6::String* playerName,
+std::uint32_t __fastcall CLobbyManager_Start(CLobbyManager* self, void*, const msvc6::String* playerName,
                                              std::uint32_t value, std::uint32_t offline) {
     // 0x450e7d..0x450f39: the name, an inlined assign(*playerName, 0, npos).
-    msvc6::String_AssignSubstr(&Field<msvc6::String>(self, start::kPlayerName), nullptr, playerName, 0,
+    msvc6::String_AssignSubstr(&self->player_name, nullptr, playerName, 0,
                                g_stringNpos.get());
-    Field<std::uint32_t>(self, start::kConfigValue) = value;
+    self->chat_count = value;
     if (static_cast<std::uint8_t>(offline) != 0) {
-        Field<std::uint32_t>(self, start::kState) = start::kStateLobby;  // 0x4510d9
-        return self;
+        self->state = start::kStateLobby;  // 0x4510d9
+        return reinterpret_cast<std::uintptr_t>(self);
     }
     // 0x450f59..0x451022: an empty text (from "" through two empty temporaries).
     msvc6::String text;
@@ -91,7 +92,7 @@ std::uint32_t __fastcall CLobbyManager_Start(std::uintptr_t self, void*, const m
     // 0x451027..0x45105e: ChangeState(1, group, &text) with a default group.
     alignas(4) std::uint8_t group[start::kGroupBytes];
     const std::uint32_t constructed = CallThis(start::kGroupConstruct, reinterpret_cast<std::uintptr_t>(group));
-    CallThis(start::kChangeState, self, start::kStateLobby, constructed, reinterpret_cast<std::uintptr_t>(&text));
+    CallThis(start::kChangeState, reinterpret_cast<std::uintptr_t>(self), start::kStateLobby, constructed, reinterpret_cast<std::uintptr_t>(&text));
     CallThis(start::kGroupDestroy, reinterpret_cast<std::uintptr_t>(group));
     // 0x451063..0x4510d2: an inlined text.erase(0, npos), then the text freed.
     msvc6::String_Split(&text, nullptr);
@@ -108,13 +109,13 @@ std::uint32_t __fastcall CLobbyManager_Start(std::uintptr_t self, void*, const m
         }
     }
     msvc6::String_Tidy(&text, nullptr, 1);
-    return self;
+    return reinterpret_cast<std::uintptr_t>(self);
 }
 
-using StartFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const msvc6::String* playerName,
+using StartFn = std::uint32_t(__fastcall*)(CLobbyManager* self, void* edx, const msvc6::String* playerName,
                                            std::uint32_t value, std::uint32_t offline);
 
-S3RE_HOOK(0x00450e60, CLobbyManager_Start, StartFn, Original_CLobbyManager_Start, CLobbyManager_Start);
+S3RE_HOOK(0x00450e60, CLobbyManager_Start, decltype(&CLobbyManager_Start), Original_CLobbyManager_Start, CLobbyManager_Start);
 
 #if S3RE_WITH_TESTS
 // ---- tests
@@ -204,7 +205,7 @@ int CompareStart(test::Context& ctx, StartFn ours, int cases) {
             return [fn, source](std::uintptr_t base, test::Rng& r) {
                 const std::uint32_t value = r.Next32();
                 const std::uint32_t offline = Offline(r);
-                fn(base + kThis, nullptr, reinterpret_cast<const msvc6::String*>(base + source), value, offline);
+                fn(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, reinterpret_cast<const msvc6::String*>(base + source), value, offline);
                 return 0u;  // EAX unused by the callers
             };
         };
@@ -219,14 +220,14 @@ int CompareStart(test::Context& ctx, StartFn ours, int cases) {
 }
 
 // Wrong: enters state 2 instead of 1.
-std::uint32_t __fastcall WrongStart(std::uintptr_t self, void* edx, const msvc6::String* playerName,
+std::uint32_t __fastcall WrongStart(CLobbyManager* self, void* edx, const msvc6::String* playerName,
                                     std::uint32_t value, std::uint32_t offline) {
     if (static_cast<std::uint8_t>(offline) != 0) {
         return CLobbyManager_Start(self, edx, playerName, value, offline);
     }
     CLobbyManager_Start(self, edx, playerName, value, 1);
-    Field<std::uint32_t>(self, start::kState) += 1;
-    return self;
+    self->state += 1;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 }  // namespace

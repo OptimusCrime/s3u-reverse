@@ -58,6 +58,7 @@
 // title string and its temporaries (freed before the function returns;
 // ours 0).
 
+#include "game/ui/lobby_manager_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/framework/exception_strings.h"
@@ -103,8 +104,6 @@ std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game::ui {
-std::uintptr_t __fastcall CLobbyManager_Construct(std::uintptr_t self, void*,
-                                                  std::uint32_t client);  // ui/lobby_manager_constructor.cpp
 }  // namespace s3re::game::ui
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -527,7 +526,7 @@ void CreateLobby(ConsoleThreadFields* self) {
         }
         if (self->lobby_manager == 0) {
             self->lobby_manager = NewObject(kLobbyManagerBytes, [self](std::uint32_t block) {
-                return CallThis(S3RE_CALL(kLobbyManager, ui::CLobbyManager_Construct), block, self->lobby);
+                return reinterpret_cast<CLobbyManager*>(block)->Construct(self->lobby);
             });
             if (self->lobby_manager == 0) {
                 ThrowOutOfMemory(texts::kLpLobbyManager, kLineLobbyManager);

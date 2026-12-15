@@ -64,7 +64,6 @@ namespace s3re::game {
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
-void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 std::uint32_t __fastcall GfxDword_IsValid(void* self, void*);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
@@ -734,8 +733,8 @@ void QueueSequence(Drawing& d) {
             static_cast<std::uint8_t>((reinterpret_cast<sound::CSoundData*>(d.self->sound))->IsEnabled()) != 0 &&
             S3RE_CALL_AS(kIsNearView, Render_IsNearView, Arg2Fn)(d.self, nullptr, d.x, d.y) != 0 &&
             static_cast<std::uint8_t>((reinterpret_cast<sound::CSoundData*>(d.self->sound))->IsEnabled()) != 0) {
-            auto* effect = reinterpret_cast<framework::CSoundEffect*>(S3RE_CALL_AS(
-                kSoundGetEffect, CSoundData_GetEffect, Arg2Fn)(d.self->sound, nullptr, sound, 0xffffffffu));
+            auto* effect = reinterpret_cast<framework::CSoundEffect*>(
+                reinterpret_cast<sound::CSoundData*>(d.self->sound)->GetEffect(sound, 0xffffffffu));
             (effect)->Play(0, 0, 0);
         }
     }

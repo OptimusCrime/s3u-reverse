@@ -31,6 +31,7 @@
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -129,7 +130,7 @@ void ResetSelection(std::uintptr_t self) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyManager_EnterState(std::uintptr_t self, void* edx, Dword state, Dword group,
+std::uint32_t __fastcall CLobbyManager_EnterState(CLobbyManager* self, void* edx, Dword state, Dword group,
                                                   Dword name);
 using EnterStateFn = decltype(&CLobbyManager_EnterState);
 
@@ -138,8 +139,8 @@ S3RE_HOOK(0x00451160, CLobbyManager_EnterState, EnterStateFn, Original_CLobbyMan
 
 // Purpose: Switches the lobby manager to another screen state (or one back)
 // and resets that state's group slot to a fresh group.
-std::uint32_t __fastcall CLobbyManager_EnterState(std::uintptr_t self, void*, Dword state, Dword group, Dword name) {
-    Dword& current = Field<Dword>(self, manager::kState);
+std::uint32_t __fastcall CLobbyManager_EnterState(CLobbyManager* self, void*, Dword state, Dword group, Dword name) {
+    Dword& current = self->state;
     if (state != es::kBack) {
         current = state;
     } else {
@@ -157,7 +158,7 @@ std::uint32_t __fastcall CLobbyManager_EnterState(std::uintptr_t self, void*, Dw
             current = 2;
             break;
         case 5:
-            current = Field<Dword>(self, es::kSavedState);
+            current = self->start_mode;
             break;
         default: {
             S3RE_CALL(es::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidZone, texts::kLobbyManagerFile,
@@ -168,49 +169,49 @@ std::uint32_t __fastcall CLobbyManager_EnterState(std::uintptr_t self, void*, Dw
     }
     switch (current) {
     case 1:
-        SetNewGroup(self, {1, es::kSlotState1, Make::kTidy, Make::kTidy, Make::kTidy, End::kErase, End::kErase,
+        SetNewGroup(reinterpret_cast<std::uintptr_t>(self), {1, es::kSlotState1, Make::kTidy, Make::kTidy, Make::kTidy, End::kErase, End::kErase,
                            End::kErase, End::kErase});
-        ResetSelection(self);
+        ResetSelection(reinterpret_cast<std::uintptr_t>(self));
         break;
     case 2: {
-        SetNewGroup(self, {2, es::kSlotState2, Make::kTidy, Make::kTidy, Make::kDefault, End::kDestructor,
+        SetNewGroup(reinterpret_cast<std::uintptr_t>(self), {2, es::kSlotState2, Make::kTidy, Make::kTidy, Make::kDefault, End::kDestructor,
                            End::kErase, End::kErase, End::kErase});
         String empty;
         MakeEmpty(&empty, Make::kDefault);
-        CallThis(es::kSetGroup, self, self + es::kSlotState2b, self + es::kGroupB7c, Addr(&empty));
+        CallThis(es::kSetGroup, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + es::kSlotState2b, reinterpret_cast<std::uintptr_t>(self) + es::kGroupB7c, Addr(&empty));
         EraseAndTidy(&empty);
-        CallThis(fn::kGroupClear, self + es::kLastChatGroup);
+        CallThis(fn::kGroupClear, reinterpret_cast<std::uintptr_t>(self) + es::kLastChatGroup);
         break;
     }
     case 3:
         if ((CallThis(fn::kGroupIsValid, group) & 0xff) != 0) {
-            CallThis(es::kSetGroup, self, self + es::kSlotChat, group, name);
-            msvc6::String_AssignSubstr(&Field<String>(self, es::kLastChatName), nullptr,
+            CallThis(es::kSetGroup, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + es::kSlotChat, group, name);
+            msvc6::String_AssignSubstr(&self->last_chat_name, nullptr,
                                        reinterpret_cast<const String*>(static_cast<std::uintptr_t>(name)), 0,
                                        msvc6::detail::Npos());
         } else {
-            CallThis(es::kSetGroup, self, self + es::kSlotChat, self + es::kLastChatGroup,
-                     self + es::kLastChatName);
+            CallThis(es::kSetGroup, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + es::kSlotChat, reinterpret_cast<std::uintptr_t>(self) + es::kLastChatGroup,
+                     reinterpret_cast<std::uintptr_t>(self) + es::kLastChatName);
         }
         break;
     case 4:
-        SetNewGroup(self, {3, es::kSlotState4, Make::kDefault, Make::kDefault, Make::kDefault, End::kDestructor,
+        SetNewGroup(reinterpret_cast<std::uintptr_t>(self), {3, es::kSlotState4, Make::kDefault, Make::kDefault, Make::kDefault, End::kDestructor,
                            End::kErase, End::kErase, End::kErase});
-        CallThis(es::kSetOptionMask, self, Field<Dword>(self, es::kOptionMask));
+        CallThis(es::kSetOptionMask, reinterpret_cast<std::uintptr_t>(self), self->option_mask);
         break;
     case 5: {
         String empty;
         FromEmptyText(&empty);
-        CallThis(es::kSetGroup, self, self + es::kSlotGame, group, Addr(&empty));
+        CallThis(es::kSetGroup, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + es::kSlotGame, group, Addr(&empty));
         EraseAndTidy(&empty);
         if ((CallThis(fn::kGroupIsValid, group) & 0xff) == 0) {
-            Field<std::uint8_t>(self, es::kGameValid) = 0;
+            self->game_flag820 = 0;
         }
         break;
     }
     case 6:
-        ResetSelection(self);
-        SetNewGroup(self, {4, es::kSlotState6, Make::kFromChars, Make::kFromChars, Make::kFromChars,
+        ResetSelection(reinterpret_cast<std::uintptr_t>(self));
+        SetNewGroup(reinterpret_cast<std::uintptr_t>(self), {4, es::kSlotState6, Make::kFromChars, Make::kFromChars, Make::kFromChars,
                            End::kDestructor, End::kErase, End::kDestructor, End::kDestructor});
         break;
     default:
@@ -301,7 +302,7 @@ int Compare(test::Context& ctx, EnterStateFn ours, int cases) {
             return scene::Run(initial, options, [&] {
                 String name;
                 msvc6::String_FromChars(&name, nullptr, "Raum", nameLength);
-                f(Addr(g_manager), nullptr, state, scene::SceneAt(kGroupAt), Addr(&name));
+                f(reinterpret_cast<CLobbyManager*>(Addr(g_manager)), nullptr, state, scene::SceneAt(kGroupAt), Addr(&name));
                 msvc6::String_Tidy(&name, nullptr, 1);
                 return 0u;
             });
@@ -331,14 +332,14 @@ std::uint32_t __fastcall WrongEnterState(std::uintptr_t self, void* edx, Dword s
     if (state == es::kBack && Field<Dword>(self, manager::kState) == 3) {
         state = 1;
     }
-    return CLobbyManager_EnterState(self, edx, state, group, name);
+    return CLobbyManager_EnterState(reinterpret_cast<CLobbyManager*>(self), edx, state, group, name);
 }
 
 S3RE_TEST(LobbyEnterState_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyManager_EnterState, 3000), 0); }
 
 S3RE_TEST(LobbyEnterState_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongEnterState, 500) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<EnterStateFn>(&WrongEnterState), 500) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

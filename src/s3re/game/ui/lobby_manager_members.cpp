@@ -98,6 +98,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "msvc6/string.h"
 #include "game/vtables.h"
@@ -286,81 +287,81 @@ std::int32_t CheckIndex(std::uintptr_t vector, std::int32_t index, std::uint32_t
 
 // Purpose: Clears the lobby manager's suspended flag (probably set while a
 // dialog of its own is open).
-std::uint32_t __fastcall CLobbyManager_ClearSuspended(std::uintptr_t self, void*) {
-    Field<std::uint32_t>(self, lm::kSuspended) = 0;
+std::uint32_t __fastcall CLobbyManager_ClearSuspended(CLobbyManager* self, void*) {
+    self->suspended = 0;
     return 0;  // EAX untouched (undefined)
 }
 
 // Purpose: Makes one of the manager's group records the given group and
 // joins it on the lobby server.
-std::uint32_t __fastcall CLobbyManager_SetGroup(std::uintptr_t self, void*, std::uintptr_t group,
+std::uint32_t __fastcall CLobbyManager_SetGroup(CLobbyManager* self, void*, std::uintptr_t group,
                                                 std::uintptr_t newGroup, std::uint32_t flag) {
     if (static_cast<std::uint8_t>(CallThis(callee::kGroupEquals, group, newGroup)) == 0) {
         CallThis(callee::kGroupAssign, group, newGroup);
     }
     std::uint32_t eax = CallThis(callee::kGroupIsValid, group);
     if (static_cast<std::uint8_t>(eax) != 0) {
-        eax = CallThis(callee::kJoinGroup, Field<std::uintptr_t>(self, lm::kClient), group, flag);
+        eax = CallThis(callee::kJoinGroup, static_cast<std::uintptr_t>(self->client), group, flag);
     }
     return eax;
 }
 
 // Purpose: Leaves a group on the lobby server and clears the record.
-std::uint32_t __fastcall CLobbyManager_ReleaseGroup(std::uintptr_t self, void*, std::uintptr_t group) {
+std::uint32_t __fastcall CLobbyManager_ReleaseGroup(CLobbyManager* self, void*, std::uintptr_t group) {
     if (static_cast<std::uint8_t>(CallThis(callee::kGroupIsValid, group)) != 0) {
-        CallThis(callee::kLeaveGroup, Field<std::uintptr_t>(self, lm::kClient), group);
+        CallThis(callee::kLeaveGroup, static_cast<std::uintptr_t>(self->client), group);
     }
     return CallThis(callee::kGroupClear, group);
 }
 
 // Purpose: Leaves a lobby state (lobby, group list, chat, game...):
 // releases the groups that state joined and resets its selection.
-std::uint32_t __fastcall CLobbyManager_LeaveState(std::uintptr_t self, void*, std::uint32_t state) {
-    auto release = [&](std::uintptr_t group) { return CallThis(callee::kReleaseGroup, self, group); };
+std::uint32_t __fastcall CLobbyManager_LeaveState(CLobbyManager* self, void*, std::uint32_t state) {
+    auto release = [&](std::uintptr_t group) { return CallThis(callee::kReleaseGroup, reinterpret_cast<std::uintptr_t>(self), group); };
     auto resetSelection = [&] {
-        Field<std::uint32_t>(self, lm::kSelectedIndex) = kNone;
-        Field<std::uint32_t>(self, lm::kSelectedKey) = kNone;
-        Field<std::uint8_t>(self, lm::kSelectionChanged) = 1;
+        self->selected_index = kNone;
+        self->selected_key = kNone;
+        self->selection_changed = 1;
     };
     switch (state) {
     case kStateLobby:
         resetSelection();
-        return release(self + lm::kLobbyGroup);
+        return release(reinterpret_cast<std::uintptr_t>(self) + lm::kLobbyGroup);
     case kStateGroups:
-        CallThis(callee::kGroupAssign, self + lm::kSavedGroupB7c, self + lm::kGroup258);
-        release(self + lm::kGroup258);
-        return release(self + lm::kGroup13c);
+        CallThis(callee::kGroupAssign, reinterpret_cast<std::uintptr_t>(self) + lm::kSavedGroupB7c, reinterpret_cast<std::uintptr_t>(self) + lm::kGroup258);
+        release(reinterpret_cast<std::uintptr_t>(self) + lm::kGroup258);
+        return release(reinterpret_cast<std::uintptr_t>(self) + lm::kGroup13c);
     case kStateChat: {
-        CallThis(callee::kGroupAssign, self + lm::kSavedGroupC98, self + lm::kChatGroup);
-        const std::uint32_t eax = release(self + lm::kChatGroup);
-        Field<std::uint32_t>(self, lm::kStartMode) = state;
+        CallThis(callee::kGroupAssign, reinterpret_cast<std::uintptr_t>(self) + lm::kSavedGroupC98, reinterpret_cast<std::uintptr_t>(self) + lm::kChatGroup);
+        const std::uint32_t eax = release(reinterpret_cast<std::uintptr_t>(self) + lm::kChatGroup);
+        self->start_mode = state;
         return eax;
     }
     case kStateGroupList: {
-        const std::uintptr_t groups = self + lm::kGroupVector;
+        const std::uintptr_t groups = reinterpret_cast<std::uintptr_t>(self) + lm::kGroupVector;
         for (std::uint32_t i = 0; i < Field<std::uint32_t>(groups, vec::kLength); ++i) {
             const std::int32_t index = CheckIndex(groups, static_cast<std::int32_t>(i), callee::kGroupBareResize);
             release(Field<std::uintptr_t>(groups, vec::kData) + static_cast<std::uint32_t>(index) * vec::kGroupBytes);
         }
         CallThis(callee::kGroupBareResize, groups, 0u);
         Field<std::uint32_t>(groups, vec::kLength) = 0;
-        const std::uint32_t eax = release(self + lm::kGroup5ac);
-        Field<std::uint32_t>(self, lm::kStartMode) = state;
+        const std::uint32_t eax = release(reinterpret_cast<std::uintptr_t>(self) + lm::kGroup5ac);
+        self->start_mode = state;
         return eax;
     }
     case kStateGame: {
-        release(self + lm::kGameGroup);
-        const std::uintptr_t groups = self + lm::kGroupVector804;
+        release(reinterpret_cast<std::uintptr_t>(self) + lm::kGameGroup);
+        const std::uintptr_t groups = reinterpret_cast<std::uintptr_t>(self) + lm::kGroupVector804;
         CallThis(callee::kGroupBareResize, groups, 0u);
         Field<std::uint32_t>(groups, vec::kLength) = 0;
         constexpr std::uint32_t kStatusDelay = 60000;
-        return CallThis(callee::kClientForward, Field<std::uintptr_t>(self, lm::kClient), kStatusDelay);
+        return CallThis(callee::kClientForward, static_cast<std::uintptr_t>(self->client), kStatusDelay);
     }
     case kStateGameSetup:
         resetSelection();
-        release(self + lm::kGroupA5c);
-        release(self + lm::kGroup940);
-        return release(self + lm::kGroup824);
+        release(reinterpret_cast<std::uintptr_t>(self) + lm::kGroupA5c);
+        release(reinterpret_cast<std::uintptr_t>(self) + lm::kGroup940);
+        return release(reinterpret_cast<std::uintptr_t>(self) + lm::kGroup824);
     default:
         return state - 1;
     }
@@ -368,38 +369,38 @@ std::uint32_t __fastcall CLobbyManager_LeaveState(std::uintptr_t self, void*, st
 
 // Purpose: Switches the lobby screen to another state (unless suspended
 // or already there).
-std::uint32_t __fastcall CLobbyManager_ChangeState(std::uintptr_t self, void*, std::uint32_t state, std::uint32_t a,
+std::uint32_t __fastcall CLobbyManager_ChangeState(CLobbyManager* self, void*, std::uint32_t state, std::uint32_t a,
                                                    std::uint32_t b) {
-    std::uint32_t eax = Field<std::uint32_t>(self, lm::kSuspended);
+    std::uint32_t eax = self->suspended;
     if (eax != 0) {
         return eax;
     }
-    eax = Field<std::uint32_t>(self, lm::kState);
+    eax = self->state;
     if (state == eax) {
         return eax;
     }
-    CallThis(callee::kLeaveState, self, eax);
-    return CallThis(callee::kEnterState, self, state, a, b);
+    CallThis(callee::kLeaveState, reinterpret_cast<std::uintptr_t>(self), eax);
+    return CallThis(callee::kEnterState, reinterpret_cast<std::uintptr_t>(self), state, a, b);
 }
 
 // Purpose: Moves a group record to another group: leaves the old one and
 // joins the new one, unless they are the same.
-std::uint32_t __fastcall CLobbyManager_SwitchGroup(std::uintptr_t self, void*, std::uintptr_t newGroup,
+std::uint32_t __fastcall CLobbyManager_SwitchGroup(CLobbyManager* self, void*, std::uintptr_t newGroup,
                                                    std::uintptr_t group, std::uint32_t flag) {
     std::uint32_t eax = CallThis(callee::kGroupEquals, group, newGroup);
     if (static_cast<std::uint8_t>(eax) == 0) {
-        CallThis(callee::kReleaseGroup, self, group);
-        eax = CallThis(callee::kSetGroup, self, group, newGroup, flag);
+        CallThis(callee::kReleaseGroup, reinterpret_cast<std::uintptr_t>(self), group);
+        eax = CallThis(callee::kSetGroup, reinterpret_cast<std::uintptr_t>(self), group, newGroup, flag);
     }
     return eax;
 }
 
 // Purpose: Returns a copy of the group the current lobby state shows
 // (`which` picks one of two in the states with two).
-std::uintptr_t __fastcall CLobbyManager_GetStateGroup(std::uintptr_t self, void*, std::uintptr_t result,
+std::uintptr_t __fastcall CLobbyManager_GetStateGroup(CLobbyManager* self, void*, std::uintptr_t result,
                                                       std::uint32_t which) {
     std::int32_t group = -1;
-    switch (Field<std::uint32_t>(self, lm::kState)) {
+    switch (self->state) {
     case kStateLobby: group = lm::kLobbyGroup; break;
     case kStateGroups: group = which == 1 ? lm::kGroup13c : which == 2 ? lm::kGroup258 : lm::kChatGroup; break;
     case kStateChat: group = lm::kChatGroup; break;
@@ -411,28 +412,28 @@ std::uintptr_t __fastcall CLobbyManager_GetStateGroup(std::uintptr_t self, void*
     if (group < 0) {
         CallThis(callee::kGroupDefault, result);
     } else {
-        CallThis(callee::kGroupCopy, result, self + group);
+        CallThis(callee::kGroupCopy, result, reinterpret_cast<std::uintptr_t>(self) + group);
     }
     return result;
 }
 
 // Purpose: Sends a chat line to the current chat group, unless suspended.
-std::uint32_t __fastcall CLobbyManager_SendGroupChat(std::uintptr_t self, void*, std::uint32_t text) {
-    std::uint32_t eax = Field<std::uint32_t>(self, lm::kSuspended);
+std::uint32_t __fastcall CLobbyManager_SendGroupChat(CLobbyManager* self, void*, std::uint32_t text) {
+    std::uint32_t eax = self->suspended;
     if (eax != 0) {
         return eax;
     }
-    eax = CallThis(callee::kIsSet, self + lm::kChatGroup);
+    eax = CallThis(callee::kIsSet, reinterpret_cast<std::uintptr_t>(self) + lm::kChatGroup);
     if (static_cast<std::uint8_t>(eax) != 0) {
-        eax = CallThis(callee::kSendChatMessage, Field<std::uintptr_t>(self, lm::kClient), self + lm::kChatGroup, text);
+        eax = CallThis(callee::kSendChatMessage, static_cast<std::uintptr_t>(self->client), reinterpret_cast<std::uintptr_t>(self) + lm::kChatGroup, text);
     }
     return eax;
 }
 
 // Purpose: Hands the chat messages received since the last call to the
 // lobby screen: moves the message vector into *result and empties it.
-std::uintptr_t __fastcall CLobbyManager_TakeChatMessages(std::uintptr_t self, void*, std::uintptr_t result) {
-    const std::uintptr_t messages = self + lm::kChatMessages;
+std::uintptr_t __fastcall CLobbyManager_TakeChatMessages(CLobbyManager* self, void*, std::uintptr_t result) {
+    const std::uintptr_t messages = reinterpret_cast<std::uintptr_t>(self) + lm::kChatMessages;
     // A temporary copy (WCValOrderedVector<CChatMessage>, 0x1c bytes).
     alignas(4) std::uint8_t temporaryBytes[0x1c];
     const auto temporary = reinterpret_cast<std::uintptr_t>(temporaryBytes);
@@ -467,99 +468,99 @@ std::uintptr_t __fastcall CLobbyManager_TakeChatMessages(std::uintptr_t self, vo
 
 // Purpose: Sends the game's status (players, map...) to the lobby server
 // for the game group.
-std::uint32_t __fastcall CLobbyManager_SendGameStatus(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall CLobbyManager_SendGameStatus(CLobbyManager* self, void*, std::uint32_t a, std::uint32_t b,
                                                       std::uint32_t c, std::uint32_t d, std::uint32_t e) {
-    return CallThis(callee::kSendGameStatus, Field<std::uintptr_t>(self, lm::kClient), self + lm::kGameGroup, a, b,
+    return CallThis(callee::kSendGameStatus, static_cast<std::uintptr_t>(self->client), reinterpret_cast<std::uintptr_t>(self) + lm::kGameGroup, a, b,
                     c, d, e);
 }
 
 // Purpose: Whether the game flag 0x400 of the game group can be toggled
 // (probably: in a game, flag +0x820 set, the group valid).
-std::uint32_t __fastcall CLobbyManager_CanToggleGameFlag(std::uintptr_t self, void*) {
-    std::uint32_t eax = Field<std::uint32_t>(self, lm::kState);
+std::uint32_t __fastcall CLobbyManager_CanToggleGameFlag(CLobbyManager* self, void*) {
+    std::uint32_t eax = self->state;
     if (eax != kStateGame) {
         return eax & 0xffffff00u;
     }
-    eax = (eax & 0xffffff00u) | Field<std::uint8_t>(self, lm::kGameFlag820);
+    eax = (eax & 0xffffff00u) | self->game_flag820;
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = CallThis(callee::kGroupFlags, self + lm::kGameGroup);
+    eax = CallThis(callee::kGroupFlags, reinterpret_cast<std::uintptr_t>(self) + lm::kGameGroup);
     if ((eax & kGroupFlagToggle) == 0) {
         return eax & 0xffffff00u;
     }
-    eax = CallThis(callee::kGroupIsValid, self + lm::kGameGroup);
+    eax = CallThis(callee::kGroupIsValid, reinterpret_cast<std::uintptr_t>(self) + lm::kGameGroup);
     return (eax & 0xffffff00u) | (static_cast<std::uint8_t>(eax) != 0 ? 1u : 0u);
 }
 
 // Purpose: Whether the game can be started (probably: in a game, flags
 // +0x820 set and +0x821 clear, the game group valid with flag 0x400, and
 // either flag 0x1000 or start mode 3).
-std::uint32_t __fastcall CLobbyManager_CanStartGame(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CLobbyManager_CanStartGame(CLobbyManager* self, void*) {
     // EAX's upper bytes are undefined where the original only sets AL.
-    if (Field<std::uint32_t>(self, lm::kState) != kStateGame) {
+    if (self->state != kStateGame) {
         return 0;
     }
-    std::uint32_t eax = Field<std::uint8_t>(self, lm::kGameFlag820);
+    std::uint32_t eax = self->game_flag820;
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = (eax & 0xffffff00u) | Field<std::uint8_t>(self, lm::kGameFlag821);
+    eax = (eax & 0xffffff00u) | self->game_flag821;
     if (static_cast<std::uint8_t>(eax) != 0) {
         return eax & 0xffffff00u;
     }
-    eax = CallThis(callee::kGroupIsValid, self + lm::kGameGroup);
+    eax = CallThis(callee::kGroupIsValid, reinterpret_cast<std::uintptr_t>(self) + lm::kGameGroup);
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = CallThis(callee::kGroupFlags, self + lm::kGameGroup);
+    eax = CallThis(callee::kGroupFlags, reinterpret_cast<std::uintptr_t>(self) + lm::kGameGroup);
     if ((eax & kGroupFlagToggle) == 0) {
         return eax & 0xffffff00u;
     }
-    eax = CallThis(callee::kGroupFlags, self + lm::kGameGroup);
+    eax = CallThis(callee::kGroupFlags, reinterpret_cast<std::uintptr_t>(self) + lm::kGameGroup);
     if ((eax & kGroupFlagReady) != 0) {
         return (eax & 0xffffff00u) | 1u;
     }
-    eax = Field<std::uint32_t>(self, lm::kStartMode);
+    eax = self->start_mode;
     return (eax & 0xffffff00u) | (eax == kStartModeDefault ? 1u : 0u);
 }
 
 // Purpose: Sets the game options mask; in the group list state each of
 // the nine option bits is also applied to its control.
-std::uint32_t __fastcall CLobbyManager_SetOptionMask(std::uintptr_t self, void*, std::uint32_t mask) {
-    if (Field<std::uint32_t>(self, lm::kState) != kStateGroupList) {
-        Field<std::uint32_t>(self, lm::kOptionMask) = mask;
+std::uint32_t __fastcall CLobbyManager_SetOptionMask(CLobbyManager* self, void*, std::uint32_t mask) {
+    if (self->state != kStateGroupList) {
+        self->option_mask = mask;
         return mask;
     }
     std::uint32_t eax = 0;
     for (int bit = 0; bit < kOptionBits; ++bit) {
-        eax = CallThis(callee::kSetOption, self, mask & (1u << bit), kFirstOption + static_cast<std::uint32_t>(bit));
+        eax = CallThis(callee::kSetOption, reinterpret_cast<std::uintptr_t>(self), mask & (1u << bit), kFirstOption + static_cast<std::uint32_t>(bit));
     }
-    Field<std::uint32_t>(self, lm::kOptionMask) = mask;
+    self->option_mask = mask;
     return eax;
 }
 
 // Purpose: Where the selected entry lies in the list, for the scroll
 // buttons: 1 = not the first, 2 = before the last, 4 = index + 1 is not
 // the count (0 without a selection).
-std::uint32_t __fastcall CLobbyManager_GetSelectionPosition(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CLobbyManager_GetSelectionPosition(CLobbyManager* self, void*) {
     std::uint32_t flags = 0;
     std::int32_t index;
-    if (Field<std::uint32_t>(self, lm::kSelectedKey) != kNone) {
-        const std::uintptr_t entries = self + lm::kEntries;
+    if (static_cast<std::uint32_t>(self->selected_key) != kNone) {
+        const std::uintptr_t entries = reinterpret_cast<std::uintptr_t>(self) + lm::kEntries;
         if (Field<std::uint32_t>(entries, vec::kLength) == 0) {
             return 0;
         }
         std::int32_t found = 0;
         using FindFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uintptr_t, std::uint32_t, std::int32_t*);
         const std::uint32_t vtable = Field<std::uint32_t>(entries, vec::kVtable);
-        if (reinterpret_cast<FindFn*>(vtable)[vec::kSlotFind](entries, nullptr, self + lm::kSelectedKey, 1, &found) ==
+        if (reinterpret_cast<FindFn*>(vtable)[vec::kSlotFind](entries, nullptr, reinterpret_cast<std::uintptr_t>(self) + lm::kSelectedKey, 1, &found) ==
             0) {
             return 0;
         }
         index = found;
     } else {
-        index = Field<std::int32_t>(self, lm::kSelectedIndex);
+        index = self->selected_index;
     }
     if (index == -1) {
         return flags;
@@ -567,7 +568,7 @@ std::uint32_t __fastcall CLobbyManager_GetSelectionPosition(std::uintptr_t self,
     if (index > 0) {
         flags = 1;
     }
-    const std::int32_t count = Field<std::int32_t>(self, lm::kEntries + vec::kLength);
+    const std::int32_t count = static_cast<std::int32_t>(self->entries.length);
     if (index + 1 < count) {
         flags |= 2;
     }
@@ -579,22 +580,22 @@ std::uint32_t __fastcall CLobbyManager_GetSelectionPosition(std::uintptr_t self,
 
 // Purpose: Whether the selection changed since the last call (clears the
 // flag).
-std::uint32_t __fastcall CLobbyManager_TakeSelectionChanged(std::uintptr_t self, void*) {
-    const std::uint8_t changed = Field<std::uint8_t>(self, lm::kSelectionChanged);
-    Field<std::uint8_t>(self, lm::kSelectionChanged) = 0;
+std::uint32_t __fastcall CLobbyManager_TakeSelectionChanged(CLobbyManager* self, void*) {
+    const std::uint8_t changed = self->selection_changed;
+    self->selection_changed = 0;
     return changed;
 }
 
 // Purpose: Looks the selected entry up in the entry list (by its key);
 // true without a selection.
-std::uint32_t __fastcall CLobbyManager_FindSelectedEntry(std::uintptr_t self, void*) {
-    std::int32_t index = Field<std::int32_t>(self, lm::kSelectedIndex);
+std::uint32_t __fastcall CLobbyManager_FindSelectedEntry(CLobbyManager* self, void*) {
+    std::int32_t index = self->selected_index;
     if (index == -1) {
         return 1;  // AL only
     }
-    const std::uintptr_t entries = self + lm::kEntries;
+    const std::uintptr_t entries = reinterpret_cast<std::uintptr_t>(self) + lm::kEntries;
     index = CheckIndex(entries, index, callee::kPtrVectorResize);
-    const std::uintptr_t list = self + lm::kEntryList;
+    const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + lm::kEntryList;
     Field<std::uint32_t>(list, lm::kEntryListKey) =
         Field<std::uint32_t*>(entries, vec::kData)[index];
     const std::uint32_t eax = CallThis(callee::kSkipListFind, list, list + lm::kEntryListKey);
@@ -602,10 +603,10 @@ std::uint32_t __fastcall CLobbyManager_FindSelectedEntry(std::uintptr_t self, vo
 }
 
 // Purpose: Returns the selected index and the number of entries.
-std::uint32_t __fastcall CLobbyManager_GetSelection(std::uintptr_t self, void*, std::uint32_t* index,
+std::uint32_t __fastcall CLobbyManager_GetSelection(CLobbyManager* self, void*, std::uint32_t* index,
                                                     std::uint32_t* count) {
-    *index = Field<std::uint32_t>(self, lm::kSelectedIndex);
-    *count = Field<std::uint32_t>(self, lm::kEntries + vec::kLength);
+    *index = static_cast<std::uint32_t>(self->selected_index);
+    *count = self->entries.length;
     return *count;
 }
 
@@ -748,10 +749,10 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(std::uintptr_t self, v
 // Purpose: Leaves the game's groups on the lobby server (the groups linked
 // to the game record +0x6e8), logging each, then probably re-arms the
 // client's status timer (10 minutes).
-std::uint32_t __fastcall CLobbyManager_UnlinkGameGroups(std::uintptr_t self, void*, std::uint32_t /*unused*/) {
+std::uint32_t __fastcall CLobbyManager_UnlinkGameGroups(CLobbyManager* self, void*, std::uint32_t /*unused*/) {
     constexpr std::uint32_t kStatusDelay = 600000;
-    const std::uintptr_t groups = self + lm::kGroupVector804;
-    const std::uintptr_t game = self + lm::kGameGroup;
+    const std::uintptr_t groups = reinterpret_cast<std::uintptr_t>(self) + lm::kGroupVector804;
+    const std::uintptr_t game = reinterpret_cast<std::uintptr_t>(self) + lm::kGameGroup;
     auto groupAt = [&](std::uint32_t i) {
         const std::int32_t index = CheckIndex(groups, static_cast<std::int32_t>(i), callee::kGroupBareResize);
         return Field<std::uintptr_t>(groups, vec::kData) + static_cast<std::uint32_t>(index) * vec::kGroupBytes;
@@ -762,25 +763,25 @@ std::uint32_t __fastcall CLobbyManager_UnlinkGameGroups(std::uintptr_t self, voi
         const std::uint32_t gameId = CallThis(callee::kGetMember4, game);
         const std::uint32_t groupId = CallThis(callee::kGetMember4, logged);
         GameDebugLog(texts::kLobUnlink, groupId, gameId);
-        CallThis(callee::kRemoveGroup, Field<std::uintptr_t>(self, lm::kClient), groupAt(i), game);
+        CallThis(callee::kRemoveGroup, static_cast<std::uintptr_t>(self->client), groupAt(i), game);
     }
-    return CallThis(callee::kClientForward, Field<std::uintptr_t>(self, lm::kClient), kStatusDelay);
+    return CallThis(callee::kClientForward, static_cast<std::uintptr_t>(self->client), kStatusDelay);
 }
 
 // Purpose: Gives the text of the selected entry of the lobby's list (empty
 // when nothing is selected).
-msvc6::String* __fastcall CLobbyManager_GetSelectedText(std::uintptr_t self, void*, msvc6::String* result) {
+msvc6::String* __fastcall CLobbyManager_GetSelectedText(CLobbyManager* self, void*, msvc6::String* result) {
     constexpr std::int32_t kTextBeforeFound = 0x10;  // the found pointer - 0x10 is the record's text
     constexpr std::uint32_t kAll = 0xffffffffu;
     const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::String text;
     text.allocator = allocator;
     msvc6::String_Tidy(&text, nullptr, 0);
-    if (Field<std::int32_t>(self, lm::kSelectedIndex) != -1) {
-        const std::uintptr_t entries = self + lm::kEntries;
-        const std::uintptr_t list = self + lm::kEntryList;
+    if (self->selected_index != -1) {
+        const std::uintptr_t entries = reinterpret_cast<std::uintptr_t>(self) + lm::kEntries;
+        const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + lm::kEntryList;
         auto findSelected = [&] {
-            const std::uint32_t index = CallThis(callee::kIndexCheck, entries, Field<std::uint32_t>(self, lm::kSelectedIndex));
+            const std::uint32_t index = CallThis(callee::kIndexCheck, entries, static_cast<std::uint32_t>(self->selected_index));
             Field<std::uint32_t>(list, lm::kEntryListKey) = Field<std::uint32_t*>(entries, vec::kData)[index];
             return CallThis(callee::kSkipListFind, list, list + lm::kEntryListKey);
         };
@@ -806,16 +807,16 @@ msvc6::String* __fastcall CLobbyManager_GetSelectedText(std::uintptr_t self, voi
 // Purpose: Joins a group in the lobby's current zone: the group list's
 // selected group (state 2) or the game setup's group (state 6, which also
 // clears the entry list and the selection).
-std::uint32_t __fastcall CLobbyManager_JoinStateGroup(std::uintptr_t self, void*, std::uint32_t /*unused*/,
+std::uint32_t __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::uint32_t /*unused*/,
                                                       std::uintptr_t group, std::uint32_t flag) {
     constexpr std::int32_t kInvalidZoneLine = 0x161;
-    std::uint32_t eax = Field<std::uint32_t>(self, lm::kSuspended);
+    std::uint32_t eax = self->suspended;
     if (eax != 0) {
         return eax;
     }
-    switch (Field<std::uint32_t>(self, lm::kState)) {
+    switch (self->state) {
     case kStateGroups:
-        return CallThis(callee::kSwitchGroup, self, group, self + lm::kGroup258, flag);
+        return CallThis(callee::kSwitchGroup, reinterpret_cast<std::uintptr_t>(self), group, reinterpret_cast<std::uintptr_t>(self) + lm::kGroup258, flag);
     case kStateGameSetup:
         break;
     default: {
@@ -829,19 +830,19 @@ std::uint32_t __fastcall CLobbyManager_JoinStateGroup(std::uintptr_t self, void*
     msvc6::String name;
     name.allocator = static_cast<std::uint8_t>(group);
     msvc6::detail::Clear(&name);
-    CallThis(callee::kSwitchGroup, self, group, self + lm::kGroupA5c, reinterpret_cast<std::uintptr_t>(&name));
+    CallThis(callee::kSwitchGroup, reinterpret_cast<std::uintptr_t>(self), group, reinterpret_cast<std::uintptr_t>(self) + lm::kGroupA5c, reinterpret_cast<std::uintptr_t>(&name));
     msvc6::String_Destroy(&name, nullptr);
     // 0x452301..0x452347: the entry vector emptied, the selection reset.
-    const std::uintptr_t entries = self + lm::kEntries;
+    const std::uintptr_t entries = reinterpret_cast<std::uintptr_t>(self) + lm::kEntries;
     const std::int32_t field10 = Field<std::int32_t>(entries, vec::kField10);
     eax = CallCdecl(callee::kOperatorDelete, Field<std::uint32_t>(entries, vec::kData));
     Field<std::int32_t>(entries, vec::kField10) = field10 < 0 ? field10 : 0;
     Field<std::uint32_t>(entries, vec::kData) = 0;
     Field<std::uint32_t>(entries, vec::kCapacity) = 0;
     Field<std::uint32_t>(entries, vec::kLength) = 0;
-    Field<std::uint32_t>(self, lm::kSelectedIndex) = kNone;
-    Field<std::uint32_t>(self, lm::kSelectedKey) = kNone;
-    Field<std::uint8_t>(self, lm::kSelectionChanged) = 1;
+    self->selected_index = kNone;
+    self->selected_key = kNone;
+    self->selection_changed = 1;
     return eax;
 }
 
@@ -865,7 +866,7 @@ LobbyKeyedText* __fastcall LobbyKeyedText_Construct(LobbyKeyedText* self, void*,
     return self;
 }
 
-using SelectedTextFn = msvc6::String*(__fastcall*)(std::uintptr_t self, void* edx, msvc6::String* result);
+using SelectedTextFn = msvc6::String*(__fastcall*)(CLobbyManager* self, void* edx, msvc6::String* result);
 
 using KeyedTextFn = LobbyKeyedText*(__fastcall*)(LobbyKeyedText* self, void* edx, const std::uint32_t* key,
                                                  const msvc6::String* text);
@@ -873,60 +874,50 @@ using KeyedTextFn = LobbyKeyedText*(__fastcall*)(LobbyKeyedText* self, void* edx
 using Fn0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Fn1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Fn2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Fn3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+using Fn3 = std::uint32_t(__fastcall*)(CLobbyManager* self, void* edx, std::uint32_t a, std::uint32_t b,
                                        std::uint32_t c);
-using Fn5 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                       std::uint32_t c, std::uint32_t d, std::uint32_t e);
-using SetGroupFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t a, std::uintptr_t b,
-                                              std::uint32_t c);
-using GetGroupFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t result,
-                                               std::uint32_t which);
-using ResultFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t result);
-using ReleaseFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t group);
-using SelectionFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t* index,
-                                               std::uint32_t* count);
 using Std2Fn = std::uint32_t(__stdcall*)(std::uintptr_t a, std::uintptr_t b);
 using FlagBitsFn = std::uint32_t(__stdcall*)(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set);
 using Std3Fn = std::uint32_t(__stdcall*)(std::uint32_t a, std::uint32_t b, std::uintptr_t c);
 
-S3RE_HOOK(0x00451110, CLobbyManager_ClearSuspended, Fn0, Original_CLobbyManager_ClearSuspended,
+S3RE_HOOK(0x00451110, CLobbyManager_ClearSuspended, decltype(&CLobbyManager_ClearSuspended), Original_CLobbyManager_ClearSuspended,
           CLobbyManager_ClearSuspended);
-S3RE_HOOK(0x00451120, CLobbyManager_SetGroup, SetGroupFn, Original_CLobbyManager_SetGroup, CLobbyManager_SetGroup);
-S3RE_HOOK(0x00451eb0, CLobbyManager_ReleaseGroup, ReleaseFn, Original_CLobbyManager_ReleaseGroup,
+S3RE_HOOK(0x00451120, CLobbyManager_SetGroup, decltype(&CLobbyManager_SetGroup), Original_CLobbyManager_SetGroup, CLobbyManager_SetGroup);
+S3RE_HOOK(0x00451eb0, CLobbyManager_ReleaseGroup, decltype(&CLobbyManager_ReleaseGroup), Original_CLobbyManager_ReleaseGroup,
           CLobbyManager_ReleaseGroup);
-S3RE_HOOK(0x00451ee0, CLobbyManager_LeaveState, Fn1, Original_CLobbyManager_LeaveState, CLobbyManager_LeaveState);
-S3RE_HOOK(0x004520e0, CLobbyManager_ChangeState, Fn3, Original_CLobbyManager_ChangeState, CLobbyManager_ChangeState);
-S3RE_HOOK(0x00452120, CLobbyManager_SwitchGroup, SetGroupFn, Original_CLobbyManager_SwitchGroup,
+S3RE_HOOK(0x00451ee0, CLobbyManager_LeaveState, decltype(&CLobbyManager_LeaveState), Original_CLobbyManager_LeaveState, CLobbyManager_LeaveState);
+S3RE_HOOK(0x004520e0, CLobbyManager_ChangeState, decltype(&CLobbyManager_ChangeState), Original_CLobbyManager_ChangeState, CLobbyManager_ChangeState);
+S3RE_HOOK(0x00452120, CLobbyManager_SwitchGroup, decltype(&CLobbyManager_SwitchGroup), Original_CLobbyManager_SwitchGroup,
           CLobbyManager_SwitchGroup);
-S3RE_HOOK(0x00452390, CLobbyManager_GetStateGroup, GetGroupFn, Original_CLobbyManager_GetStateGroup,
+S3RE_HOOK(0x00452390, CLobbyManager_GetStateGroup, decltype(&CLobbyManager_GetStateGroup), Original_CLobbyManager_GetStateGroup,
           CLobbyManager_GetStateGroup);
-S3RE_HOOK(0x00454140, CLobbyManager_SendGroupChat, Fn1, Original_CLobbyManager_SendGroupChat,
+S3RE_HOOK(0x00454140, CLobbyManager_SendGroupChat, decltype(&CLobbyManager_SendGroupChat), Original_CLobbyManager_SendGroupChat,
           CLobbyManager_SendGroupChat);
-S3RE_HOOK(0x00454170, CLobbyManager_TakeChatMessages, ResultFn, Original_CLobbyManager_TakeChatMessages,
+S3RE_HOOK(0x00454170, CLobbyManager_TakeChatMessages, decltype(&CLobbyManager_TakeChatMessages), Original_CLobbyManager_TakeChatMessages,
           CLobbyManager_TakeChatMessages);
-S3RE_HOOK(0x00454d80, CLobbyManager_SendGameStatus, Fn5, Original_CLobbyManager_SendGameStatus,
+S3RE_HOOK(0x00454d80, CLobbyManager_SendGameStatus, decltype(&CLobbyManager_SendGameStatus), Original_CLobbyManager_SendGameStatus,
           CLobbyManager_SendGameStatus);
-S3RE_HOOK(0x00455280, CLobbyManager_CanToggleGameFlag, Fn0, Original_CLobbyManager_CanToggleGameFlag,
+S3RE_HOOK(0x00455280, CLobbyManager_CanToggleGameFlag, decltype(&CLobbyManager_CanToggleGameFlag), Original_CLobbyManager_CanToggleGameFlag,
           CLobbyManager_CanToggleGameFlag);
-S3RE_HOOK(0x004552c0, CLobbyManager_CanStartGame, Fn0, Original_CLobbyManager_CanStartGame,
+S3RE_HOOK(0x004552c0, CLobbyManager_CanStartGame, decltype(&CLobbyManager_CanStartGame), Original_CLobbyManager_CanStartGame,
           CLobbyManager_CanStartGame);
-S3RE_HOOK(0x00457030, CLobbyManager_SetOptionMask, Fn1, Original_CLobbyManager_SetOptionMask,
+S3RE_HOOK(0x00457030, CLobbyManager_SetOptionMask, decltype(&CLobbyManager_SetOptionMask), Original_CLobbyManager_SetOptionMask,
           CLobbyManager_SetOptionMask);
-S3RE_HOOK(0x00457570, CLobbyManager_GetSelectionPosition, Fn0, Original_CLobbyManager_GetSelectionPosition,
+S3RE_HOOK(0x00457570, CLobbyManager_GetSelectionPosition, decltype(&CLobbyManager_GetSelectionPosition), Original_CLobbyManager_GetSelectionPosition,
           CLobbyManager_GetSelectionPosition);
-S3RE_HOOK(0x00454c20, CLobbyManager_UnlinkGameGroups, Fn1, Original_CLobbyManager_UnlinkGameGroups,
+S3RE_HOOK(0x00454c20, CLobbyManager_UnlinkGameGroups, decltype(&CLobbyManager_UnlinkGameGroups), Original_CLobbyManager_UnlinkGameGroups,
           CLobbyManager_UnlinkGameGroups);
-S3RE_HOOK(0x004575f0, CLobbyManager_GetSelectedText, SelectedTextFn, Original_CLobbyManager_GetSelectedText,
+S3RE_HOOK(0x004575f0, CLobbyManager_GetSelectedText, decltype(&CLobbyManager_GetSelectedText), Original_CLobbyManager_GetSelectedText,
           CLobbyManager_GetSelectedText);
-S3RE_HOOK(0x00452160, CLobbyManager_JoinStateGroup, Fn3, Original_CLobbyManager_JoinStateGroup,
+S3RE_HOOK(0x00452160, CLobbyManager_JoinStateGroup, decltype(&CLobbyManager_JoinStateGroup), Original_CLobbyManager_JoinStateGroup,
           CLobbyManager_JoinStateGroup);
 S3RE_HOOK(0x00458060, LobbyKeyedText_Construct, KeyedTextFn, Original_LobbyKeyedText_Construct,
           LobbyKeyedText_Construct);
-S3RE_HOOK(0x00457930, CLobbyManager_TakeSelectionChanged, Fn0, Original_CLobbyManager_TakeSelectionChanged,
+S3RE_HOOK(0x00457930, CLobbyManager_TakeSelectionChanged, decltype(&CLobbyManager_TakeSelectionChanged), Original_CLobbyManager_TakeSelectionChanged,
           CLobbyManager_TakeSelectionChanged);
-S3RE_HOOK(0x00457940, CLobbyManager_FindSelectedEntry, Fn0, Original_CLobbyManager_FindSelectedEntry,
+S3RE_HOOK(0x00457940, CLobbyManager_FindSelectedEntry, decltype(&CLobbyManager_FindSelectedEntry), Original_CLobbyManager_FindSelectedEntry,
           CLobbyManager_FindSelectedEntry);
-S3RE_HOOK(0x004579f0, CLobbyManager_GetSelection, SelectionFn, Original_CLobbyManager_GetSelection,
+S3RE_HOOK(0x004579f0, CLobbyManager_GetSelection, decltype(&CLobbyManager_GetSelection), Original_CLobbyManager_GetSelection,
           CLobbyManager_GetSelection);
 S3RE_HOOK(0x004524c0, Lobby_RefreshGroupFromVector, Std2Fn, Original_Lobby_RefreshGroupFromVector,
           Lobby_RefreshGroupFromVector);
@@ -1098,11 +1089,11 @@ std::uint32_t __fastcall FakeChatCopyPart(std::uintptr_t self, void*, std::uint3
 }
 
 struct Members {
-    Fn1 leaveState = &CLobbyManager_LeaveState;
-    Fn0 position = &CLobbyManager_GetSelectionPosition;
+    Fn1 leaveState = reinterpret_cast<Fn1>(&CLobbyManager_LeaveState);
+    Fn0 position = reinterpret_cast<Fn0>(&CLobbyManager_GetSelectionPosition);
     FlagBitsFn flagBits = &Lobby_SetFlagBits;
-    Fn0 canStart = &CLobbyManager_CanStartGame;
-    Fn1 unlink = &CLobbyManager_UnlinkGameGroups;
+    Fn0 canStart = reinterpret_cast<Fn0>(&CLobbyManager_CanStartGame);
+    Fn1 unlink = reinterpret_cast<Fn1>(&CLobbyManager_UnlinkGameGroups);
     SelectedTextFn selectedText = &CLobbyManager_GetSelectedText;
     Fn3 joinStateGroup = &CLobbyManager_JoinStateGroup;
 };
@@ -1166,106 +1157,106 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             [&](std::uintptr_t base, test::Rng& r) { return mine(base + kThis, nullptr, Arg(r)); });
     };
 
-    get0("ClearSuspended", ManagerSetup, Original_CLobbyManager_ClearSuspended, &CLobbyManager_ClearSuspended, 0);
+    get0("ClearSuspended", ManagerSetup, reinterpret_cast<Fn0>(Original_CLobbyManager_ClearSuspended), reinterpret_cast<Fn0>(&CLobbyManager_ClearSuspended), 0);
     for (const bool sameGroup : {false, true}) {
         on(
             sameGroup ? "SetGroupSame" : "SetGroup", ManagerSetup,
             [&](std::uintptr_t base, test::Rng& r) {
-                return Original_CLobbyManager_SetGroup(base + kThis, nullptr, base + kBlock,
+                return Original_CLobbyManager_SetGroup(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, base + kBlock,
                                                        sameGroup ? base + kBlock : base + kSecondVector, Arg(r));
             },
             [&](std::uintptr_t base, test::Rng& r) {
-                return CLobbyManager_SetGroup(base + kThis, nullptr, base + kBlock,
+                return CLobbyManager_SetGroup(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, base + kBlock,
                                               sameGroup ? base + kBlock : base + kSecondVector, Arg(r));
             });
         on(
             sameGroup ? "SwitchGroupSame" : "SwitchGroup", ManagerSetup,
             [&](std::uintptr_t base, test::Rng& r) {
-                return Original_CLobbyManager_SwitchGroup(base + kThis, nullptr, base + kSecondVector, base + kBlock,
+                return Original_CLobbyManager_SwitchGroup(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, base + kSecondVector, base + kBlock,
                                                           Arg(r));
             },
             [&](std::uintptr_t base, test::Rng& r) {
-                return CLobbyManager_SwitchGroup(base + kThis, nullptr, base + kSecondVector, base + kBlock, Arg(r));
+                return CLobbyManager_SwitchGroup(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, base + kSecondVector, base + kBlock, Arg(r));
             });
     }
     on(
         "ReleaseGroup", ManagerSetup,
-        [&](std::uintptr_t base, test::Rng&) { return Original_CLobbyManager_ReleaseGroup(base + kThis, nullptr, base + kBlock); },
-        [&](std::uintptr_t base, test::Rng&) { return CLobbyManager_ReleaseGroup(base + kThis, nullptr, base + kBlock); });
+        [&](std::uintptr_t base, test::Rng&) { return Original_CLobbyManager_ReleaseGroup(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, base + kBlock); },
+        [&](std::uintptr_t base, test::Rng&) { return CLobbyManager_ReleaseGroup(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, base + kBlock); });
     on(
         "LeaveState", ManagerSetup,
-        [&](std::uintptr_t base, test::Rng& r) { return Original_CLobbyManager_LeaveState(base + kThis, nullptr, r.Below(8)); },
+        [&](std::uintptr_t base, test::Rng& r) { return Original_CLobbyManager_LeaveState(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, r.Below(8)); },
         [&](std::uintptr_t base, test::Rng& r) { return ours.leaveState(base + kThis, nullptr, r.Below(8)); });
     on(
         "ChangeState", ManagerSetup,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t state = r.Below(8);
             const std::uint32_t a = Arg(r);
-            return Original_CLobbyManager_ChangeState(base + kThis, nullptr, state, a, Arg(r));
+            return Original_CLobbyManager_ChangeState(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, state, a, Arg(r));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t state = r.Below(8);
             const std::uint32_t a = Arg(r);
-            return CLobbyManager_ChangeState(base + kThis, nullptr, state, a, Arg(r));
+            return CLobbyManager_ChangeState(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, state, a, Arg(r));
         });
     on(
         "GetStateGroup", ManagerSetup,
         [&](std::uintptr_t base, test::Rng& r) {
-            return Original_CLobbyManager_GetStateGroup(base + kThis, nullptr, base + kBlock, r.Below(4));
+            return Original_CLobbyManager_GetStateGroup(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, base + kBlock, r.Below(4));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return CLobbyManager_GetStateGroup(base + kThis, nullptr, base + kBlock, r.Below(4));
+            return CLobbyManager_GetStateGroup(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, base + kBlock, r.Below(4));
         });
-    set1("UnlinkGameGroups", UnlinkSetup, Original_CLobbyManager_UnlinkGameGroups, ours.unlink);
+    set1("UnlinkGameGroups", UnlinkSetup, reinterpret_cast<Fn1>(Original_CLobbyManager_UnlinkGameGroups), ours.unlink);
     on(
         "JoinStateGroup", ManagerSetup,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = Arg(r);
             const std::uint32_t group = r.Below(2) == 0 ? static_cast<std::uint32_t>(base + kBlock) : Arg(r);
-            return Original_CLobbyManager_JoinStateGroup(base + kThis, nullptr, a, group, Arg(r)) & 0;  // EAX unused
+            return Original_CLobbyManager_JoinStateGroup(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, a, group, Arg(r)) & 0;  // EAX unused
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = Arg(r);
             const std::uint32_t group = r.Below(2) == 0 ? static_cast<std::uint32_t>(base + kBlock) : Arg(r);
-            return ours.joinStateGroup(base + kThis, nullptr, a, group, Arg(r)) & 0;
+            return ours.joinStateGroup(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, a, group, Arg(r)) & 0;
         });
-    set1("SendGroupChat", ManagerSetup, Original_CLobbyManager_SendGroupChat, &CLobbyManager_SendGroupChat);
+    set1("SendGroupChat", ManagerSetup, reinterpret_cast<Fn1>(Original_CLobbyManager_SendGroupChat), reinterpret_cast<Fn1>(&CLobbyManager_SendGroupChat));
     on(
         "TakeChatMessages", ChatSetup,
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_CLobbyManager_TakeChatMessages(base + kThis, nullptr, base + kSecondVector);
+            return Original_CLobbyManager_TakeChatMessages(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, base + kSecondVector);
         },
         [&](std::uintptr_t base, test::Rng&) {
-            return CLobbyManager_TakeChatMessages(base + kThis, nullptr, base + kSecondVector);
+            return CLobbyManager_TakeChatMessages(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, base + kSecondVector);
         });
     on(
         "SendGameStatus", ManagerSetup,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = Arg(r), b = Arg(r), c = Arg(r), d = Arg(r);
-            return Original_CLobbyManager_SendGameStatus(base + kThis, nullptr, a, b, c, d, Arg(r));
+            return Original_CLobbyManager_SendGameStatus(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, a, b, c, d, Arg(r));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = Arg(r), b = Arg(r), c = Arg(r), d = Arg(r);
-            return CLobbyManager_SendGameStatus(base + kThis, nullptr, a, b, c, d, Arg(r));
+            return CLobbyManager_SendGameStatus(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, a, b, c, d, Arg(r));
         });
-    get0("CanToggleGameFlag", ManagerSetup, Original_CLobbyManager_CanToggleGameFlag,
-         &CLobbyManager_CanToggleGameFlag);
-    get0("CanStartGame", ManagerSetup, Original_CLobbyManager_CanStartGame, ours.canStart, 0xff);
-    set1("SetOptionMask", ManagerSetup, Original_CLobbyManager_SetOptionMask, &CLobbyManager_SetOptionMask);
-    get0("GetSelectionPosition", EntriesSetup<true>, Original_CLobbyManager_GetSelectionPosition, ours.position);
-    get0("TakeSelectionChanged", ManagerSetup, Original_CLobbyManager_TakeSelectionChanged,
-         &CLobbyManager_TakeSelectionChanged, 0xff);
-    get0("FindSelectedEntry", EntriesSetup<false>, Original_CLobbyManager_FindSelectedEntry,
-         &CLobbyManager_FindSelectedEntry, 0xff);
+    get0("CanToggleGameFlag", ManagerSetup, reinterpret_cast<Fn0>(Original_CLobbyManager_CanToggleGameFlag),
+         reinterpret_cast<Fn0>(&CLobbyManager_CanToggleGameFlag));
+    get0("CanStartGame", ManagerSetup, reinterpret_cast<Fn0>(Original_CLobbyManager_CanStartGame), ours.canStart, 0xff);
+    set1("SetOptionMask", ManagerSetup, reinterpret_cast<Fn1>(Original_CLobbyManager_SetOptionMask), reinterpret_cast<Fn1>(&CLobbyManager_SetOptionMask));
+    get0("GetSelectionPosition", EntriesSetup<true>, reinterpret_cast<Fn0>(Original_CLobbyManager_GetSelectionPosition), ours.position);
+    get0("TakeSelectionChanged", ManagerSetup, reinterpret_cast<Fn0>(Original_CLobbyManager_TakeSelectionChanged),
+         reinterpret_cast<Fn0>(&CLobbyManager_TakeSelectionChanged), 0xff);
+    get0("FindSelectedEntry", EntriesSetup<false>, reinterpret_cast<Fn0>(Original_CLobbyManager_FindSelectedEntry),
+         reinterpret_cast<Fn0>(&CLobbyManager_FindSelectedEntry), 0xff);
     on(
         "GetSelection", ManagerSetup,
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_CLobbyManager_GetSelection(base + kThis, nullptr,
+            return Original_CLobbyManager_GetSelection(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr,
                                                        reinterpret_cast<std::uint32_t*>(base + kBlock),
                                                        reinterpret_cast<std::uint32_t*>(base + kBlock + 4));
         },
         [&](std::uintptr_t base, test::Rng&) {
-            return CLobbyManager_GetSelection(base + kThis, nullptr, reinterpret_cast<std::uint32_t*>(base + kBlock),
+            return CLobbyManager_GetSelection(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, reinterpret_cast<std::uint32_t*>(base + kBlock),
                                               reinterpret_cast<std::uint32_t*>(base + kBlock + 4));
         });
     on(
@@ -1334,22 +1325,22 @@ void CompareSelectedText(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng&) {
             auto* result = reinterpret_cast<msvc6::String*>(base + kTextResult);
             return static_cast<std::uint32_t>(
-                reinterpret_cast<std::uintptr_t>(Original_CLobbyManager_GetSelectedText(base + kThis, nullptr, result)));
+                reinterpret_cast<std::uintptr_t>(Original_CLobbyManager_GetSelectedText(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, result)));
         },
         [&](std::uintptr_t base, test::Rng&) {
             auto* result = reinterpret_cast<msvc6::String*>(base + kTextResult);
             return static_cast<std::uint32_t>(
-                reinterpret_cast<std::uintptr_t>(ours.selectedText(base + kThis, nullptr, result)));
+                reinterpret_cast<std::uintptr_t>(ours.selectedText(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, result)));
         },
         0xffffffffu, &Effect);
 }
 
 // Wrong implementations (one per harness check).
 std::uint32_t __fastcall WrongLeaveState(std::uintptr_t self, void* edx, std::uint32_t state) {
-    return CLobbyManager_LeaveState(self, edx, state == kStateChat ? kStateGroups : state);
+    return CLobbyManager_LeaveState(reinterpret_cast<CLobbyManager*>(self), edx, state == kStateChat ? kStateGroups : state);
 }
 std::uint32_t __fastcall WrongPosition(std::uintptr_t self, void* edx) {
-    return CLobbyManager_GetSelectionPosition(self, edx) & ~4u;
+    return CLobbyManager_GetSelectionPosition(reinterpret_cast<CLobbyManager*>(self), edx) & ~4u;
 }
 std::uint32_t __stdcall WrongFlagBits(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set) {
     *flags = set != 0 ? *flags | bits : *flags & ~bits;  // always written, no early return value
@@ -1369,21 +1360,21 @@ std::uint32_t __fastcall WrongUnlink(std::uintptr_t self, void*, std::uint32_t) 
     }
     return CallThis(callee::kClientForward, Field<std::uintptr_t>(self, lm::kClient), 600000u);
 }
-msvc6::String* __fastcall WrongSelectedText(std::uintptr_t self, void* edx, msvc6::String* result) {
-    Field<std::int32_t>(self, lm::kSelectedIndex) = -1;  // as if nothing were selected
+msvc6::String* __fastcall WrongSelectedText(CLobbyManager* self, void* edx, msvc6::String* result) {
+    self->selected_index = -1;  // as if nothing were selected
     return CLobbyManager_GetSelectedText(self, edx, result);
 }
-std::uint32_t __fastcall WrongJoinStateGroup(std::uintptr_t self, void* edx, std::uint32_t a, std::uintptr_t group,
+std::uint32_t __fastcall WrongJoinStateGroup(CLobbyManager* self, void* edx, std::uint32_t a, std::uintptr_t group,
                                              std::uint32_t flag) {
     const std::uint32_t eax = CLobbyManager_JoinStateGroup(self, edx, a, group, flag);
-    if (Field<std::uint32_t>(self, lm::kSuspended) == 0 && Field<std::uint32_t>(self, lm::kState) == kStateGameSetup) {
-        Field<std::uint8_t>(self, lm::kSelectionChanged) = 0;  // the selection not marked changed
+    if (self->suspended == 0 && self->state == kStateGameSetup) {
+        self->selection_changed = 0;  // the selection not marked changed
     }
     return eax;
 }
 std::uint32_t __fastcall WrongCanStart(std::uintptr_t self, void* edx) {
     Field<std::uint8_t>(self, lm::kGameFlag821) = 0;  // ignores +0x821
-    return CLobbyManager_CanStartGame(self, edx);
+    return CLobbyManager_CanStartGame(reinterpret_cast<CLobbyManager*>(self), edx);
 }
 
 }  // namespace
@@ -1646,22 +1637,22 @@ std::int32_t MoveSelectionIndex(std::uintptr_t entries, std::int32_t index) {
 
 // Purpose: Moves the lobby list's selection one entry up, one down or to
 // the last entry (the list's scroll buttons, probably also the arrow keys).
-std::uint32_t __fastcall CLobbyManager_MoveSelection(std::uintptr_t self, void*, std::uint32_t direction) {
-    const std::uintptr_t entries = self + lm::kEntries;
+std::uint32_t __fastcall CLobbyManager_MoveSelection(CLobbyManager* self, void*, std::uint32_t direction) {
+    const std::uintptr_t entries = reinterpret_cast<std::uintptr_t>(self) + lm::kEntries;
     std::uint32_t key = 0;  // uninitialized in the original (see above)
 
     // 0x457336..0x457386: the current position.
     std::int32_t current;
-    if (Field<std::uint32_t>(self, lm::kSelectedKey) != kNone) {
+    if (static_cast<std::uint32_t>(self->selected_key) != kNone) {
         std::int32_t found = 0;
         if (Field<std::uint32_t>(entries, vec::kLength) != 0 &&
-            FindEntry(entries, &Field<std::uint32_t>(self, lm::kSelectedKey), &found) != 0) {
+            FindEntry(entries, &Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), lm::kSelectedKey), &found) != 0) {
             current = found;
         } else {
             current = -1;
         }
     } else {
-        current = Field<std::int32_t>(self, lm::kSelectedIndex);
+        current = self->selected_index;
     }
 
     // 0x45738b..0x457487: the new entry's key.
@@ -1693,11 +1684,11 @@ std::uint32_t __fastcall CLobbyManager_MoveSelection(std::uintptr_t self, void*,
     }
 
     // 0x45748c..0x45750f: is the selected entry in the skip list?
-    const std::int32_t selected = MoveSelectionIndex(entries, Field<std::int32_t>(self, lm::kSelectedIndex));
-    const std::uintptr_t list = self + lm::kEntryList;
+    const std::int32_t selected = MoveSelectionIndex(entries, self->selected_index);
+    const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + lm::kEntryList;
     Field<std::uint32_t>(list, lm::kEntryListKey) = Field<std::uint32_t*>(entries, vec::kData)[selected];
     if (CallThis(callee::kSkipListFind, list, list + lm::kEntryListKey) == 0) {
-        Field<std::uint32_t>(self, lm::kSelectedKey) = key;
+        self->selected_key = key;
         return key;
     }
     // 0x457526..0x457567: select the new key's index.
@@ -1706,12 +1697,12 @@ std::uint32_t __fastcall CLobbyManager_MoveSelection(std::uintptr_t self, void*,
     if (Field<std::uint32_t>(entries, vec::kLength) != 0 && FindEntry(entries, &key, &found) != 0) {
         index = found;
     }
-    Field<std::int32_t>(self, lm::kSelectedIndex) = index;
-    Field<std::uint8_t>(self, lm::kSelectionChanged) = 1;
+    self->selected_index = index;
+    self->selection_changed = 1;
     return static_cast<std::uint32_t>(index);
 }
 
-S3RE_HOOK(0x00457330, CLobbyManager_MoveSelection, Fn1, Original_CLobbyManager_MoveSelection,
+S3RE_HOOK(0x00457330, CLobbyManager_MoveSelection, decltype(&CLobbyManager_MoveSelection), Original_CLobbyManager_MoveSelection,
           CLobbyManager_MoveSelection);
 
 #if S3RE_WITH_TESTS
@@ -1771,7 +1762,7 @@ int CompareMoveSelection(test::Context& ctx, Fn1 ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t direction = Direction(r);
             ScrubMoveStack();
-            return Original_CLobbyManager_MoveSelection(base + kThis, nullptr, direction);
+            return Original_CLobbyManager_MoveSelection(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, direction);
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t direction = Direction(r);
@@ -1783,9 +1774,9 @@ int CompareMoveSelection(test::Context& ctx, Fn1 ours, int cases) {
 }
 
 // Wrong: "down" stops one entry early.
-std::uint32_t __fastcall WrongMoveSelection(std::uintptr_t self, void* edx, std::uint32_t direction) {
+std::uint32_t __fastcall WrongMoveSelection(CLobbyManager* self, void* edx, std::uint32_t direction) {
     if (direction == kMoveDown &&
-        Field<std::int32_t>(self, lm::kSelectedIndex) + 2 == Field<std::int32_t>(self, lm::kEntries + vec::kLength)) {
+        self->selected_index + 2 == static_cast<std::int32_t>(self->entries.length)) {
         direction = 0;
     }
     return CLobbyManager_MoveSelection(self, edx, direction);
@@ -1794,12 +1785,12 @@ std::uint32_t __fastcall WrongMoveSelection(std::uintptr_t self, void* edx, std:
 }  // namespace
 
 S3RE_TEST(LobbyMoveSelection_MatchOriginal) {
-    CompareMoveSelection(ctx, &CLobbyManager_MoveSelection, 3000);
+    CompareMoveSelection(ctx, reinterpret_cast<Fn1>(&CLobbyManager_MoveSelection), 3000);
 }
 
 S3RE_TEST(LobbyMoveSelection_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareMoveSelection(probe, &WrongMoveSelection, 3000) > 0);
+    S3RE_EXPECT(CompareMoveSelection(probe, reinterpret_cast<Fn1>(&WrongMoveSelection), 3000) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 
@@ -1862,20 +1853,20 @@ std::uint32_t FindSelectedStrings(std::uintptr_t self) {
 // Purpose: Gives a copy of the string list stored for the lobby list's
 // selected entry (probably the selected group's or player's details),
 // empty when nothing is selected.
-watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(std::uintptr_t self, void*,
+watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* self, void*,
                                                                 watcom::VectorBase* result) {
     watcom::VectorBase local{};
     CallThis(kStringVectorConstruct, Address(&local), kLocalCapacity, kLocalGrow);
     local.vtable = vtables::kWCValOrderedVector_String;
     framework::UndoOnUnwind(  // state 1
         [&] {
-            if (Field<std::int32_t>(self, lm::kSelectedIndex) != -1 && FindSelectedStrings(self) != 0) {
-                const std::uint32_t found = FindSelectedStrings(self);
+            if (self->selected_index != -1 && FindSelectedStrings(reinterpret_cast<std::uintptr_t>(self)) != 0) {
+                const std::uint32_t found = FindSelectedStrings(reinterpret_cast<std::uintptr_t>(self));
                 std::uint32_t source = 0;
                 if (found != 0) {
                     source = found - kStringsBeforeFound;
                 } else {
-                    CallThis(callee::kNoOp, self + kEntryStrings);
+                    CallThis(callee::kNoOp, reinterpret_cast<std::uintptr_t>(self) + kEntryStrings);
                 }
                 // 0x457844: the inline operator= (its self check never holds).
                 if (Address(&local) != source) {
@@ -1920,8 +1911,8 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(std::uintptr_t s
     return result;
 }
 
-using StringsFn = watcom::VectorBase*(__fastcall*)(std::uintptr_t self, void* edx, watcom::VectorBase* result);
-S3RE_HOOK(0x00457790, CLobbyManager_GetSelectedStrings, StringsFn, Original_CLobbyManager_GetSelectedStrings,
+using StringsFn = watcom::VectorBase*(__fastcall*)(CLobbyManager* self, void* edx, watcom::VectorBase* result);
+S3RE_HOOK(0x00457790, CLobbyManager_GetSelectedStrings, decltype(&CLobbyManager_GetSelectedStrings), Original_CLobbyManager_GetSelectedStrings,
           CLobbyManager_GetSelectedStrings);
 
 #if S3RE_WITH_TESTS
@@ -1990,12 +1981,12 @@ int CompareSelectedStrings(test::Context& ctx, StringsFn ours, int cases) {
         [&](std::uintptr_t base, test::Rng&) {
             auto* result = reinterpret_cast<watcom::VectorBase*>(base + kStringsResult);
             ScrubMoveStack();
-            return Address(Original_CLobbyManager_GetSelectedStrings(base + kThis, nullptr, result));
+            return Address(Original_CLobbyManager_GetSelectedStrings(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, result));
         },
         [&](std::uintptr_t base, test::Rng&) {
             auto* result = reinterpret_cast<watcom::VectorBase*>(base + kStringsResult);
             ScrubMoveStack();
-            return Address(ours(base + kThis, nullptr, result));
+            return Address(ours(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, result));
         },
         0xffffffffu, &StringsEffect);
     test::UnpatchJump(kStringVectorConstruct);
@@ -2004,9 +1995,9 @@ int CompareSelectedStrings(test::Context& ctx, StringsFn ours, int cases) {
 }
 
 // Wrong: the copy keeps the local's grow.
-watcom::VectorBase* __fastcall WrongSelectedStrings(std::uintptr_t self, void* edx, watcom::VectorBase* result) {
+watcom::VectorBase* __fastcall WrongSelectedStrings(CLobbyManager* self, void* edx, watcom::VectorBase* result) {
     watcom::VectorBase* r = CLobbyManager_GetSelectedStrings(self, edx, result);
-    if (Field<std::int32_t>(self, lm::kSelectedIndex) != -1) {
+    if (self->selected_index != -1) {
         r->grow ^= 1;
     }
     return r;
@@ -2097,13 +2088,13 @@ std::uintptr_t GroupSubList(std::uintptr_t groups, std::uint32_t i) {
 
 // Purpose: Gives one sorted list of the groups listed under all groups of
 // the lobby's group list (probably the games or players of every channel).
-watcom::VectorBase* __fastcall CLobbyManager_MergeGroupLists(std::uintptr_t self, void*, watcom::VectorBase* result) {
+watcom::VectorBase* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self, void*, watcom::VectorBase* result) {
     watcom::VectorBase local{};
     CallThis(kGroupVectorConstruct, Address(&local), kLocalCapacity, kLocalGrow);
     local.vtable = vtables::kWCValSortedVector_CGroup;
     framework::UndoOnUnwind(  // state 1
         [&] {
-            const std::uintptr_t groups = self + lm::kGroupVector;
+            const std::uintptr_t groups = reinterpret_cast<std::uintptr_t>(self) + lm::kGroupVector;
             for (std::uint32_t i = 0; i < Field<std::uint32_t>(groups, vec::kLength); ++i) {
                 if (Field<std::uint32_t>(GroupSubList(groups, i), vec::kLength) == 0) {
                     continue;
@@ -2161,7 +2152,7 @@ watcom::VectorBase* __fastcall CLobbyManager_MergeGroupLists(std::uintptr_t self
     return result;
 }
 
-S3RE_HOOK(0x004570f0, CLobbyManager_MergeGroupLists, StringsFn, Original_CLobbyManager_MergeGroupLists,
+S3RE_HOOK(0x004570f0, CLobbyManager_MergeGroupLists, decltype(&CLobbyManager_MergeGroupLists), Original_CLobbyManager_MergeGroupLists,
           CLobbyManager_MergeGroupLists);
 
 #if S3RE_WITH_TESTS
@@ -2226,12 +2217,12 @@ int CompareMergeGroupLists(test::Context& ctx, StringsFn ours, int cases) {
         [&](std::uintptr_t base, test::Rng&) {
             auto* result = reinterpret_cast<watcom::VectorBase*>(base + kStringsResult);
             ScrubMoveStack();
-            return Address(Original_CLobbyManager_MergeGroupLists(base + kThis, nullptr, result));
+            return Address(Original_CLobbyManager_MergeGroupLists(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, result));
         },
         [&](std::uintptr_t base, test::Rng&) {
             auto* result = reinterpret_cast<watcom::VectorBase*>(base + kStringsResult);
             ScrubMoveStack();
-            return Address(ours(base + kThis, nullptr, result));
+            return Address(ours(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, result));
         },
         0xffffffffu, &MergeEffect);
     test::UnpatchJump(kGroupVectorConstruct);
@@ -2239,9 +2230,9 @@ int CompareMergeGroupLists(test::Context& ctx, StringsFn ours, int cases) {
 }
 
 // Wrong: inserts at the place + 1.
-watcom::VectorBase* __fastcall WrongMergeGroupLists(std::uintptr_t self, void* edx, watcom::VectorBase* result) {
+watcom::VectorBase* __fastcall WrongMergeGroupLists(CLobbyManager* self, void* edx, watcom::VectorBase* result) {
     watcom::VectorBase* r = CLobbyManager_MergeGroupLists(self, edx, result);
-    r->length += Field<std::uint32_t>(self, lm::kGroupVector + vec::kLength) != 0 ? 1 : 0;
+    r->length += self->zone_groups.length != 0 ? 1 : 0;
     return r;
 }
 
@@ -2591,9 +2582,9 @@ int CompareFillGroupList(test::Context& ctx, FillGroupListFn ours, int cases) {
 }
 
 // Wrong: selects without notifying.
-std::uint32_t __fastcall WrongFillGroupList(std::uintptr_t self, void* edx, std::uintptr_t listBox,
+std::uint32_t __fastcall WrongFillGroupList(CLobbyManager* self, void* edx, std::uintptr_t listBox,
                                             std::uintptr_t groups) {
-    CLobbyDialog_FillGroupList(self, edx, listBox, groups);
+    CLobbyDialog_FillGroupList(reinterpret_cast<std::uintptr_t>(self), edx, listBox, groups);
     CallThis(kListSetSelection, listBox, 0u, 0u);
     return 0;
 }
@@ -2606,7 +2597,7 @@ S3RE_TEST(LobbyFillGroupList_MatchOriginal) {
 
 S3RE_TEST(LobbyFillGroupList_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareFillGroupList(probe, &WrongFillGroupList, 300) > 0);
+    S3RE_EXPECT(CompareFillGroupList(probe, reinterpret_cast<FillGroupListFn>(&WrongFillGroupList), 300) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

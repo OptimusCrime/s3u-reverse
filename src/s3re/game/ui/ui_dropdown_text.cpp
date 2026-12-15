@@ -176,8 +176,8 @@ std::uint32_t __fastcall CDropdown_OnListSelect(CDropdown* self, void*, std::uin
     const std::uint32_t i = StringIndex(items, static_cast<std::int32_t>(index));
     const std::uint32_t item = Field<std::uint32_t>(items, 8) + i * kStringBytes;
     const std::uint32_t result =
-        reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + off::kEdit)->SetText(item);
-    const std::uintptr_t listener = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListener);
+        self->edit.SetText(item);
+    const std::uintptr_t listener = self->listener;
     if (listener == 0) {
         return result;
     }

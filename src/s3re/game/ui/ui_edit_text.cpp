@@ -118,7 +118,6 @@ namespace {
 
 using msvc6::WString;
 
-constexpr std::uintptr_t kScrollToCursor = 0x00419630;  // CEditControl::ScrollToCursor
 constexpr std::uintptr_t kWideTidy = 0x004286d0;        // std::wstring::_Tidy (ours)
 constexpr std::uintptr_t kWideConcat = 0x00429600;      // operator+(wstring, wstring) (ours)
 constexpr std::uintptr_t kWideEos = 0x00428880;         // std::wstring::_Eos (ours)
@@ -286,7 +285,7 @@ void NotifyChange(std::uintptr_t self) {
 
 // ScrollToCursor and Invalidate; Invalidate's EAX.
 std::uint32_t Refresh(std::uintptr_t self) {
-    S3RE_CALL(kScrollToCursor, CEditControl_ScrollToCursor)(reinterpret_cast<ui::CEditControl*>(self + ed::kControl), nullptr);
+    reinterpret_cast<ui::CEditControl*>(reinterpret_cast<ui::CEditControl*>(self + ed::kControl))->ScrollToCursor();
     const std::uintptr_t element = Element(self);
     const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(element);
     return reinterpret_cast<InvalidateFn>(vtable[ui::element_slot::kInvalidate / 4])(element, nullptr);

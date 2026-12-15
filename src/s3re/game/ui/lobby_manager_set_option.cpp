@@ -23,6 +23,7 @@
 
 #include "game/call.h"
 #include "game/ui/lobby_kit.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -166,7 +167,7 @@ void AddOption(std::uintptr_t self, Dword type) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyManager_SetOption(std::uintptr_t self, void* edx, Dword on, Dword type);
+std::uint32_t __fastcall CLobbyManager_SetOption(CLobbyManager* self, void* edx, Dword on, Dword type);
 using SetOptionFn = decltype(&CLobbyManager_SetOption);
 
 S3RE_HOOK(0x004564a0, CLobbyManager_SetOption, SetOptionFn, Original_CLobbyManager_SetOption,
@@ -174,11 +175,11 @@ S3RE_HOOK(0x004564a0, CLobbyManager_SetOption, SetOptionFn, Original_CLobbyManag
 
 // Purpose: Turns one game option on or off in the lobby: adds or removes the
 // option's group (type 30 + option) in the manager's list of option groups.
-std::uint32_t __fastcall CLobbyManager_SetOption(std::uintptr_t self, void*, Dword on, Dword type) {
+std::uint32_t __fastcall CLobbyManager_SetOption(CLobbyManager* self, void*, Dword on, Dword type) {
     if (on == 0) {
-        RemoveOption(self, type);
+        RemoveOption(reinterpret_cast<std::uintptr_t>(self), type);
     } else {
-        AddOption(self, type);
+        AddOption(reinterpret_cast<std::uintptr_t>(self), type);
     }
     return 0;
 }
@@ -281,7 +282,7 @@ int Compare(test::Context& ctx, SetOptionFn ours, int cases) {
             std::memcpy(g_manager + so::kOptionsCount, &count, 4);
             g_answers = test::Rng(answers);
             return scene::Run(initial, options, [&] {
-                f(Addr(g_manager), nullptr, on, type);
+                f(reinterpret_cast<CLobbyManager*>(Addr(g_manager)), nullptr, on, type);
                 return 0u;
             });
         };
@@ -306,14 +307,14 @@ std::uint32_t __fastcall WrongSetOption(std::uintptr_t self, void* edx, Dword on
         TypeGroup group(type, Strings::kBuilt);
         CallThis(so::kInsertAt, self + so::kOptions, 0, group.get());
     }
-    return CLobbyManager_SetOption(self, edx, on, type);
+    return CLobbyManager_SetOption(reinterpret_cast<CLobbyManager*>(self), edx, on, type);
 }
 
 S3RE_TEST(LobbySetOption_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyManager_SetOption, 3000), 0); }
 
 S3RE_TEST(LobbySetOption_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongSetOption, 500) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<SetOptionFn>(&WrongSetOption), 500) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

@@ -34,6 +34,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -51,7 +52,7 @@
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_manager_status.cpp
-std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(std::uintptr_t self, void*, std::uint32_t message);
+std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(CLobbyManager* self, void*, std::uint32_t message);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {

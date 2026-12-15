@@ -48,6 +48,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/ui/lobby_kit.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -357,7 +358,7 @@ void CollectChatMessages(std::uintptr_t self, Vector& messages) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyManager_Update(std::uintptr_t self, void* edx, Dword unused);
+std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void* edx, Dword unused);
 using UpdateFn = decltype(&CLobbyManager_Update);
 
 S3RE_HOOK(0x004532f0, CLobbyManager_Update, UpdateFn, Original_CLobbyManager_Update, CLobbyManager_Update);
@@ -366,7 +367,7 @@ S3RE_HOOK(0x004532f0, CLobbyManager_Update, UpdateFn, Original_CLobbyManager_Upd
 // list and new chat messages, refreshes the groups of the current screen,
 // fetches the message-of-the-day / savegame texts and collects the chat
 // messages for the chat group.
-std::uint32_t __fastcall CLobbyManager_Update(std::uintptr_t self, void*, Dword) {
+std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword) {
     Vector groups, messages, themeGroups, lines;
     CallThis(up::kGroupVectorBase, groups.at(), up::kInitialCapacity, up::kGrowBy);
     groups.vtable() = up::kGroupVectorVtable;
@@ -390,7 +391,7 @@ std::uint32_t __fastcall CLobbyManager_Update(std::uintptr_t self, void*, Dword)
         texts::kMessageThemesKorean,
     };
 
-    const Dword client = Field<Dword>(self, manager::kClient);
+    const Dword client = self->client;
     {
         Vector temporary;
         const Dword got = CallThis(up::kGetGroups, client, temporary.at());
@@ -405,34 +406,34 @@ std::uint32_t __fastcall CLobbyManager_Update(std::uintptr_t self, void*, Dword)
         temporary.vtable() = up::kMessageVectorBaseVtable;
         CallThis(up::kMessagesBareDestroy, temporary.at());
     }
-    Refresh(self, groups, self + up::kGroupState1);
-    switch (Field<Dword>(self, manager::kState)) {
+    Refresh(reinterpret_cast<std::uintptr_t>(self), groups, reinterpret_cast<std::uintptr_t>(self) + up::kGroupState1);
+    switch (self->state) {
     case 1:
-        UpdateSavegameTexts(self, groups, &text, lines);
+        UpdateSavegameTexts(reinterpret_cast<std::uintptr_t>(self), groups, &text, lines);
         break;
     case 2:
-        Refresh(self, groups, self + up::kGroupState2);
-        Refresh(self, groups, self + up::kGroupState2b);
+        Refresh(reinterpret_cast<std::uintptr_t>(self), groups, reinterpret_cast<std::uintptr_t>(self) + up::kGroupState2);
+        Refresh(reinterpret_cast<std::uintptr_t>(self), groups, reinterpret_cast<std::uintptr_t>(self) + up::kGroupState2b);
         break;
     case 3:
-        Refresh(self, groups, self + up::kChatGroup);
+        Refresh(reinterpret_cast<std::uintptr_t>(self), groups, reinterpret_cast<std::uintptr_t>(self) + up::kChatGroup);
         break;
     case 4:
-        Refresh(self, groups, self + up::kGroupState4);
-        for (Dword i = 0; i < Field<Dword>(self, up::kOptionsCount); ++i) {
-            Refresh(self, groups, GroupAt(self + up::kOptions, Field<Dword>(self, up::kOptionsData), i));
+        Refresh(reinterpret_cast<std::uintptr_t>(self), groups, reinterpret_cast<std::uintptr_t>(self) + up::kGroupState4);
+        for (Dword i = 0; i < self->zone_groups.length; ++i) {
+            Refresh(reinterpret_cast<std::uintptr_t>(self), groups, GroupAt(reinterpret_cast<std::uintptr_t>(self) + up::kOptions, Field<Dword>(reinterpret_cast<std::uintptr_t>(self), up::kOptionsData), i));
         }
         break;
     case 5:
-        Refresh(self, groups, self + up::kGameGroup);
+        Refresh(reinterpret_cast<std::uintptr_t>(self), groups, reinterpret_cast<std::uintptr_t>(self) + up::kGameGroup);
         break;
     case 6:
-        UpdateMessageThemes(self, groups, themeGroups, Addr(english), themes, &text, lines);
+        UpdateMessageThemes(reinterpret_cast<std::uintptr_t>(self), groups, themeGroups, Addr(english), themes, &text, lines);
         break;
     default:
         break;
     }
-    CollectChatMessages(self, messages);
+    CollectChatMessages(reinterpret_cast<std::uintptr_t>(self), messages);
 
     CallThis(fn::kGroupDestroy, Addr(english));
     lines.vtable() = up::kStringVectorBareVtable;
@@ -659,7 +660,7 @@ int CompareUpdate(test::Context& ctx, UpdateFnPtr ours, int cases) {
                 },
                 &stubs);
         };
-        const scene::Result a = run(Original_CLobbyManager_Update);
+        const scene::Result a = run(reinterpret_cast<UpdateFnPtr>(Original_CLobbyManager_Update));
         const scene::Result b = run(ours);
         scene::Current().thisResult = nullptr;
         if (!scene::Same(ctx, a, b, 0, "LobbyManagerUpdate", n)) {
@@ -671,7 +672,7 @@ int CompareUpdate(test::Context& ctx, UpdateFnPtr ours, int cases) {
 
 // Wrong: in state 6 the changed flag +0xf2c ends up flipped.
 std::uint32_t __fastcall WrongUpdate(std::uintptr_t self, void* edx, Dword unused) {
-    const std::uint32_t r = CLobbyManager_Update(self, edx, unused);
+    const std::uint32_t r = CLobbyManager_Update(reinterpret_cast<CLobbyManager*>(self), edx, unused);
     if (Field<Dword>(self, manager::kState) == 6) {
         Field<std::uint8_t>(self, up::kChanged) ^= 1;
     }
@@ -680,7 +681,7 @@ std::uint32_t __fastcall WrongUpdate(std::uintptr_t self, void* edx, Dword unuse
 
 }  // namespace
 
-S3RE_TEST(LobbyManagerUpdate_MatchOriginal) { S3RE_EXPECT_EQ(CompareUpdate(ctx, &CLobbyManager_Update, 3000), 0); }
+S3RE_TEST(LobbyManagerUpdate_MatchOriginal) { S3RE_EXPECT_EQ(CompareUpdate(ctx, reinterpret_cast<UpdateFnPtr>(&CLobbyManager_Update), 3000), 0); }
 
 S3RE_TEST(LobbyManagerUpdate_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

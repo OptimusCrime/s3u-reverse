@@ -35,6 +35,7 @@
 
 #include "game/call.h"
 #include "game/ui/lobby_kit.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -158,7 +159,7 @@ void OnGroupGone(std::uintptr_t self, Dword message) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(std::uintptr_t self, void* edx, Dword message);
+std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(CLobbyManager* self, void* edx, Dword message);
 using TakeStatusMessageFn = decltype(&CLobbyManager_TakeStatusMessage);
 
 S3RE_HOOK(0x00452510, CLobbyManager_TakeStatusMessage, TakeStatusMessageFn, Original_CLobbyManager_TakeStatusMessage,
@@ -167,18 +168,18 @@ S3RE_HOOK(0x00452510, CLobbyManager_TakeStatusMessage, TakeStatusMessageFn, Orig
 // Purpose: Takes the next status message of the lobby connection and
 // reacts to it: a failed group request (keep or leave that group), the
 // chat group closed (back to the zone) or the connection lost (offline).
-std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(std::uintptr_t self, void*, Dword message) {
-    const Dword taken = CallThis(kTakeStatusMessage, Field<Dword>(self, manager::kClient), message) & 0xff;
+std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(CLobbyManager* self, void*, Dword message) {
+    const Dword taken = CallThis(kTakeStatusMessage, self->client, message) & 0xff;
     if (taken == 0) {
         return taken;
     }
     // The kind is read again for every test, as the original does.
     if (CallThis(fn::kNetPlayer, message) == kKindGroupFailed && CallThis(fn::kGetMember4, message) == 0) {
-        OnGroupFailed(self, message);
+        OnGroupFailed(reinterpret_cast<std::uintptr_t>(self), message);
     } else if (CallThis(fn::kNetPlayer, message) == kKindGroupGone && CallThis(fn::kGetMember4, message) != 0) {
-        OnGroupGone(self, message);
+        OnGroupGone(reinterpret_cast<std::uintptr_t>(self), message);
     } else if (CallThis(fn::kNetPlayer, message) == kKindDisconnected && CallThis(fn::kGetMember4, message) != 0) {
-        ChangeStateEmpty(self, kStateOffline);
+        ChangeStateEmpty(reinterpret_cast<std::uintptr_t>(self), kStateOffline);
     }
     return taken;
 }
@@ -265,7 +266,7 @@ int Compare(test::Context& ctx, TakeStatusMessageFn ours, int cases) {
         const auto run = [&](TakeStatusMessageFn f, std::vector<Dword>* out) {
             testing::Recorded().clear();
             scene::Result result = scene::Run(initial, options,
-                                              [&] { return f(self, nullptr, scene::SceneAt(kMessage)) & 0xff; });
+                                              [&] { return f(reinterpret_cast<CLobbyManager*>(self), nullptr, scene::SceneAt(kMessage)) & 0xff; });
             *out = testing::Recorded();
             return result;
         };
@@ -285,11 +286,11 @@ std::uint32_t __fastcall WrongTakeStatus(std::uintptr_t self, void* edx, Dword m
     if (Field<Dword>(self, manager::kState) == kStateGame) {
         const Dword saved = Field<Dword>(self, manager::kGameGroup + 4);
         Field<Dword>(self, manager::kGameGroup + 4) = 0;
-        const std::uint32_t result = CLobbyManager_TakeStatusMessage(self, edx, message);
+        const std::uint32_t result = CLobbyManager_TakeStatusMessage(reinterpret_cast<CLobbyManager*>(self), edx, message);
         Field<Dword>(self, manager::kGameGroup + 4) = saved;
         return result;
     }
-    return CLobbyManager_TakeStatusMessage(self, edx, message);
+    return CLobbyManager_TakeStatusMessage(reinterpret_cast<CLobbyManager*>(self), edx, message);
 }
 
 }  // namespace
@@ -300,7 +301,7 @@ S3RE_TEST(LobbyTakeStatusMessage_MatchOriginal) {
 
 S3RE_TEST(LobbyTakeStatusMessage_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongTakeStatus, 500) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<TakeStatusMessageFn>(&WrongTakeStatus), 500) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

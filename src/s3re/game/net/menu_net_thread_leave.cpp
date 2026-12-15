@@ -32,6 +32,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -54,9 +55,6 @@ SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::game::ui {
-std::uint32_t __fastcall CLobbyManager_ChangeState(std::uintptr_t self, void*, std::uint32_t state,
-                                                   std::uint32_t a,
-                                                   std::uint32_t b);  // game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
@@ -215,8 +213,8 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
 
             alignas(4) std::uint8_t group[kGroupBytes];
             const std::uint32_t made = reinterpret_cast<lobby::Group*>(group)->Construct();
-            S3RE_CALL(kChangeState, game::ui::CLobbyManager_ChangeState)(shared->lobby_manager, nullptr, kNoState,
-                                                                         made, Word(&text));
+            reinterpret_cast<CLobbyManager*>(reinterpret_cast<CLobbyManager*>(shared->lobby_manager))
+                ->ChangeState(kNoState, made, Word(&text));
             reinterpret_cast<lobby::Group*>(group)->Destroy();
 
             // 0x461ea2: the string's inlined destructor.

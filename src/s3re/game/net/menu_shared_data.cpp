@@ -50,6 +50,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -64,8 +65,6 @@ const void* __fastcall DirectX_CRunningSession_GetInstance(void* self,
                                                            void*);  // game/framework/directx_netsession.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
-std::uint32_t __fastcall CLobbyManager_UnlinkGameGroups(std::uintptr_t self, void*,
-                                                        std::uint32_t);  // game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 namespace s3re::watcom {
 std::uint32_t __fastcall ConnectionShortcutVector_BareResize(::s3re::watcom::VectorBase* self, void*,
@@ -205,7 +204,8 @@ std::uint32_t __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* sel
     self->unlinked = 1;
     const std::uint32_t kind =
         (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Address(&g_gameSettings))))->TeamLayoutKind();
-    return S3RE_CALL(kLobbyUnlink, game::ui::CLobbyManager_UnlinkGameGroups)(self->lobby_manager, nullptr, kind);
+    return reinterpret_cast<CLobbyManager*>(reinterpret_cast<CLobbyManager*>(self->lobby_manager))
+        ->UnlinkGameGroups(kind);
 }
 
 // Purpose: The checked index of the connection-shortcut vector's operator[].
