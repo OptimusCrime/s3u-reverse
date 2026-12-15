@@ -97,7 +97,7 @@ void ClearCounts(AiAgentData* census) {
 // 0x55bbac..0x55bd18: the vector's insert(end(), 1, settler).
 void AppendCatapult(AiVector& vector, std::uint32_t settler) {
     const std::uint32_t end = vector.end;
-    const auto room = static_cast<std::uint32_t>(static_cast<std::int32_t>(vector.unk8 - end) >> 2);
+    const auto room = static_cast<std::uint32_t>(static_cast<std::int32_t>(vector.capacity_end - end) >> 2);
     if (room >= 1) {
         if (end != 0) {
             *reinterpret_cast<std::uint32_t*>(end) = settler;  // UninitializedFillPtrs 0x55c020
@@ -132,7 +132,7 @@ void AppendCatapult(AiVector& vector, std::uint32_t settler) {
     }
     using DeleteFn = void(__cdecl*)(void* block);
     S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(reinterpret_cast<void*>(begin));
-    vector.unk8 = reinterpret_cast<std::uint32_t>(block) + static_cast<std::uint32_t>(capacity) * 4;
+    vector.capacity_end = reinterpret_cast<std::uint32_t>(block) + static_cast<std::uint32_t>(capacity) * 4;
     const std::uint32_t oldSize = size();
     vector.begin = reinterpret_cast<std::uint32_t>(block);
     vector.end = reinterpret_cast<std::uint32_t>(block) + oldSize * 4 + 4;
@@ -287,14 +287,14 @@ void BuildVectors(const std::vector<VectorStart>& starts) {
         AiVector& vector = g_aiCatapultVectors.get()[p];
         const VectorStart& start = starts[p];
         if (start.none) {
-            vector.begin = vector.end = vector.unk8 = 0;
+            vector.begin = vector.end = vector.capacity_end = 0;
             continue;
         }
         auto* block = static_cast<std::uint32_t*>(GameNew((start.capacity + 1) * 4));
         std::memcpy(block, start.entries.data(), start.entries.size() * 4);
         vector.begin = reinterpret_cast<std::uint32_t>(block);
         vector.end = vector.begin + static_cast<std::uint32_t>(start.entries.size() * 4);
-        vector.unk8 = vector.begin + start.capacity * 4;
+        vector.capacity_end = vector.begin + start.capacity * 4;
     }
 }
 
@@ -310,10 +310,10 @@ std::vector<VectorEnd> TakeVectors() {
         VectorEnd end{{}, 0};
         if (vector.begin != 0) {
             end.entries = Bytes(reinterpret_cast<const void*>(vector.begin), vector.end - vector.begin);
-            end.capacity = vector.unk8 - vector.begin;
+            end.capacity = vector.capacity_end - vector.begin;
             GameDelete(reinterpret_cast<void*>(vector.begin));
         }
-        vector.begin = vector.end = vector.unk8 = 0;
+        vector.begin = vector.end = vector.capacity_end = 0;
         ends.push_back(end);
     }
     return ends;

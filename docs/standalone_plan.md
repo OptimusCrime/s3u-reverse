@@ -363,7 +363,7 @@ Remove the fixed addresses one kind at a time, each with a lint in
    reserved, nothing in it"). Replay (3,000 ticks), savegame: identical
    to the original. The injected build keeps s3re_host.exe + s3re.dll.
 
-8. **Real variables (2026-12-15).** 311 of the game's variables are
+8. **Real variables (2026-12-15).** 307 of the game's variables are
    declared `S3RE_GLOBAL(g_x, 0x..., type)` in `game/globals.h`. In the
    injected build that is the GameGlobal it was; in the direct build each
    is a variable of ours with its own storage, defined in the generated
@@ -384,9 +384,21 @@ Remove the fixed addresses one kind at a time, each with a lint in
    - Sizes corrected this way: g_syncChecksums (0x280 -> 0x1000 bytes:
      CGameData's constructor clears the whole block, which zeroed g_app),
      g_cdAudio, g_cout, g_cerr, g_protectCdImage.
+   - **Parts of another variable** (8) are declared `S3RE_GLOBAL_PART` and
+     share its storage. Commit 61fa4f21 gave them their own, which was
+     wrong: the stonecutter slopes kept zeros for two rows, and the CD
+     state written through g_config was not seen through g_cdTriedFirst
+     and its neighbours. No check had caught it. Now the generated file
+     has a static_assert per variable (no overlap with the next declared
+     object; parts inside their whole).
+   - About 3,560 places only the compiler stubs use (header constants
+     repeated per source file) have no reader in S3.EXE's code
+     (searched in build/s3.asm, 2026-12-15): they can be dropped, not
+     turned into variables.
    - Identical to the original on s3re.exe: replay (3,000 ticks),
      savegame, random map (1,000 each), Roman spells, saving during a run,
-     all 11 menu scripts, a LAN game (1,000 ticks).
+     all 11 menu scripts, a LAN game (1,000 ticks); after the parts fix:
+     replay and the 8-player computer game (vulcan8, 6,000 ticks).
 
 What is left of stage 3: the variables and tables that are still places
 in the copies, the data file as a format of our own instead of S3.EXE's

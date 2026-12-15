@@ -262,7 +262,7 @@ constexpr std::size_t kMaxBuildings = 600;
 constexpr std::size_t kWorldBytes = offsetof(CGameData, buildings) + (kMaxBuildings + 1) * sizeof(layout::Building);
 // The 20 vectors up to g_aiMapWorld (set per side), which follows them.
 constexpr std::size_t kVectorsBytes = g_aiMapWorld.original() - g_aiCatapultVectors.original();
-static_assert(kVectorsBytes == kAgentVectorCount * sizeof(AiVector) - 4);
+static_assert(kVectorsBytes == kAgentVectorCount * sizeof(AiVector));
 void* VectorsLow() { return &g_aiCatapultVectors; }
 
 void FillWorld(test::Rng& rng, test::WorldPair& worlds, std::uint32_t mapSize) {

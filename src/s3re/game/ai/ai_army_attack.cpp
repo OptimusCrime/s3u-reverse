@@ -385,7 +385,7 @@ bool IsHunterType(std::uint8_t type) {
 // the original's capacity arithmetic and null checks.
 void AppendHunter(AiVector& hunters, const HunterEntry& entry) {
     const std::uint32_t end = hunters.end;
-    const auto room = static_cast<std::uint32_t>(static_cast<std::int32_t>(hunters.unk8 - end) >> 3);
+    const auto room = static_cast<std::uint32_t>(static_cast<std::int32_t>(hunters.capacity_end - end) >> 3);
     if (room >= 1) {
         if (end != 0) {
             *reinterpret_cast<HunterEntry*>(end) = entry;  // std::_Construct 0x596650
@@ -414,7 +414,7 @@ void AppendHunter(AiVector& hunters, const HunterEntry& entry) {
     }
     using DeleteFn = void(__cdecl*)(void* block);
     S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(reinterpret_cast<void*>(begin));
-    hunters.unk8 = reinterpret_cast<std::uint32_t>(block) + static_cast<std::uint32_t>(capacity) * sizeof(HunterEntry);
+    hunters.capacity_end = reinterpret_cast<std::uint32_t>(block) + static_cast<std::uint32_t>(capacity) * sizeof(HunterEntry);
     const std::uint32_t oldSize =
         hunters.begin == 0 ? 0 : static_cast<std::uint32_t>(static_cast<std::int32_t>(hunters.end - hunters.begin) >> 3);
     hunters.begin = reinterpret_cast<std::uint32_t>(block);
@@ -1072,14 +1072,14 @@ HunterVectorStart RandomHunters(test::Rng& rng) {
 void BuildHunters(std::uint32_t player, const HunterVectorStart& start) {
     AiVector& vector = g_aiHunterVectors.get()[player];
     if (start.none) {
-        vector.begin = vector.end = vector.unk8 = 0;
+        vector.begin = vector.end = vector.capacity_end = 0;
         return;
     }
     auto* block = static_cast<HunterEntry*>(GameNew((start.capacity + 1) * sizeof(HunterEntry)));
     std::memcpy(block, start.entries.data(), start.entries.size() * sizeof(HunterEntry));
     vector.begin = reinterpret_cast<std::uint32_t>(block);
     vector.end = vector.begin + static_cast<std::uint32_t>(start.entries.size() * sizeof(HunterEntry));
-    vector.unk8 = vector.begin + start.capacity * sizeof(HunterEntry);
+    vector.capacity_end = vector.begin + start.capacity * sizeof(HunterEntry);
 }
 
 struct HunterVectorEnd {
@@ -1093,10 +1093,10 @@ HunterVectorEnd TakeHunters(std::uint32_t player) {
     HunterVectorEnd end;
     if (vector.begin != 0) {
         end.entries = Bytes(reinterpret_cast<const void*>(vector.begin), vector.end - vector.begin);
-        end.capacity = vector.unk8 - vector.begin;
+        end.capacity = vector.capacity_end - vector.begin;
         GameDelete(reinterpret_cast<void*>(vector.begin));
     }
-    vector.begin = vector.end = vector.unk8 = 0;
+    vector.begin = vector.end = vector.capacity_end = 0;
     return end;
 }
 

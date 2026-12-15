@@ -27,7 +27,10 @@
 // it is a variable of our own, `g_gameTick`, with its own storage, defined
 // in the generated host/game_variables.cpp (`python tools/game_variables.py
 // gen` after adding one) and filled with the original's initial value at
-// startup. Constants, import slots and arrays of unknown length (`T[]`) stay
+// startup. A name for a part of another variable is declared
+// S3RE_GLOBAL_PART(name, address, whole, type) and shares its storage (the
+// generated file does not compile if two variables overlap). Constants,
+// import slots and arrays of unknown length (`T[]`) stay
 // GameGlobals: places in our copy of S3.EXE's sections, as follows.
 // (Constants on purpose: they are the game's data, read from the user's
 // file, and the original reads past the end of some tables, e.g. the serial
@@ -264,9 +267,69 @@ GameVariableRow RowOf(const char* name, const GameVariable<T>& variable) {
     return {name, variable.original(), reinterpret_cast<std::uint8_t*>(variable.address()), sizeof(T)};
 }
 
+// A variable that is a part of another one (S3RE_GLOBAL_PART): shares its
+// storage. `Whole` is the GameVariable, Address the part's in S3.EXE.
+template <typename T, const auto& Whole, std::uintptr_t Address>
+class GameVariablePart {
+public:
+    constexpr GameVariablePart() = default;
+    GameVariablePart(const GameVariablePart&) = delete;
+    GameVariablePart& operator=(const GameVariablePart&) = delete;
+
+    T& get() const { return *reinterpret_cast<T*>(address()); }
+    operator T&() const { return get(); }
+    T* operator&() const { return reinterpret_cast<T*>(address()); }
+    std::uintptr_t address() const { return Whole.address() + (Address - Whole.original()); }
+    constexpr std::uintptr_t original() const { return Address; }
+
+    // Member access: a struct global, or a global that holds a pointer.
+    auto operator->() const {
+        if constexpr (std::is_pointer_v<T>) {
+            return get();
+        } else {
+            return &get();
+        }
+    }
+
+    // Element access: array globals and pointer globals.
+    template <typename I>
+    decltype(auto) operator[](I index) const {
+        return get()[index];
+    }
+
+    T& operator=(const std::remove_cv_t<T>& value) const { return get() = value; }
+    template <typename U>
+    T& operator+=(const U& value) const {
+        return get() += value;
+    }
+    template <typename U>
+    T& operator-=(const U& value) const {
+        return get() -= value;
+    }
+    template <typename U>
+    T& operator|=(const U& value) const {
+        return get() |= value;
+    }
+    template <typename U>
+    T& operator&=(const U& value) const {
+        return get() &= value;
+    }
+    template <typename U>
+    T& operator^=(const U& value) const {
+        return get() ^= value;
+    }
+    T& operator++() const { return ++get(); }
+    T& operator--() const { return --get(); }
+    auto operator++(int) const { return get()++; }  // (auto: T may be an array type)
+    auto operator--(int) const { return get()--; }
+};
+
 #define S3RE_GLOBAL(name, address, ...) extern const GameVariable<__VA_ARGS__> name
+#define S3RE_GLOBAL_PART(name, address, whole, ...) \
+    inline constexpr GameVariablePart<__VA_ARGS__, whole, address> name{}
 #else
 #define S3RE_GLOBAL(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
+#define S3RE_GLOBAL_PART(name, address, whole, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
 #endif
 
 // A string in S3.EXE's data (DebugLog formats, texts, file names). Only

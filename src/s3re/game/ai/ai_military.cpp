@@ -980,11 +980,11 @@ void SetUpMilitary(test::Rng& rng, CGameData* world) {
         AiVector& h = g_aiHunterVectors.get()[p];
         h.begin = reinterpret_cast<std::uint32_t>(&g_hunters[p][0][0]);
         h.end = h.begin + hunters * 8;
-        h.unk8 = h.begin + kVectorRoom * 8;
+        h.capacity_end = h.begin + kVectorRoom * 8;
         AiVector& c = g_aiCatapultVectors.get()[p];
         c.begin = reinterpret_cast<std::uint32_t>(&g_catapults[p][0]);
         c.end = c.begin + catapults * 4;
-        c.unk8 = c.begin + kVectorRoom * 4;
+        c.capacity_end = c.begin + kVectorRoom * 4;
         for (std::uint32_t g = 0; g < kUnitGroups; ++g) {
             world->active_settler_counts[p][g] = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(30));
             for (std::uint32_t k = 0; k < kGroupSlots; ++k) {

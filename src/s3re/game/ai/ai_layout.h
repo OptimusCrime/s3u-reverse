@@ -685,12 +685,13 @@ static_assert(offsetof(AiLandEvaluation, height) == 0x144);
 static_assert(offsetof(AiLandEvaluation, cells) == 0x158);
 static_assert(sizeof(AiLandEvaluation) == 0x15c);
 
-// A vector of 16-byte entries (the 20 of g_aiCatapultVectors).
+// An MSVC 6 std::vector (the 20 each of g_aiHunterVectors and
+// g_aiCatapultVectors).
 struct AiVector {
-    std::uint32_t begin;  // +0
-    std::uint32_t end;    // +4 (end = begin empties it)
-    std::uint32_t unk8;
-    std::uint32_t unkc;
+    std::uint32_t allocator;     // +0 the (empty) allocator object, never read
+    std::uint32_t begin;         // +4
+    std::uint32_t end;           // +8 (end = begin empties it)
+    std::uint32_t capacity_end;  // +c
 };
 static_assert(sizeof(AiVector) == 0x10);
 

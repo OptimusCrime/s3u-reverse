@@ -985,9 +985,9 @@ Ai25Functions OurAi25() {
 }
 
 // S3.EXE memory the functions write: the two globals and the 20 vectors
-// (plus the dword after them).
+// (plus the two dwords after them).
 static_assert(g_aiEvaLand.original() == g_aiEvaLandRefCount.original() + 4);
-constexpr std::size_t kVectorsBytes = kAgentVectorCount * sizeof(AiVector) + 4;
+constexpr std::size_t kVectorsBytes = kAgentVectorCount * sizeof(AiVector) + 8;
 void* GlobalsLow() { return &g_aiEvaLandRefCount; }
 void* VectorsLow() { return &g_aiCatapultVectors; }
 

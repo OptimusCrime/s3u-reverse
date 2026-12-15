@@ -280,7 +280,7 @@ S3RE_GLOBAL(g_simulationPaused, 0x7ace62, std::uint16_t);
 S3RE_GLOBAL(g_syncChecksums, 0x7deb58, std::uint32_t[128][8]);  // 20 rows used; CGameData's constructor clears all 0x1000 bytes
 // RNG a-words of past ticks (CLogicThread::Step stores one every 256
 // ticks); ExecuteCommands 0xfb compares another player's word with it.
-inline constexpr GameGlobal<std::uint16_t[]> g_syncRandomHistory{0x7dfb58};
+S3RE_GLOBAL(g_syncRandomHistory, 0x7dfb58, std::uint16_t[32]);
 // Set to 0 by ExecuteCommands 0xf8 after a committed multiplayer save
 // (meaning unknown).
 S3RE_GLOBAL(g_global7deb50, 0x7deb50, std::int32_t);
@@ -376,16 +376,16 @@ S3RE_GLOBAL(g_unk7dfd28, 0x7dfd28, std::int32_t);
 // The settings of the current game.
 S3RE_GLOBAL(g_gameSettings, 0x7a7a18, GameSettings);
 // The configuration from the registry.
+S3RE_GLOBAL(g_config, 0x7a7af0, GameConfig);
 // The installed CD (3 the mission CD, 4 Gold Edition CD 1, 5 Gold CD 2,
 // anything else the original CD); written by 0x493af0 / 0x4976ad, chooses
 // the music track table (CLogicThread::PlayNextMusicTrack).
-S3RE_GLOBAL(g_installedCd, 0x7a7c18, std::int32_t);
+S3RE_GLOBAL_PART(g_installedCd, 0x7a7c18, g_config, std::int32_t);
 // The game's draw thread (DirectX::CGameDrawThread; RequestFullRedraw
 // 0x5b6730); null before it exists.
 S3RE_GLOBAL(g_drawThread, 0x7e8bec, void*);
 // The CD audio player (Win32::CCDAudio, Play 0x615ea0 / Stop 0x615f70).
 S3RE_GLOBAL(g_cdAudio, 0x7a7a00, std::uint8_t[0x18]);
-S3RE_GLOBAL(g_config, 0x7a7af0, GameConfig);
 // The folder the game's files are found in (a prefix of "Save\" and
 // "Save\Multi"; empty or ending in a backslash). CLogicThread::SaveGame
 // builds its paths from it; the tests point it at a temporary folder.
@@ -452,10 +452,11 @@ S3RE_GLOBAL(g_minimapTop, 0x730f30, std::int32_t);        // 10, 5, 8: y of the 
 S3RE_GLOBAL(g_minimapBottom, 0x730f34, std::int32_t);     // 142, 170, 224: the minimap's bottom edge
 S3RE_GLOBAL(g_uiCellSize, 0x730f38, std::int32_t);        // 3, 4, 5 (CDrawer::DrawStatisticsBar)
 S3RE_GLOBAL(g_layout7dfd58, 0x7dfd58, std::int32_t);      // 0 in every mode
-// Per player the index of its colour in g_playerColours.
-inline constexpr GameGlobal<std::uint16_t[]> g_playerColourIndex{0x7ace64};
+// Per player the index of its colour in g_playerColours (20 players; room
+// for 22 up to the next variable).
+S3RE_GLOBAL(g_playerColourIndex, 0x7ace64, std::uint16_t[22]);
 // Player colours as three channels.
-inline constexpr GameGlobal<ColourChannels[]> g_playerColours{0x7ace90};
+S3RE_GLOBAL(g_playerColours, 0x7ace90, ColourChannels[20]);
 
 // ------------------------------------------------------------ dialogs and UI
 // The dialog system's drawing resources, filled by Dialog::Init (0x416190),
@@ -463,7 +464,7 @@ inline constexpr GameGlobal<ColourChannels[]> g_playerColours{0x7ace90};
 // screen_element.cpp.
 S3RE_GLOBAL(g_dialogPixelFormat, 0x7a8020, std::uint32_t[8]);  // the GDI surface's DDPIXELFORMAT
 S3RE_GLOBAL(g_dialogColors, 0x7a8064, std::uint32_t[14]);      // colour table
-inline constexpr GameGlobal<std::uint32_t[]> g_dialogFonts{0x7a809c};         // font table (HFONTs)
+S3RE_GLOBAL(g_dialogFonts, 0x7a809c, std::uint32_t[14]);         // font table (HFONTs)
 S3RE_GLOBAL(g_dialogGraphicsData, 0x7a8238, std::uint32_t);    // CGraphicsData* (texts, GUI images)
 S3RE_GLOBAL(g_dialogSurface, 0x7a823c, std::uint32_t);         // the DirectDraw surface used for GDI
 S3RE_GLOBAL(g_dialogPen, 0x7a8240, std::uint32_t);             // HPEN (cursor and frames)
@@ -521,17 +522,17 @@ S3RE_GLOBAL(g_aiUnk7e340c, 0x7e340c, std::uint32_t);
 // Per player a std::vector<u32> of the settler ids of its catapults (filled
 // by AI::Census::CountSettlers 0x55b880, read by AI::Army::AttackEnemyCatapults
 // 0x593180; emptied by AI_ResetAgentData). Was g_aiAgentVectors.
-S3RE_GLOBAL(g_aiCatapultVectors, 0x7e7a24, ai::AiVector[20]);
-// Per player a std::vector of {hunter settler, target settler} pairs (the
-// 16-byte vector objects start at 0x7e3688; like g_aiCatapultVectors this
-// array starts at the first vector's begin pointer). AI::Army::Reset
-// (0x591e00) empties them.
-S3RE_GLOBAL(g_aiHunterVectors, 0x7e368c, ai::AiVector[20]);
+S3RE_GLOBAL(g_aiCatapultVectors, 0x7e7a20, ai::AiVector[20]);
+// Per player a std::vector of {hunter settler, target settler} pairs.
+// AI::Army::Reset (0x591e00) empties them.
+S3RE_GLOBAL(g_aiHunterVectors, 0x7e3688, ai::AiVector[20]);
 // Per population stage, the extra buildings wanted per settler (floats
 // set by static initializers, 0x566xxx: (wanted[s + 1] - wanted[s]) /
 // (stages[s + 1] - stages[s])). Stored in reverse: stage s at [3 - s].
-S3RE_GLOBAL(g_aiWantedWeaponsmithSlopes, 0x7e1290, float[4]);
-S3RE_GLOBAL(g_aiWantedGoldMineSlopes, 0x7e12b0, float[4]);
+// (parts of the stonecutter table, declared first; described below)
+S3RE_GLOBAL(g_aiStonecutterSlopes, 0x7e1280, float[8][4]);
+S3RE_GLOBAL_PART(g_aiWantedWeaponsmithSlopes, 0x7e1290, g_aiStonecutterSlopes, float[4]);
+S3RE_GLOBAL_PART(g_aiWantedGoldMineSlopes, 0x7e12b0, g_aiStonecutterSlopes, float[4]);
 // The extra carriers wanted per settler for the residences condition
 // (0x568890; static initializers 0x566130.., 0.5, 0.5, 0.375, 0.2 from
 // g_aiWantedCarriers), stored in reverse like the tables above.
@@ -544,8 +545,7 @@ inline constexpr GameGlobal<const ai::AiToolAndWorker[57]> g_aiBuildingToolAndWo
 // woodcutter (0x567e00) conditions: [3 - race][3 - stage] the slope of the
 // wanted cutters, [7 - race][3 - stage] that of the wanted stock (set by
 // static initializers; g_aiWantedWeaponsmithSlopes / GoldMineSlopes are
-// rows 2 and 0 of the stonecutters' table).
-S3RE_GLOBAL(g_aiStonecutterSlopes, 0x7e1280, float[8][4]);
+// rows 1 and 3 of the stonecutters' table, g_aiStonecutterSlopes above).
 S3RE_GLOBAL(g_aiWoodcutterSlopes, 0x7e1300, float[8][4]);
 // Rainer\CompMapWorkerAgent.cpp's global objects (ai_layout.h) and a
 // per-player array cleared with the army state (0x593f50; meaning unknown).
@@ -588,7 +588,7 @@ S3RE_GLOBAL(g_aiUnk7e7cd0, 0x7e7cd0, std::uint32_t);
 // way (set by AI::RunMilitary 0x58f990, read by
 // AI::FirstUnassignedMilitaryBuilding 0x58ae90; cleared by
 // AI::ProcessWorldEvents 0x590da0). Index checks call _Xran 0x58b520.
-S3RE_GLOBAL(g_aiGarrisonedBuildings, 0x7e77dc, std::uint32_t[125]);
+S3RE_GLOBAL_PART(g_aiGarrisonedBuildings, 0x7e77dc, g_aiCensus, std::uint32_t[125]);
 
 // ------------------------------------------------------------ Watcom skip lists
 // WCSkipNonTempBase::base_random_level (0x60bca0) draws node levels two bits
@@ -990,10 +990,10 @@ S3RE_GLOBAL(g_configDword80, 0x7acf80, std::int32_t);  // GameConfig::Dword80 at
 S3RE_GLOBAL(g_flag7deb48, 0x7deb48, std::uint8_t);     // 1 at game start (no other use found)
 S3RE_GLOBAL(g_soundData, 0x7a8014, void*);             // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
 // CD numbers (the menu's -map start sets all of them to -1, 0x493ae6):
-S3RE_GLOBAL(g_cdTriedFirst, 0x7a7c10, std::int32_t);   // OnStart waits up to 5 s for this CD
-S3RE_GLOBAL(g_cdUnk14, 0x7a7c14, std::int32_t);        // OnMainMenuResult code 10: (this & g_cdUnk1c) | g_cdUnk20 is the CD asked for
-S3RE_GLOBAL(g_cdUnk1c, 0x7a7c1c, std::int32_t);        // or-ed with g_cdTriedFirst: 1 "insert CD 2", 2 "the Mission CD"
-S3RE_GLOBAL(g_cdUnk20, 0x7a7c20, std::int32_t);        // and-ed with g_installedCd: 0 "insert CD 1"
+S3RE_GLOBAL_PART(g_cdTriedFirst, 0x7a7c10, g_config, std::int32_t);   // OnStart waits up to 5 s for this CD
+S3RE_GLOBAL_PART(g_cdUnk14, 0x7a7c14, g_config, std::int32_t);        // OnMainMenuResult code 10: (this & g_cdUnk1c) | g_cdUnk20 is the CD asked for
+S3RE_GLOBAL_PART(g_cdUnk1c, 0x7a7c1c, g_config, std::int32_t);        // or-ed with g_cdTriedFirst: 1 "insert CD 2", 2 "the Mission CD"
+S3RE_GLOBAL_PART(g_cdUnk20, 0x7a7c20, g_config, std::int32_t);        // and-ed with g_installedCd: 0 "insert CD 1"
 // (end of logic-r9)
 
 // --- libs-r10 ---
