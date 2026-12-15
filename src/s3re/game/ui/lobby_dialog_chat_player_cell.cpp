@@ -33,6 +33,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -236,7 +237,7 @@ bool StartsWith(std::uintptr_t self, std::uint32_t length, std::uintptr_t prefix
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(std::uintptr_t self, void* edx, std::uint32_t a,
+std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void* edx, std::uint32_t a,
                                                        std::uint32_t index);
 using OnChatPlayerCellFn = decltype(&CLobbyDialog_OnChatPlayerCell);
 
@@ -246,24 +247,24 @@ S3RE_HOOK(0x004440d0, CLobbyDialog_OnChatPlayerCell, OnChatPlayerCellFn, Origina
 // Purpose: A click on a player in the lobby's chat player list: the name is
 // appended to the chat line; after a whisper command ("/whisper ", "/w ",
 // "/msg ") a ": " follows it, so the message can be typed right away.
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(std::uintptr_t self, void*, std::uint32_t a,
+std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void*, std::uint32_t a,
                                                        std::uint32_t index) {
     if (index == kNone) {
         return index;
     }
-    AppendName(self, index);
+    AppendName(reinterpret_cast<std::uintptr_t>(self), index);
     const std::uint32_t argumentSlot = a;  // the copy's allocator byte is the low byte of `a`
-    if (StartsWithWhisper(self, reinterpret_cast<const std::uint8_t*>(&argumentSlot))) {
-        AppendColon(self, true);
+    if (StartsWithWhisper(reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<const std::uint8_t*>(&argumentSlot))) {
+        AppendColon(reinterpret_cast<std::uintptr_t>(self), true);
     }
-    if (StartsWith(self, kWLength, texts::kWCommand.address())) {
-        AppendColon(self, false);
+    if (StartsWith(reinterpret_cast<std::uintptr_t>(self), kWLength, texts::kWCommand.address())) {
+        AppendColon(reinterpret_cast<std::uintptr_t>(self), false);
     }
-    if (StartsWith(self, kMsgLength, texts::kMsgCommand.address())) {
-        AppendColon(self, false);
+    if (StartsWith(reinterpret_cast<std::uintptr_t>(self), kMsgLength, texts::kMsgCommand.address())) {
+        AppendColon(reinterpret_cast<std::uintptr_t>(self), false);
     }
-    reinterpret_cast<ui::CListView*>(self + kPlayerList)->SelectLine(kNoLine, 1u);
-    return CallVirtual(ElementAt(self + kChatEditVbPtr), kFocusSlot / 4, 0u);
+    self->player_list.SelectLine(kNoLine, 1u);
+    return CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(self) + kChatEditVbPtr), kFocusSlot / 4, 0u);
 }
 
 #if S3RE_WITH_TESTS
@@ -371,7 +372,7 @@ int Compare(test::Context& ctx, OnChatPlayerCellFn ours, int cases) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             std::strcpy(g_editText, text);
             scene::Result r = dt::RunCase(initial, options, throwAt,
-                                          [&] { return f(reinterpret_cast<std::uintptr_t>(g_dialog), nullptr, a, index); });
+                                          [&] { return f(reinterpret_cast<CLobbyDialog*>(g_dialog), nullptr, a, index); });
             out->assign(g_dialog, g_dialog + kDialogBytes);
             return r;
         };
@@ -417,7 +418,7 @@ S3RE_TEST(LobbyChatPlayerCell_MatchOriginal) {
 
 S3RE_TEST(LobbyChatPlayerCell_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongOnChatPlayerCell, 500) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnChatPlayerCellFn>(&WrongOnChatPlayerCell), 500) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

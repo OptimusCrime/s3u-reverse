@@ -66,6 +66,7 @@
 #include "game/call.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
@@ -638,7 +639,7 @@ void DestroyStringsInline(std::uint8_t* strings) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnIdle(std::uintptr_t self, void* edx, std::uint32_t unused);
+std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void* edx, std::uint32_t unused);
 using LobbyOnIdleFn = decltype(&CLobbyDialog_OnIdle);
 
 S3RE_HOOK(0x004465e0, CLobbyDialog_OnIdle, LobbyOnIdleFn, Original_CLobbyDialog_OnIdle, CLobbyDialog_OnIdle);
@@ -647,7 +648,7 @@ S3RE_HOOK(0x004465e0, CLobbyDialog_OnIdle, LobbyOnIdleFn, Original_CLobbyDialog_
 // the lobby manager collected (server info, zones and channels, chat
 // messages and players, games, group details), reports a lobby error, and
 // refreshes the page of the current lobby state.
-std::uint32_t __fastcall CLobbyDialog_OnIdle(std::uintptr_t self, void*, std::uint32_t) {
+std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uint32_t) {
     Locals l;
     CallThis(oi::kChatVectorConstruct, Addr(l.messages), oi::kInitialCapacity, oi::kGrowBy);
     Field<Dword>(Addr(l.messages), 0) = vtables::kWCValOrderedVector_CChatMessage;
@@ -661,9 +662,9 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(std::uintptr_t self, void*, std::ui
     CallThis(oi::kBannerConstruct, Addr(&l.banner));
     {
         Lock lock;
-        TakeLock(self, lock);
+        TakeLock(reinterpret_cast<std::uintptr_t>(self), lock);
         __try {
-            CallThis(oi::kManagerUpdate, Manager(self), oi::kUpdateArgument);
+            CallThis(oi::kManagerUpdate, Manager(reinterpret_cast<std::uintptr_t>(self)), oi::kUpdateArgument);
         } __finally {
             if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 6
                 ReleaseLock(lock);
@@ -671,20 +672,20 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(std::uintptr_t self, void*, std::ui
         }
         ReleaseLock(lock);
     }
-    TakeManagerState(self, l);
+    TakeManagerState(reinterpret_cast<std::uintptr_t>(self), l);
     if (l.error != 0) {
-        ShowLobbyError(self, l.error);
+        ShowLobbyError(reinterpret_cast<std::uintptr_t>(self), l.error);
     }
-    CallThis(oi::kSetZone, self, l.state);
-    if ((CallThis(oi::kProcessStatusMessages, self) & 0xff) == 0) {
+    CallThis(oi::kSetZone, reinterpret_cast<std::uintptr_t>(self), l.state);
+    if ((CallThis(oi::kProcessStatusMessages, reinterpret_cast<std::uintptr_t>(self)) & 0xff) == 0) {
         // The lobby was left (0x446fbb).
         EraseAndTidy(&l.banner.name);
         Field<Dword>(Addr(l.strings), 0) = vtables::kWCOrderedVectorBase_String;
         CallThis(oi::kStringsDestroy, Addr(l.strings));
     } else {
-        CallThis(oi::kCloseDownloadDialog, self);
-        ShowPage(self, l);
-        RedrawElement(self);
+        CallThis(oi::kCloseDownloadDialog, reinterpret_cast<std::uintptr_t>(self));
+        ShowPage(reinterpret_cast<std::uintptr_t>(self), l);
+        RedrawElement(reinterpret_cast<std::uintptr_t>(self));
         EraseAndTidy(&l.banner.name);
         DestroyStringsInline(l.strings);
     }
@@ -1000,7 +1001,7 @@ int CompareOnIdle(test::Context& ctx, OnIdleFn ours, int cases) {
                 },
                 &stubs);
         };
-        const scene::Result a = run(Original_CLobbyDialog_OnIdle);
+        const scene::Result a = run(reinterpret_cast<OnIdleFn>(Original_CLobbyDialog_OnIdle));
         std::memcpy(dialogAfter, g_dialog, sizeof(dialogAfter));
         const scene::Result b = run(ours);
         scene::Current().thisResult = nullptr;
@@ -1016,7 +1017,7 @@ int CompareOnIdle(test::Context& ctx, OnIdleFn ours, int cases) {
 
 // Wrong: the group name kept one character short when it is "BB".
 std::uint32_t __fastcall WrongOnIdle(std::uintptr_t self, void* edx, std::uint32_t unused) {
-    const std::uint32_t r = CLobbyDialog_OnIdle(self, edx, unused);
+    const std::uint32_t r = CLobbyDialog_OnIdle(reinterpret_cast<CLobbyDialog*>(self), edx, unused);
     String& name = Field<String>(self, oi::kDialogGroupName);
     if (name.len == 2) {
         name.len = 1;
@@ -1026,7 +1027,7 @@ std::uint32_t __fastcall WrongOnIdle(std::uintptr_t self, void* edx, std::uint32
 
 }  // namespace
 
-S3RE_TEST(LobbyOnIdle_MatchOriginal) { S3RE_EXPECT_EQ(CompareOnIdle(ctx, &CLobbyDialog_OnIdle, 3000), 0); }
+S3RE_TEST(LobbyOnIdle_MatchOriginal) { S3RE_EXPECT_EQ(CompareOnIdle(ctx, reinterpret_cast<OnIdleFn>(&CLobbyDialog_OnIdle), 3000), 0); }
 
 S3RE_TEST(LobbyOnIdle_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

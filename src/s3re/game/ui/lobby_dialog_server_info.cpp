@@ -33,6 +33,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -199,7 +200,7 @@ void StartBannerDownload(std::uintptr_t self, ServerInfoArgs& a) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(std::uintptr_t self, void* edx, ServerInfoArgs args);
+std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void* edx, ServerInfoArgs args);
 using ShowServerInfoFn = decltype(&CLobbyDialog_ShowServerInfo);
 
 S3RE_HOOK(0x00448d20, CLobbyDialog_ShowServerInfo, ShowServerInfoFn, Original_CLobbyDialog_ShowServerInfo,
@@ -208,20 +209,20 @@ S3RE_HOOK(0x00448d20, CLobbyDialog_ShowServerInfo, ShowServerInfoFn, Original_CL
 // Purpose: Shows what the lobby server sent about itself: its six numbers
 // (probably players and games), the message of the day, and starts the
 // download of a new banner picture.
-std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(std::uintptr_t self, void*, ServerInfoArgs args) {
-    SetCells(self, args);
+std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void*, ServerInfoArgs args) {
+    SetCells(reinterpret_cast<std::uintptr_t>(self), args);
     if ((args.received & 0xff) == 0) {
-        CallThis(si::kClear, self + si::kTextView);
+        CallThis(si::kClear, reinterpret_cast<std::uintptr_t>(self) + si::kTextView);
         String loading;
         BuildText(&loading, texts::kLoadingMessage.c_str(), EmptyStart::kDefault, TextTemp::kConstruct);
-        CallThis(si::kAppendLine, self + si::kTextView, Addr(&loading), 1);
+        CallThis(si::kAppendLine, reinterpret_cast<std::uintptr_t>(self) + si::kTextView, Addr(&loading), 1);
         Destroy(&loading);
     } else if ((args.showMotd & 0xff) != 0) {
-        ShowMessageOfTheDay(self, args);
+        ShowMessageOfTheDay(reinterpret_cast<std::uintptr_t>(self), args);
     }
     if (args.banner.id != 0 &&
-        (CallThis(si::kImageEquals, Addr(&args.banner), self + si::kBanner) & 0xff) == 0) {
-        StartBannerDownload(self, args);
+        (CallThis(si::kImageEquals, Addr(&args.banner), reinterpret_cast<std::uintptr_t>(self) + si::kBanner) & 0xff) == 0) {
+        StartBannerDownload(reinterpret_cast<std::uintptr_t>(self), args);
     }
     CallThis(si::kVectorDestroy, Addr(args.lines));
     Destroy(&args.banner.name);
@@ -383,7 +384,7 @@ int Compare(test::Context& ctx, ShowServerInfoFn ours, int cases) {
                 }
                 Field<Dword>(Addr(args.lines), si::kVectorData) = Addr(lines);
                 Field<Dword>(Addr(args.lines), si::kVectorCount) = lineCount;
-                f(Addr(g_dialog), nullptr, args);
+                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, args);
                 for (String& line : lines) {
                     msvc6::String_Tidy(&line, nullptr, 1);
                 }
@@ -410,14 +411,14 @@ int Compare(test::Context& ctx, ShowServerInfoFn ours, int cases) {
 // Wrong: two cells swapped.
 std::uint32_t __fastcall WrongShowServerInfo(std::uintptr_t self, void* edx, ServerInfoArgs args) {
     std::swap(args.stats[1], args.stats[4]);
-    return CLobbyDialog_ShowServerInfo(self, edx, args);
+    return CLobbyDialog_ShowServerInfo(reinterpret_cast<CLobbyDialog*>(self), edx, args);
 }
 
 S3RE_TEST(LobbyShowServerInfo_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_ShowServerInfo, 2000), 0); }
 
 S3RE_TEST(LobbyShowServerInfo_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongShowServerInfo, 300) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<ShowServerInfoFn>(&WrongShowServerInfo), 300) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

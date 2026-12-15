@@ -19,6 +19,7 @@
 
 #include "game/call.h"
 #include "game/tables.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -105,7 +106,7 @@ std::int32_t FindSelected(std::uintptr_t self, Dword* eax) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelection(std::uintptr_t self, void* edx, Dword a, Dword index);
+std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void* edx, Dword a, Dword index);
 using OnChatPlayerSelectionFn = decltype(&CLobbyDialog_OnChatPlayerSelection);
 
 S3RE_HOOK(0x004449a0, CLobbyDialog_OnChatPlayerSelection, OnChatPlayerSelectionFn,
@@ -114,22 +115,22 @@ S3RE_HOOK(0x004449a0, CLobbyDialog_OnChatPlayerSelection, OnChatPlayerSelectionF
 // Purpose: The chat player list's selection moved: remembers the id of the
 // player at the new position and where the selected chat partner is
 // relative to it (probably to keep the selection on screen).
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelection(std::uintptr_t self, void*, Dword, Dword index) {
-    if (Players(self).length == 0) {
-        Field<Dword>(self, cs::kSelectedOffset) = 0;
-        Field<Dword>(self, cs::kEntryId) = cs::kNone;
-        Field<Dword>(self, cs::kSelectedId) = cs::kNone;
+std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void*, Dword, Dword index) {
+    if (Players(reinterpret_cast<std::uintptr_t>(self)).length == 0) {
+        self->shown_offset = 0;
+        self->first_shown = cs::kNone;
+        self->selected = cs::kNone;
         return cs::kNone;
     }
-    const std::int32_t at = CheckedIndex(self, static_cast<std::int32_t>(index));
-    Field<Dword>(self, cs::kEntryId) =
-        CallThis(fn::kGetMember4, Players(self).data + static_cast<Dword>(at) * cs::kPlayerBytes);
-    if (Field<Dword>(self, cs::kSelectedId) == cs::kNone) {
+    const std::int32_t at = CheckedIndex(reinterpret_cast<std::uintptr_t>(self), static_cast<std::int32_t>(index));
+    self->first_shown =
+        CallThis(fn::kGetMember4, Players(reinterpret_cast<std::uintptr_t>(self)).data + static_cast<Dword>(at) * cs::kPlayerBytes);
+    if (self->selected == cs::kNone) {
         return cs::kNone;
     }
     Dword eax = 0;
-    const std::int32_t position = FindSelected(self, &eax);
-    Field<Dword>(self, cs::kSelectedOffset) = position == -1 ? 0 : static_cast<Dword>(position) - index;
+    const std::int32_t position = FindSelected(reinterpret_cast<std::uintptr_t>(self), &eax);
+    self->shown_offset = position == -1 ? 0 : static_cast<Dword>(position) - index;
     return eax;
 }
 
@@ -195,7 +196,7 @@ int Compare(test::Context& ctx, OnChatPlayerSelectionFn ours, int cases) {
                 for (Dword k = 0; k < count; ++k) {
                     CallThis(cs::kPlayerWithId, scene::SceneAt(kEntries + k * cs::kPlayerBytes), k * 3 % 10);
                 }
-                return f(Addr(g_dialog), nullptr, 5, index);
+                return f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, 5, index);
             });
             dialog->assign(g_dialog, g_dialog + kDialogBytes);
             return r;
@@ -220,7 +221,7 @@ std::uint32_t __fastcall WrongOnChatPlayerSelection(std::uintptr_t self, void* e
     if (length != 0 && static_cast<std::int32_t>(index) < 0) {
         index = 0;
     }
-    return CLobbyDialog_OnChatPlayerSelection(self, edx, a, index);
+    return CLobbyDialog_OnChatPlayerSelection(reinterpret_cast<CLobbyDialog*>(self), edx, a, index);
 }
 
 }  // namespace
@@ -231,7 +232,7 @@ S3RE_TEST(LobbyChatPlayerSelection_MatchOriginal) {
 
 S3RE_TEST(LobbyChatPlayerSelection_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongOnChatPlayerSelection, 500) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnChatPlayerSelectionFn>(&WrongOnChatPlayerSelection), 500) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

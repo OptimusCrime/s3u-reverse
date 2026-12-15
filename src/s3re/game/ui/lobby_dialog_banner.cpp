@@ -41,6 +41,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
@@ -265,7 +266,7 @@ void LoadBanner(std::uintptr_t self, Frame& f) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_LoadBanner(std::uintptr_t self, void* edx);
+void __fastcall CLobbyDialog_LoadBanner(CLobbyDialog* self, void* edx);
 using LoadBannerFn = decltype(&CLobbyDialog_LoadBanner);
 
 S3RE_HOOK(0x004489d0, CLobbyDialog_LoadBanner, LoadBannerFn, Original_CLobbyDialog_LoadBanner, CLobbyDialog_LoadBanner);
@@ -274,9 +275,9 @@ S3RE_HOOK(0x004489d0, CLobbyDialog_LoadBanner, LoadBannerFn, Original_CLobbyDial
 // downloaded picture) into the lobby dialog's banner surface; when the file
 // is missing or broken the remembered banner pair is reset (probably so the
 // next lobby visit downloads it again).
-void __fastcall CLobbyDialog_LoadBanner(std::uintptr_t self, void*) {
+void __fastcall CLobbyDialog_LoadBanner(CLobbyDialog* self, void*) {
     Frame f;
-    LoadBanner(self, f);
+    LoadBanner(reinterpret_cast<std::uintptr_t>(self), f);
 }
 
 #if S3RE_WITH_TESTS
@@ -400,7 +401,7 @@ int Compare(test::Context& ctx, LoadBannerFn ours, int cases) {
         const auto run = [&](LoadBannerFn f, DialogState* out) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             scene::Result result = scene::Run(initial, options, [&] {
-                f(Addr(g_dialog), nullptr);
+                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr);
                 return 0u;
             });
             *out = Snapshot();
@@ -423,7 +424,7 @@ int Compare(test::Context& ctx, LoadBannerFn ours, int cases) {
 // Wrong: the pair's first dword is not reset.
 void __fastcall WrongLoadBanner(std::uintptr_t self, void* edx) {
     const Dword a = Ref<Dword>(self + dialog::kLobbyPairA);
-    CLobbyDialog_LoadBanner(self, edx);
+    CLobbyDialog_LoadBanner(reinterpret_cast<CLobbyDialog*>(self), edx);
     Ref<Dword>(self + dialog::kLobbyPairA) = a;
 }
 
@@ -433,7 +434,7 @@ S3RE_TEST(LobbyLoadBanner_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDi
 
 S3RE_TEST(LobbyLoadBanner_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongLoadBanner, 400) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<LoadBannerFn>(&WrongLoadBanner), 400) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

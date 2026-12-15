@@ -39,6 +39,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -138,7 +139,7 @@ void Join(std::uintptr_t self, std::uintptr_t game) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnJoinGame(std::uintptr_t self, void* edx, Dword unused, Dword index);
+std::uint32_t __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void* edx, Dword unused, Dword index);
 using OnJoinGameFn = decltype(&CLobbyDialog_OnJoinGame);
 
 S3RE_HOOK(0x004435f0, CLobbyDialog_OnJoinGame, OnJoinGameFn, Original_CLobbyDialog_OnJoinGame,
@@ -147,18 +148,18 @@ S3RE_HOOK(0x004435f0, CLobbyDialog_OnJoinGame, OnJoinGameFn, Original_CLobbyDial
 // Purpose: Joins the lobby game the player picked in the game list, after
 // checking the version, the Amazons add-on, the game's state and the CD;
 // otherwise explains in a message box why it cannot be joined.
-std::uint32_t __fastcall CLobbyDialog_OnJoinGame(std::uintptr_t self, void*, Dword, Dword index) {
+std::uint32_t __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dword, Dword index) {
     alignas(4) std::uint8_t game[kGroupBytes];
     CallThis(fn::kGroupDefault, Addr(game));
-    if (index != jg::kNoIndex && Field<Dword>(self, jg::kGamesLength) != 0) {
+    if (index != jg::kNoIndex && self->games.length != 0) {
         alignas(4) std::uint8_t lock[0x10];
-        const std::uintptr_t shared = Field<Dword>(self, jg::kSharedData);
+        const std::uintptr_t shared = self->shared;
         CallThis(fn4::kLockConstruct, Addr(lock), CallThis(fn4::kGetLock, shared));
         bool busy = false;
         __try {
-            const Dword at = CallThis(fn4::kFixIndex, self + jg::kGames, index);
-            CallThis(fn::kGroupAssign, Addr(game), Field<Dword>(self, jg::kGamesData) + at * kGroupBytes);
-            busy = Field<std::uint8_t>(Field<Dword>(self, jg::kSharedData), jg::kSharedBusy) != 0;
+            const Dword at = CallThis(fn4::kFixIndex, reinterpret_cast<std::uintptr_t>(self) + jg::kGames, index);
+            CallThis(fn::kGroupAssign, Addr(game), Field<Dword>(reinterpret_cast<std::uintptr_t>(self), jg::kGamesData) + at * kGroupBytes);
+            busy = Field<std::uint8_t>(self->shared, jg::kSharedBusy) != 0;
         } __finally {
             if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
                 CallThis(fn4::kLockDestroy, Addr(lock));
@@ -169,18 +170,18 @@ std::uint32_t __fastcall CLobbyDialog_OnJoinGame(std::uintptr_t self, void*, Dwo
         if (CallThis(fn4::kVersion, g) == g_buildInfo.get()[0] && CallThis(fn4::kRevision, g) == g_buildInfo.get()[1]) {
             if ((CallThis(fn4::kGameFlags, g) & kAmazonsGame) != 0 &&
                 (CallThis(fn4::kAmazonsInstalled, g_config.address()) & 0xff) == 0) {
-                ShowTextMessage(self, kTextNeedsAmazons);
+                ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextNeedsAmazons);
             } else if ((CallThis(fn4::kGroupFlag80, g) & 0xff) != 0) {
-                ShowTextMessage(self, kTextGameFull);
-            } else if (CallThis(fn4::kStartGoods, g) == kStartGoodsNeedingId && OwnPlayerHasNoId(self)) {
-                ShowTextMessage(self, kTextNeedsPlayerId);
+                ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextGameFull);
+            } else if (CallThis(fn4::kStartGoods, g) == kStartGoodsNeedingId && OwnPlayerHasNoId(reinterpret_cast<std::uintptr_t>(self))) {
+                ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextNeedsPlayerId);
             } else if (busy) {
-                ShowTextMessage(self, kTextBusy);
+                ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextBusy);
             } else {
-                Join(self, g);
+                Join(reinterpret_cast<std::uintptr_t>(self), g);
             }
         } else {
-            ShowTextMessage(self, kTextWrongVersion);
+            ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextWrongVersion);
         }
     }
     return CallThis(fn::kGroupDestroy, Addr(game));
@@ -319,7 +320,7 @@ int Compare(test::Context& ctx, OnJoinGameFn ours, int cases) {
         const auto run = [&](OnJoinGameFn f) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             return scene::Run(initial, options, [&] {
-                f(Addr(g_dialog), nullptr, 7, index);
+                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, 7, index);
                 return 0u;
             });
         };
@@ -340,7 +341,7 @@ std::uint32_t __fastcall WrongOnJoinGame(std::uintptr_t self, void* edx, Dword u
     auto& busy = Field<std::uint8_t>(Field<Dword>(self, jg::kSharedData), jg::kSharedBusy);
     const std::uint8_t saved = busy;
     busy = 0;
-    const std::uint32_t result = CLobbyDialog_OnJoinGame(self, edx, unused, index);
+    const std::uint32_t result = CLobbyDialog_OnJoinGame(reinterpret_cast<CLobbyDialog*>(self), edx, unused, index);
     busy = saved;
     return result;
 }
@@ -349,7 +350,7 @@ S3RE_TEST(LobbyOnJoinGame_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDi
 
 S3RE_TEST(LobbyOnJoinGame_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongOnJoinGame, 600) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnJoinGameFn>(&WrongOnJoinGame), 600) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

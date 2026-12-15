@@ -28,6 +28,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -120,7 +121,7 @@ void PutWhisper(std::uintptr_t self, String* name) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(std::uintptr_t self, void* edx, std::uint32_t a,
+std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void* edx, std::uint32_t a,
                                                            std::uint32_t index);
 using OnChatPlayerSelectedFn = decltype(&CLobbyDialog_OnChatPlayerSelected);
 
@@ -129,26 +130,26 @@ S3RE_HOOK(0x004447a0, CLobbyDialog_OnChatPlayerSelected, OnChatPlayerSelectedFn,
 
 // Purpose: A player picked in the lobby's chat player list: the chat line
 // starts a whisper to that player ("/whisper name:") and gets the focus.
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(std::uintptr_t self, void*, std::uint32_t,
+std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void*, std::uint32_t,
                                                            std::uint32_t index) {
     if (index == kNone) {
         return index;
     }
     const std::uint32_t at =
-        CallThis(S3RE_CALL(kIndexCheck, watcom::LobbyPlayerVector_FixIndex), self + kPlayers, index);
-    const std::uint32_t player = Field(self, kPlayers + 8) + at * kPlayerBytes;
+        CallThis(S3RE_CALL(kIndexCheck, watcom::LobbyPlayerVector_FixIndex), reinterpret_cast<std::uintptr_t>(self) + kPlayers, index);
+    const std::uint32_t player = Field(reinterpret_cast<std::uintptr_t>(self), kPlayers + 8) + at * kPlayerBytes;
     String name;
     CallThis(S3RE_CALL(kGetName, LobbyClient_CPlayer_GetName), player, &name);
     __try {
-        PutWhisper(self, &name);
+        PutWhisper(reinterpret_cast<std::uintptr_t>(self), &name);
     } __finally {
         if (AbnormalTermination()) {
             Destroy(&name);
         }
     }
     DestroyInline(&name);
-    reinterpret_cast<ui::CListView*>(self + kPlayerList)->SelectLine(kNoLine, 1u);
-    return CallVirtual(ElementAt(self + kChatEditVbPtr), kFocusSlot / 4, 0u);
+    self->player_list.SelectLine(kNoLine, 1u);
+    return CallVirtual(ElementAt(reinterpret_cast<std::uintptr_t>(self) + kChatEditVbPtr), kFocusSlot / 4, 0u);
 }
 
 #if S3RE_WITH_TESTS
@@ -227,7 +228,7 @@ int Compare(test::Context& ctx, OnChatPlayerSelectedFn ours, int cases) {
         const auto run = [&](OnChatPlayerSelectedFn f, std::vector<std::uint8_t>* dialog) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             scene::Result r = dt::RunCase(initial, options, throwAt,
-                                          [&] { return f(reinterpret_cast<std::uintptr_t>(g_dialog), nullptr, 9, index); });
+                                          [&] { return f(reinterpret_cast<CLobbyDialog*>(g_dialog), nullptr, 9, index); });
             dialog->assign(g_dialog, g_dialog + kDialogBytes);
             return r;
         };
@@ -270,7 +271,7 @@ S3RE_TEST(LobbyChatPlayerSelected_MatchOriginal) {
 
 S3RE_TEST(LobbyChatPlayerSelected_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongOnChatPlayerSelected, 500) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnChatPlayerSelectedFn>(&WrongOnChatPlayerSelected), 500) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

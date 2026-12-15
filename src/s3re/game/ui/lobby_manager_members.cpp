@@ -98,6 +98,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "msvc6/string.h"
@@ -698,8 +699,8 @@ std::uint32_t __stdcall Lobby_SetButtonPressed(std::uint32_t value, std::uint32_
 // Purpose: When the lobby's download dialog has finished (its FTP transfer
 // closed without error), saves the lobby pair in the game config, deletes
 // the dialog and continues (0x4489d0).
-std::uint32_t __fastcall CLobbyDialog_CloseDownloadDialog(std::uintptr_t self, void*) {
-    std::uintptr_t dialog = Field<std::uintptr_t>(self, dlg::kLobbyDownloadDialog);
+std::uint32_t __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
+    std::uintptr_t dialog = static_cast<std::uintptr_t>(self->download);
     if (dialog == 0) {
         return 0;  // EAX untouched (undefined)
     }
@@ -707,13 +708,13 @@ std::uint32_t __fastcall CLobbyDialog_CloseDownloadDialog(std::uintptr_t self, v
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = CallThis(callee::kDownloadResult, Field<std::uintptr_t>(self, dlg::kLobbyDownloadDialog));
+    eax = CallThis(callee::kDownloadResult, static_cast<std::uintptr_t>(self->download));
     if (eax != 0) {
         return eax;
     }
-    CallThis(callee::kSetLobbyPair, g_config.address(), Field<std::uint32_t>(self, dlg::kLobbyLobbyPairA),
-             Field<std::uint32_t>(self, dlg::kLobbyLobbyPairB));
-    dialog = Field<std::uintptr_t>(self, dlg::kLobbyDownloadDialog);
+    CallThis(callee::kSetLobbyPair, g_config.address(), self->banner_id,
+             self->banner_second);
+    dialog = static_cast<std::uintptr_t>(self->download);
     if (dialog != 0) {
         // The scalar deleting destructor through the virtual base.
         const std::uintptr_t vbtable = Field<std::uintptr_t>(dialog, 0);
@@ -721,8 +722,8 @@ std::uint32_t __fastcall CLobbyDialog_CloseDownloadDialog(std::uintptr_t self, v
         using DeletingFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
         (*reinterpret_cast<DeletingFn*>(Field<std::uint32_t>(base, 0)))(base, nullptr, 1);
     }
-    Field<std::uintptr_t>(self, dlg::kLobbyDownloadDialog) = 0;
-    return CallThis(callee::kAfterDownload, self);
+    self->download = 0;
+    return CallThis(callee::kAfterDownload, reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: The main window's activation: releases the cursor clip, stores
@@ -926,7 +927,7 @@ S3RE_HOOK(0x0043c440, CCreatePlayerDialog_SetNameText, Fn1, Original_CCreatePlay
 S3RE_HOOK(0x0043d1a0, CDownloadDialog_Cancel, Fn1, Original_CDownloadDialog_Cancel, CDownloadDialog_Cancel);
 S3RE_HOOK(0x00444b00, Lobby_SetFlagBits, FlagBitsFn, Original_Lobby_SetFlagBits, Lobby_SetFlagBits);
 S3RE_HOOK(0x00447ec0, Lobby_SetButtonPressed, Std3Fn, Original_Lobby_SetButtonPressed, Lobby_SetButtonPressed);
-S3RE_HOOK(0x00448960, CLobbyDialog_CloseDownloadDialog, Fn0, Original_CLobbyDialog_CloseDownloadDialog,
+S3RE_HOOK(0x00448960, CLobbyDialog_CloseDownloadDialog, decltype(&CLobbyDialog_CloseDownloadDialog), Original_CLobbyDialog_CloseDownloadDialog,
           CLobbyDialog_CloseDownloadDialog);
 S3RE_HOOK(0x0045ae60, CSiedlerMainWindow_SetActiveMode, Fn2, Original_CSiedlerMainWindow_SetActiveMode,
           CSiedlerMainWindow_SetActiveMode);
@@ -1290,11 +1291,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     on(
         "CloseDownloadDialog", DownloadSetup,
         [&](std::uintptr_t base, test::Rng&) {
-            Original_CLobbyDialog_CloseDownloadDialog(base + kDialogThis - dlg::kLobbyDownloadDialog, nullptr);
+            Original_CLobbyDialog_CloseDownloadDialog(reinterpret_cast<CLobbyDialog*>(base + kDialogThis - dlg::kLobbyDownloadDialog), nullptr);
             return 0;  // EAX undefined without a dialog
         },
         [&](std::uintptr_t base, test::Rng&) {
-            CLobbyDialog_CloseDownloadDialog(base + kDialogThis - dlg::kLobbyDownloadDialog, nullptr);
+            CLobbyDialog_CloseDownloadDialog(reinterpret_cast<CLobbyDialog*>(base + kDialogThis - dlg::kLobbyDownloadDialog), nullptr);
             return 0;
         });
     on(

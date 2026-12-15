@@ -66,6 +66,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -288,24 +289,24 @@ std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(std::uintptr_t self, v
 }
 
 // Purpose: The lobby's exit button (the side menu's last): marks the lobby as left and closes it.
-std::uint32_t __fastcall CLobbyDialog_OnExitButton(std::uintptr_t self, void*, std::uint32_t) {
-    As<LobbyDialogFields>(self)->leaving = 1;
-    return PostResult(self, kResultBack);
+std::uint32_t __fastcall CLobbyDialog_OnExitButton(CLobbyDialog* self, void*, std::uint32_t) {
+    As<LobbyDialogFields>(reinterpret_cast<std::uintptr_t>(self))->leaving = 1;
+    return PostResult(reinterpret_cast<std::uintptr_t>(self), kResultBack);
 }
 
 // Purpose: When one of the lobby's text fields becomes active, its send
 // button becomes the default (Enter) button.
-std::uint32_t __fastcall CLobbyDialog_OnEditActivated(std::uintptr_t self, void*, std::uint32_t sender) {
+std::uint32_t __fastcall CLobbyDialog_OnEditActivated(CLobbyDialog* self, void*, std::uint32_t sender) {
     static constexpr struct {
         std::uintptr_t edit;
         std::uintptr_t send;
     } kEdits[] = {{0x2a5c, 0x2aec}, {0x4204, 0x43b4}, {0x4294, 0x4434}, {0x4324, 0x44b4}};
     std::uint32_t element = 0;
     for (const auto& pair : kEdits) {
-        element = static_cast<std::uint32_t>(ElementOf(self + pair.edit));
+        element = static_cast<std::uint32_t>(ElementOf(reinterpret_cast<std::uintptr_t>(self) + pair.edit));
         if (sender == element) {
-            const std::uint32_t button = static_cast<std::uint32_t>(self + pair.send);
-            As<LobbyDialogFields>(self)->default_button = button;
+            const std::uint32_t button = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + pair.send);
+            As<LobbyDialogFields>(reinterpret_cast<std::uintptr_t>(self))->default_button = button;
             return reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(button);
         }
     }
@@ -314,14 +315,14 @@ std::uint32_t __fastcall CLobbyDialog_OnEditActivated(std::uintptr_t self, void*
 
 // Purpose: One of the lobby's private chat windows is closed (its button):
 // the lobby client ends the chat with that partner.
-std::uint32_t __fastcall CLobbyDialog_OnClosePrivateChat(std::uintptr_t self, void*, std::uint32_t sender) {
+std::uint32_t __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, void*, std::uint32_t sender) {
     static constexpr std::uintptr_t kButtons[] = {0x43b4, 0x4434, 0x44b4};
-    LobbyDialogFields* const dialog = As<LobbyDialogFields>(self);
+    LobbyDialogFields* const dialog = As<LobbyDialogFields>(reinterpret_cast<std::uintptr_t>(self));
     std::uint32_t element = 0;
     std::uint32_t partner = kNoPartner;
     bool found = false;
     for (std::size_t k = 0; k < std::size(kButtons) && !found; ++k) {
-        element = static_cast<std::uint32_t>(ElementOf(self + kButtons[k]));
+        element = static_cast<std::uint32_t>(ElementOf(reinterpret_cast<std::uintptr_t>(self) + kButtons[k]));
         if (sender == element) {
             partner = dialog->chat_partners[k];
             found = true;
@@ -437,11 +438,11 @@ S3RE_HOOK(0x0043ada0, CLogonStatusDialog_OnCancel, Member1, Original_CLogonStatu
           CLogonStatusDialog_OnCancel);
 S3RE_HOOK(0x0043e770, CCreateGroupDialog_OnThirdButton, Member1, Original_CCreateGroupDialog_OnThirdButton,
           CCreateGroupDialog_OnThirdButton);
-S3RE_HOOK(0x004427c0, CLobbyDialog_OnExitButton, Member1, Original_CLobbyDialog_OnExitButton,
+S3RE_HOOK(0x004427c0, CLobbyDialog_OnExitButton, decltype(&CLobbyDialog_OnExitButton), Original_CLobbyDialog_OnExitButton,
           CLobbyDialog_OnExitButton);
-S3RE_HOOK(0x00443d10, CLobbyDialog_OnEditActivated, Member1, Original_CLobbyDialog_OnEditActivated,
+S3RE_HOOK(0x00443d10, CLobbyDialog_OnEditActivated, decltype(&CLobbyDialog_OnEditActivated), Original_CLobbyDialog_OnEditActivated,
           CLobbyDialog_OnEditActivated);
-S3RE_HOOK(0x00445bf0, CLobbyDialog_OnClosePrivateChat, Member1, Original_CLobbyDialog_OnClosePrivateChat,
+S3RE_HOOK(0x00445bf0, CLobbyDialog_OnClosePrivateChat, decltype(&CLobbyDialog_OnClosePrivateChat), Original_CLobbyDialog_OnClosePrivateChat,
           CLobbyDialog_OnClosePrivateChat);
 S3RE_HOOK(0x00482c10, CMapSelectDialog_OnCancel, Member1, Original_CMapSelectDialog_OnCancel,
           CMapSelectDialog_OnCancel);
@@ -570,9 +571,9 @@ struct Functions {
     Member1 onLogonCancel = &CLogonDialog_OnCancel;
     Member1 onStatusCancel = &CLogonStatusDialog_OnCancel;
     Member1 onThirdButton = &CCreateGroupDialog_OnThirdButton;
-    Member1 onLeave = &CLobbyDialog_OnExitButton;
-    Member1 onEditActivated = &CLobbyDialog_OnEditActivated;
-    Member1 onCloseChat = &CLobbyDialog_OnClosePrivateChat;
+    Member1 onLeave = reinterpret_cast<Member1>(&CLobbyDialog_OnExitButton);
+    Member1 onEditActivated = reinterpret_cast<Member1>(&CLobbyDialog_OnEditActivated);
+    Member1 onCloseChat = reinterpret_cast<Member1>(&CLobbyDialog_OnClosePrivateChat);
     Member1 onMapCancel = &CMapSelectDialog_OnCancel;
     Member1 onMapOk = &CMapSelectDialog_OnOk;
     Member1 onSetupCancel = &CGameSetupDialog_OnCancel;
@@ -645,9 +646,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     // The member null checks: `this` = 0 can't be run; covered by the emulator spec.
     Pair(ctx, "CCreateGroupDialog::OnThirdButton", cases, Original_CCreateGroupDialog_OnThirdButton, f.onThirdButton,
          at(kThis));
-    PairLobby(ctx, "CLobbyDialog::OnExitButton", cases, Original_CLobbyDialog_OnExitButton, f.onLeave);
-    PairLobby(ctx, "CLobbyDialog::OnEditActivated", cases, Original_CLobbyDialog_OnEditActivated, f.onEditActivated);
-    PairLobby(ctx, "CLobbyDialog::OnClosePrivateChat", cases, Original_CLobbyDialog_OnClosePrivateChat, f.onCloseChat,
+    PairLobby(ctx, "CLobbyDialog::OnExitButton", cases, reinterpret_cast<Member1>(Original_CLobbyDialog_OnExitButton), f.onLeave);
+    PairLobby(ctx, "CLobbyDialog::OnEditActivated", cases, reinterpret_cast<Member1>(Original_CLobbyDialog_OnEditActivated), f.onEditActivated);
+    PairLobby(ctx, "CLobbyDialog::OnClosePrivateChat", cases, reinterpret_cast<Member1>(Original_CLobbyDialog_OnClosePrivateChat), f.onCloseChat,
               &CloseChatSender);
     Pair(ctx, "CMapSelectDialog::OnCancel", cases, Original_CMapSelectDialog_OnCancel, f.onMapCancel,
          at(kSmallThis));
@@ -685,16 +686,16 @@ std::uint32_t __fastcall WrongEditActivated(std::uintptr_t self, void*, std::uin
     if (sender == element) {
         return Call1(kSetDefaultButton, self, static_cast<std::uint32_t>(self + 0x2aec));  // +0x5ea0 not stored
     }
-    return CLobbyDialog_OnEditActivated(self, nullptr, sender);
+    return CLobbyDialog_OnEditActivated(reinterpret_cast<CLobbyDialog*>(self), nullptr, sender);
 }
 std::uint32_t __fastcall WrongCloseChat(std::uintptr_t self, void*, std::uint32_t sender) {
     auto* const dialog = As<LobbyDialogFields>(self);
     if (sender == ElementOf(self + 0x4434)) {
         dialog->chat_partners[1] = dialog->chat_partners[0];  // the first chat closed instead
-        const std::uint32_t eax = CLobbyDialog_OnClosePrivateChat(self, nullptr, static_cast<std::uint32_t>(ElementOf(self + 0x43b4)));
+        const std::uint32_t eax = CLobbyDialog_OnClosePrivateChat(reinterpret_cast<CLobbyDialog*>(self), nullptr, static_cast<std::uint32_t>(ElementOf(self + 0x43b4)));
         return eax;
     }
-    return CLobbyDialog_OnClosePrivateChat(self, nullptr, sender);
+    return CLobbyDialog_OnClosePrivateChat(reinterpret_cast<CLobbyDialog*>(self), nullptr, sender);
 }
 std::uint32_t __fastcall WrongMapCancel(std::uintptr_t self, void*, std::uint32_t) {
     return PostResult(self, kResultBack);

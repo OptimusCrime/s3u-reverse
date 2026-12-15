@@ -20,6 +20,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -51,35 +52,35 @@ S3RE_CODE_CONSTANT std::uint32_t kSendGroupChat = S3RE_CODE(0x00454140, CLobbyMa
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnSendChat(std::uintptr_t self, void* edx, Dword unused);
+std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void* edx, Dword unused);
 using OnSendChatFn = decltype(&CLobbyDialog_OnSendChat);
 
 S3RE_HOOK(0x00443de0, CLobbyDialog_OnSendChat, OnSendChatFn, Original_CLobbyDialog_OnSendChat, CLobbyDialog_OnSendChat);
 
 // Purpose: Sends the text typed into the lobby's chat line to the current
 // group (when the lobby is in a group) and empties the chat line.
-std::uint32_t __fastcall CLobbyDialog_OnSendChat(std::uintptr_t self, void*, Dword) {
+std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dword) {
     String text;
     text.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&text, nullptr, 0);
-    const std::uintptr_t shared = Field<Dword>(self, sc::kSharedData);
+    const std::uintptr_t shared = self->shared;
     alignas(4) std::uint8_t lock[0x10];
     CallThis(sc::kLockConstruct, Addr(lock), CallThis(sc::kGetLock, shared));
     __try {
-        const std::uintptr_t manager = Field<Dword>(Field<Dword>(self, sc::kSharedData), sc::kSharedManager);
+        const std::uintptr_t manager = Field<Dword>(self->shared, sc::kSharedManager);
         alignas(4) std::uint8_t group[kGroupBytes];
         const Dword got = CallThis(sc::kGetStateGroup, manager, Addr(group), 0);
         const bool inGroup = (CallThis(sc::kGroupByte28, got) & 0xff) != 0;
         CallThis(fn::kGroupDestroy, Addr(group));
         if (inGroup) {
-            const std::uintptr_t edit = self + sc::kChatEdit;
+            const std::uintptr_t edit = reinterpret_cast<std::uintptr_t>(self) + sc::kChatEdit;
             String typed;
             const Dword typedAt = CallThis(sc::kEditGetText, edit, Addr(&typed));
             msvc6::String_AssignSubstr(&text, nullptr, reinterpret_cast<const String*>(typedAt), 0,
                                        msvc6::detail::Npos());
             EraseAndTidy(&typed);
             if (CallThis(sc::kComparePosChars, Addr(&text), 0, text.len, texts::kEmpty.address(), 0) != 0) {
-                CallThis(sc::kSendGroupChat, Field<Dword>(Field<Dword>(self, sc::kSharedData), sc::kSharedManager),
+                CallThis(sc::kSendGroupChat, Field<Dword>(self->shared, sc::kSharedManager),
                          Addr(&text));
             }
             String empty;
@@ -187,7 +188,7 @@ int Compare(test::Context& ctx, OnSendChatFn ours, int cases) {
         const auto run = [&](OnSendChatFn f) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             return scene::Run(initial, options, [&] {
-                f(Addr(g_dialog), nullptr, 3);
+                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, 3);
                 return 0u;
             });
         };
@@ -234,7 +235,7 @@ S3RE_TEST(LobbyOnSendChat_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDi
 
 S3RE_TEST(LobbyOnSendChat_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongOnSendChat, 300) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnSendChatFn>(&WrongOnSendChat), 300) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

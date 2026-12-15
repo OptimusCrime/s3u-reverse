@@ -21,6 +21,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -71,7 +72,7 @@ std::uintptr_t ButtonElement(std::uintptr_t self, std::uint32_t offset) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(std::uintptr_t self, void* edx, Dword sender);
+std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void* edx, Dword sender);
 using OnChatSendFn = decltype(&CLobbyDialog_OnPrivateChatSend);
 
 S3RE_HOOK(0x00445700, CLobbyDialog_OnPrivateChatSend, OnChatSendFn, Original_CLobbyDialog_OnPrivateChatSend,
@@ -79,12 +80,12 @@ S3RE_HOOK(0x00445700, CLobbyDialog_OnPrivateChatSend, OnChatSendFn, Original_CLo
 
 // Purpose: Sends the line typed into one of the three private chat windows
 // to that chat's partner and empties the line.
-std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(std::uintptr_t self, void*, Dword sender) {
+std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void*, Dword sender) {
     String text;
     text.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&text, nullptr, 0);
     int slot = 0;
-    while (slot < 3 && ButtonElement(self, cs::kSendButtons[slot]) != sender) {
+    while (slot < 3 && ButtonElement(reinterpret_cast<std::uintptr_t>(self), cs::kSendButtons[slot]) != sender) {
         ++slot;
     }
     if (slot == 3) {
@@ -92,8 +93,8 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(std::uintptr_t self, voi
                                                                  cs::kInvalidSenderLine);
         return 0;  // not reached: the assert throws
     }
-    const Dword partner = Field<Dword>(self, cs::kSlotIds + 4 * slot);
-    const std::uintptr_t edit = self + cs::kEdits[slot];
+    const Dword partner = Field<Dword>(reinterpret_cast<std::uintptr_t>(self), cs::kSlotIds + 4 * slot);
+    const std::uintptr_t edit = reinterpret_cast<std::uintptr_t>(self) + cs::kEdits[slot];
     String typed;
     const Dword typedAt = CallThis(cs::kEditGetText, edit, Addr(&typed));
     msvc6::String_AssignSubstr(&text, nullptr, reinterpret_cast<const String*>(typedAt), 0, msvc6::detail::Npos());
@@ -104,11 +105,11 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(std::uintptr_t self, voi
     EraseAndTidy(&empty);
     if (CallThis(cs::kCompareText, Addr(&text), texts::kEmpty.address()) != 0) {
         alignas(4) std::uint8_t lock[0x10];
-        CallThis(cs::kLockConstruct, Addr(lock), CallThis(cs::kGetLock, Field<Dword>(self, cs::kSharedData)));
+        CallThis(cs::kLockConstruct, Addr(lock), CallThis(cs::kGetLock, self->shared));
         __try {
             alignas(4) std::uint8_t chat[cs::kChatBytes];
             CallThis(cs::kChatConstruct, Addr(chat), partner);
-            CallThis(cs::kSendPrivateChat, Field<Dword>(Field<Dword>(self, cs::kSharedData), cs::kSharedClient),
+            CallThis(cs::kSendPrivateChat, Field<Dword>(self->shared, cs::kSharedClient),
                      Addr(chat), Addr(&text));
             CallThis(cs::kChatDestroy, Addr(chat));
         } __finally {
@@ -210,7 +211,7 @@ int Compare(test::Context& ctx, OnChatSendFn ours, int cases) {
         const auto run = [&](OnChatSendFn f) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             return scene::Run(initial, options, [&] {
-                f(Addr(g_dialog), nullptr, sender);
+                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, sender);
                 return 0u;
             });
         };
@@ -229,7 +230,7 @@ int Compare(test::Context& ctx, OnChatSendFn ours, int cases) {
 std::uint32_t __fastcall WrongOnPrivateChatSend(std::uintptr_t self, void* edx, Dword sender) {
     const std::uintptr_t first = ButtonElement(self, cs::kSendButtons[0]);
     const std::uintptr_t second = ButtonElement(self, cs::kSendButtons[1]);
-    return CLobbyDialog_OnPrivateChatSend(self, edx,
+    return CLobbyDialog_OnPrivateChatSend(reinterpret_cast<CLobbyDialog*>(self), edx,
                                           sender == first ? second : sender == second ? first : sender);
 }
 
@@ -239,7 +240,7 @@ S3RE_TEST(LobbyOnPrivateChatSend_MatchOriginal) {
 
 S3RE_TEST(LobbyOnPrivateChatSend_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongOnPrivateChatSend, 500) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnChatSendFn>(&WrongOnPrivateChatSend), 500) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

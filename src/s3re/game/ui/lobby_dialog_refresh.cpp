@@ -32,6 +32,7 @@
 #include "game/call.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -49,7 +50,7 @@ std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6
 
 namespace s3re::game::ui {
 
-std::uint32_t __fastcall CLobbyDialog_FillGameList(std::uintptr_t self, void* edx, std::uintptr_t list);
+std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void* edx, std::uintptr_t list);
 
 namespace {
 

@@ -37,6 +37,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -225,26 +226,26 @@ std::uint32_t OnListCell(std::uintptr_t self, std::size_t vectorAt, std::uint32_
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnRoomListCell(std::uintptr_t self, void* edx, std::uint32_t a,
+std::uint32_t __fastcall CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void* edx, std::uint32_t a,
                                                      std::uint32_t index);
-std::uint32_t __fastcall CLobbyDialog_OnGroupListCell(std::uintptr_t self, void* edx, std::uint32_t a,
+std::uint32_t __fastcall CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void* edx, std::uint32_t a,
                                                       std::uint32_t index);
 using OnListCellFn = decltype(&CLobbyDialog_OnRoomListCell);
 
 S3RE_HOOK(0x00442a30, CLobbyDialog_OnRoomListCell, OnListCellFn, Original_CLobbyDialog_OnRoomListCell,
           CLobbyDialog_OnRoomListCell);
-S3RE_HOOK(0x00445d30, CLobbyDialog_OnGroupListCell, OnListCellFn, Original_CLobbyDialog_OnGroupListCell,
+S3RE_HOOK(0x00445d30, CLobbyDialog_OnGroupListCell, decltype(&CLobbyDialog_OnGroupListCell), Original_CLobbyDialog_OnGroupListCell,
           CLobbyDialog_OnGroupListCell);
 
 // Purpose: A click on a room in the lobby's room list: joins that chat room.
-std::uint32_t __fastcall CLobbyDialog_OnRoomListCell(std::uintptr_t self, void*, std::uint32_t, std::uint32_t index) {
-    return OnListCell(self, kRooms, kKindRoom, index);
+std::uint32_t __fastcall CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
+    return OnListCell(reinterpret_cast<std::uintptr_t>(self), kRooms, kKindRoom, index);
 }
 
 // Purpose: A click on a game in the lobby's game list: joins that game's
 // group.
-std::uint32_t __fastcall CLobbyDialog_OnGroupListCell(std::uintptr_t self, void*, std::uint32_t, std::uint32_t index) {
-    return OnListCell(self, kGroups, kKindGroup, index);
+std::uint32_t __fastcall CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
+    return OnListCell(reinterpret_cast<std::uintptr_t>(self), kGroups, kKindGroup, index);
 }
 
 #if S3RE_WITH_TESTS
@@ -310,7 +311,7 @@ int Compare(test::Context& ctx, OnListCellFn ours, OnListCellFn original, std::s
         const auto run = [&](OnListCellFn f, std::vector<std::uint8_t>* dialog) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             scene::Result r = dt::RunCase(
-                initial, options, throwAt, [&] { return f(reinterpret_cast<std::uintptr_t>(g_dialog), nullptr, 3, index); });
+                initial, options, throwAt, [&] { return f(reinterpret_cast<CLobbyDialog*>(g_dialog), nullptr, 3, index); });
             dialog->assign(g_dialog, g_dialog + kDialogBytes);
             return r;
         };
@@ -345,7 +346,7 @@ S3RE_TEST(LobbyListCells_MatchOriginal) {
 
 S3RE_TEST(LobbyListCells_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongOnRoomListCell, Original_CLobbyDialog_OnRoomListCell, kRooms, 300) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnListCellFn>(&WrongOnRoomListCell), Original_CLobbyDialog_OnRoomListCell, kRooms, 300) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

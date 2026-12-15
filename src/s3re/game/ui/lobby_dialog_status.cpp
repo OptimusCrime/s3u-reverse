@@ -34,6 +34,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -116,7 +117,7 @@ bool TakeMessage(std::uintptr_t self, Dword message) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, void* edx);
 using ProcessStatusFn = decltype(&CLobbyDialog_ProcessStatusMessages);
 
 S3RE_HOOK(0x004482d0, CLobbyDialog_ProcessStatusMessages, ProcessStatusFn,
@@ -126,33 +127,33 @@ S3RE_HOOK(0x004482d0, CLobbyDialog_ProcessStatusMessages, ProcessStatusFn,
 // dialog: tells the player about refused passwords, group changes and
 // private chats, collects chat messages and leaves the lobby when the
 // connection is lost.
-std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, void*) {
     alignas(4) std::uint8_t message[12];
     CallThis(fn3::kMessageConstruct, Addr(message));
     std::uint8_t result = 1;
-    while (TakeMessage(self, Addr(message))) {
+    while (TakeMessage(reinterpret_cast<std::uintptr_t>(self), Addr(message))) {
         const Dword kind = CallThis(fn::kNetPlayer, Addr(message));
         if (kind == kKindGroupRequest) {
             const Dword value = CallThis(fn::kGetMember4, Addr(message));
             if (value == kValueWrongPassword) {
-                ShowMessage(self, texts::kLobbyWrongPassword.c_str(), TextTemp::kConstruct);
+                ShowMessage(reinterpret_cast<std::uintptr_t>(self), texts::kLobbyWrongPassword.c_str(), TextTemp::kConstruct);
             } else if (CallThis(fn::kGetMember4, Addr(message)) != 0) {
-                ShowMessage(self, texts::kLobbyGroupChangeFailed.c_str(), TextTemp::kConstruct);
+                ShowMessage(reinterpret_cast<std::uintptr_t>(self), texts::kLobbyGroupChangeFailed.c_str(), TextTemp::kConstruct);
             }
         } else if (kind == kKindMessage) {
             if (CallThis(fn::kGetMember4, Addr(message)) == 0) {
-                CallThis(fn3::kInsertAt, self + dlg::kMessages, Field<Dword>(self, dlg::kMessagesLength), Addr(message));
+                CallThis(fn3::kInsertAt, reinterpret_cast<std::uintptr_t>(self) + dlg::kMessages, self->messages.length, Addr(message));
             }
         } else if (kind == kKindPrivateChat) {
             const Dword value = CallThis(fn::kGetMember4, Addr(message));
             if (value == kValueChatRefused) {
-                ShowMessage(self, texts::kLobbyChatRefused.c_str(), TextTemp::kAssign);
+                ShowMessage(reinterpret_cast<std::uintptr_t>(self), texts::kLobbyChatRefused.c_str(), TextTemp::kAssign);
             } else if (CallThis(fn::kGetMember4, Addr(message)) != 0) {
-                ShowMessage(self, texts::kLobbyChatFailed.c_str(), TextTemp::kConstruct);
+                ShowMessage(reinterpret_cast<std::uintptr_t>(self), texts::kLobbyChatFailed.c_str(), TextTemp::kConstruct);
             } else {
                 for (int k = 0; k < dlg::kSlots; ++k) {
-                    if (CallThis(fn::kGetMember8, Addr(message)) == Field<Dword>(self, dlg::kSlotIds + 4 * k)) {
-                        Field<std::uint8_t>(self, dlg::kSlotFlags + k) = 0;
+                    if (CallThis(fn::kGetMember8, Addr(message)) == Field<Dword>(reinterpret_cast<std::uintptr_t>(self), dlg::kSlotIds + 4 * k)) {
+                        Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), dlg::kSlotFlags + k) = 0;
                         break;
                     }
                 }
@@ -160,11 +161,11 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(std::uintptr_t self,
         } else if (kind == kKindDisconnected) {
             if (CallThis(fn::kGetMember4, Addr(message)) != 0) {
                 const Dword text =
-                    CallThis(fn3::kTextAddress, Field<Dword>(self, dlg::kGraphics), kConnectionLostText, kAnyLanguage);
-                ShowMessage(self, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kAssign);
-                Field<std::uint8_t>(self, dlg::kConnectionLost) = 1;
+                    CallThis(fn3::kTextAddress, self->graphics, kConnectionLostText, kAnyLanguage);
+                ShowMessage(reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kAssign);
+                Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), dlg::kConnectionLost) = 1;
                 result = 0;
-                CallThis(fn3::kPostCommand, Element(self), kCommandLeave, 0);
+                CallThis(fn3::kPostCommand, Element(reinterpret_cast<std::uintptr_t>(self)), kCommandLeave, 0);
             }
         }
     }
@@ -274,7 +275,7 @@ int Compare(test::Context& ctx, ProcessStatusFn ours, int cases) {
         const auto run = [&](ProcessStatusFn f, std::vector<std::uint8_t>* out) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             g_messagesLeft = messages;
-            scene::Result result = scene::Run(initial, options, [&] { return f(Addr(g_dialog), nullptr) & 0xff; });
+            scene::Result result = scene::Run(initial, options, [&] { return f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr) & 0xff; });
             out->assign(g_dialog, g_dialog + sizeof(g_dialog));
             return result;
         };
@@ -294,7 +295,7 @@ int Compare(test::Context& ctx, ProcessStatusFn ours, int cases) {
 // Wrong: the slot flags are not cleared for the third slot.
 std::uint32_t __fastcall WrongProcessStatusMessages(std::uintptr_t self, void* edx) {
     const std::uint8_t flag = Field<std::uint8_t>(self, dlg::kSlotFlags + 2);
-    const std::uint32_t result = CLobbyDialog_ProcessStatusMessages(self, edx);
+    const std::uint32_t result = CLobbyDialog_ProcessStatusMessages(reinterpret_cast<CLobbyDialog*>(self), edx);
     Field<std::uint8_t>(self, dlg::kSlotFlags + 2) = flag;
     return result;
 }
@@ -305,7 +306,7 @@ S3RE_TEST(LobbyProcessStatus_MatchOriginal) {
 
 S3RE_TEST(LobbyProcessStatus_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongProcessStatusMessages, 800) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<ProcessStatusFn>(&WrongProcessStatusMessages), 800) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

@@ -26,6 +26,7 @@
 
 #include "game/call.h"
 #include "game/tables.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -116,21 +117,21 @@ bool Contains(std::uintptr_t self, std::uintptr_t* element) {
 // Purpose: Switches the lobby dialog to another zone (rooms, groups, chat,
 // games, game setup): shows that zone's panel, resets the chat input
 // outside the chat zone and presses the matching tab button.
-std::uint32_t __fastcall CLobbyDialog_SetZone(std::uintptr_t self, void*, std::uint32_t zone) {
-    std::uintptr_t chatPanel = Element(self, sz::kChatPanel);
-    const bool chatShown = Contains(self, &chatPanel);
-    const std::uintptr_t group = self + sz::kZoneGroup;
-    CallThis(sz::kShowChild, group, 1u, Element(self, sz::kAlwaysShown));
+std::uint32_t __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zone) {
+    std::uintptr_t chatPanel = Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatPanel);
+    const bool chatShown = Contains(reinterpret_cast<std::uintptr_t>(self), &chatPanel);
+    const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + sz::kZoneGroup;
+    CallThis(sz::kShowChild, group, 1u, Element(reinterpret_cast<std::uintptr_t>(self), sz::kAlwaysShown));
     for (std::size_t k = 0; k < 5; ++k) {
-        CallThis(sz::kShowChild, group, zone == sz::kPanelZones[k] ? 1u : 0u, Element(self, sz::kZonePanels[k]));
+        CallThis(sz::kShowChild, group, zone == sz::kPanelZones[k] ? 1u : 0u, Element(reinterpret_cast<std::uintptr_t>(self), sz::kZonePanels[k]));
     }
     if (zone != sz::kZoneChat) {
         // 0x44808b..0x4481ea: the chat view cleared, the input emptied.
-        CallThis(sz::kViewClear, self + sz::kChatView);
+        CallThis(sz::kViewClear, reinterpret_cast<std::uintptr_t>(self) + sz::kChatView);
         msvc6::String text;
         text.allocator = static_cast<std::uint8_t>(zone);
         msvc6::String_Tidy(&text, nullptr, 0);  // (from "" through two empty temporaries)
-        CallThis(sz::kEditSetText, self + sz::kChatEdit, reinterpret_cast<std::uintptr_t>(&text));
+        CallThis(sz::kEditSetText, reinterpret_cast<std::uintptr_t>(self) + sz::kChatEdit, reinterpret_cast<std::uintptr_t>(&text));
         msvc6::String_Split(&text, nullptr);
         const std::uint32_t npos = g_stringNpos.get();
         const std::uint32_t n = text.len < npos ? text.len : npos;
@@ -146,24 +147,24 @@ std::uint32_t __fastcall CLobbyDialog_SetZone(std::uintptr_t self, void*, std::u
     }
     using PressedFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uintptr_t);
     const auto pressed = reinterpret_cast<PressedFn>(sz::kSetButtonPressed);
-    pressed(1, zone, self + sz::kButtonRooms);
-    pressed(4, zone, self + sz::kButtonGames);
-    pressed(6, zone, self + sz::kButtonSetup);
-    pressed(2, zone == sz::kZoneGroups || zone == sz::kZoneChat ? sz::kZoneGroups : zone, self + sz::kButtonGroups);
+    pressed(1, zone, reinterpret_cast<std::uintptr_t>(self) + sz::kButtonRooms);
+    pressed(4, zone, reinterpret_cast<std::uintptr_t>(self) + sz::kButtonGames);
+    pressed(6, zone, reinterpret_cast<std::uintptr_t>(self) + sz::kButtonSetup);
+    pressed(2, zone == sz::kZoneGroups || zone == sz::kZoneChat ? sz::kZoneGroups : zone, reinterpret_cast<std::uintptr_t>(self) + sz::kButtonGroups);
     if (!chatShown) {
         // 0x448251..0x4482af: when the chat panel is (now) in the container,
         // the chat input's element gets slot 3 (0).
-        std::uintptr_t panel = Element(self, sz::kChatPanel);
-        if (Contains(self, &panel)) {
-            CallVirtual(Element(self, sz::kChatEdit), sz::kSlotFocus, 0u);
+        std::uintptr_t panel = Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatPanel);
+        if (Contains(reinterpret_cast<std::uintptr_t>(self), &panel)) {
+            CallVirtual(Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatEdit), sz::kSlotFocus, 0u);
         }
     }
     return 0;
 }
 
-using SetZoneFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t zone);
+using SetZoneFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t zone);
 
-S3RE_HOOK(0x00447f00, CLobbyDialog_SetZone, SetZoneFn, Original_CLobbyDialog_SetZone, CLobbyDialog_SetZone);
+S3RE_HOOK(0x00447f00, CLobbyDialog_SetZone, decltype(&CLobbyDialog_SetZone), Original_CLobbyDialog_SetZone, CLobbyDialog_SetZone);
 
 #if S3RE_WITH_TESTS
 // ---- tests
@@ -250,7 +251,7 @@ int CompareSetZone(test::Context& ctx, SetZoneFn ours, int cases) {
     }
     auto make = [](SetZoneFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
-            const std::uintptr_t self = PrepareDialog(base, r);
+            auto* self = reinterpret_cast<CLobbyDialog*>(PrepareDialog(base, r));
             const std::uint32_t zone = r.Below(4) == 0 ? r.Next32() : r.Below(8);
             fn(self, nullptr, zone);
             return 0u;  // EAX unused by the caller
@@ -264,7 +265,7 @@ int CompareSetZone(test::Context& ctx, SetZoneFn ours, int cases) {
 }
 
 // Wrong: zone 6 shows the panel of zone 4.
-std::uint32_t __fastcall WrongSetZone(std::uintptr_t self, void* edx, std::uint32_t zone) {
+std::uint32_t __fastcall WrongSetZone(CLobbyDialog* self, void* edx, std::uint32_t zone) {
     return CLobbyDialog_SetZone(self, edx, zone == 6 ? 4 : zone);
 }
 

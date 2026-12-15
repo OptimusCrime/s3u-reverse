@@ -34,6 +34,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -107,7 +108,7 @@ std::uint32_t MoveUnderLock(std::uintptr_t self, std::uint32_t mask) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnMoveSelectionButton(std::uintptr_t self, void* edx, std::uint32_t sender);
+std::uint32_t __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void* edx, std::uint32_t sender);
 using OnMoveSelectionFn = decltype(&CLobbyDialog_OnMoveSelectionButton);
 
 S3RE_HOOK(0x00445f90, CLobbyDialog_OnMoveSelectionButton, OnMoveSelectionFn,
@@ -117,10 +118,10 @@ S3RE_HOOK(0x00445f90, CLobbyDialog_OnMoveSelectionButton, OnMoveSelectionFn,
 // selection (probably the player or group list's) was pressed: the lobby
 // manager makes the move when it is allowed, otherwise a message says it
 // can't be done.
-std::uint32_t __fastcall CLobbyDialog_OnMoveSelectionButton(std::uintptr_t self, void*, std::uint32_t sender) {
+std::uint32_t __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void*, std::uint32_t sender) {
     std::uint32_t mask = 0;
     for (const MoveButton& button : kButtons) {
-        if (sender == static_cast<std::uint32_t>(ElementOf(self, button.control))) {
+        if (sender == static_cast<std::uint32_t>(ElementOf(reinterpret_cast<std::uintptr_t>(self), button.control))) {
             mask = button.mask;
             break;
         }
@@ -130,10 +131,10 @@ std::uint32_t __fastcall CLobbyDialog_OnMoveSelectionButton(std::uintptr_t self,
                                                              texts::kLobbyDialogsFile.c_str(), kInvalidSenderLine);
         mask = sender;  // not reached: the assert throws
     }
-    if ((Field(self, kAllowedMoves) & mask) != 0) {
-        return MoveUnderLock(self, mask);
+    if ((Field(reinterpret_cast<std::uintptr_t>(self), kAllowedMoves) & mask) != 0) {
+        return MoveUnderLock(reinterpret_cast<std::uintptr_t>(self), mask);
     }
-    return ShowCantMove(self, static_cast<std::uint8_t>(sender));
+    return ShowCantMove(reinterpret_cast<std::uintptr_t>(self), static_cast<std::uint8_t>(sender));
 }
 
 #if S3RE_WITH_TESTS
@@ -216,7 +217,7 @@ int Compare(test::Context& ctx, OnMoveSelectionFn ours, int cases) {
         const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(5)) : -1;
         const auto run = [&](OnMoveSelectionFn f, std::vector<std::uint8_t>* out) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            scene::Result r = dt::RunCase(initial, options, throwAt, [&] { return f(dialog, nullptr, sender); });
+            scene::Result r = dt::RunCase(initial, options, throwAt, [&] { return f(reinterpret_cast<CLobbyDialog*>(dialog), nullptr, sender); });
             out->assign(g_dialog, g_dialog + kDialogBytes);
             return r;
         };
@@ -241,7 +242,7 @@ std::uint32_t __fastcall WrongOnMoveSelection(std::uintptr_t self, void* edx, st
     if (sender == static_cast<std::uint32_t>(ElementOf(self, 0x5b8c)) && (Field(self, kAllowedMoves) & 2) != 0) {
         return MoveUnderLock(self, 4);
     }
-    return CLobbyDialog_OnMoveSelectionButton(self, edx, sender);
+    return CLobbyDialog_OnMoveSelectionButton(reinterpret_cast<CLobbyDialog*>(self), edx, sender);
 }
 
 }  // namespace
@@ -252,7 +253,7 @@ S3RE_TEST(LobbyMoveSelectionButton_MatchOriginal) {
 
 S3RE_TEST(LobbyMoveSelectionButton_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongOnMoveSelection, 400) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnMoveSelectionFn>(&WrongOnMoveSelection), 400) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

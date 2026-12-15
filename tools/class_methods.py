@@ -180,6 +180,8 @@ CLASSES = [
           "game/ui/dropdown_methods.h"),
     Class("CLobbyManager", "CLobbyManager", "s3re::game", "game/ui/lobby_manager_layout.h",
           "game/ui/lobby_manager_methods.h"),
+    Class("CLobbyDialog", "CLobbyDialog", "s3re::game", "game/ui/lobby_dialog_layout.h",
+          "game/ui/lobby_dialog_methods.h"),
     Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
     Class("String", "String", "s3re::msvc6", "msvc6/string.h", "msvc6/string_methods.h"),
     Class("WString", "WString", "s3re::msvc6", "msvc6/wstring.h", "msvc6/wstring_methods.h"),
@@ -216,6 +218,7 @@ for _control, _names in {
     "CTextView": "Destroy FillBackground Draw OnResized",
     "CEditControl": "OnLButtonDown Destroy OnFocusChanged Draw OnKeyDown OnChar",
     "CListView": "Draw FillBackground OnResized Destroy OnLButtonDown OnMessage13",
+    "CLobbyDialog": "Destroy",
     "CListBox": "FillBackground OnResized Destroy Draw OnLButtonDown",
     "CImageButton": "OnMouseEnter OnMouseLeave Draw Destroy",
 }.items():

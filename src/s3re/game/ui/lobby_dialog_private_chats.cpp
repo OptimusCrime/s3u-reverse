@@ -24,6 +24,7 @@
 // copies could throw (as in the other lobby dialog members).
 
 #include "game/call.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -113,7 +114,7 @@ void ClearIfFlagged(std::uintptr_t self, int k, std::int32_t index) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_UpdatePrivateChatSlots(std::uintptr_t self, void* edx);
+void __fastcall CLobbyDialog_UpdatePrivateChatSlots(CLobbyDialog* self, void* edx);
 using UpdateSlotsFn = decltype(&CLobbyDialog_UpdatePrivateChatSlots);
 
 S3RE_HOOK(0x0044a590, CLobbyDialog_UpdatePrivateChatSlots, UpdateSlotsFn,
@@ -123,19 +124,19 @@ S3RE_HOOK(0x0044a590, CLobbyDialog_UpdatePrivateChatSlots, UpdateSlotsFn,
 // the open private chats: a slot whose chat is gone takes the next slot's
 // chat, and a slot whose chat was flagged (probably closed by the partner)
 // has its text cleared once.
-void __fastcall CLobbyDialog_UpdatePrivateChatSlots(std::uintptr_t self, void*) {
+void __fastcall CLobbyDialog_UpdatePrivateChatSlots(CLobbyDialog* self, void*) {
     for (int k = 0; k < chats::kSlots; ++k) {
-        const std::int32_t index = FindChat(self, SlotId(self, k));
+        const std::int32_t index = FindChat(reinterpret_cast<std::uintptr_t>(self), SlotId(reinterpret_cast<std::uintptr_t>(self), k));
         if (index == -1) {
             if (k + 1 < chats::kSlots) {
-                SlotId(self, k) = SlotId(self, k + 1);
-                CopyText(self, fn2::kViewGetText, chats::kTextViews[k + 1], fn2::kViewSetText, chats::kTextViews[k]);
-                CopyText(self, fn2::kEditGetText, chats::kEdits[k + 1], fn2::kEditSetText, chats::kEdits[k]);
-                SlotId(self, k + 1) = chats::kNoChat;
+                SlotId(reinterpret_cast<std::uintptr_t>(self), k) = SlotId(reinterpret_cast<std::uintptr_t>(self), k + 1);
+                CopyText(reinterpret_cast<std::uintptr_t>(self), fn2::kViewGetText, chats::kTextViews[k + 1], fn2::kViewSetText, chats::kTextViews[k]);
+                CopyText(reinterpret_cast<std::uintptr_t>(self), fn2::kEditGetText, chats::kEdits[k + 1], fn2::kEditSetText, chats::kEdits[k]);
+                SlotId(reinterpret_cast<std::uintptr_t>(self), k + 1) = chats::kNoChat;
             }
             continue;
         }
-        ClearIfFlagged(self, k, index);
+        ClearIfFlagged(reinterpret_cast<std::uintptr_t>(self), k, index);
     }
 }
 
@@ -222,7 +223,7 @@ int Compare(test::Context& ctx, UpdateSlotsFn ours, int cases) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             Field<Dword>(Addr(g_dialog) + chats::kVector, 0) = Addr(vtable);
             scene::Result result = scene::Run(initial, options, [&] {
-                f(Addr(g_dialog), nullptr);
+                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr);
                 return 0u;
             });
             out->assign(g_dialog, g_dialog + sizeof(g_dialog));
@@ -244,7 +245,7 @@ int Compare(test::Context& ctx, UpdateSlotsFn ours, int cases) {
 // Wrong: the last slot's flag is never cleared.
 void __fastcall WrongUpdatePrivateChatSlots(std::uintptr_t self, void* edx) {
     const std::uint8_t flag = Field<std::uint8_t>(self, chats::kSlotFlags + 2);
-    CLobbyDialog_UpdatePrivateChatSlots(self, edx);
+    CLobbyDialog_UpdatePrivateChatSlots(reinterpret_cast<CLobbyDialog*>(self), edx);
     Field<std::uint8_t>(self, chats::kSlotFlags + 2) = flag;
 }
 
@@ -254,7 +255,7 @@ S3RE_TEST(LobbyPrivateChatSlots_MatchOriginal) {
 
 S3RE_TEST(LobbyPrivateChatSlots_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongUpdatePrivateChatSlots, 500) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<UpdateSlotsFn>(&WrongUpdatePrivateChatSlots), 500) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

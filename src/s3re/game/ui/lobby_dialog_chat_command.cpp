@@ -23,6 +23,7 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/texts.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -76,7 +77,7 @@ namespace {
 void ChatCommandBody(std::uintptr_t self, Dword sender, String* text);
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(std::uintptr_t self, void* edx, Dword sender);
+std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void* edx, Dword sender);
 using OnChatCommandFn = decltype(&CLobbyDialog_OnChatCommandButton);
 
 S3RE_HOOK(0x00446270, CLobbyDialog_OnChatCommandButton, OnChatCommandFn, Original_CLobbyDialog_OnChatCommandButton,
@@ -84,11 +85,11 @@ S3RE_HOOK(0x00446270, CLobbyDialog_OnChatCommandButton, OnChatCommandFn, Origina
 
 // Purpose: Puts a chat command (/help, /whisper, /ignore) into the lobby's
 // chat line when its button is pressed; /help is sent right away.
-std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(std::uintptr_t self, void*, Dword sender) {
+std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void*, Dword sender) {
     String text;
     text.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&text, nullptr, 0);
-    framework::UndoOnUnwind([&] { ChatCommandBody(self, sender, &text); },  // state 0
+    framework::UndoOnUnwind([&] { ChatCommandBody(reinterpret_cast<std::uintptr_t>(self), sender, &text); },  // state 0
                             [&] { Destroy(&text); });
     framework::UndoOnUnwind([&] { msvc6::String_Erase(&text, nullptr, 0, msvc6::detail::Npos()); },  // state 4
                             [&] { msvc6::String_TidyFree(&text, nullptr); });
@@ -196,7 +197,7 @@ int Compare(test::Context& ctx, OnChatCommandFn ours, int cases) {
         const auto run = [&](OnChatCommandFn f) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             return scene::Run(initial, options, [&] {
-                f(Addr(g_dialog), nullptr, sender);
+                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, sender);
                 return 0u;
             });
         };
@@ -217,7 +218,7 @@ int Compare(test::Context& ctx, OnChatCommandFn ours, int cases) {
 
 // Wrong: /whisper is sent too.
 std::uint32_t __fastcall WrongOnChatCommandButton(std::uintptr_t self, void* edx, Dword sender) {
-    const Dword result = CLobbyDialog_OnChatCommandButton(self, edx, sender);
+    const Dword result = CLobbyDialog_OnChatCommandButton(reinterpret_cast<CLobbyDialog*>(self), edx, sender);
     if (VirtualBase(self + cc::kWhisperButton + cc::kButtonVbPtr) == sender) {
         CallThis(cc::kOnSendChat, self, VirtualBase(self + cc::kDialogVbPtr));
     }
@@ -230,7 +231,7 @@ S3RE_TEST(LobbyOnChatCommandButton_MatchOriginal) {
 
 S3RE_TEST(LobbyOnChatCommandButton_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongOnChatCommandButton, 300) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnChatCommandFn>(&WrongOnChatCommandButton), 300) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

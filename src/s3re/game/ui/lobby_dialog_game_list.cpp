@@ -32,6 +32,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -199,7 +200,7 @@ void FillNoGames(std::uintptr_t self, std::uintptr_t list) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_FillGameList(std::uintptr_t self, void* edx, std::uintptr_t list);
+std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void* edx, std::uintptr_t list);
 using FillGameListFn = decltype(&CLobbyDialog_FillGameList);
 
 S3RE_HOOK(0x0044aeb0, CLobbyDialog_FillGameList, FillGameListFn, Original_CLobbyDialog_FillGameList,
@@ -207,14 +208,14 @@ S3RE_HOOK(0x0044aeb0, CLobbyDialog_FillGameList, FillGameListFn, Original_CLobby
 
 // Purpose: Refills the lobby's list of games on offer (name, description,
 // a number, players and league per game) and keeps the scroll position.
-std::uint32_t __fastcall CLobbyDialog_FillGameList(std::uintptr_t self, void*, std::uintptr_t list) {
+std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, std::uintptr_t list) {
     auto top = static_cast<std::int32_t>(CallThis(gl::kTopLine, list));
     CallThis(gl::kRemoveAllLines, list);
-    if (Field<Dword>(self, gl::kGameCount) == 0) {
-        FillNoGames(self, list);
+    if (self->games.length == 0) {
+        FillNoGames(reinterpret_cast<std::uintptr_t>(self), list);
     } else {
-        for (Dword k = 0; k < Field<Dword>(self, gl::kGameCount); ++k) {
-            FillGame(self, list, k);
+        for (Dword k = 0; k < self->games.length; ++k) {
+            FillGame(reinterpret_cast<std::uintptr_t>(self), list, k);
         }
     }
     const auto visible = static_cast<std::int32_t>(CallThis(gl::kVisibleLines, list));
@@ -397,7 +398,7 @@ int Compare(test::Context& ctx, FillGameListFn ours, int cases) {
         options.seed = fill.Next64();
         const auto run = [&](FillGameListFn f) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            return scene::Run(initial, options, [&] { return f(Addr(g_dialog), nullptr, scene::SceneAt(kList)); });
+            return scene::Run(initial, options, [&] { return f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, scene::SceneAt(kList)); });
         };
         const scene::Result a = run(Original_CLobbyDialog_FillGameList);
         std::memcpy(dialogAfter, g_dialog, sizeof(dialogAfter));
@@ -417,14 +418,14 @@ int Compare(test::Context& ctx, FillGameListFn ours, int cases) {
 // Wrong: the version's two parts swapped.
 std::uint32_t __fastcall WrongFillGameList(std::uintptr_t self, void* edx, std::uintptr_t list) {
     test::ScopedJump swap(gl::kGroupValue64, reinterpret_cast<const void*>(&FakeDescriptionDword));
-    return CLobbyDialog_FillGameList(self, edx, list);
+    return CLobbyDialog_FillGameList(reinterpret_cast<CLobbyDialog*>(self), edx, list);
 }
 
 S3RE_TEST(LobbyFillGameList_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_FillGameList, 2000), 0); }
 
 S3RE_TEST(LobbyFillGameList_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongFillGameList, 300) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<FillGameListFn>(&WrongFillGameList), 300) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

@@ -41,6 +41,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -255,7 +256,7 @@ void Answer(std::uintptr_t self, std::uint32_t id, bool yes) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(std::uintptr_t self, void* edx, std::uint32_t a);
+std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void* edx, std::uint32_t a);
 using OnPrivateChatInviteFn = decltype(&CLobbyDialog_OnPrivateChatInvite);
 
 S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, OnPrivateChatInviteFn,
@@ -264,23 +265,23 @@ S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, OnPrivateChatInviteFn,
 // Purpose: Another player asked for a private chat: asks the player
 // ("<name> will mit Dir reden. Ok?"), sends the answer to the lobby server
 // and opens the chat when accepted.
-std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(std::uintptr_t self, void*, std::uint32_t) {
+std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std::uint32_t) {
     ChatRequest request;
     CallThis(S3RE_CALL(kZeroRecord, Lobby_ZeroThreeDwords_5dc810), &request);
-    if (Vector(self, kRequests).length == 0) {
+    if (Vector(reinterpret_cast<std::uintptr_t>(self), kRequests).length == 0) {
         return 0;
     }
     String message;
     message.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&message, nullptr, 0);
     __try {
-        TakeFirst(self, &request);
+        TakeFirst(reinterpret_cast<std::uintptr_t>(self), &request);
         const std::uint32_t index =
-            FindPlayer(self, CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request));
-        BuildQuestion(self, &message, index);
+            FindPlayer(reinterpret_cast<std::uintptr_t>(self), CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request));
+        BuildQuestion(reinterpret_cast<std::uintptr_t>(self), &message, index);
         const std::uint32_t answer = CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox),
-                                              Field(self, kDrawThread), &message, kAskYesNo);
-        Answer(self, CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request), answer == kAnswerYes);
+                                              Field(reinterpret_cast<std::uintptr_t>(self), kDrawThread), &message, kAskYesNo);
+        Answer(reinterpret_cast<std::uintptr_t>(self), CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request), answer == kAnswerYes);
         if (answer == kAnswerYes) {
             CallThis(S3RE_CALL(kOpenChat, game::ui::LobbyDialog_OpenPrivateChat), self,
                      CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request), kAnswerYes);
@@ -402,7 +403,7 @@ int Compare(test::Context& ctx, OnPrivateChatInviteFn ours, int cases) {
         const auto run = [&](OnPrivateChatInviteFn f, std::vector<std::uint8_t>* out) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             scene::Result r = dt::RunCase(initial, options, throwAt,
-                                          [&] { return f(reinterpret_cast<std::uintptr_t>(g_dialog), nullptr, 7); });
+                                          [&] { return f(reinterpret_cast<CLobbyDialog*>(g_dialog), nullptr, 7); });
             out->assign(g_dialog, g_dialog + kDialogBytes);
             return r;
         };
@@ -431,7 +432,7 @@ int Compare(test::Context& ctx, OnPrivateChatInviteFn ours, int cases) {
 // Wrong: the request stays in the vector (the filled count isn't lowered).
 std::uint32_t __fastcall WrongOnPrivateChatInvite(std::uintptr_t self, void* edx, std::uint32_t a) {
     const bool any = Vector(self, kRequests).length != 0;
-    const std::uint32_t result = CLobbyDialog_OnPrivateChatInvite(self, edx, a);
+    const std::uint32_t result = CLobbyDialog_OnPrivateChatInvite(reinterpret_cast<CLobbyDialog*>(self), edx, a);
     if (any) {
         Vector(self, kRequests).filled += 1;
     }
@@ -446,7 +447,7 @@ S3RE_TEST(LobbyPrivateChatInvite_MatchOriginal) {
 
 S3RE_TEST(LobbyPrivateChatInvite_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongOnPrivateChatInvite, 400) > 0);
+    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnPrivateChatInviteFn>(&WrongOnPrivateChatInvite), 400) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 
