@@ -14,7 +14,7 @@
 namespace s3re::host {
 
 inline constexpr std::uintptr_t kGuardBegin = 0x00400000;  // raw-ok: S3.EXE's image base
-inline constexpr std::size_t kGuardBytes = 0x003f0000;     // its SizeOfImage 0x3ed000, in whole 64 KB steps
+inline constexpr std::size_t kGuardBytes = 0x003f0000;     // raw-ok: its SizeOfImage 0x3ed000, in whole 64 KB steps
 
 // In the parent: reserves the range in the new process (created suspended).
 inline bool ReserveGuardRange(HANDLE process) {
