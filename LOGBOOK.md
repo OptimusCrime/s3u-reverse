@@ -20,9 +20,10 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) has started:** 25 classes have real methods
-(`world->TileSlope(x, y)`, `tools/class_methods.py`). **Next:** the same for
-the other classes (`docs/standalone_plan.md`, Stage 4, "Methods"), then
+**Stage 4 (idiomatic C++) has started:** 73 classes have real methods,
+about 1,370 (`world->TileSlope(x, y)`, `tools/class_methods.py`). **Next:** the
+lobby dialogs (most of the ~1,070 raw `Field<>` accesses left), the game
+threads, Watcom containers and lobby protocol classes (`docs/standalone_plan.md`, Stage 4, "Methods"), then
 64-bit. Whole-game coverage is 92.45%
 (round done 2026-12-14; what is left is mostly dead in practice).
 
@@ -165,6 +166,22 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-15 (78): methods and objects, and an endless recursion
+
+- 73 classes with methods: the network session, locks, events, handles,
+  threads, constructors and destructors, the UI controls
+  (`ui/controls_layout.h`) and the lobby manager
+  (`ui/lobby_manager_layout.h`). Raw `Field<>` accesses of typed objects
+  became members, with the offsets taken from the compiler.
+- **Found by the whole-game checks, not by the emulator:** two functions
+  that call their base class's version called themselves after the
+  conversion (CFileMapping::Close, COffscreenSurface::RestoreIfLost): a
+  stack overflow at the start of the game. The emulator ran the original's
+  bytes for such a call. It now reports calls to itself; all 16,620 specs
+  ran with that check (quick mode, 0 mismatches; 9 hit the time budget).
+- A check run that is stopped can leave `lobbyserver.exe` behind, which
+  locks its log; `tools/leftover_processes.py` lists it now.
 
 ### 2026-12-15 (77): no image range
 
