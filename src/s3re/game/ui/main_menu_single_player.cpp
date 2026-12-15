@@ -9,6 +9,7 @@
 //   those belong to the LAN button's functor 0x475e70, which follows.)
 
 #include "game/call.h"
+#include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"

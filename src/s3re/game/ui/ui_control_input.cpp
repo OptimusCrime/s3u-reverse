@@ -27,6 +27,7 @@
 //   Invalidate (vbptr this - 0x64); AL = 1 over its EAX.
 
 #include "game/call.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/ui/ui_message_views.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
@@ -172,7 +173,7 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
     };
     auto pressedOrChecked = [&] {
         const std::uintptr_t button = self + ab::kButton;
-        return static_cast<std::uint8_t>((reinterpret_cast<const ButtonFields*>(button))->IsPressed()) != 0 ||
+        return static_cast<std::uint8_t>(reinterpret_cast<const ButtonFields*>(button)->IsPressed()) != 0 ||
                S3RE_CALL(kButtonIsChecked, CButton_IsChecked)(button, nullptr) != 0;
     };
 

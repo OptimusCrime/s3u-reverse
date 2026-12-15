@@ -51,6 +51,7 @@
 //   the second they are 0.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/vtables.h"

@@ -93,6 +93,8 @@
 //     screen", dialog.cpp, 434). EAX = the call's.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/ui/ui_message_views.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
@@ -1006,8 +1008,7 @@ std::int32_t __fastcall WrongReleaseDC(std::uintptr_t self, void* edx, std::uint
     const std::int32_t hr = Slot<ReleaseFn>(iface, kReleaseDCSlot)(iface, dc);  // no retry
     (void)self;
     (void)edx;
-    return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<void*>(surface), nullptr, hr,
-                                                                 texts::kDDReleaseDC);
+    return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<void*>(surface), nullptr, hr, texts::kDDReleaseDC);
 }
 
 }  // namespace

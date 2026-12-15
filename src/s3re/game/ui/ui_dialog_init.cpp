@@ -33,6 +33,7 @@
 #include "game/call.h"
 #include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/ui_dialog_gdi.h"

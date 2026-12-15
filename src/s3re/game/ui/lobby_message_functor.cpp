@@ -20,6 +20,7 @@
 //   general").
 
 #include "game/call.h"
+#include "game/graphics/gfx_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"

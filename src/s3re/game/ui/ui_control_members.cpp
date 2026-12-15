@@ -92,6 +92,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/ui/ui_message_views.h"
 #include "msvc6/string.h"
 #include "game/texts.h"

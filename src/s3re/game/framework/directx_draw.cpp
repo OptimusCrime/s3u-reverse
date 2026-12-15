@@ -866,8 +866,8 @@ std::uint32_t __fastcall DirectX_CPrimarySurface_Create(void* self, void* /*edx*
     desc.words[kDescCaps] = base->caps | kCapsPrimarySurface;
     AddPixelFormat(base, desc, kSdCaps | kSdPixelFormat);
     CreateWithOwner(base, desc);
-    S3RE_CALL(0x005bf2a0, DirectX_CSurface_UseOwnInterfaceForDrawing)(base, nullptr);
-    return S3RE_CALL(0x005bf310, DirectX_CSurface_DDGetSurfaceDesc)(base, nullptr);
+    base->UseOwnInterfaceForDrawing();
+    return base->DDGetSurfaceDesc();
 }
 
 S3RE_HOOK(0x005bf890, DirectX_CPrimaryFlipSurface_Construct, decltype(&DirectX_CPrimaryFlipSurface_Construct),
@@ -943,7 +943,7 @@ std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(void* self, void* /*
             using AssertFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
             S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, AssertFn)(
                 texts::kNoMoreThanTripleBuffering.c_str(), texts::kDdrawCppFile.c_str(), kLineTripleBuffering);
-            return S3RE_CALL(0x005bf310, DirectX_CSurface_DDGetSurfaceDesc)(VirtualBase(self), nullptr);
+            return VirtualBase(self)->DDGetSurfaceDesc();
         }
     }
     CSurface* const target = VirtualBase(self);
@@ -951,7 +951,7 @@ std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(void* self, void* /*
     const std::int32_t hr =
         Method<ComTwoFn>(front, kSurfGetAttachedSurface)(front, &attachedCaps, &target->simple.surface);
     CheckResult(target, hr, texts::kDDGetAttachedSurface.c_str());
-    return S3RE_CALL(0x005bf310, DirectX_CSurface_DDGetSurfaceDesc)(VirtualBase(self), nullptr);
+    return VirtualBase(self)->DDGetSurfaceDesc();
 }
 
 // ---------------------------------------------------------------------------
@@ -998,8 +998,8 @@ std::uint32_t CreateSized(CSurface* surface, std::uint32_t width, std::uint32_t 
     desc.words[kDescHeight] = height;
     AddPixelFormat(surface, desc, kSdCaps | kSdSize | kSdPixelFormat);
     CreateWithOwner(surface, desc);
-    S3RE_CALL(0x005bf2a0, DirectX_CSurface_UseOwnInterfaceForDrawing)(surface, nullptr);
-    return S3RE_CALL(0x005bf310, DirectX_CSurface_DDGetSurfaceDesc)(surface, nullptr);
+    surface->UseOwnInterfaceForDrawing();
+    return surface->DDGetSurfaceDesc();
 }
 
 }  // namespace

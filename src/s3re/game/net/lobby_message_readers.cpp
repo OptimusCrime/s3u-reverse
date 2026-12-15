@@ -38,6 +38,7 @@
 // whose construction had begun; ours does the same in __finally blocks.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -133,7 +134,7 @@ String* ReadString(void* message, String* result, std::uint32_t* cursor) {
 
 // erase(0, npos) out of line, then _Tidy(true) inlined.
 void DestroyWithCall(String* s) {
-    (reinterpret_cast<msvc6::String*>(s))->Erase(0, msvc6::detail::Npos());
+    reinterpret_cast<msvc6::String*>(s)->Erase(0, msvc6::detail::Npos());
     msvc6::String_Tidy(s, nullptr, 1);
 }
 

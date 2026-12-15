@@ -42,6 +42,7 @@
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/graphics/text_surface.h"
 #include "game/settlers/settler_groups.h"
 #include "game/tables.h"

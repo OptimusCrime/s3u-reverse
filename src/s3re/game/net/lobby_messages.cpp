@@ -54,6 +54,7 @@
 // inner frames, as the original's unwind action).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"

@@ -15,6 +15,7 @@
 // The original never checks the group number, so code indexes the arrays
 // with any group (the same address arithmetic as the original).
 
+#include "game/class_types.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -118,6 +119,28 @@ struct CGraphicsData {
     const SequenceTable* sequenceTables[kGroups];  // +0xb24
     std::uint32_t languageCount;                 // +0xc3c zeroed by the constructor and Close
     std::uint32_t language;                      // +0xc40 the current language (TextAddress uses it for -1)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t AnimationPointer(std::uint32_t out, std::uint32_t id);
+    void Close();
+    std::uint32_t ColorIndexedAnimationPointer(std::uint32_t out, std::uint32_t id);
+    void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t DetachFromMedium(std::uint32_t otherwise);
+    s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);
+    std::uint32_t GetPixelFormat(std::uint32_t out);
+    std::uint32_t GetSequenceFrame(std::uint32_t out, std::uint32_t id, std::uint32_t frame);
+    std::uint32_t GuiImagePointer(std::uint32_t out, std::uint32_t id);
+    std::uint32_t GuiImagePointerAt(std::uint32_t out, std::uint32_t id, std::uint32_t add);
+    std::uint32_t LandscapeTexturePointer(std::uint32_t out, std::uint32_t id);
+    std::uint32_t LanguageCount();
+    void Open(const void* format, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet);
+    std::uint32_t PalettePointer(std::uint32_t id, std::uint32_t brightness);
+    std::uint32_t SequenceFrameCount(std::uint32_t id);
+    std::uint32_t SetLanguage(std::uint32_t language);
+    void SetShadowMethod(std::uint32_t method);
+    std::uint32_t ShadowAnimationPointer(std::uint32_t out, std::uint32_t id);
+    std::uint32_t TextAddress(std::uint32_t id, std::uint32_t variant);
+    // </generated methods>
 };
 static_assert(offsetof(CGraphicsData, name) == 0x024);
 static_assert(offsetof(CGraphicsData, pixelFormat) == 0x004);
@@ -139,3 +162,5 @@ static_assert(sizeof(CGraphicsData) == 0xc44);
 #pragma pack(pop)
 
 }  // namespace s3re::game::gfx
+
+#include "game/graphics/graphics_data_methods.h"

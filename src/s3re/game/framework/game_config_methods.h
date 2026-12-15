@@ -22,6 +22,7 @@ std::uint32_t __fastcall GameConfig_Byte5D(const s3re::game::GameConfig* self, v
 std::uint32_t __fastcall GameConfig_Byte5E(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_Byte5F(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_Byte6C(const s3re::game::GameConfig* self, void* edx);
+std::uint32_t __fastcall GameConfig_CampaignMissionCD(const void* self, void* edx, std::int32_t mission);
 std::uint32_t __fastcall GameConfig_ClearStartMap(s3re::game::GameConfig* self, void* edx);
 void __fastcall GameConfig_Destruct(s3re::game::GameConfig* self, void* edx);
 void __fastcall GameConfig_DetectDirectX(s3re::game::GameConfig* self, void* edx);
@@ -44,10 +45,13 @@ std::uint32_t __fastcall GameConfig_HasDirectDraw(const s3re::game::GameConfig* 
 std::uint32_t __fastcall GameConfig_HasDirectInput(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_HasDirectPlay(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_HasMissionCD(const s3re::game::GameConfig* self, void* edx);
+std::uint32_t __fastcall GameConfig_IsValidSerial(const void* self, void* edx, const s3re::msvc6::String* serial);
 std::uint32_t __fastcall GameConfig_LobbyValue68(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_Object3C(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_ParseCommandLine(s3re::game::GameConfig* self, void* edx, const s3re::msvc6::String* line);
+std::int32_t __fastcall GameConfig_PathIndexForFileKind(const void* self, void* edx, std::int32_t kind);
 s3re::msvc6::String* __fastcall GameConfig_PathString(const s3re::game::GameConfig* self, void* edx, s3re::msvc6::String* out, std::uint32_t index);
+std::uint32_t __fastcall GameConfig_SerialCheckDigit(const void* self, void* edx, const char* text);
 s3re::msvc6::String* __fastcall GameConfig_SerialNumber(const s3re::game::GameConfig* self, void* edx, s3re::msvc6::String* out);
 std::uint32_t __fastcall GameConfig_SetByte189(s3re::game::GameConfig* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall GameConfig_SetByte24(s3re::game::GameConfig* self, void* edx, std::uint32_t value);
@@ -112,6 +116,9 @@ __forceinline std::uint32_t GameConfig::Byte5F() const {
 }
 __forceinline std::uint32_t GameConfig::Byte6C() const {
     return S3RE_CALL(0x00412800, GameConfig_Byte6C)(this, nullptr);
+}
+__forceinline std::uint32_t GameConfig::CampaignMissionCD(std::int32_t mission) const {
+    return S3RE_CALL(0x00413bf0, GameConfig_CampaignMissionCD)(this, nullptr, mission);
 }
 __forceinline std::uint32_t GameConfig::ClearStartMap() {
     return S3RE_CALL(0x00413d50, GameConfig_ClearStartMap)(this, nullptr);
@@ -179,6 +186,9 @@ __forceinline std::uint32_t GameConfig::HasDirectPlay() const {
 __forceinline std::uint32_t GameConfig::HasMissionCD() const {
     return S3RE_CALL(0x00413bc0, GameConfig_HasMissionCD)(this, nullptr);
 }
+__forceinline std::uint32_t GameConfig::IsValidSerial(const s3re::msvc6::String* serial) const {
+    return S3RE_CALL(0x00411d10, GameConfig_IsValidSerial)(this, nullptr, serial);
+}
 __forceinline std::uint32_t GameConfig::LobbyValue68() const {
     return S3RE_CALL(0x00413b60, GameConfig_LobbyValue68)(this, nullptr);
 }
@@ -188,6 +198,9 @@ __forceinline std::uint32_t GameConfig::Object3C() const {
 __forceinline std::uint32_t GameConfig::ParseCommandLine(const s3re::msvc6::String* line) {
     return S3RE_CALL(0x00410da0, GameConfig_ParseCommandLine)(this, nullptr, line);
 }
+__forceinline std::int32_t GameConfig::PathIndexForFileKind(std::int32_t kind) const {
+    return S3RE_CALL(0x00414050, GameConfig_PathIndexForFileKind)(this, nullptr, kind);
+}
 __forceinline s3re::msvc6::String* GameConfig::PathString(s3re::msvc6::String* out, std::uint32_t index) const {
     return S3RE_CALL(0x00412b00, GameConfig_PathString)(this, nullptr, out, index);
 }
@@ -196,6 +209,9 @@ __forceinline std::uint32_t GameConfig::ReadCampaigns() {
 }
 __forceinline std::uint32_t GameConfig::ReadSerial() {
     return S3RE_CALL(0x0040fb40, s3re::game::config_registry::GameConfig_ReadSerial)(this, nullptr);
+}
+__forceinline std::uint32_t GameConfig::SerialCheckDigit(const char* text) const {
+    return S3RE_CALL(0x00411fd0, GameConfig_SerialCheckDigit)(this, nullptr, text);
 }
 __forceinline s3re::msvc6::String* GameConfig::SerialNumber(s3re::msvc6::String* out) const {
     return S3RE_CALL(0x00411a90, GameConfig_SerialNumber)(this, nullptr, out);

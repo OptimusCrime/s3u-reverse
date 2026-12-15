@@ -35,6 +35,23 @@ struct CScreenElement {
     std::uint8_t mouse_inside;  // 0x1d
     std::uint8_t needs_redraw;  // 0x1e
     std::uint8_t flag1f;        // 0x1f set by vf06; probably "transparent" (no background fill)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
+    void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t GetScreen();
+    std::uint32_t Invalidate();
+    std::uint32_t IsOffScreen();
+    std::uint32_t KillFocus();
+    std::uint32_t MoveBy(std::int32_t dx, std::int32_t dy);
+    std::uint32_t NeedsRedraw();
+    std::uint32_t OnParentChanged(std::uint32_t attached);
+    std::uint32_t PostCommand(std::uint32_t a, std::uint32_t b);
+    std::int32_t ReleaseDC(std::uintptr_t surface, std::uint32_t dc);
+    void SetFlag1F(std::uint32_t unused);
+    std::uint32_t SetFocus(std::uint32_t unused);
+    std::uint32_t SetParent(std::uint32_t parent);
+    // </generated methods>
 };
 static_assert(sizeof(CScreenElement) == 0x20);
 static_assert(offsetof(CScreenElement, rect) == 0x08);
@@ -58,6 +75,14 @@ struct CStaticText {
     // original's VERIFY texts; 5 = static text, 6 its highlighted form, 7 a
     // header with a shadow, 0xc a tooltip with a shadow). Was `style`.
     std::uint32_t font_type;
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t SetColor(std::uint32_t colour);
+    std::uint32_t SetFontType(std::uint32_t fontType);
+    std::uint32_t SetFormat(std::uint32_t format);
+    std::uint32_t SetHighlight(std::uint32_t highlight);
+    std::uint32_t SetTextId(std::uint32_t textId);
+    // </generated methods>
 };
 static_assert(offsetof(CStaticText, text_colour) == 0x24);
 static_assert(offsetof(CStaticText, text) == 0x28);
@@ -85,6 +110,17 @@ struct CScreenGroup {
     std::uint8_t unk4c[0x18];      // 0x4c a Watcom container (vtable 0x655b8c)
     std::uint8_t unk64[0x18];      // 0x64 a Watcom container (vtable 0x655b7c)
     std::int32_t vtordisp;         // 0x7c (this-0x4) the virtual base's displacement correction
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t AddChild(std::uint32_t child);
+    std::uint32_t OnShow(std::uint32_t shown);
+    std::uint32_t PopModal(std::uint32_t child);
+    std::uint32_t PushModal(std::uint32_t child);
+    std::uint32_t RemoveChild(std::uint32_t child);
+    std::uint32_t SetFlag1F(std::uint32_t argument);
+    std::uint32_t SetFlag1F_429dd0(std::uint32_t argument);
+    std::uint32_t ShowChild(std::uint32_t show, std::uint32_t child);
+    // </generated methods>
 };
 static_assert(offsetof(CScreenGroup, vbptr) == 0x80 - 0x7c);
 static_assert(offsetof(CScreenGroup, only_inside) == 0x80 - 0x78);
@@ -125,6 +161,10 @@ struct CControl {
     std::int32_t vtordisp;         // 0x38 (this-0x4) the virtual base's displacement correction
 
     // <generated methods: python tools/class_methods.py gen>
+    void DeleteTooltip();
+    std::uint32_t Draw(std::uint32_t surface, std::uint32_t a, std::uint32_t b);
+    std::uint32_t OnShow(std::uint32_t shown);
+    std::uint32_t OnTimer();
     std::uint32_t SetEnabled(std::uint32_t enabled);
     std::uint32_t SetTooltipTextId(std::uint32_t textId);
     std::uint32_t ShowTooltip();
@@ -219,3 +259,6 @@ inline CControl* ControlOf(void* self) {
 }  // namespace s3re::game::ui
 
 #include "game/ui/control_methods.h"
+#include "game/ui/screen_element_methods.h"
+#include "game/ui/screen_group_methods.h"
+#include "game/ui/static_text_methods.h"

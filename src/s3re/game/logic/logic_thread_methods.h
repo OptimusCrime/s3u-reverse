@@ -24,6 +24,7 @@ std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(s3re::game::CLogicTh
 std::uint32_t __fastcall CLogicThread_CountMilitaryBuildings(s3re::game::CLogicThread* self, void* edx, std::int32_t* out);
 std::uint32_t __fastcall CLogicThread_CountTilesOwnedBy(s3re::game::CLogicThread* self, void* edx, std::uint32_t player, const std::int32_t* points, std::int32_t count);
 std::uint32_t __fastcall CLogicThread_CountTilesOwnedByEither(s3re::game::CLogicThread* self, void* edx, std::uint32_t playerA, std::uint32_t playerB, const std::int32_t* points, std::int32_t count);
+std::uint32_t __fastcall CLogicThread_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CLogicThread_DiscardMultiplayerTempSave(s3re::game::CLogicThread* self, void* edx);
 void __fastcall CLogicThread_DrawBuildingRouteOverlay(s3re::game::CLogicThread* self, void* edx, std::uint32_t building);
 std::uint32_t __fastcall CLogicThread_DrawOverlayLine(s3re::game::CLogicThread* self, void* edx, std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
@@ -43,6 +44,7 @@ void __fastcall CLogicThread_ProcessEvents(s3re::game::CLogicThread* self, void*
 std::uint32_t __fastcall CLogicThread_PublishDrawData(s3re::game::CLogicThread* self, void* edx);
 std::uint32_t __fastcall CLogicThread_PushUiFeedback(s3re::game::CLogicThread* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(s3re::game::CLogicThread* self, void* edx, std::int32_t slot, std::uint32_t unused, s3re::msvc6::String* label, s3re::msvc6::String* race, s3re::msvc6::String* date);
+void __fastcall CLogicThread_RemoveSettlerFromGroups(void* self, void* edx, std::uint32_t settler, std::uint32_t group);
 bool __fastcall CLogicThread_SaveGame(s3re::game::CLogicThread* self, void* edx, const s3re::msvc6::String* name);
 std::uint32_t __fastcall CLogicThread_SaveGameToSlot(s3re::game::CLogicThread* self, void* edx, std::uint32_t multiplayer, std::int32_t slot);
 std::uint32_t __fastcall CLogicThread_SelectSettlerGroup(s3re::game::CLogicThread* self, void* edx, std::uint32_t group);
@@ -106,6 +108,9 @@ __forceinline std::uint32_t CLogicThread::CountTilesOwnedBy(std::uint32_t player
 __forceinline std::uint32_t CLogicThread::CountTilesOwnedByEither(std::uint32_t playerA, std::uint32_t playerB, const std::int32_t* points, std::int32_t count) {
     return S3RE_CALL(0x00514ae0, CLogicThread_CountTilesOwnedByEither)(this, nullptr, playerA, playerB, points, count);
 }
+__forceinline std::uint32_t CLogicThread::DeletingDestroy(std::uint32_t flags) {
+    return S3RE_CALL(0x0053c7a0, CLogicThread_DeletingDestroy)(this, nullptr, flags);
+}
 __forceinline std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
     return S3RE_CALL(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave)(this, nullptr);
 }
@@ -162,6 +167,9 @@ __forceinline std::uint32_t CLogicThread::PushUiFeedback(std::uint32_t value) {
 }
 __forceinline std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, s3re::msvc6::String* label, s3re::msvc6::String* race, s3re::msvc6::String* date) {
     return S3RE_CALL(0x0050b670, CLogicThread_ReadSaveSlotInfo)(this, nullptr, slot, unused, label, race, date);
+}
+__forceinline void CLogicThread::RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group) {
+    return S3RE_CALL(0x005428e0, CLogicThread_RemoveSettlerFromGroups)(this, nullptr, settler, group);
 }
 __forceinline bool CLogicThread::SaveGame(const s3re::msvc6::String* name) {
     return S3RE_CALL(0x00509980, CLogicThread_SaveGame)(this, nullptr, name);

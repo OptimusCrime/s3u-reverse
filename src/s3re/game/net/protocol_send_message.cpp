@@ -50,8 +50,6 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Send(void* self, void*,
 std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(
-    void* self, void*, const void* message);                                    // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(void* self, void* edx);  // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
     void* self, void*, std::uint32_t key, std::uint32_t messageId);         // game/net/protocol_messages.cpp
@@ -102,7 +100,6 @@ static_assert(offsetof(LobbyProtocolSend, directCount) == 0x850);
 constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;  // CLMMessageBlock(key, messageId)
 constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;    // ~CLMMessageBlock
 constexpr std::uintptr_t kMessageBlockSize = 0x00601550;       // CLMMessageBlock::GetSize
-constexpr std::uintptr_t kAppendMessage = 0x006017f0;          // CLMMessageBlock::AppendMessage
 constexpr std::uintptr_t kPlayerIndexConstruct = 0x006065f0;   // CPlayerIndex(key)
 constexpr std::uintptr_t kPlayerIndexDestroy = 0x00606950;     // ~CPlayerIndex
 constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;      // bare_resize
@@ -169,7 +166,7 @@ void SendMessage(LobbyProtocolSend* self, std::uint32_t key, void* message, bool
     if (key != 0) {
         CountMessage(self, message);
         if (direct) {
-            S3RE_CALL(kAppendMessage, Lobby_CLMMessageBlock_AppendMessage)(block, nullptr, message);
+            block->AppendMessage(message);
             self->bytesSent += S3RE_CALL(kMessageBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr);
             self->directBytes += S3RE_CALL(kMessageBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr);
             self->directCount += 1;

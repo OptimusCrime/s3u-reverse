@@ -74,6 +74,7 @@
 //   0x60a390's inlined code) is neither 1 nor 0. (Callers read AL only.)
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/protocol.h"
 #include "game/net/protocol_player.h"

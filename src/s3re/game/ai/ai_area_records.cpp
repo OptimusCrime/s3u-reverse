@@ -87,9 +87,6 @@ using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall AI_CEvaLand_ResetGrid(void* self, void*);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_CEvaLand_EvaluateAllCells(void* self, void*);  // ai/ai_evaland_cells.cpp
-std::uint32_t __fastcall AI_CEvaLand_SumAllCells(void* self, void*);  // ai/ai_census.cpp
 ai::SiteTree* __fastcall AI_SiteTree_Construct(ai::SiteTree* self, void*, const std::uint8_t* pred, const std::uint8_t* alloc);  // ai/ai_site_tree.cpp
 ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
 std::uint32_t __cdecl AI_CEvaLand_Release();  // ai/ai_evaland.cpp
@@ -101,9 +98,6 @@ constexpr std::uintptr_t kAreaCopy = 0x0055a440;               // CEvaLand::Area
 constexpr std::uintptr_t kAreaDestruct = 0x00556080;           // CEvaLand::Area::~Area
 constexpr std::uintptr_t kAreaConstruct = 0x0055a3d0;          // AreaList::_Construct (fastcall)
 constexpr std::uintptr_t kEvaLandConstruct = 0x00553e10;       // CEvaLand::CEvaLand
-constexpr std::uintptr_t kResetGrid = 0x00554070;              // CEvaLand::ResetGrid
-constexpr std::uintptr_t kEvaluateAllCells = 0x005540a0;       // CEvaLand::EvaluateAllCells
-constexpr std::uintptr_t kSumAllCells = 0x005546c0;            // CEvaLand::SumAllCells
 constexpr std::uintptr_t kVectorConstructor = 0x0042c9d0;      // `vector constructor iterator' (stdcall)
 constexpr std::uintptr_t kEhVectorConstructor = 0x0061ff7f;    // CRT `eh vector constructor iterator' (stdcall)
 S3RE_CODE_CONSTANT std::uintptr_t kListConstruct = S3RE_CODE(0x00553e70, AI_AreaList_Construct_List);          // std::list<Area>::list (thiscall)
@@ -324,7 +318,7 @@ AiLandEvaluation* __fastcall AI_CEvaLand_Construct(AiLandEvaluation* self, void*
     S3RE_CALL_AS(kEhVectorConstructor, msvc6::EhVector_Construct, EhVectorFn)(self->lists, sizeof(AiList),
                                                        sizeof(self->lists) / sizeof(AiList), kListConstruct,
                                                        kListDestruct);
-    S3RE_CALL(kResetGrid, AI_CEvaLand_ResetGrid)(self, nullptr);
+    self->ResetGrid();
     self->Init();
     return self;
 }
@@ -356,8 +350,8 @@ void __fastcall AI_CEvaLand_Init(AiLandEvaluation* self, void* /*edx*/) {
     }
     std::memset(self->cells, 0, self->cell_count * sizeof(AiGridCell));
     std::memset(self->areas_changed, 0, sizeof(self->areas_changed));
-    S3RE_CALL(kEvaluateAllCells, AI_CEvaLand_EvaluateAllCells)(self, nullptr);
-    S3RE_CALL(kSumAllCells, AI_CEvaLand_SumAllCells)(self, nullptr);
+    self->EvaluateAllCells();
+    self->SumAllCells();
     g_aiLandEvaluation = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 

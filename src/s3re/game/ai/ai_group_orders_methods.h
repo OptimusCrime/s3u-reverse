@@ -14,6 +14,7 @@ void __fastcall AI_Army_AssignIdleUnits(s3re::game::ai::AiGroupOrders* self, voi
 std::uint32_t __fastcall AI_Army_AssignMage(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage);
 std::uint32_t __fastcall AI_Army_AssignSoldier(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t soldier);
 void __fastcall AI_Army_AttackEnemyCatapults(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
+void __fastcall AI_Army_CheckGroupTargets(std::uint32_t self, void* edx, float ratio);
 std::uint32_t __fastcall AI_Army_CountSpareGroups(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall AI_Army_CountSpareSoldiers(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall AI_Army_DisbandWeakGroups(s3re::game::ai::AiGroupOrders* self, void* edx);
@@ -42,6 +43,9 @@ __forceinline std::uint32_t AiGroupOrders::AssignSoldier(std::uint32_t player, s
 }
 __forceinline void AiGroupOrders::AttackEnemyCatapults(std::uint32_t player) {
     return S3RE_CALL(0x00593180, s3re::game::AI_Army_AttackEnemyCatapults)(this, nullptr, player);
+}
+__forceinline void AiGroupOrders::CheckGroupTargets(float ratio) {
+    return S3RE_CALL(0x00594a10, s3re::game::AI_Army_CheckGroupTargets)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, ratio);
 }
 __forceinline std::uint32_t AiGroupOrders::CountSpareGroups(std::uint32_t player) {
     return S3RE_CALL(0x00591fb0, s3re::game::AI_Army_CountSpareGroups)(this, nullptr, player);

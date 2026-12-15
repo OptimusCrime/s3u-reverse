@@ -34,7 +34,9 @@ struct ButtonFields {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Click();
+    std::uint8_t IsChecked();
     std::uint32_t IsPressed() const;
+    std::uint32_t KillFocus();
     std::uint32_t SetChecked(std::uint32_t checked);
     // </generated methods>
 };
@@ -119,9 +121,11 @@ struct ListColumn {  // CListView::CColumn
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ListColumn* Assign(s3re::game::ListColumn* other);
+    std::uintptr_t ConstructDefault();
     s3re::game::ListColumn* CopyConstruct(s3re::game::ListColumn* other);
     std::uint32_t Equal(const s3re::game::ListColumn* other) const;
     std::uint32_t SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height);
+    std::uint32_t SetTooltipTextId(std::uint32_t textId);
     // </generated methods>
 };
 static_assert(sizeof(ListColumn) == 0x20);

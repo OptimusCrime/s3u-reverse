@@ -152,6 +152,7 @@ struct CLogicThread {
     std::uint32_t CountMilitaryBuildings(std::int32_t* out);
     std::uint32_t CountTilesOwnedBy(std::uint32_t player, const std::int32_t* points, std::int32_t count);
     std::uint32_t CountTilesOwnedByEither(std::uint32_t playerA, std::uint32_t playerB, const std::int32_t* points, std::int32_t count);
+    std::uint32_t DeletingDestroy(std::uint32_t flags);
     std::uint32_t DiscardMultiplayerTempSave();
     void DrawBuildingRouteOverlay(std::uint32_t building);
     std::uint32_t DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
@@ -171,6 +172,7 @@ struct CLogicThread {
     std::uint32_t PublishDrawData();
     std::uint32_t PushUiFeedback(std::uint32_t value);
     std::uint32_t ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, s3re::msvc6::String* label, s3re::msvc6::String* race, s3re::msvc6::String* date);
+    void RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group);
     bool SaveGame(const s3re::msvc6::String* name);
     std::uint32_t SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot);
     std::uint32_t SelectSettlerGroup(std::uint32_t group);

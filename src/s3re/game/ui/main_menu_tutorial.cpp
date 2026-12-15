@@ -37,6 +37,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_new_game.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"

@@ -215,8 +215,7 @@ std::uint32_t __fastcall CNetThread_SendStepMessages(std::uint32_t self, void*) 
             if (At(ids, i) == thread->slot) {
                 continue;
             }
-            S3RE_CALL(kSendToPlayer, CNetThread_BundleNetDataServer)(
-                self, nullptr, At(ids, i), reinterpret_cast<const std::uint8_t*>(&message), flag,
+            S3RE_CALL(kSendToPlayer, CNetThread_BundleNetDataServer)(self, nullptr, At(ids, i), reinterpret_cast<const std::uint8_t*>(&message), flag,
                 reinterpret_cast<const std::uint8_t*>(status));
         }
     }

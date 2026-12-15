@@ -103,8 +103,6 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
     void* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
     std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self,
-                                                                    void*);  // game/net/lobby_client_records.cpp
 void NoOp();                                                                 // game/ai/ai_constant_slots.cpp
 void* __fastcall Lobby_CLMResult_Construct(void* self, void*, std::uint32_t a,
                                            std::uint32_t b);             // game/net/lobby_messages.cpp
@@ -331,8 +329,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(void* 
     std::uint8_t chat[kChatBytes];
     S3RE_CALL(kChatConstruct, LobbyClient_CPrivateChat_Construct)(chat, nullptr);
     __try {
-        if ((S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost)(session, nullptr) & 0xFF) ==
-            0) {
+        if ((session->IsConnectionLost() & 0xFF) == 0) {
             SendUnderSection(session, key, text, chat);
         }
     } __finally {
@@ -507,7 +504,7 @@ S3RE_HOOK(0x005ca5e0, LobbyClient_CLobbySession_LeaveGroup, Session1Fn, Original
 std::uint32_t __fastcall LobbyClient_CLobbySession_LeaveGroup(void* self, void* /*edx*/, std::uint32_t group) {
     auto* const session = static_cast<LobbySession*>(self);
     const std::uint32_t lost =
-        S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost)(session, nullptr);
+        session->IsConnectionLost();
     if ((lost & 0xFF) != 0) {
         return lost;
     }

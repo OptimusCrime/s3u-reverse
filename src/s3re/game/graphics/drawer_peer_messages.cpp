@@ -41,6 +41,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
@@ -186,7 +187,7 @@ void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/,
     const std::uint8_t allocator = 0;
     String message;
     msvc6::String_Default(&message, nullptr, &allocator);
-    if (((Settings())->IsMultiplayer() & 0xff) != 0) {
+    if ((Settings()->IsMultiplayer() & 0xff) != 0) {
         // 1. The heading, then one line per player.
         String line;
         TextLine(&line, Text(graphics, kTextInitiating));

@@ -42,8 +42,6 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self,
-                                                                    void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);             // game/framework/win32_locks.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);    // game/framework/win32_locks.cpp
 }  // namespace s3re::game
@@ -129,7 +127,7 @@ template <typename Build>
 void SendIfConnected(LobbySession* session, std::uint32_t* lock, Build build) {
     __try {
         if (static_cast<std::uint8_t>(
-                S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost)(session, nullptr)) == 0) {
+                session->IsConnectionLost()) == 0) {
             std::uint32_t message[kMessageBytes / 4];
             const MessageArgs args = build();
             const std::uint32_t built = ConstructMessage(message, args);

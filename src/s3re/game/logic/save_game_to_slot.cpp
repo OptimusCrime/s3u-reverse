@@ -38,14 +38,12 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void*, const msvc6::String* name);  // logic/save_game.cpp
-void* __fastcall GameSettings_GameGuid(void* self, void*, std::uint32_t* out);  // framework/misc_helpers.cpp
 
 namespace {
 
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 // SaveGame's result is a bool in AL; it is passed on as the byte it is.
 constexpr std::uintptr_t kSprintf = 0x0061f27e;   // the CRT's sprintf
-constexpr std::uintptr_t kGameGuid = 0x00437400;  // GameSettings::GameGuid (verified)
 constexpr std::uintptr_t kSaveGame = 0x00509980;  // CLogicThread::SaveGame (verified)
 
 // Saves under `text` (a C string) and destroys the name again; SaveGame's
@@ -79,8 +77,7 @@ std::uint32_t __fastcall CLogicThread_SaveGameToSlot(CLogicThread* self, void* /
     }
     std::uint32_t guid[4];
     char* guidText = nullptr;  // (an uninitialized local in the original; UuidToStringA sets it)
-    g_importUuidToStringA.get()(S3RE_CALL(kGameGuid, GameSettings_GameGuid)(&g_gameSettings.get(), nullptr, guid),
-                                &guidText);
+    g_importUuidToStringA.get()(g_gameSettings->GameGuid(guid), &guidText);
     const std::uint8_t saved = SaveUnder(self, texts::kMultiplayerSaveName.c_str());
     g_importRpcStringFreeA.get()(&guidText);
     return saved;

@@ -16,6 +16,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"

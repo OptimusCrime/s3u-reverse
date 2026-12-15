@@ -37,6 +37,7 @@
 #include "game/graphics/draw_data_layout.h"
 #include "game/enums/buildings.h"
 #include "game/graphics/drawer_layout.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -393,10 +394,9 @@ void QueueSequences(const Drawing& d, std::uint32_t sequence, int shift, const s
         const std::uint32_t frames =
             S3RE_CALL(kSequenceFrameCount, CGraphicsData_SequenceFrameCount)(d.self->graphics, nullptr, sequence) & 0xffff;
         std::uint32_t frame[5];
-        const auto* record = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-            S3RE_CALL(kGetSequenceFrame, CGraphicsData_GetSequenceFrame)(d.self->graphics, nullptr,
-                                                        reinterpret_cast<std::uint32_t>(frame), sequence,
-                                                        phase % frames)));
+        const auto* record = reinterpret_cast<const std::uint32_t*>(
+            static_cast<std::uintptr_t>(S3RE_CALL(kGetSequenceFrame, CGraphicsData_GetSequenceFrame)(
+                d.self->graphics, nullptr, reinterpret_cast<std::uint32_t>(frame), sequence, phase % frames)));
         std::uint32_t copy[5];
         std::memcpy(copy, record, sizeof(copy));
         std::uint32_t out = 0;

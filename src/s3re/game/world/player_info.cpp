@@ -34,7 +34,9 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -56,7 +58,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // world/player_queries.cpp
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/game_settings_players.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void*, std::uint32_t result);  // net/lobby_group.cpp
 
@@ -75,7 +76,6 @@ constexpr std::int32_t kOutcomeUndecided = -1;
 constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;  // text + string
 constexpr std::uintptr_t kConcatChars = 0x00401c70;      // string + text
 constexpr std::uintptr_t kLobbyPlayerName = 0x005db260;  // (std::string* out) -> out, network code
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
 
 template <typename T>
 std::uint32_t AddressOf(const T* p) {
@@ -117,7 +117,7 @@ const DirkPlayer* SetupOf(std::uint32_t player) {
 
 const char* Text(std::uint32_t id) {
     return reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
-        S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(g_gfxData.get(), nullptr, id, kCurrentLanguage)));
+        g_gfxData.get()->TextAddress(id, kCurrentLanguage)));
 }
 
 // The lobby's name of setup `player` into `out`; the returned string.

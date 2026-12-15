@@ -100,6 +100,7 @@
 
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/framework_layout.h"
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/texts.h"

@@ -76,13 +76,10 @@ namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_Logout(void* self, void*);  // game/net/lobby_session_logout.cpp
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(void* self, void*,
                                                          std::uint32_t other);  // game/net/lobby_private_chat.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(
-    void* self, void*, std::uint32_t result, std::uint32_t id);  // game/net/lobby_chat_partner.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Assign(void* self, void*,
                                                     std::uint32_t other);  // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);   // game/net/lobby_player_records.cpp
@@ -90,8 +87,6 @@ std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);        // ga
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(
     void* self, void*, std::uint32_t id);                       // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_ClosePrivateChat(
-    void* self, void*, std::uint32_t key);                                     // game/net/lobby_session_chats.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);  // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);     // game/net/lobby_client_objects.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
@@ -222,7 +217,7 @@ bool AppendInline(Frame& f, std::uint32_t list, std::uint32_t message, int linkS
 
 void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::uint32_t reason) {
     if (static_cast<std::uint8_t>(byLocal) == 0) {
-        S3RE_CALL(kLogout, LobbyClient_CLobbySession_Logout)(session, nullptr);
+        session->Logout();
     }
     const std::uint32_t list = Address(session->statusList);
     if (reason != 0) {
@@ -274,8 +269,7 @@ void RemoveChat(Frame& f, LobbySession* session) {
 
 void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uint32_t byLocal,
                 std::uint32_t reason) {
-    const std::uint32_t partner = S3RE_CALL(kChatPartner, LobbyClient_CLobbySession_GetPrivateChatPartner)(
-        session, nullptr, Address(f.partner), address);
+    const std::uint32_t partner = session->GetPrivateChatPartner(Address(f.partner), address);
     f.stage = kPartner;
     S3RE_CALL(kPlayerAssign, LobbyClient_CPlayer_Assign)(f.player, nullptr, partner);
     f.stage = kPlayer;
@@ -287,7 +281,7 @@ void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uin
         S3RE_CALL(kChatConstruct, LobbyClient_CPrivateChat_ConstructWithId)(
             f.chat, nullptr, S3RE_CALL(kGetMember4, Folded_GetMember4)(f.player, nullptr));
         f.stage = kCloseLocalChat;
-        S3RE_CALL(kCloseChat, LobbyClient_CLobbySession_ClosePrivateChat)(session, nullptr, Address(f.chat));
+        session->ClosePrivateChat(Address(f.chat));
         f.stage = kPlayer;
         S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy)(f.chat, nullptr);
         return;
@@ -311,7 +305,7 @@ void Unwind(Frame& f) {
             S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&f.text), nullptr);
             break;
         case kTextErase:
-            (reinterpret_cast<msvc6::String*>(&f.text))->TidyFree();
+            reinterpret_cast<msvc6::String*>(&f.text)->TidyFree();
             break;
         case kLinkServer:
         case kLinkChat:
@@ -352,9 +346,9 @@ std::uint32_t Body(Frame& f, LobbySession* session, std::uint32_t address, std::
         S3RE_CALL_AS(kNoOp, Hooked_DebugLog, DebugLogFn)(texts::kLogConnectionClosed.c_str(), chars,
                                                          byLocal & 0xFF, reason);
         f.stage = kTextErase;
-        (reinterpret_cast<msvc6::String*>(&f.text))->Erase(0, msvc6::detail::Npos());
+        reinterpret_cast<msvc6::String*>(&f.text)->Erase(0, msvc6::detail::Npos());
         f.stage = kPlayer;
-        (reinterpret_cast<msvc6::String*>(&f.text))->Tidy(1);
+        reinterpret_cast<msvc6::String*>(&f.text)->Tidy(1);
         if (address == session->connectionArg) {
             ServerClosed(f, session, byLocal, reason);
         } else {

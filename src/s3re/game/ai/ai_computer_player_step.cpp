@@ -50,7 +50,6 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_CEvaLand_UpdateNextCells(void* self, void*);  // ai/ai_evaland_cells.cpp
 std::uint32_t __fastcall AI_SetCurrentPlayer(void* player);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_DiscountExploitedResources(std::uint32_t player);  // ai/ai_evaland_cells.cpp
 std::uint32_t __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);  // ai/ai_building_orders.cpp
@@ -154,8 +153,8 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         self->timer274 = static_cast<std::uint16_t>(self->player);
         CountDownCandidates(self);
     }
-    S3RE_CALL(kUpdateNextCells, AI_CEvaLand_UpdateNextCells)(LandOf(self), nullptr);
-    if ((LandOf(self))->ProcessPendingEvents() != 0) {
+    LandOf(self)->UpdateNextCells();
+    if (LandOf(self)->ProcessPendingEvents() != 0) {
         return;
     }
     if (LandOf(self)->lists[self->player].count == 0) {

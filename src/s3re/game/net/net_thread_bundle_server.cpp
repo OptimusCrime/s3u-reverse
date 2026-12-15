@@ -23,6 +23,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"

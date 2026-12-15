@@ -433,8 +433,7 @@ void ShiftResourceSum(AiGridCell& cell, BuildingType type, std::uint32_t count) 
 }
 
 AiGridCell& CellAt(std::int32_t cellX, std::int32_t cellY) {
-    return *reinterpret_cast<AiGridCell*>(S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(
-        reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, static_cast<std::uint32_t>(cellX),
+    return *reinterpret_cast<AiGridCell*>(S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, static_cast<std::uint32_t>(cellX),
         static_cast<std::uint32_t>(cellY)));
 }
 
@@ -494,8 +493,7 @@ std::uint32_t __fastcall AI_DiscountExploitedResources(std::uint32_t player) {
         const bool atOwnPosition = WorksAtOwnPosition(type);
         const std::uint16_t workX = atOwnPosition ? building->x : building->work_x;
         const std::uint16_t workY = atOwnPosition ? building->y : building->work_y;
-        S3RE_CALL(kReevaluateAroundTile, AI_CEvaLand_ReevaluateAroundTile)(reinterpret_cast<void*>(g_aiLandEvaluation.get()),
-                                                              nullptr, workX, workY);
+        S3RE_CALL(kReevaluateAroundTile, AI_CEvaLand_ReevaluateAroundTile)(reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, workX, workY);
         // only when the work point is on the building's column or row
         if (workX != building->x && workY != building->y) {
             continue;
@@ -557,8 +555,7 @@ std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const s
             if (owner == g_aiPlayerNumber) {
                 continue;
             }
-            const auto* cell = reinterpret_cast<const AiGridCell*>(S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(
-                reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, cx, cy));
+            const auto* cell = reinterpret_cast<const AiGridCell*>(S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, cx, cy));
             if ((cell->flags & kGridCellNoLand) == 0) {
                 return 1;
             }

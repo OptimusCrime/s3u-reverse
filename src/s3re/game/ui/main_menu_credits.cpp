@@ -14,6 +14,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
+#include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"

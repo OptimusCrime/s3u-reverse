@@ -45,6 +45,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_new_game.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -90,7 +91,6 @@ game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CM
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 // framework/game_config.cpp
 std::int32_t __fastcall GameConfig_PathIndexForFileKind(const void*, void*, std::int32_t kind);
-std::uint32_t __fastcall GameConfig_CampaignMissionCD(const void*, void*, std::int32_t mission);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_settings_access.cpp
@@ -193,7 +193,7 @@ void PostToElement(CampaignDialogStart* dialog, std::uint32_t command) {
 }
 
 std::uint32_t MissionCd(std::int32_t mission) {
-    return S3RE_CALL(kMissionCd, GameConfig_CampaignMissionCD)(&g_config.get(), nullptr, mission);
+    return g_config->CampaignMissionCD(mission);
 }
 
 // The mission's CD is there (PromptForCD returned a non-empty string).
@@ -239,7 +239,7 @@ void OpenMissionMap(void* map, std::int32_t mission) {
     const std::uint32_t index =
         S3RE_CALL(kPathIndex, GameConfig_PathIndexForFileKind)(config, nullptr, MissionCd(mission));
     String folder;
-    const String* left = (reinterpret_cast<const game::GameConfig*>(config))->PathString(&folder, index);
+    const String* left = reinterpret_cast<const game::GameConfig*>(config)->PathString(&folder, index);
     __try {  // state 5 from here
         String path;
         const String* full = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&path, left, MissionMapName(mission));

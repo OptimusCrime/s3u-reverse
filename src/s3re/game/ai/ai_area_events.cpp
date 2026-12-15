@@ -120,7 +120,6 @@ void __fastcall AI_CEvaLand_Area_Destruct(ai::AiArea* self, void*);  // ai/ai_ar
 void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
 void* __fastcall AI_CEvaLand_GridCellOfTile(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_CEvaLand_ReevaluateAroundTile(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_evaland_cells.cpp
 std::uint32_t __fastcall AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
@@ -462,7 +461,6 @@ namespace {
 constexpr std::uintptr_t kBuildingIfUsed = 0x0058e1c0;        // AI::BuildingIfUsed_58e1c0 (fastcall)
 constexpr std::uintptr_t kBuildingArea = 0x00599610;          // AI::BuildingArea (fastcall)
 constexpr std::uintptr_t kGridCellOfTile = 0x00554770;        // CEvaLand::GridCellOfTile (thiscall)
-constexpr std::uintptr_t kReevaluateAroundTile = 0x005548b0;  // CEvaLand::ReevaluateAroundTile (thiscall)
 constexpr std::uintptr_t kAreaAlongRow = 0x005996c0;          // AI::AreaAlongRow (fastcall)
 constexpr std::uintptr_t kAreaPopulation = 0x0059dcc0;        // AI::AreaPopulation (fastcall)
 constexpr std::uintptr_t kOnBuildingFinished = 0x00573890;    // AI::OnBuildingFinished (fastcall)
@@ -536,7 +534,7 @@ AiAreaNode* FindAreaNode(AiList& list, std::uint16_t area) {
 }
 
 void Reevaluate(std::uint32_t x, std::uint32_t y) {
-    S3RE_CALL(kReevaluateAroundTile, AI_CEvaLand_ReevaluateAroundTile)(CurrentLand(), nullptr, x, y);
+    CurrentLand()->ReevaluateAroundTile(x, y);
 }
 
 // A finder's work area sent as the building's (the finder's result is not

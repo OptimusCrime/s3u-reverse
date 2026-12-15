@@ -17,6 +17,7 @@ void __fastcall AI_SiteTree_Destruct(s3re::game::ai::SiteTree* self, void* edx);
 s3re::game::ai::SiteTreeNode** __fastcall AI_SiteTree_EraseIterator(s3re::game::ai::SiteTree* self, void* edx, s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
 void __fastcall AI_SiteTree_EraseSubtree(s3re::game::ai::SiteTree* self, void* edx, s3re::game::ai::SiteTreeNode* node);
 void __fastcall AI_SiteTree_Init(s3re::game::ai::SiteTree* self, void* edx);
+void* __fastcall AI_SiteTree_begin(void* self, void* edx, std::uint32_t* out);
 s3re::game::ai::SiteTreeNode** __fastcall AI_SiteTree_clear(s3re::game::ai::SiteTree* self, void* edx);
 s3re::game::ai::SiteTreeNode** __fastcall AI_SiteTree_erase(s3re::game::ai::SiteTree* self, void* edx, s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
 s3re::game::ai::SiteTreeNode** __fastcall AI_SiteTree_erase_range(s3re::game::ai::SiteTree* self, void* edx, s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* first, s3re::game::ai::SiteTreeNode* last);
@@ -45,6 +46,9 @@ __forceinline void SiteTree::EraseSubtree(s3re::game::ai::SiteTreeNode* node) {
 }
 __forceinline void SiteTree::Init() {
     return S3RE_CALL(0x0055a970, s3re::game::AI_SiteTree_Init)(this, nullptr);
+}
+__forceinline void* SiteTree::begin(std::uint32_t* out) {
+    return S3RE_CALL(0x00559260, s3re::game::AI_SiteTree_begin)(this, nullptr, out);
 }
 __forceinline s3re::game::ai::SiteTreeNode** SiteTree::clear() {
     return S3RE_CALL(0x005594d0, s3re::game::AI_SiteTree_clear)(this, nullptr);

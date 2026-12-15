@@ -278,8 +278,7 @@ void StaticImageBody(DrawState& state) {
         state.nothingDrawn = true;
         return;
     }
-    const std::uint32_t gfx = S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(
-        reinterpret_cast<void*>(GraphicsData()), nullptr, AddressOf(&state.scratch[0]),
+    const std::uint32_t gfx = S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(reinterpret_cast<void*>(GraphicsData()), nullptr, AddressOf(&state.scratch[0]),
         static_cast<std::uint32_t>(image));
     ClipRect clip{*state.clip};
     S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(gfx, nullptr, &state.desc, state.point, clip, kOpaque);
@@ -296,8 +295,7 @@ void StaticFrameBody(DrawState& state) {
 }
 
 void ColorIndexedFrameBody(DrawState& state) {
-    S3RE_CALL(kPalettePointer, CGraphicsData_PalettePointer)(reinterpret_cast<void*>(GraphicsData()), nullptr,
-                                                             Field<std::uint32_t>(state.self, 0x28), kOpaque);
+    S3RE_CALL(kPalettePointer, CGraphicsData_PalettePointer)(reinterpret_cast<void*>(GraphicsData()), nullptr, Field<std::uint32_t>(state.self, 0x28), kOpaque);
     if (Field<std::int32_t>(state.self, 0x20) == kNone || Field<std::int32_t>(state.self, 0x24) == kNone) {
         state.nothingDrawn = true;
     }
@@ -311,8 +309,7 @@ void AnimatedButtonBody(DrawState& state) {
         state.nothingDrawn = true;
         return;
     }
-    const std::uint32_t sequenceFrame = S3RE_CALL(kSequenceFrame, CGraphicsData_GetSequenceFrame)(
-        reinterpret_cast<void*>(GraphicsData()), nullptr, AddressOf(&state.scratch[1]),
+    const std::uint32_t sequenceFrame = S3RE_CALL(kSequenceFrame, CGraphicsData_GetSequenceFrame)(reinterpret_cast<void*>(GraphicsData()), nullptr, AddressOf(&state.scratch[1]),
         static_cast<std::uint32_t>(sequence), static_cast<std::uint32_t>(frame));
     const std::uint32_t body = S3RE_CALL(kBodyImage, SequenceFrame_BodyImage)(reinterpret_cast<void*>(sequenceFrame),
                                                                               nullptr, AddressOf(&state.scratch[0]));
@@ -321,7 +318,7 @@ void AnimatedButtonBody(DrawState& state) {
 }
 
 bool PressedOrChecked(std::uintptr_t button) {
-    if (static_cast<std::uint8_t>((reinterpret_cast<const ButtonFields*>(button))->IsPressed()) != 0) {
+    if (static_cast<std::uint8_t>(reinterpret_cast<const ButtonFields*>(button)->IsPressed()) != 0) {
         return true;
     }
     return static_cast<std::uint8_t>(S3RE_CALL_AS(kIsChecked, CButton_IsChecked, Thiscall0)(button, nullptr)) != 0;

@@ -52,6 +52,7 @@
 //   an empty text: 0.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
 #include "game/globals.h"
 #include "game/tables.h"

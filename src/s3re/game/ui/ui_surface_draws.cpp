@@ -36,6 +36,7 @@
 // was an SEH filter that unlocked in the search phase).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"

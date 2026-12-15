@@ -122,6 +122,7 @@
 #include "watcom/vector_base.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"

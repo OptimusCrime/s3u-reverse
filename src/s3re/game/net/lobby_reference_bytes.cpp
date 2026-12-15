@@ -24,10 +24,6 @@ std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/n
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
     void* self, void*, std::uint32_t key, std::uint32_t messageId);         // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(
-    void* self, void*, const void* message);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(
-    void* self, void*, std::uint32_t id);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMOpenConnection_Construct(void* self, void* edx,
                                                            std::uint32_t value);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(void* self, void* edx);  // game/net/protocol_messages.cpp
@@ -35,8 +31,6 @@ std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(void* self,
                                                                 void* edx);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
     void* self, void* edx, std::uint32_t value);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void*,
-                                                     std::uint32_t value);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(void* self,
                                                                void* edx);  // game/net/lobby_client_objects.cpp
 void* __fastcall Lobby_CLMCheckFileVersion_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
@@ -54,10 +48,7 @@ namespace {
 
 constexpr std::uintptr_t kBlockConstruct = 0x00601370;        // CLMMessageBlock(key, messageId)
 constexpr std::uintptr_t kBlockDestroy = 0x006014b0;          // ~CLMMessageBlock
-constexpr std::uintptr_t kBlockAppendMessage = 0x006017f0;    // CLMMessageBlock::AppendMessage
-constexpr std::uintptr_t kBlockAppendMessageId = 0x00601d10;  // CLMMessageBlock::AppendMessageId
 constexpr std::uintptr_t kGenericDestroy = 0x00602190;        // ~CLMGeneric
-constexpr std::uintptr_t kWriteDword = 0x006038e0;            // CLMGeneric::WriteDword
 constexpr std::uintptr_t kOpenConnection = 0x00603b60;        // CLMOpenConnection(nonce)
 constexpr std::uintptr_t kCloseConnection = 0x00603b40;       // CLMCloseConnection()
 constexpr std::uintptr_t kAcknowledge = 0x00603560;           // CLMAcknowledgeMessages()
@@ -83,11 +74,10 @@ struct BlockObject {
     }
     ~BlockObject() { S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy)(&object, nullptr); }
     void Append(Message& m) {
-        S3RE_CALL(kBlockAppendMessage, Lobby_CLMMessageBlock_AppendMessage)(
-            &object, nullptr, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Addr(&m.object))));
+        object.AppendMessage(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Addr(&m.object))));
     }
     void AppendId(std::uint32_t id) {
-        S3RE_CALL(kBlockAppendMessageId, Lobby_CLMMessageBlock_AppendMessageId)(&object, nullptr, id);
+        object.AppendMessageId(id);
     }
     static std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 };
@@ -182,10 +172,10 @@ S3RE_TEST(LobbyServer_ReferenceBytes) {
         block.AppendId(3);
         Message acks, minMissing;
         S3RE_CALL(kAcknowledge, Lobby_CLMAcknowledgeMessages_Construct)(&acks.object, nullptr);
-        S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword)(&acks.object, nullptr, 1);
-        S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword)(&acks.object, nullptr, 2);
+        acks.object.WriteDword(1);
+        acks.object.WriteDword(2);
         S3RE_CALL(kMinMissing, Lobby_CLMMinMissingAcknowledge_Construct)(&minMissing.object, nullptr, 0);
-        S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword)(&minMissing.object, nullptr, 4);
+        minMissing.object.WriteDword(4);
         block.Append(acks);
         block.Append(minMissing);
         SameBytes(ctx, "acknowledgements", block.object, kAcks, sizeof(kAcks));

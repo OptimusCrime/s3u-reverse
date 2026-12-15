@@ -60,7 +60,6 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
 // ui/credits_debug.cpp
 std::uint32_t __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void*, std::int32_t now);
 std::uint32_t __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void*, std::int32_t now);
@@ -113,7 +112,6 @@ using framework::CSurface;
 
 namespace {
 
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;   // DirectX::CSurface::CheckResult
 constexpr std::uintptr_t kNow = 0x0059f2b0;           // cmy::impuls::Now (GetTickCount)
 constexpr std::uintptr_t kTimerUpdate = 0x0059f250;   // cmy::impuls::Timer::Update
 constexpr std::uintptr_t kScrollerDraw = 0x005a1bf0;  // _t_Scroller::Draw
@@ -134,7 +132,7 @@ Fn Slot(void* iface, std::uint32_t offset) {
 }
 
 std::int32_t Check(CSurface* surface, std::int32_t hr, const char* where) {
-    return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr, where);
+    return surface->CheckResult(hr, where);
 }
 
 }  // namespace

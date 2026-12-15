@@ -28,6 +28,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/ui/credits_text.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"

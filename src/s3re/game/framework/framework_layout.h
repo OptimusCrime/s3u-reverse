@@ -10,6 +10,7 @@
 //
 // The DLL is 32-bit like S3.EXE, so pointer fields are 4 bytes.
 
+#include "game/class_types.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 
@@ -200,6 +201,21 @@ struct CSurface {
     std::uint32_t pixelFormat[8]; // +0x18 DDPIXELFORMAT (SetPixelFormat 0x5bf3e0); dwSize ([0]) 0 = none
     std::int32_t rect[4];         // +0x38 RECT 0, 0, width, height (DDGetSurfaceDesc 0x5bf310)
     std::uint32_t unk48;          // +0x48 zeroed by the constructor (unknown)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::int32_t CheckResult(std::int32_t hr, const char* where);
+    std::int32_t DDGetDC(std::uint32_t dcOut);
+    std::uint32_t DDGetSurfaceDesc();
+    std::int32_t DDLock(void* rect, void* desc, std::uint32_t flags, void* event);
+    std::int32_t DDRestore();
+    void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t Lock(void* rect, void* desc, std::uint32_t flags);
+    std::uint32_t Release();
+    std::uint32_t RestoreIfLost();
+    std::uint32_t SetCaps(std::uint32_t caps);
+    std::uint32_t SetPixelFormat(const void* format);
+    std::uint32_t UseOwnInterfaceForDrawing();
+    // </generated methods>
 };
 static_assert(offsetof(CSurface, caps) == 0x14);
 static_assert(offsetof(CSurface, pixelFormat) == 0x18);
@@ -439,6 +455,27 @@ static_assert(sizeof(CMemoryBlock) == 0x10);
 struct CLMGeneric {
     std::uint32_t vtable;  // +0x00
     CMemoryBlock block;    // +0x04
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t ConstructEmpty();
+    std::uint32_t ConstructFromData(const void* data, std::uint32_t size, std::int32_t maxSize);
+    std::uint32_t CopyConstruct(std::uint32_t other);
+    std::uint32_t Equal(const void* other);
+    std::uint32_t GetDwordPayload();
+    std::uint32_t* GetHeader(std::uint32_t* out);
+    std::uint32_t GetId();
+    std::uint32_t GetSize();
+    std::uint32_t Read(void* out, std::uint32_t n, std::int32_t* offset);
+    std::uint32_t ReadDword(std::int32_t* offset);
+    s3re::watcom::VectorBase* ReadDwordList(s3re::watcom::VectorBase* result);
+    s3re::msvc6::String* ReadString(s3re::msvc6::String* result, std::int32_t* offset);
+    s3re::watcom::VectorBase* ReadTextList(s3re::watcom::VectorBase* result, std::uint32_t* cursor);
+    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    std::uint32_t SetHeader(std::uint32_t header);
+    std::uint32_t Write(const void* p, std::uint32_t n);
+    std::uint32_t WriteDword(std::uint32_t value);
+    std::uint32_t WriteString(const s3re::msvc6::String* s);
+    // </generated methods>
 };
 static_assert(sizeof(CLMGeneric) == 0x14);
 
@@ -452,6 +489,21 @@ struct CLMMessageBlock {
     std::uint32_t firstSent;   // +0x18 a time (ms): set with +0x1c by 0x6017b0
     std::uint32_t resendAt;    // +0x1c the time of the next resend
     std::int32_t resends;      // +0x20 resends so far (stops counting at 4)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t AppendMessage(const void* message);
+    std::uint32_t AppendMessageId(std::uint32_t id);
+    std::uint32_t Assign(const void* other);
+    std::uint32_t Clear();
+    std::uint32_t ConstructFromBytes(std::uint32_t key, const void* p, std::uint32_t n);
+    std::uint32_t Copy(std::uint32_t other);
+    std::uint32_t FirstMessageId();
+    s3re::watcom::VectorBase* GetMessages(s3re::watcom::VectorBase* result);
+    std::uint32_t* GetResendAt(std::uint32_t* out);
+    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    std::uint32_t ScheduleResend(std::uint32_t now);
+    std::uint32_t SetSent(std::uint32_t time);
+    // </generated methods>
 };
 static_assert(offsetof(CLMMessageBlock, key) == 0x14);
 static_assert(offsetof(CLMMessageBlock, resends) == 0x20);
@@ -516,3 +568,7 @@ static_assert(offsetof(CTimer, resolution) == 0x14);
 static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 
 }  // namespace s3re::game::framework
+
+#include "game/framework/surface_methods.h"
+#include "game/net/lobby_generic_message_methods.h"
+#include "game/net/lobby_message_block_methods.h"

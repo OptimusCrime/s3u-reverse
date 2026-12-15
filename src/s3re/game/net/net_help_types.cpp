@@ -78,6 +78,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -276,8 +277,7 @@ std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uin
     String* const result = As<String>(resultAddress);
     String text;  // its allocator byte is never read
     std::int32_t offset = kOffsetText;
-    S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)),
-                                                        nullptr, reinterpret_cast<msvc6::String*>(&text),
+    S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, reinterpret_cast<msvc6::String*>(&text),
                                                         reinterpret_cast<std::int32_t*>(&offset));
     result->allocator = static_cast<std::uint8_t>(resultAddress);  // a leftover of the original's frame
     result->ptr = nullptr;

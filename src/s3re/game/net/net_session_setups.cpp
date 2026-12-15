@@ -159,10 +159,10 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr));
     entry->colour =
         static_cast<std::uint8_t>((reinterpret_cast<const DirkPlayer*>(static_cast<std::uintptr_t>(setup)))->Colour());
-    S3RE_CALL(kSavedValues, DirkPlayer_SavedValues)(
-        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(setup)), nullptr,
-        reinterpret_cast<std::uint32_t*>(&entry->saved[0]), reinterpret_cast<std::uint32_t*>(&entry->saved[1]),
-        reinterpret_cast<std::uint32_t*>(&entry->saved[2]));
+    S3RE_CALL(kSavedValues, DirkPlayer_SavedValues)(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(setup)),
+                                                    nullptr, reinterpret_cast<std::uint32_t*>(&entry->saved[0]),
+                                                    reinterpret_cast<std::uint32_t*>(&entry->saved[1]),
+                                                    reinterpret_cast<std::uint32_t*>(&entry->saved[2]));
 }
 
 }  // namespace

@@ -33,6 +33,7 @@
 // ~CScreenElement (0x4156b0 on +0xf4). Ours does the same in a __finally.
 
 #include "game/call.h"
+#include "game/graphics/gfx_layout.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"

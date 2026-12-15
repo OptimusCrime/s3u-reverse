@@ -576,9 +576,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* 
         if ((S3RE_CALL(kGroupFlags, GetMemberDword2C)(group, nullptr) & kGroupPublishedFlag) != 0) {
             const std::uint32_t target = GroupAt(groups, static_cast<std::int32_t>(i));
             std::uint8_t status[kStatusBytes];
-            S3RE_CALL(kGroupSetBlock84, LobbyClient_CGroup_SetBlock84)(
-                AsPointer(target), nullptr,
-                Address(S3RE_CALL(kReadPlayerStatus, Lobby_ReadGamePlayerStatus)(AsPointer(message), nullptr,
+            S3RE_CALL(kGroupSetBlock84, LobbyClient_CGroup_SetBlock84)(AsPointer(target), nullptr, Address(S3RE_CALL(kReadPlayerStatus, Lobby_ReadGamePlayerStatus)(AsPointer(message), nullptr,
                                                                                  status)));
         }
     }
@@ -719,8 +717,8 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t messa
         Address(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(frame->entry, nullptr));
     *stage = kEntryBuilt;
     const std::uint32_t id = Call(readId, message);
-    S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_ConstructFull)(
-        frame->group, nullptr, id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
+    S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_ConstructFull)(frame->group, nullptr, id, 0, Address(&frame->second),
+                                                                 Address(&frame->first), 0, entry, 0, 0);
     *stage = kGroupBuilt;
     watcom::VectorBase* groups = VectorOf(session->groups11c);
     if (parent >= 0) {  // vf36 / vf37: among the visible groups of the parent group
@@ -1227,8 +1225,8 @@ void RemoveFromParentSteps(RemoveFrame* frame, watcom::VectorBase* groups, std::
     *stage = kRemoveEntry;
     const std::uint32_t id =
         S3RE_CALL(kRemoveChildId, Lobby_CLMRemoveGroupFromGroup_GetDword8)(AsPointer(message), nullptr);
-    S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_ConstructFull)(
-        frame->group, nullptr, id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
+    S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_ConstructFull)(frame->group, nullptr, id, 0, Address(&frame->second),
+                                                                 Address(&frame->first), 0, entry, 0, 0);
     *stage = kRemoveGroup;
     const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
         reinterpret_cast<watcom::VectorBase*>(groups), nullptr, index);

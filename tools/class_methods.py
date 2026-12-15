@@ -83,6 +83,26 @@ CLASSES = [
     Class("ListColumn", "CColumn", "s3re::game", "game/ui/ui_control_fields.h", "game/ui/list_column_methods.h"),
     Class("CUpDown", "CUpDown", "s3re::game", "game/ui/ui_control_fields.h", "game/ui/up_down_methods.h"),
     Class("ButtonFields", "CButton", "s3re::game", "game/ui/ui_control_fields.h", "game/ui/button_methods.h"),
+    Class("CSurface", "DirectX_CSurface", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/surface_methods.h"),
+    Class("CLMGeneric", "Lobby_CLMGeneric", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/net/lobby_generic_message_methods.h"),
+    Class("CLMMessageBlock", "Lobby_CLMMessageBlock", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/net/lobby_message_block_methods.h"),
+    Class("CScreenElement", "CScreenElement", "s3re::game::ui", "game/ui/screen_element_layout.h",
+          "game/ui/screen_element_methods.h"),
+    Class("CScreenGroup", "CScreenGroup", "s3re::game::ui", "game/ui/screen_element_layout.h",
+          "game/ui/screen_group_methods.h"),
+    Class("CStaticText", "CStaticText", "s3re::game::ui", "game/ui/screen_element_layout.h",
+          "game/ui/static_text_methods.h"),
+    Class("CGraphicsData", "CGraphicsData", "s3re::game::gfx", "game/graphics/gfx_layout.h",
+          "game/graphics/graphics_data_methods.h"),
+    Class("Group", "LobbyClient_CGroup", "s3re::game::lobby", "game/net/lobby_client_layout.h",
+          "game/net/lobby_group_methods.h"),
+    Class("Player", "LobbyClient_CPlayer", "s3re::game::lobby", "game/net/lobby_client_layout.h",
+          "game/net/lobby_player_methods.h"),
+    Class("PrivateChat", "LobbyClient_CPrivateChat", "s3re::game::lobby", "game/net/lobby_client_layout.h",
+          "game/net/lobby_private_chat_methods.h"),
     Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
     Class("String", "String", "s3re::msvc6", "msvc6/string.h", "msvc6/string_methods.h"),
     Class("WString", "WString", "s3re::msvc6", "msvc6/wstring.h", "msvc6/wstring_methods.h"),
@@ -117,6 +137,8 @@ def parameter(text, index):
         return match[1].strip(), match[2]
     return text, comment[1] if comment else f"arg{index}"
 
+
+UNTYPED = ("void*", "const void*", "std::uintptr_t", "std::uint32_t")
 
 NAMESPACE = re.compile(r"^(?:namespace(?: ([\w:]+))? \{|(\}  // namespace.*))$", re.M)
 
@@ -181,7 +203,10 @@ def methods(cls, sources):
         if prefix is None or len(parameters) < 2:
             continue
         kinds = [parameter(p, k) for k, p in enumerate(parameters)]
-        if kinds[0][0].split("::")[-1] not in (f"{cls.name}*", f"const {cls.name}*"):
+        # Some replacements take `this` as a void* or an address.
+        own = kinds[0][0]
+        untyped = own in UNTYPED and prefix != "AI"  # ("AI_" starts the names of many classes' functions)
+        if not untyped and own.split("::")[-1] not in (f"{cls.name}*", f"const {cls.name}*"):
             continue
         if not kinds[1][0].startswith("void*"):
             continue
@@ -196,7 +221,7 @@ def methods(cls, sources):
         names = [n for _, n in kinds[2:]]
         rows.append((RENAMED.get(name, name), function, namespace, next(iter(addresses[function])),
                      full_type(returns), list(zip(types, names)),
-                     "const " if kinds[0][0].startswith("const ") else ""))
+                     own if untyped else f"{'const ' if own.startswith('const ') else ''}{cls.namespace}::{cls.name}*"))
     return rows, skipped
 
 
@@ -215,7 +240,7 @@ def generated():
         struct = re.search(rf"^struct {cls.name}\b[^;]*?\{{", text, re.M).end()
         begin = text.index(BEGIN, struct) + len(BEGIN)
         end = text.index(END, begin)
-        members = "".join(f"    {r} {n}({named(ps)}){' const' if c else ''};\n"
+        members = "".join(f"    {r} {n}({named(ps)}){' const' if c.startswith('const ') else ''};\n"
                           for n, _, _, _, r, ps, c in rows)
         files[path] = text[:begin] + members + text[end:]
         out = ["#pragma once", "",
@@ -225,18 +250,19 @@ def generated():
                "#include <cstdint>", ""]
         for namespace in sorted({row[2] for row in rows}):
             out += [f"namespace {namespace} {{", ""]
-            for _, function, where, _, returns, ps, const in rows:
+            for _, function, where, _, returns, ps, own in rows:
                 if where == namespace:
                     arguments = "".join(f", {t} {n}" for t, n in ps)
-                    out.append(f"{returns} __fastcall {function}({const}{cls.namespace}::{cls.name}* self, void* edx"
+                    out.append(f"{returns} __fastcall {function}({own} self, void* edx"
                                f"{arguments});")
             out += ["", f"}}  // namespace {namespace}", ""]
         out += [f"namespace {cls.namespace} {{", ""]
-        for name, function, namespace, address, returns, ps, const in rows:
+        for name, function, namespace, address, returns, ps, own in rows:
             arguments = "".join(f", {n}" for _, n in ps)
+            this = "this" if own.endswith("*") else f"static_cast<{own}>(reinterpret_cast<std::uintptr_t>(this))"
             target = function if namespace == cls.namespace else f"{namespace}::{function}"
-            out += [f"__forceinline {returns} {cls.name}::{name}({named(ps)}){' const' if const else ''} {{",
-                    f"    return S3RE_CALL(0x{address:08x}, {target})(this, nullptr{arguments});", "}"]
+            out += [f"__forceinline {returns} {cls.name}::{name}({named(ps)}){' const' if own.startswith('const ') else ''} {{",
+                    f"    return S3RE_CALL(0x{address:08x}, {target})({this}, nullptr{arguments});", "}"]
         files[os.path.join(SOURCES, cls.methods)] = "\n".join(out + ["", f"}}  // namespace {cls.namespace}", ""])
     return files
 

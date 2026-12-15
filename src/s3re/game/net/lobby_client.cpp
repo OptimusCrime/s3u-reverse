@@ -44,6 +44,7 @@
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -342,8 +343,7 @@ S3RE_HOOK(0x005dd670, LobbyClient_CLobbyClient_AnswerPrivateChat, ThisFn<2>,
 
 // Purpose: answers another player's private chat request.
 std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(void* self, void* /*edx*/, D a0, D a1) {
-    return S3RE_CALL(kSessionAnswerPrivateChat, LobbyClient_CLobbySession_AnswerPrivateChat)(Session(self),
-                                                                                             nullptr, a0, a1);
+    return S3RE_CALL(kSessionAnswerPrivateChat, LobbyClient_CLobbySession_AnswerPrivateChat)(Session(self), nullptr, a0, a1);
 }
 
 S3RE_HOOK(0x005dd690, LobbyClient_CLobbyClient_GetPrivateChats, ThisFn<1>,
@@ -360,8 +360,7 @@ S3RE_HOOK(0x005dd6b0, LobbyClient_CLobbyClient_SendPrivateChatMessage, ThisFn<2>
 
 // Purpose: sends a message in a private chat.
 std::uint32_t __fastcall LobbyClient_CLobbyClient_SendPrivateChatMessage(void* self, void* /*edx*/, D a0, D a1) {
-    return S3RE_CALL(kSessionSendPrivateChatMessage, LobbyClient_CLobbySession_SendPrivateChatMessage)(
-        Session(self), nullptr, a0, a1);
+    return S3RE_CALL(kSessionSendPrivateChatMessage, LobbyClient_CLobbySession_SendPrivateChatMessage)(Session(self), nullptr, a0, a1);
 }
 
 S3RE_HOOK(0x005dd6d0, LobbyClient_CLobbyClient_ClosePrivateChat, ThisFn<1>,
@@ -369,8 +368,7 @@ S3RE_HOOK(0x005dd6d0, LobbyClient_CLobbyClient_ClosePrivateChat, ThisFn<1>,
 
 // Purpose: closes a private chat.
 std::uint32_t __fastcall LobbyClient_CLobbyClient_ClosePrivateChat(void* self, void* /*edx*/, D a0) {
-    return S3RE_CALL(kSessionClosePrivateChat, LobbyClient_CLobbySession_ClosePrivateChat)(Session(self), nullptr,
-                                                                                           a0);
+    return S3RE_CALL(kSessionClosePrivateChat, LobbyClient_CLobbySession_ClosePrivateChat)(Session(self), nullptr, a0);
 }
 
 S3RE_HOOK(0x005dd6e0, LobbyClient_CLobbyClient_GetTextMessage, ThisFn<3>,

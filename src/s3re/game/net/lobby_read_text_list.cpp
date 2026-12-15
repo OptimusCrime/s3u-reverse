@@ -23,6 +23,7 @@
 // ours does the same in a __finally block (compared by the test).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"

@@ -153,8 +153,6 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(void* self, void*,
                                                             std::uint32_t index);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self,
-                                                                    void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);    // game/framework/win32_locks.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);    // game/framework/win32_locks.cpp
 void* __fastcall Lobby_CLMGetTextMessage_Construct(void* self, void*,
@@ -398,7 +396,7 @@ void ClearName(msvc6::String* name, std::uint8_t allocator) {
     msvc6::String temp{};
     temp.allocator = allocator;
     const char* const empty = reinterpret_cast<const char*>(texts::kEmpty.address());  // "" (0x7a7868)
-    (reinterpret_cast<msvc6::String*>(&temp))->Tidy(0);
+    reinterpret_cast<msvc6::String*>(&temp)->Tidy(0);
     (reinterpret_cast<msvc6::String*>(&temp))
         ->AssignChars(reinterpret_cast<const char*>(empty), static_cast<std::uint32_t>(std::strlen(empty)));
     __try {
@@ -406,10 +404,10 @@ void ClearName(msvc6::String* name, std::uint8_t allocator) {
             ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&temp), 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            (reinterpret_cast<msvc6::String*>(&temp))->TidyFree();
+            reinterpret_cast<msvc6::String*>(&temp)->TidyFree();
         }
     }
-    (reinterpret_cast<msvc6::String*>(&temp))->Tidy(1);
+    reinterpret_cast<msvc6::String*>(&temp)->Tidy(1);
 }
 
 // A Watcom value vector's clear, inlined: the elements' virtual
@@ -464,7 +462,7 @@ S3RE_HOOK(0x005c5e80, LobbyClient_CLobbySession_Logout, LogoutFn, Original_Lobby
 std::uint32_t __fastcall LobbyClient_CLobbySession_Logout(void* self, void* /*edx*/) {
     auto* const session = static_cast<LobbySession*>(self);
     const std::uint32_t lost =
-        S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost)(session, nullptr);
+        session->IsConnectionLost();
     if ((lost & 0xFF) != 0) {
         return lost;
     }
@@ -556,7 +554,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetTextMessage(void* self, vo
                                                                  std::uint32_t text, std::uint32_t arguments) {
     auto* const session = static_cast<LobbySession*>(self);
     const std::uint32_t lost =
-        S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost)(session, nullptr);
+        session->IsConnectionLost();
     if ((lost & 0xFF) != 0) {
         return (lost & 0xFFFFFF00u) | 1;
     }
@@ -587,14 +585,14 @@ std::uint32_t DestroyStringInline(msvc6::String* string, SplitBy split, EraseEnd
     const std::uint8_t count = string->ptr != nullptr ? static_cast<std::uint8_t>(string->ptr[-1]) : 0;
     if (string->ptr != nullptr && count != 0 && count != kCountFrozen) {  // _Split
         const char* const old = string->ptr;
-        (reinterpret_cast<msvc6::String*>(string))->Tidy(1);
+        reinterpret_cast<msvc6::String*>(string)->Tidy(1);
         const std::uint32_t length = static_cast<std::uint32_t>(std::strlen(old));
         if (split == SplitBy::Assign) {
-            (reinterpret_cast<msvc6::String*>(string))->AssignChars(reinterpret_cast<const char*>(old), length);
-        } else if ((static_cast<std::uint32_t>((reinterpret_cast<msvc6::String*>(string))->Grow(length, 1)) & 0xFF) !=
+            reinterpret_cast<msvc6::String*>(string)->AssignChars(reinterpret_cast<const char*>(old), length);
+        } else if ((static_cast<std::uint32_t>(reinterpret_cast<msvc6::String*>(string)->Grow(length, 1)) & 0xFF) !=
                    0) {
             std::memcpy(string->ptr, old, length);
-            (reinterpret_cast<msvc6::String*>(string))->Eos(length);
+            reinterpret_cast<msvc6::String*>(string)->Eos(length);
         }
     }
     const std::uint32_t npos = msvc6::detail::Npos();
@@ -603,9 +601,9 @@ std::uint32_t DestroyStringInline(msvc6::String* string, SplitBy split, EraseEnd
         using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::uint32_t count);
         S3RE_CALL(kMemmove, msvc6::Crt_memmove)(string->ptr, string->ptr + erased, string->len - erased);
         const std::uint32_t rest = string->len - erased;
-        if ((static_cast<std::uint32_t>((reinterpret_cast<msvc6::String*>(string))->Grow(rest, 0)) & 0xFF) != 0) {
+        if ((static_cast<std::uint32_t>(reinterpret_cast<msvc6::String*>(string)->Grow(rest, 0)) & 0xFF) != 0) {
             if (end == EraseEnd::Eos) {
-                (reinterpret_cast<msvc6::String*>(string))->Eos(rest);
+                reinterpret_cast<msvc6::String*>(string)->Eos(rest);
             } else {
                 string->len = rest;
                 string->ptr[rest] = 0;
@@ -706,7 +704,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_JoinGroup(void* self, void* /
                                                             std::uint32_t a2) {
     auto* const session = static_cast<LobbySession*>(self);
     const std::uint32_t lost =
-        S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost)(session, nullptr);
+        session->IsConnectionLost();
     if ((lost & 0xFF) != 0) {
         return lost;
     }
@@ -764,10 +762,10 @@ void UnwindGroupLocals(GroupStage stage, GroupEntryValue* entry, SocketAddressVa
         S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980)(copy, nullptr);
         break;
     case GroupStage::CopyDestroying:
-        (reinterpret_cast<msvc6::String*>(&copy->host))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&copy->host)->TidyFree();
         break;
     case GroupStage::EntryDestroying:
-        (reinterpret_cast<msvc6::String*>(&entry->address.host))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&entry->address.host)->TidyFree();
         return;
     }
     S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(entry, nullptr);
@@ -787,8 +785,8 @@ void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
         S3RE_CALL(kAddressSetPort, Lobby_CSocketAddress_SetPort)(&copy, nullptr, 0);
         S3RE_CALL(kEntryAssignAddress, LobbyRecord_Assign_5ed590)(
             &entry, nullptr,
-            AsPointer(S3RE_CALL(kPlayerGetAddress, LobbyClient_CPlayer_GetAddress)(AsPointer(session->ownPlayer),
-                                                                                   nullptr)));
+            AsPointer(
+                S3RE_CALL(kPlayerGetAddress, LobbyClient_CPlayer_GetAddress)(AsPointer(session->ownPlayer), nullptr)));
         std::memcpy(entry.guid, AsPointer(g.guid), sizeof(entry.guid));
         entry.a34 = g.a11;
         entry.a38 = g.a9;
@@ -824,7 +822,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGameGroup(void* self, v
                                                                   std::uint32_t a14) {
     auto* const session = static_cast<LobbySession*>(self);
     const std::uint32_t lost =
-        S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost)(session, nullptr);
+        session->IsConnectionLost();
     if ((lost & 0xFF) != 0) {
         return lost;
     }
@@ -894,20 +892,20 @@ void LogLogonTarget(std::uint32_t element) {
         stage = Stage::Built;
         GameDebugLog(texts::kSearchingLobbyServer, string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get());
         stage = Stage::Erasing;
-        (reinterpret_cast<msvc6::String*>(&text))->Split();
+        reinterpret_cast<msvc6::String*>(&text)->Split();
         const std::uint32_t npos = msvc6::detail::Npos();
         const std::uint32_t erased = text.len < npos ? text.len : npos;
         if (erased != 0) {
             using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::uint32_t count);
             S3RE_CALL(kMemmove, msvc6::Crt_memmove)(text.ptr, text.ptr + erased, text.len - erased);
             const std::uint32_t rest = text.len - erased;
-            if ((static_cast<std::uint32_t>((reinterpret_cast<msvc6::String*>(&text))->Grow(rest, 0)) & 0xFF) != 0) {
+            if ((static_cast<std::uint32_t>(reinterpret_cast<msvc6::String*>(&text)->Grow(rest, 0)) & 0xFF) != 0) {
                 text.len = rest;
                 text.ptr[rest] = 0;
             }
         }
         stage = Stage::None;
-        (reinterpret_cast<msvc6::String*>(&text))->Tidy(1);
+        reinterpret_cast<msvc6::String*>(&text)->Tidy(1);
     } __finally {
         if (AbnormalTermination() && stage != Stage::None) {
             Call(stage == Stage::Erasing ? kStringTidyFree : kStringDestroy, Address(&text));
@@ -975,7 +973,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Logon(void* self, void* /*edx
                                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                         std::uint32_t a5) {
     auto* const session = static_cast<LobbySession*>(self);
-    if ((S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost)(session, nullptr) & 0xFF) != 0) {
+    if ((session->IsConnectionLost() & 0xFF) != 0) {
         return kConnectionLostResult;
     }
     const std::uint32_t a[4] = {a2, a3, a4, a5};

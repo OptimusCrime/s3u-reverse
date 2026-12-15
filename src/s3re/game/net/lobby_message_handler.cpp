@@ -19,6 +19,7 @@
 //   throwers, see framework/win32_exceptions.cpp).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"

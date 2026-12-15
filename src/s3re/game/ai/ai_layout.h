@@ -529,6 +529,7 @@ struct AiGroupOrders {
     std::uint32_t AssignMage(std::uint32_t player, std::uint32_t mage);
     std::uint32_t AssignSoldier(std::uint32_t player, std::uint32_t soldier);
     void AttackEnemyCatapults(std::uint32_t player);
+    void CheckGroupTargets(float ratio);
     std::uint32_t CountSpareGroups(std::uint32_t player);
     std::uint32_t CountSpareSoldiers(std::uint32_t player);
     std::uint32_t DisbandWeakGroups();
@@ -699,12 +700,23 @@ struct AiLandEvaluation {
 
     // <generated methods: python tools/class_methods.py gen>
     void AddArea(std::uint32_t area, std::uint32_t player);
+    std::uint32_t EvaluateAllCells();
+    std::uint32_t EvaluateCell(std::uint32_t cellX, std::uint32_t cellY);
     void FillAreaSiteLists(s3re::game::ai::AiArea* record, std::uint32_t player);
+    void FreeGrid();
+    void* GridCell(std::uint32_t x, std::uint32_t y);
+    void* GridCellOfTile(std::uint32_t x, std::uint32_t y);
+    void* GridCellWrapped(std::uint32_t x, std::uint32_t y);
+    std::uint32_t GridSumAround(std::uint32_t x, std::uint32_t y);
     std::uint32_t HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);
     void Init();
     std::uint32_t ProcessPendingEvents();
+    std::uint32_t ReevaluateAroundTile(std::uint32_t x, std::uint32_t y);
     void RefillAreaSiteList(std::uint32_t player, std::uint32_t area, std::uint32_t type);
     std::uint32_t RemoveArea(std::uint32_t area, std::uint32_t player);
+    std::uint32_t ResetGrid();
+    std::uint32_t SumAllCells();
+    std::uint32_t UpdateNextCells();
     // </generated methods>
 };
 static_assert(offsetof(AiLandEvaluation, areas_changed) == 0x0f0);
@@ -867,6 +879,7 @@ struct SiteTree {
     s3re::game::ai::SiteTreeNode** EraseIterator(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
     void EraseSubtree(s3re::game::ai::SiteTreeNode* node);
     void Init();
+    void* begin(std::uint32_t* out);
     s3re::game::ai::SiteTreeNode** clear();
     s3re::game::ai::SiteTreeNode** erase(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
     s3re::game::ai::SiteTreeNode** erase_range(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* first, s3re::game::ai::SiteTreeNode* last);

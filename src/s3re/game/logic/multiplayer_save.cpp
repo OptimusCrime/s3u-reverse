@@ -42,7 +42,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall GameSettings_GameGuid(void* self, void*, std::uint32_t* out);  // framework/misc_helpers.cpp
 
 namespace {
 
@@ -52,7 +51,6 @@ using framework::EraseAndFree;
 using framework::MakeEmpty;
 using msvc6::String;
 
-constexpr std::uintptr_t kGameGuid = 0x00437400;  // GameSettings::GameGuid (verified)
 
 constexpr std::uint8_t kAllocator = 0;  // (uninitialized stack bytes in the original)
 
@@ -61,8 +59,7 @@ constexpr std::uint8_t kAllocator = 0;  // (uninitialized stack bytes in the ori
 char* FormatGameGuid() {
     std::uint32_t guid[4];
     char* text = nullptr;  // (an uninitialized local in the original; UuidToStringA sets it)
-    g_importUuidToStringA.get()(S3RE_CALL(kGameGuid, GameSettings_GameGuid)(&g_gameSettings.get(), nullptr, guid),
-                                &text);
+    g_importUuidToStringA.get()(g_gameSettings->GameGuid(guid), &text);
     return text;
 }
 
@@ -208,7 +205,7 @@ public:
         // The GUID-named file as the game names it.
         std::uint32_t guid[4];
         char* text = nullptr;
-        g_importUuidToStringA.get()(S3RE_CALL(kGameGuid, GameSettings_GameGuid)(&g_gameSettings.get(), nullptr, guid), &text);
+        g_importUuidToStringA.get()(g_gameSettings->GameGuid(guid), &text);
         guidPath_ = folder_ + "Save\\Multi\\" + (text != nullptr ? text : "") + ".mps";
         g_importRpcStringFreeA.get()(&text);
     }

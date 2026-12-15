@@ -13,6 +13,7 @@
 //   (0x416140(1, 0)). EAX = that call's.
 
 #include "game/call.h"
+#include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"

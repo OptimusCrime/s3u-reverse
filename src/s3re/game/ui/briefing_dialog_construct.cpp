@@ -31,6 +31,7 @@
 // ~CScreenElement 0x4156b0 on +0xaa4. Ours does the same in a __finally.
 
 #include "game/call.h"
+#include "game/graphics/gfx_layout.h"
 #include "msvc6/string.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -218,8 +219,7 @@ std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, 
         }
         std::uint32_t backgroundSlot = 0;
         const std::uint32_t background =
-            *reinterpret_cast<std::uint32_t*>(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer)(
-                reinterpret_cast<void*>(graphicsData), nullptr, reinterpret_cast<std::uint32_t>(&backgroundSlot),
+            *reinterpret_cast<std::uint32_t*>(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer)(reinterpret_cast<void*>(graphicsData), nullptr, reinterpret_cast<std::uint32_t>(&backgroundSlot),
                 kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, background, 0);

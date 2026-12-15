@@ -75,6 +75,7 @@
 //   two texts are destroyed while unwinding should a VERIFY throw.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/ui/ui_message_views.h"
 #include "game/tables.h"
 #include "game/ui/ui_dialog_gdi.h"

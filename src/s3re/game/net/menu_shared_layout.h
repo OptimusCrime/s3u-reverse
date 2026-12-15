@@ -65,12 +65,17 @@ struct MenuSharedData {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t BeginNetOperation(std::uint32_t keep);
+    std::uint32_t ConnectToLobby();
     void DisconnectFromLobby();
     std::uint32_t EndNetOperation(std::uint32_t keep);
     void* GetLock();
     std::uint32_t IsRequestSuperseded() const;
     std::uint32_t Lock();
+    std::uint32_t RequestCreateSession(const s3re::msvc6::String* gameName, const s3re::msvc6::String* password);
+    std::uint32_t RequestCreateSessionTCP(std::uint32_t gameName, std::uint32_t playerName);
+    std::uint32_t RequestJoinLobbyGame(std::uintptr_t game, const s3re::msvc6::String* password);
     void RequestLeaveSession();
+    std::uint32_t RequestOpenConnection(std::uint32_t providerIndex, const s3re::msvc6::String* address);
     std::uint32_t SetNetError(std::int32_t code);
     std::uint32_t UnlinkFromLobbyGame();
     std::uint32_t Unlock();

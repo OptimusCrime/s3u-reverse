@@ -305,8 +305,7 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(std::uintptr_t self, void*) {
     // The bar's element (a null scroll bar would give 0: dead, it is a member).
     const std::uintptr_t barElement =
         scrollBar == 0 ? 0 : self + off::kScrollBarVbPtr + Displacement(self, off::kScrollBarVbPtr);
-    return S3RE_CALL(kGroupShowChild, CScreenGroup_ShowChild)(self + off::kRowsGroup, nullptr,
-                                                              Field<std::uint8_t>(self, off::kScrollBarShown),
+    return S3RE_CALL(kGroupShowChild, CScreenGroup_ShowChild)(self + off::kRowsGroup, nullptr, Field<std::uint8_t>(self, off::kScrollBarShown),
                                                               static_cast<std::uint32_t>(barElement));
 }
 

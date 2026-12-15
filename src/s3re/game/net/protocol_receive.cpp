@@ -116,6 +116,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
@@ -1076,8 +1077,7 @@ void CompareHandle(test::Context& ctx, HandleBlockMessagesFn ours, int cases) {
                     // block may throw here already).
                     if (Low(haveMessages) || prefill) {
                         const std::size_t from = Low(haveMessages) ? kBlock : kSecondBlock;
-                        S3RE_CALL(kGetMessages, Lobby_CLMMessageBlock_GetMessages)(test::scene::ScenePtr(from),
-                                                                                    nullptr, messages);
+                        S3RE_CALL(kGetMessages, Lobby_CLMMessageBlock_GetMessages)(test::scene::ScenePtr(from), nullptr, messages);
                     }
                     return f(test::scene::ScenePtr(kProtocol), nullptr, key, test::scene::ScenePtr(kBlock),
                              messages, haveMessages, updatePlayer,

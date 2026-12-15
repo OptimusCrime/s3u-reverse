@@ -41,6 +41,7 @@
 #include "game/framework/directx_draw.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
