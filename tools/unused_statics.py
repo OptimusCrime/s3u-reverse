@@ -1,0 +1,138 @@
+"""Finds the static objects of S3.EXE that nothing uses: header constants
+(strings, ratios) the compiler repeated in every source file, with a static
+initializer and a destructor but no reader. The direct build leaves their
+initializers out (standalone stage 3, step 8; tools/static_inits.py gen
+marks them in static_init_table.cpp).
+
+An object counts as used if any of these holds (doubt keeps it):
+  - four bytes anywhere in S3.EXE's code outside the registered stubs, at
+    any alignment, hold an address from its start up to the next static
+    object's start;
+  - a dword of S3.EXE's data sections does;
+  - our code outside the stubs names such an address;
+  - the initializer of a used object reads it.
+
+Usage:
+  python tools/unused_statics.py gen     write re/unused_statics.txt
+"""
+
+from __future__ import annotations
+
+import bisect
+import csv
+import glob
+import os
+import re
+import struct
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "src", "s3re")
+EXE = os.path.join(ROOT, "Settlers3Ultimate", "S3.EXE")
+OUT = os.path.join(ROOT, "re", "unused_statics.txt")
+DATA_BEGIN, DATA_END = 0x695970, 0x7ED000  # after the initializer table
+IMAGE_BASE = 0x400000
+# Generated files that list every address, and the stubs' declarations.
+NOT_USERS = ("game_variables.cpp", "data_pointers.cpp", "static_stub_decls.h")
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def sections():
+    with open(EXE, "rb") as f:
+        exe = f.read()
+    pe = struct.unpack_from("<I", exe, 0x3C)[0]
+    count = struct.unpack_from("<H", exe, pe + 6)[0]
+    table = pe + 24 + struct.unpack_from("<H", exe, pe + 20)[0]
+    for k in range(count):
+        name = exe[table + 40 * k:table + 40 * k + 8].rstrip(b"\0").decode()
+        _, address, size, offset = struct.unpack_from("<4I", exe, table + 40 * k + 8)
+        yield name, IMAGE_BASE + address, exe[offset:offset + size]
+
+
+def static_objects(stub_text):
+    """The objects the StaticInit_* functions construct: {address: the
+    static data addresses its initializer reads}."""
+    operands = {}
+    for line in stub_text.splitlines():
+        initializer = re.search(r"__cdecl StaticInit_([0-9a-f]+)\(\)", line)
+        if not initializer:
+            continue
+        target = int(initializer.group(1), 16)
+        addresses = {int(x, 16) for x in re.findall(r"S3RE_DATA\((0x[0-9a-fA-F]+)\)", line)}
+        if target in addresses:
+            operands.setdefault(target, set()).update(
+                a for a in addresses if a != target and DATA_BEGIN <= a < DATA_END)
+    return operands
+
+
+def unused():
+    stub_files = glob.glob(os.path.join(SRC, "msvc6", "static_*.cpp"))
+    stub_text = "\n".join(read(path) for path in stub_files)
+    operands = static_objects(stub_text)
+    ordered = sorted(operands)
+    low, high = ordered[0], DATA_END
+
+    def owner(address):
+        """The last object starting at or before the address."""
+        return ordered[bisect.bisect_right(ordered, address) - 1]
+
+    stubs = {int(x, 16) for x in re.findall(r"S3RE_HOOK\((0x[0-9a-fA-F]+)", stub_text)}
+    with open(os.path.join(ROOT, "re", "functions.csv"), encoding="utf-8", newline="") as f:
+        functions = sorted(int(row["address"], 16) for row in csv.DictReader(f))
+
+    used = set()
+    for name, begin, data in sections():
+        if name not in (".text", ".rdata", ".data"):
+            continue
+        for at in range(0, len(data) - 3, 1 if name == ".text" else 4):
+            if data[at + 3] != 0:  # every address is 0x00......
+                continue
+            value = int.from_bytes(data[at:at + 4], "little")
+            if not low <= value < high:
+                continue
+            if name == ".text":
+                k = bisect.bisect_right(functions, begin + at) - 1
+                if k >= 0 and functions[k] in stubs:
+                    continue
+            used.add(owner(value))
+
+    for path in glob.glob(os.path.join(SRC, "**", "*.*"), recursive=True):
+        if path in stub_files or os.path.basename(path) in NOT_USERS or not path.endswith((".cpp", ".h")):
+            continue
+        for x in re.findall(r"\b0x0*([67][0-9a-fA-F]{5})\b", read(path)):
+            if low <= int(x, 16) < high:
+                used.add(owner(int(x, 16)))
+
+    pending = list(used)
+    while pending:
+        for operand in operands[pending.pop()]:
+            if operand >= low and owner(operand) not in used:
+                used.add(owner(operand))
+                pending.append(owner(operand))
+    return ordered, [a for a in ordered if a not in used]
+
+
+def load():
+    """The committed list, as a set of addresses."""
+    return {int(line, 16) for line in read(OUT).splitlines() if line.startswith("0x")}
+
+
+def main():
+    if sys.argv[1:] != ["gen"]:
+        print(__doc__)
+        return 2
+    objects, result = unused()
+    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+        f.write("# Generated by tools/unused_statics.py gen: S3.EXE's static objects\n"
+                "# without a user (the direct build does not construct them).\n")
+        f.writelines(f"0x{a:06x}\n" for a in result)
+    print(f"{len(objects)} static objects, {len(result)} without a user")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -391,10 +391,14 @@ Remove the fixed addresses one kind at a time, each with a lint in
      and its neighbours. No check had caught it. Now the generated file
      has a static_assert per variable (no overlap with the next declared
      object; parts inside their whole).
-   - About 3,560 places only the compiler stubs use (header constants
-     repeated per source file) have no reader in S3.EXE's code
-     (searched in build/s3.asm, 2026-12-15): they can be dropped, not
-     turned into variables.
+   - **Unused static objects (done 2026-12-15).** 3,454 of the 3,637
+     objects with a static initializer (header constants repeated per
+     source file: strings, ratios) have no user; `tools/unused_statics.py`
+     finds them in S3.EXE's bytes (doubt keeps an object) and writes
+     `re/unused_statics.txt`. The direct build leaves their initializers
+     out (`S3RE_VISIT_UNUSED` in static_init_table.cpp): 221 run instead
+     of 3,675. Their stub functions are still linked in, through the
+     function table.
    - Identical to the original on s3re.exe: replay (3,000 ticks),
      savegame, random map (1,000 each), Roman spells, saving during a run,
      all 11 menu scripts, a LAN game (1,000 ticks); after the parts fix:
