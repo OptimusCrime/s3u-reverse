@@ -28,6 +28,9 @@ struct WrappedPos;
 namespace fileformats {
 struct CMapFile;
 }
+namespace gfx {
+struct CGraphicsData;
+}
 namespace layout {
 struct MapEffect;
 }

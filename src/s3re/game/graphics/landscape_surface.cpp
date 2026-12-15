@@ -58,7 +58,6 @@ using framework::CLandscapeSurface;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Landscape_FindOrAddColour(framework::CLandscapeSurface* self, void*, std::uint32_t colour);  // graphics/landscape_colours.cpp
-std::uint32_t __fastcall CGraphicsData_LandscapeTexturePointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_TextureRleData(void* self, void*);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_TextureExtraByte(void* self, void*, std::uint32_t index);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall DirectX_CSurface_DDBlt(void* self, void*, const tagRECT* dst, void* src, const tagRECT* srcRect, std::uint32_t flags, void* fx);  // graphics/directx_surface.cpp
@@ -69,7 +68,6 @@ namespace {
 constexpr std::uintptr_t kOffscreenCreate = 0x005bfaf0;
 constexpr std::uintptr_t kDDBlt = 0x005bf0c0;
 constexpr std::uintptr_t kCheckResult = 0x005bf2e0;
-constexpr std::uintptr_t kLandscapeTexturePointer = 0x005face0;
 constexpr std::uintptr_t kTextureRleData = 0x005fc580;
 constexpr std::uintptr_t kTextureExtraByte = 0x005fc570;
 constexpr std::uintptr_t kFindOrAddColour = 0x0054c940;
@@ -258,8 +256,7 @@ void ConvertTextures(CLandscapeSurface* self, Leftovers& left) {
         std::uint32_t slot = 0;
         // (the original constructs its GfxDword local with 0 first, 0x5fc540)
         std::uint32_t texture = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-            S3RE_CALL(kLandscapeTexturePointer, CGraphicsData_LandscapeTexturePointer)(self->graphics, nullptr,
-                                                                reinterpret_cast<std::uint32_t>(&slot), id)));
+            self->graphics->LandscapeTexturePointer(reinterpret_cast<std::uint32_t>(&slot), id)));
         w.rle = reinterpret_cast<const std::uint16_t*>(
             static_cast<std::uintptr_t>(S3RE_CALL(kTextureRleData, GfxDword_TextureRleData)(&texture, nullptr)));
         const auto type = static_cast<std::uint8_t>(S3RE_CALL(kTextureExtraByte, GfxDword_TextureExtraByte)(&texture, nullptr, 0));

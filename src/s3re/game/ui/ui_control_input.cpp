@@ -213,8 +213,7 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
         } else {
             using GraphicsDataFn = std::uint32_t(__stdcall*)();
             const std::uint32_t graphics = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
-            const std::uint32_t frames = S3RE_CALL(kSequenceFrameCount, CGraphicsData_SequenceFrameCount)(
-                reinterpret_cast<void*>(graphics), nullptr, static_cast<std::uint32_t>(sequence));
+            const std::uint32_t frames = S3RE_CALL(kSequenceFrameCount, CGraphicsData_SequenceFrameCount)(reinterpret_cast<void*>(graphics), nullptr, static_cast<std::uint32_t>(sequence));
             countdown = static_cast<std::int32_t>((frames & 0xffff) - 1);
         }
     }

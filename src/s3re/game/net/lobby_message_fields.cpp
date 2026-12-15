@@ -985,8 +985,7 @@ S3RE_HOOK(0x005e2cf0, Lobby_CLMMessage35_GetTexts, TextListFn, Original_Lobby_CL
 // after its first dword), probably a list of names.
 void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void* /*edx*/, void* result) {
     std::uint32_t cursor = kTextsCursor;
-    S3RE_CALL(kReadTextList, Lobby_CLMGeneric_ReadTextList)(const_cast<void*>(self), nullptr,
-                                                           static_cast<watcom::VectorBase*>(result), &cursor);
+    S3RE_CALL(kReadTextList, Lobby_CLMGeneric_ReadTextList)(const_cast<void*>(self), nullptr, static_cast<watcom::VectorBase*>(result), &cursor);
     return result;
 }
 
@@ -1005,8 +1004,7 @@ TextListCall g_textListCall;
 
 void* __fastcall WrongTexts(const void* self, void*, void* result) {
     std::uint32_t cursor = 4;
-    S3RE_CALL(kReadTextList, Lobby_CLMGeneric_ReadTextList)(const_cast<void*>(self), nullptr,
-                                                           static_cast<watcom::VectorBase*>(result), &cursor);
+    S3RE_CALL(kReadTextList, Lobby_CLMGeneric_ReadTextList)(const_cast<void*>(self), nullptr, static_cast<watcom::VectorBase*>(result), &cursor);
     return result;
 }
 

@@ -617,9 +617,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(void* self, 
     framework::UndoOnUnwind(  // state 0
         [&] {
             watcom::VectorBase temporary;
-            const std::uint32_t result = Address(S3RE_CALL(kMessageIds, Lobby_CLMGeneric_ReadDwordList)(
-                reinterpret_cast<void*>(static_cast<std::uintptr_t>(message)), nullptr,
-                reinterpret_cast<watcom::VectorBase*>(&temporary)));
+            const std::uint32_t result = Address(S3RE_CALL(kMessageIds, Lobby_CLMGeneric_ReadDwordList)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(message)), nullptr, reinterpret_cast<watcom::VectorBase*>(&temporary)));
             framework::UndoOnUnwind(  // state 1
                 [&] {
                     if (result != Address(&local)) {

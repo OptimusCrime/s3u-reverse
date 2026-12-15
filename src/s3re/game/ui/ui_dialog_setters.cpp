@@ -443,8 +443,7 @@ std::uint32_t __fastcall CListView_ScrollTo(std::uintptr_t self, void*, std::uin
 std::uint32_t __fastcall CStaticText_SetTextId(std::uintptr_t self, void*, std::uint32_t textId) {
     using GraphicsDataFn = std::uint32_t(__stdcall*)();
     const std::uint32_t graphics = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
-    const std::uint32_t text = S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(reinterpret_cast<void*>(graphics),
-                                                                                  nullptr, textId, kNoTextVariant);
+    const std::uint32_t text = S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(reinterpret_cast<void*>(graphics), nullptr, textId, kNoTextVariant);
     (reinterpret_cast<msvc6::String*>(self + off::kStaticTextText))
         ->AssignTextOrEmpty(reinterpret_cast<const char*>(text));
     return Invalidate(self);

@@ -236,8 +236,7 @@ std::uint32_t GraphicsData() { return S3RE_CALL_AS(kGraphicsData, Dialog_Graphic
 // The sprite of frame `frame` of animation `file`, drawn (CStaticFrame,
 // CImageButton).
 void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame) {
-    const std::uint32_t tableAddress = S3RE_CALL(kAnimationPointer, CGraphicsData_AnimationPointer)(
-        reinterpret_cast<void*>(GraphicsData()), nullptr, AddressOf(&state.scratch[0]), file);
+    const std::uint32_t tableAddress = S3RE_CALL(kAnimationPointer, CGraphicsData_AnimationPointer)(reinterpret_cast<void*>(GraphicsData()), nullptr, AddressOf(&state.scratch[0]), file);
     const std::uint32_t table = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(tableAddress));
     const auto* animation = reinterpret_cast<const AnimationTable*>(static_cast<std::uintptr_t>(table));
     const std::uint32_t offset =

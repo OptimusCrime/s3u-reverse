@@ -26,6 +26,7 @@
 
 #include "game/call.h"
 #include "game/graphics/drawer_layout.h"
+#include "game/graphics/gfx_layout.h"
 
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -125,7 +126,8 @@ void ConstructMembers(CDrawer* self, void* thread, std::uint32_t lobby) {
     self->flip_callback = nullptr;
     self->landscape_blit = 0;
     self->vtable = reinterpret_cast<void* const*>(vtables::kCDrawer);
-    self->graphics = NewConstructed(kGraphicsDataSize, CallAddress(S3RE_CALL(kGraphicsConstruct, CGraphicsData_Construct)));
+    self->graphics = static_cast<gfx::CGraphicsData*>(
+        NewConstructed(kGraphicsDataSize, CallAddress(S3RE_CALL(kGraphicsConstruct, CGraphicsData_Construct))));
     if (self->graphics == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kGraphicsDataNotNull, texts::kDrawFile,
                                                                 kGraphicsLine);
@@ -313,7 +315,7 @@ Outcome Run(const std::vector<std::uint8_t>& start, std::uint64_t seed, std::uin
     script.thrownObject = &objects.exception;
     if (!construct) {
         drawer->sound = hasSound ? &objects.sound : nullptr;
-        drawer->graphics = hasGraphics ? &objects.graphics : nullptr;
+        drawer->graphics = hasGraphics ? reinterpret_cast<gfx::CGraphicsData*>(&objects.graphics) : nullptr;
     }
     {
         test::CalleeStubs stubs;
@@ -356,11 +358,14 @@ Outcome Run(const std::vector<std::uint8_t>& start, std::uint64_t seed, std::uin
         if (throwAt != 2 && script.blocks[1] != 0) {
             msvc6::GameOperatorDelete(reinterpret_cast<void*>(script.blocks[1]));
         }
-        drawer->graphics = reinterpret_cast<void*>(Tag(reinterpret_cast<std::uint32_t>(drawer->graphics)));
+        drawer->graphics =
+            reinterpret_cast<gfx::CGraphicsData*>(Tag(reinterpret_cast<std::uint32_t>(drawer->graphics)));
         drawer->sound = reinterpret_cast<void*>(Tag(reinterpret_cast<std::uint32_t>(drawer->sound)));
     } else {
         drawer->sound = drawer->sound == &objects.sound ? reinterpret_cast<void*>(1) : drawer->sound;
-        drawer->graphics = drawer->graphics == &objects.graphics ? reinterpret_cast<void*>(2) : drawer->graphics;
+        drawer->graphics = static_cast<void*>(drawer->graphics) == &objects.graphics
+                               ? reinterpret_cast<gfx::CGraphicsData*>(2)
+                               : drawer->graphics;
     }
     out.log = script.log;
     g_script = nullptr;

@@ -174,8 +174,7 @@ void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32
                                            static_cast<std::uint32_t>(part.top));
     std::uint32_t found = 0;  // GuiImagePointer's out value (unused here)
     const std::uint32_t data = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
-    const std::uint32_t gfx = S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(
-        reinterpret_cast<void*>(data), nullptr, Address(&found), image);
+    const std::uint32_t gfx = S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(reinterpret_cast<void*>(data), nullptr, Address(&found), image);
     S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(gfx, nullptr, desc, point, clipped, kOpaque);
 }
 

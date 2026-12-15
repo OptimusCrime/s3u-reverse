@@ -389,8 +389,7 @@ std::int32_t __fastcall CEditControl_ScrollToCursor(std::uintptr_t self, void*) 
     using namespace ui::gdi;
     HDC dc = nullptr;
     Surface* surface = reinterpret_cast<Surface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)());
-    while (S3RE_CALL(kSurfaceDDGetDC, DirectX_CSurface_DDGetDC)(reinterpret_cast<std::uintptr_t>(surface), nullptr,
-                                                                reinterpret_cast<std::uint32_t>(&dc)) != 0) {
+    while (S3RE_CALL(kSurfaceDDGetDC, DirectX_CSurface_DDGetDC)(reinterpret_cast<std::uintptr_t>(surface), nullptr, reinterpret_cast<std::uint32_t>(&dc)) != 0) {
     }
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineEditFont, 1);

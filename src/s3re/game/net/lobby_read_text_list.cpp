@@ -132,11 +132,9 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(void* self, void* /*edx*/, 
     bool done = false;
     ConstructList(&list, kListCapacity, kListGrow);
     __try {
-        const auto count = static_cast<std::int32_t>(S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(
-            self, nullptr, reinterpret_cast<std::int32_t*>(cursor)));
+        const auto count = static_cast<std::int32_t>(S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(self, nullptr, reinterpret_cast<std::int32_t*>(cursor)));
         for (std::int32_t i = count; i > 0; --i) {
-            const std::uint32_t read = Word(S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(
-                self, nullptr, reinterpret_cast<msvc6::String*>(&temp), reinterpret_cast<std::int32_t*>(cursor)));
+            const std::uint32_t read = Word(S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(self, nullptr, reinterpret_cast<msvc6::String*>(&temp), reinterpret_cast<std::int32_t*>(cursor)));
             tempLive = true;
             S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
                 reinterpret_cast<watcom::PtrVector*>(&list), nullptr, list.length,

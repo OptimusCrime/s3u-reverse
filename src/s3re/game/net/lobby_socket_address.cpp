@@ -264,8 +264,7 @@ void* __fastcall Lobby_CGroupEntry_Copy(void* self, void*, const void* other) {
 namespace {
 
 std::uint32_t ReadDwordAt(void* self, std::uint32_t* cursor) {
-    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(self, nullptr,
-                                                             reinterpret_cast<std::int32_t*>(cursor));
+    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(self, nullptr, reinterpret_cast<std::int32_t*>(cursor));
 }
 
 constexpr std::uint32_t kFirstField = 4;   // after the message header

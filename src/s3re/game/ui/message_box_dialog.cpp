@@ -196,9 +196,7 @@ std::uintptr_t ElementOf(std::uintptr_t control) {
 std::uint32_t GuiImage(std::uintptr_t graphics, std::uint32_t id) {
     std::uint32_t out = 0;
     const auto* image = reinterpret_cast<const std::uint32_t*>(
-        static_cast<std::uintptr_t>(S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(
-            reinterpret_cast<void*>(graphics), nullptr,
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&out)), id)));
+        static_cast<std::uintptr_t>(S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(reinterpret_cast<void*>(graphics), nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&out)), id)));
     return *image;
 }
 

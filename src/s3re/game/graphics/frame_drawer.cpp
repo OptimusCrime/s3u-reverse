@@ -123,8 +123,6 @@ std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::
 std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DisplayOptions* options);  // graphics/drawer_display_mode.cpp
 void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);  // graphics/drawer_landscape.cpp
-std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_ListImage(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // sound/sound_data.cpp
 void* __fastcall CSoundData_GetEffect(void* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
@@ -163,8 +161,6 @@ constexpr std::uintptr_t kDrawText = 0x004a8090;
 constexpr std::uintptr_t kDrawTextF = 0x004a87d0;
 constexpr std::uintptr_t kDrawPanel = 0x004b4d00;
 constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;
-constexpr std::uintptr_t kColorIndexedAnimationPointer = 0x005fab50;
-constexpr std::uintptr_t kPalettePointer = 0x005fac10;
 constexpr std::uintptr_t kListImage = 0x005fc5a0;
 constexpr std::uintptr_t kQueueLandscapeObject = 0x004d3050;
 constexpr std::uintptr_t kQueueCellObject = 0x004d5a50;
@@ -602,11 +598,11 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
             const auto x = static_cast<std::uint32_t>(e.x - data->view_x + g_sidebarWidth);
             const auto y = static_cast<std::uint32_t>(e.y - data->view_y);
             if (e.colour != kNoColour) {
-                const std::uint32_t palette = S3RE_CALL(kPalettePointer, CGraphicsData_PalettePointer)(
-                    self->graphics, nullptr, e.colour + kPaletteGroup, static_cast<std::uint32_t>(e.param));
+                const std::uint32_t palette =
+                    self->graphics->PalettePointer(e.colour + kPaletteGroup, static_cast<std::uint32_t>(e.param));
                 std::uint32_t slot = 0;
-                std::uint32_t list = *P<const std::uint32_t>(S3RE_CALL(kColorIndexedAnimationPointer, CGraphicsData_ColorIndexedAnimationPointer)(
-                    self->graphics, nullptr, U(&slot), e.animation));
+                std::uint32_t list =
+                    *P<const std::uint32_t>(self->graphics->ColorIndexedAnimationPointer(U(&slot), e.animation));
                 std::uint32_t imageSlot = 0;
                 const std::uint32_t layer = *P<const std::uint32_t>(
                     S3RE_CALL(kListImage, GfxDword_ListImage)(&list, nullptr, U(&imageSlot), static_cast<std::uint32_t>(e.frame)));

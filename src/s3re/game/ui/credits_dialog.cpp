@@ -184,9 +184,7 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, s
         }
         std::uint32_t background = 0;
         const std::uint32_t* image = reinterpret_cast<const std::uint32_t*>(
-            static_cast<std::uintptr_t>(S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(
-                reinterpret_cast<void*>(graphics), nullptr,
-                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&background)), kBackgroundImage)));
+            static_cast<std::uintptr_t>(S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(reinterpret_cast<void*>(graphics), nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&background)), kBackgroundImage)));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
         S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, *image, 0);
         state = 1;

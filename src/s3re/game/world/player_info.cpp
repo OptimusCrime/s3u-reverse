@@ -123,8 +123,7 @@ const char* Text(std::uint32_t id) {
 // The lobby's name of setup `player` into `out`; the returned string.
 String* LobbyName(std::uint32_t player, String* out) {
     return reinterpret_cast<String*>(
-        static_cast<std::uintptr_t>(S3RE_CALL(kLobbyPlayerName, LobbyClient_CGroup_GetText)(
-            const_cast<DirkPlayer*>(SetupOf(player)), nullptr, AddressOf(out))));
+        static_cast<std::uintptr_t>(S3RE_CALL(kLobbyPlayerName, LobbyClient_CGroup_GetText)(const_cast<DirkPlayer*>(SetupOf(player)), nullptr, AddressOf(out))));
 }
 
 void SetName(String* name, std::uint32_t player) {

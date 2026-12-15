@@ -348,8 +348,7 @@ std::uint32_t CallListener2(const LobbyProtocolReceive* p, std::uint32_t slot, s
 void TakeMessages(void* msg, VectorBase* messages) {
     VectorBase temporary;
     const auto* result =
-        static_cast<VectorBase*>(Ptr(Word(S3RE_CALL(kGetMessages, Lobby_CLMMessageBlock_GetMessages)(
-            msg, nullptr, reinterpret_cast<watcom::VectorBase*>(&temporary)))));
+        static_cast<VectorBase*>(Ptr(Word(S3RE_CALL(kGetMessages, Lobby_CLMMessageBlock_GetMessages)(msg, nullptr, reinterpret_cast<watcom::VectorBase*>(&temporary)))));
     __try {
         S3RE_CALL(kMessagesAssign, Lobby_MessageVector_Assign_60a2f0)(messages, nullptr, Word(result));
     } __finally {
@@ -371,8 +370,7 @@ void ReadIdList(void* message) {
     ids.vtable = vtables::kWCValSortedVector_uint;
     __try {
         VectorBase read;
-        const std::uint32_t result = Word(S3RE_CALL(kReadDwordList, Lobby_CLMGeneric_ReadDwordList)(
-            message, nullptr, reinterpret_cast<watcom::VectorBase*>(&read)));
+        const std::uint32_t result = Word(S3RE_CALL(kReadDwordList, Lobby_CLMGeneric_ReadDwordList)(message, nullptr, reinterpret_cast<watcom::VectorBase*>(&read)));
         __try {
             S3RE_CALL(kIdsAssign, watcom::DwordVector_AssignFull_5de1a0)(
                 reinterpret_cast<watcom::VectorBase*>(&ids), nullptr, result);
@@ -450,8 +448,7 @@ namespace {
 void CopyMessages(void* msg, VectorBase* messages) {
     VectorBase temporary;
     auto* const result =
-        static_cast<VectorBase*>(Ptr(Word(S3RE_CALL(kGetMessages, Lobby_CLMMessageBlock_GetMessages)(
-            msg, nullptr, reinterpret_cast<watcom::VectorBase*>(&temporary)))));
+        static_cast<VectorBase*>(Ptr(Word(S3RE_CALL(kGetMessages, Lobby_CLMMessageBlock_GetMessages)(msg, nullptr, reinterpret_cast<watcom::VectorBase*>(&temporary)))));
     __try {
         if (messages != result) {
             S3RE_CALL(kMessagesResize, Lobby_MessageVector_Resize_60b1c0)(messages, nullptr, 0);
@@ -506,8 +503,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(void* self, vo
         case kIdMinMissing:
             S3RE_CALL(kReceiveMinMissing, Lobby_CLobbyProtocol_OnMinMissingAcknowledge)(
                 self, nullptr, key, Word(MessageAt(messages, *index)));
-            minMissing = S3RE_CALL(kGetDwordPayload, Lobby_CLMGeneric_GetDwordPayload)(MessageAt(messages, *index),
-                                                                                       nullptr);
+            minMissing = S3RE_CALL(kGetDwordPayload, Lobby_CLMGeneric_GetDwordPayload)(MessageAt(messages, *index), nullptr);
             minMissingSeen = true;
             break;
         case kIdAcknowledge:

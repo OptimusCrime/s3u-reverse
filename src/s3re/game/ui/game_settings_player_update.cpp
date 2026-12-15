@@ -490,8 +490,7 @@ std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, vo
                                                      reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
     __try {
         const std::int32_t index = FindSetup(self, id);
-        S3RE_CALL(kReadNetData, DirkPlayer_ReadNetPlayerData)(
-            reinterpret_cast<void*>(SetupAddress(self, SetupIndex(self, index))), nullptr);
+        S3RE_CALL(kReadNetData, DirkPlayer_ReadNetPlayerData)(reinterpret_cast<void*>(SetupAddress(self, SetupIndex(self, index))), nullptr);
         if (reinterpret_cast<game::GameSettings*>(Word(self))->IsHost() & 0xff) {
             const std::int32_t from = SetupIndex(self, index);
             const std::int32_t to = SetupIndex(self, index);

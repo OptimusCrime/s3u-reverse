@@ -349,7 +349,7 @@ struct CLandscapeSurface {
     void* blit;                // +0x84 the blit function (SetBlitFunction 0x54c930; 0 after the constructor)
     std::uint32_t unk88;  // +0x88 0 after the constructor
     std::uint32_t unk8c;  // +0x8c 0 after the constructor
-    void* graphics;    // +0x90 the CGraphicsData (game/graphics/gfx_layout.h)
+    gfx::CGraphicsData* graphics;  // +0x90 (game/graphics/gfx_layout.h)
     void* table94;     // +0x94 new(0x364): per landscape texture 0..216 where its texels start in +0x9c
     void* unk98;       // +0x98 (not freed by the destructor)
     void* table9c;     // +0x9c new(1,000,000): the textures as colour slots, each after a type byte

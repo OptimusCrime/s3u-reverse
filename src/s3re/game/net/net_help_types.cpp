@@ -213,9 +213,7 @@ std::uint32_t Address(const void* p) {
 }
 
 std::uint32_t ReadDwordAt(std::uintptr_t message, std::int32_t offset) {
-    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(message)), nullptr,
-        reinterpret_cast<std::int32_t*>(&offset));
+    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(message)), nullptr, reinterpret_cast<std::int32_t*>(&offset));
 }
 
 }  // namespace
@@ -233,12 +231,9 @@ std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, kPlayerdataMessageId);
     *As<std::uint32_t>(self) = vtables::kCLMPlayerdata;
     for (const std::uint32_t value : {flag & 0xff, v1, v2, v3, v4, v5, clanPack}) {
-        S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, value);
+        S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, value);
     }
-    S3RE_CALL(kWriteString, Lobby_CLMGeneric_WriteString)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr,
-        reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)));
+    S3RE_CALL(kWriteString, Lobby_CLMGeneric_WriteString)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)));
     const char* chars = As<String>(text)->ptr;
     GameDebugLog(texts::kClanPackLog, clanPack, chars != nullptr ? chars : g_stringNullBuffer.get());
     return static_cast<std::uint32_t>(self);
@@ -247,9 +242,7 @@ std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std
 // Purpose: Builds a player-data message from received bytes.
 std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(std::uintptr_t self, void*, std::uint32_t data,
                                                          std::uint32_t size) {
-    S3RE_CALL(kGenericConstructData, Lobby_CLMGeneric_ConstructFromData)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr,
-        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size, 0);
+    S3RE_CALL(kGenericConstructData, Lobby_CLMGeneric_ConstructFromData)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size, 0);
     *As<std::uint32_t>(self) = vtables::kCLMPlayerdata;
     return static_cast<std::uint32_t>(self);
 }

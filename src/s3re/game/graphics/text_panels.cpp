@@ -134,7 +134,6 @@ void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceD
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_ListImage(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
 void __fastcall GfxDword_DrawColorIndexed(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
 
 namespace {
@@ -153,7 +152,6 @@ constexpr std::uintptr_t kDrawWideText = 0x004a8a20;     // Dirk::CTextSurface::
 constexpr std::uintptr_t kWcslen = 0x0061fe1b;           // the CRT's wcslen
 constexpr std::uintptr_t kAnimationPointer = 0x005faaf0; // CGraphicsData::AnimationPointer(out, id)
 constexpr std::uintptr_t kColourAnimationPointer = 0x005fab50;  // ColorIndexedAnimationPointer(out, id)
-constexpr std::uintptr_t kPalettePointer = 0x005fac10;   // CGraphicsData::PalettePointer(id, 0xff)
 constexpr std::uintptr_t kGfxDwordConstruct = 0x005fc540;
 constexpr std::uintptr_t kListImage = 0x005fc5a0;        // GfxDword::ListImage(out, index)
 constexpr std::uintptr_t kDrawSprite = 0x005fadb0;       // GfxDword::DrawSprite(desc, pos, clip, brightness, fraction)
@@ -564,8 +562,8 @@ void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void* /*edx*/, const Dra
                                                                                     kLineColourIcons);
                 std::uint32_t imageOut = 0;
                 colourImage = *S3RE_CALL_AS(kListImage, GfxDword_ListImage, ListImageFn)(&colourList, nullptr, &imageOut, 0);
-                const std::uint32_t palette = S3RE_CALL(kPalettePointer, CGraphicsData_PalettePointer)(
-                    self->graphics, nullptr, message.unk14 + kIconPalettes, kAnyPalette);
+                const std::uint32_t palette =
+                    self->graphics->PalettePointer(message.unk14 + kIconPalettes, kAnyPalette);
                 const std::uint32_t y = iconY();
                 const std::uint32_t x = iconX();
                 std::uint32_t position = 0;

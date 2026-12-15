@@ -88,7 +88,6 @@ std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // soun
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
 void* __fastcall CSoundData_GetEffect(void* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 std::int32_t __fastcall DirectX_CSoundEffect_Play(void* self, void*, std::int32_t volume, std::int32_t pan, std::uint32_t flags);  // framework/directx_sound_effect.cpp
-std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
@@ -229,8 +228,7 @@ void QueueRaceMarker(Drawing& d, std::uint32_t slot, std::uint32_t frame, std::u
     const std::uint32_t owner = d.cell->owner;
     const std::uint32_t shadowAnimation = d.ShadowAnimation(g_raceAnimations[slot][d.Race(owner)]);
     d.QueueShadow(shadowRow, Drawing::ImageOf(CallAddress(S3RE_CALL(kListImageChecked, GfxDword_ListImageChecked)), shadowAnimation, frame));
-    const std::uint32_t palette = S3RE_CALL(kPalettePointer, CGraphicsData_PalettePointer)(
-        d.self->graphics, nullptr, g_playerColourIndex[owner] + 0x10000u, d.param);
+    const std::uint32_t palette = d.self->graphics->PalettePointer(g_playerColourIndex[owner] + 0x10000u, d.param);
     const std::uint32_t colourAnimation = d.ColourAnimation(g_raceAnimations[slot + 1][d.Race(owner)]);
     const std::uint32_t colourImage = Drawing::ImageOf(CallAddress(S3RE_CALL(kListImage, GfxDword_ListImage)), colourAnimation, frame);
     const std::uint32_t layer =

@@ -284,7 +284,7 @@ struct PanelCall {
 void RunPanel(const PanelFunctions& f, const PanelCall& c, PanelSide& side, const std::uint8_t* drawerFields) {
     CDrawer* const drawer = SharedDrawer();
     std::memcpy(&drawer->panel_text_left, drawerFields, 16);
-    drawer->graphics = reinterpret_cast<void*>(0x6a000);
+    drawer->graphics = reinterpret_cast<gfx::CGraphicsData*>(0x6a000);
     drawer->text_surface = reinterpret_cast<void*>(0x75000);
     test::CalleeStubs stubs;
     stubs.SetWorld(reinterpret_cast<CGameData*>(0));
@@ -544,7 +544,7 @@ constexpr std::uintptr_t kDrawColorIndexed = 0x005fc5f0;
 std::vector<std::uint32_t> RunBlitMessages(BlitMessageTextsFn fn, std::uint8_t* list) {
     CDrawer* const drawer = SharedDrawer();
     const DrawDataView* const data = SharedDrawData();
-    drawer->graphics = reinterpret_cast<void*>(0x6a000);
+    drawer->graphics = reinterpret_cast<gfx::CGraphicsData*>(0x6a000);
     std::vector<std::uint32_t> log;
     const std::uint32_t base = U(list);
     test::CalleeStubs stubs;

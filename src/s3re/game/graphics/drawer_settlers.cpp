@@ -60,9 +60,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(void* self, void*, std::uint32_t out, std::uint32_t id, std::uint32_t frame);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // sound/sound_data.cpp
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
 void* __fastcall CSoundData_GetEffect(void* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
@@ -362,8 +360,7 @@ struct Drawing {
         return ImageOf(CallAddress(S3RE_CALL(kListImageChecked2, GfxDword_ListImageChecked_4b19c0)), animation, frame);
     }
     std::uint32_t Palette(std::uint32_t player) const {
-        return S3RE_CALL(kPalettePointer, CGraphicsData_PalettePointer)(self->graphics, nullptr,
-                                                         g_playerColourIndex[player] + 0x10000u, param);
+        return self->graphics->PalettePointer(g_playerColourIndex[player] + 0x10000u, param);
     }
 
     void QueueShadow(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, std::uint32_t image) const {
@@ -724,8 +721,7 @@ void QueueSequence(Drawing& d) {
     const SettlerCell& cell = *d.cell;
     std::uint32_t record[5];
     const auto* source = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-        S3RE_CALL(kGetSequenceFrame, CGraphicsData_GetSequenceFrame)(d.self->graphics, nullptr, reinterpret_cast<std::uint32_t>(record),
-                                                    cell.action, cell.steps)));
+        d.self->graphics->GetSequenceFrame(reinterpret_cast<std::uint32_t>(record), cell.action, cell.steps)));
     std::uint32_t frame[5];
     std::memcpy(frame, source, sizeof(frame));
     auto accessor = [&frame](std::uintptr_t fn) { return reinterpret_cast<Arg0Fn>(fn)(frame, nullptr); };

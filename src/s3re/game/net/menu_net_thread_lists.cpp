@@ -324,8 +324,7 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
         const std::uint32_t setup = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(
                                               static_cast<std::uint32_t>(g_gameSettings.address()))))
                                              ->PlayerSetupById(static_cast<std::uint32_t>(player)));
-        const std::uint32_t from = Word(S3RE_CALL(kTakeTypedKeys, DirkPlayer_TakeTypedKeys)(
-            setup, nullptr, reinterpret_cast<watcom::VectorBase*>(&typed)));
+        const std::uint32_t from = Word(S3RE_CALL(kTakeTypedKeys, DirkPlayer_TakeTypedKeys)(setup, nullptr, reinterpret_cast<watcom::VectorBase*>(&typed)));
         if (Word(&keys) != from) {
             if (S3RE_CALL(kKeysResize, watcom::UShortVectorBareResize)(
                     reinterpret_cast<watcom::VectorBase*>(&keys), nullptr, 0) != 0 &&

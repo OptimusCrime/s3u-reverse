@@ -424,8 +424,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_AnswerPrivateChat(void* self,
                 reinterpret_cast<watcom::VectorBase*>(chats), nullptr, static_cast<std::uint32_t>(found));
             return AsPointer(chats->data + at * kChatBytes);
         });
-        S3RE_CALL(kChatSetFlag, LobbyClient_CPrivateChat_SetFlag174)(
-            ChatAt(chats, CheckedIndexInline(chats, found)), nullptr);
+        S3RE_CALL(kChatSetFlag, LobbyClient_CPrivateChat_SetFlag174)(ChatAt(chats, CheckedIndexInline(chats, found)), nullptr);
     } else {
         SendResult(session, kResultDeclined, [&] { return ChatAt(chats, CheckedIndexInline(chats, found)); });
     }

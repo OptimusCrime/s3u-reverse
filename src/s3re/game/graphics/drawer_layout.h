@@ -117,7 +117,7 @@ struct CDrawer {
                                                       //   minimap view rect (x, y, width, height) and at
                                                       //   [4..7] the one of the previous frame
     std::int32_t unk05f6b4;                           // +0x05f6b4 set to -1 by the constructor 0x42c820
-    void* graphics;                                   // +0x05f6b8 the CGraphicsData the sprites come from
+    gfx::CGraphicsData* graphics;                     // +0x05f6b8 where the sprites come from
                                                       //           (CDrawer::QueueCellObject 0x4d5a50)
     void* sound;                                      // +0x05f6bc the CSoundData of the drawing's sound effects
                                                       //           (PlayAmbientSounds 0x4c7730, CDrawer::QueueLandscapeObject 0x4d3050)

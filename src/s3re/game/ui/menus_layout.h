@@ -4,6 +4,7 @@
 // Dirk\netdialogs.cpp), named after their RTTI classes. Only the fields our code uses are named;
 // unkXXX = unknown.
 
+#include "game/class_types.h"
 #include "game/ui/screen_element_layout.h"
 
 #include <cstddef>
@@ -80,7 +81,7 @@ struct CDrawer {
     std::uint32_t primary;       // +0x8c the primary surface (its CSurface through its vbptr)
     std::uint32_t back;          // +0x90 the surface the menus are drawn into
     std::uint32_t mouse_surface; // +0x94 the Dirk::CMouseSurface of the software cursor (0: Windows draws it)
-    std::uint32_t graphics;      // +0x98 the CGraphicsData (constructor argument 2; closed by ReleaseSurfaces)
+    gfx::CGraphicsData* graphics;  // +0x98 (constructor argument 2; closed by ReleaseSurfaces)
     std::uint32_t unk9c;         // +0x9c constructor argument 3
     std::int32_t cursor;         // +0xa0 the current mouse cursor (RestoreSurfaces sets it again)
 };

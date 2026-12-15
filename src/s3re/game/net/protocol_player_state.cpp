@@ -616,8 +616,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(void* self, vo
             const std::uint32_t checked = S3RE_CALL(kMessageIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
                 reinterpret_cast<watcom::VectorBase*>(queue), nullptr, i);
             S3RE_CALL(kGetId, Lobby_CLMGeneric_GetId)(
-                reinterpret_cast<void*>(static_cast<std::uintptr_t>(queue->data + checked * kGenericSize)),
-                nullptr);
+                reinterpret_cast<void*>(static_cast<std::uintptr_t>(queue->data + checked * kGenericSize)), nullptr);
             const std::uint32_t at = watcom::CheckedIndex(queue, static_cast<std::int32_t>(i), [queue] {
                 return S3RE_CALL(kMessageVectorClampResize, Lobby_MessageVector_Resize_60b1c0)(queue, nullptr, 1);
             });
@@ -649,8 +648,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(void* self, vo
 std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(void* self, void* /*edx*/, std::uint32_t block,
                                                             std::uint32_t flag) {
     PlayerState* const p = static_cast<PlayerState*>(self);
-    std::uint32_t id = S3RE_CALL(kFirstMessageId, Lobby_CLMMessageBlock_FirstMessageId)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)), nullptr);
+    std::uint32_t id = S3RE_CALL(kFirstMessageId, Lobby_CLMMessageBlock_FirstMessageId)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)), nullptr);
     S3RE_CALL(kSetTimer, Lobby_CPlayerProtocol_SetTimer_6062f0)(self, nullptr, Now());
     if (id == 0) {
         return 1;
@@ -705,8 +703,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(void* self, void* /
         S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy)(value, nullptr);
         taken = 1;
         std::uint32_t* const removeKey = reinterpret_cast<std::uint32_t*>(p->blocks + kDictRemoveKeyOffset);
-        *removeKey = S3RE_CALL(kFirstMessageId, Lobby_CLMMessageBlock_FirstMessageId)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(out)), nullptr);
+        *removeKey = S3RE_CALL(kFirstMessageId, Lobby_CLMMessageBlock_FirstMessageId)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(out)), nullptr);
         S3RE_CALL(kSkipListRemove, watcom::WCSkipNonTempBase_BaseRemove)(p->blocks, nullptr, Address(removeKey));
     }
     if (p->nextReceived >= p->pendingBlocks && p->blockCount == 0) {

@@ -53,10 +53,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(void* self, void*, std::uint32_t id);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(void* self, void*, std::uint32_t out, std::uint32_t id, std::uint32_t frame);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall SequenceFrame_BodyImage(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall SequenceFrame_ColorIndexedImage(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
@@ -214,8 +211,7 @@ struct Drawing {
         return ImageOf(CallAddress(S3RE_CALL(kListImageChecked, GfxDword_ListImageChecked)), ShadowAnimation(RaceAnimation(slot)), frame);
     }
     std::uint32_t Palette() const {
-        return S3RE_CALL(kPalettePointer, CGraphicsData_PalettePointer)(self->graphics, nullptr,
-                                                         g_playerColourIndex[cell->owner] + 0x10000u, param);
+        return self->graphics->PalettePointer(g_playerColourIndex[cell->owner] + 0x10000u, param);
     }
 
     void QueueShadow(std::uint32_t queueRow, std::uint32_t image) const {
@@ -392,11 +388,10 @@ void QueueSequences(const Drawing& d, std::uint32_t sequence, int shift, const s
     for (std::uint32_t i = 0; i < d.cell->sequences; ++i) {
         const std::uint32_t phase = d.PositionPhase(shift, offset);
         const std::uint32_t frames =
-            S3RE_CALL(kSequenceFrameCount, CGraphicsData_SequenceFrameCount)(d.self->graphics, nullptr, sequence) & 0xffff;
+            d.self->graphics->SequenceFrameCount(sequence) & 0xffff;
         std::uint32_t frame[5];
-        const auto* record = reinterpret_cast<const std::uint32_t*>(
-            static_cast<std::uintptr_t>(S3RE_CALL(kGetSequenceFrame, CGraphicsData_GetSequenceFrame)(
-                d.self->graphics, nullptr, reinterpret_cast<std::uint32_t>(frame), sequence, phase % frames)));
+        const auto* record = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
+            d.self->graphics->GetSequenceFrame(reinterpret_cast<std::uint32_t>(frame), sequence, phase % frames)));
         std::uint32_t copy[5];
         std::memcpy(copy, record, sizeof(copy));
         std::uint32_t out = 0;

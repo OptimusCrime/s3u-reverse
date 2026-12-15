@@ -387,8 +387,7 @@ std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* /*
 // Purpose: Attaches a dialog to its parent, then gives the focus to its
 // default control (probably).
 std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* /*edx*/, std::uint32_t parent) {
-    S3RE_CALL(kElementSetParent, CScreenElement_SetParent)(reinterpret_cast<void*>(ElementThrough(self - 0xc0)),
-                                                           nullptr, parent);
+    S3RE_CALL(kElementSetParent, CScreenElement_SetParent)(reinterpret_cast<void*>(ElementThrough(self - 0xc0)), nullptr, parent);
     const std::uintptr_t element = ElementThrough(self - 0xc0);
     return reinterpret_cast<Thiscall1>(VirtualAt(element, ui::element_slot::kSetFocus))(
         element, nullptr, Field<std::uint32_t>(self, -0x64));

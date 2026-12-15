@@ -164,8 +164,8 @@ std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
     }
     std::uint32_t slot = 0;
     const auto* const list = reinterpret_cast<const ImageList*>(static_cast<std::uintptr_t>(
-        *reinterpret_cast<std::uint32_t*>(S3RE_CALL(kAnimationPointer, CGraphicsData_AnimationPointer)(
-            AsPointer(self->graphics), nullptr, reinterpret_cast<std::uint32_t>(&slot), kCursorAnimation))));
+        *reinterpret_cast<std::uint32_t*>(
+            self->graphics->AnimationPointer(reinterpret_cast<std::uint32_t>(&slot), kCursorAnimation))));
     const std::uint32_t frameOffset =
         (cursor >= 0 && cursor < list->count) ? list->offsets[cursor] : list->offsets[0];
     const std::uint32_t image = reinterpret_cast<std::uint32_t>(list) + frameOffset;  // a GfxDword

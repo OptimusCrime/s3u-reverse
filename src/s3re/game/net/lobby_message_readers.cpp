@@ -122,8 +122,7 @@ std::uint32_t Word(const void* p) {
 }
 
 std::uint32_t ReadDword(void* message, std::uint32_t* cursor) {
-    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(message, nullptr,
-                                                             reinterpret_cast<std::int32_t*>(cursor));
+    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(message, nullptr, reinterpret_cast<std::int32_t*>(cursor));
 }
 
 String* ReadString(void* message, String* result, std::uint32_t* cursor) {

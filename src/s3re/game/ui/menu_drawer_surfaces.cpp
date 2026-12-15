@@ -324,8 +324,7 @@ void UnlockChecked(void* surface, void* bits) {
         return (*static_cast<UnlockFn* const*>(iface))[kUnlockSlot](iface, bits);
     };
     const auto check = [&](std::uint32_t hr) {
-        return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(
-            surface, nullptr, hr, reinterpret_cast<const char*>(Word(texts::kDDUnlock.c_str())));
+        return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr, reinterpret_cast<const char*>(Word(texts::kDDUnlock.c_str())));
     };
     if (check(unlock()) == kSurfaceLost) {
         check(unlock());
@@ -367,20 +366,19 @@ void CreateMainSurfaces(CDrawer* self, MenuSurfaceDesc* desc) {
 
 // 0x4980c7..0x49815e: the graphics and sound data, the language.
 void OpenData(CDrawer* self, const MenuSurfaceDesc* desc) {
-    Call(S3RE_CALL(kGfxOpen, CGraphicsData_Open), Pointer(self->graphics), Word(desc->pixelFormat),
-         Word(&g_gameFolder.get()), Call(S3RE_CALL(kConfigDword2C, GetMemberDword2C), Config()), g_gfxGroupSet.get());
+    self->graphics->Open(desc->pixelFormat, &g_gameFolder.get(),
+                         Call(S3RE_CALL(kConfigDword2C, GetMemberDword2C), Config()), g_gfxGroupSet.get());
     const std::uint32_t format = Call(S3RE_CALL(kConfigDword84, GetMemberDword84), Config());
     Call(S3RE_CALL(kSoundOpen, CSoundData_Open), Pointer(self->unk9c), self->window, Word(&g_gameFolder.get()),
          Call(S3RE_CALL(kConfigDword2C, GetMemberDword2C), Config()), format);
     std::uint32_t language = Call(S3RE_CALL(kSoundSetNumber, CSoundData_GetSetNumber), Pointer(self->unk9c));
     if (language == kNoLanguage ||
         static_cast<std::int32_t>(language) >=
-            static_cast<std::int32_t>(
-                Call(S3RE_CALL(kGfxLanguageCount, CGraphicsData_LanguageCount), Pointer(self->graphics)))) {
+            static_cast<std::int32_t>(self->graphics->LanguageCount())) {
         language = 0;
     }
     Call(S3RE_CALL(kConfigSetDword28, GameConfig_SetDword28), Config(), language);
-    Call(S3RE_CALL(kGfxSetLanguage, CGraphicsData_SetLanguage), Pointer(self->graphics), language);
+    self->graphics->SetLanguage(language);
     Call(S3RE_CALL(kSoundClose, CSoundData_Close), Pointer(self->unk9c));
 }
 
@@ -392,8 +390,8 @@ void DrawCursorImage(CDrawer* self, const MenuSurfaceDesc* desc) {
         [&] {
             std::uint32_t slot = 0;
             const auto* const list = reinterpret_cast<const ImageList*>(static_cast<std::uintptr_t>(
-                *reinterpret_cast<std::uint32_t*>(S3RE_CALL(kAnimationPointer, CGraphicsData_AnimationPointer)(
-                    Pointer(self->graphics), nullptr, reinterpret_cast<std::uint32_t>(&slot), kCursorAnimation))));
+                *reinterpret_cast<std::uint32_t*>(
+                    self->graphics->AnimationPointer(reinterpret_cast<std::uint32_t>(&slot), kCursorAnimation))));
             const std::uint32_t image = Word(list) + list->offsets[0];  // a GfxDword
             std::uint32_t point = 0;                                     // Point16
             const auto* const position = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
@@ -756,7 +754,7 @@ std::uint32_t __fastcall WrongInitSurfaces(CDrawer* self, void* edx, std::uint32
     Call(kSetByte7C, self, flag);
     MenuSurfaceDesc desc;
     CreateMainSurfaces(self, &desc);
-    Call(kGfxOpen, Pointer(self->graphics), Word(desc.pixelFormat), Word(&g_gameFolder.get()),
+    Call(kGfxOpen, self->graphics, Word(desc.pixelFormat), Word(&g_gameFolder.get()),
          Call(kConfigDword2C, Config()), g_gfxGroupSet.get());
     const std::uint32_t format = Call(kConfigDword84, Config());
     Call(kSoundOpen, Pointer(self->unk9c), self->window, Word(&g_gameFolder.get()), Call(kConfigDword2C, Config()),
@@ -766,7 +764,7 @@ std::uint32_t __fastcall WrongInitSurfaces(CDrawer* self, void* edx, std::uint32
         language = 0;
     }
     Call(kConfigSetDword28, Config(), language);
-    Call(kGfxSetLanguage, Pointer(self->graphics), language);
+    Call(kGfxSetLanguage, self->graphics, language);
     Call(kSoundClose, Pointer(self->unk9c));
     if (!noSoftwareCursor && CreateMouseSurface(self, &desc)) {
         Call(kAddSurface, self, self->mouse_surface);

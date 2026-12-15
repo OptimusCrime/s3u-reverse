@@ -117,8 +117,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(void* s
         stage = 1;
         std::uint32_t i = 0;
         while (i < chats->length) {
-            const std::uint32_t chatId = S3RE_CALL(kChatId, LobbyClient_CPrivateChat_GetUnk178Address)(
-                AsPointer(PrivateChatAt(chats, i)), nullptr);
+            const std::uint32_t chatId = S3RE_CALL(kChatId, LobbyClient_CPrivateChat_GetUnk178Address)(AsPointer(PrivateChatAt(chats, i)), nullptr);
             if (*static_cast<const std::uint32_t*>(AsPointer(chatId)) == id) {
                 break;
             }
@@ -127,8 +126,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(void* s
         if (i < chats->length) {
             S3RE_CALL(kPlayerAssign, LobbyClient_CPlayer_Assign)(
                 local, nullptr,
-                S3RE_CALL(kChatPartner, LobbyClient_CPrivateChat_GetPartner)(AsPointer(PrivateChatAt(chats, i)),
-                                                                             nullptr));
+                S3RE_CALL(kChatPartner, LobbyClient_CPrivateChat_GetPartner)(AsPointer(PrivateChatAt(chats, i)), nullptr));
         }
         S3RE_CALL(kPlayerCopy, LobbyClient_CPlayer_Copy)(AsPointer(result), nullptr, Address(local));
         resultBuilt = true;

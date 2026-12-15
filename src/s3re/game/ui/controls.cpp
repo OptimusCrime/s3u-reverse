@@ -357,8 +357,7 @@ void StoreVtables(std::uintptr_t object, std::uint32_t own, std::uint32_t elemen
 // (null when there is none).
 const char* TextById(std::uintptr_t element, std::uint32_t textId) {
     const std::uint32_t graphics = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(element, nullptr);
-    return reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
-        reinterpret_cast<void*>(graphics), nullptr, textId, kAllTextIds));
+    return reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(reinterpret_cast<void*>(graphics), nullptr, textId, kAllTextIds));
 }
 
 // An empty string member whose allocator byte is `allocator`.
@@ -762,8 +761,7 @@ std::uintptr_t __fastcall CAnimatedButton_Construct(std::uintptr_t self, void*, 
                 [&] {
                     const std::uint32_t graphics =
                         S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(VirtualBase(self + 4), nullptr);
-                    frames = S3RE_CALL(kSequenceFrameCount, CGraphicsData_SequenceFrameCount)(
-                        reinterpret_cast<void*>(graphics), nullptr, sequence);
+                    frames = S3RE_CALL(kSequenceFrameCount, CGraphicsData_SequenceFrameCount)(reinterpret_cast<void*>(graphics), nullptr, sequence);
                 },
                 [&] { S3RE_CALL(kButtonDestroy, CButton_Destroy)(self + kButtonElement, nullptr); });  // state 1
         },

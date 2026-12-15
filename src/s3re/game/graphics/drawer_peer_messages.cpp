@@ -162,8 +162,7 @@ void AppendPlayerName(String* message, std::uint32_t index) {
     const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data + at * 4));
     const std::uint32_t setup = S3RE_CALL_AS(kPlayerSetupById, GameSettings_PlayerSetupById, ThisArgFn)(Settings(), nullptr, id);
     String name;
-    S3RE_CALL(kPlayerName, LobbyClient_CGroup_GetText)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr,
-                                             reinterpret_cast<std::uintptr_t>(&name));
+    S3RE_CALL(kPlayerName, LobbyClient_CGroup_GetText)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr, reinterpret_cast<std::uintptr_t>(&name));
     String line;
     msvc6::String_ConcatChars(&line, &name, texts::kNewline.c_str());
     msvc6::String_AppendSubstr(message, nullptr, &line, 0, msvc6::detail::Npos());

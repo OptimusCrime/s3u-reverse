@@ -239,8 +239,7 @@ S3RE_HOOK(0x005dd4c0, LobbyClient_CLobbyClient_TakeChatMessages, ThisFn<1>,
 
 // Purpose: the chat messages received since the last call.
 std::uint32_t __fastcall LobbyClient_CLobbyClient_TakeChatMessages(void* self, void* /*edx*/, D result) {
-    S3RE_CALL(kSessionTakeChatMessages, LobbyClient_CLobbySession_TakeChatMessages)(Session(self), nullptr,
-                                                                                    result);
+    S3RE_CALL(kSessionTakeChatMessages, LobbyClient_CLobbySession_TakeChatMessages)(Session(self), nullptr, result);
     return result;
 }
 
@@ -275,13 +274,11 @@ S3RE_HOOK(0x005dd530, LobbyClient_CLobbyClient_TakeStatusMessage, ThisFn<1>,
 // Purpose: takes the oldest status message of the session; a message that
 // reports the end of the login logs out.
 std::uint32_t __fastcall LobbyClient_CLobbyClient_TakeStatusMessage(void* self, void* /*edx*/, D message) {
-    std::uint32_t eax = S3RE_CALL(kSessionTakeStatusMessage, LobbyClient_CLobbySession_TakeStatusMessage)(
-        Session(self), nullptr, message);
+    std::uint32_t eax = S3RE_CALL(kSessionTakeStatusMessage, LobbyClient_CLobbySession_TakeStatusMessage)(Session(self), nullptr, message);
     const auto taken = static_cast<std::uint8_t>(eax);
     if (taken != 0) {
         void* const status = reinterpret_cast<void*>(static_cast<std::uintptr_t>(message));
-        eax = S3RE_CALL(kStatusMessageKind, DirkPlayer_NetPlayer)(
-            static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(status)), nullptr);
+        eax = S3RE_CALL(kStatusMessageKind, DirkPlayer_NetPlayer)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(status)), nullptr);
         if (eax == kLogoutStatusKind) {
             eax = S3RE_CALL(kFoldedGetMember4, Folded_GetMember4)(status, nullptr);
             if (eax != 0) {
@@ -299,8 +296,7 @@ S3RE_HOOK(0x005dd570, LobbyClient_CLobbyClient_CreateGameGroup, ThisFn<14>,
 std::uint32_t __fastcall LobbyClient_CLobbyClient_CreateGameGroup(void* self, void* /*edx*/, D a0, D a1, D a2, D a3,
                                                                    D a4, D a5, D a6, D a7, D a8, D a9, D a10,
                                                                    D a11, D a12, D a13) {
-    return S3RE_CALL(kSessionCreateGameGroup, LobbyClient_CLobbySession_CreateGameGroup)(
-        Session(self), nullptr, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13);
+    return S3RE_CALL(kSessionCreateGameGroup, LobbyClient_CLobbySession_CreateGameGroup)(Session(self), nullptr, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13);
 }
 
 S3RE_HOOK(0x005dd5d0, LobbyClient_CLobbyClient_UpdateGroup, ThisFn<10>, Original_LobbyClient_CLobbyClient_UpdateGroup,

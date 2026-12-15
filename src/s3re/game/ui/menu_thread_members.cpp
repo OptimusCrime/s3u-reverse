@@ -101,6 +101,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/menus_layout.h"
@@ -896,7 +897,7 @@ std::uint32_t __fastcall MenuDrawer_Construct(std::uintptr_t self, void*, std::u
     drawer->width = static_cast<std::int32_t>(Call0(S3RE_CALL(kGetMemberDword8C, GetMemberDword8C), config));
     drawer->height = static_cast<std::int32_t>(Call0(S3RE_CALL(kGetMemberDword90, GetMemberDword90), config));
     drawer->depth = Call0(S3RE_CALL(kConfigDword94, GameConfig_Dword94), config);
-    drawer->graphics = graphics;
+    drawer->graphics = reinterpret_cast<gfx::CGraphicsData*>(static_cast<std::uintptr_t>(graphics));
     drawer->primary = 0;
     drawer->back = 0;
     drawer->mouse_surface = 0;
@@ -933,7 +934,7 @@ std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(std::uintptr_t self, void*, 
     CDrawer* const drawer = As<CDrawer>(self);
     g_importPostMessageA.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(drawer->window)),
                                kMessageReleaseSurfaces, 0, 0);
-    Call0(S3RE_CALL(kGraphicsClose, CGraphicsData_Close), drawer->graphics);
+    drawer->graphics->Close();
     const std::uint32_t result = Call1(S3RE_CALL(kGameDrawerRelease, DirectX_CGameDrawer_ReleaseSurfaces), self, flag);
     drawer->primary = 0;
     drawer->back = 0;

@@ -312,8 +312,7 @@ void BuildGameSetup(GameSetupPacket* packet) {
     const std::uint8_t savegame = SettingsFlag(kIsSavegame) & 1;
     std::uint8_t guid[16];
     const auto* const guidResult = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(Word(
-        S3RE_CALL(kGameGuid, GameSettings_GameGuid)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(settings)),
-                                                    nullptr, reinterpret_cast<std::uint32_t*>(guid)))));
+        S3RE_CALL(kGameGuid, GameSettings_GameGuid)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(settings)), nullptr, reinterpret_cast<std::uint32_t*>(guid)))));
     std::memcpy(packet->game_guid, guidResult, sizeof(packet->game_guid));
     S3RE_CALL(kSavedTickAndSeed, GameSettings_SavedTickAndSeed)(settings, nullptr, Word(&packet->saved_tick),
                                                                 Word(&packet->saved_seed));

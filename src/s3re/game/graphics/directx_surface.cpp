@@ -861,7 +861,7 @@ void* __fastcall CLandscapeSurface_Construct(void* self, void* /*edx*/, void* gr
     landscape->blit = nullptr;
     landscape->unk88 = 0;
     landscape->unk8c = 0;
-    landscape->graphics = graphics;
+    landscape->graphics = static_cast<gfx::CGraphicsData*>(graphics);
     landscape->table9c = nullptr;
     landscape->surface.simple.vtable = vtables::kCLandscapeSurface;
     static constexpr LandscapeTable kTables[] = {

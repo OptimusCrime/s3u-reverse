@@ -268,8 +268,7 @@ std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, st
     // pushes TextAddress's two arguments before calling it.
     const std::uint32_t graphics =
         S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(VirtualBase(control, 4), nullptr);
-    const std::uint32_t text = S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(reinterpret_cast<void*>(graphics),
-                                                                                  nullptr, textId, 0xFFFFFFFFu);
+    const std::uint32_t text = S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(reinterpret_cast<void*>(graphics), nullptr, textId, 0xFFFFFFFFu);
     return reinterpret_cast<std::uint32_t>(
         reinterpret_cast<msvc6::String*>(tooltipText)->AssignTextOrEmpty(reinterpret_cast<const char*>(text)));
 }
