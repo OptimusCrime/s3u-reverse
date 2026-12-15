@@ -222,7 +222,7 @@ std::uint32_t FinishControl(std::uintptr_t self, std::uint32_t control, std::uin
 // Purpose: Creates the control of one list view cell (by its column's type),
 // places it and adds it to its line.
 void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
-    const RECT& client = Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect);
+    const RECT& client = self->client;
     RECT rect;
     if (column == 0) {
         rect.left = client.left;

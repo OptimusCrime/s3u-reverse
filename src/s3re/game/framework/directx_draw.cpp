@@ -1013,7 +1013,7 @@ S3RE_HOOK(0x005bfb80, DirectX_COffscreenSurface_RestoreIfLost, decltype(&DirectX
 // gone, so the game redraws them.
 std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self, void* /*edx*/) {
     const std::uint32_t restored =
-        self->RestoreIfLost();
+        reinterpret_cast<framework::CSurface*>(self)->RestoreIfLost();  // the base class's
     if (restored == 1) {
         reinterpret_cast<COffscreenSurface*>(self)->contentsValid = 0;
     }

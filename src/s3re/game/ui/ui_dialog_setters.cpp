@@ -259,7 +259,7 @@ std::uint32_t __fastcall CScreen_GetScreen(std::uintptr_t self, void*) {
 
 // Purpose: Whether a toggle button is checked.
 std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*) {
-    return Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kButtonChecked);
+    return self->checked;
 }
 
 // Purpose: The off-screen surface a CStaticSurface element shows.
@@ -274,22 +274,22 @@ std::uint32_t __fastcall CListBox_GetItems(ui::CListBox* self, void*) {
 
 // Purpose: The selected item of a list box (-1: none).
 std::uint32_t __fastcall CListBox_GetSelection(ui::CListBox* self, void*) {
-    return Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListBoxSelection);
+    return static_cast<std::uint32_t>(self->selection);
 }
 
 // Purpose: How many lines of a list view fit into its client area.
 std::uint32_t __fastcall CListView_GetFullyVisibleLineCount(ui::CListView* self, void*) {
-    return Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListViewFullyVisible);
+    return static_cast<std::uint32_t>(self->fully_visible_lines);
 }
 
 // Purpose: The number of lines of a list view.
 std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*) {
-    return Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListViewLineCount);
+    return self->lines.length;
 }
 
 // Purpose: The line height a list view uses when a line is added without one.
 std::uint32_t __fastcall CListView_GetDefaultLineHeight(ui::CListView* self, void*) {
-    return Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListViewDefaultHeight);
+    return self->default_line_height;
 }
 
 // ---------------------------------------------------------------------------
@@ -329,14 +329,14 @@ std::uint32_t __fastcall CDialog_SetCancelButton(ui::CDialog* self, void*, std::
 
 // Purpose: Highlights a static text (a list view's selected line) or not.
 std::uint32_t __fastcall CStaticText_SetHighlight(ui::CStaticText* self, void*, std::uint32_t highlight) {
-    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kStaticTextHighlight) = static_cast<std::uint8_t>(highlight);
+    self->unk38 = static_cast<std::uint8_t>(highlight);
     return Invalidate(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Gives a static text its own colour.
 std::uint32_t __fastcall CStaticText_SetColor(ui::CStaticText* self, void*, std::uint32_t colour) {
-    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kStaticTextOwnColour) = 1;
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kStaticTextColour) = colour;
+    self->unk20 = 1;
+    self->text_colour = colour;
     return Invalidate(reinterpret_cast<std::uintptr_t>(self));
 }
 
@@ -365,16 +365,16 @@ std::uint32_t __fastcall CStaticColorIndexedFrame_SetFrame(std::uintptr_t self, 
 // Purpose: Sets an image button's GFX file and its normal, pressed and hover frames.
 std::uint32_t __fastcall CImageButton_SetImages(ui::CImageButton* self, void*, std::uint32_t file, std::uint32_t normal,
                                                 std::uint32_t pressed, std::uint32_t hover) {
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kImageButtonFile) = file;
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kImageButtonFile + 4) = normal;
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kImageButtonFile + 8) = pressed;
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kImageButtonFile + 12) = hover;
+    self->file = file;
+    self->normal = normal;
+    self->pressed = pressed;
+    self->hover = hover;
     return Invalidate(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
 }
 
 // Purpose: Sets a text button's text style.
 std::uint32_t __fastcall CTextButton_SetStyle(ui::CTextButton* self, void*, std::uint32_t style) {
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTextButtonStyle) = style;
+    self->style = style;
     return Invalidate(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
 }
 
@@ -397,18 +397,18 @@ std::uint32_t __fastcall CScreen_InitDialogs(std::uintptr_t self, void*, std::ui
 
 // Purpose: Limits how many lines a text view keeps (older lines are dropped).
 std::uint32_t __fastcall CTextView_SetMaxLines(ui::CTextView* self, void*, std::uint32_t maxLines) {
-    if (maxLines == Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTextViewMaxLines)) {
+    if (maxLines == self->max_lines) {
         return maxLines;
     }
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTextViewMaxLines) = maxLines;
+    self->max_lines = maxLines;
     return self->Reflow();
 }
 
 // Purpose: Empties a text view (chat and message windows).
 std::uint32_t __fastcall CTextView_Clear(ui::CTextView* self, void*) {
-    (reinterpret_cast<msvc6::String*>(reinterpret_cast<std::uintptr_t>(self) + off::kTextViewText))
+    (&self->text)
         ->AssignTextOrEmpty(reinterpret_cast<const char*>(texts::kEmpty.address()));
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTextViewLineCount) = 0;
+    self->first_line = 0;
     return self->Reflow();
 }
 
@@ -433,7 +433,7 @@ std::uint32_t __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std
     using GraphicsDataFn = std::uint32_t(__stdcall*)();
     auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)());
     const std::uint32_t text = (graphics)->TextAddress(textId, kNoTextVariant);
-    (reinterpret_cast<msvc6::String*>(reinterpret_cast<std::uintptr_t>(self) + off::kStaticTextText))
+    (&self->text)
         ->AssignTextOrEmpty(reinterpret_cast<const char*>(text));
     return Invalidate(reinterpret_cast<std::uintptr_t>(self));
 }
@@ -448,7 +448,7 @@ std::uint32_t __fastcall CDropdown_SetEnabled(CDropdown* self, void*, std::uint3
 // Purpose: Tells an edit field's listener that a typed character was refused
 // (probably to beep).
 std::uint32_t __fastcall CEditControl_NotifyRejectedChar(ui::CEditControl* self, void*) {
-    const std::uintptr_t functor = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kEditRejectFunctor);
+    const std::uintptr_t functor = self->reject_functor;
     if (functor == 0) {
         return reinterpret_cast<std::uint32_t>(self);
     }

@@ -97,7 +97,7 @@ using AppendLineFn = std::uint32_t(__fastcall*)(ui::CTextView* self, void* edx, 
 // Purpose: Replaces a text view's text (briefings, descriptions) and shows
 // its end when that is out of view.
 std::uint32_t __fastcall CTextView_SetText(ui::CTextView* self, void*, const String* text) {
-    msvc6::String_AssignSubstr(&Field<String>(reinterpret_cast<std::uintptr_t>(self), text_view::kText), nullptr, text, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&self->text, nullptr, text, 0, msvc6::detail::Npos());
     ReflowAndRange(reinterpret_cast<std::uintptr_t>(self));
     if (WrappedSub(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount), kEndMargin) < Get(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine) ||
         PastShownLines(reinterpret_cast<std::uintptr_t>(self))) {
@@ -111,7 +111,7 @@ std::uint32_t __fastcall CTextView_SetText(ui::CTextView* self, void*, const Str
 std::uint32_t __fastcall CTextView_AppendLine(ui::CTextView* self, void*, const String* line, std::uint32_t scroll) {
     const bool endShown = WrappedSub(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount), Get(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine)) <
                           Get(reinterpret_cast<std::uintptr_t>(self), text_view::kShownLines);
-    String& text = Field<String>(reinterpret_cast<std::uintptr_t>(self), text_view::kText);
+    String& text = self->text;
     String joined{};
     msvc6::String_ConcatString(&joined, &text, line);
     String withSeparator{};
@@ -242,9 +242,9 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 std::uint32_t __fastcall WrongSetText(ui::CTextView* self, void* edx, const String* text) {
-    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine) += 1;
+    self->first_line += 1;
     const std::uint32_t eax = CTextView_SetText(self, edx, text);
-    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine) -= 1;
+    self->first_line -= 1;
     return eax;
 }
 std::uint32_t __fastcall WrongAppend(ui::CTextView* self, void* edx, const String* line, std::uint32_t scroll) {

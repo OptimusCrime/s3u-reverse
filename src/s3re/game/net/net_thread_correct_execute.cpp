@@ -273,7 +273,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                         for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
                             std::uint32_t request = At(&self->requests_sorted, i);
                             S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(
-                                reinterpret_cast<watcom::VectorBase*>(&self->outgoing), nullptr,
+                                &self->outgoing, nullptr,
                                 self->outgoing.length, Word(&request));
                         }
                     }

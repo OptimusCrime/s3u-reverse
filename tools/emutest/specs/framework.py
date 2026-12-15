@@ -2031,6 +2031,10 @@ SELF_TEST += [
     Spec("WrongWideToNarrowString", 0x0060b6a0, "fastcall",
          [one_of(WORLD_BASE + W2N_RESULT), one_of(WORLD_BASE + 0x100)], presets=w2n_source,
          ignore_bytes=(W2N_RESULT,), callees=W2N_CALLEES),
+    # Right results, but it calls itself by its original address.
+    Spec("RecursingWideToNarrowString", 0x0060b6a0, "fastcall",
+         [one_of(WORLD_BASE + W2N_RESULT), one_of(WORLD_BASE + 0x100)], presets=w2n_source,
+         ignore_bytes=(W2N_RESULT,), callees=W2N_CALLEES),
 ]
 
 

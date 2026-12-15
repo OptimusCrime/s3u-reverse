@@ -127,7 +127,7 @@ std::int32_t __fastcall DirectX_CSurface_ReleaseDC(Surface* self, void*, HDC dc)
 // limit, drops the oldest lines until the text fits it (a log window).
 std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
     RECT box{Field<LONG>(reinterpret_cast<std::uintptr_t>(self), tv::kClientLeft), 0, Field<LONG>(reinterpret_cast<std::uintptr_t>(self), tv::kClientRight), kMeasureHeight};
-    auto* text = &Field<String>(reinterpret_cast<std::uintptr_t>(self), tv::kText);
+    auto* text = &self->text;
     for (;;) {
         HDC dc = nullptr;
         SurfaceGetDC(DialogSurface(), &dc);
@@ -135,21 +135,21 @@ std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
             ThrowVerify(texts::kSelectStaticTextFont, kLineSelectFont, 0);
         }
         const std::int32_t height = g_importDrawTextA.get()(dc, Chars(*text), kWholeText, &box,
-                                                            Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), tv::kFormat) | kCalcRect);
+                                                            self->format | kCalcRect);
         S3RE_CALL(kSurfaceReleaseDC, DirectX_CSurface_ReleaseDC)(
             reinterpret_cast<game::ui::gdi::Surface*>(DialogSurface()), nullptr, dc);
-        const std::int32_t lineHeight = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), tv::kLineHeight);
+        const std::int32_t lineHeight = self->line_height;
         // lea eax, [ecx + esi - 1] wraps; idiv is signed.
         const auto sum = static_cast<std::int32_t>(static_cast<std::uint32_t>(lineHeight) +
                                                    static_cast<std::uint32_t>(height) - 1);
-        Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), tv::kLines) = sum / lineHeight;
-        const std::int32_t limit = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), tv::kMaxLines);
-        if (limit == kNoLimit || Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), tv::kLines) <= limit) {
+        self->line_count = sum / lineHeight;
+        const std::int32_t limit = static_cast<std::int32_t>(self->max_lines);
+        if (limit == kNoLimit || self->line_count <= limit) {
             break;
         }
         DropFirstLine(text);
     }
-    return Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), tv::kMaxLines);
+    return static_cast<std::int32_t>(self->max_lines);
 }
 
 using SurfaceReleaseDCHookFn = std::int32_t(__fastcall*)(Surface* self, void* edx, HDC dc);

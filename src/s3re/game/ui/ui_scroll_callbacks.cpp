@@ -124,10 +124,11 @@ std::uint32_t __fastcall CTextView_OnScrollBarMoved(ui::CTextView* self, void*, 
 // Purpose: A list view follows its scroll bar: the new top line, the lines
 // and cells laid out again, its listener told.
 std::uint32_t __fastcall CListView_OnScrollBarMoved(ui::CListView* self, void*, std::uint32_t, std::uint32_t top) {
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTopLine) = top;
+    self->top_line = top;
     self->LayoutLines();
     const std::uint32_t laidOut = self->LayoutCells();
-    return Notify(reinterpret_cast<std::uintptr_t>(self), off::kScrollListener, Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTopLine), laidOut);
+    return Notify(reinterpret_cast<std::uintptr_t>(self), off::kScrollListener,
+                  static_cast<std::uint32_t>(self->top_line), laidOut);
 }
 
 using ButtonClickedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);

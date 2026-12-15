@@ -148,8 +148,8 @@ std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*) {
     auto rect = [&]() -> const RECT& {
         return Field<RECT>(reinterpret_cast<std::uintptr_t>(self) + 4 + Displacement(reinterpret_cast<std::uintptr_t>(self), 4), offsetof(ui::CScreenElement, rect));
     };
-    const bool showBar = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kLines) > Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kFitting);
-    RECT& client = Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect);
+    const bool showBar = self->line_count > self->visible_lines;
+    RECT& client = self->client;
     client.left = rect().left + kClientInset;
     client.top = rect().top + kClientInset;
     client.right = rect().right - (showBar ? kClientRightWithBar : kClientInset);
@@ -327,7 +327,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 std::uint32_t __fastcall WrongUpdate(ui::CTextView* self, void* edx) {
     const std::uint32_t result = CTextView_UpdateLayout(self, edx);
-    Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect).bottom += 1;
+    self->client.bottom += 1;
     return result;
 }
 std::uint32_t __fastcall WrongResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta) {

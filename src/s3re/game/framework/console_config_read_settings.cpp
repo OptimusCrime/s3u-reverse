@@ -125,12 +125,6 @@ constexpr std::uint32_t kGroupSetMissionAndPlus = 4;
 constexpr std::uint8_t kAllocator = 0;  // uninitialized stack bytes in the original
 const std::uint8_t kAllocatorByte = kAllocator;
 
-struct RegistryKey {
-    std::uint32_t vtable;
-    std::uint32_t hkey;
-};
-static_assert(sizeof(RegistryKey) == 8);
-
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 template <typename Target, typename... Args>
@@ -158,7 +152,7 @@ int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-bool ValueExists(RegistryKey* key, const String& name) {
+bool ValueExists(framework::CRegistryKey* key, const String& name) {
     return (reinterpret_cast<framework::CRegistryKey*>(key)->ValueExists(Word(CStr(name))) & 0xFF) != 0;
 }
 
@@ -175,7 +169,7 @@ void StartName(String* name, NameStart start) {
 
 // One dword value: false if it does not exist. The name is destroyed by
 // the __finally when QueryDword throws (the original's unwind action).
-bool ReadDword(RegistryKey* key, const String& valueName, NameStart start, std::uint32_t* value) {
+bool ReadDword(framework::CRegistryKey* key, const String& valueName, NameStart start, std::uint32_t* value) {
     if (!ValueExists(key, valueName)) {
         return false;
     }
@@ -197,7 +191,7 @@ bool ReadDword(RegistryKey* key, const String& valueName, NameStart start, std::
 }
 
 // One string value into `target`.
-void ReadString(RegistryKey* key, const String& valueName, NameStart start, String* target) {
+void ReadString(framework::CRegistryKey* key, const String& valueName, NameStart start, String* target) {
     if (!ValueExists(key, valueName)) {
         return;
     }
@@ -222,14 +216,14 @@ void ReadString(RegistryKey* key, const String& valueName, NameStart start, Stri
 }
 
 // A flag value: the byte = v != 0 when the value exists.
-void ReadFlag(RegistryKey* key, const String& valueName, NameStart start, std::uint8_t* flag) {
+void ReadFlag(framework::CRegistryKey* key, const String& valueName, NameStart start, std::uint8_t* flag) {
     std::uint32_t value = 0;
     if (ReadDword(key, valueName, start, &value)) {
         *flag = value != 0 ? 1 : 0;
     }
 }
 
-void ReadNumber(RegistryKey* key, const String& valueName, NameStart start, std::uint32_t* number) {
+void ReadNumber(framework::CRegistryKey* key, const String& valueName, NameStart start, std::uint32_t* number) {
     std::uint32_t value = 0;
     if (ReadDword(key, valueName, start, &value)) {
         *number = value;
@@ -259,7 +253,7 @@ void ReadUserName(GameConfig* self) {
 }
 
 // 2. (0x40d7b5..0x40f2ff), inside try block 1.
-void ReadValues(GameConfig* self, RegistryKey* key) {
+void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
     using N = NameStart;
     reinterpret_cast<framework::CRegistryKey*>(key)->Open(kHkeyLocalMachine, Word(CStr(g_settingsKeyPath.get())),
                                                           kKeyAllAccess);
@@ -369,7 +363,7 @@ void ReadValues(GameConfig* self, RegistryKey* key) {
 }
 
 // 4. (0x40f39d..0x40f402), inside try block 2.
-void ReadIndexServerValues(RegistryKey* key, watcom::VectorBase* servers) {
+void ReadIndexServerValues(framework::CRegistryKey* key, watcom::VectorBase* servers) {
     reinterpret_cast<framework::CRegistryKey*>(key)->Open(kHkeyLocalMachine, Word(CStr(g_indexServerKeyPath.get())),
                                                           kKeyAllAccess);
     const auto count =
@@ -393,7 +387,7 @@ void ReadIndexServerValues(RegistryKey* key, watcom::VectorBase* servers) {
     }
 }
 
-void ReadIndexServers(GameConfig* self, RegistryKey* key) {
+void ReadIndexServers(GameConfig* self, framework::CRegistryKey* key) {
     watcom::VectorBase* servers = IndexServers(self);
     CallThis(S3RE_CALL(kVectorResize, watcom::StringVector_Resize), servers, 0u);
     servers->length = 0;
@@ -409,7 +403,7 @@ void ReadIndexServers(GameConfig* self, RegistryKey* key) {
 
 // The body after the key's construction (an exception passing through
 // destroys the key in the caller's __finally).
-void ReadAll(GameConfig* self, RegistryKey* key) {
+void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
     ReadUserName(self);
     void* caught = nullptr;
     __try {
@@ -446,16 +440,16 @@ void ReadAll(GameConfig* self, RegistryKey* key) {
 // index servers), correcting values out of range; an invalid serial is
 // cleared and marked to be stored again.
 std::uint32_t __fastcall GameConfig_ReadSettings(GameConfig* self, void*) {
-    RegistryKey key;
-    reinterpret_cast<framework::CRegistryKey*>(&key)->Construct();
+    framework::CRegistryKey key;
+    key.Construct();
     __try {
         ReadAll(self, &key);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
+            key.Destroy();
         }
     }
-    return reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
+    return key.Destroy();
 }
 
 // The hook (S3RE_HOOK_ALWAYS, for --lobby-server) is registered in

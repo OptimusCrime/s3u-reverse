@@ -182,7 +182,7 @@ void ConstructBases(std::uint32_t self, std::uint32_t owner, std::uint32_t mostD
     ftp->path.allocator = allocator;
     msvc6::String_Tidy(&ftp->path, nullptr, 0);
     S3RE_CALL(kStringVectorCtor, watcom::VectorConstructor_457ea0)(
-        reinterpret_cast<watcom::VectorBase*>(&ftp->files), nullptr, kVectorCapacity, kVectorGrow);
+        &ftp->files, nullptr, kVectorCapacity, kVectorGrow);
     ftp->files.vtable = vtables::kStringVector;
 }
 
@@ -251,10 +251,10 @@ std::uint32_t __fastcall CFTPThread_ConstructFiles(std::uint32_t self, void*, co
     const auto allocator = static_cast<std::uint8_t>(Word(url));
     ConstructBases(self, owner, mostDerived, allocator);
     S3RE_CALL(kUIntVectorCtor, watcom::VectorConstructor_466110)(
-        reinterpret_cast<watcom::VectorBase*>(&ftp->sizes), nullptr, 0, 0);
+        &ftp->sizes, nullptr, 0, 0);
     ftp->sizes.vtable = vtables::kUIntVector;
     S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
-        reinterpret_cast<watcom::VectorBase*>(&ftp->sizes), nullptr,
+        &ftp->sizes, nullptr,
         reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(sizes)));
     ftp->progress = 0;
     ftp->done = 0;
@@ -288,12 +288,12 @@ std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, con
     auto* const ftp = reinterpret_cast<FtpThreadView*>(static_cast<std::uintptr_t>(self));
     ConstructBases(self, owner, mostDerived, static_cast<std::uint8_t>(Word(url)));
     S3RE_CALL(kUIntVectorCtor, watcom::VectorConstructor_466110)(
-        reinterpret_cast<watcom::VectorBase*>(&ftp->sizes), nullptr, kVectorCapacity, kVectorGrow);
+        &ftp->sizes, nullptr, kVectorCapacity, kVectorGrow);
     ftp->sizes.vtable = vtables::kUIntVector;
     ftp->progress = 0;
     ftp->total = 0;
     ftp->done = 0;
-    (reinterpret_cast<msvc6::String*>(&ftp->status))->Default(reinterpret_cast<const std::uint8_t*>(&mostDerived));
+    (&ftp->status)->Default(reinterpret_cast<const std::uint8_t*>(&mostDerived));
     const std::uint8_t uninitialized[2] = {};  // the temporaries' allocators (uninitialized in the original)
     SetStatusText(ftp, &owner, &uninitialized[0]);
     SetBaseVtables(self);
@@ -301,8 +301,7 @@ std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, con
     String file{};
     (reinterpret_cast<msvc6::String*>(&directory))->Default(reinterpret_cast<const std::uint8_t*>(&uninitialized[0]));
     (reinterpret_cast<msvc6::String*>(&file))->Default(reinterpret_cast<const std::uint8_t*>(&uninitialized[1]));
-    S3RE_CALL(kPtrVectorInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(&ftp->sizes),
-                                                              nullptr, ftp->sizes.length, Word(&value));
+    S3RE_CALL(kPtrVectorInsertAt, watcom::WordVectorInsertAt)(&ftp->sizes, nullptr, ftp->sizes.length, Word(&value));
     SplitUrl(ftp, url, &url);
     // The file: what follows the path's last slash.
     msvc6::String_AssignSubstr(&file, nullptr, &ftp->path, 0, kNpos);
@@ -322,7 +321,7 @@ std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, con
         reinterpret_cast<const msvc6::String*>(&file));
     const auto* const first = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
         ftp->files.data + S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(
-                              reinterpret_cast<watcom::VectorBase*>(&ftp->files), nullptr, 0) *
+                              &ftp->files, nullptr, 0) *
                               sizeof(String)));
     GameDebugLog(texts::kFtpThreeStrings, CStrOrNull(ftp->host), CStrOrNull(ftp->path), CStrOrNull(*first));
     // `file` destroyed: erase, then _Tidy(true) inlined.

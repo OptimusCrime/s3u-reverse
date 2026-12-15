@@ -507,6 +507,13 @@ functions themselves take `NetThread* self` instead of `void*` or a number
 (about 440 functions so far). Where each file had its own partial view of an
 object (17 for the net thread), they are merged into one struct. Traps:
 
+- An overriding function calls its base class's version by the same name.
+  With a typed `self`, `self->Close()` is the derived class's own function:
+  endless recursion in the game (2026-12-15: CFileMapping::Close,
+  COffscreenSurface::RestoreIfLost). Cast to the base class there. The
+  emulator used to miss it (the call ran the original's bytes); now a run
+  that enters its own original more often than the original does is a
+  mismatch.
 - `self + 0x54` compiles for a typed pointer too, and then means 0x54
   objects. Look for `+`/`-` on every pointer that gets a type.
 - Some member functions get `this` at a second base (the lobby session's

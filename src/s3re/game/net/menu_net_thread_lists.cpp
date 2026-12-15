@@ -359,7 +359,7 @@ std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void*,
         S3RE_CALL(kSessionInit, NetSession_Init_5bb040)(&empty, nullptr);
         MenuSharedData* const shared = Shared(thread);
         std::memcpy(shared->session, empty.bytes, kSessionCopyBytes);
-        (reinterpret_cast<msvc6::String*>(&shared->session_name))
+        (&shared->session_name)
             ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&empty.name), 0, msvc6::detail::Npos());
         // 0x461b12..0x461bd3: the local's string destroyed inline; Init left it
         // without a buffer, so only its fields are zeroed (a local).

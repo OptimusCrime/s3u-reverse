@@ -128,6 +128,11 @@ rely on DLL startup code (the emulator doesn't run it); call the game's
 operator new/delete/memmove (0x61efb9/0x61e4ef/0x61e860) where the
 original does.
 
+**Calls to itself (2026-12-15):** a call of the function's own original
+address runs the original's bytes here, but our function again in the
+game. A case where ours enters that address more often than the original
+recurses is a mismatch ("calls itself N time(s)").
+
 - **Unicorn RAM offsets (bug found 2026-11-25):** Unicorn 2.1.4
   gives each mapped region an offset in QEMU's `ram_addr` space (the
   index of the dirty bitmaps and of the per-page lists of translated

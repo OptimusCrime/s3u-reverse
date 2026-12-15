@@ -126,8 +126,7 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
         reinterpret_cast<Member3>(Words(view->pending.vtable)[kFindSlot])(Word(&view->pending), nullptr, Word(&pending),
                                                                           kModeInsert, Word(&pos));
     }
-    S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(&view->pending),
-                                                     nullptr, pos, Word(&pending));
+    S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(&view->pending, nullptr, pos, Word(&pending));
     S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
         reinterpret_cast<net::NetThread*>(self), nullptr,
         reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(packet)));

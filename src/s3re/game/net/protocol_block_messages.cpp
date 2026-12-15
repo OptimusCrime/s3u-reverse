@@ -164,7 +164,7 @@ std::uint32_t TakeMessage(void* block, CLMGeneric* message, VectorBase* list, st
     temporary.ConstructFromData(Ptr(at), 0,
                                                                     BlockSize(block) - pos);
     __try {
-        (reinterpret_cast<framework::CMemoryBlock*>(&message->block))->Assign(Word(&temporary.block));
+        (&message->block)->Assign(Word(&temporary.block));
     } __finally {
         temporary.Destroy();
     }

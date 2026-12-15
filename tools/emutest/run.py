@@ -31,6 +31,9 @@ the same arguments, registers and lazily-random world, and compares:
     then the stack and the callee-saved registers are not compared),
   - the probed calls (virtual, COM, API and Spec.callees) and their
     arguments, in order,
+  - calls to itself: entering the original of the function under test more
+    often than the original does is a mismatch (it would never return in the
+    game, where that address is our function);
   - faults: if both fault the case is skipped as invalid input; if only one
     faults, that's a mismatch.
 
@@ -295,10 +298,13 @@ def run_spec(machine: emu.Emulator, spec: specs.Spec, cases: int, seed: int,
                 machine.write_image(address, (value & mask).to_bytes(size, "little"))
         if case < first:
             continue  # another part of the spec runs this case
-        limit =spec.max_instructions or emu.MAX_INSTRUCTIONS
+        limit = spec.max_instructions or emu.MAX_INSTRUCTIONS
+        machine.own_address, machine.own_entries = spec.original, 0
         a = machine.call(spec.original, ecx, edx, stack_args, registers,
                          cover=(original.start, original.end), max_instructions=limit, st0=st0)
+        recursions, machine.own_entries = max(0, machine.own_entries - 1), 0
         b = machine.call(ours, ecx, edx, stack_args, registers, max_instructions=limit, st0=st0)
+        self_calls, machine.own_entries = machine.own_entries, 0
         if a.fault and b.fault and not (a.spec_error or b.spec_error):
             result["invalid"] += 1
             continue
@@ -308,6 +314,11 @@ def run_spec(machine: emu.Emulator, spec: specs.Spec, cases: int, seed: int,
             for name, value in registers.items():
                 if name != "eax" and name not in spec.changes_registers and a.saved[name] != value:
                     problem = f"{name} not preserved by the original (spec wrong?)"
+        if problem is None and self_calls > recursions:
+            # In the emulator that call runs the original's bytes and the
+            # results match; in the game it is our own function again, without
+            # end (2026-12-15: a base class's Close written as self->Close()).
+            problem = f"calls itself {self_calls} time(s), the original {recursions}"
         if problem:
             result["mismatch"] = (f"case {case}: args "
                                   f"[{', '.join(f'{x:#x}' for x in args)}]: {problem}")

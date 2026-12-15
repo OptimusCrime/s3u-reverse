@@ -223,7 +223,7 @@ std::uint32_t __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*
     ClearSyncList(self);
     for (std::uint32_t i = 0; i < self->game.playerIndex.length; ++i) {
         const std::uint32_t at = S3RE_CALL(kFixIndex, watcom::Record8Vector_FixIndex)(
-            reinterpret_cast<watcom::VectorBase*>(&self->game.playerIndex), nullptr, i);
+            &self->game.playerIndex, nullptr, i);
         InsertSorted(&gone, self->game.playerIndex.data + at * 8);
     }
     std::uint32_t id = 0;  // the stale local (see the header)

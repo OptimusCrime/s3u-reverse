@@ -241,7 +241,7 @@ S3RE_HOOK(0x00601470, Lobby_CLMMessageBlock_Copy, decltype(&Lobby_CLMMessageBloc
 // four fields).
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t other) {
     CLMMessageBlock* const from = reinterpret_cast<CLMMessageBlock*>(other);
-    Lobby_MemoryBlock_Copy(reinterpret_cast<framework::CMemoryBlock*>(&self->block), nullptr, &from->block);
+    Lobby_MemoryBlock_Copy(&self->block, nullptr, &from->block);
     self->key = from->key;
     self->firstSent = from->firstSent;
     self->resendAt = from->resendAt;

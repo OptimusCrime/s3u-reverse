@@ -194,7 +194,7 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, st
 // Purpose: Takes a child element out of a UI group (dropping the focus if
 // it had it) and redraws the group.
 std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*, std::uint32_t child) {
-    if (Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kFocus) == child) {
+    if (self->focus == child) {
         Slot<Thiscall0>(child, ui::element_slot::kKillFocus)(child, nullptr);
         const std::uintptr_t element = ElementPart(reinterpret_cast<std::uintptr_t>(self));
         Slot<Thiscall1>(element, ui::element_slot::kSetFocus)(element, nullptr, 0);
@@ -235,7 +235,7 @@ std::uint32_t __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, s
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenGroup), 0));
     Slot<Thiscall1>(child, ui::element_slot::kSetFocus)(child, nullptr, Field<std::uint32_t>(group, off::kFocus));
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kCaptured) = child;
+    self->captured = child;
     return child;
 }
 

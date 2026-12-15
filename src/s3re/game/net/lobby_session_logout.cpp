@@ -755,10 +755,10 @@ void UnwindGroupLocals(GroupStage stage, GroupEntryValue* entry, SocketAddressVa
         S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980)(copy, nullptr);
         break;
     case GroupStage::CopyDestroying:
-        reinterpret_cast<msvc6::String*>(&copy->host)->TidyFree();
+        copy->host.TidyFree();
         break;
     case GroupStage::EntryDestroying:
-        reinterpret_cast<msvc6::String*>(&entry->address.host)->TidyFree();
+        entry->address.host.TidyFree();
         return;
     }
     S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(entry, nullptr);

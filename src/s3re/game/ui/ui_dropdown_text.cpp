@@ -171,7 +171,7 @@ std::uint32_t __fastcall CDropdown_OnListSelect(CDropdown* self, void*, std::uin
     const std::uintptr_t listElement = listBox == 0 ? 0 : VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kListBoxVbPtr);
     const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + off::kGroup;
     Slot<Thiscall1>(group, ui::group_slot::kRemoveChild)(group, nullptr, static_cast<std::uint32_t>(listElement));
-    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kOpen) = 0;
+    self->open = 0;
     const std::uintptr_t items = reinterpret_cast<ui::CListBox*>(listBox)->GetItems();
     const std::uint32_t i = StringIndex(items, static_cast<std::int32_t>(index));
     const std::uint32_t item = Field<std::uint32_t>(items, 8) + i * kStringBytes;
@@ -300,9 +300,9 @@ std::uint32_t __fastcall WrongSetText(ui::CEditControl* self, void* edx, std::ui
                                                            reinterpret_cast<const msvc6::WString*>(widened));  // the local leaks
 }
 std::uint32_t __fastcall WrongSelect(CDropdown* self, void* edx, std::uint32_t list, std::uint32_t index) {
-    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kOpen) = 1;
+    self->open = 1;
     const std::uint32_t result = CDropdown_OnListSelect(reinterpret_cast<CDropdown*>(self), edx, list, index);
-    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kOpen) = 1;  // stays open
+    self->open = 1;  // stays open
     return result;
 }
 

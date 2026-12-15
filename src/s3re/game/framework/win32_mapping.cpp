@@ -400,7 +400,7 @@ std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self,
     if (mapping->file == 0) {
         return 0;
     }
-    std::uint32_t result = self->Close();
+    std::uint32_t result = reinterpret_cast<framework::CWin32Handle*>(self)->Close();  // the base class's
     void* const file = reinterpret_cast<void*>(mapping->file);
     if (file != nullptr) {
         const auto* const vtable = *static_cast<const std::uint32_t* const*>(file);

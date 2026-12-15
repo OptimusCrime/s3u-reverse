@@ -297,7 +297,7 @@ S3RE_HOOK(0x006027d0, Lobby_CLMGeneric_Equal, decltype(&Lobby_CLMGeneric_Equal),
 
 // Purpose: Compares two protocol messages byte by byte.
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* /*edx*/, const void* other) {
-    return Lobby_MemoryBlock_Equal(reinterpret_cast<framework::CMemoryBlock*>(&self->block), nullptr, &Generic(other)->block);
+    return Lobby_MemoryBlock_Equal(&self->block, nullptr, &Generic(other)->block);
 }
 
 S3RE_HOOK(0x00602190, Lobby_CLMGeneric_Destroy, SizeFn, Original_Lobby_CLMGeneric_Destroy, Lobby_CLMGeneric_Destroy);

@@ -62,6 +62,7 @@
 //   ret 0xc: the same close, then CScreenGroup::Draw 0x417480 of the group
 //   (this - 0x5b4). EAX = Draw's.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/ui_message_views.h"
 #include "game/globals.h"
@@ -570,8 +571,8 @@ void SetUpScrollBar(test::Rng& rng, std::uint8_t* buffer) {
 void SetUpDropdown(test::Rng& rng, std::uint8_t* buffer) {
     SetUpCommon(rng, buffer);
     Virtual(buffer, kObject + 4, 0, kObject + kDropdownElement);  // where the class puts it
-    Link(buffer, kObject + offsetof(CDropdown, group_vtable), kGroupTable);
-    Virtual(buffer, kObject + offsetof(CDropdown, list_vbptr), 0x10, kElements);
+    Link(buffer, kObject + offsetof(CDropdown, base.group), kGroupTable);
+    Virtual(buffer, kObject + offsetof(CDropdown, list) + 4, 0x10, kElements);
     buffer[kObject + offsetof(CDropdown, open)] = SmallByte(rng);
     Put(buffer, kObject + offsetof(CDropdown, list_height), static_cast<std::uint32_t>(rng.Range(-5, 300)));
 }

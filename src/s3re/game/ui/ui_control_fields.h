@@ -63,33 +63,6 @@ static_assert(offsetof(ScrollBarFields, scroll_functor) == 0xb4);
 static_assert(offsetof(ScrollBarFields, range) == 0x2e0);
 static_assert(offsetof(ScrollBarFields, page) == 0x2e8);
 
-struct CDropdown {
-    std::uint32_t vtable;           // 0x000
-    std::uint32_t vbptr;            // 0x004
-    std::uint8_t unk008[0x38 - 0x08];
-    std::uint32_t group_vtable;     // 0x038 the CScreenGroup part (AddChild, RemoveChild)
-    std::uint8_t unk03c[0x1c8 - 0x3c];
-    std::uint32_t list;             // 0x1c8 the drop list (a CListBox)
-    std::uint32_t list_vbptr;       // 0x1cc
-    std::uint8_t unk1d0[0x660 - 0x1d0];
-    std::uint8_t open;              // 0x660 the list is shown
-    std::uint8_t pad661[3];
-    std::int32_t list_height;       // 0x664
-
-    // <generated methods: python tools/class_methods.py gen>
-    std::uintptr_t Construct(const RECT* rect, std::uint32_t mostDerived);
-    std::uint32_t OnArrowClicked(std::uint32_t arg2);
-    std::uint32_t OnListSelect(std::uint32_t list, std::uint32_t index);
-    std::uint32_t SetEnabled(std::uint32_t enabled);
-    std::uint32_t SetItems(std::uintptr_t items);
-    std::uint32_t SetSelection(std::uint32_t index);
-    // </generated methods>
-};
-static_assert(offsetof(CDropdown, group_vtable) == 0x38);
-static_assert(offsetof(CDropdown, list_vbptr) == 0x1cc);
-static_assert(offsetof(CDropdown, open) == 0x660);
-static_assert(offsetof(CDropdown, list_height) == 0x664);
-
 struct CUpDown {
     std::uint32_t vtable;                // 0x000
     const std::int32_t* vbptr;           // 0x004 vbtable: [1] = offset of the CScreenElement part from +4
@@ -166,7 +139,6 @@ std::uint32_t __fastcall CButton_SetChecked(ButtonFields* self, void*, std::uint
 std::uint32_t __fastcall CVScrollBar_SetPosition(ScrollBarFields* self, void*, std::int32_t position);
 std::uint32_t __fastcall CVScrollBar_SetRange(ScrollBarFields* self, void*, std::int32_t position, std::int32_t range,
                                               std::int32_t page);
-std::uint32_t __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::uint32_t);
 // ui/ui_updown.cpp
 std::uint32_t __fastcall CUpDown_SetValue(CUpDown* self, void* edx, std::int32_t value);
 std::uint32_t __fastcall CUpDown_SetRange(CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
@@ -186,4 +158,3 @@ StaticFrameFields* __fastcall CStaticImage_Construct(StaticFrameFields* self, vo
 #include "game/ui/list_column_methods.h"
 #include "game/ui/up_down_methods.h"
 #include "game/ui/button_methods.h"
-#include "game/ui/dropdown_methods.h"

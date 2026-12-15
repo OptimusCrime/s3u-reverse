@@ -626,7 +626,7 @@ void CloseUnlessOpening(void* self, std::uint32_t key) {
 void HandleMessages(ReceiveFrame* f, void* block, bool haveMessages, bool updatePlayer, std::uint8_t deliver) {
     S3RE_CALL(kHandleBlockMessages, Lobby_CLobbyProtocol_HandleBlockMessages)(
         f->self, nullptr, f->key, block, reinterpret_cast<watcom::VectorBase*>(f->messages),
-        haveMessages ? 1u : 0u, updatePlayer ? 1u : 0u, reinterpret_cast<std::uint32_t*>(&f->index), deliver);
+        haveMessages ? 1u : 0u, updatePlayer ? 1u : 0u, &f->index, deliver);
 }
 
 // 0x607657..0x607729: the try block.

@@ -110,9 +110,10 @@ std::uint32_t Group(std::uintptr_t line) { return Field<std::uint32_t>(line, off
 // those that fit (and are not hidden), hides the rest, and updates the
 // scroll bar.
 std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
-    RECT& client = Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect);
-    if (Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kHeadersShown) != 0) {
-        client.top = ElementRect(reinterpret_cast<std::uintptr_t>(self)).top + Field<LONG>(reinterpret_cast<std::uintptr_t>(self), off::kHeaderHeight) + kClientInset;
+    RECT& client = self->client;
+    if (self->headers_shown != 0) {
+        client.top = ElementRect(reinterpret_cast<std::uintptr_t>(self)).top + static_cast<LONG>(self->header_height) +
+                     kClientInset;
     } else {
         client.top = ElementRect(reinterpret_cast<std::uintptr_t>(self)).top + kClientInset;
     }
@@ -153,7 +154,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
 
     const LONG bottom = client.bottom;
     if (r.bottom < bottom) {
-        const auto height = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kDefaultLineHeight);
+        const auto height = static_cast<std::int32_t>(self->default_line_height);
         const auto rest = static_cast<std::int32_t>(static_cast<std::uint32_t>(bottom) -
                                                     static_cast<std::uint32_t>(r.bottom) - 1);
         const std::int32_t more = rest / height + 1;
@@ -161,7 +162,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
         r.bottom = static_cast<LONG>(static_cast<std::uint32_t>(r.bottom) +
                                      static_cast<std::uint32_t>(more) * static_cast<std::uint32_t>(height));
     }
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kFullyVisible) = r.bottom <= bottom ? visible : visible - 1;
+    self->fully_visible_lines = r.bottom <= bottom ? visible : visible - 1;
     return self->UpdateScrollBar();
 }
 
@@ -169,7 +170,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
 // lays the view out again.
 std::uint32_t __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t height, std::uint32_t flag) {
     if (height == kDefaultHeight) {
-        height = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kDefaultLineHeight);
+        height = self->default_line_height;
     }
     const std::uint32_t newLine = LineCount(reinterpret_cast<std::uintptr_t>(self));
     LineTemporary temporary;

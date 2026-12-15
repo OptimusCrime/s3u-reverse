@@ -237,12 +237,12 @@ using Set2Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::u
 // the oldest beyond its maximum; clears the selection.
 std::uint32_t __fastcall CListBox_SetItems(ui::CListBox* self, void*, std::uintptr_t items) {
     const std::uintptr_t vector = reinterpret_cast<std::uintptr_t>(self) + list_box::kItems;
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kSelection) = kNoSelection;
+    self->selection = kNoSelection;
     if (vector != items) {
         AssignItems(vector, items);
     }
-    if (Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kMaxItems) != kNoMaximum) {
-        while (ItemCount(reinterpret_cast<std::uintptr_t>(self)) > Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kMaxItems)) {
+    if (self->max_items != kNoMaximum) {
+        while (ItemCount(reinterpret_cast<std::uintptr_t>(self)) > self->max_items) {
             const std::uint32_t length = Field<std::uint32_t>(vector, off::kVectorLength);
             if (length != 0) {
                 CallAt(kStringVectorRemoveAt)(vector, nullptr, FirstIndex(length));
@@ -261,15 +261,15 @@ std::uint32_t __fastcall CListBox_AddItem(ui::CListBox* self, void*, std::uintpt
     S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
         reinterpret_cast<watcom::PtrVector*>(vector), nullptr, static_cast<std::uint32_t>(index),
         reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(item)));
-    const std::uint32_t maximum = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kMaxItems);
+    const std::uint32_t maximum = self->max_items;
     if (maximum != kNoMaximum && ItemCount(reinterpret_cast<std::uintptr_t>(self)) > maximum) {
         RemoveFirstItem(vector);
         --index;
     }
-    UpdateRange(reinterpret_cast<std::uintptr_t>(self), Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kPosition));
+    UpdateRange(reinterpret_cast<std::uintptr_t>(self), static_cast<std::uint32_t>(self->first_visible));
     if (static_cast<std::uint8_t>(scrollTo) != 0) {
-        const std::int32_t position = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kPosition);
-        const std::int32_t page = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kPage);
+        const std::int32_t position = self->first_visible;
+        const std::int32_t page = self->visible;
         const auto end = static_cast<std::int32_t>(static_cast<std::uint32_t>(position) + static_cast<std::uint32_t>(page));
         if (index < position || index >= end) {
             const std::int32_t margin = page > kScrollMargin ? kScrollMargin : page;
@@ -284,7 +284,7 @@ std::uint32_t __fastcall CListBox_AddItem(ui::CListBox* self, void*, std::uintpt
 // Purpose: Selects an entry of a dropdown (map size, race, ...) and shows it
 // in its field.
 std::uint32_t __fastcall CDropdown_SetSelection(CDropdown* self, void*, std::uint32_t index) {
-    auto* list = reinterpret_cast<ui::CListBox*>(reinterpret_cast<std::uintptr_t>(self) + dropdown::kListBox);
+    auto* list = &self->list;
     list->SetSelection(index, 1);
     const std::uint32_t selection = list->GetSelection();
     const std::uintptr_t items = list->GetItems();
@@ -302,7 +302,7 @@ std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr
     const std::uintptr_t element = VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kElementVbPtr);
     if (count != 0) {
         const std::uint32_t height = CallAt(kGetLineHeight)(element, nullptr, kLineHeightFont);
-        Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), dropdown::kListHeight) = height * count;
+        self->list_height = height * count;
         const std::uint32_t first = InlineIndex(items, 0, kStringVectorResize, Resize::kBare);
         CallAt(kEditSetText)(reinterpret_cast<std::uintptr_t>(self) + dropdown::kEdit, nullptr, static_cast<std::uint32_t>(ItemAt(items, first)));
         return reinterpret_cast<ui::CListBox*>(list)->SetSelection(0, 1);
@@ -315,7 +315,7 @@ std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr
     CallAt(kEditSetText)(reinterpret_cast<std::uintptr_t>(self) + dropdown::kEdit, nullptr, Address(&empty));
     reinterpret_cast<msvc6::String*>(Address(&empty))->Destroy();
     const std::uint32_t height = CallAt(kGetLineHeight)(VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kElementVbPtr), nullptr, kLineHeightFont);
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), dropdown::kListHeight) = height * kEmptyListLines;
+    self->list_height = height * kEmptyListLines;
     return height;
 }
 

@@ -228,29 +228,29 @@ enum AssertStage : int {
 void UnwindAssert(int stage, AssertFrame* frame) {
     switch (stage) {
     case kFileSecondBuilt:
-        reinterpret_cast<msvc6::String*>(&frame->fileSecond)->TidyFree();
+        frame->fileSecond.TidyFree();
         [[fallthrough]];
     case kFileFirstBuilt:
-        reinterpret_cast<msvc6::String*>(&frame->fileFirst)->TidyFree();
+        frame->fileFirst.TidyFree();
         [[fallthrough]];
     case kFileBuilt:
-        reinterpret_cast<msvc6::String*>(&frame->file)->TidyFree();
+        frame->file.TidyFree();
         return;
     case kTextSecondBuilt:
-        reinterpret_cast<msvc6::String*>(&frame->textSecond)->TidyFree();
+        frame->textSecond.TidyFree();
         [[fallthrough]];
     case kTextFirstBuilt:
-        reinterpret_cast<msvc6::String*>(&frame->textFirst)->TidyFree();
+        frame->textFirst.TidyFree();
         [[fallthrough]];
     case kTextBuilt:
-        reinterpret_cast<msvc6::String*>(&frame->text)->TidyFree();
-        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->file))->Destroy();
+        frame->text.TidyFree();
+        frame->file.Destroy();
         return;
     case kThrowing:
-        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text))->Destroy();
+        frame->text.Destroy();
         [[fallthrough]];
     case kFileDone:
-        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->file))->Destroy();
+        frame->file.Destroy();
         return;
     default:
         return;
@@ -356,7 +356,7 @@ void TakeText(LobbySession* session, std::uint32_t message) {
         Address(S3RE_CALL(kGetText, Lobby_CLMMessage21_GetText)(AsPointer(message), nullptr, &local));
     volatile bool destroying = false;
     __try {
-        (reinterpret_cast<msvc6::String*>(&session->text))
+        (&session->text)
             ->AssignSubstr(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), 0,
                            msvc6::detail::Npos());
         destroying = true;
@@ -643,14 +643,14 @@ enum FindStage : int {
 void UnwindFind(int stage, FindFrame* frame) {
     switch (stage) {
     case kFirstBBuilt:
-        reinterpret_cast<msvc6::String*>(&frame->firstB)->TidyFree();
+        frame->firstB.TidyFree();
         [[fallthrough]];
     case kFirstABuilt:
-        reinterpret_cast<msvc6::String*>(&frame->firstA)->TidyFree();
+        frame->firstA.TidyFree();
         [[fallthrough]];
     case kFirstBuilt:
     case kErasingFirst:
-        reinterpret_cast<msvc6::String*>(&frame->first)->TidyFree();
+        frame->first.TidyFree();
         return;
     case kGroupBuilt:
         reinterpret_cast<lobby::Group*>(frame->group)->Destroy();
@@ -659,21 +659,21 @@ void UnwindFind(int stage, FindFrame* frame) {
         S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(frame->entry, nullptr);
         [[fallthrough]];
     case kSecondDone:
-        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->second))->Destroy();
-        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->first))->Destroy();
+        frame->second.Destroy();
+        frame->first.Destroy();
         return;
     case kSecondBBuilt:
-        reinterpret_cast<msvc6::String*>(&frame->secondB)->TidyFree();
+        frame->secondB.TidyFree();
         [[fallthrough]];
     case kSecondABuilt:
-        reinterpret_cast<msvc6::String*>(&frame->secondA)->TidyFree();
+        frame->secondA.TidyFree();
         [[fallthrough]];
     case kSecondBuilt:
     case kErasingSecond:
-        reinterpret_cast<msvc6::String*>(&frame->second)->TidyFree();
+        frame->second.TidyFree();
         [[fallthrough]];
     case kFirstDone:
-        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->first))->Destroy();
+        frame->first.Destroy();
         return;
     default:
         return;
@@ -686,15 +686,15 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t messa
     const char* const empty = texts::kEmpty.c_str();
     if (firstByTidy) {  // vf21: _Tidy(false) (its allocator byte an uninitialized frame byte)
         frame->first.allocator = allocator;
-        reinterpret_cast<msvc6::String*>(&frame->first)->Tidy(0);
+        frame->first.Tidy(0);
     } else {
-        reinterpret_cast<msvc6::String*>(&frame->first)->Default(reinterpret_cast<const std::uint8_t*>(&allocator));
+        frame->first.Default(reinterpret_cast<const std::uint8_t*>(&allocator));
     }
     *stage = kFirstBuilt;
     AssignThroughTemporaries(&frame->first, &frame->firstA, &frame->firstB, empty, 0, true, kFirstABuilt,
                              kFirstBBuilt, kFirstBuilt, stage);
     *stage = kFirstDone;
-    reinterpret_cast<msvc6::String*>(&frame->second)->Default(reinterpret_cast<const std::uint8_t*>(&allocator));
+    frame->second.Default(reinterpret_cast<const std::uint8_t*>(&allocator));
     *stage = kSecondBuilt;
     AssignThroughTemporaries(&frame->second, &frame->secondA, &frame->secondB, empty, 0, true, kSecondABuilt,
                              kSecondBBuilt, kSecondBuilt, stage);
@@ -724,13 +724,13 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t messa
     *stage = kSecondDone;
     reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset))->Destroy();
     *stage = kErasingSecond;
-    reinterpret_cast<msvc6::String*>(&frame->second)->Erase(0, msvc6::detail::Npos());
+    frame->second.Erase(0, msvc6::detail::Npos());
     *stage = kFirstDone;
-    reinterpret_cast<msvc6::String*>(&frame->second)->Tidy(1);
+    frame->second.Tidy(1);
     *stage = kErasingFirst;
-    reinterpret_cast<msvc6::String*>(&frame->first)->Erase(0, msvc6::detail::Npos());
+    frame->first.Erase(0, msvc6::detail::Npos());
     *stage = kFindNone;
-    reinterpret_cast<msvc6::String*>(&frame->first)->Tidy(1);
+    frame->first.Tidy(1);
 }
 
 // The index of the group with the message's id (read by ReadMessageDword) in the session's groups
@@ -929,25 +929,25 @@ enum UpdateStage : int {
 void UnwindUpdate(int stage, UpdateFrame* frame, const UpdateReaders& readers) {
     switch (stage) {
     case kErasingText1:
-        reinterpret_cast<msvc6::String*>(&frame->text1)->TidyFree();
-        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text2))->Destroy();
-        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text3))->Destroy();
+        frame->text1.TidyFree();
+        frame->text2.Destroy();
+        frame->text3.Destroy();
         break;
     case kErasingText2:
-        reinterpret_cast<msvc6::String*>(&frame->text2)->TidyFree();
-        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text3))->Destroy();
+        frame->text2.TidyFree();
+        frame->text3.Destroy();
         break;
     case kErasingText3:
-        reinterpret_cast<msvc6::String*>(&frame->text3)->TidyFree();
+        frame->text3.TidyFree();
         break;
     case kText1Built:
-        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text1))->Destroy();
+        frame->text1.Destroy();
         [[fallthrough]];
     case kText2Built:
-        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text2))->Destroy();
+        frame->text2.Destroy();
         [[fallthrough]];
     case kText3Built:
-        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text3))->Destroy();
+        frame->text3.Destroy();
         break;
     case kCopyBuilt:
     case kGotBuilt:
@@ -997,17 +997,17 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, watcom::VectorBase* groups, std
         AsPointer(group), AsPointer(field), count);
     const std::uint32_t npos = msvc6::detail::Npos();
     *stage = kErasingText1;
-    reinterpret_cast<msvc6::String*>(&frame->text1)->Erase(0, npos);
+    frame->text1.Erase(0, npos);
     *stage = kText2Built;
-    reinterpret_cast<msvc6::String*>(&frame->text1)->Tidy(1);
+    frame->text1.Tidy(1);
     *stage = kErasingText2;
-    reinterpret_cast<msvc6::String*>(&frame->text2)->Erase(0, npos);
+    frame->text2.Erase(0, npos);
     *stage = kText3Built;
-    reinterpret_cast<msvc6::String*>(&frame->text2)->Tidy(1);
+    frame->text2.Tidy(1);
     *stage = kErasingText3;
-    reinterpret_cast<msvc6::String*>(&frame->text3)->Erase(0, npos);
+    frame->text3.Erase(0, npos);
     *stage = readers.copyGroup ? kCopyBuilt : kGotBuilt;
-    reinterpret_cast<msvc6::String*>(&frame->text3)->Tidy(1);
+    frame->text3.Tidy(1);
     if (readers.copyGroup) {
         *stage = kGotBuilt;
         reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset))->Destroy();
@@ -1199,9 +1199,9 @@ enum RemoveStage : int { kRemoveNone = -1, kRemoveFirst = 28, kRemoveSecond = 29
 void RemoveFromParentSteps(RemoveFrame* frame, watcom::VectorBase* groups, std::uint32_t index,
                            std::uint32_t message, volatile int* stage) {
     const char* const empty = texts::kEmpty.c_str();
-    reinterpret_cast<msvc6::String*>(&frame->first)->FromChars(reinterpret_cast<const char*>(empty), kAllChars);
+    frame->first.FromChars(reinterpret_cast<const char*>(empty), kAllChars);
     *stage = kRemoveFirst;
-    reinterpret_cast<msvc6::String*>(&frame->second)->FromChars(reinterpret_cast<const char*>(empty), kAllChars);
+    frame->second.FromChars(reinterpret_cast<const char*>(empty), kAllChars);
     *stage = kRemoveSecond;
     const std::uint32_t entry =
         Address(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(frame->entry, nullptr));
@@ -1220,9 +1220,9 @@ void RemoveFromParentSteps(RemoveFrame* frame, watcom::VectorBase* groups, std::
     *stage = kRemoveSecond;
     reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset))->Destroy();
     *stage = kRemoveFirst;
-    reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->second))->Destroy();
+    frame->second.Destroy();
     *stage = kRemoveNone;
-    reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->first))->Destroy();
+    frame->first.Destroy();
 }
 
 void RemoveFromParent(watcom::VectorBase* groups, std::uint32_t index, std::uint32_t message) {

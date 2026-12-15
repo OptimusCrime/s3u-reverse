@@ -234,7 +234,7 @@ void AssignLocal(CUDPSession* session, SocketAddress* temporary) {
 // then the local address's host name (0x411980).
 void DestroyMembersOnUnwind(CUDPSession* session) {
     S3RE_CALL(kSendersDestroy, watcom::VectorDestructor_5f3de0)(
-        reinterpret_cast<watcom::VectorBase*>(&session->senders), nullptr);
+        &session->senders, nullptr);
     S3RE_CALL(kDestroyHostName, DestroyStringMember14_411980)(&session->local, nullptr);
 }
 

@@ -156,13 +156,6 @@ constexpr int kExitFailure = -1;
 
 constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
-// Win32::CRegistryKey: its vtable and the HKEY (0: none open).
-struct RegistryKey {
-    std::uint32_t vtable;
-    std::uint32_t hkey;
-};
-static_assert(sizeof(RegistryKey) == 8);
-
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 template <typename Target, typename... Args>
@@ -199,11 +192,11 @@ void Assign(String* target, const String* source) {
 const String* ValueName(const String& name) { return &name; }
 
 // The by-value string argument of SetString (the callee destroys it).
-void SetString(const RegistryKey* key, const String& name, const String& value) {
+void SetString(const framework::CRegistryKey* key, const String& name, const String& value) {
     using Fn = std::uint32_t(__fastcall*)(const void*, void*, const String*, String, std::uint32_t);
     S3RE_CALL_AS(kSetString, Win32_CRegistryKey_SetString, Fn)(key, nullptr, ValueName(name), value, 0);
 }
-void SetText(const RegistryKey* key, const String& name, const char* text) {
+void SetText(const framework::CRegistryKey* key, const String& name, const char* text) {
     String value{};
     value.FromChars(text, 0xFFFFFFFFu);
     SetString(key, name, value);
@@ -222,7 +215,7 @@ int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
 // target = key's value `name` (QueryString's result in a temporary that
 // is assigned, then erased and freed; ~string when the assignment throws,
 // _Tidy_free while it is erased: the original's unwind actions).
-void ReadString(const RegistryKey* key, const String& name, String* target) {
+void ReadString(const framework::CRegistryKey* key, const String& name, String* target) {
     String temp{};
     CallThis(S3RE_CALL(kQueryString, Win32_CRegistryKey_QueryString), key, Word(&temp), Word(ValueName(name)));
     __try {
@@ -246,8 +239,8 @@ void ReadString(const RegistryKey* key, const String& name, String* target) {
 struct Runner {
     void* self;
     String fileName;      // the patch's file (in the game folder)
-    RegistryKey patches;  // the patches' key
-    RegistryKey patch;    // one patch's sub key
+    framework::CRegistryKey patches;  // the patches' key
+    framework::CRegistryKey patch;    // one patch's sub key
     String keyName;       // its name
     String folder;        // a copy of g_gameFolder
     String convertValue;  // the "Convert" value
@@ -260,13 +253,11 @@ struct Runner {
 // 0x407d15..0x407e25: the first try block's body.
 void ReadPatchSettings(Runner* r) {
     r->inPatch = 0;
-    if (AlOf(reinterpret_cast<framework::CRegistryKey*>(&r->patches)
-                 ->ValueExists(Word(CStr(&g_patchInPatchValueName.get()))))) {
-        r->inPatch = reinterpret_cast<framework::CRegistryKey*>(&r->patches)
-                         ->QueryDword(Word(ValueName(g_patchInPatchValueName)));
+    if (AlOf(r->patches.ValueExists(Word(CStr(&g_patchInPatchValueName.get()))))) {
+        r->inPatch = r->patches
+                         .QueryDword(Word(ValueName(g_patchInPatchValueName)));
     }
-    if (!AlOf(reinterpret_cast<framework::CRegistryKey*>(&r->patches)
-                  ->ValueExists(Word(CStr(&g_patchConvertValueName.get()))))) {
+    if (!AlOf(r->patches.ValueExists(Word(CStr(&g_patchConvertValueName.get()))))) {
         return;
     }
     ReadString(&r->patches, g_patchConvertValueName, &r->convertValue);
@@ -281,17 +272,16 @@ void ReadPatchSettings(Runner* r) {
 void OpenCurrentPatch(Runner* r) {
     ReadString(&r->patches, g_patchKeyNameValueName, &r->keyName);
     const char* const name = CStr(&r->keyName);
-    reinterpret_cast<framework::CRegistryKey*>(&r->patch)->Open(
-        CallThis(S3RE_CALL(kKeyHandle, Folded_GetMember4), &r->patches), Word(name), kKeyAllAccess);
+    r->patch.Open(CallThis(S3RE_CALL(kKeyHandle, Folded_GetMember4), &r->patches), Word(name), kKeyAllAccess);
     ReadString(&r->patch, g_patchFileValueName, &r->fileName);
 }
 
 // 0x407f3e..0x407fe3 and 0x40819f..0x4081fa.
 void CheckCurrentPatch(Runner* r) {
-    if (static_cast<std::int32_t>(reinterpret_cast<framework::CRegistryKey*>(&r->patch)->QueryDword(
-            Word(ValueName(g_patchValue7a7758Name)))) == g_versionNumber.get()) {
-        reinterpret_cast<framework::CRegistryKey*>(&r->patch)->SetDword(Word(ValueName(g_patchDoneValueName)), 1);
-        reinterpret_cast<framework::CRegistryKey*>(&r->patches)->SetDword(Word(ValueName(g_patchInPatchValueName)), 0);
+    if (static_cast<std::int32_t>(r->patch.QueryDword(Word(ValueName(g_patchValue7a7758Name)))) ==
+        g_versionNumber.get()) {
+        r->patch.SetDword(Word(ValueName(g_patchDoneValueName)), 1);
+        r->patches.SetDword(Word(ValueName(g_patchInPatchValueName)), 0);
         SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
         String path{};
         CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &path, &g_gameFolder.get(), &r->fileName);
@@ -311,7 +301,7 @@ void CheckCurrentPatch(Runner* r) {
         return;
     }
     r->inPatch = 0;
-    reinterpret_cast<framework::CRegistryKey*>(&r->patches)->SetDword(Word(ValueName(g_patchInPatchValueName)), 0);
+    r->patches.SetDword(Word(ValueName(g_patchInPatchValueName)), 0);
     SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
     CallThis(S3RE_CALL(kDeleteDonePatchKeys, CConsoleThread_DeleteDonePatchKeys), r->self, Word(&r->patches));
 }
@@ -321,11 +311,11 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
     if (number == 0 || number >= r->lastIndex) {
         return;
     }
-    if (reinterpret_cast<framework::CRegistryKey*>(&r->patch)->QueryDword(Word(ValueName(g_patchDoneValueName))) != 0) {
+    if (r->patch.QueryDword(Word(ValueName(g_patchDoneValueName))) != 0) {
         return;
     }
     ReadString(&r->patch, g_patchFileValueName, nullptr);
-    reinterpret_cast<framework::CRegistryKey*>(&r->patch)->QueryDword(Word(ValueName(g_patchValue7a7758Name)));
+    r->patch.QueryDword(Word(ValueName(g_patchValue7a7758Name)));
     r->lastIndex = number;
     ReadString(&r->patch, g_patchFileValueName, &r->fileName);
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
@@ -355,24 +345,23 @@ bool TryCHResult(Body body) {
 
 // 0x408042..0x408074: patch = patches.GetSubKey(index), through a temporary.
 void OpenSubKey(Runner* r, std::uint32_t index) {
-    RegistryKey temp{};
-    reinterpret_cast<framework::CRegistryKey*>(&r->patches)->GetSubKey(Word(&temp), index);
+    framework::CRegistryKey temp{};
+    r->patches.GetSubKey(Word(&temp), index);
     __try {
-        reinterpret_cast<framework::CRegistryKey*>(&r->patch)->Assign(Word(&temp));
+        r->patch.Assign(Word(&temp));
     } __finally {
-        reinterpret_cast<framework::CRegistryKey*>(&temp)->Destroy();
+        temp.Destroy();
     }
 }
 
 // 0x407ff8..0x408264: the lowest-numbered patch not installed yet.
 void FindPendingPatch(Runner* r) {
     const std::int32_t count =
-        static_cast<std::int32_t>(reinterpret_cast<framework::CRegistryKey*>(&r->patches)->GetSubKeyCount());
+        static_cast<std::int32_t>(r->patches.GetSubKeyCount());
     for (std::int32_t i = 0; i < count; ++i) {
         char name[kKeyNameBytes];
         std::uint32_t size = kKeyNameBytes;
-        if (!AlOf(reinterpret_cast<framework::CRegistryKey*>(&r->patches)
-                      ->EnumKey(i, Word(name), Word(&size), 0, 0, 0))) {
+        if (!AlOf(r->patches.EnumKey(i, Word(name), Word(&size), 0, 0, 0))) {
             continue;
         }
         const auto number = static_cast<std::uint32_t>(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(name));
@@ -437,7 +426,7 @@ using ExeclFn = int(__cdecl*)(const char*, ...);
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, int(__cdecl*)(char*, const char*, int))(text, texts::kIntFormat,
                                                                                        r->convertNumber);
     SetText(&r->patches, g_patchConvertValueName, text);
-    reinterpret_cast<framework::CRegistryKey*>(&r->patches)->Close();
+    r->patches.Close();
     GameDebugLog(texts::kPatchStartConvert);
     Assign(&r->folder, &g_gameFolder.get());
     char number[kNumberBytes];
@@ -469,13 +458,13 @@ using ExeclFn = int(__cdecl*)(const char*, ...);
 
 // 0x408743..0x408cb3: the patch through Update.exe; the game ends.
 [[noreturn]] void RunPatch(Runner* r) {
-    reinterpret_cast<framework::CRegistryKey*>(&r->patches)
-        ->SetDword(Word(ValueName(g_patchInPatchValueName)), r->inPatch + 1);
+    r->patches
+        .SetDword(Word(ValueName(g_patchInPatchValueName)), r->inPatch + 1);
     String keyName{};
     keyName.FromSubstrDefault(&r->keyName, 0, 0xFFFFFFFFu);
     SetString(&r->patches, g_patchKeyNameValueName, keyName);
     SetText(&r->patches, g_patchConvertValueName, texts::kOneText);
-    reinterpret_cast<framework::CRegistryKey*>(&r->patches)->Close();
+    r->patches.Close();
     Assign(&r->folder, &g_gameFolder.get());
     String target{};
     CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &target, &r->folder, &r->fileName);
@@ -523,8 +512,8 @@ void RunWithLocals(Runner* r) {
     if (g_optionNoPatch.get() != 0) {
         return;
     }
-    reinterpret_cast<framework::CRegistryKey*>(&r->patches)
-        ->Create(kHkeyLocalMachine, Word(CStr(&g_patchesKeyPath.get())), 0, 0, kKeyAllAccess, 0, 0);
+    r->patches
+        .Create(kHkeyLocalMachine, Word(CStr(&g_patchesKeyPath.get())), 0, 0, kKeyAllAccess, 0, 0);
     TryCHResult([r] { ReadPatchSettings(r); });
     if (r->inPatch != 0 && !TryCHResult([r] { OpenCurrentPatch(r); })) {
         r->inPatch = 0;
@@ -688,73 +677,73 @@ std::uint32_t PatchStep(std::initializer_list<std::uint32_t> words, bool mayThro
     return h;
 }
 
-std::uint32_t __fastcall FakeKeyConstruct(RegistryKey* self, void*) {
+std::uint32_t __fastcall FakeKeyConstruct(framework::CRegistryKey* self, void*) {
     PatchStep({1, N(self)});
     self->vtable = 0x4b455931u;
-    self->hkey = 0;
+    self->key = 0;
     return Word(self);
 }
-std::uint32_t __fastcall FakeKeyDestruct(RegistryKey* self, void*) {
-    return PatchStep({2, N(self), self->vtable, self->hkey});
+std::uint32_t __fastcall FakeKeyDestruct(framework::CRegistryKey* self, void*) {
+    return PatchStep({2, N(self), self->vtable, self->key});
 }
-std::uint32_t __fastcall FakeKeyCreate(RegistryKey* self, void*, std::uint32_t parent, const char* path,
+std::uint32_t __fastcall FakeKeyCreate(framework::CRegistryKey* self, void*, std::uint32_t parent, const char* path,
                                        std::uint32_t a, std::uint32_t b, std::uint32_t access, std::uint32_t c,
                                        std::uint32_t d) {
     const std::uint32_t h = PatchStep({3, N(self), parent, TextHash(path), a, b, access, c, d}, true);
-    self->hkey = h | 1;
+    self->key = h | 1;
     return h;
 }
-std::uint32_t __fastcall FakeKeyOpen(RegistryKey* self, void*, std::uint32_t parent, const char* name,
+std::uint32_t __fastcall FakeKeyOpen(framework::CRegistryKey* self, void*, std::uint32_t parent, const char* name,
                                      std::uint32_t access) {
     const std::uint32_t h = PatchStep({4, N(self), parent, TextHash(name), access}, true);
-    self->hkey = h | 2;
+    self->key = h | 2;
     return h;
 }
-std::uint32_t __fastcall FakeKeyClose(RegistryKey* self, void*) {
-    return PatchStep({5, N(self), self->hkey}, true);
+std::uint32_t __fastcall FakeKeyClose(framework::CRegistryKey* self, void*) {
+    return PatchStep({5, N(self), self->key}, true);
 }
-std::uint32_t __fastcall FakeKeyAssign(RegistryKey* self, void*, const RegistryKey* other) {
-    PatchStep({6, N(self), N(other), other->hkey}, true);
-    self->hkey = other->hkey;
+std::uint32_t __fastcall FakeKeyAssign(framework::CRegistryKey* self, void*, const framework::CRegistryKey* other) {
+    PatchStep({6, N(self), N(other), other->key}, true);
+    self->key = other->key;
     return Word(self);
 }
-std::uint32_t __fastcall FakeValueExists(RegistryKey* self, void*, const char* name) {
-    const std::uint32_t h = PatchStep({7, N(self), self->hkey, TextHash(name)}, true);
+std::uint32_t __fastcall FakeValueExists(framework::CRegistryKey* self, void*, const char* name) {
+    const std::uint32_t h = PatchStep({7, N(self), self->key, TextHash(name)}, true);
     return h % 4 == 0 ? (h & 0xffffff00u) : (h | 1);
 }
-std::uint32_t __fastcall FakeQueryDword(RegistryKey* self, void*, const String* name) {
-    const std::uint32_t h = PatchStep({8, N(self), self->hkey, N(name)}, true);
+std::uint32_t __fastcall FakeQueryDword(framework::CRegistryKey* self, void*, const String* name) {
+    const std::uint32_t h = PatchStep({8, N(self), self->key, N(name)}, true);
     if (name == &g_patchValue7a7758Name.get() && h % 3 != 0) {
         return static_cast<std::uint32_t>(g_versionNumber.get());
     }
     return h % 3 == 0 ? h : h % 3 - 1;  // mostly 0 or 1
 }
-String* __fastcall FakeQueryString(RegistryKey* self, void*, String* result, const String* name) {
-    const std::uint32_t h = PatchStep({9, N(self), self->hkey, N(name)}, true);
+String* __fastcall FakeQueryString(framework::CRegistryKey* self, void*, String* result, const String* name) {
+    const std::uint32_t h = PatchStep({9, N(self), self->key, N(name)}, true);
     static const char* const kValues[] = {"0", "1", "2", "3", "4", "", "patch01.exe", "17", "x", "-1"};
     const char* text = kValues[h % 10];
     result->allocator = 0;
     msvc6::String_FromChars(result, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
     return result;
 }
-std::uint32_t __fastcall FakeSetDword(RegistryKey* self, void*, const String* name, std::uint32_t value) {
-    return PatchStep({10, N(self), self->hkey, N(name), value}, true);
+std::uint32_t __fastcall FakeSetDword(framework::CRegistryKey* self, void*, const String* name, std::uint32_t value) {
+    return PatchStep({10, N(self), self->key, N(name), value}, true);
 }
-std::uint32_t __fastcall FakeSetString(RegistryKey* self, void*, const String* name, String value,
+std::uint32_t __fastcall FakeSetString(framework::CRegistryKey* self, void*, const String* name, String value,
                                        std::uint32_t expand) {
     std::uint32_t h = 0;
     __try {
-        h = PatchStep({11, N(self), self->hkey, N(name), TextHash(CStr(&value)), value.len, expand}, true);
+        h = PatchStep({11, N(self), self->key, N(name), TextHash(CStr(&value)), value.len, expand}, true);
     } __finally {
         framework::EraseAndFree(&value);  // the by-value argument dies in the callee
     }
     return h;
 }
-std::uint32_t __fastcall FakeSubKeyCount(RegistryKey* self, void*) {
-    PatchStep({12, N(self), self->hkey}, true);
+std::uint32_t __fastcall FakeSubKeyCount(framework::CRegistryKey* self, void*) {
+    PatchStep({12, N(self), self->key}, true);
     return g_patchCase.subKeys;
 }
-std::uint32_t __fastcall FakeEnumKey(RegistryKey* self, void*, std::uint32_t index, char* name, std::uint32_t* size,
+std::uint32_t __fastcall FakeEnumKey(framework::CRegistryKey* self, void*, std::uint32_t index, char* name, std::uint32_t* size,
                                      std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     const std::uint32_t h = PatchStep({13, N(self), index, *size, a, b, c}, true);
     if (h % 7 == 0) {
@@ -765,14 +754,14 @@ std::uint32_t __fastcall FakeEnumKey(RegistryKey* self, void*, std::uint32_t ind
     *size = static_cast<std::uint32_t>(std::strlen(name));
     return h | 1;
 }
-RegistryKey* __fastcall FakeGetSubKey(RegistryKey* self, void*, RegistryKey* result, std::uint32_t index) {
+framework::CRegistryKey* __fastcall FakeGetSubKey(framework::CRegistryKey* self, void*, framework::CRegistryKey* result, std::uint32_t index) {
     const std::uint32_t h = PatchStep({14, N(self), index}, true);
     result->vtable = 0x4b455932u;
-    result->hkey = h;
+    result->key = h;
     return result;
 }
-void __fastcall FakeDeleteDonePatchKeys(void* self, void*, const RegistryKey* key) {
-    PatchStep({15, N(self), N(key), key->hkey}, true);
+void __fastcall FakeDeleteDonePatchKeys(void* self, void*, const framework::CRegistryKey* key) {
+    PatchStep({15, N(self), N(key), key->key}, true);
 }
 void __fastcall FakeThrowWin32Error(const char* expression, const char* file, std::uint32_t line, std::uint32_t code,
                                     const String* location) {

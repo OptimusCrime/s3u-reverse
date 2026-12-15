@@ -1782,6 +1782,10 @@ class Emulator:
         self.undo: dict[int, int] | None = None  # address -> byte before this run's first write
         self.blocks: set[tuple[int, int]] = set()  # executed (start, size) in cover_range
         self.cover_range = (0, 0)
+        # How often a run enters the original function under test (run_spec):
+        # ours must not call itself where the original calls something else.
+        self.own_address = 0
+        self.own_entries = 0
 
         self.uc.hook_add(UC_HOOK_MEM_READ, self._on_read, begin=WORLD_BASE,
                          end=WORLD_BASE + WORLD_SIZE - 1)
@@ -2221,6 +2225,8 @@ class Emulator:
         uc.emu_stop()
 
     def _on_block(self, uc, address, size, user_data):
+        if address == self.own_address:
+            self.own_entries += 1
         low, high = self.cover_range
         if low <= address < high:
             self.blocks.add((address, size))

@@ -297,15 +297,15 @@ void __fastcall CListView_SetSelection(ui::CListView* self, void*, std::uint32_t
     if (line != kNoLine && Field<std::uint8_t>(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line), off::kLineHidden) != 0) {
         line = kNoLine;
     }
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kSelection) = line;
-    if (Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kNoHighlight) == 0 && line != kNoLine) {
+    self->selection = line;
+    if (self->highlight_selection == 0 && line != kNoLine) {
         for (std::uint32_t column = 0; column < ColumnCount(reinterpret_cast<std::uintptr_t>(self)); ++column) {
             if (Type(ColumnBare(reinterpret_cast<std::uintptr_t>(self), column)) == kStaticTextColumn) {
                 HighlightLine(reinterpret_cast<std::uintptr_t>(self), column, 1);
             }
         }
     }
-    const auto listener = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kSelectListener);
+    const auto listener = self->selection_listener;
     if (listener != 0) {
         Notify(listener, reinterpret_cast<std::uintptr_t>(self), Selection(reinterpret_cast<std::uintptr_t>(self)));
     }
@@ -327,7 +327,7 @@ void __fastcall CListView_OnCellClicked(ui::CListView* self, void*, std::uint32_
             break;
         }
     }
-    const auto listener = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kCellListener);
+    const auto listener = self->cell_listener;
     if (listener != 0) {
         Notify(listener, reinterpret_cast<std::uintptr_t>(self), line, column);
     }
@@ -457,13 +457,13 @@ void __fastcall CListView_RemoveLine(ui::CListView* self, void*, std::uint32_t l
     for (std::uint32_t column = 0; column < ColumnCount(reinterpret_cast<std::uintptr_t>(self)); ++column, ++key) {
         DeleteCell(reinterpret_cast<std::uintptr_t>(self), key);
     }
-    auto& top = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTopLine);
+    auto& top = self->top_line;
     if (top == static_cast<std::int32_t>(line)) {
         const auto above = static_cast<std::int32_t>(static_cast<std::uint32_t>(top) - 1);
         top = above > 0 ? above : 0;
     }
-    if (Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kSelection) >= static_cast<std::int32_t>(line)) {
-        Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kSelection) = kNoLine;
+    if (self->selection >= static_cast<std::int32_t>(line)) {
+        self->selection = kNoLine;
     }
     const auto group = Field<std::uint32_t>(LineBare(reinterpret_cast<std::uintptr_t>(self), line), off::kLineGroup);
     const std::uintptr_t groupElement = group == 0 ? 0 : VirtualBase(group, off::kElementVbPtr);
@@ -817,9 +817,9 @@ void __fastcall WrongFrame(ui::CListView* self, void* edx, std::uint32_t line, s
     CListView_SetCellFrame(self, edx, line, column, b, a, c);  // a and b swapped
 }
 void __fastcall WrongSelect(ui::CListView* self, void* edx, std::uint32_t line) {
-    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kNoHighlight) ^= 1;  // the highlight flag inverted
+    self->highlight_selection ^= 1;  // the highlight flag inverted
     CListView_SetSelection(self, edx, line);
-    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kNoHighlight) ^= 1;
+    self->highlight_selection ^= 1;
 }
 void __fastcall WrongClicked(ui::CListView* self, void* edx, std::uint32_t cell) {
     CListView_OnCellClicked(self, edx, cell + 1);
@@ -839,7 +839,7 @@ void __fastcall WrongRemoveColumn(ui::CListView* self, void* edx, std::uint32_t 
     CListView_RemoveColumn(self, edx, column + 1);
 }
 void __fastcall WrongRemoveLine(ui::CListView* self, void* edx, std::uint32_t line) {
-    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kSelection) -= 1;  // the selection compared one lower
+    self->selection -= 1;  // the selection compared one lower
     CListView_RemoveLine(self, edx, line);
 }
 

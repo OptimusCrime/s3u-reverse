@@ -247,7 +247,7 @@ std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/
 // unless it is one already, or removes it.
 std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* /*edx*/, std::uint32_t show,
                                                std::uint32_t child) {
-    const auto& children = Field<watcom::PtrVector>(reinterpret_cast<std::uintptr_t>(self), 0x0c);
+    const auto& children = self->children;
     const auto vector = reinterpret_cast<std::uintptr_t>(&children);
     if (show != 0) {
         if (children.length != 0) {
@@ -278,7 +278,7 @@ std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/
         return Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), displacement + 4 + 8 + field);
     };
     const bool scrollBarShown =
-        Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), 0x3f1) != 0 && Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 0x434) > Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 0x414);
+        self->scroll_bar_allowed != 0 && self->items.length > static_cast<std::uint32_t>(self->visible);
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x3fc) = elementRect(0) + kTextInset;
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x400) = elementRect(4) + kTextInset;
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x404) = elementRect(8) - (scrollBarShown ? kScrollBarSpace : kTextInset);
@@ -291,15 +291,14 @@ std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/
 
 // Purpose: Removes all items of a list box.
 std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* /*edx*/) {
-    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x418) = -1;  // no selection
-    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(reinterpret_cast<std::uintptr_t>(self) + 0x420),
-                                                                nullptr, 0);
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 0x434) = 0;
-    if (Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), 0x3f0) == 0) {
-        Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 0x40c) = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 0x434);
+    self->selection = -1;  // no selection
+    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(&self->items, nullptr, 0);
+    self->items.length = 0;
+    if (self->fixed_range == 0) {
+        self->range = self->items.length;
     }
     S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<ScrollBarFields*>(reinterpret_cast<std::uintptr_t>(self) + 0xc0), nullptr, 0,
-                                                     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x40c), Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x414));
+                                                     self->range, self->visible);
     return self->UpdateLayout();
 }
 

@@ -208,7 +208,7 @@ std::uint32_t __fastcall CListView_SelectLine(ui::CListView* self, void*, std::u
 // Purpose: Selects an item of a list box (-1: none) and optionally scrolls it into view.
 std::uint32_t __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t index,
                                                std::uint32_t ensureVisible) {
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListBoxSelection) = index;
+    self->selection = index;
     if (static_cast<std::uint8_t>(ensureVisible) != 0) {
         EnsureVisible(reinterpret_cast<std::uintptr_t>(self), off::kListBoxSelection, off::kListBoxTop, off::kListBoxVisible,
                       [&](std::uint32_t top) { reinterpret_cast<ui::CTextView*>(self)->ScrollTo(top); });
@@ -221,7 +221,7 @@ std::uint32_t __fastcall CListBox_SelectString(ui::CListBox* self, void*, std::u
                                                std::uint32_t ensureVisible) {
     std::uint32_t index = 0;
     std::uint32_t found = 0;
-    if (Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListBoxItemCount) != 0) {
+    if (self->items.length != 0) {
         const std::uintptr_t items = reinterpret_cast<std::uintptr_t>(self) + off::kListBoxItems;
         const auto indexAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&index));
         found = Slot<Thiscall3>(items, kVectorFind)(items, nullptr, text, 1, indexAddress);

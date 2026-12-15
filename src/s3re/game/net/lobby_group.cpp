@@ -336,10 +336,10 @@ void BuildVector(Group* group, std::uint32_t offset, std::uintptr_t bareConstruc
 void BuildGroup(Group* group, volatile std::int32_t* state) {
     group->id = 0;
     group->name.allocator = 0;  // an uninitialized byte in the original
-    (reinterpret_cast<msvc6::String*>(&group->name))->Tidy(0);
+    (&group->name)->Tidy(0);
     *state = 0;
     group->text18.allocator = 0;
-    (reinterpret_cast<msvc6::String*>(&group->text18))->Tidy(0);
+    (&group->text18)->Tidy(0);
     *state = 1;
     group->unk28 = 0;
     group->unk2c = 0;
@@ -395,10 +395,10 @@ std::uint32_t DestroyGroup(Group* group, volatile std::int32_t* state) {
     msvc6::String_Split(&group->text18, nullptr);
     msvc6::detail::Erase(&group->text18, 0, msvc6::detail::Npos());
     *state = 0;
-    (reinterpret_cast<msvc6::String*>(&group->text18))->Tidy(1);
+    (&group->text18)->Tidy(1);
     // The name.
     *state = 10;
-    (reinterpret_cast<msvc6::String*>(&group->name))->Erase(0, msvc6::detail::Npos());
+    (&group->name)->Erase(0, msvc6::detail::Npos());
     return msvc6::detail::TidyFreeReturningEax(&group->name);
 }
 

@@ -182,7 +182,7 @@ GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
     self->map_name.allocator = kFrameAllocator;
     msvc6::detail::Clear(&self->map_name);
     S3RE_CALL(kTeamVectorConstruct, watcom::BareVectorConstructor_437c90)(
-        reinterpret_cast<watcom::VectorBase*>(&self->teams), nullptr, kInitialCapacity);
+        &self->teams, nullptr, kInitialCapacity);
     self->teams.length = 0;
     self->teams.grow = kGrowStep;
     self->teams.vtable = vtables::kWCValSortedVector_CTeam;

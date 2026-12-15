@@ -274,7 +274,7 @@ S3RE_HOOK(0x006045a0, Lobby_CLMGeneric_CopyConstruct, This1Fn, Original_Lobby_CL
 // Purpose: Copy constructor of a protocol message.
 std::uint32_t __fastcall Lobby_CLMGeneric_CopyConstruct(void* self, void* /*edx*/, std::uint32_t other) {
     CLMGeneric* const message = static_cast<CLMGeneric*>(self);
-    (reinterpret_cast<framework::CMemoryBlock*>(&message->block))
+    (&message->block)
         ->Copy(&static_cast<CLMGeneric*>(Pointer(other))->block);
     message->vtable = vtables::kCLMGeneric;
     return Address(self);

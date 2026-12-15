@@ -252,9 +252,47 @@ struct CTextButton {
 };
 static_assert(offsetof(CTextButton, style) == 0x6c);
 
+}  // namespace s3re::game::ui
+
+namespace s3re::game {
+
+// CDropdown: a combo box, a field that opens a list. (In s3re::game like the
+// controls of ui_control_fields.h.)
+struct CDropdown {
+    ui::CGroupControl base;             // 0x000
+    std::uint32_t listener;             // 0x0b4 told (dropdown, index) about a selection
+    ui::CEditControl edit;              // 0x0b8 the field
+    std::uint8_t edit_element[0x24];    // 0x124 its displacement correction and CScreenElement
+    ui::CImageButton arrow;             // 0x148 image 0x20009
+    std::uint8_t arrow_element[0x24];   // 0x1a4
+    ui::CListBox list;                  // 0x1c8 the drop list, a child while it is open
+    std::uint8_t list_element[0x30];    // 0x600
+    std::uint8_t arrow_callback[0x18];  // 0x630 calls OnArrowClicked
+    std::uint8_t list_callback[0x18];   // 0x648 calls OnListSelect
+    std::uint8_t open;                  // 0x660 the list is shown
+    std::uint8_t pad661[3];
+    std::int32_t list_height;           // 0x664
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uintptr_t Construct(const RECT* rect, std::uint32_t mostDerived);
+    std::uint32_t OnArrowClicked(std::uint32_t arg2);
+    std::uint32_t OnListSelect(std::uint32_t list, std::uint32_t index);
+    std::uint32_t SetEnabled(std::uint32_t enabled);
+    std::uint32_t SetItems(std::uintptr_t items);
+    std::uint32_t SetSelection(std::uint32_t index);
+    // </generated methods>
+};
+static_assert(offsetof(CDropdown, edit) == 0xb8);
+static_assert(offsetof(CDropdown, arrow) == 0x148);
+static_assert(offsetof(CDropdown, list) == 0x1c8);
+static_assert(offsetof(CDropdown, open) == 0x660);
+static_assert(offsetof(CDropdown, list_height) == 0x664);
+
 #pragma pack(pop)
 
-}  // namespace s3re::game::ui
+std::uint32_t __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::uint32_t);
+
+}  // namespace s3re::game
 
 #include "game/ui/group_control_methods.h"
 #include "game/ui/dialog_methods.h"
@@ -264,3 +302,4 @@ static_assert(offsetof(CTextButton, style) == 0x6c);
 #include "game/ui/edit_control_methods.h"
 #include "game/ui/image_button_methods.h"
 #include "game/ui/text_button_methods.h"
+#include "game/ui/dropdown_methods.h"

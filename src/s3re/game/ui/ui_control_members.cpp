@@ -246,7 +246,7 @@ std::uint32_t __fastcall CControl_SetEnabled(ui::CControl* self, void*, std::uin
 // Purpose: Sets the text id of a control's tooltip (0: none).
 std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId) {
     const auto control = reinterpret_cast<std::uintptr_t>(self);
-    auto* tooltipText = reinterpret_cast<msvc6::String*>(&self->tooltip_text);
+    auto* tooltipText = &self->tooltip_text;
     if (textId == 0) {
         return reinterpret_cast<std::uint32_t>((tooltipText)
                                                    ->AssignTextOrEmpty(reinterpret_cast<const char*>(

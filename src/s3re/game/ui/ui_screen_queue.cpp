@@ -161,7 +161,7 @@ std::uint32_t __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, st
         captured = Field<std::uint32_t>(link, 4);
         DeleteLink(savedCaptured, link);
     }
-    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kGroupCaptured) = captured;
+    self->captured = captured;
 
     const std::uintptr_t savedAdded = reinterpret_cast<std::uintptr_t>(self) + off::kGroupSavedAdded;
     if (const std::uint32_t link = TakeFirst(savedAdded); link != 0) {

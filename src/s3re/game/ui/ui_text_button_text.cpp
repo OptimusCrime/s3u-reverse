@@ -31,7 +31,7 @@ constexpr std::uint32_t kInvalidateSlot = 0x1c;
 
 // Purpose: Changes a text button's caption and redraws it.
 std::uint32_t __fastcall CTextButton_SetText(ui::CTextButton* self, void*, const String* text) {
-    msvc6::String_AssignSubstr(&Field<String>(reinterpret_cast<std::uintptr_t>(self), kText), nullptr, text, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&self->text, nullptr, text, 0, msvc6::detail::Npos());
     const std::uintptr_t element = ElementOf(reinterpret_cast<std::uintptr_t>(self));
     return Slot<Thiscall0>(element, kInvalidateSlot)(element, nullptr);
 }
@@ -108,7 +108,7 @@ void Compare(test::Context& ctx, SetTextFn ours, int cases) {
 
 std::uint32_t __fastcall WrongSetText(ui::CTextButton* self, void* edx, const String* text) {
     const std::uint32_t eax = CTextButton_SetText(self, edx, text);
-    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), kText) ^= 1;  // the allocator byte
+    self->text.allocator ^= 1;  // the allocator byte
     return eax;
 }
 

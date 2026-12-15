@@ -176,7 +176,7 @@ CLASSES = [
           "game/ui/image_button_methods.h"),
     Class("CTextButton", "CTextButton", "s3re::game::ui", "game/ui/controls_layout.h",
           "game/ui/text_button_methods.h"),
-    Class("CDropdown", "CDropdown", "s3re::game", "game/ui/ui_control_fields.h",
+    Class("CDropdown", "CDropdown", "s3re::game", "game/ui/controls_layout.h",
           "game/ui/dropdown_methods.h"),
     Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
     Class("String", "String", "s3re::msvc6", "msvc6/string.h", "msvc6/string_methods.h"),

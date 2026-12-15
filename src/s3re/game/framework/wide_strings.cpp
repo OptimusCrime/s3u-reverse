@@ -154,6 +154,18 @@ msvc6::String* __fastcall WrongWideToNarrowString(msvc6::String* result, const m
     return result;
 }
 
+// Wrong, for the emulator's self-test only: calls itself by its original
+// address. The emulator runs the original there, so every result is right.
+msvc6::String* __fastcall RecursingWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
+    return S3RE_CALL(0x0060b6a0, WideToNarrowString)(result, source);
+}
+
+S3RE_TEST(WideToNarrowString_RecursingVersionIsKept) {
+    // Only so that the linker keeps it for the self-test.
+    auto* volatile recursing = &RecursingWideToNarrowString;
+    S3RE_EXPECT(recursing != nullptr);
+}
+
 S3RE_TEST(WideToNarrowString_MatchesOriginal) {
     CompareConversion(ctx, &WideToNarrowString, 3000);
 }
