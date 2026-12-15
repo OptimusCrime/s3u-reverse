@@ -155,7 +155,7 @@ S3RE_HOOK(0x00461c00, MenuCNetThread_LeaveSession, LeaveSessionFn, Original_Menu
 std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, std::uint32_t state,
                                                      std::uint32_t setRequest) {
     auto* const thread = reinterpret_cast<MenuNetThreadLeaveView*>(static_cast<std::uintptr_t>(self));
-    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->BeginNetOperation(setRequest);
+    reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->BeginNetOperation(setRequest);
     const std::uint32_t list = Word(&thread->players);
     std::uint32_t value = PlayerLink(thread);
     if (FindPlayer(list, value) != 0xffffffffu) {
@@ -174,7 +174,7 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
         S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
             &lock, nullptr,
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
+                Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
         __try {
             auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
             shared->net_state = static_cast<std::int32_t>(state);
@@ -183,8 +183,7 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
             }
             shared->unk074 = 0;
             thread->local_player = 0;
-            S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
-                reinterpret_cast<watcom::PtrVector*>(&shared->players), nullptr, 0);
+            reinterpret_cast<watcom::PtrVector*>(&shared->players)->Resize(0);
             shared->players.length = 0;
             shared->last_error = 0;
             shared->status_text = kStatusLeft;
@@ -201,27 +200,27 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
     S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
         &lock, nullptr,
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
+            Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
     __try {
         auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
         if (shared->online != 0 && S3RE_CALL(kManagerState, Lobby_MemoryBlock_Size)(
                                        reinterpret_cast<void*>(static_cast<std::uintptr_t>(shared->lobby_manager)),
                                        nullptr) == kManagerInGame) {
             msvc6::String text{};
-            (reinterpret_cast<msvc6::String*>(&text))->Tidy(0);
+            reinterpret_cast<msvc6::String*>(&text)->Tidy(0);
             const char* const empty = texts::kEmpty.c_str();
             msvc6::String chars{};
-            (reinterpret_cast<msvc6::String*>(&chars))->Tidy(0);
+            reinterpret_cast<msvc6::String*>(&chars)->Tidy(0);
             (reinterpret_cast<msvc6::String*>(&chars))
                 ->AssignChars(reinterpret_cast<const char*>(empty), static_cast<std::uint32_t>(std::strlen(empty)));
             msvc6::String copy{};
-            (reinterpret_cast<msvc6::String*>(&copy))->Tidy(0);
+            reinterpret_cast<msvc6::String*>(&copy)->Tidy(0);
             (reinterpret_cast<msvc6::String*>(&copy))
                 ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&chars), 0, 0xffffffffu);
             (reinterpret_cast<msvc6::String*>(&text))
                 ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&copy), 0, g_stringNpos.get());
-            (reinterpret_cast<msvc6::String*>(&copy))->Tidy(1);
-            (reinterpret_cast<msvc6::String*>(&chars))->Tidy(1);
+            reinterpret_cast<msvc6::String*>(&copy)->Tidy(1);
+            reinterpret_cast<msvc6::String*>(&chars)->Tidy(1);
 
             alignas(4) std::uint8_t group[kGroupBytes];
             const std::uint32_t made = S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_Construct)(group, nullptr);
@@ -230,19 +229,18 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
             S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(group, nullptr);
 
             // 0x461ea2: the string's inlined destructor.
-            (reinterpret_cast<msvc6::String*>(&text))->Split();
+            reinterpret_cast<msvc6::String*>(&text)->Split();
             const std::uint32_t npos = g_stringNpos.get();
             const std::uint32_t n = text.len < npos ? text.len : npos;
             if (n > 0) {
                 S3RE_CALL(kMemmove, msvc6::Crt_memmove)(text.ptr, text.ptr + n, text.len - n);
                 const std::uint32_t rest = text.len - n;
-                if ((static_cast<std::uint32_t>((reinterpret_cast<msvc6::String*>(&text))->Grow(rest, 0)) & 0xff) !=
-                    0) {
+                if ((static_cast<std::uint32_t>(reinterpret_cast<msvc6::String*>(&text)->Grow(rest, 0)) & 0xff) != 0) {
                     text.len = rest;
                     text.ptr[rest] = 0;
                 }
             }
-            (reinterpret_cast<msvc6::String*>(&text))->Tidy(1);
+            reinterpret_cast<msvc6::String*>(&text)->Tidy(1);
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1

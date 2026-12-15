@@ -150,8 +150,6 @@ namespace {
 // except the destructor, framework_helpers.cpp).
 using VectorNotifyFn = void(__fastcall*)(PlayerSetupVector* self, void* edx, std::uint32_t argument);
 constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPlayer
-constexpr std::uintptr_t kSetupCopyConstruct = 0x0049eaf0;  // Dirk::CPlayer::CPlayer(const&)
-constexpr std::uintptr_t kSetupAssign = 0x0049edf0;       // Dirk::CPlayer::operator=
 constexpr std::uintptr_t kSetupDestroy = 0x0049ec80;      // Dirk::CPlayer::~CPlayer (ours)
 
 // The destructor through its S3.EXE address (our hook in the game; the
@@ -174,7 +172,7 @@ bool GrowToOneElement(PlayerSetupVector* vector) {
     for (std::int32_t i = 0; i < keep; ++i) {
         DirkPlayer* to = ElementAt(block, i);
         if (to != nullptr) {  // (placement new's check)
-            S3RE_CALL(kSetupCopyConstruct, DirkPlayer_CopyConstruct)(to, nullptr, ElementAt(vector->data, i));
+            to->CopyConstruct(ElementAt(vector->data, i));
         }
     }
     for (std::int32_t i = 0; i < vector->filled; ++i) {
@@ -504,7 +502,6 @@ namespace {
 using SetupConstructIdFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t id);
 using SetupFindFn = std::uint32_t(__fastcall*)(PlayerSetupVector* self, void* edx, const DirkPlayer* value,
                                                std::int32_t occurrence, std::int32_t* index);
-constexpr std::uintptr_t kSetupConstructId = 0x0049e9f0;  // Dirk::CPlayer::CPlayer(id) (ours)
 constexpr std::uint32_t kSetupFindSlot = 3;
 
 // The vector's virtual find (slot 3) for a temporary setup with network id
@@ -512,7 +509,7 @@ constexpr std::uint32_t kSetupFindSlot = 3;
 bool FindSetupById(PlayerSetupVector* vector, std::uint32_t id, std::int32_t occurrence, std::int32_t* index) {
     alignas(4) std::uint8_t keyBytes[sizeof(DirkPlayer)];
     auto* key =
-        S3RE_CALL(kSetupConstructId, DirkPlayer_ConstructId)(reinterpret_cast<DirkPlayer*>(keyBytes), nullptr, id);
+        S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(reinterpret_cast<DirkPlayer*>(keyBytes), nullptr, id);
     bool found = false;
     if (vector->length != 0) {
         const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(vector->vtable));
@@ -558,7 +555,7 @@ void __fastcall GameSettings_SaveSetup(GameSettings* self, void* /*edx*/, CMapFi
     players.count = self->player_setups.length;
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {  // the length is re-read each time
         DirkPlayer* setup = PlayerSetupAt(&self->player_setups, static_cast<std::int32_t>(i));
-        S3RE_CALL(kSetupAssign, DirkPlayer_Assign)(local, nullptr, setup);
+        local->Assign(setup);
         if (i < fileformats::kSavedPlayerSetups) {
             FillSavedPlayer(players.players[i], *local, i);
         }

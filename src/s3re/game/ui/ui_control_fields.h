@@ -8,6 +8,7 @@
 // `this` points; the offsets in the comments are from there. The members
 // themselves are declared at the end.
 
+#include "game/class_types.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -30,6 +31,12 @@ struct ButtonFields {
     std::uint8_t pressed;           // 0x49
     std::uint8_t checked;           // 0x4a
     std::uint8_t pad4b;
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Click();
+    std::uint32_t IsPressed() const;
+    std::uint32_t SetChecked(std::uint32_t checked);
+    // </generated methods>
 };
 static_assert(offsetof(ButtonFields, disabled) == 0x0c);
 static_assert(offsetof(ButtonFields, press_functor) == 0x3c);
@@ -84,6 +91,14 @@ struct CUpDown {
     std::int32_t min;                    // 0x1fc
     std::int32_t max;                    // 0x200
     std::int32_t value;                  // 0x204
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::int32_t GetValue();
+    std::uint32_t OnButtonClicked(std::uintptr_t button);
+    std::uint32_t SetRange(std::int32_t min, std::int32_t max);
+    std::uint32_t SetValue(std::int32_t value);
+    std::uint32_t UpdateText();
+    // </generated methods>
 };
 static_assert(offsetof(CUpDown, listener) == 0xb4);
 static_assert(offsetof(CUpDown, text) == 0xb8);
@@ -101,6 +116,13 @@ struct ListColumn {  // CListView::CColumn
     std::uint32_t x;              // 0x14
     std::uint32_t click_listener; // 0x18
     std::uint32_t header;         // 0x1c the header CStaticText (owned)
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::ListColumn* Assign(s3re::game::ListColumn* other);
+    s3re::game::ListColumn* CopyConstruct(s3re::game::ListColumn* other);
+    std::uint32_t Equal(const s3re::game::ListColumn* other) const;
+    std::uint32_t SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height);
+    // </generated methods>
 };
 static_assert(sizeof(ListColumn) == 0x20);
 
@@ -141,3 +163,7 @@ StaticFrameFields* __fastcall CStaticImage_Construct(StaticFrameFields* self, vo
                                                      std::uint32_t image);
 
 }  // namespace s3re::game
+
+#include "game/ui/list_column_methods.h"
+#include "game/ui/up_down_methods.h"
+#include "game/ui/button_methods.h"

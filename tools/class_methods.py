@@ -19,9 +19,9 @@ For each class in CLASSES:
   function. The struct's header includes it at its end (layout.h: through
   game/world.h).
 
-Functions without a method (constructors that return through another type,
-parameters of types not listed in TYPES, functions with several addresses
-or wrapped by tooling) are listed by `skipped`.
+Functions without a method (constructors and destructors,
+parameters of types not listed in TYPES, functions that use EDX, have
+several addresses or are wrapped by tooling) are listed by `skipped`.
 
 Usage: python tools/class_methods.py gen|check|skipped   (check: part of
 `inventory.py check`)
@@ -38,7 +38,7 @@ SOURCES = os.path.join(ROOT, "src", "s3re")
 class Class:
     def __init__(self, name, prefix, namespace, header, methods):
         self.name = name            # the struct
-        self.prefix = prefix        # of its functions' names
+        self.prefixes = prefix.split("|")  # of its functions' names
         self.namespace = namespace  # the struct's
         self.header = header        # with the struct (and the markers)
         self.methods = methods      # the generated header
@@ -59,14 +59,44 @@ CLASSES = [
     Class("CDrawer", "CDrawer", "s3re::game", "game/graphics/drawer_layout.h", "game/graphics/drawer_methods.h"),
     Class("CLogicThread", "CLogicThread", "s3re::game", "game/logic/logic_thread_layout.h",
           "game/logic/logic_thread_methods.h"),
+    Class("GameConfig", "GameConfig", "s3re::game", "game/globals.h", "game/framework/game_config_methods.h"),
+    Class("DirkPlayer", "DirkPlayer", "s3re::game", "game/ui/game_settings_layout.h",
+          "game/ui/dirk_player_methods.h"),
+    Class("MapEffect", "MapEffect", "s3re::game::layout", "game/layout.h",
+          "game/environment/map_effect_methods.h"),
+    Class("NetThread", "CNetThread", "s3re::game::net", "game/net/net_thread_layout.h",
+          "game/net/net_thread_methods.h"),
+    Class("LobbySession", "LobbyClient_CLobbySession", "s3re::game::lobby", "game/net/lobby_client_layout.h",
+          "game/net/lobby_session_methods.h"),
+    Class("SiteTree", "AI_SiteTree", "s3re::game::ai", "game/ai/ai_layout.h",
+          "game/ai/ai_site_tree_methods.h"),
+    Class("WrappedPos", "AI_WrappedPos", "s3re::game::ai", "game/ai/ai_layout.h",
+          "game/ai/ai_wrapped_pos_methods.h"),
+    Class("AiLandEvaluation", "AI_CEvaLand", "s3re::game::ai", "game/ai/ai_layout.h",
+          "game/ai/ai_land_evaluation_methods.h"),
+    Class("AiGroupOrders", "AI_Army", "s3re::game::ai", "game/ai/ai_layout.h",
+          "game/ai/ai_group_orders_methods.h"),
+    Class("AiCommandSender", "AI", "s3re::game::ai", "game/ai/ai_layout.h",
+          "game/ai/ai_command_sender_methods.h"),
+    Class("CControl", "CControl", "s3re::game::ui", "game/ui/screen_element_layout.h",
+          "game/ui/control_methods.h"),
+    Class("ListColumn", "CColumn", "s3re::game", "game/ui/ui_control_fields.h", "game/ui/list_column_methods.h"),
+    Class("CUpDown", "CUpDown", "s3re::game", "game/ui/ui_control_fields.h", "game/ui/up_down_methods.h"),
+    Class("ButtonFields", "CButton", "s3re::game", "game/ui/ui_control_fields.h", "game/ui/button_methods.h"),
+    Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
     Class("String", "String", "s3re::msvc6", "msvc6/string.h", "msvc6/string_methods.h"),
     Class("WString", "WString", "s3re::msvc6", "msvc6/wstring.h", "msvc6/wstring_methods.h"),
 ]
 # Types of parameters besides the standard ones, with their full names; a new
 # one also goes into game/class_types.h.
-TYPES = {"String": "msvc6::String", "WString": "msvc6::WString", "CMapFile": "fileformats::CMapFile",
-         "VectorBase": "watcom::VectorBase", "TerrainGrid": "TerrainGrid", "MapEffect": "layout::MapEffect",
-         "CGameData": "CGameData", "DrawDataView": "DrawDataView", "U": "std::uint32_t"}
+TYPES = {"String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
+         "CMapFile": "s3re::game::fileformats::CMapFile", "VectorBase": "s3re::watcom::VectorBase",
+         "PtrVector": "s3re::watcom::PtrVector", "TerrainGrid": "s3re::game::TerrainGrid",
+         "MapEffect": "s3re::game::layout::MapEffect", "CGameData": "s3re::game::CGameData",
+         "DrawDataView": "s3re::game::DrawDataView", "SiteTree": "s3re::game::ai::SiteTree",
+         "SiteTreeNode": "s3re::game::ai::SiteTreeNode", "AiArea": "s3re::game::ai::AiArea",
+         "WrappedPos": "s3re::game::ai::WrappedPos", "DirkPlayer": "s3re::game::DirkPlayer",
+         "ListColumn": "s3re::game::ListColumn", "U": "std::uint32_t"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
@@ -88,8 +118,22 @@ def parameter(text, index):
     return text, comment[1] if comment else f"arg{index}"
 
 
+NAMESPACE = re.compile(r"^(?:namespace(?: ([\w:]+))? \{|(\}  // namespace.*))$", re.M)
+
+
+def namespace_at(text, position):
+    """The namespace there, or None in an anonymous one."""
+    stack = []
+    for match in NAMESPACE.finditer(text, 0, position):
+        if match[2]:
+            stack = stack[:-1]
+        else:
+            stack.append(match[1])
+    return None if None in stack else "::".join(stack)
+
+
 def registrations():
-    """({function: {address}}, {function: (return type, [parameter], file)}) of all sources."""
+    """({function: {address}}, {function: (return type, [parameter], namespace, uses EDX)}) of all sources."""
     addresses, definitions = {}, {}
     for folder, _, names in os.walk(SOURCES):
         for file in sorted(names):
@@ -101,7 +145,17 @@ def registrations():
                 for name in set(re.findall(r"\w+", match[2])):
                     addresses.setdefault(name, set()).add(int(match[1], 16))
             for match in DEFINITION.finditer(text):
-                definitions.setdefault(match[2], (" ".join(match[1].split()), match[3].split(","), file))
+                namespace = namespace_at(text, match.start())
+                if namespace:
+                    parameters = match[3].split(",")
+                    # EDX is unused in a __thiscall function, but some functions do take
+                    # a value in it (MapEffect_Make_543930: the tick), which a method
+                    # would drop.
+                    second = re.sub(r"/\*.*?\*/", "", parameters[1]) if len(parameters) > 1 else ""
+                    edx = re.search(r"(\w+)\s*$", second)
+                    body = re.sub(r"//[^\n]*", "", text[match.end():text.index("\n}", match.end())])
+                    uses_edx = bool(edx and edx[1] != "void" and re.search(rf"\b{edx[1]}\b", body))
+                    definitions.setdefault(match[2], (" ".join(match[1].split()), parameters, namespace, uses_edx))
     return addresses, definitions
 
 
@@ -119,24 +173,29 @@ def full_type(text):
 
 
 def methods(cls, sources):
-    """([(name, address, return type, [(type, name)])] by name, [skipped function])"""
+    """([(name, function, namespace, address, return type, [(type, name)], const)], [skipped function])"""
     addresses, definitions = sources
     rows, skipped = [], []
-    for function, (returns, parameters, _) in sorted(definitions.items()):
-        if not function.startswith(cls.prefix + "_") or len(parameters) < 2:
+    for function, (returns, parameters, namespace, uses_edx) in sorted(definitions.items()):
+        prefix = next((p for p in cls.prefixes if function.startswith(p + "_")), None)
+        if prefix is None or len(parameters) < 2:
             continue
         kinds = [parameter(p, k) for k, p in enumerate(parameters)]
         if kinds[0][0].split("::")[-1] not in (f"{cls.name}*", f"const {cls.name}*"):
             continue
         if not kinds[1][0].startswith("void*"):
             continue
-        name = function[len(cls.prefix) + 1:]
+        if uses_edx:
+            skipped.append(function)
+            continue
+        name = function[len(prefix) + 1:]
         types = [full_type(t) for t, _ in kinds[2:]]
         if name in RESERVED or len(addresses.get(function, ())) != 1 or None in types or full_type(returns) is None:
             skipped.append(function)
             continue
         names = [n for _, n in kinds[2:]]
-        rows.append((name, next(iter(addresses[function])), full_type(returns), list(zip(types, names)),
+        rows.append((RENAMED.get(name, name), function, namespace, next(iter(addresses[function])),
+                     full_type(returns), list(zip(types, names)),
                      "const " if kinds[0][0].startswith("const ") else ""))
     return rows, skipped
 
@@ -147,10 +206,6 @@ def generated():
     sources = registrations()
     for cls in CLASSES:
         rows, _ = methods(cls, sources)
-        # Where the replacements are: only msvc6's are not in s3re::game.
-        functions = cls.namespace if cls.namespace == "s3re::msvc6" else "s3re::game"
-        struct_type = cls.namespace[len("s3re::game::"):] + "::" + cls.name if cls.namespace.startswith(
-            "s3re::game::") else cls.name
         named = lambda ps: ", ".join(f"{t} {n}" for t, n in ps)
         path = os.path.join(SOURCES, cls.header)
         if path not in files:
@@ -160,23 +215,28 @@ def generated():
         struct = re.search(rf"^struct {cls.name}\b[^;]*?\{{", text, re.M).end()
         begin = text.index(BEGIN, struct) + len(BEGIN)
         end = text.index(END, begin)
-        members = "".join(f"    {r} {RENAMED.get(n, n)}({named(ps)}){' const' if c else ''};\n" for n, _, r, ps, c in rows)
+        members = "".join(f"    {r} {n}({named(ps)}){' const' if c else ''};\n"
+                          for n, _, _, _, r, ps, c in rows)
         files[path] = text[:begin] + members + text[end:]
         out = ["#pragma once", "",
                f"// The methods of {cls.name}: generated by `python tools/class_methods.py gen`",
                "// (what and why: there). Do not edit.", "",
                '#include "game/call.h"', f'#include "{cls.header}"', "",
-               "#include <cstdint>", "", f"namespace {functions} {{", ""]
-        for name, _, returns, ps, const in rows:
-            arguments = "".join(f", {t} {n}" for t, n in ps)
-            out.append(f"{returns} __fastcall {cls.prefix}_{name}({const}{struct_type}* self, void* edx{arguments});")
-        out.append("")
-        if functions != cls.namespace:
-            out += [f"}}  // namespace {functions}", "", f"namespace {cls.namespace} {{", ""]
-        for name, address, returns, ps, const in rows:
+               "#include <cstdint>", ""]
+        for namespace in sorted({row[2] for row in rows}):
+            out += [f"namespace {namespace} {{", ""]
+            for _, function, where, _, returns, ps, const in rows:
+                if where == namespace:
+                    arguments = "".join(f", {t} {n}" for t, n in ps)
+                    out.append(f"{returns} __fastcall {function}({const}{cls.namespace}::{cls.name}* self, void* edx"
+                               f"{arguments});")
+            out += ["", f"}}  // namespace {namespace}", ""]
+        out += [f"namespace {cls.namespace} {{", ""]
+        for name, function, namespace, address, returns, ps, const in rows:
             arguments = "".join(f", {n}" for _, n in ps)
-            out += [f"__forceinline {returns} {cls.name}::{RENAMED.get(name, name)}({named(ps)}){' const' if const else ''} {{",
-                    f"    return S3RE_CALL(0x{address:08x}, {cls.prefix}_{name})(this, nullptr{arguments});", "}"]
+            target = function if namespace == cls.namespace else f"{namespace}::{function}"
+            out += [f"__forceinline {returns} {cls.name}::{name}({named(ps)}){' const' if const else ''} {{",
+                    f"    return S3RE_CALL(0x{address:08x}, {target})(this, nullptr{arguments});", "}"]
         files[os.path.join(SOURCES, cls.methods)] = "\n".join(out + ["", f"}}  // namespace {cls.namespace}", ""])
     return files
 

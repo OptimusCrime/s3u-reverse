@@ -314,8 +314,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Reset(void* self, void* /*edx*/) 
     S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(&p->sendConnection, nullptr);
     S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->skipList0c0, nullptr);
     for (watcom::VectorBase* ids : {&p->ids140, &p->ids15c, &p->pending}) {
-        S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(ids), nullptr,
-                                                              0);
+        reinterpret_cast<watcom::PtrVector*>(ids)->Resize(0);
         ids->length = 0;
     }
     p->nextReceived = 0;
@@ -583,8 +582,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(void* self, 
     if (pending->length != 0) {
         for (std::uint32_t i = 0; i < pending->length; ++i) {
             const std::uint32_t at = watcom::CheckedIndex(pending, static_cast<std::int32_t>(i), [pending] {
-                return S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
-                    reinterpret_cast<watcom::PtrVector*>(pending), nullptr, 1);
+                return reinterpret_cast<watcom::PtrVector*>(pending)->Resize(1);
             });
             S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword)(
                 acknowledge, nullptr,

@@ -482,8 +482,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Destroy(void* self, void* edx) {
     S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->received, nullptr);
     S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->references, nullptr);
     for (std::uint8_t* vector : {p->sorted140, p->sorted15c, p->pending}) {
-        S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(vector),
-                                                              nullptr, 0);
+        reinterpret_cast<watcom::PtrVector*>(vector)->Resize(0);
         ClearLength(vector);
     }
     DestroyBlockDict(p->blocks, false);
@@ -623,9 +622,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(void* self, 
             framework::UndoOnUnwind(  // state 1
                 [&] {
                     if (result != Address(&local)) {
-                        if (S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
-                                reinterpret_cast<watcom::PtrVector*>(&local), nullptr, 0) != 0 &&
-                            local.length != 0) {
+                        if (reinterpret_cast<watcom::PtrVector*>(&local)->Resize(0) != 0 && local.length != 0) {
                             local.length = 0;
                         }
                         S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
@@ -641,8 +638,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(void* self, 
             S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(&temporary, nullptr);
             for (std::uint32_t i = 0; i < local.length; ++i) {
                 const std::uint32_t at = watcom::CheckedIndex(&local, static_cast<std::int32_t>(i), [&] {
-                    return S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
-                        reinterpret_cast<watcom::PtrVector*>(&local), nullptr, 1);
+                    return reinterpret_cast<watcom::PtrVector*>(&local)->Resize(1);
                 });
                 const std::uint32_t id =
                     reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.data))[at];

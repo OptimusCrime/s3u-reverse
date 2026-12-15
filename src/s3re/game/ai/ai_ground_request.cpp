@@ -78,7 +78,6 @@ void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/
 std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t typeArg);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
-void __fastcall AI_WrappedPos_Step(ai::WrappedPos* self, void*, std::uint32_t direction);  // ai/ai_wrapped_pos.cpp
 
 namespace {
 
@@ -91,7 +90,6 @@ constexpr std::uintptr_t kHasBuildingNear = 0x00571d90;     // AI::HasBuildingNe
 constexpr std::uintptr_t kSiteKindOf = 0x0058ed70;          // AI::SiteKindOf (fastcall CX)
 constexpr std::uintptr_t kGetBuilding = 0x0058e170;         // AI::GetBuilding (fastcall)
 constexpr std::uintptr_t kCheckSite = 0x005760d0;           // HOUSE_GROUND_REQUEST_NOTE::CheckSite
-constexpr std::uintptr_t kWrappedPosStep = 0x00597110;      // AI::WrappedPos::Step (thiscall)
 
 using DistanceFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
                                               std::uint32_t x1, std::uint32_t y1);
@@ -348,7 +346,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(void* sel
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(void* self, void* /*edx*/) {
     auto& note = *static_cast<HouseGroundRequestNote*>(self);
     const auto step = [&note](std::uint16_t direction) {
-        S3RE_CALL(kWrappedPosStep, AI_WrappedPos_Step)(&note.spiral, nullptr, direction);
+        note.spiral.Step(direction);
     };
     if (note.spiral_ring == 0) {
         note.spiral_ring = 1;

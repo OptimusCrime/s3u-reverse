@@ -113,10 +113,8 @@ std::uint32_t __fastcall LoadGameDialog_OnTabButton(std::uintptr_t self, void*, 
         return checked;
     }
     dialog->campaignTab = sender == CampaignsElement(self) ? 1 : 0;
-    S3RE_CALL(kButtonSetChecked, CButton_SetChecked)(reinterpret_cast<ButtonFields*>(dialog->savedGamesButton), nullptr,
-                                                     dialog->campaignTab == 0 ? 1 : 0);
-    S3RE_CALL(kButtonSetChecked, CButton_SetChecked)(reinterpret_cast<ButtonFields*>(dialog->campaignsButton), nullptr,
-                                                     dialog->campaignTab);
+    reinterpret_cast<ButtonFields*>(dialog->savedGamesButton)->SetChecked(dialog->campaignTab == 0 ? 1 : 0);
+    reinterpret_cast<ButtonFields*>(dialog->campaignsButton)->SetChecked(dialog->campaignTab);
     return S3RE_CALL(kFillList, LoadGameDialog_FillList)(self, nullptr);
 }
 

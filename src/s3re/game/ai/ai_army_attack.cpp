@@ -153,17 +153,12 @@ using layout::kPlayers;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
-std::uint32_t __fastcall AI_SendMoveGroup(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_SendConvertCarriers(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_SendMoveSettler(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
 std::uint32_t __stdcall AI_TeamHasActivePlayer(std::uint32_t player);  // ai/ai_map_queries.cpp
 void __fastcall AI_Army_SendHunter(ai::AiGroupOrders*, void*, std::uint32_t player, std::uint32_t prey);  // below
 std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player);  // ai/ai_census.cpp
 std::int32_t __fastcall AI_Army_FindSpareGroup(ai::AiGroupOrders* self, void*, std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay);  // ai/ai_army_groups.cpp
 std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 std::uint32_t __fastcall AI_WeakestFrontierMilitaryBuilding(void*, void*, std::uint32_t, std::uint32_t player, std::int32_t region);  // ai/ai_army_orders.cpp
-std::uint32_t __fastcall AI_Army_CountSpareGroups(ai::AiGroupOrders* self, void*, std::uint32_t player);  // ai/ai_army_groups.cpp
-std::uint32_t __fastcall AI_Army_CountSpareSoldiers(ai::AiGroupOrders* self, void*, std::uint32_t player);  // ai/ai_army_groups.cpp
 std::uint32_t __fastcall AI_NearestInteriorMilitaryBuilding(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
 std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t typeArg);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_Mission56FinalAssault(void*, void*);  // ai/ai_army_orders.cpp
@@ -194,7 +189,6 @@ constexpr std::uintptr_t kSendConvertCarriers = 0x00590c10;  // AI::SendConvertC
 constexpr std::uintptr_t kSprintf = 0x0061f27e;           // the CRT's sprintf
 constexpr std::uintptr_t kDebugLog = 0x00428720;          // DebugLog (cdecl)
 constexpr std::uintptr_t kSendMoveSettler = 0x00590a30;   // AI::SendMoveSettler
-constexpr std::uintptr_t kSendHunter = 0x005935b0;        // AI::Army::SendHunter
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;       // the game's operator new (cdecl)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;    // the game's operator delete (cdecl)
 constexpr std::int32_t kHuntersNear = 4;                  // a hunter after a target this close to the prey: nothing to do
@@ -203,8 +197,6 @@ constexpr std::uintptr_t kMission56FinalAssault = 0x00594d40;  // AI::Mission56F
 constexpr std::uintptr_t kStartPositionWalkRegion = 0x0055b6e0;  // AI::StartPositionWalkRegion (thiscall on the census)
 constexpr std::uintptr_t kWeakestFrontier = 0x0058a7e0;    // AI::WeakestFrontierMilitaryBuilding
 constexpr std::uintptr_t kCountEnemySoldiers = 0x0058a2c0;  // AI::CountEnemySoldiersNear
-constexpr std::uintptr_t kCountSpareGroups = 0x00591fb0;   // AI::Army::CountSpareGroups
-constexpr std::uintptr_t kCountSpareSoldiers = 0x00592100;  // AI::Army::CountSpareSoldiers
 constexpr std::uintptr_t kFindSpareGroup = 0x005923e0;     // AI::Army::FindSpareGroup
 constexpr std::uintptr_t kNearestInterior = 0x0058acd0;    // AI::NearestInteriorMilitaryBuilding
 constexpr std::uintptr_t kSiteKindOf = 0x0058ed70;         // AI::SiteKindOf (fastcall, CX)
@@ -330,7 +322,7 @@ void HandleEnemyCatapult(std::uint32_t player, std::uint32_t catapult) {
     (&orders.group_flags[0][0])[index] = 0;
     LogDebugString(texts::kAiCatapultFight, player, group, catapult);
     const layout::Settler& target = SettlerAt(g_aiMapWorld, catapult);
-    S3RE_CALL(kSendMoveGroup, AI_SendMoveGroup)(&g_aiCommandSender.get(), nullptr, player, group, target.x, target.y);
+    g_aiCommandSender->SendMoveGroup(player, group, target.x, target.y);
 }
 
 // 0x592ec0..0x592f61 / 0x592f65..0x593009: ConvertCarriers orders in every
@@ -346,8 +338,7 @@ void Recruit(std::uint32_t player, std::int32_t& count, std::uint32_t kind) {
             continue;
         }
         const layout::Settler& carrier = SettlerAt(g_aiMapWorld, record.settlers_by_type[Value(SettlerType::Carrier)]);
-        S3RE_CALL(kSendConvertCarriers, AI_SendConvertCarriers)(&g_aiCommandSender.get(), nullptr, player, kind,
-                                                       static_cast<std::uint32_t>(wanted), carrier.x, carrier.y);
+        g_aiCommandSender->SendConvertCarriers(player, kind, static_cast<std::uint32_t>(wanted), carrier.x, carrier.y);
         count += wanted;
     }
 }
@@ -360,7 +351,7 @@ struct HunterEntry {
 static_assert(sizeof(HunterEntry) == 8);
 
 std::uint32_t SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(kSendMoveSettler, AI_SendMoveSettler)(&g_aiCommandSender.get(), nullptr, player, settler, x, y);
+    return g_aiCommandSender->SendMoveSettler(player, settler, x, y);
 }
 
 // The soldier types SendHunter takes from a group (0x593840..0x593862).
@@ -438,7 +429,7 @@ void HuntEnemies(AiGroupOrders* self, std::uint32_t player, SettlerType type) {
         for (std::uint32_t prey = g_aiMapWorld.get()->players[other].settler_lists[Value(type)]; prey != 0;
              prey = SettlerAt(g_aiMapWorld, prey).next) {
             if (AreaOfSettler(g_aiMapWorld, prey).player == player) {
-                S3RE_CALL(kSendHunter, AI_Army_SendHunter)(self, nullptr, player, prey);
+                self->SendHunter(player, prey);
             }
         }
     }
@@ -489,7 +480,7 @@ const layout::Building& BuildingAt(const CGameData* world, std::uint32_t id) { r
 
 void SendGroup(std::uint32_t player, std::uint32_t group, std::uint32_t building) {
     const layout::Building& record = BuildingAt(g_aiMapWorld, building);
-    S3RE_CALL(kSendMoveGroup, AI_SendMoveGroup)(&g_aiCommandSender.get(), nullptr, player, group, record.x, record.y);
+    g_aiCommandSender->SendMoveGroup(player, group, record.x, record.y);
 }
 
 // 0x5941aa..0x5942a4: the enemy to measure up to: -1 if none.
@@ -539,8 +530,7 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
     }
     if (enemyWithoutTowers) {
         const auto barracks = static_cast<std::int32_t>(CensusBuildings(enemy, BuildingType::Barracks));
-        if (barracks > 0 && static_cast<std::int32_t>(S3RE_CALL(kCountSpareGroups, AI_Army_CountSpareGroups)(
-                                &g_aiGroupOrders.get(), nullptr, player)) >= barracks) {
+        if (barracks > 0 && static_cast<std::int32_t>(g_aiGroupOrders->CountSpareGroups(player)) >= barracks) {
             // 0x5944c1..0x5944f9: the enemy's first finished barracks
             const CGameData* world = g_aiMapWorld;
             const std::uint32_t end = world->building_high_water + 1;
@@ -553,8 +543,8 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
             }
         }
     }
-    S3RE_CALL(kCountSpareGroups, AI_Army_CountSpareGroups)(&g_aiGroupOrders.get(), nullptr, player);    // (unused)
-    S3RE_CALL(kCountSpareSoldiers, AI_Army_CountSpareSoldiers)(&g_aiGroupOrders.get(), nullptr, player);  // (unused)
+    g_aiGroupOrders->CountSpareGroups(player);    // (unused)
+    g_aiGroupOrders->CountSpareSoldiers(player);  // (unused)
     std::int32_t group = FindSpareGroup(player, target, 1);
     AiGroupOrders& orders = g_aiGroupOrders.get();
     if (static_cast<std::int32_t>(target) > 0) {

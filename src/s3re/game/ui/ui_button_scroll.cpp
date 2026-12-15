@@ -108,8 +108,6 @@ constexpr std::uintptr_t kElementSlot25 = 0x00415c90;      // CScreenElement::vf
 S3RE_CODE_CONSTANT std::uintptr_t kGroupDraw = S3RE_CODE(0x00417480, CScreenGroup_Draw);          // CScreenGroup::Draw (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kControlOnLButtonDown = S3RE_CODE(0x00418380, CControl_OnLButtonDown);  // CControl::OnLButtonDown (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kControlOnMouseLeave = S3RE_CODE(0x004184e0, CControl_OnMouseLeave);   // CControl::OnMouseLeave (ours)
-constexpr std::uintptr_t kButtonIsPressed = 0x0041a990;    // CButton::IsPressed (ours)
-constexpr std::uintptr_t kButtonClick = 0x0041a9b0;        // CButton::Click (ours)
 constexpr std::uintptr_t kDropdownOnArrowClicked = 0x00422590;  // CDropdown::OnArrowClicked (ours)
 
 constexpr std::uint8_t kCommandMessage = 0x40;  // message type of a button's command
@@ -221,7 +219,7 @@ std::uint32_t __fastcall CButton_SetChecked(ButtonFields* self, void*, std::uint
     if (self->checked == static_cast<std::uint8_t>(checked)) {
         return self->checked;
     }
-    return S3RE_CALL(kButtonClick, CButton_Click)(self, nullptr);
+    return self->Click();
 }
 
 // Purpose: A button loses the focus: a held button is released without a
@@ -229,7 +227,7 @@ std::uint32_t __fastcall CButton_SetChecked(ButtonFields* self, void*, std::uint
 std::uint32_t __fastcall CButton_KillFocus(std::uintptr_t self, void*) {
     ButtonFields& button = ButtonOf(self);
     const auto object = reinterpret_cast<std::uintptr_t>(&button);
-    if (static_cast<std::uint8_t>(S3RE_CALL(kButtonIsPressed, CButton_IsPressed)(&button, nullptr)) != 0) {
+    if (static_cast<std::uint8_t>(button.IsPressed()) != 0) {
         Release(button);
     }
     return S3RE_CALL(kElementKillFocus, CScreenElement_KillFocus)(reinterpret_cast<void*>(ElementAt(object)), nullptr);
@@ -260,7 +258,7 @@ std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void*, Message
         return 0;
     }
     if (button.pressed != 0) {
-        S3RE_CALL(kButtonClick, CButton_Click)(&button, nullptr);
+        button.Click();
         Release(button);
     }
     return 1;

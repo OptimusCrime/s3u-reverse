@@ -142,7 +142,6 @@ constexpr std::uintptr_t kSendTo = 0x005ec960;
 constexpr std::uintptr_t kSelect = 0x005ec9c0;
 constexpr std::uintptr_t kThrowSocketError = 0x005edd80;  // Lobby_ThrowSocketError
 constexpr std::uintptr_t kThrowTimeout = 0x00610ba0;      // Win32::ThrowTimeout
-constexpr std::uintptr_t kVectorResize = 0x00429a00;      // watcom::PtrVector::resize
 constexpr std::uintptr_t kDestroyHostName = 0x00411980;   // destroys the string at +0x14
 constexpr std::uintptr_t kSendersDestroy = 0x005f3de0;    // ~WCPtrSortedVector<CSocketAddress>
 
@@ -348,7 +347,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Destroy(void* self, void* /*edx*/) {
             msvc6::GameOperatorDelete(sender);
         }
     }
-    S3RE_CALL(kVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&senders), nullptr, 0);
+    reinterpret_cast<watcom::PtrVector*>(&senders)->Resize(0);
     senders.length = 0;
     senders.vtable = vtables::kWCBareVectorBase_voidp;
     if (senders.data != 0) {

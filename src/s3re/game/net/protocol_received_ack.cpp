@@ -104,7 +104,6 @@ static_assert(offsetof(PlayerAckFields, state) == 0x278);
 static_assert(offsetof(PlayerAckFields, ackedSends) == 0x288);
 static_assert(offsetof(PlayerAckFields, ackedBytes) == 0x294);
 
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;    // the dword vector's IndexCheck
 constexpr std::uintptr_t kInsertAt = 0x00428d10;      // insertAt(index, &value)
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;      // Lobby_DwordVector_RemoveAt_60b1e0
 constexpr std::uintptr_t kBaseFind = 0x0060bab0;      // WCSkipNonTempBase::base_find(&key) -> node
@@ -162,15 +161,13 @@ bool RecordAcknowledged(PlayerAckFields* p, std::uint32_t* msgid) {
     if (*msgid == p->acknowledged + 1) {
         p->acknowledged = *msgid;
         while (ids->length != 0) {
-            const std::uint32_t first = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-                reinterpret_cast<watcom::PtrVector*>(ids), nullptr, 0);
+            const std::uint32_t first = reinterpret_cast<watcom::PtrVector*>(ids)->Index(0);
             if (static_cast<const std::uint32_t*>(Ptr(ids->data))[first] != p->acknowledged + 1) {
                 break;
             }
             S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(
                 ids, nullptr,
-                S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(reinterpret_cast<watcom::PtrVector*>(ids), nullptr,
-                                                                0));
+                reinterpret_cast<watcom::PtrVector*>(ids)->Index(0));
             p->acknowledged += 1;
         }
         return true;

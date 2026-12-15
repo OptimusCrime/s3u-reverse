@@ -85,12 +85,10 @@ using watcom::VectorBase;
 
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
 constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kIntVectorResize = 0x00437fe0;     // watcom::PtrVector::resize_437fe0
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;     // DwordVector_Assign
 constexpr std::uintptr_t kIntVectorDestroy = 0x004145f0;    // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kIntSortedDestroy = 0x004143b0;    // ~WCValSortedVector<int> (unwinding)
 constexpr std::uintptr_t kVectorBaseDestroy = 0x00423a10;   // the vectors' empty base destructor (unwinding)
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;          // watcom::PtrVector::IndexCheck (the index)
 constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;      // NetPendingPacket::IsAcknowledged(player) (AL)
 constexpr std::uintptr_t kSendTime = 0x0049d8f0;            // GetMemberDword2C: the packet's send time
 constexpr std::uintptr_t kQueuePush = 0x004309c0;           // MessageQueue::Push(message, dwords, 0)
@@ -150,8 +148,7 @@ std::uint32_t* Words(std::uint32_t address) {
 
 // The element's address through the checked operator[].
 std::uint32_t* At(VectorBase* vector, std::uint32_t i) {
-    return Words(vector->data) + S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-                                     reinterpret_cast<watcom::PtrVector*>(vector), nullptr, i);
+    return Words(vector->data) + reinterpret_cast<watcom::PtrVector*>(vector)->Index(i);
 }
 
 }  // namespace
@@ -184,8 +181,7 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self, void
                 framework::UndoOnUnwind(  // state 1
                     [&] {
                         if (Word(&players) != from) {
-                            S3RE_CALL(kIntVectorResize, watcom::PtrVector_ResizeClampLength)(
-                                reinterpret_cast<watcom::PtrVector*>(&players), nullptr, 0);
+                            reinterpret_cast<watcom::PtrVector*>(&players)->ResizeClampLength(0);
                             S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
                                 reinterpret_cast<watcom::VectorBase*>(&players), nullptr,
                                 reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));

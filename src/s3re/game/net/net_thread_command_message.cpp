@@ -118,8 +118,7 @@ void Append(watcom::VectorBase& v, std::uint32_t value) {
             return;
         }
         const std::uint32_t size = v.capacity + v.grow;
-        if (S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&v),
-                                                                  nullptr, size) == 0) {
+        if (reinterpret_cast<watcom::PtrVector*>(&v)->Resize(size) == 0) {
             return;
         }
         if (v.length > size) {

@@ -89,10 +89,8 @@ game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CM
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 // framework/game_config.cpp
-msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, msvc6::String* out, std::uint32_t index);
 std::int32_t __fastcall GameConfig_PathIndexForFileKind(const void*, void*, std::int32_t kind);
 std::uint32_t __fastcall GameConfig_CampaignMissionCD(const void*, void*, std::int32_t mission);
-std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_settings_access.cpp
@@ -241,13 +239,12 @@ void OpenMissionMap(void* map, std::int32_t mission) {
     const std::uint32_t index =
         S3RE_CALL(kPathIndex, GameConfig_PathIndexForFileKind)(config, nullptr, MissionCd(mission));
     String folder;
-    const String* left = S3RE_CALL(kPathString, GameConfig_PathString)(
-        reinterpret_cast<const game::GameConfig*>(config), nullptr, &folder, index);
+    const String* left = (reinterpret_cast<const game::GameConfig*>(config))->PathString(&folder, index);
     __try {  // state 5 from here
         String path;
         const String* full = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&path, left, MissionMapName(mission));
         __try {  // state 6
-            (reinterpret_cast<game::fileformats::CMapFile*>(map))->Open(full, kOpenMode);
+            reinterpret_cast<game::fileformats::CMapFile*>(map)->Open(full, kOpenMode);
         } __finally {
             if (AbnormalTermination()) {
                 Destroy(&path);
@@ -299,8 +296,7 @@ void StartGame(void* settings, void* map, std::int32_t mission, std::uint8_t* li
             AssignMapName(&name, chars);
         }
         assigned = true;  // state 9 -> 12: the unwinding changes from _Tidy to ~string
-        const std::uint32_t race = S3RE_CALL(kHasAmazons, GameConfig_HasAmazons)(
-            reinterpret_cast<const game::GameConfig*>(&g_config.get()), nullptr);
+        const std::uint32_t race = (reinterpret_cast<const game::GameConfig*>(&g_config.get()))->HasAmazons();
         S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(static_cast<GameSettings*>(settings), nullptr, 0, 0, 0,
                                                   reinterpret_cast<watcom::VectorBase*>(listA),
                                                   reinterpret_cast<watcom::VectorBase*>(listB),

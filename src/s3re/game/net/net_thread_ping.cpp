@@ -54,8 +54,6 @@ namespace s3re::game {
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
                                                std::uint32_t b);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
-std::uint32_t __fastcall CNetThread_SetTimesFromPing(::s3re::game::net::NetThread* self,
-                                                     void*);  // game/net/net_thread_timing.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_472920(::s3re::watcom::VectorBase* self, void*,
@@ -80,7 +78,6 @@ constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::Sor
 constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;          // operator[]'s index check
 constexpr std::uintptr_t kInsertAt = 0x00428d10;            // insertAt(pos, value*)
 constexpr std::uintptr_t kSetTimesFromPing = 0x0046f100;    // CNetThread::SetTimesFromPing
 constexpr std::uint32_t kCapacity = 10;
@@ -120,7 +117,7 @@ std::uint32_t Word(const void* p) {
 std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)); }
 std::uint32_t At(VectorBase* vector, std::uint32_t i) {
     const std::uint32_t at =
-        S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(reinterpret_cast<watcom::PtrVector*>(vector), nullptr, i);
+        reinterpret_cast<watcom::PtrVector*>(vector)->Index(i);
     return Words(vector->data)[at];
 }
 void FreeBlock(VectorBase* vector) {
@@ -196,9 +193,7 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
                                          static_cast<std::uint32_t>(g_gameSettings.address()))))
                                         ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
     if (Word(&ids) != from) {
-        if (S3RE_CALL(kIntVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
-                                                                  nullptr, 0) != 0 &&
-            ids.length != 0) {
+        if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;
         }
         S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
@@ -218,8 +213,7 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
         }
     }
     if (allMeasured) {
-        S3RE_CALL(kSetTimesFromPing, CNetThread_SetTimesFromPing)(reinterpret_cast<net::NetThread*>(self),
-                                                                  nullptr);
+        reinterpret_cast<net::NetThread*>(self)->SetTimesFromPing();
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetTimingsAdapted, worst, self->ping, static_cast<std::uint32_t>(self->ping_steps22c),
                          static_cast<std::uint32_t>(self->ping_steps228), static_cast<std::uint32_t>(self->transfer_min),

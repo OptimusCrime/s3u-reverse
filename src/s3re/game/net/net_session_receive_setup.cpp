@@ -75,8 +75,6 @@ std::uint32_t __fastcall CNetSession_RememberRemotePlayer(std::uintptr_t self, v
 std::uint32_t __fastcall GameSettings_LocalNetId(std::uintptr_t self, void*);  // game/ui/game_settings_net.cpp
 std::uint32_t __fastcall DirkPlayer_AddPing(std::uintptr_t self, void*,
                                             std::uint32_t sent);  // game/net/net_player_setup.cpp
-::s3re::game::DirkPlayer* __fastcall GameSettings_PlayerSetupById(
-    ::s3re::game::GameSettings* self, void*, std::uint32_t id);          // game/ui/game_settings_players.cpp
 std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // game/sound/sound_data.cpp
 std::uint32_t __fastcall DirkPlayer_TypeChatKey(std::uintptr_t self, void*,
                                                 std::uint32_t ch);  // game/net/net_player_setup_chat.cpp
@@ -312,15 +310,13 @@ void HandlePing(const NetSessionReceiveView* session, std::uint32_t from, const 
         std::uint32_t value = 0;
         std::memcpy(&value, message + 8, 4);
         S3RE_CALL(kAddPing, DirkPlayer_AddPing)(
-            Word(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
-                reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, index)),
+            Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->PlayerSetupById(index)),
             nullptr, value);
         return;
     }
     if (!Flag(S3RE_CALL(kSetupNoEcho, CSoundData_IsEnabled)(
-            reinterpret_cast<const void*>(
-                static_cast<std::uintptr_t>(Word(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
-                    reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, player)))),
+            reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Word(
+                (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->PlayerSetupById(player)))),
             nullptr))) {
         Send(session, from, 0, message, message[2]);
     }
@@ -341,8 +337,7 @@ void HandleChatKeys(std::uint32_t from, const std::uint8_t* message, std::uint32
         std::uint16_t key = 0;
         std::memcpy(&key, message + 4 + 2 * k, 2);
         S3RE_CALL(kTypeChatKey, DirkPlayer_TypeChatKey)(
-            Word(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
-                reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, index)),
+            Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->PlayerSetupById(index)),
             nullptr, key);
     }
 }
@@ -363,9 +358,9 @@ void UpdateWhileOpen(const NetSessionReceiveView* session, std::uint32_t self) {
     }
     const std::uint32_t flags = S3RE_CALL(kCombinedSyncFlags, CNetSession_CombinedSyncFlags)(self, nullptr);
     S3RE_CALL(kSetValue58, DirkPlayer_SetValue58)(
-        Word(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr,
-            (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->LocalPlayerId())),
+        Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
+                 ->PlayerSetupById(
+                     (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->LocalPlayerId())),
         nullptr, flags);
 }
 

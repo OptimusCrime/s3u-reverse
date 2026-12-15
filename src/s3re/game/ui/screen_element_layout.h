@@ -11,6 +11,7 @@
 // structs below are those non-virtual parts. Their methods get the address
 // of the CScreenElement part as "this" (GroupOf / ControlOf go back).
 
+#include "game/class_types.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 
@@ -122,6 +123,12 @@ struct CControl {
     std::uint32_t tooltip_x;       // 0x30 (this-0xc) where the mouse was when the tooltip opened
     std::uint32_t tooltip_y;       // 0x34 (this-0x8)
     std::int32_t vtordisp;         // 0x38 (this-0x4) the virtual base's displacement correction
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t SetEnabled(std::uint32_t enabled);
+    std::uint32_t SetTooltipTextId(std::uint32_t textId);
+    std::uint32_t ShowTooltip();
+    // </generated methods>
 };
 static_assert(offsetof(CControl, vbptr) == 0x3c - 0x38);
 static_assert(offsetof(CControl, timer_functor) == 0x08);
@@ -210,3 +217,5 @@ inline CControl* ControlOf(void* self) {
 }
 
 }  // namespace s3re::game::ui
+
+#include "game/ui/control_methods.h"

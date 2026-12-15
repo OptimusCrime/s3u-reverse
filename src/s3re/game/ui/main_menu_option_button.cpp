@@ -149,8 +149,7 @@ std::uint32_t __fastcall MainMenu_OnOptionButton(std::uintptr_t self, void* /*ed
     auto* menu = reinterpret_cast<MainMenuOption*>(self);
     void* button = menu->optionButton;
     void* config = &g_config.get();
-    S3RE_CALL(kSetByte189, GameConfig_SetByte189)(
-        reinterpret_cast<game::GameConfig*>(config), nullptr,
+    reinterpret_cast<game::GameConfig*>(config)->SetByte189(
         S3RE_CALL_AS(kIsChecked, CButton_IsChecked, IsCheckedFn)(button, nullptr));
     const bool set = S3RE_CALL_AS(kGetByte189, GetMemberByte189, ByteFn)(config, nullptr) != 0;
     String message;
@@ -264,8 +263,7 @@ std::uint32_t __fastcall WrongOnOptionButton(std::uintptr_t self, void*, std::ui
     auto* menu = reinterpret_cast<MainMenuOption*>(self);
     void* button = menu->optionButton;
     void* config = &g_config.get();
-    S3RE_CALL(kSetByte189, GameConfig_SetByte189)(
-        reinterpret_cast<game::GameConfig*>(config), nullptr,
+    reinterpret_cast<game::GameConfig*>(config)->SetByte189(
         S3RE_CALL_AS(kIsChecked, CButton_IsChecked, IsCheckedFn)(button, nullptr));
     const bool set = S3RE_CALL_AS(kGetByte189, GetMemberByte189, ByteFn)(config, nullptr) != 0;
     String message;

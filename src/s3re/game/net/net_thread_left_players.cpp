@@ -99,8 +99,6 @@ void NoOp();                                                                    
 std::uint32_t __fastcall NetPendingPacket_FreeData(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
 std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(std::uintptr_t self, void*,
                                                          std::uint32_t player);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(::s3re::game::net::NetThread* self,
-                                                              void*);  // game/net/net_thread_broadcast_execute.cpp
 std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
                                           std::int32_t dwords);  // game/net/net_small.cpp
 std::uint32_t __fastcall CNetThread_OnNetNewHost(std::uintptr_t self, void*, std::uint32_t,
@@ -121,7 +119,6 @@ namespace {
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kIsNetPlayer = 0x00470440;       // Net_IsLocalPlayerId(p) (AL)
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;        // watcom::PtrVector::IndexCheck
 constexpr std::uintptr_t kAcknowledge = 0x0049d890;       // NetPendingPacket::Acknowledge(p) (AL)
 constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;    // NetPendingPacket::IsAcknowledged(p) (AL)
 constexpr std::uintptr_t kFreeData = 0x0049d870;          // NetPendingPacket::FreeData
@@ -243,8 +240,8 @@ std::uint32_t RemotePlayerOf(const PresenceView* thread, std::uint32_t p) {
 void AcknowledgeForLeavingPlayer(PresenceView* thread, std::uint32_t p) {
     VectorBase* const pending = &thread->pending;
     for (std::uint32_t i = 0; i < pending->length;) {
-        const std::uint32_t packet = Words(pending->data)[static_cast<std::uint32_t>(S3RE_CALL(
-            kIndexCheck, watcom::PtrVector_Index)(reinterpret_cast<watcom::PtrVector*>(pending), nullptr, i))];
+        const std::uint32_t packet =
+            Words(pending->data)[static_cast<std::uint32_t>(reinterpret_cast<watcom::PtrVector*>(pending)->Index(i))];
         if (!Flag(S3RE_CALL(kAcknowledge, NetPendingPacket_Acknowledge)(packet, nullptr, p))) {
             ++i;
             continue;
@@ -254,8 +251,7 @@ void AcknowledgeForLeavingPlayer(PresenceView* thread, std::uint32_t p) {
             S3RE_CALL_AS(kEmptyErrorHook, NoOp, Member0)(Word(pending), nullptr);
             continue;
         }
-        std::int32_t j = static_cast<std::int32_t>(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-            reinterpret_cast<watcom::PtrVector*>(pending), nullptr, i));
+        std::int32_t j = static_cast<std::int32_t>(reinterpret_cast<watcom::PtrVector*>(pending)->Index(i));
         std::uint32_t* const data = Words(pending->data);
         const std::uint32_t removed = data[j];
         for (; j < static_cast<std::int32_t>(pending->length - 1); ++j) {
@@ -275,16 +271,15 @@ void LogPendingPackets(PresenceView* thread) {
     VectorBase* const pending = &thread->pending;
     GameDebugLog(texts::kNetNowAnnouncesPending, pending->length);
     if (pending->length != 0) {
-        const std::uint32_t first = Words(pending->data)[static_cast<std::uint32_t>(S3RE_CALL(
-            kIndexCheck, watcom::PtrVector_Index)(reinterpret_cast<watcom::PtrVector*>(pending), nullptr, 0))];
+        const std::uint32_t first =
+            Words(pending->data)[static_cast<std::uint32_t>(reinterpret_cast<watcom::PtrVector*>(pending)->Index(0))];
         std::uint32_t step = 0;
         std::memcpy(&step, reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(*Words(first))) + 6, 4);
         GameDebugLog(texts::kNetFirstForStep, step);
     }
     for (std::uint32_t i = 0; i < pending->length; ++i) {
         const std::uint32_t* const checked =
-            Words(pending->data) + S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-                                       reinterpret_cast<watcom::PtrVector*>(pending), nullptr, i);
+            Words(pending->data) + reinterpret_cast<watcom::PtrVector*>(pending)->Index(i);
         const std::uint32_t* const element = Words(pending->data) + i;  // the inlined copies (in range)
         std::uint32_t acks[kAckDumpPlayers];
         for (std::uint32_t k = kAckDumpPlayers; k-- > 0;) {  // called from player 10 down to 0
@@ -322,8 +317,7 @@ void HandleLeftPlayer(PresenceView* thread, std::uint32_t self, std::uint32_t p)
         }
     }
     if (thread->ttp_refused != 0 && thread->status_zero != 0) {
-        S3RE_CALL(kBroadcastCorrect, CNetThread_BroadcastCorrectExecuteTo)(
-            reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr);
+        reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))->BroadcastCorrectExecuteTo();
     }
     if (p != thread->status_player) {
         return;

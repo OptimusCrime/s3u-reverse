@@ -112,11 +112,6 @@ std::uint32_t __fastcall CNetThread_MarkPlayerAndUpdate(std::uintptr_t self, voi
 std::uint32_t __fastcall CNetThread_PassToLogic(std::uintptr_t self, void*, std::uint32_t packet,
                                                 std::uint32_t);  // game/net/net_small.cpp
 void NoOp_ret8();                                                // game/ui/ui_constant_slots.cpp
-std::uint32_t __fastcall CNetThread_OnNetExecuteTo(
-    ::s3re::game::net::NetThread* self, void*, const std::uint8_t* message);  // game/net/net_thread_execute_to.cpp
-std::uint32_t __fastcall CNetThread_OnNetAcknowledge(::s3re::game::net::NetThread* self, void*,
-                                                     const std::uint8_t* message,
-                                                     std::uint32_t player);  // game/net/net_thread_acknowledge.cpp
 std::uint32_t __fastcall CNetThread_OnNetNewHost(std::uintptr_t self, void*, std::uint32_t,
                                                  std::uint32_t player);  // game/net/net_session_small.cpp
 std::uint32_t __fastcall CNetThread_OnMaxExecuteTo(std::uintptr_t self, void*, std::uint32_t message,
@@ -367,9 +362,8 @@ void DispatchPacket(std::uintptr_t self, const std::uint8_t* packet, std::uint32
                 S3RE_CALL_AS(kNoOpRet8, NoOp_ret8, Member2)(self, nullptr, at, sender);
                 break;
             case NetMessage::Type17:
-                S3RE_CALL(kNet46d370, CNetThread_OnNetExecuteTo)(
-                    reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr,
-                    reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)));
+                reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))
+                    ->OnNetExecuteTo(reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)));
                 break;
             case NetMessage::Announce:
                 S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
@@ -377,9 +371,8 @@ void DispatchPacket(std::uintptr_t self, const std::uint8_t* packet, std::uint32
                     reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)));
                 break;
             case NetMessage::Type19:
-                S3RE_CALL(kNet46d190, CNetThread_OnNetAcknowledge)(
-                    reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr,
-                    reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)), sender);
+                reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))
+                    ->OnNetAcknowledge(reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)), sender);
                 break;
             case NetMessage::Type22:
                 S3RE_CALL(kNet46d6a0, CNetThread_OnNetNewHost)(self, nullptr, at, sender);

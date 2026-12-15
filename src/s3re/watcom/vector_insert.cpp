@@ -41,6 +41,7 @@
 #include "watcom/vector_base.h"
 
 #include "game/call.h"
+#include "watcom/ptr_vector.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -52,7 +53,6 @@ namespace s3re::watcom {
 
 // Our replacement called here (S3RE_CALL, game/call.h; watcom/ptr_vector.cpp).
 struct PtrVector;
-std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void* edx, std::uint32_t n);
 
 namespace {
 
@@ -127,14 +127,13 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value
     return 1;
 }
 
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize (4-byte elements)
 constexpr std::uint32_t kSlotFindWithIndex = 3;             // WCSortedVectorBase::base_find_with_index
 constexpr std::uint32_t kFindInsertPoint = 3;               // its mode, as the insert passes it
 
 }  // namespace
 
-using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
-using IndexFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
+using VectorResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
+using VectorIndexFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
 using SortedInsertFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const std::uint32_t* value);
 using InsertAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value);
 
@@ -216,7 +215,7 @@ std::uint32_t __fastcall DwordSortedVectorInsert(VectorBase* self, void*, const 
             return 0;
         }
         const std::uint32_t capacity = self->capacity + self->grow;
-        if (S3RE_CALL(kPtrVectorResize, PtrVector_Resize)(reinterpret_cast<PtrVector*>(self), nullptr, capacity) == 0) {
+        if (reinterpret_cast<PtrVector*>(self)->Resize(capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {
@@ -243,18 +242,18 @@ std::uint32_t __fastcall DwordSortedVectorInsert(VectorBase* self, void*, const 
     return 1;
 }
 
-S3RE_HOOK(0x005f4830, GamePlayerStatusBareResize, ResizeFn, Original_GamePlayerStatusBareResize,
+S3RE_HOOK(0x005f4830, GamePlayerStatusBareResize, VectorResizeFn, Original_GamePlayerStatusBareResize,
           GamePlayerStatusBareResize);
-S3RE_HOOK(0x005f4740, GamePlayerStatusResize, ResizeFn, Original_GamePlayerStatusResize, GamePlayerStatusResize);
-S3RE_HOOK(0x005f4610, GamePlayerStatusIndex, IndexFn, Original_GamePlayerStatusIndex, GamePlayerStatusIndex);
+S3RE_HOOK(0x005f4740, GamePlayerStatusResize, VectorResizeFn, Original_GamePlayerStatusResize, GamePlayerStatusResize);
+S3RE_HOOK(0x005f4610, GamePlayerStatusIndex, VectorIndexFn, Original_GamePlayerStatusIndex, GamePlayerStatusIndex);
 S3RE_HOOK(0x005f3fc0, DwordSortedVectorInsert, SortedInsertFn, Original_DwordSortedVectorInsert,
           DwordSortedVectorInsert);
-S3RE_HOOK(0x00463d30, UShortVectorBareResize, ResizeFn, Original_UShortVectorBareResize, UShortVectorBareResize);
-S3RE_HOOK(0x004731e0, UShortVectorResize, ResizeFn, Original_UShortVectorResize, UShortVectorResize);
+S3RE_HOOK(0x00463d30, UShortVectorBareResize, VectorResizeFn, Original_UShortVectorBareResize, UShortVectorBareResize);
+S3RE_HOOK(0x004731e0, UShortVectorResize, VectorResizeFn, Original_UShortVectorResize, UShortVectorResize);
 S3RE_HOOK(0x004a1000, UShortVectorInsertAt, InsertAtFn, Original_UShortVectorInsertAt, UShortVectorInsertAt);
-S3RE_HOOK(0x00499790, ChunkDescriptionBareResize, ResizeFn, Original_ChunkDescriptionBareResize,
+S3RE_HOOK(0x00499790, ChunkDescriptionBareResize, VectorResizeFn, Original_ChunkDescriptionBareResize,
           ChunkDescriptionBareResize);
-S3RE_HOOK(0x00499fb0, ChunkDescriptionResize, ResizeFn, Original_ChunkDescriptionResize, ChunkDescriptionResize);
+S3RE_HOOK(0x00499fb0, ChunkDescriptionResize, VectorResizeFn, Original_ChunkDescriptionResize, ChunkDescriptionResize);
 S3RE_HOOK(0x00428d10, WordVectorInsertAt, InsertAtFn, Original_WordVectorInsertAt, WordVectorInsertAt);
 S3RE_HOOK(0x00499980, ChunkDescriptionInsertAt, InsertAtFn, Original_ChunkDescriptionInsertAt,
           ChunkDescriptionInsertAt);
@@ -318,7 +317,7 @@ bool SameVectors(test::Context& ctx, VectorBase& a, VectorBase& b, std::uint32_t
     return S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a)) && same;
 }
 
-bool CompareResize(test::Context& ctx, ResizeFn original, ResizeFn candidate, int cases,
+bool CompareResize(test::Context& ctx, VectorResizeFn original, VectorResizeFn candidate, int cases,
                    std::uint32_t size = kChunkDescriptionSize) {
     for (int i = 0; i < cases; ++i) {
         const Setup s = MakeSetup(ctx.rng(), size);
@@ -402,7 +401,7 @@ Setup MakeVirtualSetup(test::Rng& rng, std::uint32_t size) {
     return s;
 }
 
-bool CompareIndex(test::Context& ctx, IndexFn original, IndexFn candidate, int cases) {
+bool CompareIndex(test::Context& ctx, VectorIndexFn original, VectorIndexFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
         Setup s = MakeVirtualSetup(ctx.rng(), kGamePlayerStatusSize);
         if (ctx.rng().Chance(1, 2)) {

@@ -132,7 +132,6 @@ std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint3
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_GraphicsData();
 // ui/ui_control_members.cpp
-std::uint32_t __fastcall CControl_SetEnabled(ui::CControl* self, void*, std::uint32_t enabled);
 // ui/ui_dialog_init.cpp
 std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::uint32_t graphicsData);
 // ui/ui_list_view_cells.cpp
@@ -451,7 +450,7 @@ std::uint32_t __fastcall CStaticText_SetTextId(std::uintptr_t self, void*, std::
 
 // Purpose: Enables or disables a dropdown together with its drop list.
 std::uint32_t __fastcall CDropdown_SetEnabled(std::uintptr_t self, void*, std::uint32_t enabled) {
-    S3RE_CALL(kControlSetEnabled, CControl_SetEnabled)(reinterpret_cast<ui::CControl*>(self), nullptr, enabled);
+    reinterpret_cast<ui::CControl*>(self)->SetEnabled(enabled);
     const std::uintptr_t list = self + off::kDropdownList;
     return Slot<Thiscall1>(list, 0)(list, nullptr, enabled);
 }

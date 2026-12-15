@@ -130,8 +130,6 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::Ve
 std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
     void* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
     std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(
-    ::s3re::game::lobby::LobbySession* self, void*, std::uint32_t message);    // game/net/lobby_chat_log.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CLMMessage21_GetText(void* self, void*,
                                                              ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
@@ -244,22 +242,22 @@ enum AssertStage : int {
 void UnwindAssert(int stage, AssertFrame* frame) {
     switch (stage) {
     case kFileSecondBuilt:
-        (reinterpret_cast<msvc6::String*>(&frame->fileSecond))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->fileSecond)->TidyFree();
         [[fallthrough]];
     case kFileFirstBuilt:
-        (reinterpret_cast<msvc6::String*>(&frame->fileFirst))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->fileFirst)->TidyFree();
         [[fallthrough]];
     case kFileBuilt:
-        (reinterpret_cast<msvc6::String*>(&frame->file))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->file)->TidyFree();
         return;
     case kTextSecondBuilt:
-        (reinterpret_cast<msvc6::String*>(&frame->textSecond))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->textSecond)->TidyFree();
         [[fallthrough]];
     case kTextFirstBuilt:
-        (reinterpret_cast<msvc6::String*>(&frame->textFirst))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->textFirst)->TidyFree();
         [[fallthrough]];
     case kTextBuilt:
-        (reinterpret_cast<msvc6::String*>(&frame->text))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->text)->TidyFree();
         S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->file), nullptr);
         return;
     case kThrowing:
@@ -291,10 +289,10 @@ struct AssertSite {
 // constructor (0x407880; the original passes an uninitialized frame byte).
 void StartString(msvc6::String* string, std::uint8_t allocator, bool byDefault) {
     if (byDefault) {
-        (reinterpret_cast<msvc6::String*>(string))->Default(reinterpret_cast<const std::uint8_t*>(&allocator));
+        reinterpret_cast<msvc6::String*>(string)->Default(reinterpret_cast<const std::uint8_t*>(&allocator));
     } else {
         string->allocator = allocator;
-        (reinterpret_cast<msvc6::String*>(string))->Tidy(0);
+        reinterpret_cast<msvc6::String*>(string)->Tidy(0);
     }
 }
 
@@ -312,7 +310,7 @@ void AssignThroughTemporaries(msvc6::String* target, msvc6::String* first, msvc6
             ->FromText(reinterpret_cast<const char*>(text), reinterpret_cast<const std::uint8_t*>(&temporaryAllocator));
     } else {
         first->allocator = allocator;
-        (reinterpret_cast<msvc6::String*>(first))->Tidy(0);
+        reinterpret_cast<msvc6::String*>(first)->Tidy(0);
         (reinterpret_cast<msvc6::String*>(first))
             ->AssignChars(reinterpret_cast<const char*>(text), static_cast<std::uint32_t>(std::strlen(text)));
     }
@@ -321,11 +319,11 @@ void AssignThroughTemporaries(msvc6::String* target, msvc6::String* first, msvc6
         ->FromSubstr(reinterpret_cast<const msvc6::String*>(first), 0, npos,
                      reinterpret_cast<const std::uint8_t*>(&temporaryAllocator));
     *stage = secondStage;
-    (reinterpret_cast<msvc6::String*>(target))->AssignSubstr(reinterpret_cast<const msvc6::String*>(second), 0, npos);
+    reinterpret_cast<msvc6::String*>(target)->AssignSubstr(reinterpret_cast<const msvc6::String*>(second), 0, npos);
     *stage = firstStage;
-    (reinterpret_cast<msvc6::String*>(second))->Tidy(1);
+    reinterpret_cast<msvc6::String*>(second)->Tidy(1);
     *stage = doneStage;
-    (reinterpret_cast<msvc6::String*>(first))->Tidy(1);
+    reinterpret_cast<msvc6::String*>(first)->Tidy(1);
 }
 
 void BuildAssertStrings(AssertFrame* frame, const AssertSite& site, std::uint8_t allocator, volatile int* stage) {
@@ -376,8 +374,8 @@ void TakeText(LobbySession* session, std::uint32_t message) {
             ->AssignSubstr(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), 0,
                            msvc6::detail::Npos());
         destroying = true;
-        (reinterpret_cast<msvc6::String*>(&local))->Erase(0, msvc6::detail::Npos());
-        (reinterpret_cast<msvc6::String*>(&local))->Tidy(1);
+        reinterpret_cast<msvc6::String*>(&local)->Erase(0, msvc6::detail::Npos());
+        reinterpret_cast<msvc6::String*>(&local)->Tidy(1);
     } __finally {
         if (AbnormalTermination()) {
             Call(destroying ? kStringTidyFree : kStringDestroy, Address(&local));
@@ -660,14 +658,14 @@ enum FindStage : int {
 void UnwindFind(int stage, FindFrame* frame) {
     switch (stage) {
     case kFirstBBuilt:
-        (reinterpret_cast<msvc6::String*>(&frame->firstB))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->firstB)->TidyFree();
         [[fallthrough]];
     case kFirstABuilt:
-        (reinterpret_cast<msvc6::String*>(&frame->firstA))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->firstA)->TidyFree();
         [[fallthrough]];
     case kFirstBuilt:
     case kErasingFirst:
-        (reinterpret_cast<msvc6::String*>(&frame->first))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->first)->TidyFree();
         return;
     case kGroupBuilt:
         S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(frame->group, nullptr);
@@ -681,14 +679,14 @@ void UnwindFind(int stage, FindFrame* frame) {
         S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->first), nullptr);
         return;
     case kSecondBBuilt:
-        (reinterpret_cast<msvc6::String*>(&frame->secondB))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->secondB)->TidyFree();
         [[fallthrough]];
     case kSecondABuilt:
-        (reinterpret_cast<msvc6::String*>(&frame->secondA))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->secondA)->TidyFree();
         [[fallthrough]];
     case kSecondBuilt:
     case kErasingSecond:
-        (reinterpret_cast<msvc6::String*>(&frame->second))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->second)->TidyFree();
         [[fallthrough]];
     case kFirstDone:
         S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->first), nullptr);
@@ -704,15 +702,15 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t messa
     const char* const empty = texts::kEmpty.c_str();
     if (firstByTidy) {  // vf21: _Tidy(false) (its allocator byte an uninitialized frame byte)
         frame->first.allocator = allocator;
-        (reinterpret_cast<msvc6::String*>(&frame->first))->Tidy(0);
+        reinterpret_cast<msvc6::String*>(&frame->first)->Tidy(0);
     } else {
-        (reinterpret_cast<msvc6::String*>(&frame->first))->Default(reinterpret_cast<const std::uint8_t*>(&allocator));
+        reinterpret_cast<msvc6::String*>(&frame->first)->Default(reinterpret_cast<const std::uint8_t*>(&allocator));
     }
     *stage = kFirstBuilt;
     AssignThroughTemporaries(&frame->first, &frame->firstA, &frame->firstB, empty, 0, true, kFirstABuilt,
                              kFirstBBuilt, kFirstBuilt, stage);
     *stage = kFirstDone;
-    (reinterpret_cast<msvc6::String*>(&frame->second))->Default(reinterpret_cast<const std::uint8_t*>(&allocator));
+    reinterpret_cast<msvc6::String*>(&frame->second)->Default(reinterpret_cast<const std::uint8_t*>(&allocator));
     *stage = kSecondBuilt;
     AssignThroughTemporaries(&frame->second, &frame->secondA, &frame->secondB, empty, 0, true, kSecondABuilt,
                              kSecondBBuilt, kSecondBuilt, stage);
@@ -743,13 +741,13 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t messa
     S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
         reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset), nullptr);
     *stage = kErasingSecond;
-    (reinterpret_cast<msvc6::String*>(&frame->second))->Erase(0, msvc6::detail::Npos());
+    reinterpret_cast<msvc6::String*>(&frame->second)->Erase(0, msvc6::detail::Npos());
     *stage = kFirstDone;
-    (reinterpret_cast<msvc6::String*>(&frame->second))->Tidy(1);
+    reinterpret_cast<msvc6::String*>(&frame->second)->Tidy(1);
     *stage = kErasingFirst;
-    (reinterpret_cast<msvc6::String*>(&frame->first))->Erase(0, msvc6::detail::Npos());
+    reinterpret_cast<msvc6::String*>(&frame->first)->Erase(0, msvc6::detail::Npos());
     *stage = kFindNone;
-    (reinterpret_cast<msvc6::String*>(&frame->first))->Tidy(1);
+    reinterpret_cast<msvc6::String*>(&frame->first)->Tidy(1);
 }
 
 // The index of the group with the message's id (read by ReadMessageDword) in the session's groups
@@ -948,16 +946,16 @@ enum UpdateStage : int {
 void UnwindUpdate(int stage, UpdateFrame* frame, const UpdateReaders& readers) {
     switch (stage) {
     case kErasingText1:
-        (reinterpret_cast<msvc6::String*>(&frame->text1))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->text1)->TidyFree();
         S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text2), nullptr);
         S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text3), nullptr);
         break;
     case kErasingText2:
-        (reinterpret_cast<msvc6::String*>(&frame->text2))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->text2)->TidyFree();
         S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text3), nullptr);
         break;
     case kErasingText3:
-        (reinterpret_cast<msvc6::String*>(&frame->text3))->TidyFree();
+        reinterpret_cast<msvc6::String*>(&frame->text3)->TidyFree();
         break;
     case kText1Built:
         S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text1), nullptr);
@@ -1016,17 +1014,17 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, watcom::VectorBase* groups, std
         AsPointer(group), AsPointer(field), count);
     const std::uint32_t npos = msvc6::detail::Npos();
     *stage = kErasingText1;
-    (reinterpret_cast<msvc6::String*>(&frame->text1))->Erase(0, npos);
+    reinterpret_cast<msvc6::String*>(&frame->text1)->Erase(0, npos);
     *stage = kText2Built;
-    (reinterpret_cast<msvc6::String*>(&frame->text1))->Tidy(1);
+    reinterpret_cast<msvc6::String*>(&frame->text1)->Tidy(1);
     *stage = kErasingText2;
-    (reinterpret_cast<msvc6::String*>(&frame->text2))->Erase(0, npos);
+    reinterpret_cast<msvc6::String*>(&frame->text2)->Erase(0, npos);
     *stage = kText3Built;
-    (reinterpret_cast<msvc6::String*>(&frame->text2))->Tidy(1);
+    reinterpret_cast<msvc6::String*>(&frame->text2)->Tidy(1);
     *stage = kErasingText3;
-    (reinterpret_cast<msvc6::String*>(&frame->text3))->Erase(0, npos);
+    reinterpret_cast<msvc6::String*>(&frame->text3)->Erase(0, npos);
     *stage = readers.copyGroup ? kCopyBuilt : kGotBuilt;
-    (reinterpret_cast<msvc6::String*>(&frame->text3))->Tidy(1);
+    reinterpret_cast<msvc6::String*>(&frame->text3)->Tidy(1);
     if (readers.copyGroup) {
         *stage = kGotBuilt;
         S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
@@ -1192,13 +1190,13 @@ void AssertWithCStringCondition(const char* condition, std::uintptr_t thrower, s
     volatile int stage = kNone;
     __try {
         std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
-        (reinterpret_cast<msvc6::String*>(&frame.file))->Default(reinterpret_cast<const std::uint8_t*>(&allocator));
+        reinterpret_cast<msvc6::String*>(&frame.file)->Default(reinterpret_cast<const std::uint8_t*>(&allocator));
         stage = kFileBuilt;
         AssignThroughTemporaries(&frame.file, &frame.fileFirst, &frame.fileSecond,
                                  texts::kLobbyClientSourceFile.c_str(), 0, true, kFileFirstBuilt, kFileSecondBuilt,
                                  kFileBuilt, &stage);
         stage = kFileDone;
-        (reinterpret_cast<msvc6::String*>(&frame.text))->FromChars(reinterpret_cast<const char*>(condition), kAllChars);
+        reinterpret_cast<msvc6::String*>(&frame.text)->FromChars(reinterpret_cast<const char*>(condition), kAllChars);
         stage = kThrowing;
         reinterpret_cast<ThrowFn>(thrower)(&frame.text, &frame.file, line);
     } __finally {
@@ -1220,9 +1218,9 @@ enum RemoveStage : int { kRemoveNone = -1, kRemoveFirst = 28, kRemoveSecond = 29
 void RemoveFromParentSteps(RemoveFrame* frame, watcom::VectorBase* groups, std::uint32_t index,
                            std::uint32_t message, volatile int* stage) {
     const char* const empty = texts::kEmpty.c_str();
-    (reinterpret_cast<msvc6::String*>(&frame->first))->FromChars(reinterpret_cast<const char*>(empty), kAllChars);
+    reinterpret_cast<msvc6::String*>(&frame->first)->FromChars(reinterpret_cast<const char*>(empty), kAllChars);
     *stage = kRemoveFirst;
-    (reinterpret_cast<msvc6::String*>(&frame->second))->FromChars(reinterpret_cast<const char*>(empty), kAllChars);
+    reinterpret_cast<msvc6::String*>(&frame->second)->FromChars(reinterpret_cast<const char*>(empty), kAllChars);
     *stage = kRemoveSecond;
     const std::uint32_t entry =
         Address(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(frame->entry, nullptr));
@@ -1455,7 +1453,7 @@ void AssertBothCStrings(const char* condition, std::uintptr_t thrower, std::int3
         (reinterpret_cast<msvc6::String*>(&file))
             ->FromChars(reinterpret_cast<const char*>(texts::kLobbyClientSourceFile.c_str()), kAllChars);
         stage = 0;
-        (reinterpret_cast<msvc6::String*>(&text))->FromChars(reinterpret_cast<const char*>(condition), kAllChars);
+        reinterpret_cast<msvc6::String*>(&text)->FromChars(reinterpret_cast<const char*>(condition), kAllChars);
         stage = 1;
         reinterpret_cast<ThrowFn>(thrower)(&text, &file, line);
     } __finally {
@@ -1582,8 +1580,7 @@ void HandOutChat(LobbySession* session, std::uint32_t message, std::uint32_t i) 
         const std::uint32_t made = S3RE_CALL(kChatConstruct, LobbyClient_CChatMessage_ConstructFull)(
             chat, nullptr, id, 0, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), 0);
         stage = 11;
-        S3RE_CALL(kSessionTakeChat, LobbyClient_CLobbySession_AddChatMessage)(
-            reinterpret_cast<lobby::LobbySession*>(session), nullptr, made);
+        reinterpret_cast<lobby::LobbySession*>(session)->AddChatMessage(made);
         stage = 10;
         S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy)(chat, nullptr);
         stage = -1;

@@ -105,7 +105,6 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_SendCastSpell(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
 std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 
 namespace {
@@ -162,8 +161,7 @@ bool IsBowman(std::uint8_t type) {
 }
 
 void CastAt(std::uint32_t player, std::uint32_t mage, Slot slot, std::uint32_t x, std::uint32_t y) {
-    S3RE_CALL(kSendCastSpell, AI_SendCastSpell)(&g_aiCommandSender.get(), nullptr, player, mage, Value(slot),
-                                                      x, y);
+    g_aiCommandSender->SendCastSpell(player, mage, Value(slot), x, y);
 }
 
 // The search shared by seven casters: the first settler of the wanted side

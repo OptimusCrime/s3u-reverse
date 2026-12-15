@@ -52,7 +52,6 @@ using watcom::VectorBase;
 
 constexpr std::uintptr_t kAddressCopy = 0x005ecd50;       // CSocketAddress(const CSocketAddress&)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kSendersResize = 0x00437fe0;     // watcom::PtrVector::resize_437fe0
 constexpr std::uint32_t kSocketAddressBytes = 0x24;
 constexpr std::uint32_t kSendersAt = 0x2c;
 constexpr std::uint32_t kSlotFindWithIndex = 3;
@@ -111,8 +110,7 @@ void Insert(VectorBase* senders, std::uint32_t entry) {
         if (senders->grow == 0) {
             return;
         }
-        if (S3RE_CALL(kSendersResize, watcom::PtrVector_ResizeClampLength)(
-                reinterpret_cast<watcom::PtrVector*>(senders), nullptr, senders->capacity + senders->grow) == 0) {
+        if (reinterpret_cast<watcom::PtrVector*>(senders)->ResizeClampLength(senders->capacity + senders->grow) == 0) {
             return;
         }
     }

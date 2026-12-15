@@ -54,9 +54,7 @@ namespace {
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;     // watcom::PtrVector::resize
 constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;   // DwordVector_Assign
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;          // watcom::PtrVector::IndexCheck
 
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
@@ -123,9 +121,7 @@ std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(std::uint32_t self, void
             Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
                      ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&found)));
         if (result != Word(&ids)) {
-            if (S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
-                                                                      nullptr, 0) != 0 &&
-                ids.length > 0) {
+            if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length > 0) {
                 ids.length = 0;
             }
             S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
@@ -135,8 +131,7 @@ std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(std::uint32_t self, void
         found.vtable = vtables::kWCVectorBase_int;
         S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&found, nullptr);
         for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const std::uint32_t id = IdAt(ids, S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-                                                   reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, i));
+            const std::uint32_t id = IdAt(ids, reinterpret_cast<watcom::PtrVector*>(&ids)->Index(i));
             if (thread->active[id] == 0) {
                 continue;
             }

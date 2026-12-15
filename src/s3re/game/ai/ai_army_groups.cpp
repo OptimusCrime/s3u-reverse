@@ -149,7 +149,6 @@ std::uint32_t __fastcall AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // a
 std::uint32_t __stdcall AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
 std::uint32_t __stdcall AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
 std::int32_t __fastcall AI_CountEnemyBowmenOnTerritoryNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
-std::uint32_t __fastcall AI_SendMoveGroup(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
 
 namespace {
 
@@ -171,7 +170,6 @@ constexpr std::size_t kCenterTextBytes = 256;       // the original's stack buff
 // Callees, called through their S3.EXE addresses.
 constexpr std::uintptr_t kArmyReset = 0x00591e00;            // AI::Army::Reset
 constexpr std::uintptr_t kArmyStateReset = 0x00593f50;       // AI::ArmyState_Reset
-constexpr std::uintptr_t kMoveLastGroupInto = 0x00592240;    // AI::Army::MoveLastGroupInto
 constexpr std::uintptr_t kBitsetXran = 0x00596570;           // std::bitset::_Xran (throws)
 constexpr std::uintptr_t kCountEnemyBowmen = 0x0058a610;     // AI::CountEnemyBowmenOnTerritoryNear
 constexpr std::uintptr_t kSendMoveGroup = 0x00590c80;        // AI::SendMoveGroup
@@ -179,8 +177,6 @@ constexpr std::uintptr_t kSprintf = 0x0061f27e;              // the CRT's sprint
 constexpr std::uintptr_t kFirstMilitaryBuilding = 0x0058b380;  // AI::FirstMilitaryBuildingInArea (stdcall)
 constexpr std::uintptr_t kFirstBuilding = 0x0058b410;        // AI::FirstBuildingInArea (stdcall)
 constexpr std::uintptr_t kTileDistance = 0x004ff320;         // TileDistance (stdcall)
-constexpr std::uintptr_t kAssignSoldier = 0x00592820;        // AI::Army::AssignSoldier
-constexpr std::uintptr_t kAssignMage = 0x005926e0;           // AI::Army::AssignMage
 
 // A unit group's list length and members in the world (flat index player *
 // 10 + group, not range-checked).
@@ -261,7 +257,7 @@ void DisbandGroup(std::uint32_t player, std::uint32_t group) {
         world = g_aiMapWorld;
     }
     ListLength(world, index) = 0;
-    S3RE_CALL(kMoveLastGroupInto, AI_Army_MoveLastGroupInto)(&orders, nullptr, player, group);
+    orders.MoveLastGroupInto(player, group);
 }
 
 // A swordsman or pikeman of any level: a group without one is disbanded
@@ -602,8 +598,7 @@ std::uint32_t __fastcall AI_Army_ReturnGroupHome(AiGroupOrders* self, void* /*ed
     S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, texts::kAiCenterGroup.c_str(), player, group);
     g_importOutputDebugStringA.get()(text);
     const AiGroupPosition& gather = (&self->gather_positions[0][0])[index];
-    return S3RE_CALL(kSendMoveGroup, AI_SendMoveGroup)(&g_aiCommandSender.get(), nullptr, player, group, gather.x,
-                                                    gather.y);
+    return g_aiCommandSender->SendMoveGroup(player, group, gather.x, gather.y);
 }
 
 // Purpose: Picks a computer player's spare unit group for an attack: the
@@ -693,13 +688,13 @@ void __fastcall AI_Army_AssignIdleUnits(AiGroupOrders* self, void* /*edx*/, std:
         any = false;
         for (std::uint32_t& soldier : soldiers) {
             if (soldier != 0) {
-                S3RE_CALL(kAssignSoldier, AI_Army_AssignSoldier)(self, nullptr, player, soldier);
+                self->AssignSoldier(player, soldier);
                 soldier = g_aiMapWorld.get()->settlers[soldier].next;
                 any = true;
             }
         }
         if (mage != 0) {
-            S3RE_CALL(kAssignMage, AI_Army_AssignMage)(self, nullptr, player, mage);
+            self->AssignMage(player, mage);
             mage = g_aiMapWorld.get()->settlers[mage].next;
             any = true;
         }

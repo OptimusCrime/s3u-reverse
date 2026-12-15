@@ -66,7 +66,6 @@ std::uint32_t __fastcall CMapFile_ReleaseChunk(fileformats::CMapFile* self, void
 ai::AiGroupOrders* __fastcall AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
 std::uint32_t __fastcall AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_ResetAgentData(void* self, void*);  // ai/ai_helpers.cpp
-void __fastcall AI_InitBattleSpellSlots(ai::AiCommandSender* self, void*);  // ai/ai_battle_spells.cpp
 
 namespace {
 
@@ -78,7 +77,6 @@ constexpr std::uintptr_t kReleaseChunk = 0x004a6310;            // Dirk::CMapFil
 constexpr std::uintptr_t kArmyReset = 0x00591e00;               // AI::Army::Reset (thiscall)
 constexpr std::uintptr_t kArmyStateReset = 0x00593f50;          // AI::ArmyState_Reset (thiscall)
 constexpr std::uintptr_t kResetAgentData = 0x0055b770;          // AI::ResetAgentData (thiscall)
-constexpr std::uintptr_t kInitBattleSpellSlots = 0x00590870;    // AI::InitBattleSpellSlots (thiscall)
 constexpr std::uintptr_t kLoadState = 0x00596380;
 constexpr std::uintptr_t kSaveState = 0x00596330;
 constexpr std::uint32_t kChunkHeaderBytes = 8;  // the data follows the chunk header
@@ -186,7 +184,7 @@ std::uint32_t __fastcall AI_LoadState(void* file, void* /*edx*/) {
         S3RE_CALL(kArmyReset, AI_Army_Reset)(&g_aiGroupOrders.get(), nullptr);
         S3RE_CALL(kArmyStateReset, AI_ArmyState_Reset)(&g_aiArmyState.get(), nullptr);
         S3RE_CALL(kResetAgentData, AI_ResetAgentData)(&g_aiCensus.get(), nullptr);
-        S3RE_CALL(kInitBattleSpellSlots, AI_InitBattleSpellSlots)(&g_aiCommandSender.get(), nullptr);
+        g_aiCommandSender->InitBattleSpellSlots();
         eax = g_aiCatapultVectors[layout::kPlayers - 1].end & 0xffffff00u;
         EmptyMilitaryVectors();
     } else {

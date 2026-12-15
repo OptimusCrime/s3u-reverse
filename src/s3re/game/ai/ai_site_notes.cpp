@@ -31,14 +31,10 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-ai::WrappedPos* __fastcall AI_WrappedPos_ConstructXywh(ai::WrappedPos* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // ai/ai_wrapped_pos.cpp
-std::uint32_t __fastcall AI_WrappedPos_Distance(ai::WrappedPos* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_wrapped_pos.cpp
 
 namespace {
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kConstructWrappedPos = 0x00597090;  // AI::WrappedPos::WrappedPos(x, y, w, h)
-constexpr std::uintptr_t kDistance = 0x005971f0;             // AI::WrappedPos::Distance(x, y)
 
 constexpr std::uint16_t kGroundRequestNote = 2;  // HOUSE_GROUND_REQUEST_NOTE
 constexpr std::uint16_t kBuildHouseNote = 4;     // T_DO_BUILD_HOUSE_NOTE
@@ -60,7 +56,7 @@ S3RE_HOOK(0x00571c40, AI_HasSiteNoteNear, HasNoteNearFn, Original_AI_HasSiteNote
 std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
                                             std::uint32_t distance) {
     WrappedPos position;  // (the constructor sets every field)
-    S3RE_CALL(kConstructWrappedPos, AI_WrappedPos_ConstructXywh)(&position, nullptr, x, y, g_aiMapSizeX, g_aiMapSizeY);
+    position.ConstructXywh(x, y, g_aiMapSizeX, g_aiMapSizeY);
     const auto buildingType = static_cast<std::uint16_t>(type);
     const auto limit = static_cast<std::uint16_t>(distance);
     for (std::size_t id = 0; id < kMaxNotes; ++id) {
@@ -71,8 +67,7 @@ std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x,
         const bool sameType = note->building_type == buildingType;
         const bool candidate = (note->base.type == kBuildHouseNote && sameType) ||
                                (note->base.type == kGroundRequestNote && !sameType);
-        if (candidate && static_cast<std::uint16_t>(S3RE_CALL(kDistance, AI_WrappedPos_Distance)(
-                             &position, nullptr, note->x, note->y)) <= limit) {
+        if (candidate && static_cast<std::uint16_t>(position.Distance(note->x, note->y)) <= limit) {
             return 1;
         }
     }

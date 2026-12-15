@@ -162,7 +162,6 @@ constexpr std::uintptr_t kPlayerIndexConstruct = 0x006065f0;
 constexpr std::uintptr_t kPlayerIndexDestroy = 0x00606950;
 constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;
 constexpr std::uintptr_t kPlayerIndexCopy = 0x00606630;
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;
 constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;
 constexpr std::uintptr_t kMessageBlockCopy = 0x00601470;
 constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;
@@ -384,8 +383,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(void* self, void*
     std::uint32_t result = pending->length;
     while (result != 0) {
         const std::uint32_t first = watcom::CheckedIndex(pending, 0, [&] {
-            return S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
-                reinterpret_cast<watcom::PtrVector*>(pending), nullptr, 1);
+            return reinterpret_cast<watcom::PtrVector*>(pending)->Resize(1);
         });
         const auto* ids = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(pending->data));
         if (ids[first] >= value) {

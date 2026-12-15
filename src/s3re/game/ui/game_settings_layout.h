@@ -64,6 +64,18 @@ struct DirkPlayer {
     std::uint32_t colour;  // +0xb4 colour index: LoadMap copies it into g_playerColourIndex (getter 0x49fec0)
     std::uint32_t clan;    // +0xb8 "Clan" in the SLOT log line (0x4a01c0; getter Clan 0x4a01b0)
     msvc6::String textBC;  // +0xbc the text that log line ends with (probably the player's name)
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::DirkPlayer* Assign(const s3re::game::DirkPlayer* from);
+    std::uint32_t AttachNetPlayer(std::uint32_t id, std::uint32_t b, std::uint32_t netPlayer, std::uint32_t flag);
+    std::uint32_t Clan() const;
+    std::uint32_t Colour() const;
+    s3re::game::DirkPlayer* CopyConstruct(const s3re::game::DirkPlayer* from);
+    std::uint32_t Equal(const s3re::game::DirkPlayer* other) const;
+    std::uint32_t LogSlot() const;
+    s3re::game::DirkPlayer* ScalarDeletingDestructor(std::uint32_t flags);
+    void SetType(std::uint32_t type);
+    // </generated methods>
 };
 static_assert(sizeof(DirkPlayer) == 0xcc);
 static_assert(offsetof(DirkPlayer, id04) == 0x04);
@@ -180,29 +192,31 @@ struct GameSettings {
     std::uint32_t IsHost();
     std::uint32_t IsMultiplayer();
     std::uint8_t IsSavegame() const;
-    std::uint32_t LoadSaveGame(const msvc6::String* path, std::uint32_t multiplayer);
+    std::uint32_t LoadSaveGame(const s3re::msvc6::String* path, std::uint32_t multiplayer);
     std::uint32_t LocalPlayerId();
     std::uint32_t LowestFreeNetId();
-    msvc6::String* MapName(msvc6::String* result) const;
+    s3re::msvc6::String* MapName(s3re::msvc6::String* result) const;
     std::uint32_t NetIdOfPlayer(std::uint32_t id);
     std::uint32_t NextRequestStamp();
     std::uint32_t NgoTimeout() const;
     std::uint8_t Option2A() const;
+    s3re::game::DirkPlayer* PlayerSetup(std::int32_t index);
+    s3re::game::DirkPlayer* PlayerSetupById(std::uint32_t id);
     void RandomMapParams(std::uint32_t* mapSize, std::uint32_t* field0c, std::uint32_t* symmetry, std::uint32_t* mapSeed, std::uint32_t* settingsSeed) const;
     std::uint32_t RandomMapSize() const;
     std::uint32_t RandomMapSymmetry() const;
     std::uint8_t RandomRaceAmazons() const;
-    std::uint32_t RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan, const msvc6::String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
+    std::uint32_t RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan, const s3re::msvc6::String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
     void RequestSlotInfos();
     void Reset();
     std::uint32_t ResolveTeamRequests();
-    void SaveSetup(fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed);
+    void SaveSetup(s3re::game::fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed);
     void SetPlayerType(std::int32_t index, std::uint32_t type);
     void SetValue80(std::uint32_t value);
     std::uint32_t SetupLocalPlayer(std::uint32_t netPlayer, std::uint32_t clan);
-    watcom::VectorBase* SortedPlayerIdsOfType1(watcom::VectorBase* result);
+    s3re::watcom::VectorBase* SortedPlayerIdsOfType1(s3re::watcom::VectorBase* result);
     std::uint32_t StartGoods() const;
-    msvc6::String* String18();
+    s3re::msvc6::String* String18();
     std::uint32_t TeamCount();
     std::uint32_t TeamLayoutKind();
     std::uint32_t UpdatePlayerFromNet(std::uint32_t id);
@@ -259,3 +273,4 @@ static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa
 }  // namespace s3re::game
 
 #include "game/ui/game_settings_methods.h"
+#include "game/ui/dirk_player_methods.h"

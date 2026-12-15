@@ -78,8 +78,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(::s3re::game::net::NetThread* self,
-                                                              void*);  // game/net/net_thread_broadcast_execute.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
 std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
                                           std::int32_t dwords);               // game/net/net_small.cpp
@@ -237,8 +235,7 @@ std::uint32_t __fastcall CNetThread_OnMaxExecuteTo(std::uintptr_t self, void*, s
     thread->max_execute_received[player] = 1;
     thread->max_execute_to[player] = DwordAt(message + 4);
     thread->player_steps[player] = DwordAt(message + 8);
-    return S3RE_CALL(kNet46f250, CNetThread_BroadcastCorrectExecuteTo)(
-        reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr);
+    return reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))->BroadcastCorrectExecuteTo();
 }
 
 // Purpose: Reacts to a new session host: the local player tells the host

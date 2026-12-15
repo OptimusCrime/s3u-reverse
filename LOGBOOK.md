@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) has started:** ten classes have real methods
+**Stage 4 (idiomatic C++) has started:** 25 classes have real methods
 (`world->TileSlope(x, y)`, `tools/class_methods.py`). **Next:** the same for
 the other classes (`docs/standalone_plan.md`, Stage 4, "Methods"), then
 64-bit. Whole-game coverage is 92.45%

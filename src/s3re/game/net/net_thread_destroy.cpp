@@ -176,8 +176,7 @@ void DeleteVirtual(std::uint32_t object) {
 }
 // resize(0), then the length 0 (after every element loop).
 void Empty(PtrVector* vector) {
-    S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
-        reinterpret_cast<watcom::PtrVector*>(static_cast<std::uintptr_t>(At(*vector))), nullptr, 0);
+    (reinterpret_cast<watcom::PtrVector*>(static_cast<std::uintptr_t>(At(*vector))))->Resize(0);
     vector->length = 0;
 }
 

@@ -43,8 +43,6 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall GameConfig_SetCampaignId(GameConfig* self, void*, std::int32_t id,
-                                         std::uint32_t add);  // framework/game_config_members.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::config_registry {
@@ -55,7 +53,6 @@ using msvc6::String;
 
 constexpr std::uintptr_t kIntVectorConstruct = 0x00414410;  // WCSortedVectorBase<int>(capacity, grow)
 constexpr std::uintptr_t kIntVectorDestruct = 0x004145f0;   // ~WCBareVectorBase<int>
-constexpr std::uintptr_t kSetCampaignId = 0x00413f20;       // GameConfig::SetCampaignId (verified)
 constexpr std::uintptr_t kKeySetValue = 0x00617c80;         // CRegistryKey::SetValue (verified)
 // r20-part1: GameConfig::ReadSettings (console_config_read_settings.cpp) and its callees.
 constexpr std::uintptr_t kReadSettings = 0x0040d700;
@@ -336,7 +333,7 @@ RegistryRun RunRegistry(ConfigFn fn, const ConfigStart& start) {
     auto* ids = reinterpret_cast<watcom::VectorBase*>(config->campaign_ids);
     ids->vtable = vtables::kWCValSortedVector_int;
     for (const std::int32_t id : start.ids) {
-        S3RE_CALL(kSetCampaignId, GameConfig_SetCampaignId)(config, nullptr, id, 1);
+        config->SetCampaignId(id, 1);
     }
     config->campaign_ids_changed = start.bytes[offsetof(GameConfig, campaign_ids_changed)];
     auto* servers = reinterpret_cast<watcom::VectorBase*>(config->object3c);

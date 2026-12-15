@@ -86,7 +86,6 @@
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -119,7 +118,6 @@ std::uint32_t __fastcall DirkPlayer_SetRace(std::uintptr_t self, void*, std::uin
 // ui/game_player_setup_net_data.cpp
 std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(void* self, void*);
 // ui/game_settings.cpp
-DirkPlayer* __fastcall DirkPlayer_ScalarDeletingDestructor(DirkPlayer* self, void*, std::uint32_t flags);
 // ui/game_settings_access.cpp
 // ui/game_settings_load.cpp
 // ui/game_settings_local_player.cpp
@@ -212,7 +210,7 @@ std::uintptr_t SetupAddress(GameSettings* self, std::int32_t index) {
 // (-1: none or an empty vector); the local setup destroyed.
 std::int32_t FindSetup(GameSettings* self, std::uint32_t id) {
     alignas(4) std::uint8_t local[sizeof(DirkPlayer)];
-    S3RE_CALL(kSetupConstruct, DirkPlayer_ConstructId)(reinterpret_cast<game::DirkPlayer*>(Word(local)), nullptr, id);
+    S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(reinterpret_cast<game::DirkPlayer*>(Word(local)), nullptr, id);
     std::int32_t found = 0;
     std::int32_t index = kNotFound;
     if (self->player_setups.length != 0) {
@@ -250,14 +248,12 @@ std::uintptr_t SetupAtDeleting(watcom::VectorBase* vector, std::int32_t index) {
         for (std::int32_t i = 0; i < keep; ++i) {
             const std::uintptr_t to = block + static_cast<std::uint32_t>(i) * sizeof(DirkPlayer);
             if (to != 0) {
-                S3RE_CALL(kSetupCopy, DirkPlayer_CopyConstruct)(
-                    reinterpret_cast<game::DirkPlayer*>(to), nullptr,
+                reinterpret_cast<game::DirkPlayer*>(to)->CopyConstruct(
                     reinterpret_cast<const game::DirkPlayer*>(static_cast<std::uint32_t>(at(i))));
             }
         }
         for (std::int32_t i = 0; i < vector->filled; ++i) {
-            S3RE_CALL(kSetupDelete, DirkPlayer_ScalarDeletingDestructor)(reinterpret_cast<game::DirkPlayer*>(at(i)),
-                                                                         nullptr, 0);
+            reinterpret_cast<game::DirkPlayer*>(at(i))->ScalarDeletingDestructor(0);
         }
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(vector->data)));
         vector->filled = keep;
@@ -302,7 +298,7 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
         alignas(4) std::uint8_t message[0x14];  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
         S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(Word(message), nullptr,
                                                                          static_cast<std::uint32_t>(Word(data)), size);
-        const std::uint32_t freeId = (reinterpret_cast<game::GameSettings*>(Word(self)))->LowestFreeNetId();
+        const std::uint32_t freeId = reinterpret_cast<game::GameSettings*>(Word(self))->LowestFreeNetId();
         auto setupField = [self](std::uintptr_t getter, std::uint32_t i) {
             const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
                 reinterpret_cast<watcom::VectorBase*>(Setups(self)), nullptr, static_cast<std::int32_t>(i));
@@ -311,8 +307,8 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
         std::uint32_t i = 0;
         if (self->is_savegame != 0) {
             for (; i < self->player_setups.length; ++i) {
-                const std::int32_t entry = S3RE_CALL(kNetIdIndexCheck, watcom::PtrVector_Index)(
-                    reinterpret_cast<watcom::PtrVector*>(&self->net_ids), nullptr, static_cast<std::int32_t>(i));
+                const std::int32_t entry =
+                    reinterpret_cast<watcom::PtrVector*>(&self->net_ids)->Index(static_cast<std::int32_t>(i));
                 const auto* ids = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(self->net_ids.data));
                 if (ids[entry] == netId && setupField(kSetupType, i) == kTypeOpen) {
                     break;
@@ -352,7 +348,7 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
             S3RE_CALL_AS(kAttachNetPlayer, DirkPlayer_AttachNetPlayer, AttachNetFn)(
                 InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), index), nullptr, freeId,
                 playerId, player, 0);
-            (reinterpret_cast<game::GameSettings*>(Word(self)))->RequestSlotInfos();
+            reinterpret_cast<game::GameSettings*>(Word(self))->RequestSlotInfos();
             added = 1;
         }
         for (std::uint32_t j = 0; j < self->player_setups.length; ++j) {
@@ -435,12 +431,11 @@ std::uint32_t __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, s
         const std::int32_t index = FindSetup(self, id);
         GameDebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
         if (flag & 0xff) {
-            S3RE_CALL(kSetType, DirkPlayer_SetType)(
-                reinterpret_cast<game::DirkPlayer*>(SetupAddress(self, SetupIndex(self, index))), nullptr, kTypeLeft);
+            (reinterpret_cast<game::DirkPlayer*>(SetupAddress(self, SetupIndex(self, index))))->SetType(kTypeLeft);
         } else {
             const std::uintptr_t setup =
                 InlinedVectorAt<sizeof(DirkPlayer), kSetupCopy, kSetupDestruct>(Setups(self), index);
-            S3RE_CALL(kSetType, DirkPlayer_SetType)(reinterpret_cast<game::DirkPlayer*>(setup), nullptr, kTypeHuman);
+            reinterpret_cast<game::DirkPlayer*>(setup)->SetType(kTypeHuman);
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
@@ -478,8 +473,7 @@ std::uint32_t __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, 
     const std::int32_t second = SetupIndex(self, static_cast<std::int32_t>(i));
     const std::uint32_t netId =
         S3RE_CALL(kGetNetId, GetMemberDword10)(reinterpret_cast<void*>(SetupAddress(self, first)), nullptr);
-    return S3RE_CALL(kAttachNetPlayer, DirkPlayer_AttachNetPlayer)(
-        reinterpret_cast<game::DirkPlayer*>(SetupAddress(self, second)), nullptr, netId, playerId, player, 0);
+    return reinterpret_cast<game::DirkPlayer*>(SetupAddress(self, second))->AttachNetPlayer(netId, playerId, player, 0);
 }
 
 std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, void* edx, std::uint32_t id);
@@ -498,13 +492,13 @@ std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, vo
         const std::int32_t index = FindSetup(self, id);
         S3RE_CALL(kReadNetData, DirkPlayer_ReadNetPlayerData)(
             reinterpret_cast<void*>(SetupAddress(self, SetupIndex(self, index))), nullptr);
-        if ((reinterpret_cast<game::GameSettings*>(Word(self)))->IsHost() & 0xff) {
+        if (reinterpret_cast<game::GameSettings*>(Word(self))->IsHost() & 0xff) {
             const std::int32_t from = SetupIndex(self, index);
             const std::int32_t to = SetupIndex(self, index);
             const std::uint32_t race =
                 S3RE_CALL(kRequestedRace, DirkPlayer_RequestedRace)(SetupAddress(self, from), nullptr);
             S3RE_CALL(kSetRace, DirkPlayer_SetRace)(SetupAddress(self, to), nullptr, race);
-            (reinterpret_cast<game::GameSettings*>(Word(self)))->ResolveTeamRequests();
+            reinterpret_cast<game::GameSettings*>(Word(self))->ResolveTeamRequests();
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0

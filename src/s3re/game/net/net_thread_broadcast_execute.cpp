@@ -111,9 +111,7 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
                                          static_cast<std::uint32_t>(g_gameSettings.address()))))
                                         ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
     if (Word(&ids) != from) {
-        if (S3RE_CALL(kIntVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
-                                                                  nullptr, 0) != 0 &&
-            ids.length != 0) {
+        if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;
         }
         S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
@@ -124,8 +122,7 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
     S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&fetched, nullptr);
     std::uint32_t step = 0;
     for (std::uint32_t i = 0; i < ids.length && allReported; ++i) {
-        const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-            reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, i);
+        const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&ids)->Index(i);
         const auto* const data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data));
         if (self->max_execute_received[data[at]] == 0) {
             allReported = false;

@@ -89,7 +89,6 @@ using namespace ai;
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_WrappedPos_Advance(ai::WrappedPos* self, void*, std::uint32_t direction, std::uint32_t countArg);  // ai/ai_wrapped_pos.cpp
 std::uint32_t __fastcall AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction);  // ai/ai_map_queries.cpp
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
 void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
@@ -100,8 +99,6 @@ std::uint32_t __fastcall CComputerPlayer_AddNote(void* self, void*, std::uint32_
 std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
 void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_TerritoryRadius(const std::uint16_t* type);  // ai/ai_map_queries.cpp
-ai::WrappedPos* __fastcall AI_WrappedPos_ConstructXywh(ai::WrappedPos* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // ai/ai_wrapped_pos.cpp
-std::uint32_t __fastcall AI_WrappedPos_SetPosition(ai::WrappedPos* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_wrapped_pos.cpp
 std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_evaland_cells.cpp
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_evaland_cells.cpp
@@ -115,9 +112,6 @@ constexpr std::uintptr_t kTerritoryRadius = 0x0058ed30;                 // fastc
 constexpr std::uintptr_t kMakeBuildOrders = 0x0056cd90;
 constexpr std::uintptr_t kAreaAlongRow = 0x005996c0;         // fastcall (x, y)
 constexpr std::uintptr_t kWalkRegionAlongRow = 0x00599870;   // fastcall (x, y)
-constexpr std::uintptr_t kWrappedPosConstruct = 0x00597090;  // thiscall (x, y, width, height)
-constexpr std::uintptr_t kWrappedPosSetPosition = 0x005970c0;  // thiscall (x, y)
-constexpr std::uintptr_t kWrappedPosAdvance = 0x00597300;    // thiscall (direction, count)
 constexpr std::uintptr_t kAreaInDirection = 0x00599760;      // fastcall (const u16* x, const u16* y, const u16* direction)
 constexpr std::uintptr_t kTileOwner = 0x00599570;            // fastcall (const u16* x, const u16* y)
 constexpr std::uintptr_t kFewUnownedTilesNear = 0x0059c2c0;  // fastcall (const u16* x, const u16* y)
@@ -189,7 +183,7 @@ std::uint32_t PointerQuery(std::uintptr_t function, std::uint16_t x, std::uint16
 }
 
 std::uint32_t Advance(WrappedPos* pos, std::uint32_t direction, std::uint32_t count) {
-    return S3RE_CALL(kWrappedPosAdvance, AI_WrappedPos_Advance)(pos, nullptr, direction, count);
+    return pos->Advance(direction, count);
 }
 
 std::uint16_t AreaInDirection(const WrappedPos& pos, std::uint16_t direction) {
@@ -448,14 +442,14 @@ std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpire
     }
     const auto region = static_cast<std::uint8_t>(WalkRegionAlongRow(x, y));
     WrappedPos pos;  // (the constructor sets every field)
-    S3RE_CALL(kWrappedPosConstruct, AI_WrappedPos_ConstructXywh)(&pos, nullptr, x, y, g_aiMapSizeX, g_aiMapSizeY);
+    pos.ConstructXywh(x, y, g_aiMapSizeX, g_aiMapSizeY);
     const std::uint32_t steps = radius + kExtraSteps;
     GameDebugLog(texts::kExpandStart);
     AiPlayerData* data = g_aiPlayerData;
     if (data->steps_since_expansion > kLongNotExpanded) {
         // 0x56ce1c..0x56cf19: every direction from the building.
         for (std::uint32_t direction = 0; direction < kDirections; ++direction) {
-            S3RE_CALL(kWrappedPosSetPosition, AI_WrappedPos_SetPosition)(&pos, nullptr, x, y);
+            pos.SetPosition(x, y);
             if (Advance(&pos, direction, steps) != 0 && IsExpansionSite(pos, kNoStepping, area, region, true)) {
                 GameDebugLog(texts::kExpandLongNotExpanded);
                 return OrderSmallTower(pos);

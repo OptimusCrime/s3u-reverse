@@ -61,7 +61,6 @@ using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall AI_SiteTree_begin(void* self, void*, std::uint32_t* out);  // ai/ai_helpers.cpp
-ai::SiteTreeNode** __fastcall AI_SiteTree_erase_range(ai::SiteTree* self, void*, ai::SiteTreeNode** out, ai::SiteTreeNode* first, ai::SiteTreeNode* last);  // ai/ai_site_tree.cpp
 ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
 std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
 std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
@@ -69,7 +68,6 @@ void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::u
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
 std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
-ai::SiteTreeNode** __fastcall AI_SiteTree_clear(ai::SiteTree* self, void*);  // ai/ai_site_tree.cpp
 
 namespace {
 
@@ -84,8 +82,6 @@ constexpr std::uintptr_t kCountResourceInOwnersLand = 0x00599a30;   // (fastcall
 constexpr std::uintptr_t kCountPlayersResourcesAround = 0x00599f50;  // (fastcall, pointers)
 constexpr std::uintptr_t kSiteTreeBegin = 0x00559260;
 constexpr std::uintptr_t kSiteTreeInsert = 0x00559270;
-constexpr std::uintptr_t kSiteTreeEraseRange = 0x005593a0;
-constexpr std::uintptr_t kSiteTreeClear = 0x005594d0;
 
 constexpr std::uint32_t kRichAround = 5;      // an amount in the 3 x 3 cells above this is worth a mine / cutter
 constexpr std::uint8_t kGrainLandPercent = 20;  // farms: more grain land in the cell than this
@@ -107,7 +103,7 @@ void EraseAll(SiteTree& tree) {
     SiteTreeNode* first;
     SiteTreeNode* next;
     S3RE_CALL_AS(kSiteTreeBegin, AI_SiteTree_begin, BeginFn)(&tree, nullptr, &first);
-    S3RE_CALL(kSiteTreeEraseRange, AI_SiteTree_erase_range)(&tree, nullptr, &next, first, end);
+    tree.erase_range(&next, first, end);
 }
 
 // A grid cell of the area being rated.
@@ -582,7 +578,7 @@ void __fastcall AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* /*e
     type &= 0xffff;
     switch (EmptyingOf(type)) {
     case Emptying::Clear:
-        S3RE_CALL(kSiteTreeClear, AI_SiteTree_clear)(&record.site_trees[kSiteTreeOfType[type]], nullptr);
+        (&record.site_trees[kSiteTreeOfType[type]])->clear();
         break;
     case Emptying::EraseAll:
         EraseAll(record.site_trees[kSiteTreeOfType[type]]);

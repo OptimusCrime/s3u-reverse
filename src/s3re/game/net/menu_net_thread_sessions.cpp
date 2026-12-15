@@ -226,7 +226,7 @@ public:
         S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
             &lock_, nullptr,
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
+                Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
     }
     ~SharedLock() { S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock_, nullptr); }
     SharedLock(const SharedLock&) = delete;
@@ -314,7 +314,7 @@ void ClearPlayers(MenuSharedData* shared) {
             Call1(Virtual(entry, 0), entry, 1);
         }
     }
-    S3RE_CALL(kPtrResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(players), nullptr, 0);
+    reinterpret_cast<watcom::PtrVector*>(players)->Resize(0);
     players->length = 0;
 }
 
@@ -330,8 +330,7 @@ void FetchSelectedPlayers(const MenuNetThreadView* thread, VectorBase* players, 
                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->session)), nullptr,
                 reinterpret_cast<watcom::VectorBase*>(&result), copy))));
         if (found != players) {
-            S3RE_CALL(kPtrResize437fe0, watcom::PtrVector_ResizeClampLength)(
-                reinterpret_cast<watcom::PtrVector*>(players), nullptr, 0);
+            reinterpret_cast<watcom::PtrVector*>(players)->ResizeClampLength(0);
             S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
                 reinterpret_cast<watcom::VectorBase*>(players), nullptr,
                 reinterpret_cast<const watcom::VectorBase*>(found));
@@ -366,9 +365,7 @@ void RefreshSelectedPlayers(const MenuNetThreadView* thread, std::int32_t hr, Ru
         ClearPlayers(shared);
         VectorBase* const target = &shared->players;
         if (target != &players) {
-            if (S3RE_CALL(kPtrResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(target),
-                                                                nullptr, 0) != 0 &&
-                target->length > 0) {
+            if (reinterpret_cast<watcom::PtrVector*>(target)->Resize(0) != 0 && target->length > 0) {
                 target->length = 0;
             }
             S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
@@ -466,8 +463,7 @@ std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(std::uint32_t self, 
                         reinterpret_cast<watcom::VectorBase*>(&result), 0))));
                 VectorBase* const target = &shared->players;
                 if (target != players) {
-                    S3RE_CALL(kPtrResize437fe0, watcom::PtrVector_ResizeClampLength)(
-                        reinterpret_cast<watcom::PtrVector*>(target), nullptr, 0);
+                    reinterpret_cast<watcom::PtrVector*>(target)->ResizeClampLength(0);
                     S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
                         reinterpret_cast<watcom::VectorBase*>(target), nullptr,
                         reinterpret_cast<const watcom::VectorBase*>(players));

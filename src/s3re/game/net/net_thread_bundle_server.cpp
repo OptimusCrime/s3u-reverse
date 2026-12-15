@@ -53,7 +53,6 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uintptr_t kDebugLog = 0x00428720;        // DebugLog (cdecl)
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;      // watcom::PtrVector::IndexCheck
 constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;  // NetPendingPacket::IsAcknowledged(id)
 constexpr std::uintptr_t kCountResend = 0x0049d8d0;     // NetPendingPacket::CountResend(id)
 constexpr std::uintptr_t kResends = 0x0049d8e0;         // NetPendingPacket::Resends(id)
@@ -102,8 +101,7 @@ std::uint8_t* Bytes(std::uint32_t address) {
 
 // pending[index] through IndexCheck: the NetPendingPacket*.
 std::uint32_t Pending(NetThreadBundleView* thread, std::uint32_t index) {
-    const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-        reinterpret_cast<watcom::PtrVector*>(&thread->pending), nullptr, index);
+    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&thread->pending)->Index(index);
     return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(thread->pending.data))[at];
 }
 // A packet's record (its first dword).

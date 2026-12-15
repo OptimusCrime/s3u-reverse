@@ -419,7 +419,6 @@ constexpr std::uint32_t kFontWithoutShadow = 10;  // a text button font drawn wi
 constexpr std::int32_t kPressedShift = 2;          // the text moves this far while pressed or checked
 
 constexpr std::uintptr_t kImageButtonDraw = 0x0041ad70;  // CImageButton::Draw (ours)
-constexpr std::uintptr_t kButtonIsPressed = 0x0041a990;  // CButton::IsPressed (ours)
 constexpr std::uintptr_t kButtonIsChecked = 0x0041a9a0;  // CButton::IsChecked (ours)
 
 using ButtonFlagFn = bool(__fastcall*)(std::uintptr_t self, void* edx);
@@ -463,8 +462,7 @@ std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, std::uint32
     std::int32_t y = static_cast<std::int32_t>(
         static_cast<std::uint32_t>(HalfDifference(area->bottom - area->top, metrics.tmHeight)) +
         static_cast<std::uint32_t>(area->top));
-    if (static_cast<std::uint8_t>(S3RE_CALL(kButtonIsPressed, CButton_IsPressed)(
-            reinterpret_cast<const ButtonFields*>(self + tbd::kButton), nullptr)) != 0 ||
+    if (static_cast<std::uint8_t>((reinterpret_cast<const ButtonFields*>(self + tbd::kButton))->IsPressed()) != 0 ||
         S3RE_CALL_AS(kButtonIsChecked, CButton_IsChecked, ButtonFlagFn)(self + tbd::kButton, nullptr)) {
         x += kPressedShift;
         y += kPressedShift;

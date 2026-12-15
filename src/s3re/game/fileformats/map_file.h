@@ -62,7 +62,7 @@ struct CMapFileStream {
     std::uint32_t Close();
     std::uint32_t GetSize();
     bool HasError();
-    std::uint32_t Open(const msvc6::String* path, std::uint32_t mode);
+    std::uint32_t Open(const s3re::msvc6::String* path, std::uint32_t mode);
     std::int32_t Read(void* buffer, std::uint32_t size);
     std::uint32_t Seek(std::int32_t offset, std::uint32_t origin);
     std::int32_t Write(const void* buffer, std::uint32_t size);
@@ -92,8 +92,8 @@ struct CMapFile {
     std::uint32_t GetChecksum();
     std::uint8_t* GetChunk(std::uint32_t type, std::uint32_t subIndex);
     std::uint32_t GetError();
-    void Open(const msvc6::String* path, std::uint32_t mode);
-    std::uint32_t ReadPartySetup(std::uint32_t subIndex, watcom::VectorBase* parties, watcom::VectorBase* computers, std::uint8_t* hasComputer);
+    void Open(const s3re::msvc6::String* path, std::uint32_t mode);
+    std::uint32_t ReadPartySetup(std::uint32_t subIndex, s3re::watcom::VectorBase* parties, s3re::watcom::VectorBase* computers, std::uint8_t* hasComputer);
     std::uint32_t ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
     void SetMemoryOnly();
     void WriteChunk(std::uint32_t type, std::uint32_t subIndex, const std::uint8_t* chunk);

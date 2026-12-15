@@ -5,6 +5,7 @@
 // our code uses (net_small.cpp, net_thread_step.cpp). Moved out of
 // net_small.cpp in wip/net-r15.
 
+#include "game/class_types.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -63,6 +64,15 @@ struct NetThread {
     std::uint8_t unke70[0xe74 - 0xe70];
     std::uint32_t last_status;      // +0xe74 when PostStatus last posted
     std::uint32_t crc_table[256];   // +0xe78
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t BroadcastCorrectExecuteTo();
+    std::uint32_t MinActivePlayerStep();
+    std::uint32_t OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player);
+    std::uint32_t OnNetExecuteTo(const std::uint8_t* message);
+    std::uint32_t OnPingTimeReceived(std::uint32_t player, std::uint32_t ping);
+    std::uint32_t SetTimesFromPing();
+    // </generated methods>
 };
 #pragma pack(pop)
 static_assert(offsetof(NetThread, to_net_queue) == 0x48);
@@ -139,3 +149,5 @@ struct TickMessage {
 static_assert(offsetof(NetMessageHead, players) == 8);
 
 }  // namespace s3re::game::net
+
+#include "game/net/net_thread_methods.h"

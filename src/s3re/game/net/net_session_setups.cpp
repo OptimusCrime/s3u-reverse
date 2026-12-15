@@ -43,19 +43,12 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
-::s3re::game::DirkPlayer* __fastcall DirkPlayer_Assign(
-    ::s3re::game::DirkPlayer* self, void*,
-    const ::s3re::game::DirkPlayer* from);  // game/ui/game_settings_players.cpp
-::s3re::game::DirkPlayer* __fastcall GameSettings_PlayerSetup(
-    ::s3re::game::GameSettings* self, void*, std::int32_t index);  // game/ui/game_settings_players.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword10(void* self, void*);      // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);      // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);      // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);      // game/framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberByte68(void* self, void*);       // game/framework/folded_getters.cpp
-std::uint32_t __fastcall DirkPlayer_Colour(const ::s3re::game::DirkPlayer* self,
-                                           void*);  // game/ui/game_settings.cpp
 std::uint32_t __fastcall DirkPlayer_SavedValues(const void* self, void*, std::uint32_t* a, std::uint32_t* b,
                                                 std::uint32_t* c);  // game/framework/folded_getters.cpp
 ::s3re::game::DirkPlayer* __fastcall DirkPlayer_Construct(::s3re::game::DirkPlayer* self,
@@ -147,12 +140,10 @@ struct SendFrame {
 // One player's entry from the setup copied into the frame.
 void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
     const std::uintptr_t setup = reinterpret_cast<std::uintptr_t>(frame.setup);
-    S3RE_CALL(kSetupAssign, DirkPlayer_Assign)(
-        reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(setup)), nullptr,
-        reinterpret_cast<const DirkPlayer*>(
-            static_cast<std::uintptr_t>(Address(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup)(
-                reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr,
-                static_cast<std::uint32_t>(index))))));
+    reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(setup))
+        ->Assign(reinterpret_cast<const DirkPlayer*>(static_cast<std::uintptr_t>(
+            Address((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
+                        ->PlayerSetup(static_cast<std::uint32_t>(index))))));
     entry->member4 = S3RE_CALL(kGetMember4, Folded_GetMember4)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr);
     entry->member10 = static_cast<std::uint8_t>(S3RE_CALL(kGetMember10, GetMemberDword10)(
@@ -166,8 +157,8 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr));
     entry->member68 = static_cast<std::uint8_t>(S3RE_CALL(kGetMember68, GetMemberByte68)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr));
-    entry->colour = static_cast<std::uint8_t>(S3RE_CALL(kColour, DirkPlayer_Colour)(
-        reinterpret_cast<const DirkPlayer*>(static_cast<std::uintptr_t>(setup)), nullptr));
+    entry->colour =
+        static_cast<std::uint8_t>((reinterpret_cast<const DirkPlayer*>(static_cast<std::uintptr_t>(setup)))->Colour());
     S3RE_CALL(kSavedValues, DirkPlayer_SavedValues)(
         reinterpret_cast<const void*>(static_cast<std::uintptr_t>(setup)), nullptr,
         reinterpret_cast<std::uint32_t*>(&entry->saved[0]), reinterpret_cast<std::uint32_t*>(&entry->saved[1]),

@@ -87,8 +87,6 @@ using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-ai::SiteTree* __fastcall AI_SiteTree_CopyConstruct(ai::SiteTree* self, void*, const ai::SiteTree* other);  // ai/ai_site_tree.cpp
-void __fastcall AI_SiteTree_Destruct(ai::SiteTree* self, void*);  // ai/ai_site_tree.cpp
 std::uint32_t __fastcall AI_CEvaLand_ResetGrid(void* self, void*);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_CEvaLand_EvaluateAllCells(void* self, void*);  // ai/ai_evaland_cells.cpp
 std::uint32_t __fastcall AI_CEvaLand_SumAllCells(void* self, void*);  // ai/ai_census.cpp
@@ -99,13 +97,10 @@ std::uint32_t __cdecl AI_CEvaLand_Release();  // ai/ai_evaland.cpp
 namespace {
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kSiteTreeCopyConstruct = 0x0055aa20;  // AI::SiteTree::SiteTree(const SiteTree&)
-constexpr std::uintptr_t kSiteTreeDestruct = 0x00559170;       // AI::SiteTree::~SiteTree
 constexpr std::uintptr_t kAreaCopy = 0x0055a440;               // CEvaLand::Area::Area(const Area&)
 constexpr std::uintptr_t kAreaDestruct = 0x00556080;           // CEvaLand::Area::~Area
 constexpr std::uintptr_t kAreaConstruct = 0x0055a3d0;          // AreaList::_Construct (fastcall)
 constexpr std::uintptr_t kEvaLandConstruct = 0x00553e10;       // CEvaLand::CEvaLand
-constexpr std::uintptr_t kEvaLandInit = 0x00553ea0;            // CEvaLand::Init
 constexpr std::uintptr_t kResetGrid = 0x00554070;              // CEvaLand::ResetGrid
 constexpr std::uintptr_t kEvaluateAllCells = 0x005540a0;       // CEvaLand::EvaluateAllCells
 constexpr std::uintptr_t kSumAllCells = 0x005546c0;            // CEvaLand::SumAllCells
@@ -244,7 +239,7 @@ std::uint32_t* __fastcall BuildingTypeBits_Construct(std::uint32_t* self, void* 
 AiArea* __fastcall AI_CEvaLand_Area_Copy(AiArea* self, void* /*edx*/, const AiArea* other) {
     CopyAreaFields(*self, *other);
     for (std::size_t k = 0; k < std::size(self->site_trees); ++k) {
-        S3RE_CALL(kSiteTreeCopyConstruct, AI_SiteTree_CopyConstruct)(&self->site_trees[k], nullptr, &other->site_trees[k]);
+        self->site_trees[k].CopyConstruct(&other->site_trees[k]);
     }
     return self;
 }
@@ -252,7 +247,7 @@ AiArea* __fastcall AI_CEvaLand_Area_Copy(AiArea* self, void* /*edx*/, const AiAr
 // Purpose: Destroys an area record (its 39 site trees).
 void __fastcall AI_CEvaLand_Area_Destruct(AiArea* self, void* /*edx*/) {
     for (std::size_t k = std::size(self->site_trees); k-- > 0;) {
-        S3RE_CALL(kSiteTreeDestruct, AI_SiteTree_Destruct)(&self->site_trees[k], nullptr);
+        self->site_trees[k].Destruct();
     }
 }
 
@@ -330,7 +325,7 @@ AiLandEvaluation* __fastcall AI_CEvaLand_Construct(AiLandEvaluation* self, void*
                                                        sizeof(self->lists) / sizeof(AiList), kListConstruct,
                                                        kListDestruct);
     S3RE_CALL(kResetGrid, AI_CEvaLand_ResetGrid)(self, nullptr);
-    S3RE_CALL(kEvaLandInit, AI_CEvaLand_Init)(self, nullptr);
+    self->Init();
     return self;
 }
 

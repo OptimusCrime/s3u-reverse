@@ -54,10 +54,8 @@ constexpr std::uintptr_t kDebugLog = 0x00428720;       // DebugLog (cdecl)
 constexpr std::uintptr_t kMapFind = 0x0060bab0;        // WCSkipNonTempBase::base_find
 constexpr std::uintptr_t kMapInsert = 0x0060bbe0;      // WCSkipNonTempBase::base_insert
 constexpr std::uintptr_t kMapRemove = 0x0060be20;      // WCSkipNonTempBase::base_remove
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;     // watcom::PtrVector::IndexCheck
 constexpr std::uintptr_t kQueuePush = 0x004309c0;      // MessageQueue::Push(data, dwords, flag)
 constexpr std::uintptr_t kDeletePointee = 0x0049d980;  // Net::DeletePointee_49d980
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize
 const std::uint32_t kTickLogFormat = texts::kNetOnLogicCurrentStep.address();
 constexpr std::uint32_t kNodeValue = 0x1c;             // a map node's value lies 0x1c before the returned pointer
 constexpr std::uint32_t kHistory = 0x1d4;
@@ -115,7 +113,7 @@ watcom::VectorBase* Entry(NetThreadTickView* thread, std::uint32_t key) {
 // &vector[index] through the bounds check.
 std::uint32_t* Element(watcom::VectorBase* v, std::uint32_t index) {
     const std::uint32_t at =
-        S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(reinterpret_cast<watcom::PtrVector*>(v), nullptr, index);
+        reinterpret_cast<watcom::PtrVector*>(v)->Index(index);
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(v->data)) + at;
 }
 
@@ -170,8 +168,7 @@ std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(std::uint32_t self, void*
                     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(object)));
                 }
             }
-            S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(v), nullptr,
-                                                                  0);
+            reinterpret_cast<watcom::PtrVector*>(v)->Resize(0);
             v->length = 0;
             thread->map_key = tick + 1;
             S3RE_CALL(kMapRemove, watcom::WCSkipNonTempBase_BaseRemove)(thread->map, nullptr,

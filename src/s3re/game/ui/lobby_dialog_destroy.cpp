@@ -84,8 +84,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config_lobby.cpp
-void __fastcall GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t flag, const msvc6::String* a,
-                                         const msvc6::String* b, std::uint32_t c);
 // framework/win32_locks.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
@@ -321,10 +319,9 @@ void ClearLobbyLogin(std::uintptr_t self) {
         MakeEmptyString(&a, &allocators[0], &allocators[1]);
         msvc6::String b{};
         MakeEmptyString(&b, &allocators[1], &allocators[0]);
-        S3RE_CALL(kSetLobbyLogin, GameConfig_SetLobbyLogin)(
-            reinterpret_cast<game::GameConfig*>(static_cast<std::uintptr_t>(g_config.address())), nullptr, 0,
-            reinterpret_cast<const msvc6::String*>(Address(&b)), reinterpret_cast<const msvc6::String*>(Address(&a)),
-            0);
+        (reinterpret_cast<game::GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))
+            ->SetLobbyLogin(0, reinterpret_cast<const msvc6::String*>(Address(&b)),
+                            reinterpret_cast<const msvc6::String*>(Address(&a)), 0);
         EraseString(Address(&b));
         EraseString(Address(&a));
     } __finally {

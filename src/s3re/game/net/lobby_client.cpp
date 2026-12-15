@@ -55,10 +55,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(
-    ::s3re::game::lobby::LobbySession* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-    std::uint32_t files, std::uint32_t versions, std::uint32_t ids,
-    std::uint32_t dword);                                                      // game/net/lobby_patch_infos.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_Logout(void* self, void*);  // game/net/lobby_session_logout.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_GetOwnPlayer(
     void* self, void*, std::uint32_t result);  // game/net/lobby_session.cpp
@@ -81,9 +77,6 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_UpdateGroup(
     void* self, void*, std::uint32_t group, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
     std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9,
     std::uint32_t a10);  // game/net/lobby_session_send.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(
-    ::s3re::game::lobby::LobbySession* self, void*, std::uint32_t group,
-    std::uint32_t parent);  // game/net/lobby_create_group.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_RemoveGroup(
     void* self, void*, std::uint32_t group, std::uint32_t parent);  // game/net/lobby_session_send.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_AnswerPrivateChat(
@@ -209,8 +202,7 @@ S3RE_HOOK(0x005dcc70, LobbyClient_CLobbyClient_GetPatchInfos, ThisFn<7>,
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(void* self, void* /*edx*/, D a0, D a1, D a2, D a3, D a4,
                                                                  D a5, D a6) {
     static_cast<LobbyClient*>(self)->loginArg = a1;
-    return S3RE_CALL(kSessionGetPatchInfos, LobbyClient_CLobbySession_GetPatchInfos)(
-        reinterpret_cast<lobby::LobbySession*>(Session(self)), nullptr, a0, a1, a2, a3, a4, a5, a6);
+    return reinterpret_cast<lobby::LobbySession*>(Session(self))->GetPatchInfos(a0, a1, a2, a3, a4, a5, a6);
 }
 
 S3RE_HOOK(0x005dd380, LobbyClient_CLobbyClient_Logout, ThisFn<0>, Original_LobbyClient_CLobbyClient_Logout,
@@ -325,8 +317,7 @@ S3RE_HOOK(0x005dd610, LobbyClient_CLobbyClient_CreateGroup, ThisFn<2>, Original_
 
 // Purpose: creates a group (a chat room).
 std::uint32_t __fastcall LobbyClient_CLobbyClient_CreateGroup(void* self, void* /*edx*/, D a0, D a1) {
-    return S3RE_CALL(kSessionCreateGroup, LobbyClient_CLobbySession_CreateGroup)(
-        reinterpret_cast<lobby::LobbySession*>(Session(self)), nullptr, a0, a1);
+    return reinterpret_cast<lobby::LobbySession*>(Session(self))->CreateGroup(a0, a1);
 }
 
 S3RE_HOOK(0x005dd630, LobbyClient_CLobbyClient_RemoveGroup, ThisFn<2>, Original_LobbyClient_CLobbyClient_RemoveGroup,

@@ -184,7 +184,6 @@ void* __fastcall CStaticControl_Construct(void* self, void*, const RECT* rect);
 // ui/ui_constant_slots.cpp
 void CScreenElement_AcceptsFocus();
 // ui/ui_gdi_members.cpp
-std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*);
 
 namespace {
 
@@ -447,7 +446,7 @@ std::uint32_t __fastcall CControl_OnTimer(std::uintptr_t self, void*) {
         if (offScreen == 0 && control->tooltip == 0) {
             const std::uint32_t now = g_importTimeGetTime.get()();
             if (static_cast<std::int32_t>(now - control->last_move_time) >= static_cast<std::int32_t>(kTooltipDelay)) {
-                S3RE_CALL(kShowTooltip, CControl_ShowTooltip)(reinterpret_cast<ui::CControl*>(object), nullptr);
+                reinterpret_cast<ui::CControl*>(object)->ShowTooltip();
             }
         }
     }
@@ -1550,7 +1549,7 @@ std::uint32_t __fastcall WrongOnTimer(std::uintptr_t self, void*) {
     auto* control = reinterpret_cast<ui::CControl*>(object);
     if (reinterpret_cast<const ui::CScreenElement*>(VirtualBase(object + 4))->mouse_inside != 0 &&
         control->tooltip == 0) {
-        S3RE_CALL(kShowTooltip, CControl_ShowTooltip)(control, nullptr);
+        control->ShowTooltip();
     }
     if (control->timer_functor == 0) {
         return 0;

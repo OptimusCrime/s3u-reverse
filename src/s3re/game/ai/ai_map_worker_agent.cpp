@@ -85,10 +85,7 @@ using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall AI_SiteTree_iterator_Dec(ai::SiteTreeNode** self, void*);  // ai/ai_site_tree.cpp
-ai::SiteTreeNode** __fastcall AI_SiteTree_erase(ai::SiteTree* self, void*, ai::SiteTreeNode** out, ai::SiteTreeNode* where);  // ai/ai_site_tree.cpp
 ai::SiteTreeNode** __fastcall AI_SiteTree_iterator_PostDecrement(ai::SiteTreeNode** self, void*, ai::SiteTreeNode** out, std::uint32_t);  // ai/ai_site_tree.cpp
-ai::SiteTreeNode** __fastcall AI_SiteTree_EraseIterator(ai::SiteTree* self, void*, ai::SiteTreeNode** out, ai::SiteTreeNode* where);  // ai/ai_site_tree.cpp
-void __fastcall AI_CEvaLand_RefillAreaSiteList(ai::AiLandEvaluation* self, void*, std::uint32_t player, std::uint32_t area, std::uint32_t type);  // ai/ai_area_site_lists.cpp
 std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
 std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
@@ -277,7 +274,7 @@ Site TakeLastSite(SiteTree* tree) {
     S3RE_CALL(kTreeDec, AI_SiteTree_iterator_Dec)(&it, nullptr);
     const Site site{it->value.x, it->value.y};
     SiteTreeNode* next = nullptr;
-    S3RE_CALL(kTreeErase, AI_SiteTree_erase)(tree, nullptr, &next, it);
+    tree->erase(&next, it);
     return site;
 }
 
@@ -289,7 +286,7 @@ Site TakeLastSiteWrapped(SiteTree* tree) {
     S3RE_CALL(kTreePostDecrement, AI_SiteTree_iterator_PostDecrement)(&it, nullptr, &before, 0);
     const Site site{it->value.x, it->value.y};  // *it 0x580260
     SiteTreeNode* next = nullptr;
-    S3RE_CALL(kTreeEraseIterator, AI_SiteTree_EraseIterator)(tree, nullptr, &next, it);
+    tree->EraseIterator(&next, it);
     return site;
 }
 
@@ -301,8 +298,8 @@ std::uint32_t PlayerWord(const ComputerPlayer* player) {
 
 void RefillSiteList(std::uint32_t type) {
     const ComputerPlayer* player = g_aiPlayer;
-    S3RE_CALL(kRefillAreaSiteList, AI_CEvaLand_RefillAreaSiteList)(reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get()),
-                                                    nullptr, PlayerWord(player), player->area & 0xffff, type);
+    reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get())
+        ->RefillAreaSiteList(PlayerWord(player), player->area & 0xffff, type);
 }
 
 // True when the check lets the order through.
@@ -322,9 +319,8 @@ bool Passes(const SiteCheck& check, Site site) {
                                                       g_aiPlayerNumber) == 0;
     }
     case Check::NoTypeInCells: {
-        return S3RE_CALL(kHasBuildingTypeNear, AI_CEvaLand_HasBuildingTypeNear)(
-                   reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get()), nullptr, site.x, site.y,
-                   check.type, check.distance) == 0;
+        return reinterpret_cast<AiLandEvaluation*>(g_aiLandEvaluation.get())
+                   ->HasBuildingTypeNear(site.x, site.y, check.type, check.distance) == 0;
     }
     }
     return true;

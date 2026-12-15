@@ -81,7 +81,6 @@ game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CM
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_settings_access.cpp
@@ -217,7 +216,7 @@ void OpenTutorialMap(void* map) {
         String path;
         __try {
             const String* full = S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&path, left, TutorialMapName());
-            (reinterpret_cast<game::fileformats::CMapFile*>(map))->Open(full, kOpenMode);
+            reinterpret_cast<game::fileformats::CMapFile*>(map)->Open(full, kOpenMode);
         } __finally {
             if (AbnormalTermination()) {
                 S3RE_CALL(kDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&path), nullptr);
@@ -255,8 +254,7 @@ void StartTutorial(std::uintptr_t self, std::uint8_t* listA, std::uint8_t* listB
     (reinterpret_cast<game::fileformats::CMapFile*>(map))
         ->ReadPartySetup(0, reinterpret_cast<watcom::VectorBase*>(listA), reinterpret_cast<watcom::VectorBase*>(listB),
                          &flag);
-    const std::uint32_t race = S3RE_CALL(kHasAmazons, GameConfig_HasAmazons)(
-        reinterpret_cast<const game::GameConfig*>(&g_config.get()), nullptr);
+    const std::uint32_t race = (reinterpret_cast<const game::GameConfig*>(&g_config.get()))->HasAmazons();
     S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(static_cast<GameSettings*>(settings), nullptr, 0, 0, 0,
                                               reinterpret_cast<watcom::VectorBase*>(listA),
                                               reinterpret_cast<watcom::VectorBase*>(listB),

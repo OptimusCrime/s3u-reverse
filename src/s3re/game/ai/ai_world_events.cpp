@@ -99,12 +99,8 @@ using layout::kPlayers;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
-std::uint32_t __fastcall AI_QueueChangeGarrison(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t building, std::uint32_t op);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_SendMoveGroup(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_Army_MoveLastGroupInto(ai::AiGroupOrders* self, void*, std::uint32_t player, std::uint32_t group);  // ai/ai_army_groups.cpp
 std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void*, void*, std::uint32_t player);  // below
 std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
-std::uint32_t __fastcall AI_Army_CountSpareSoldiers(ai::AiGroupOrders* self, void*, std::uint32_t player);  // ai/ai_army_groups.cpp
 
 namespace {
 
@@ -137,11 +133,9 @@ enum EventType : std::int32_t {
 constexpr std::uintptr_t kRandom = 0x004feb70;
 constexpr std::uintptr_t kTileDistance = 0x004ff320;
 constexpr std::uintptr_t kResetUnitGroup = 0x005930f0;
-constexpr std::uintptr_t kMoveLastGroupInto = 0x00592240;
 constexpr std::uintptr_t kQueueChangeGarrison = 0x00590bb0;
 constexpr std::uintptr_t kSendMoveGroup = 0x00590c80;
 constexpr std::uintptr_t kCountEnemySoldiers = 0x0058a2c0;
-constexpr std::uintptr_t kCountSpareSoldiers = 0x00592100;
 constexpr std::uintptr_t kNearestStartCastle = 0x0058b1a0;
 constexpr std::uintptr_t kOrderXran = 0x00596570;
 constexpr std::uintptr_t kGarrisonXran = 0x0058b520;
@@ -163,12 +157,12 @@ void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
 }
 
 void QueueChangeGarrison(std::uint32_t player, std::uint32_t building) {
-    S3RE_CALL(kQueueChangeGarrison, AI_QueueChangeGarrison)(&g_aiCommandSender.get(), nullptr, player, building, 1);
+    g_aiCommandSender->QueueChangeGarrison(player, building, 1);
 }
 
 void SendToBuilding(std::uint32_t player, std::uint32_t group, std::uint32_t building) {
     const layout::Building& record = (&g_aiMapWorld.get()->buildings[0])[building];
-    S3RE_CALL(kSendMoveGroup, AI_SendMoveGroup)(&g_aiCommandSender.get(), nullptr, player, group, record.x, record.y);
+    g_aiCommandSender->SendMoveGroup(player, group, record.x, record.y);
 }
 
 template <typename... Args>
@@ -308,7 +302,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
         }
         LogDebugString(texts::kAiArmyKilled, player, group);
         ResetUnitGroup(player, group);
-        S3RE_CALL(kMoveLastGroupInto, AI_Army_MoveLastGroupInto)(&orders, nullptr, player, group);
+        orders.MoveLastGroupInto(player, group);
     }
 }
 
@@ -513,7 +507,7 @@ void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint3
     const std::int32_t enemies = S3RE_CALL(kCountEnemySoldiers, AI_CountEnemySoldiersNear)(&g_aiEnemySearch.get(), nullptr,
                                                                                 record.x, record.y, kThreatDistance,
                                                                                 defender);
-    S3RE_CALL(kCountSpareSoldiers, AI_Army_CountSpareSoldiers)(&g_aiGroupOrders.get(), nullptr, defender);  // (unused)
+    g_aiGroupOrders->CountSpareSoldiers(defender);  // (unused)
     const std::int32_t attackers = CensusSoldiers(attacker);
     const std::int32_t own = CensusSoldiers(defender);
     const std::int32_t highest = g_aiGroupOrders.get().highest_group[defender];

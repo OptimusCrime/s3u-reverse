@@ -35,7 +35,6 @@
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -47,7 +46,6 @@ std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(std::uintptr_t self, vo
 namespace {
 
 constexpr std::uintptr_t kApplyTeamSetup = 0x0048a150;  // CGameSetupDialog::ApplyTeamSetup (original)
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;      // watcom::PtrVector::IndexCheck (ours)
 
 constexpr std::size_t kSetupKind = 0x31b8;
 constexpr std::size_t kSetupIndex = 0x31bc;
@@ -75,8 +73,8 @@ watcom::VectorBase* Vector(std::uintptr_t self, std::size_t offset) {
 
 // The entry address after the real operator[] check (0x428ee0).
 const std::int32_t* EntryChecked(watcom::VectorBase* vector, std::int32_t index) {
-    const std::uint32_t i = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-        reinterpret_cast<watcom::PtrVector*>(reinterpret_cast<std::uintptr_t>(vector)), nullptr, index);
+    const std::uint32_t i =
+        reinterpret_cast<watcom::PtrVector*>(reinterpret_cast<std::uintptr_t>(vector))->Index(index);
     return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vector->data + i * 4));
 }
 

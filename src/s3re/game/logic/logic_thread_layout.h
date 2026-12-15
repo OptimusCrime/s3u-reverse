@@ -160,7 +160,7 @@ struct CLogicThread {
     void FinishGame();
     std::uint32_t GoodsPriorityPosition(std::uint32_t area, std::uint32_t good);
     bool IsBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t type, std::int32_t player);
-    void LoadSaveGame(fileformats::CMapFile* file);
+    void LoadSaveGame(s3re::game::fileformats::CMapFile* file);
     void OnExit();
     void OnStart();
     void PlayNextMusicTrack();
@@ -170,14 +170,14 @@ struct CLogicThread {
     void ProcessEvents();
     std::uint32_t PublishDrawData();
     std::uint32_t PushUiFeedback(std::uint32_t value);
-    std::uint32_t ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, msvc6::String* label, msvc6::String* race, msvc6::String* date);
-    bool SaveGame(const msvc6::String* name);
+    std::uint32_t ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, s3re::msvc6::String* label, s3re::msvc6::String* race, s3re::msvc6::String* date);
+    bool SaveGame(const s3re::msvc6::String* name);
     std::uint32_t SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot);
     std::uint32_t SelectSettlerGroup(std::uint32_t group);
     std::uint32_t SelectSettlersOfType(std::uint32_t type, std::uint32_t mode);
     void SendGameStatusToLobby(std::uint32_t force);
     std::uint32_t Setup(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
-    void ShowTutorialText(const msvc6::WString* text, std::int32_t kind);
+    void ShowTutorialText(const s3re::msvc6::WString* text, std::int32_t kind);
     void StartMusic(std::int32_t playlist);
     void StopMusic();
     std::uint32_t StoreSettlerGroup(std::uint32_t slot);

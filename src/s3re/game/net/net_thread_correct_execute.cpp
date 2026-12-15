@@ -58,8 +58,6 @@
 namespace s3re::game {
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall Net_IsvListFirst20(std::uintptr_t self, void*);  // game/net/net_small.cpp
-std::uint32_t __fastcall CNetThread_OnNetExecuteTo(
-    ::s3re::game::net::NetThread* self, void*, const std::uint8_t* message);  // game/net/net_thread_execute_to.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipListIterBase;
@@ -104,14 +102,12 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kIterConstruct = 0x004726e0;    // WCSkipListIterBase<..., CExecuteType>(dict)
 constexpr std::uintptr_t kStepsConstruct = 0x00472700;   // WCSortedVectorBase<unsigned long>(capacity, grow)
 constexpr std::uintptr_t kOnNetExecuteTo = 0x0046d370;   // CNetThread::OnNetExecuteTo(message)
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;    // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterKey = 0x00473100;          // Net_IsvListFirst20: the current node's key (pointer)
 constexpr std::uintptr_t kIterValue = 0x00472ef0;        // WCValSkipListDictIter<...>::value(result)
 constexpr std::uintptr_t kExecuteTypeDelete = 0x0046db20;  // the CExecuteType's scalar deleting destructor
 constexpr std::uintptr_t kTypesDestroy = 0x00472c10;     // ~WCBareVectorBase<void*> (the copied value)
 constexpr std::uintptr_t kInsertAt = 0x00428d10;         // watcom::PtrVector::insertAt(index, &value)
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;       // watcom::PtrVector::IndexCheck
 constexpr std::uintptr_t kDictRemove = 0x0060be20;       // WCSkipNonTempBase::base_remove(&key slot)
 constexpr std::uintptr_t kOnNetRequest = 0x0046c8d0;     // CNetThread::OnNetRequest(request, player)
 constexpr std::uintptr_t kStepsDestroy = 0x00473000;     // ~WCBareVectorBase<unsigned long>
@@ -202,8 +198,7 @@ std::uint32_t CurrentKey(DictIterator* iterator) {
 
 // The element `i` of a pointer vector through the checked operator[].
 std::uint32_t At(VectorBase* vector, std::uint32_t i) {
-    return Words(vector->data)[static_cast<std::uint32_t>(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-        reinterpret_cast<watcom::PtrVector*>(vector), nullptr, i))];
+    return Words(vector->data)[static_cast<std::uint32_t>(reinterpret_cast<watcom::PtrVector*>(vector)->Index(i))];
 }
 
 // 0x46d935..0x46d988: the entry's execute types deleted (in a copy of its
@@ -220,8 +215,7 @@ void DeleteExecuteTypes(DictIterator* iterator) {
                     S3RE_CALL(kExecuteTypeDelete, msvc6::ScalarDeletingDestructor_46db20)(type, nullptr, 1);
                 }
             }
-            S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(copy),
-                                                                  nullptr, 0);
+            reinterpret_cast<watcom::PtrVector*>(copy)->Resize(0);
             copy->length = 0;
         },
         [&] {
@@ -268,14 +262,11 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(std::uint32_t self, void*, 
                     thread->ttp_refused = 0;
                     GameDebugLog(texts::kNetTtpDeactivated);
                     executeTo.step = message->step;
-                    S3RE_CALL(kOnNetExecuteTo, CNetThread_OnNetExecuteTo)(
-                        reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr,
-                        reinterpret_cast<const std::uint8_t*>(&executeTo));
-                    S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
-                        reinterpret_cast<watcom::PtrVector*>(&thread->announced), nullptr, 0);
+                    reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))
+                        ->OnNetExecuteTo(reinterpret_cast<const std::uint8_t*>(&executeTo));
+                    reinterpret_cast<watcom::PtrVector*>(&thread->announced)->Resize(0);
                     thread->announced.length = 0;
-                    S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
-                        reinterpret_cast<watcom::PtrVector*>(&thread->acknowledges), nullptr, 0);
+                    reinterpret_cast<watcom::PtrVector*>(&thread->acknowledges)->Resize(0);
                     thread->acknowledges.length = 0;
                     // 0x46d903: the entries after the step.
                     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
@@ -318,8 +309,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(std::uint32_t self, void*, 
                                 thread->outgoing.length, Word(&request));
                         }
                     }
-                    S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
-                        reinterpret_cast<watcom::PtrVector*>(&thread->queued), nullptr, 0);
+                    reinterpret_cast<watcom::PtrVector*>(&thread->queued)->Resize(0);
                     thread->queued.length = 0;
                 },
                 [&] {

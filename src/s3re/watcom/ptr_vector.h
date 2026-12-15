@@ -31,6 +31,7 @@
 //     inlined in many loops (see screen_element.cpp); all copies behave
 //     like this one.
 
+#include "game/class_types.h"
 #include <cstdint>
 
 namespace s3re::watcom {
@@ -42,6 +43,12 @@ struct PtrVector {
     std::uint32_t capacity;
     std::int32_t filled;
     std::uint32_t length;
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Index(std::int32_t index);
+    std::uint32_t Resize(std::uint32_t n);
+    std::uint32_t ResizeClampLength(std::uint32_t n);
+    // </generated methods>
 };
 static_assert(sizeof(PtrVector) == 0x18, "must match the game's layout");
 
@@ -58,3 +65,5 @@ std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void* edx, std::int32_
 std::uint32_t PtrVector_At(PtrVector* self, std::int32_t index);
 
 }  // namespace s3re::watcom
+
+#include "watcom/ptr_vector_methods.h"

@@ -406,8 +406,7 @@ std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id) 
             return 0;
         }
         const std::uint32_t capacity = ids->capacity + ids->grow;
-        if (S3RE_CALL(0x00429a00, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(ids), nullptr,
-                                                            capacity) == 0) {
+        if (reinterpret_cast<watcom::PtrVector*>(ids)->Resize(capacity) == 0) {
             return 0;
         }
         if (ids->length > capacity) {

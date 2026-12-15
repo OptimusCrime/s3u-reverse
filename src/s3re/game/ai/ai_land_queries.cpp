@@ -57,10 +57,8 @@ using layout::kPlayers;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind);  // below
-void __fastcall AI_WrappedPos_Step(ai::WrappedPos* self, void*, std::uint32_t direction);  // ai/ai_wrapped_pos.cpp
 std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-ai::WrappedPos* __fastcall AI_WrappedPos_ConstructXywh(ai::WrappedPos* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // ai/ai_wrapped_pos.cpp
 void* __fastcall AI_CEvaLand_GridCellOfTile(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_small_helpers.cpp
 
 namespace {
@@ -69,8 +67,6 @@ namespace {
 constexpr std::uintptr_t kResourceAmountAt = 0x00599990;       // AI_ResourceAmountAt
 constexpr std::uintptr_t kResourceKindAt = 0x005999e0;         // AI_ResourceKindAt
 constexpr std::uintptr_t kResourceAmountOfKindAt = 0x00571f60;  // AI::ResourceAmountOfKindAt
-constexpr std::uintptr_t kWrappedPosConstruct = 0x00597090;    // AI_WrappedPos_ConstructXywh
-constexpr std::uintptr_t kWrappedPosStep = 0x00597110;         // AI_WrappedPos_Step
 constexpr std::uintptr_t kGridCellOfTile = 0x00554770;         // AI_CEvaLand_GridCellOfTile
 
 constexpr std::uint16_t kRings = 2;
@@ -90,7 +86,7 @@ std::uint32_t AmountOfKindAt(std::uint32_t x, std::uint32_t y, std::uint32_t kin
 }
 
 void Step(WrappedPos* position, std::uint32_t direction) {
-    S3RE_CALL(kWrappedPosStep, AI_WrappedPos_Step)(position, nullptr, direction);
+    position->Step(direction);
 }
 
 }  // namespace
@@ -130,7 +126,7 @@ std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint
 // (two rings), for the computer players' choice of a mine site.
 std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind) {
     WrappedPos position;
-    S3RE_CALL(kWrappedPosConstruct, AI_WrappedPos_ConstructXywh)(&position, nullptr, x, y, g_aiMapSizeX, g_aiMapSizeY);
+    position.ConstructXywh(x, y, g_aiMapSizeX, g_aiMapSizeY);
     std::uint32_t last = AmountOfKindAt(x, y, kind);
     std::uint32_t total = last;
     for (std::uint16_t ring = 1; ring <= kRings; ++ring) {

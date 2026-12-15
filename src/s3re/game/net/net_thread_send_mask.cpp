@@ -41,8 +41,6 @@ std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*,
                                                    std::uint32_t capacity);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint32_t data,
                                           std::int32_t dwords);  // game/net/net_small.cpp
-::s3re::game::DirkPlayer* __fastcall GameSettings_PlayerSetupById(
-    ::s3re::game::GameSettings* self, void*, std::uint32_t id);             // game/ui/game_settings_players.cpp
 std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -57,7 +55,6 @@ namespace {
 constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;  // WCBareVectorBase<int>(capacity)
 constexpr std::uintptr_t kCrc32 = 0x0046dbd0;               // CNetThread::Crc32(data, dwords)
 constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;     // watcom::PtrVector::resize
 constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;   // DwordVector_Assign
 constexpr std::uintptr_t kEmptyHook = 0x0059f200;           // NoOp (the vector's empty hook)
 constexpr std::uintptr_t kPlayerSetupById = 0x00435390;     // GameSettings::PlayerSetupById(id)
@@ -142,9 +139,7 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(std::uint32_t self, void*, 
         Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
                  ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&found)));
     if (result != Word(&ids)) {
-        if (S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
-                                                                  nullptr, 0) != 0 &&
-            ids.length > 0) {
+        if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length > 0) {
             ids.length = 0;
         }
         S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
@@ -169,9 +164,9 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(std::uint32_t self, void*, 
             continue;
         }
         const std::uint32_t sender = thread->sender;
-        const std::uint32_t setup = Word(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())), nullptr,
-            static_cast<std::uint32_t>(player)));
+        const std::uint32_t setup =
+            Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
+                     ->PlayerSetupById(static_cast<std::uint32_t>(player)));
         const std::uint32_t netPlayer = S3RE_CALL(kNetPlayer, DirkPlayer_NetPlayer)(setup, nullptr);
         reinterpret_cast<Member4>(Slot(sender, kSendSlot))(thread->sender, nullptr, netPlayer, 0, Word(&packet),
                                                            size + 4);

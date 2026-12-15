@@ -47,8 +47,6 @@ namespace {
 // Calls of the other replaced members through their S3.EXE addresses.
 constexpr std::uintptr_t kSetPosition = 0x005970c0;
 constexpr std::uintptr_t kSetSize = 0x005970f0;
-constexpr std::uintptr_t kWrap = 0x00597250;
-constexpr std::uintptr_t kWrapCoords = 0x00597260;
 
 // The directions of Step and Advance (jump tables 0x5971d8, 0x5973b8).
 enum class GridDirection : std::uint16_t {
@@ -174,7 +172,7 @@ std::uint32_t __fastcall AI_WrappedPos_SetPosition(WrappedPos* self, void* /*edx
     self->y = static_cast<std::int16_t>(y);
     self->unk08 = 0;
     self->unk0c = 0;
-    return S3RE_CALL(kWrap, AI_WrappedPos_Wrap)(self, nullptr);
+    return self->Wrap();
 }
 
 // Purpose: Sets the grid size a wrapping position lives on.
@@ -182,7 +180,7 @@ std::uint32_t __fastcall AI_WrappedPos_SetSize(WrappedPos* self, void* /*edx*/, 
                                                std::uint32_t height) {
     self->width = static_cast<std::uint16_t>(width);
     self->height = static_cast<std::uint16_t>(height);
-    return S3RE_CALL(kWrap, AI_WrappedPos_Wrap)(self, nullptr);
+    return self->Wrap();
 }
 
 // Purpose: Moves a wrapping position one step in one of six directions
@@ -219,7 +217,7 @@ std::uint32_t __fastcall AI_WrappedPos_Distance(WrappedPos* self, void* /*edx*/,
 
 // Purpose: Wraps the position onto its grid.
 std::uint32_t __fastcall AI_WrappedPos_Wrap(WrappedPos* self, void* /*edx*/) {
-    return S3RE_CALL(kWrapCoords, AI_WrappedPos_WrapCoords)(self, nullptr, &self->x, &self->y);
+    return self->WrapCoords(&self->x, &self->y);
 }
 
 // Purpose: Wraps a pair of coordinates onto the position's grid.

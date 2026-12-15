@@ -38,9 +38,6 @@ namespace s3re::game {
 std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(std::uintptr_t self, void*,
                                                          std::uint32_t player);  // game/net/net_help_types.cpp
 std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);           // game/net/net_help_types.cpp
-std::uint32_t __fastcall CNetThread_OnPingTimeReceived(::s3re::game::net::NetThread* self, void*,
-                                                       std::uint32_t player,
-                                                       std::uint32_t ping);  // game/net/net_thread_ping.cpp
 std::uint32_t __fastcall NetPendingPacket_Acknowledge(std::uintptr_t self, void*,
                                                       std::uint32_t player);     // game/net/net_help_types.cpp
 std::uint32_t __fastcall NetPendingPacket_FreeData(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
@@ -141,8 +138,7 @@ std::uint32_t __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, con
     }
     if ((S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(packet, nullptr, player) & 0xff) == 0) {
         const std::uint32_t sent = S3RE_CALL(kSendTime, GetMemberDword2C)(packet, nullptr);
-        S3RE_CALL(kPingReceived, CNetThread_OnPingTimeReceived)(reinterpret_cast<net::NetThread*>(self), nullptr,
-                                                                player, self->now - sent);
+        reinterpret_cast<net::NetThread*>(self)->OnPingTimeReceived(player, self->now - sent);
     }
     if ((S3RE_CALL(kAcknowledge, NetPendingPacket_Acknowledge)(packet, nullptr, player) & 0xff) == 0) {
         return 0;

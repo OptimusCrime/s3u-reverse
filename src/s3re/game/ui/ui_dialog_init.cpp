@@ -53,7 +53,6 @@
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
 // watcom/vector_insert.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
 }  // namespace s3re::watcom
@@ -69,10 +68,7 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_Dword28(const GameConfig* self, void*);
-std::uint32_t __fastcall GameConfig_FontSize(const GameConfig* self, void*);
 // framework/game_config_members.cpp
-msvc6::String* __fastcall GameConfig_FontName(const GameConfig* self, void*, msvc6::String* out);
 // graphics/directx_surface.cpp
 std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
 
@@ -159,8 +155,7 @@ void AppendInlined(VectorBase* fonts, std::uint32_t font) {
             return;
         }
         const std::uint32_t capacity = fonts->capacity + grow;
-        if (S3RE_CALL(kVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(fonts), nullptr,
-                                                               capacity) == 0) {
+        if (reinterpret_cast<watcom::PtrVector*>(fonts)->Resize(capacity) == 0) {
             return;
         }
         length = fonts->length;
@@ -255,22 +250,21 @@ std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::u
     LOGFONTA& font = logFont.font;
     String name;
     String* copy =
-        S3RE_CALL(kFontName, GameConfig_FontName)(reinterpret_cast<const game::GameConfig*>(Config()), nullptr, &name);
+        (reinterpret_cast<const game::GameConfig*>(Config()))->FontName(&name);
     __try {
         const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
         std::memcpy(font.lfFaceName, text, msvc6::detail::Length(text) + 1);
-        (reinterpret_cast<msvc6::String*>(&name))->Erase(0, msvc6::detail::Npos());
+        reinterpret_cast<msvc6::String*>(&name)->Erase(0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            (reinterpret_cast<msvc6::String*>(&name))->TidyFree();
+            reinterpret_cast<msvc6::String*>(&name)->TidyFree();
         }
     }
-    (reinterpret_cast<msvc6::String*>(&name))->Tidy(1);
+    reinterpret_cast<msvc6::String*>(&name)->Tidy(1);
 
     font.lfHeight = static_cast<LONG>(
-        S3RE_CALL(kFontSize, GameConfig_FontSize)(reinterpret_cast<const game::GameConfig*>(Config()), nullptr));
-    font.lfCharSet = S3RE_CALL(kLanguage, GameConfig_Dword28)(reinterpret_cast<const game::GameConfig*>(Config()),
-                                                              nullptr) == kJapanese
+        (reinterpret_cast<const game::GameConfig*>(Config()))->FontSize());
+    font.lfCharSet = (reinterpret_cast<const game::GameConfig*>(Config()))->Dword28() == kJapanese
                          ? kShiftJisCharset
                          : kDefaultCharset;
     const std::uint32_t normal = CreateFont(&font, defaultFont, &AppendCalled);
@@ -281,15 +275,11 @@ std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::u
     const std::uint32_t bold = CreateFont(&font, defaultFont, &AppendCalled);
     g_dialogFonts[kBoldSlots[0]] = bold;
     g_dialogFonts[kBoldSlots[1]] = bold;
-    font.lfHeight =
-        Scaled(S3RE_CALL(kFontSize, GameConfig_FontSize)(reinterpret_cast<const game::GameConfig*>(Config()), nullptr),
-               kLargeScale);
+    font.lfHeight = Scaled((reinterpret_cast<const game::GameConfig*>(Config()))->FontSize(), kLargeScale);
     const std::uint32_t large = CreateFont(&font, defaultFont, &AppendCalled);
     g_dialogFonts[kLargeSlots[0]] = large;
     g_dialogFonts[kLargeSlots[1]] = large;
-    font.lfHeight =
-        Scaled(S3RE_CALL(kFontSize, GameConfig_FontSize)(reinterpret_cast<const game::GameConfig*>(Config()), nullptr),
-               kLargestScale);
+    font.lfHeight = Scaled((reinterpret_cast<const game::GameConfig*>(Config()))->FontSize(), kLargestScale);
     const std::uint32_t largest =
         CreateFont(&font, defaultFont, [](std::uint32_t handle) { AppendInlined(Fonts(), handle); });
     g_dialogFonts[kLargestSlot] = largest;

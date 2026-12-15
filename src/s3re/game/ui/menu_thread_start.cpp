@@ -96,7 +96,6 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_OnStart(void* self, void*);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*, std::uint32_t node);
 // framework/game_config.cpp
-msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msvc6::String* out);
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
 // framework/win32_errors.cpp
@@ -230,10 +229,9 @@ std::uint32_t ElementOf(std::uint32_t screen) {
 // 0x493420..0x493517: state 13 with a configured startup map: state 0x14.
 bool HasStartupMap() {
     String map;
-    const auto* const result =
-        reinterpret_cast<const String*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uint32_t>(
-            S3RE_CALL(kStartMap, GameConfig_StartMap)(reinterpret_cast<const game::GameConfig*>(g_config.address()),
-                                                      nullptr, reinterpret_cast<msvc6::String*>(Address(&map))))));
+    const auto* const result = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
+        reinterpret_cast<std::uint32_t>((reinterpret_cast<const game::GameConfig*>(g_config.address()))
+                                            ->StartMap(reinterpret_cast<msvc6::String*>(Address(&map))))));
     const char* const empty = texts::kEmpty.c_str();
     bool differs = false;
     __try {

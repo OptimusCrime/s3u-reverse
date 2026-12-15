@@ -41,8 +41,6 @@
 namespace s3re::game {
 std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*,
                                                   const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
-std::uint32_t __fastcall CNetThread_MinActivePlayerStep(::s3re::game::net::NetThread* self,
-                                                        void*);  // game/net/net_thread_min_step.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 std::uint32_t __fastcall NetPendingPacket_Construct(std::uintptr_t self, void*, std::uint32_t data,
@@ -100,8 +98,7 @@ std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint3
 std::uint8_t* Bytes(std::uint32_t address) { return reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(address)); }
 
 std::uint32_t AheadStep(NetThread* self) {
-    return S3RE_CALL(kMinActivePlayerStep, CNetThread_MinActivePlayerStep)(reinterpret_cast<net::NetThread*>(self),
-                                                                           nullptr) +
+    return reinterpret_cast<net::NetThread*>(self)->MinActivePlayerStep() +
            static_cast<std::uint32_t>(self->ping_steps22c);
 }
 

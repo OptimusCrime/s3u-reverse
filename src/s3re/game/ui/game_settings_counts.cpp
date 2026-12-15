@@ -68,7 +68,6 @@ std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);
 // ui/game_settings_counts.cpp
 std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*);
 // ui/game_settings_local_player.cpp
-void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
 // ui/game_settings_vectors.cpp
 std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id);
 std::int32_t __fastcall TeamVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
@@ -110,7 +109,6 @@ constexpr std::uintptr_t kTeamTest = 0x004a0950;         // Dirk::CTeam::FitsPla
 constexpr std::uintptr_t kOption2A = 0x00435aa0;         // GameSettings::Option2A (ours)
 constexpr std::uintptr_t kNetForget = 0x004717e0;        // Net_sub_4717e0 (network code; original)
 constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;       // DirkPlayer's +0x10 getter (verified)
-constexpr std::uintptr_t kSetupSetType = 0x0049f360;     // Dirk::CPlayer::SetType (verified)
 
 bool TeamTest(std::uintptr_t team, std::int32_t a, std::int32_t b, std::int32_t c, std::int32_t d) {
     return (S3RE_CALL(kTeamTest, CTeam_FitsPlayerCounts)(
@@ -211,7 +209,7 @@ void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32
                 S3RE_CALL_AS(kSetupNetId, GetMemberDword10, SetupGetterFn)(GrowingSetupAt(self, index), nullptr);
             S3RE_CALL(kNetForget, CNetSession_KillPlayer)(self->value80, nullptr, netId, 0);
         }
-        S3RE_CALL(kSetupSetType, DirkPlayer_SetType)(GrowingSetupAt(self, index), nullptr, type);
+        (GrowingSetupAt(self, index))->SetType(type);
     }
     if (self->TeamLayoutKind() != team_layout::kPairsWithOption) {
         self->option2a = 0;

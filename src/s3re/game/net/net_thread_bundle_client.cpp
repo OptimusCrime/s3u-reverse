@@ -45,7 +45,6 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uintptr_t kDebugLog = 0x00428720;    // DebugLog (cdecl)
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;  // watcom::PtrVector::IndexCheck
 constexpr std::uintptr_t kCrc32 = 0x0046dbd0;       // CNetThread::Crc32(data, dwords)
 constexpr std::uint32_t kSendSlot = 4;              // the sender object (+0x98)
 constexpr std::uint32_t kPacketDwords = 0x9c40 / 4;
@@ -99,8 +98,7 @@ std::uint32_t ElementAt(const watcom::VectorBase& v, std::uint32_t index) {
 }
 // outgoing[index]'s record, through IndexCheck.
 std::uint32_t OutgoingRecord(NetThreadClientView* thread, std::uint32_t index) {
-    const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-        reinterpret_cast<watcom::PtrVector*>(&thread->outgoing), nullptr, index);
+    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&thread->outgoing)->Index(index);
     return Dword(ElementAt(thread->outgoing, at) + 4);
 }
 

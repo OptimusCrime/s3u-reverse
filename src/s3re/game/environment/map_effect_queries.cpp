@@ -43,10 +43,7 @@ namespace s3re::game {
 LogicRecord24* __fastcall LogicRecord24_Construct_args(LogicRecord24* self, void*, std::uint32_t a1, std::uint32_t a2,
                                                      std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                                      std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);  // logic/logic_thread_members.cpp
-void* __fastcall MapEffect_DefaultConstruct(layout::MapEffect* self, void*);  // environment/map_effects.cpp
 // environment/map_effects.cpp
-void __fastcall MapEffect_PositionAt(layout::MapEffect* self, void*, std::int32_t tick, std::int32_t* x,
-                                     std::int32_t* y);
 // environment/map_effects.cpp
 
 using layout::MapEffect;
@@ -54,8 +51,6 @@ using layout::MapEffectTable;
 
 namespace {
 
-constexpr std::uintptr_t kMapEffectDefaultConstruct = 0x00543830;  // MapEffect::MapEffect ()
-constexpr std::uintptr_t kMapEffectPositionAt = 0x00544210;        // MapEffect::PositionAt (tick, x*, y*)
 
 constexpr std::int16_t kForever = -1;           // duration of an effect that doesn't expire
 constexpr std::int32_t kVisibleMargin = 30;     // pixels around the view an effect may stick out
@@ -76,7 +71,7 @@ using VisibleFn = bool(__fastcall*)(MapEffect* self, void* edx, std::int32_t tic
 // Purpose: Creates the empty map effect table when a world is built.
 MapEffectTable* __fastcall MapEffects_Construct(MapEffectTable* self, void*) {
     for (MapEffect& record : self->records) {
-        S3RE_CALL(kMapEffectDefaultConstruct, MapEffect_DefaultConstruct)(&record, nullptr);
+        record.DefaultConstruct();
     }
     self->slots_used = 0;
     self->blocks_x = 0;
@@ -120,7 +115,7 @@ bool __fastcall MapEffect_IsVisibleIn(MapEffect* self, void*, std::int32_t tick,
         return false;
     }
     std::int32_t x = 0, y = 0;
-    S3RE_CALL(kMapEffectPositionAt, MapEffect_PositionAt)(self, nullptr, tick, &x, &y);
+    self->PositionAt(tick, &x, &y);
     return Plus(x, kVisibleMargin) >= left && Plus(y, kVisibleMargin) >= top && Plus(x, -kVisibleMargin) < right &&
            Plus(y, -kVisibleMargin) < bottom;
 }
@@ -287,7 +282,6 @@ S3RE_TEST(MapEffects_Construct_ComparisonDetectsWrongImplementation) {
 
 namespace {
 
-constexpr std::uintptr_t kMapEffectTileAt = 0x005441c0;
 constexpr std::uintptr_t kDrawRecordConstruct = 0x005437e0;  // LogicRecord24::LogicRecord24 (a1..a9)
 constexpr std::uint32_t kNoGraphic = 0xffffffffu;
 
@@ -303,8 +297,8 @@ using MakeDrawRecordFn = DrawRecord*(__fastcall*)(MapEffect* self, void* edx, Dr
 DrawRecord* __fastcall MapEffect_MakeDrawRecord(MapEffect* self, void*, DrawRecord* out, std::int32_t tick,
                                                 std::uint32_t brightness) {
     std::int32_t pixelX = 0, pixelY = 0, tileX = 0, tileY = 0;
-    S3RE_CALL(kMapEffectPositionAt, MapEffect_PositionAt)(self, nullptr, tick, &pixelX, &pixelY);
-    S3RE_CALL(kMapEffectTileAt, MapEffect_TileAt)(self, nullptr, static_cast<std::uint32_t>(tick), &tileX, &tileY);
+    self->PositionAt(tick, &pixelX, &pixelY);
+    self->TileAt(static_cast<std::uint32_t>(tick), &tileX, &tileY);
     const std::uint32_t graphic = self->graphic;
     std::int32_t frame = 0;
     if (graphic != kNoGraphic) {
@@ -347,7 +341,6 @@ S3RE_HOOK(0x00544100, MapEffect_MakeDrawRecord, MakeDrawRecordFn, Original_MapEf
 //   and its MakeDrawRecord into a stack temporary, copied to out[count].
 namespace {
 
-constexpr std::uintptr_t kIsVisibleIn = 0x00544030;
 constexpr std::uintptr_t kMakeDrawRecord = 0x00544100;
 constexpr std::uint32_t kOffMapBrightness = 0xff;
 constexpr std::uint32_t kBrightnessPerFogLevel = 36;
@@ -394,10 +387,10 @@ std::int32_t __fastcall MapEffects_CollectVisible(MapEffectTable* self, void*, C
             }
             for (std::uint32_t slot = self->cell_heads[cell]; slot != 0;) {
                 MapEffect& effect = self->records[slot];
-                if (S3RE_CALL(kIsVisibleIn, MapEffect_IsVisibleIn)(&effect, nullptr, tick, left, top, right, bottom) &&
+                if (effect.IsVisibleIn(tick, left, top, right, bottom) &&
                     count < max) {
                     std::int32_t tileX = 0, tileY = 0;
-                    S3RE_CALL(kMapEffectTileAt, MapEffect_TileAt)(&effect, nullptr, tick, &tileX, &tileY);
+                    effect.TileAt(tick, &tileX, &tileY);
                     const std::int32_t size = world->map_size;
                     std::uint32_t brightness = kOffMapBrightness;
                     if (tileX >= 0 && tileX < size && tileY >= 0 && tileY < size) {

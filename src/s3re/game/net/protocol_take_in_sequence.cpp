@@ -76,7 +76,6 @@ constexpr std::uint32_t kSlotFind = 3;  // +0xc: (const T*, mode, int* at)
 constexpr std::uint32_t kFindContains = 0;
 constexpr std::uint32_t kFindInsertAt = 3;
 
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;   // watcom::PtrVector::IndexCheck(i)
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;     // Lobby_DwordVector_RemoveAt_60b1e0
 constexpr std::uintptr_t kInsertAt = 0x00428d10;     // insertAt(index, &value)
 constexpr std::uintptr_t kErrorHook = 0x0059f200;    // the library's empty error hook
@@ -123,8 +122,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(void* selfPtr, voi
         self->nextReceived = id;
         taken = true;
         while (early->length != 0) {
-            const std::uint32_t first = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-                reinterpret_cast<watcom::PtrVector*>(early), nullptr, 0);
+            const std::uint32_t first = reinterpret_cast<watcom::PtrVector*>(early)->Index(0);
             const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(early->data));
             if (data[first] != self->nextReceived + 1) {
                 break;
@@ -132,8 +130,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(void* selfPtr, voi
             if (early->length == 0) {
                 S3RE_CALL_AS(kErrorHook, NoOp, Fn0)(early, nullptr);
             } else {
-                const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-                    reinterpret_cast<watcom::PtrVector*>(early), nullptr, 0);
+                const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(early)->Index(0);
                 S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(early, nullptr, at);
             }
             ++self->nextReceived;

@@ -44,7 +44,6 @@ namespace s3re::game {
 using fileformats::CMapFile;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
 
 void __fastcall CGameData_LoadMap(CGameData* world, void* edx, CMapFile* file, const std::uint32_t* slotToPlayer);
 using LoadMapFn = void(__fastcall*)(CGameData* world, void* edx, CMapFile* file, const std::uint32_t* slotToPlayer);
@@ -69,7 +68,7 @@ constexpr std::uint32_t kNoPlayer = 0xff;
 // it for the colours; one call before the tests makes the later ones
 // side-effect free, as they are in a game (the menus fill the vector).
 void PrepareSettings() {
-    S3RE_CALL(0x004351e0, GameSettings_PlayerSetup)(&g_gameSettings.get(), nullptr, 0);
+    g_gameSettings->PlayerSetup(0);
 }
 
 // The slot table CLogicThread::OnStart passes: 20 entries in the game; the

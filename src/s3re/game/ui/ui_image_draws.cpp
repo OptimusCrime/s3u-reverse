@@ -321,8 +321,7 @@ void AnimatedButtonBody(DrawState& state) {
 }
 
 bool PressedOrChecked(std::uintptr_t button) {
-    if (static_cast<std::uint8_t>(S3RE_CALL(kIsPressed, CButton_IsPressed)(reinterpret_cast<const ButtonFields*>(button),
-                                                                         nullptr)) != 0) {
+    if (static_cast<std::uint8_t>((reinterpret_cast<const ButtonFields*>(button))->IsPressed()) != 0) {
         return true;
     }
     return static_cast<std::uint8_t>(S3RE_CALL_AS(kIsChecked, CButton_IsChecked, Thiscall0)(button, nullptr)) != 0;

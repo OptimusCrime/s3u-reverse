@@ -10,16 +10,20 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CMenuSharedData_BeginNetOperation(MenuSharedData* self, void* edx, std::uint32_t keep);
-void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void* edx);
-std::uint32_t __fastcall CMenuSharedData_EndNetOperation(MenuSharedData* self, void* edx, std::uint32_t keep);
-void* __fastcall CMenuSharedData_GetLock(MenuSharedData* self, void* edx);
-std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const MenuSharedData* self, void* edx);
-std::uint32_t __fastcall CMenuSharedData_Lock(MenuSharedData* self, void* edx);
-void __fastcall CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void* edx);
-std::uint32_t __fastcall CMenuSharedData_SetNetError(MenuSharedData* self, void* edx, std::int32_t code);
-std::uint32_t __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void* edx);
-std::uint32_t __fastcall CMenuSharedData_Unlock(MenuSharedData* self, void* edx);
+std::uint32_t __fastcall CMenuSharedData_BeginNetOperation(s3re::game::MenuSharedData* self, void* edx, std::uint32_t keep);
+void __fastcall CMenuSharedData_DisconnectFromLobby(s3re::game::MenuSharedData* self, void* edx);
+std::uint32_t __fastcall CMenuSharedData_EndNetOperation(s3re::game::MenuSharedData* self, void* edx, std::uint32_t keep);
+void* __fastcall CMenuSharedData_GetLock(s3re::game::MenuSharedData* self, void* edx);
+std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const s3re::game::MenuSharedData* self, void* edx);
+std::uint32_t __fastcall CMenuSharedData_Lock(s3re::game::MenuSharedData* self, void* edx);
+void __fastcall CMenuSharedData_RequestLeaveSession(s3re::game::MenuSharedData* self, void* edx);
+std::uint32_t __fastcall CMenuSharedData_SetNetError(s3re::game::MenuSharedData* self, void* edx, std::int32_t code);
+std::uint32_t __fastcall CMenuSharedData_UnlinkFromLobbyGame(s3re::game::MenuSharedData* self, void* edx);
+std::uint32_t __fastcall CMenuSharedData_Unlock(s3re::game::MenuSharedData* self, void* edx);
+
+}  // namespace s3re::game
+
+namespace s3re::game {
 
 __forceinline std::uint32_t MenuSharedData::BeginNetOperation(std::uint32_t keep) {
     return S3RE_CALL(0x00468270, CMenuSharedData_BeginNetOperation)(this, nullptr, keep);

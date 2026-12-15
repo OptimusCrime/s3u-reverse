@@ -94,15 +94,9 @@ namespace {
 constexpr std::uint32_t kNodeBytes = sizeof(SiteTreeNode);
 
 // The other tree functions, called through their S3.EXE addresses.
-constexpr std::uintptr_t kErase = 0x005599b0;
-constexpr std::uintptr_t kEraseRange = 0x005593a0;
-constexpr std::uintptr_t kEraseSubtree = 0x00559ed0;
 constexpr std::uintptr_t kInsertBelow = 0x00559f60;
 constexpr std::uintptr_t kDecrement = 0x0055a260;
 constexpr std::uintptr_t kIncrement = 0x0055a320;
-constexpr std::uintptr_t kInit = 0x0055a970;
-constexpr std::uintptr_t kCopyTree = 0x0055aa50;
-constexpr std::uintptr_t kCopySubtree = 0x0055abc0;
 constexpr std::uintptr_t kCopySixBytes = 0x0055a420;  // AI::CopySixBytes (fastcall dst, src)
 
 SiteTreeNode* Nil() { return g_aiSiteTreeNil; }
@@ -288,7 +282,7 @@ SiteTree* __fastcall AI_SiteTree_Construct(SiteTree* self, void* /*edx*/, const 
 // nil node with the last tree.
 void __fastcall AI_SiteTree_Destruct(SiteTree* self, void* /*edx*/) {
     SiteTreeNode* result;
-    S3RE_CALL(kEraseRange, AI_SiteTree_erase_range)(self, nullptr, &result, Leftmost(self), self->head);
+    self->erase_range(&result, Leftmost(self), self->head);
     msvc6::GameOperatorDelete(self->head);
     self->head = nullptr;
     self->size = 0;
@@ -354,7 +348,7 @@ SiteTreeNode** __fastcall AI_SiteTree_erase_range(SiteTree* self, void* /*edx*/,
             SiteTreeNode* where = first;
             Increment(&first);
             SiteTreeNode* next;
-            S3RE_CALL(kErase, AI_SiteTree_erase)(self, nullptr, &next, where);
+            self->erase(&next, where);
         }
         *out = first;
         return out;
@@ -366,7 +360,7 @@ SiteTreeNode** __fastcall AI_SiteTree_erase_range(SiteTree* self, void* /*edx*/,
         GameLockit eraseLock;
         SiteTreeNode* node = Root(self);
         while (node != Nil()) {
-            S3RE_CALL(kEraseSubtree, AI_SiteTree_EraseSubtree)(self, nullptr, node->right);
+            self->EraseSubtree(node->right);
             SiteTreeNode* left = node->left;
             msvc6::GameOperatorDelete(node);
             node = left;
@@ -386,7 +380,7 @@ SiteTreeNode** __fastcall AI_SiteTree_clear(SiteTree* self, void* /*edx*/) {
     SiteTreeNode* result;
     // EAX is the address of this stack slot in the original; no caller
     // uses it.
-    return S3RE_CALL(kEraseRange, AI_SiteTree_erase_range)(self, nullptr, &result, Leftmost(self), self->head);
+    return self->erase_range(&result, Leftmost(self), self->head);
 }
 
 namespace {
@@ -518,7 +512,7 @@ SiteTreeNode** __fastcall AI_SiteTree_erase(SiteTree* self, void* /*edx*/, SiteT
 void __fastcall AI_SiteTree_EraseSubtree(SiteTree* self, void* /*edx*/, SiteTreeNode* node) {
     GameLockit lock;
     while (node != Nil()) {
-        S3RE_CALL(kEraseSubtree, AI_SiteTree_EraseSubtree)(self, nullptr, node->right);
+        self->EraseSubtree(node->right);
         SiteTreeNode* left = node->left;
         msvc6::GameOperatorDelete(node);
         node = left;
@@ -641,8 +635,8 @@ SiteTree* __fastcall AI_SiteTree_CopyConstruct(SiteTree* self, void* /*edx*/, co
     self->allocator = other->allocator;
     self->comparator = other->comparator;
     self->multi = other->multi;
-    S3RE_CALL(kInit, AI_SiteTree_Init)(self, nullptr);
-    S3RE_CALL(kCopyTree, AI_SiteTree_Copy)(self, nullptr, other);
+    self->Init();
+    self->Copy(other);
     return self;
 }
 
@@ -664,7 +658,7 @@ void __fastcall AI_SiteTree_Copy(SiteTree* self, void* /*edx*/, const SiteTree* 
                 root = copy;
             }
             copy->parent = parent;
-            copy->right = S3RE_CALL(kCopySubtree, AI_SiteTree_CopySubtree)(self, nullptr, node->right, copy);
+            copy->right = self->CopySubtree(node->right, copy);
             CopySixBytes(&copy->value, &node->value);
             parent->left = copy;
             parent = copy;
@@ -696,7 +690,7 @@ SiteTreeNode* __fastcall AI_SiteTree_CopySubtree(SiteTree* self, void* /*edx*/, 
         if (root == node) {
             root = copy;
         }
-        copy->right = S3RE_CALL(kCopySubtree, AI_SiteTree_CopySubtree)(self, nullptr, node->right, copy);
+        copy->right = self->CopySubtree(node->right, copy);
         std::memcpy(&copy->value, &node->value, sizeof(SiteValue));  // (inline dword + word copy)
         parent->left = copy;
         parent = copy;
@@ -711,7 +705,7 @@ SiteTreeNode* __fastcall AI_SiteTree_CopySubtree(SiteTree* self, void* /*edx*/, 
 SiteTreeNode** __fastcall AI_SiteTree_EraseIterator(SiteTree* self, void* /*edx*/, SiteTreeNode** out,
                                                     SiteTreeNode* where) {
     SiteTreeNode* next;
-    S3RE_CALL(kErase, AI_SiteTree_erase)(self, nullptr, &next, where);
+    self->erase(&next, where);
     *out = next;
     return out;
 }

@@ -10,30 +10,34 @@
 
 namespace s3re::msvc6 {
 
-msvc6::WString* __fastcall WString_AssignChars(WString* self, void* edx, const std::uint16_t* s, std::uint32_t n);
-msvc6::WString* __fastcall WString_AssignCopy(WString* self, void* edx, const msvc6::WString* x);
-msvc6::WString* __fastcall WString_AssignRepeat(WString* self, void* edx, std::uint32_t n, std::uint32_t ch);
-msvc6::WString* __fastcall WString_AssignSubstr(WString* self, void* edx, const msvc6::WString* x, std::uint32_t pos, std::uint32_t n);
-std::int32_t __fastcall WString_CompareChars(const WString* self, void* edx, std::uint32_t pos, std::uint32_t n0, const std::uint16_t* s, std::uint32_t count);
-void __fastcall WString_Copy(WString* self, void* edx, std::uint32_t n);
-msvc6::WString* __fastcall WString_CopyConstruct(WString* self, void* edx, const msvc6::WString* x);
-msvc6::WString* __fastcall WString_Erase(WString* self, void* edx, std::uint32_t pos, std::uint32_t n);
-msvc6::WString* __fastcall WString_FromWcs(WString* self, void* edx, const std::uint16_t* text, const std::uint8_t* allocator);
-bool __fastcall WString_Grow(WString* self, void* edx, std::uint32_t n, std::uint32_t trim);
-void __fastcall WString_Split(WString* self, void* edx);
-msvc6::WString* __fastcall WString_SubstrConstruct(WString* self, void* edx, const msvc6::WString* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
-void __fastcall WString_Tidy(WString* self, void* edx, std::uint32_t built);
+s3re::msvc6::WString* __fastcall WString_AssignChars(s3re::msvc6::WString* self, void* edx, const std::uint16_t* s, std::uint32_t n);
+s3re::msvc6::WString* __fastcall WString_AssignCopy(s3re::msvc6::WString* self, void* edx, const s3re::msvc6::WString* x);
+s3re::msvc6::WString* __fastcall WString_AssignRepeat(s3re::msvc6::WString* self, void* edx, std::uint32_t n, std::uint32_t ch);
+s3re::msvc6::WString* __fastcall WString_AssignSubstr(s3re::msvc6::WString* self, void* edx, const s3re::msvc6::WString* x, std::uint32_t pos, std::uint32_t n);
+std::int32_t __fastcall WString_CompareChars(const s3re::msvc6::WString* self, void* edx, std::uint32_t pos, std::uint32_t n0, const std::uint16_t* s, std::uint32_t count);
+void __fastcall WString_Copy(s3re::msvc6::WString* self, void* edx, std::uint32_t n);
+s3re::msvc6::WString* __fastcall WString_CopyConstruct(s3re::msvc6::WString* self, void* edx, const s3re::msvc6::WString* x);
+s3re::msvc6::WString* __fastcall WString_Erase(s3re::msvc6::WString* self, void* edx, std::uint32_t pos, std::uint32_t n);
+s3re::msvc6::WString* __fastcall WString_FromWcs(s3re::msvc6::WString* self, void* edx, const std::uint16_t* text, const std::uint8_t* allocator);
+bool __fastcall WString_Grow(s3re::msvc6::WString* self, void* edx, std::uint32_t n, std::uint32_t trim);
+void __fastcall WString_Split(s3re::msvc6::WString* self, void* edx);
+s3re::msvc6::WString* __fastcall WString_SubstrConstruct(s3re::msvc6::WString* self, void* edx, const s3re::msvc6::WString* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
+void __fastcall WString_Tidy(s3re::msvc6::WString* self, void* edx, std::uint32_t built);
 
-__forceinline msvc6::WString* WString::AssignChars(const std::uint16_t* s, std::uint32_t n) {
+}  // namespace s3re::msvc6
+
+namespace s3re::msvc6 {
+
+__forceinline s3re::msvc6::WString* WString::AssignChars(const std::uint16_t* s, std::uint32_t n) {
     return S3RE_CALL(0x004a0f50, WString_AssignChars)(this, nullptr, s, n);
 }
-__forceinline msvc6::WString* WString::AssignCopy(const msvc6::WString* x) {
+__forceinline s3re::msvc6::WString* WString::AssignCopy(const s3re::msvc6::WString* x) {
     return S3RE_CALL(0x00523a40, WString_AssignCopy)(this, nullptr, x);
 }
-__forceinline msvc6::WString* WString::AssignRepeat(std::uint32_t n, std::uint32_t ch) {
+__forceinline s3re::msvc6::WString* WString::AssignRepeat(std::uint32_t n, std::uint32_t ch) {
     return S3RE_CALL(0x00428610, WString_AssignRepeat)(this, nullptr, n, ch);
 }
-__forceinline msvc6::WString* WString::AssignSubstr(const msvc6::WString* x, std::uint32_t pos, std::uint32_t n) {
+__forceinline s3re::msvc6::WString* WString::AssignSubstr(const s3re::msvc6::WString* x, std::uint32_t pos, std::uint32_t n) {
     return S3RE_CALL(0x00428400, WString_AssignSubstr)(this, nullptr, x, pos, n);
 }
 __forceinline std::int32_t WString::CompareChars(std::uint32_t pos, std::uint32_t n0, const std::uint16_t* s, std::uint32_t count) const {
@@ -42,13 +46,13 @@ __forceinline std::int32_t WString::CompareChars(std::uint32_t pos, std::uint32_
 __forceinline void WString::Copy(std::uint32_t n) {
     return S3RE_CALL(0x004289e0, WString_Copy)(this, nullptr, n);
 }
-__forceinline msvc6::WString* WString::CopyConstruct(const msvc6::WString* x) {
+__forceinline s3re::msvc6::WString* WString::CopyConstruct(const s3re::msvc6::WString* x) {
     return S3RE_CALL(0x00534d30, WString_CopyConstruct)(this, nullptr, x);
 }
-__forceinline msvc6::WString* WString::Erase(std::uint32_t pos, std::uint32_t n) {
+__forceinline s3re::msvc6::WString* WString::Erase(std::uint32_t pos, std::uint32_t n) {
     return S3RE_CALL(0x00428730, WString_Erase)(this, nullptr, pos, n);
 }
-__forceinline msvc6::WString* WString::FromWcs(const std::uint16_t* text, const std::uint8_t* allocator) {
+__forceinline s3re::msvc6::WString* WString::FromWcs(const std::uint16_t* text, const std::uint8_t* allocator) {
     return S3RE_CALL(0x0053ba60, WString_FromWcs)(this, nullptr, text, allocator);
 }
 __forceinline bool WString::Grow(std::uint32_t n, std::uint32_t trim) {
@@ -57,7 +61,7 @@ __forceinline bool WString::Grow(std::uint32_t n, std::uint32_t trim) {
 __forceinline void WString::Split() {
     return S3RE_CALL(0x00428af0, WString_Split)(this, nullptr);
 }
-__forceinline msvc6::WString* WString::SubstrConstruct(const msvc6::WString* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator) {
+__forceinline s3re::msvc6::WString* WString::SubstrConstruct(const s3re::msvc6::WString* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator) {
     return S3RE_CALL(0x00541410, WString_SubstrConstruct)(this, nullptr, x, pos, n, allocator);
 }
 __forceinline void WString::Tidy(std::uint32_t built) {

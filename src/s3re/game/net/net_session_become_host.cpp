@@ -105,9 +105,7 @@ std::uint32_t __fastcall CNetSession_BecomeHost(std::uintptr_t self, void*, std:
         const std::uint32_t from = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
                                             ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
         if (Word(&ids) != from) {
-            if (S3RE_CALL(kIntVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
-                                                                      nullptr, 0) != 0 &&
-                ids.length != 0) {
+            if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
                 ids.length = 0;
             }
             S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(

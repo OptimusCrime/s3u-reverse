@@ -12,6 +12,7 @@
 // settler_groups.h) to use the
 // fields.
 
+#include "game/class_types.h"
 #include "game/global_access.h"
 #include "game/ui/game_settings_layout.h"
 #include "msvc6/string.h"
@@ -160,6 +161,66 @@ struct GameConfig {
     std::uint8_t campaign_ids_changed; // +0x188 set by SetCampaignId
     std::uint8_t unk189;               // +0x189 registry "Newbie"; weakens computer players in campaigns
                                        //       (GetMemberByte189; set by 0x414040)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Byte15A() const;
+    std::uint32_t Byte24() const;
+    std::uint32_t Byte39() const;
+    std::uint32_t Byte58() const;
+    std::uint32_t Byte59() const;
+    std::uint32_t Byte5A() const;
+    std::uint32_t Byte5B() const;
+    std::uint32_t Byte5C() const;
+    std::uint32_t Byte5D() const;
+    std::uint32_t Byte5E() const;
+    std::uint32_t Byte5F() const;
+    std::uint32_t Byte6C() const;
+    std::uint32_t ClearStartMap();
+    void Destruct();
+    void DetectDirectX();
+    std::uint32_t Dword28() const;
+    std::uint32_t Dword78() const;
+    std::uint32_t Dword7C() const;
+    std::uint32_t Dword80() const;
+    std::uint32_t Dword94() const;
+    std::uint32_t FindCD(std::int32_t* which);
+    std::uint32_t FindCDByValue(std::int32_t which);
+    s3re::msvc6::String* FontName(s3re::msvc6::String* out) const;
+    std::uint32_t FontSize() const;
+    s3re::msvc6::String* GetCDVideoDirectory(s3re::msvc6::String* result, std::int32_t which) const;
+    std::uint32_t GetLobbyLogin(s3re::msvc6::String* a, s3re::msvc6::String* b, std::uint8_t* c) const;
+    std::uint32_t GetLobbyPair148(std::uint32_t* a, std::uint32_t* b) const;
+    std::uint32_t GfxGroup61() const;
+    std::uint32_t HasAmazons() const;
+    std::uint32_t HasCampaignId(std::int32_t id);
+    std::uint32_t HasDirectDraw() const;
+    std::uint32_t HasDirectInput() const;
+    std::uint32_t HasDirectPlay() const;
+    std::uint32_t HasMissionCD() const;
+    std::uint32_t LobbyValue68() const;
+    std::uint32_t Object3C() const;
+    std::uint32_t ParseCommandLine(const s3re::msvc6::String* line);
+    s3re::msvc6::String* PathString(s3re::msvc6::String* out, std::uint32_t index) const;
+    std::uint32_t ReadCampaigns();
+    std::uint32_t ReadSerial();
+    s3re::msvc6::String* SerialNumber(s3re::msvc6::String* out) const;
+    std::uint32_t SetByte189(std::uint32_t value);
+    std::uint32_t SetByte24(std::uint32_t value);
+    std::uint32_t SetByte5C(std::uint32_t value);
+    s3re::msvc6::String* SetCDDrive(std::int32_t which, const s3re::msvc6::String* path);
+    void SetCampaignId(std::int32_t id, std::uint32_t add);
+    std::uint32_t SetDword28(std::uint32_t value);
+    std::uint32_t SetDword2C(std::uint32_t value);
+    void SetLobbyLogin(std::uint32_t flag, const s3re::msvc6::String* a, const s3re::msvc6::String* b, std::uint32_t c);
+    std::uint32_t SetLobbyPair148(std::uint32_t a, std::uint32_t b);
+    std::uint32_t SetLobbyValue68(std::uint32_t value);
+    std::uint32_t SetSerial(const s3re::msvc6::String* serial);
+    s3re::msvc6::String* StartMap(s3re::msvc6::String* out) const;
+    std::uint32_t String14() const;
+    std::uint32_t WriteCampaigns();
+    std::uint32_t WriteSerial();
+    std::uint32_t WriteSettings();
+    // </generated methods>
 };
 static_assert(offsetof(GameConfig, serial) == 0x04);
 static_assert(offsetof(GameConfig, clan_flag) == 0x24);
@@ -1481,3 +1542,5 @@ S3RE_GLOBAL(g_crtTimezone, 0x7a618c, std::int32_t);
 S3RE_GLOBAL(g_crtDaylight, 0x7a6190, std::int32_t);
 S3RE_GLOBAL(g_crtDstBias, 0x7a6194, std::int32_t);
 }  // namespace s3re::game
+
+#include "game/framework/game_config_methods.h"

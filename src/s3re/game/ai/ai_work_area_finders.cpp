@@ -89,12 +89,9 @@ std::uint32_t __fastcall AI_BuildingAt(const std::uint16_t* x, const std::uint16
 std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_work_areas.cpp
 ai::SiteTreeInsertResult* __fastcall AI_FieldMap_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_field_map.cpp
 ai::SiteTreeNode** __fastcall AI_FieldMap_erase_range(ai::SiteTree* self, void*, ai::SiteTreeNode** out, ai::SiteTreeNode* first, ai::SiteTreeNode* last);  // ai/ai_field_map.cpp
-ai::SiteTreeNode** __fastcall AI_SiteTree_erase_range(ai::SiteTree* self, void*, ai::SiteTreeNode** out, ai::SiteTreeNode* first, ai::SiteTreeNode* last);  // ai/ai_site_tree.cpp
-void __fastcall AI_SiteTree_Init(ai::SiteTree* self, void*);  // ai/ai_site_tree.cpp
 std::uint32_t __fastcall AI_BuildingRecordArea(const layout::Building* building);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
-void __fastcall AI_SiteTree_Destruct(ai::SiteTree* self, void*);  // ai/ai_site_tree.cpp
 ai::SiteTreeNode* __fastcall AI_FieldMap_BuyNode(void*, void*, ai::SiteTreeNode* parent, std::uint32_t color);  // ai/ai_field_map.cpp
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
 void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
@@ -112,10 +109,7 @@ constexpr std::uintptr_t kTileCentre = 0x00554880;                // AI::TileCen
 constexpr std::uintptr_t kCellCentreOwner = 0x00554850;           // AI::CellCentreOwner (thiscall)
 constexpr std::uintptr_t kGridCell = 0x00554700;                  // AI::CEvaLand::GridCell (thiscall)
 // AI::SiteTree (ai_site_tree.cpp).
-constexpr std::uintptr_t kSiteTreeInit = 0x0055a970;
-constexpr std::uintptr_t kSiteTreeDestruct = 0x00559170;
 constexpr std::uintptr_t kSiteTreeInsert = 0x00559270;
-constexpr std::uintptr_t kSiteTreeEraseRange = 0x005593a0;
 // The library's map<u8, position, greater<u8>> and its _Buynode.
 constexpr std::uintptr_t kFieldMapInit = 0x0059cb70;        // std::_Tree::_Init (thiscall)
 constexpr std::uintptr_t kFieldMapInsert = 0x0059c330;      // insert(pair* out, const value*) thiscall
@@ -279,7 +273,7 @@ std::uint32_t FindFieldWorkArea(const layout::Building* building, std::uint16_t*
 // The inlined destructor of an AI::SiteTree local (erase, head, nil node).
 void DestroySiteTree(SiteTree& tree) {
     SiteTreeNode* next;
-    S3RE_CALL(kSiteTreeEraseRange, AI_SiteTree_erase_range)(&tree, nullptr, &next, tree.head->left, tree.head);
+    tree.erase_range(&next, tree.head->left, tree.head);
     msvc6::GameOperatorDelete(tree.head);
     tree.head = nullptr;
     tree.size = 0;
@@ -295,7 +289,7 @@ std::uint32_t FindCutterWorkArea(const layout::Building* building, std::uint16_t
     const std::uint32_t owner = building->owner;
     SiteTree tree{};
     tree.multi = 1;
-    S3RE_CALL(kSiteTreeInit, AI_SiteTree_Init)(&tree, nullptr);
+    tree.Init();
     const std::uint32_t area = S3RE_CALL(kBuildingRecordArea, AI_BuildingRecordArea)(building);
     const auto stockGoods = static_cast<std::uint8_t>(Value(goods));
     using StockFn = std::uint32_t(__fastcall*)(const std::uint8_t*, const std::uint32_t*);
@@ -325,7 +319,7 @@ std::uint32_t FindCutterWorkArea(const layout::Building* building, std::uint16_t
                   return false;
               });
     if (firstFound) {
-        S3RE_CALL(kSiteTreeDestruct, AI_SiteTree_Destruct)(&tree, nullptr);
+        tree.Destruct();
         return 1;
     }
     std::uint32_t found = 0;

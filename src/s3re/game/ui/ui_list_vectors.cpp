@@ -229,18 +229,18 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, v
     if (at == self->length) {
         const std::uint32_t slot = self->data + at * kColumnBytes;
         if (slot != 0) {
-            S3RE_CALL(kColumnCopy, CColumn_CopyConstruct)(ColumnAt(slot), nullptr, ColumnAt(value));
+            (ColumnAt(slot))->CopyConstruct(ColumnAt(value));
         }
     } else {
         const std::uint32_t end = self->data + self->length * kColumnBytes;
         if (end != 0) {
-            S3RE_CALL(kColumnCopy, CColumn_CopyConstruct)(ColumnAt(end), nullptr, ColumnAt(end - kColumnBytes));
+            (ColumnAt(end))->CopyConstruct(ColumnAt(end - kColumnBytes));
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
             const std::uint32_t from = self->data + static_cast<std::uint32_t>(k) * kColumnBytes;
-            S3RE_CALL(kColumnAssign, CColumn_Assign)(ColumnAt(from + kColumnBytes), nullptr, ColumnAt(from));
+            (ColumnAt(from + kColumnBytes))->Assign(ColumnAt(from));
         }
-        S3RE_CALL(kColumnAssign, CColumn_Assign)(ColumnAt(self->data + at * kColumnBytes), nullptr, ColumnAt(value));
+        (ColumnAt(self->data + at * kColumnBytes))->Assign(ColumnAt(value));
     }
     ++self->length;
     ++self->filled;

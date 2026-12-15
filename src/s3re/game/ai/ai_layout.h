@@ -5,6 +5,7 @@
 // Only the fields our replacements touch are named; the rest is padding
 // (unkXX) whose meaning is unknown. Offsets are checked by static_asserts.
 
+#include "game/class_types.h"
 #include "game/enums/buildings.h"
 #include "game/layout.h"
 
@@ -522,6 +523,25 @@ struct AiGroupOrders {
     std::int32_t group_size[layout::kPlayers];                   // 0x1d60 7 after the reset, up to 100
     AiGroupPosition gather_positions[layout::kPlayers][kUnitGroups];  // 0x1db0
     AiGroupPosition gather_offsets[kUnitGroups];                 // 0x20d0 added to the gather position
+
+    // <generated methods: python tools/class_methods.py gen>
+    void AssignIdleUnits(std::uint32_t player);
+    std::uint32_t AssignMage(std::uint32_t player, std::uint32_t mage);
+    std::uint32_t AssignSoldier(std::uint32_t player, std::uint32_t soldier);
+    void AttackEnemyCatapults(std::uint32_t player);
+    std::uint32_t CountSpareGroups(std::uint32_t player);
+    std::uint32_t CountSpareSoldiers(std::uint32_t player);
+    std::uint32_t DisbandWeakGroups();
+    std::int32_t FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay);
+    std::uint32_t GroupFightingShareAbove(std::uint32_t player, std::uint32_t group, std::int32_t percent);
+    void HuntEnemyMages(std::uint32_t player);
+    void HuntEnemyThieves(std::uint32_t player);
+    std::uint32_t MoveLastGroupInto(std::uint32_t player, std::uint32_t group);
+    std::uint32_t PruneHunters(std::uint32_t player);
+    void RebuildAssignedSettlers();
+    std::uint32_t ReturnGroupHome(std::uint32_t player, std::uint32_t group);
+    void SendHunter(std::uint32_t player, std::uint32_t prey);
+    // </generated methods>
 };
 static_assert(offsetof(AiGroupOrders, group_flags) == 0x320);
 static_assert(offsetof(AiGroupOrders, group_targets) == 0x3e8);
@@ -676,6 +696,16 @@ struct AiLandEvaluation {
     std::uint32_t cursor_x;        // 0x150 UpdateNextCells' position on the grid
     std::uint32_t cursor_y;        // 0x154
     AiGridCell* cells;         // 0x158 the grid
+
+    // <generated methods: python tools/class_methods.py gen>
+    void AddArea(std::uint32_t area, std::uint32_t player);
+    void FillAreaSiteLists(s3re::game::ai::AiArea* record, std::uint32_t player);
+    std::uint32_t HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);
+    void Init();
+    std::uint32_t ProcessPendingEvents();
+    void RefillAreaSiteList(std::uint32_t player, std::uint32_t area, std::uint32_t type);
+    std::uint32_t RemoveArea(std::uint32_t area, std::uint32_t player);
+    // </generated methods>
 };
 static_assert(offsetof(AiLandEvaluation, areas_changed) == 0x0f0);
 static_assert(offsetof(AiLandEvaluation, width) == 0x140);
@@ -703,6 +733,16 @@ static_assert(sizeof(AiVector) == 0x10);
 struct AiCommandSender {
     std::uint8_t battle_spells[4][3];  // 0x00 per race the spell of battle-spell slot k (0x590870 fills it)
     std::uint8_t message[12];          // 0x0c the command being sent (0x21, id, size, ...)
+
+    // <generated methods: python tools/class_methods.py gen>
+    void InitBattleSpellSlots();
+    std::uint32_t QueueChangeGarrison(std::uint32_t player, std::uint32_t building, std::uint32_t op);
+    std::uint32_t SendCastSpell(std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y);
+    std::uint32_t SendConvertCarriers(std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x, std::uint32_t y);
+    std::uint32_t SendMoveGroup(std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);
+    std::uint32_t SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
+    std::uint32_t SendPatrolSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
+    // </generated methods>
 };
 static_assert(offsetof(AiCommandSender, message) == 0x0c);
 static_assert(sizeof(AiCommandSender) == 0x18);
@@ -718,6 +758,17 @@ struct WrappedPos {
     std::uint16_t height;  // +0x6
     std::uint32_t unk08;   // +0x8 cleared by SetPosition
     std::uint32_t unk0c;   // +0xc cleared by SetPosition
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Advance(std::uint32_t direction, std::uint32_t countArg);
+    s3re::game::ai::WrappedPos* ConstructXywh(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
+    std::uint32_t Distance(std::uint32_t x, std::uint32_t y);
+    std::uint32_t SetPosition(std::uint32_t x, std::uint32_t y);
+    std::uint32_t SetSize(std::uint32_t width, std::uint32_t height);
+    void Step(std::uint32_t direction);
+    std::uint32_t Wrap();
+    std::uint32_t WrapCoords(std::int16_t* x, std::int16_t* y);
+    // </generated methods>
 };
 static_assert(sizeof(WrappedPos) == 16);
 
@@ -807,6 +858,19 @@ struct SiteTree {
     std::uint8_t multi;       // 0x08 _Multi: 1 = equal keys allowed (the site trees)
     std::uint8_t unk09[3];
     std::uint32_t size;       // 0x0c
+
+    // <generated methods: python tools/class_methods.py gen>
+    void Copy(const s3re::game::ai::SiteTree* other);
+    s3re::game::ai::SiteTree* CopyConstruct(const s3re::game::ai::SiteTree* other);
+    s3re::game::ai::SiteTreeNode* CopySubtree(s3re::game::ai::SiteTreeNode* node, s3re::game::ai::SiteTreeNode* parent);
+    void Destruct();
+    s3re::game::ai::SiteTreeNode** EraseIterator(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
+    void EraseSubtree(s3re::game::ai::SiteTreeNode* node);
+    void Init();
+    s3re::game::ai::SiteTreeNode** clear();
+    s3re::game::ai::SiteTreeNode** erase(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
+    s3re::game::ai::SiteTreeNode** erase_range(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* first, s3re::game::ai::SiteTreeNode* last);
+    // </generated methods>
 };
 static_assert(offsetof(SiteTree, head) == 0x04);
 static_assert(offsetof(SiteTree, multi) == 0x08);
@@ -884,3 +948,9 @@ static_assert(sizeof(AiAreaNode) == 0x744);
 #pragma pack(pop)
 
 }  // namespace s3re::game::ai
+
+#include "game/ai/ai_site_tree_methods.h"
+#include "game/ai/ai_wrapped_pos_methods.h"
+#include "game/ai/ai_land_evaluation_methods.h"
+#include "game/ai/ai_group_orders_methods.h"
+#include "game/ai/ai_command_sender_methods.h"

@@ -66,8 +66,6 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);
 // framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);
 // framework/game_config_lobby.cpp
-void __fastcall GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t flag, const msvc6::String* a,
-                                         const msvc6::String* b, std::uint32_t c);
 // framework/win32_locks.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
@@ -284,10 +282,10 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
         state = 11;
         BuildString(&frame.password, &frame.text, &frame.copy, texts::kEmpty.c_str(), &allocator, state, 12);
         state = 14;
-        S3RE_CALL(kSetLobbyLogin, GameConfig_SetLobbyLogin)(
-            reinterpret_cast<game::GameConfig*>(g_config.address()), nullptr, 0,
-            reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(Addr(&frame.password))),
-            reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(Addr(&frame.name))), 0);
+        reinterpret_cast<game::GameConfig*>(g_config.address())
+            ->SetLobbyLogin(0,
+                            reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(Addr(&frame.password))),
+                            reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(Addr(&frame.name))), 0);
         state = 15;
         msvc6::String_Erase(&frame.password, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&frame.password, nullptr, 1);

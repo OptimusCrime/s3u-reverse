@@ -47,8 +47,6 @@ void* __fastcall Win32_CObject_Construct(void* self, void*);                // g
 std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall CNetThread_SetTimesFromPing(::s3re::game::net::NetThread* self,
-                                                     void*);  // game/net/net_thread_timing.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct AllocatingSList;
@@ -290,8 +288,7 @@ std::uint32_t __fastcall CNetThread_Construct(std::uintptr_t self, void*) {
             entry = kNone;
         }
     }
-    S3RE_CALL(kSetTimesFromPing, CNetThread_SetTimesFromPing)(
-        reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr);
+    reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))->SetTimesFromPing();
     thread->dword234 = Now() - thread->dword230;
     return static_cast<std::uint32_t>(self);
 }

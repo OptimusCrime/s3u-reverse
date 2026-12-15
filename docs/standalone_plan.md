@@ -485,14 +485,16 @@ function's address is written once, in the generated header, so this works
 in both builds and the tests still see the call at the original address.
 Done for the world, the map effect table, `GameSettings`, `CMapFile` and
 its stream, the menus' shared data, `CDrawer`, `CLogicThread`, `String` and
-`WString`: about 1,160 calls converted. How to check such a conversion: the
-compiled code hardly changes (38 of 16,620 functions here), and
+`WString` (about 1,160 calls), then `GameConfig`, the players' setups, map
+effects, the net thread, the lobby session, the computer player's lists
+and trees, some controls and `PtrVector` (about 220 calls). Functions that take a
+value in EDX get no method (`class_methods.py skipped` lists them). How to check such a conversion: the
+compiled code hardly changes (50 of 16,620 functions here), and
 `tools/emutest/run.py --changed` finds and runs exactly those.
 
-Next: the other classes with a struct (the Watcom vectors, the computer
-player's trees and lists), then those whose functions still take `void*`
-(dialogs and controls, lobby protocol, network session), which need their
-struct first.
+Next: the Watcom vectors, then the classes whose functions still take
+`void*` (locks, lobby messages and protocol, surfaces, screen elements and
+dialogs, network session), which need their struct first.
 
 Order: after stage 3, because stage 3 keeps every layout byte-identical
 and every function 1:1 with the original, which the function-level

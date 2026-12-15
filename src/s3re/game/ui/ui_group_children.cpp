@@ -58,7 +58,6 @@ struct TypeDescriptor;
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -158,8 +157,7 @@ std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::
         room = false;
         if (children.grow != 0) {
             const std::uint32_t capacity = children.capacity + children.grow;
-            if (S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&children),
-                                                                      nullptr, capacity) != 0) {
+            if (reinterpret_cast<watcom::PtrVector*>(&children)->Resize(capacity) != 0) {
                 if (children.length > capacity) {
                     children.length = capacity;
                 }

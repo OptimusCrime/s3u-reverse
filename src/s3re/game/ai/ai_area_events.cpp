@@ -113,7 +113,6 @@ std::uint32_t __fastcall AI_SendSetAreaCondition(const void* player, const void*
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
 ai::SiteTree* __fastcall AI_SiteTree_Construct(ai::SiteTree* self, void*, const std::uint8_t* pred, const std::uint8_t* alloc);  // ai/ai_site_tree.cpp
-void __fastcall AI_CEvaLand_FillAreaSiteLists(ai::AiLandEvaluation* self, void*, ai::AiArea* record, std::uint32_t player);  // ai/ai_area_site_lists.cpp
 ai::AiAreaNode** __fastcall AI_AreaList_insert(ai::AiList* self, void*, ai::AiAreaNode** out, ai::AiAreaNode* where, const ai::AiArea* value);  // ai/ai_area_records.cpp
 std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiPlayerData* data);  // ai/ai_site_queries.cpp
@@ -126,8 +125,6 @@ std::uint32_t __fastcall AI_SendSetWorkArea(const void* building, const void* pl
 std::uint32_t __fastcall AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
 std::uint32_t __fastcall AI_AreaPopulation(const std::uint16_t* area);  // ai/ai_economy_snapshot.cpp
-std::uint32_t __fastcall AI_CEvaLand_RemoveArea(ai::AiLandEvaluation* self, void*, std::uint32_t area, std::uint32_t player);  // ai/ai_area_records.cpp
-void __fastcall AI_CEvaLand_RefillAreaSiteList(ai::AiLandEvaluation* self, void*, std::uint32_t player, std::uint32_t area, std::uint32_t type);  // ai/ai_area_site_lists.cpp
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 void __fastcall AI_OnBuildingFinished(std::uint32_t id);  // ai/ai_building_finished.cpp
 std::uint32_t __fastcall AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
@@ -140,7 +137,6 @@ using B = BuildingType;
 // Callees, called through their S3.EXE addresses.
 constexpr std::uintptr_t kSiteTreeConstruct = 0x005590a0;   // AI::SiteTree::SiteTree(pred, alloc) thiscall
 constexpr std::uintptr_t kAreaDestruct = 0x00556080;        // CEvaLand::Area::~Area
-constexpr std::uintptr_t kFillAreaSiteLists = 0x00556630;   // CEvaLand::FillAreaSiteLists
 constexpr std::uintptr_t kAreaListInsert = 0x005594f0;      // AI::AreaList::insert
 constexpr std::uintptr_t kCountNodeBuildings = 0x00572420;  // AI::CountNodeBuildingsByType (fastcall)
 constexpr std::uintptr_t kCheckBasicEconomy = 0x005720c0;   // AI::CheckBasicEconomy (fastcall)
@@ -438,7 +434,7 @@ void __fastcall AI_CEvaLand_AddArea(AiLandEvaluation* self, void* /*edx*/, std::
         S3RE_CALL(kSiteTreeConstruct, AI_SiteTree_Construct)(&tree, nullptr, &kEmptyObject, &kEmptyObject);
     }
     InitRecordFields(*record, area);
-    S3RE_CALL(kFillAreaSiteLists, AI_CEvaLand_FillAreaSiteLists)(self, nullptr, record, player);
+    self->FillAreaSiteLists(record, player);
 
     AiList& list = self->lists[player & 0xffff];
     AiAreaNode* inserted;
@@ -469,9 +465,6 @@ constexpr std::uintptr_t kGridCellOfTile = 0x00554770;        // CEvaLand::GridC
 constexpr std::uintptr_t kReevaluateAroundTile = 0x005548b0;  // CEvaLand::ReevaluateAroundTile (thiscall)
 constexpr std::uintptr_t kAreaAlongRow = 0x005996c0;          // AI::AreaAlongRow (fastcall)
 constexpr std::uintptr_t kAreaPopulation = 0x0059dcc0;        // AI::AreaPopulation (fastcall)
-constexpr std::uintptr_t kRemoveArea = 0x00558e80;            // CEvaLand::RemoveArea
-constexpr std::uintptr_t kAddArea = 0x00555260;               // CEvaLand::AddArea
-constexpr std::uintptr_t kRefillAreaSiteList = 0x005579d0;    // CEvaLand::RefillAreaSiteList
 constexpr std::uintptr_t kOnBuildingFinished = 0x00573890;    // AI::OnBuildingFinished (fastcall)
 constexpr std::uintptr_t kBitsetXran = 0x00559550;            // std::bitset::_Xran (thiscall, throws)
 constexpr std::uintptr_t kSetWorkArea = 0x0058e220;           // AI::SendSetWorkArea (fastcall)
@@ -572,15 +565,15 @@ std::uint32_t AreaPopulation(const std::uint32_t* area) {
 }
 
 void RemoveArea(AiLandEvaluation* land, std::uint32_t area, std::uint32_t player) {
-    S3RE_CALL(kRemoveArea, AI_CEvaLand_RemoveArea)(land, nullptr, area, player);
+    land->RemoveArea(area, player);
 }
 
 void AddArea(AiLandEvaluation* land, std::uint32_t area, std::uint32_t player) {
-    S3RE_CALL(kAddArea, AI_CEvaLand_AddArea)(land, nullptr, area, player);
+    land->AddArea(area, player);
 }
 
 void Refill(AiLandEvaluation* land, std::uint32_t player, std::uint32_t area, B type) {
-    S3RE_CALL(kRefillAreaSiteList, AI_CEvaLand_RefillAreaSiteList)(land, nullptr, player, area, Value(type));
+    land->RefillAreaSiteList(player, area, Value(type));
 }
 
 // 0x555002..0x5551b6 (event 2, the owner a computer player): the new site's
@@ -663,7 +656,7 @@ void OnAreaChanged(AiLandEvaluation* self, std::uint32_t area) {
             return;
         }
         if (AreaPopulation(&area) != 0) {
-            S3RE_CALL(kFillAreaSiteLists, AI_CEvaLand_FillAreaSiteLists)(self, nullptr, &node->value, owner);
+            self->FillAreaSiteLists(&node->value, owner);
             using CountFn = std::uint32_t(__fastcall*)(const void* player, const void* area);
             S3RE_CALL_AS(kCountNodeBuildings, AI_CountNodeBuildingsByType, CountFn)(&owner, &area);
         } else {

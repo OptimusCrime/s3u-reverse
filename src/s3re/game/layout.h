@@ -585,6 +585,16 @@ struct MapEffect {  // constructors 0x543830 / 0x543880 (argument a<i>)
     std::uint32_t list;              // 0x40 block list (cell) it is linked into
     std::uint32_t previous;          // 0x44 previous slot in that list
     std::uint32_t next;              // 0x48 next slot (0 = end)
+
+    // <generated methods: python tools/class_methods.py gen>
+    void* DefaultConstruct();
+    std::uint32_t IsExpired(std::uint32_t tick);
+    bool IsVisibleIn(std::int32_t tick, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
+    void PositionAt(std::int32_t tick, std::int32_t* x, std::int32_t* y);
+    std::uint32_t Reset();
+    std::uint32_t SetLinks(std::uint32_t list, std::uint32_t previous, std::uint32_t next);
+    std::int32_t TileAt(std::uint32_t tick, std::int32_t* x, std::int32_t* y);
+    // </generated methods>
 };
 static_assert(sizeof(MapEffect) == 0x4c);
 static_assert(offsetof(MapEffect, duration) == 0x04);
@@ -619,7 +629,7 @@ struct MapEffectTable {  // records 1..4999 (0 unused)
     std::int32_t height;             // 0x668b8 map height in pixels + margin
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Add(const layout::MapEffect* effect);
+    std::uint32_t Add(const s3re::game::layout::MapEffect* effect);
     std::int32_t CellOfPosition(std::int32_t x, std::int32_t y);
     void ExpireSome(std::uint32_t tick);
     std::uint32_t FindFreeSlot();
@@ -800,7 +810,7 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t BuildingInputWord2A(std::uint32_t building, std::uint32_t goods);
     std::uint32_t BuildingPileHasGoods(std::uint32_t building, std::uint32_t slot);
     std::uint32_t CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t settlerType);
-    std::uint32_t CanTerrainsBorder(const TerrainGrid* arg2, std::uint32_t a, std::uint32_t b);
+    std::uint32_t CanTerrainsBorder(const s3re::game::TerrainGrid* arg2, std::uint32_t a, std::uint32_t b);
     std::uint32_t CenterCameraOnLocalPlayer();
     std::uint32_t CenterCameraOnTile(std::uint32_t x, std::uint32_t y);
     void ChangePileGood(std::uint32_t pile, std::uint32_t good);
@@ -834,7 +844,7 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t CrushBuilding(std::uint32_t number);
     void DecayTraffic(std::uint32_t x, std::uint32_t y);
     std::uint32_t DecideNgoOutcome();
-    CGameData* DeletingDestroy(std::uint32_t flags);
+    s3re::game::CGameData* DeletingDestroy(std::uint32_t flags);
     std::uint32_t DestroyBuildingAt(std::uint32_t x, std::uint32_t y);
     void DispatchPileCarrier(std::uint32_t number);
     std::uint32_t DropGoodNear(std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y);
@@ -895,7 +905,7 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t JobAfter01Or37(std::uint32_t job);
     void JoinAreasAtTile(std::uint32_t x, std::uint32_t y);
     std::uint32_t LeaveBuildingSlot(std::uint32_t settlerId);
-    void LoadMap(fileformats::CMapFile* file, const std::uint32_t* slotToPlayer);
+    void LoadMap(s3re::game::fileformats::CMapFile* file, const std::uint32_t* slotToPlayer);
     std::uint32_t LogPlayerLandResources(std::uint32_t player);
     void LosePileOnTile(std::uint32_t x, std::uint32_t y);
     std::uint32_t MakeFieldTile(std::uint32_t x, std::uint32_t y);
@@ -916,7 +926,7 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t MoveSettlerToBuildingTileB(std::uint32_t settler);
     std::uint32_t MoveTileToAreaAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t oldArea, std::uint32_t newArea);
     void NextSearchGeneration();
-    std::uint32_t NextTransformTerrain(const TerrainGrid* grid, std::uint32_t from, std::uint32_t arg4);
+    std::uint32_t NextTransformTerrain(const s3re::game::TerrainGrid* grid, std::uint32_t from, std::uint32_t arg4);
     std::uint32_t NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std::uint32_t x, std::uint32_t y);
     void OpenDockLineTile(std::uint32_t x, std::uint32_t y, std::uint32_t player);
     void PayForSpell(std::uint32_t player, std::uint32_t spell);
@@ -1024,7 +1034,7 @@ struct CGameData : layout::CGameDataFields {
     void SplitTileWord16Region(std::uint32_t x, std::uint32_t y);
     std::uint32_t SplitWord16RegionsAround(std::uint32_t x, std::uint32_t y);
     std::uint32_t SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbour, std::uint32_t to, std::uint32_t percent);
-    std::uint32_t SpreadTerrainTransform(TerrainGrid* grid, std::uint32_t gx, std::uint32_t gy);
+    std::uint32_t SpreadTerrainTransform(s3re::game::TerrainGrid* grid, std::uint32_t gx, std::uint32_t gy);
     void StartTutorialWait();
     std::uint32_t StealGoodFromPile(std::uint32_t pile);
     std::uint32_t SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount);

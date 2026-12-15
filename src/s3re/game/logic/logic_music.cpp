@@ -43,14 +43,12 @@ struct GameConfig;
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall GameConfig_Byte5E(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t from, std::uint32_t to);  // framework/win32_cdaudio.cpp
 std::uint32_t __fastcall Win32_CCDAudio_Stop(void* self, void*);  // framework/win32_cdaudio.cpp
 void __fastcall CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*);  // below
 
 namespace {
 
-constexpr std::uintptr_t kMusicEnabled = 0x00412810;  // GameConfig::Byte5E (g_config +0x5e)
 constexpr std::uintptr_t kCdPlay = 0x00615ea0;        // Win32::CCDAudio::Play(from, to)
 constexpr std::uintptr_t kCdStop = 0x00615f70;        // Win32::CCDAudio::Stop()
 
@@ -94,7 +92,7 @@ std::int32_t ReadAt(std::uintptr_t table, std::uint32_t index) {
 }
 
 bool MusicEnabled() {
-    return (S3RE_CALL(kMusicEnabled, GameConfig_Byte5E)(&g_config.get(), nullptr) & 0xff) != 0;
+    return (g_config->Byte5E() & 0xff) != 0;
 }
 
 void CdPlay(std::int32_t from, std::int32_t to) {

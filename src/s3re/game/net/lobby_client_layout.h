@@ -7,6 +7,7 @@
 // (0x5d9e20 CPlayer, 0x5da750 CGroup, 0x5dc1e0 CChatMessage, 0x5dc4e0
 // CPrivateChat) and the accessors in lobby_client_records.cpp.
 
+#include "game/class_types.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
@@ -200,6 +201,12 @@ struct LobbySession {
     std::uint8_t pad1d5[3];
     std::uint8_t chatLog[0x58];     // +0x1d8 the chat log file stream (MSVCIRT ofstream, "Chatlog.txt")
     std::uint8_t chatBacklog[0x1c]; // +0x230 WCValOrderedVector<CChatMessage>: the last 100 lines while the log is off
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t AddChatMessage(std::uint32_t message);
+    std::uint32_t CreateGroup(std::uint32_t group, std::uint32_t parent);
+    std::uint32_t GetPatchInfos(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t files, std::uint32_t versions, std::uint32_t ids, std::uint32_t dword);
+    // </generated methods>
 };
 static_assert(offsetof(LobbySession, lock) == 0x4c);
 static_assert(offsetof(LobbySession, connection) == 0x54);
@@ -245,3 +252,5 @@ static_assert(offsetof(HelperThread, lock) == 0x10);
 #pragma pack(pop)
 
 }  // namespace s3re::game::lobby
+
+#include "game/net/lobby_session_methods.h"

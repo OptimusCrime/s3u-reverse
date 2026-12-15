@@ -106,7 +106,6 @@ constexpr std::uintptr_t kIntVectorResize = 0x00437fe0;    // watcom::PtrVector:
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;    // DwordVector_Assign
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;   // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kSortedVectorDestroy = 0x004143b0;  // ~WCValSortedVector<int> (unwinding)
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;         // operator[]'s index check
 constexpr std::uintptr_t kEmptyHook = 0x0059f200;          // the containers' error hook (a bare ret)
 constexpr std::uintptr_t kLinkInit = 0x00473270;           // Net_LinkInit(&value)
 constexpr std::uintptr_t kListInsert = 0x0060b430;         // WCIsvList::insert(link)
@@ -194,8 +193,7 @@ void FetchIds(VectorBase* ids) {
     framework::UndoOnUnwind(
         [&] {
             if (Word(ids) != from) {
-                S3RE_CALL(kIntVectorResize, watcom::PtrVector_ResizeClampLength)(
-                    reinterpret_cast<watcom::PtrVector*>(ids), nullptr, 0);
+                reinterpret_cast<watcom::PtrVector*>(ids)->ResizeClampLength(0);
                 S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
                     reinterpret_cast<watcom::VectorBase*>(ids), nullptr,
                     reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
@@ -217,14 +215,14 @@ void ResetPlayers(NetThread* thread, const VectorBase& ids) {
         thread->bad_packet_times[i] = now();
     }
     for (std::uint32_t i = 0; i < ids.length; ++i) {
-        thread->player_active[Element(ids, S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-                                               const_cast<watcom::PtrVector*>(reinterpret_cast<const watcom::PtrVector*>(&ids)), nullptr, i))] = 1;
-        const std::uint32_t timed = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-            const_cast<watcom::PtrVector*>(reinterpret_cast<const watcom::PtrVector*>(&ids)), nullptr, i);
+        thread->player_active[Element(
+            ids, (const_cast<watcom::PtrVector*>(reinterpret_cast<const watcom::PtrVector*>(&ids)))->Index(i))] = 1;
+        const std::uint32_t timed =
+            (const_cast<watcom::PtrVector*>(reinterpret_cast<const watcom::PtrVector*>(&ids)))->Index(i);
         const std::uint32_t time = now();
         thread->player_times[Element(ids, timed)] = time;
-        thread->player_misses[Element(ids, S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-                                               const_cast<watcom::PtrVector*>(reinterpret_cast<const watcom::PtrVector*>(&ids)), nullptr, i))] = 0;
+        thread->player_misses[Element(
+            ids, (const_cast<watcom::PtrVector*>(reinterpret_cast<const watcom::PtrVector*>(&ids)))->Index(i))] = 0;
         thread->player_marks[Element(ids, i)] = 0;
     }
 }

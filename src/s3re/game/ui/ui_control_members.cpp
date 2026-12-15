@@ -270,7 +270,7 @@ std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, st
     const std::uint32_t text = S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(reinterpret_cast<void*>(graphics),
                                                                                   nullptr, textId, 0xFFFFFFFFu);
     return reinterpret_cast<std::uint32_t>(
-        (reinterpret_cast<msvc6::String*>(tooltipText))->AssignTextOrEmpty(reinterpret_cast<const char*>(text)));
+        reinterpret_cast<msvc6::String*>(tooltipText)->AssignTextOrEmpty(reinterpret_cast<const char*>(text)));
 }
 
 // Purpose: Whether a screen has UI messages waiting.
@@ -504,8 +504,8 @@ std::uint32_t __fastcall CListView_FillBackground(std::uintptr_t self, void*, st
 
 // Purpose: The Watcom column vector's element comparison (CColumn ==).
 std::uint32_t __stdcall CColumnVector_BaseEquivalent(std::uint32_t a, std::uint32_t b) {
-    return S3RE_CALL(kColumnEqual, CColumn_Equal)(reinterpret_cast<const ListColumn*>(static_cast<std::uintptr_t>(a)), nullptr,
-                                                 reinterpret_cast<const ListColumn*>(static_cast<std::uintptr_t>(b))) &
+    return (reinterpret_cast<const ListColumn*>(static_cast<std::uintptr_t>(a)))
+               ->Equal(reinterpret_cast<const ListColumn*>(static_cast<std::uintptr_t>(b))) &
            0xff;
 }
 

@@ -148,7 +148,6 @@ std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x,
 std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
 std::uint32_t __stdcall AI_FreeTileArea(std::int32_t x, std::int32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player);  // ai/ai_census.cpp
-std::uint32_t __fastcall AI_Army_CountSpareSoldiers(ai::AiGroupOrders* self, void*, std::uint32_t player);  // ai/ai_army_groups.cpp
 std::uint32_t __fastcall AI_NextSparseMapOffset(std::int32_t* index, void*, std::int32_t* dx, std::int32_t* dy);  // ai/ai_land_queries.cpp
 std::uint32_t __fastcall AI_SendMoveSettler(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_SendMoveGroup(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
@@ -198,7 +197,6 @@ constexpr std::uintptr_t kCountEnemySoldiers = 0x0058a2c0;    // AI::CountEnemyS
 constexpr std::uintptr_t kStartPositionWalkRegion = 0x0055b6e0;  // AI::StartPositionWalkRegion (stdcall)
 constexpr std::uintptr_t kWeakestFrontier = 0x0058a7e0;       // AI::WeakestFrontierMilitaryBuilding
 constexpr std::uintptr_t kResetUnitGroup = 0x005930f0;        // AI::ResetUnitGroup (stdcall)
-constexpr std::uintptr_t kCountSpareSoldiers = 0x00592100;    // AI::Army::CountSpareSoldiers
 constexpr std::uintptr_t kRandomPointNear = 0x00594f70;       // AI::RandomPointNearSettler
 constexpr std::uintptr_t kRandomPointFar = 0x005952d0;        // AI::RandomPointNearSettlerFar
 constexpr std::uintptr_t kSendMoveSettler = 0x00590a30;       // AI::SendMoveSettler
@@ -647,7 +645,7 @@ void __fastcall AI_Army_CheckGroupTargets(std::uint32_t player, void* /*edx*/, f
             ResetUnitGroup(player, group);
             continue;
         }
-        S3RE_CALL(kCountSpareSoldiers, AI_Army_CountSpareSoldiers)(&g_aiGroupOrders.get(), nullptr, player);  // (unused)
+        g_aiGroupOrders->CountSpareSoldiers(player);  // (unused)
         const layout::Building& building = BuildingAt(g_aiMapWorld, target);
         const std::int32_t enemies = CountEnemySoldiersNear(building.x, building.y, kAttackDistance, player);
         if ((&g_aiGroupOrders.get().group_flags[0][0])[index] != 0) {

@@ -107,7 +107,6 @@ void __cdecl NoOp();  // ai/ai_constant_slots.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void*);  // framework/win32_classes.cpp
 msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);  // framework/wide_strings.cpp
 TextRect* __fastcall CTextSurface_DrawText(void* self, void*, TextRect* result, std::int32_t font, const TextRect* rect, std::uint32_t flags, const msvc6::String* text);  // below
-std::uint32_t __fastcall GameConfig_Dword28(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 
 namespace {
 
@@ -176,7 +175,6 @@ constexpr std::int32_t kBoldWeight = 700;            // FW_BOLD
 constexpr std::uint8_t kShiftJisCharset = 0x80;      // SHIFTJIS_CHARSET
 constexpr std::uint8_t kDefaultCharset = 1;          // DEFAULT_CHARSET
 constexpr std::uint32_t kJapanese = 7;               // GameConfig::Dword28 for the Japanese version (probably)
-constexpr std::uintptr_t kConfigDword28 = 0x004120a0;
 
 struct LogFont {                 // LOGFONTA
     std::int32_t height;         // +0x00
@@ -463,7 +461,7 @@ std::uint32_t __fastcall CTextSurface_AddFont(void* self, void* /*edx*/, std::in
     LogFont logFont;
     std::memset(&logFont, 0, sizeof(logFont));
     std::strcpy(logFont.face, face->ptr != nullptr ? face->ptr : g_stringNullBuffer.get());  // unbounded, as the original
-    const std::uint32_t language = S3RE_CALL(kConfigDword28, GameConfig_Dword28)(&g_config.get(), nullptr);
+    const std::uint32_t language = g_config->Dword28();
     logFont.height = height;
     logFont.charset = language == kJapanese ? kShiftJisCharset : kDefaultCharset;
     if (static_cast<std::uint8_t>(bold) != 0) {

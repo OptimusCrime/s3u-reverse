@@ -85,7 +85,6 @@ struct IsvSList;
 // watcom/isv_slist.cpp
 std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
 // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
 }  // namespace s3re::watcom
@@ -120,7 +119,6 @@ using Message = ControlMessage;
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 constexpr std::uintptr_t kRemoveChild = 0x00416fe0;      // CScreenGroup::RemoveChild (slot 1 of 0x655b70)
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;       // watcom::PtrVector::IndexCheck (ours)
 constexpr std::uintptr_t kNoOp = 0x0059f200;             // the containers' exception hook (`ret`)
 constexpr std::uintptr_t kClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy (ours)
 constexpr std::uintptr_t kIsvListDestroy = 0x0060b5a0;   // WCIsvListBase::~WCIsvListBase (ours)
@@ -224,8 +222,7 @@ std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/
 
     auto& children = Field<watcom::PtrVector>(self, -0x74);
     while (children.length != 0) {
-        const std::uint32_t index = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-            reinterpret_cast<watcom::PtrVector*>(&children), nullptr, 0);
+        const std::uint32_t index = reinterpret_cast<watcom::PtrVector*>(&children)->Index(0);
         const std::uint32_t child = children.data[index];
         reinterpret_cast<Thiscall1>(VirtualAt(group, ui::group_slot::kRemoveChild))(group, nullptr, child);
     }

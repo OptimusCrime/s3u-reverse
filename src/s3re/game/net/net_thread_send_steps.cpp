@@ -58,10 +58,6 @@ std::uint32_t __fastcall CNetThread_PostStatus(std::uintptr_t self, void*,
                                                std::uint32_t message);  // game/net/net_small.cpp
 std::uint32_t __fastcall CNetThread_BundleNetDataClient(std::uint32_t self, void*, std::uint32_t,
                                                         std::uint32_t);  // game/net/net_thread_bundle_client.cpp
-std::uint32_t __fastcall CNetThread_MinActivePlayerStep(::s3re::game::net::NetThread* self,
-                                                        void*);  // game/net/net_thread_min_step.cpp
-std::uint32_t __fastcall CNetThread_OnNetExecuteTo(
-    ::s3re::game::net::NetThread* self, void*, const std::uint8_t* message);  // game/net/net_thread_execute_to.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 std::uint32_t __fastcall CNetThread_BundleNetDataServer(
     std::uint32_t self, void*, std::uint32_t id, const std::uint8_t* message, std::uint32_t withStatus,
@@ -80,9 +76,7 @@ namespace {
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow)
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kResizeClamp = 0x00437fe0;         // watcom::PtrVector::resize_437fe0
 constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;   // DwordVector_Assign
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;          // watcom::PtrVector::IndexCheck
 constexpr std::uintptr_t kEmptyHook = 0x0059f200;           // NoOp (the vector's empty hook)
 constexpr std::uintptr_t kCheckOverdue = 0x0046bd40;        // CNetThread::CheckPlayersOverdue
 constexpr std::uintptr_t kFillPingInfo = 0x0046bfe0;        // CNetThread::FillPingInfo(buffer)
@@ -137,8 +131,7 @@ std::uint32_t Deref(std::uint32_t address) {
 
 // The first pending entry's dword +6, through IndexCheck.
 std::uint32_t FirstPendingValue(NetThreadStepsView* thread) {
-    const std::uint32_t index = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-        reinterpret_cast<watcom::PtrVector*>(&thread->pending), nullptr, 0);
+    const std::uint32_t index = reinterpret_cast<watcom::PtrVector*>(&thread->pending)->Index(0);
     const std::uint32_t record = Deref(At(thread->pending, index));
     return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(record + 6));
 }
@@ -173,14 +166,13 @@ std::uint32_t __fastcall CNetThread_SendStepMessages(std::uint32_t self, void*) 
     } else {
         // 0x46b2db: the step the others may run to.
         const std::uint32_t limit = thread->limit;
-        if (limit > S3RE_CALL(kStepBase, CNetThread_MinActivePlayerStep)(
-                        reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr) +
+        if (limit > reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))->MinActivePlayerStep() +
                         thread->ahead) {
             message.value = limit;
         } else {
-            message.value = S3RE_CALL(kStepBase, CNetThread_MinActivePlayerStep)(
-                                reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr) +
-                            thread->ahead;
+            message.value =
+                reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))->MinActivePlayerStep() +
+                thread->ahead;
         }
         if (thread->pending.length != 0 && message.value >= FirstPendingValue(thread) - 1) {
             message.value = FirstPendingValue(thread) - 1;
@@ -192,9 +184,8 @@ std::uint32_t __fastcall CNetThread_SendStepMessages(std::uint32_t self, void*) 
             message.flag = 1;
         }
         if (thread->queue_mode == 0) {
-            S3RE_CALL(kSendMessage46d370, CNetThread_OnNetExecuteTo)(
-                reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr,
-                reinterpret_cast<const std::uint8_t*>(&message));
+            reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self))
+                ->OnNetExecuteTo(reinterpret_cast<const std::uint8_t*>(&message));
         }
         if (overdue) {
             S3RE_CALL(kPostStatus, CNetThread_PostStatus)(self, nullptr, Word(status));
@@ -205,8 +196,7 @@ std::uint32_t __fastcall CNetThread_SendStepMessages(std::uint32_t self, void*) 
             Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
                      ->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&found)));
         if (result != Word(&ids)) {
-            S3RE_CALL(kResizeClamp, watcom::PtrVector_ResizeClampLength)(
-                reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, 0);
+            reinterpret_cast<watcom::PtrVector*>(&ids)->ResizeClampLength(0);
             S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
                 reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
                 reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(result)));
@@ -215,13 +205,11 @@ std::uint32_t __fastcall CNetThread_SendStepMessages(std::uint32_t self, void*) 
         S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&found, nullptr);
         const std::uint32_t flag = message.flag;
         for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const std::uint32_t id = At(ids, S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-                                                 reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, i));
+            const std::uint32_t id = At(ids, reinterpret_cast<watcom::PtrVector*>(&ids)->Index(i));
             if (thread->active[id] == 0) {
                 continue;
             }
-            if (thread->left[At(ids, S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-                                         reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, i))] != 0) {
+            if (thread->left[At(ids, reinterpret_cast<watcom::PtrVector*>(&ids)->Index(i))] != 0) {
                 continue;
             }
             if (At(ids, i) == thread->slot) {

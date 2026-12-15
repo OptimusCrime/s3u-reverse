@@ -58,7 +58,6 @@ namespace s3re::game {
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/game_settings_players.cpp
-DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void*, std::uint32_t result);  // net/lobby_group.cpp
 
 namespace {
@@ -75,7 +74,6 @@ constexpr std::int32_t kOutcomeUndecided = -1;
 
 constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;  // text + string
 constexpr std::uintptr_t kConcatChars = 0x00401c70;      // string + text
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;      // GameSettings::PlayerSetup
 constexpr std::uintptr_t kLobbyPlayerName = 0x005db260;  // (std::string* out) -> out, network code
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
 
@@ -114,7 +112,7 @@ void DestroyString(String* s) {
 }
 
 const DirkPlayer* SetupOf(std::uint32_t player) {
-    return S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup)(&g_gameSettings.get(), nullptr, player);
+    return g_gameSettings->PlayerSetup(player);
 }
 
 const char* Text(std::uint32_t id) {

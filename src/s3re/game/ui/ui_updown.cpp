@@ -111,7 +111,7 @@ std::uint32_t __fastcall CUpDown_SetValue(CUpDown* self, void* /*edx*/, std::int
         return static_cast<std::uint32_t>(value);
     }
     self->value = value;
-    const std::uint32_t eax = S3RE_CALL(kUpdateText, CUpDown_UpdateText)(self, nullptr);
+    const std::uint32_t eax = self->UpdateText();
     const std::uint32_t listener = self->listener;
     if (listener == 0) {
         return eax;
@@ -128,7 +128,7 @@ std::uint32_t __fastcall CUpDown_SetRange(CUpDown* self, void* /*edx*/, std::int
     self->min = min;
     const std::int32_t value = self->value;
     self->max = max;
-    return S3RE_CALL(kSetValue, CUpDown_SetValue)(self, nullptr, value);
+    return self->SetValue(value);
 }
 
 // Purpose: Shows a spinner's value as its text.
@@ -166,7 +166,7 @@ std::uint32_t __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, s
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kInvalidSender, texts::kDialogFile,
                                                                        kInvalidSenderLine);
     }
-    return S3RE_CALL(kSetValue, CUpDown_SetValue)(self, nullptr, value);
+    return self->SetValue(value);
 }
 
 #if S3RE_WITH_TESTS

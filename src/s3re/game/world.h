@@ -8,5 +8,6 @@
 // game/layout.h. Field notes: re/world_layout.md and re/structs.md.
 
 #include "game/layout.h"
+#include "game/environment/map_effect_methods.h"
 #include "game/environment/map_effects_methods.h"
 #include "game/world_methods.h"

@@ -49,7 +49,7 @@ void AssignWhole(msvc6::String* target, const msvc6::String* source) {
 std::uint32_t __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial) {
     AssignWhole(&self->serial, serial);
     self->serial_unencoded = 1;
-    return S3RE_CALL(kWriteSettings, config_registry::GameConfig_WriteSettings)(self, nullptr);
+    return self->WriteSettings();
 }
 
 // Purpose: Remembers the online lobby's login (probably the account name and

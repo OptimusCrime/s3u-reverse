@@ -22,18 +22,18 @@ struct WString {
     std::uint32_t res;       // _Res
 
     // <generated methods: python tools/class_methods.py gen>
-    msvc6::WString* AssignChars(const std::uint16_t* s, std::uint32_t n);
-    msvc6::WString* AssignCopy(const msvc6::WString* x);
-    msvc6::WString* AssignRepeat(std::uint32_t n, std::uint32_t ch);
-    msvc6::WString* AssignSubstr(const msvc6::WString* x, std::uint32_t pos, std::uint32_t n);
+    s3re::msvc6::WString* AssignChars(const std::uint16_t* s, std::uint32_t n);
+    s3re::msvc6::WString* AssignCopy(const s3re::msvc6::WString* x);
+    s3re::msvc6::WString* AssignRepeat(std::uint32_t n, std::uint32_t ch);
+    s3re::msvc6::WString* AssignSubstr(const s3re::msvc6::WString* x, std::uint32_t pos, std::uint32_t n);
     std::int32_t CompareChars(std::uint32_t pos, std::uint32_t n0, const std::uint16_t* s, std::uint32_t count) const;
     void Copy(std::uint32_t n);
-    msvc6::WString* CopyConstruct(const msvc6::WString* x);
-    msvc6::WString* Erase(std::uint32_t pos, std::uint32_t n);
-    msvc6::WString* FromWcs(const std::uint16_t* text, const std::uint8_t* allocator);
+    s3re::msvc6::WString* CopyConstruct(const s3re::msvc6::WString* x);
+    s3re::msvc6::WString* Erase(std::uint32_t pos, std::uint32_t n);
+    s3re::msvc6::WString* FromWcs(const std::uint16_t* text, const std::uint8_t* allocator);
     bool Grow(std::uint32_t n, std::uint32_t trim);
     void Split();
-    msvc6::WString* SubstrConstruct(const msvc6::WString* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
+    s3re::msvc6::WString* SubstrConstruct(const s3re::msvc6::WString* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
     void Tidy(std::uint32_t built);
     // </generated methods>
 };

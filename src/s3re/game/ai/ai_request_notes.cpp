@@ -87,8 +87,6 @@ void* __fastcall RequestNote_DeletingDestroy(void* self, void* edx, std::uint32_
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall BLACK_BOARD_NOTE_Init(void* self, void*, std::uint32_t type);  // ai/ai_computer_player.cpp
-std::uint32_t __fastcall AI_WrappedPos_SetSize(ai::WrappedPos* self, void*, std::uint32_t width, std::uint32_t height);  // ai/ai_wrapped_pos.cpp
-std::uint32_t __fastcall AI_WrappedPos_SetPosition(ai::WrappedPos* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_wrapped_pos.cpp
 
 namespace {
 
@@ -206,8 +204,6 @@ namespace {
 
 // Callees of HOUSE_GROUND_REQUEST_NOTE's Init, called through their S3.EXE addresses.
 constexpr std::uintptr_t kNoteInit = 0x005823e0;         // BLACK_BOARD_NOTE::Init (thiscall)
-constexpr std::uintptr_t kSetSize = 0x005970f0;          // AI::WrappedPos::SetSize (thiscall)
-constexpr std::uintptr_t kSetPosition = 0x005970c0;      // AI::WrappedPos::SetPosition (thiscall)
 S3RE_CODE_CONSTANT std::uintptr_t kSiteKindOf = S3RE_CODE(0x0058ed70, AI_SiteKindOf);       // AI_SiteKindOf (fastcall)
 constexpr std::uint8_t kMilitarySite = 3;                // AI_SiteKindOf's kind for military buildings
 constexpr std::uint16_t kNoValue = 0xffff;
@@ -235,8 +231,8 @@ void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(void* self, void* /*edx*/, std::u
     note->request.value22 = kNoValue;
     note->request.state = kNoValue;
     note->request.reports = kNoValue;
-    S3RE_CALL(kSetSize, AI_WrappedPos_SetSize)(&note->spiral, nullptr, g_aiMapSizeX, g_aiMapSizeY);
-    S3RE_CALL(kSetPosition, AI_WrappedPos_SetPosition)(&note->spiral, nullptr, note->request.x, note->request.y);
+    note->spiral.SetSize(g_aiMapSizeX, g_aiMapSizeY);
+    note->spiral.SetPosition(note->request.x, note->request.y);
     note->max_radius = static_cast<std::uint16_t>(radius);
     note->spiral_ring = 0;
     note->found = 0;
@@ -438,8 +434,8 @@ void __fastcall WrongGroundInit(void* self, void* edx, std::uint32_t buildingTyp
     // Wrong: the spiral's size is height x width.
     HOUSE_GROUND_REQUEST_NOTE_Init(self, edx, buildingType, x, y, radius);
     auto* note = static_cast<HouseGroundRequestNote*>(self);
-    S3RE_CALL(kSetSize, AI_WrappedPos_SetSize)(&note->spiral, nullptr, g_aiMapSizeY, g_aiMapSizeX);
-    S3RE_CALL(kSetPosition, AI_WrappedPos_SetPosition)(&note->spiral, nullptr, note->request.x, note->request.y);
+    note->spiral.SetSize(g_aiMapSizeY, g_aiMapSizeX);
+    note->spiral.SetPosition(note->request.x, note->request.y);
 }
 
 }  // namespace

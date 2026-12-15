@@ -9,13 +9,22 @@ struct WString;
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
+struct PtrVector;
 struct VectorBase;
-}
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 struct CGameData;
+struct DirkPlayer;
 struct DrawDataView;
+struct ListColumn;
 struct TerrainGrid;
+namespace ai {
+struct AiArea;
+struct SiteTree;
+struct SiteTreeNode;
+struct WrappedPos;
+}  // namespace ai
 namespace fileformats {
 struct CMapFile;
 }

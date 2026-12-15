@@ -106,7 +106,6 @@ constexpr std::uintptr_t kListClear = 0x0060bd80;        // WCSkipNonTempBase::c
 constexpr std::uintptr_t kListFind = 0x0060bab0;         // WCSkipNonTempBase::base_find(key*)
 constexpr std::uintptr_t kListInsert = 0x0060bbe0;       // WCSkipNonTempBase::base_insert(info*)
 constexpr std::uintptr_t kFixIndex = 0x004729a0;         // Record8Vector_FixIndex
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;       // operator[]'s index check
 constexpr std::uintptr_t kInsertAt = 0x00428d10;         // insertAt(pos, value*)
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;         // removeAt(pos)
 constexpr std::uintptr_t kSetPair = 0x005bd200;          // NetSession::SetPair_5bd200(a, b)
@@ -278,11 +277,9 @@ std::uint32_t __fastcall CNetSession_SyncPlayerList(std::uintptr_t self, void*, 
         }
         const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(gone.data));
         GameDebugLog(texts::kNetAddingDelSync,
-                     data[static_cast<std::uint32_t>(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-                         reinterpret_cast<watcom::PtrVector*>(&gone), nullptr, i))]);
+                     data[static_cast<std::uint32_t>(reinterpret_cast<watcom::PtrVector*>(&gone)->Index(i))]);
         const std::uint32_t time = g_importTimeGetTime.get()();
-        const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-            reinterpret_cast<watcom::PtrVector*>(&gone), nullptr, i);
+        const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&gone)->Index(i);
         data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(gone.data));
         AddSync(session, data[at], kSyncDelete, time);
     }

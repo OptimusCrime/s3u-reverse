@@ -100,8 +100,6 @@ void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // ga
 ::s3re::watcom::VectorBase* __fastcall CNetSession_GetUsableConnections(
     std::uint32_t self, void*, ::s3re::watcom::VectorBase* result);  // game/net/net_session_connections.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);     // game/framework/win32_locks.cpp
-::s3re::game::DirkPlayer* __fastcall GameSettings_PlayerSetupById(
-    ::s3re::game::GameSettings* self, void*, std::uint32_t id);  // game/ui/game_settings_players.cpp
 ::s3re::watcom::VectorBase* __fastcall DirkPlayer_TakeTypedKeys(
     std::uintptr_t self, void*, ::s3re::watcom::VectorBase* result);  // game/net/net_player_setup_chat.cpp
 std::uint32_t __fastcall CNetSession_SendTypedKeys(
@@ -283,7 +281,7 @@ std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t
     S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
         &lock, nullptr,
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
+            Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
     __try {
         Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         VectorBase list;  // filled by the callee
@@ -315,18 +313,17 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
     keys.grow = kKeysGrow;
     keys.length = 0;
     keys.vtable = kKeysVtable;
-    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->Lock();
+    reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->Lock();
     const auto state = static_cast<MenuNetState>(Shared(thread)->net_state);
     const auto player = static_cast<std::int32_t>((reinterpret_cast<GameSettings*>(
             static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))))->LocalPlayerId());
-    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->Unlock();
+    reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->Unlock();
     if ((state == MenuNetState::kJoin || state == MenuNetState::kCreate) && player != kNoPlayer) {
-        (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->Lock();
+        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->Lock();
         VectorBase typed;  // filled by TakeTypedKeys
-        const std::uint32_t setup = Word(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
-            reinterpret_cast<GameSettings*>(
-                static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))),
-            nullptr, static_cast<std::uint32_t>(player)));
+        const std::uint32_t setup = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(
+                                              static_cast<std::uint32_t>(g_gameSettings.address()))))
+                                             ->PlayerSetupById(static_cast<std::uint32_t>(player)));
         const std::uint32_t from = Word(S3RE_CALL(kTakeTypedKeys, DirkPlayer_TakeTypedKeys)(
             setup, nullptr, reinterpret_cast<watcom::VectorBase*>(&typed)));
         if (Word(&keys) != from) {
@@ -340,7 +337,7 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
                 reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
         }
         DestroyKeys(&typed);
-        (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->Unlock();
+        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->Unlock();
         if (keys.length != 0) {
             S3RE_CALL(kSendKeys, CNetSession_SendTypedKeys)(thread->session, nullptr,
                                                             reinterpret_cast<const watcom::VectorBase*>(&keys));
@@ -358,7 +355,7 @@ std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void*,
     S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
         &lock, nullptr,
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
+            Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
     __try {
         Shared(thread)->net_state = static_cast<std::int32_t>(state);
         S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(

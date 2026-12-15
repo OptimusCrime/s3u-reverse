@@ -159,8 +159,6 @@ std::uint32_t __fastcall CNetThread_UpdatePlayerPresence(std::uint32_t self,
                                                          void*);           // game/net/net_thread_left_players.cpp
 std::uint32_t __fastcall CNetSession_Destroy(std::uintptr_t self, void*);  // game/net/net_session_lifetime.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
-::s3re::game::DirkPlayer* __fastcall GameSettings_PlayerSetupById(
-    ::s3re::game::GameSettings* self, void*, std::uint32_t id);             // game/ui/game_settings_players.cpp
 std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);         // game/framework/folded_getters.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_OpenFromLobby(
@@ -520,9 +518,8 @@ std::uint32_t __fastcall CNetSession_KillPlayer(std::uintptr_t self, void*, std:
 
 // Purpose: The network player object of the game setup with this id.
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id) {
-    const std::uint32_t setup = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, id)));
+    const std::uint32_t setup = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->PlayerSetupById(id)));
     return S3RE_CALL(kSetupNetPlayer, DirkPlayer_NetPlayer)(setup, nullptr);
 }
 
@@ -532,9 +529,8 @@ std::uint32_t __stdcall Net_IsLocalPlayerId(std::uint32_t id) {
     if (((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->HasPlayerId(player) & 0xff) == 0) {
         return 0;
     }
-    const std::uint32_t setup = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
-            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, player)));
+    const std::uint32_t setup = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+        (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->PlayerSetupById(player)));
     return S3RE_CALL(kSetupType, GetMemberDword5C)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)),
                                                    nullptr) == kLocalPlayerType
                ? 1

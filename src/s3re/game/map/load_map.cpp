@@ -71,9 +71,7 @@ namespace s3re::game {
 // settlers/settler_spawn.cpp
 // fileformats/map_file.cpp
 // fileformats/map_file.cpp
-std::uint32_t __fastcall DirkPlayer_Colour(const DirkPlayer* self, void*);  // ui/game_settings.cpp
 // ui/game_settings_players.cpp
-DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 
 namespace {
 
@@ -128,8 +126,6 @@ using layout::Tile;
 // The callees, at their S3.EXE addresses (all replaced and verified except
 // GameSettings::PlayerSetup, which stays the original: UI-side Watcom vector
 // code behind a mutex).
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;          // GameSettings, (index) -> DirkPlayer*
-constexpr std::uintptr_t kPlayerColour = 0x0049fec0;         // DirkPlayer, () -> colour index
 
 // The map chunks LoadMap reads (re/file_formats.md "Map chunks").
 enum class MapChunk : std::uint32_t {
@@ -550,9 +546,9 @@ void TakePlayerColours() {
     GameSettings* settings = &g_gameSettings.get();
     for (std::uint32_t i = 0; i < kColourEntries; ++i) {
         auto* setup =
-            reinterpret_cast<DirkPlayer*>(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup)(settings, nullptr, i));
+            reinterpret_cast<DirkPlayer*>(settings->PlayerSetup(i));
         g_playerColourIndex[i] =
-            static_cast<std::uint16_t>(S3RE_CALL(kPlayerColour, DirkPlayer_Colour)(setup, nullptr));
+            static_cast<std::uint16_t>(setup->Colour());
     }
 }
 

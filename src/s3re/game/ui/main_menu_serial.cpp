@@ -57,9 +57,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config.cpp
-msvc6::String* __fastcall GameConfig_SerialNumber(const GameConfig* self, void*, msvc6::String* out);
 // framework/game_config_lobby.cpp
-std::uint32_t __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial);
 // framework/game_config_serial.cpp
 std::uint32_t __fastcall GameConfig_IsValidSerial(const void* self, void*, const msvc6::String* serial);
 // graphics/graphics_helpers.cpp
@@ -153,14 +151,12 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
             String empty;
             empty.Default(&allocator);
             AssignThroughCopies(&empty, texts::kEmpty.c_str());
-            S3RE_CALL(kStoreSerial, GameConfig_SetSerial)(reinterpret_cast<game::GameConfig*>(Config()), nullptr,
-                                                          &empty);
+            reinterpret_cast<game::GameConfig*>(Config())->SetSerial(&empty);
             Free(&empty);
             return false;
         }
         if (Valid(serial)) {
-            S3RE_CALL(kStoreSerial, GameConfig_SetSerial)(reinterpret_cast<game::GameConfig*>(Config()), nullptr,
-                                                          serial);
+            reinterpret_cast<game::GameConfig*>(Config())->SetSerial(serial);
             return true;
         }
         String message;
@@ -173,8 +169,7 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
 
 bool CheckSerial(const MainMenuSerial* menu, String* serial) {
     String configured;
-    const String* got = S3RE_CALL(kGetSerial, GameConfig_SerialNumber)(
-        reinterpret_cast<const game::GameConfig*>(Config()), nullptr, &configured);
+    const String* got = (reinterpret_cast<const game::GameConfig*>(Config()))->SerialNumber(&configured);
     serial->AssignSubstr(got, 0, g_stringNpos.get());
     Free(&configured);
     const char* empty = texts::kEmpty.c_str();
@@ -316,7 +311,7 @@ std::uint32_t __fastcall WrongCheckSerialNumber(std::uintptr_t self, void*) {
     serial.allocator = 0;
     serial.Tidy(0);
     String configured;
-    S3RE_CALL(kGetSerial, GameConfig_SerialNumber)(reinterpret_cast<const game::GameConfig*>(Config()), nullptr, &configured);
+    (reinterpret_cast<const game::GameConfig*>(Config()))->SerialNumber(&configured);
     serial.AssignSubstr(&configured, 0, g_stringNpos.get());
     Free(&configured);
     const bool result = AskForSerial(menu, &serial);

@@ -88,7 +88,6 @@ namespace s3re::game {
 // ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_SetRect(void* self, void*, const RECT* rect);
 // ui/ui_control_members.cpp
-std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId);
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CColumn_SetTooltipTextId(std::uintptr_t self, void*, std::uint32_t textId);
 std::uint32_t __fastcall CStaticText_SetColor(std::uintptr_t self, void*, std::uint32_t colour);
@@ -237,9 +236,8 @@ void __fastcall CListView_SetCellUpDown(std::uintptr_t self, void*, std::uint32_
     }
     const std::uint32_t upDown = CellAs(self, (line << 16) + column, type_descriptor::kCUpDown);
     auto* const spinner = reinterpret_cast<CUpDown*>(static_cast<std::uintptr_t>(upDown));
-    S3RE_CALL(kUpDownSetRange, CUpDown_SetRange)(spinner, nullptr, static_cast<std::int32_t>(minimum),
-                                                 static_cast<std::int32_t>(maximum));
-    S3RE_CALL(kUpDownSetValue, CUpDown_SetValue)(spinner, nullptr, static_cast<std::int32_t>(value));
+    spinner->SetRange(static_cast<std::int32_t>(minimum), static_cast<std::int32_t>(maximum));
+    spinner->SetValue(static_cast<std::int32_t>(value));
 }
 
 // Purpose: Sets the progress shown in a list view cell (e.g. a player's loading progress).
@@ -260,8 +258,7 @@ void __fastcall CListView_SetColumnTooltip(std::uintptr_t self, void*, std::uint
     std::uint32_t key = column;
     for (std::uint32_t line = 0; line < Field<std::uint32_t>(self, off::kLineCount); ++line, key += 0x10000) {
         const std::uint32_t control = CellAs(self, key, type_descriptor::kCControl);
-        S3RE_CALL(kControlSetTooltip, CControl_SetTooltipTextId)(reinterpret_cast<ui::CControl*>(control), nullptr,
-                                                                 textId);
+        reinterpret_cast<ui::CControl*>(control)->SetTooltipTextId(textId);
     }
 }
 
@@ -326,8 +323,7 @@ void __fastcall CListView_LayoutColumns(std::uintptr_t self, void*) {
         const std::uintptr_t column = Column(self, static_cast<std::int32_t>(i));
         const auto height = Field<std::uint32_t>(self, off::kHeaderHeight);
         const LONG top = Field<LONG>(self + 4 + Displacement(self, 4), offsetof(ui::CScreenElement, rect) + 4);
-        S3RE_CALL(kColumnSetPosition, CColumn_SetPosition)(reinterpret_cast<ListColumn*>(column), nullptr,
-                                                           static_cast<std::uint32_t>(start),
+        reinterpret_cast<ListColumn*>(column)->SetPosition(static_cast<std::uint32_t>(start),
                                                            static_cast<std::uint32_t>(top), height);
         if (x > client.right) {
             break;
@@ -552,9 +548,8 @@ void __fastcall WrongTooltip(std::uintptr_t self, void* edx, std::uint32_t colum
     // Without the column's own tooltip.
     std::uint32_t key = column;
     for (std::uint32_t line = 0; line < Field<std::uint32_t>(self, off::kLineCount); ++line, key += 0x10000) {
-        S3RE_CALL(kControlSetTooltip, CControl_SetTooltipTextId)(
-            reinterpret_cast<ui::CControl*>(static_cast<std::uintptr_t>(CellAs(self, key, type_descriptor::kCControl))),
-            nullptr, textId);
+        (reinterpret_cast<ui::CControl*>(static_cast<std::uintptr_t>(CellAs(self, key, type_descriptor::kCControl))))
+            ->SetTooltipTextId(textId);
     }
     (void)edx;
 }

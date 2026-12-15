@@ -40,8 +40,6 @@
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
-std::uint32_t __fastcall PtrVector_ResizeClampLength(PtrVector* self, void*, std::uint32_t n);
 // watcom/vector_copies.cpp
 std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);
 }  // namespace s3re::watcom
@@ -103,8 +101,7 @@ std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, s
         watcom::VectorBase* got =
             S3RE_CALL(kPlayerIds, CTeam_PlayerIds)(reinterpret_cast<const CTeam*>(teamObject), nullptr, &teamIds);
         if (&ids != got) {
-            S3RE_CALL(kResize, watcom::PtrVector_ResizeClampLength)(reinterpret_cast<watcom::PtrVector*>(&ids), nullptr,
-                                                                    0);
+            reinterpret_cast<watcom::PtrVector*>(&ids)->ResizeClampLength(0);
             S3RE_CALL(kAssign, watcom::DwordVector_Assign)(&ids, nullptr, got);
         }
         DestroyVector(&teamIds);
@@ -114,8 +111,8 @@ std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, s
             return kNoPlayer;
         }
         if (end > row) {
-            const std::int32_t index = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
-                reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, static_cast<std::int32_t>(row - first));
+            const std::int32_t index =
+                reinterpret_cast<watcom::PtrVector*>(&ids)->Index(static_cast<std::int32_t>(row - first));
             const std::int32_t id = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(ids.data))[index];
             DestroyVector(&ids);
             return id;
