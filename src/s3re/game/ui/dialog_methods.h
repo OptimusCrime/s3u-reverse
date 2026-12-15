@@ -11,8 +11,8 @@
 namespace s3re::game {
 
 std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void* edx, RECT rect, std::uint32_t background, std::uint32_t mostDerived);
-std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void* edx, std::uint32_t button);
-std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void* edx, std::uint32_t button);
+std::uint32_t __fastcall CDialog_SetCancelButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
+std::uint32_t __fastcall CDialog_SetDefaultButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
 
 }  // namespace s3re::game
 
@@ -22,10 +22,10 @@ __forceinline std::uintptr_t CDialog::Construct(RECT rect, std::uint32_t backgro
     return S3RE_CALL(0x00427850, s3re::game::CDialog_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, rect, background, mostDerived);
 }
 __forceinline std::uint32_t CDialog::SetCancelButton(std::uint32_t button) {
-    return S3RE_CALL(0x00427930, s3re::game::CDialog_SetCancelButton)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, button);
+    return S3RE_CALL(0x00427930, s3re::game::CDialog_SetCancelButton)(this, nullptr, button);
 }
 __forceinline std::uint32_t CDialog::SetDefaultButton(std::uint32_t button) {
-    return S3RE_CALL(0x00427920, s3re::game::CDialog_SetDefaultButton)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, button);
+    return S3RE_CALL(0x00427920, s3re::game::CDialog_SetDefaultButton)(this, nullptr, button);
 }
 
 }  // namespace s3re::game::ui

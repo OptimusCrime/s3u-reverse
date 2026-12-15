@@ -57,7 +57,7 @@ std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void* edx, u
 // ui/ui_group_members.cpp
 // ui/ui_text_reflow.cpp
 // ui/ui_text_view_layout.cpp
-std::uint32_t __fastcall CTextView_UpdateLayout(std::uintptr_t self, void*);
+std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*);
 
 namespace {
 
@@ -138,29 +138,29 @@ void SetScrollRange(std::uintptr_t view) {
 
 }  // namespace
 
-using UpdateLayoutFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using UpdateLayoutFn = std::uint32_t(__fastcall*)(ui::CTextView* self, void* edx);
 using OnResizedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
 using OnLButtonDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 // Purpose: Fits a text view's client area and scroll bar to its rectangle
 // (the bar only when the text is longer than the view) and rewraps the text.
-std::uint32_t __fastcall CTextView_UpdateLayout(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*) {
     auto rect = [&]() -> const RECT& {
-        return Field<RECT>(self + 4 + Displacement(self, 4), offsetof(ui::CScreenElement, rect));
+        return Field<RECT>(reinterpret_cast<std::uintptr_t>(self) + 4 + Displacement(reinterpret_cast<std::uintptr_t>(self), 4), offsetof(ui::CScreenElement, rect));
     };
-    const bool showBar = Field<std::int32_t>(self, off::kLines) > Field<std::int32_t>(self, off::kFitting);
-    RECT& client = Field<RECT>(self, off::kClientRect);
+    const bool showBar = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kLines) > Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kFitting);
+    RECT& client = Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect);
     client.left = rect().left + kClientInset;
     client.top = rect().top + kClientInset;
     client.right = rect().right - (showBar ? kClientRightWithBar : kClientInset);
     client.bottom = rect().bottom - kClientInset;
-    const std::uintptr_t bar = self + off::kScrollBar;  // a member: never null
-    const std::uintptr_t barElement = bar == 0 ? 0 : VirtualBase(self, off::kScrollBarVbPtr);
-    (reinterpret_cast<ui::CScreenGroup*>(self + off::kRowsGroup))
+    const std::uintptr_t bar = reinterpret_cast<std::uintptr_t>(self) + off::kScrollBar;  // a member: never null
+    const std::uintptr_t barElement = bar == 0 ? 0 : VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kScrollBarVbPtr);
+    (reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + off::kRowsGroup))
         ->ShowChild(showBar ? 1 : 0, static_cast<std::uint32_t>(barElement));
-    reinterpret_cast<ui::CTextView*>(self)->Reflow();
-    SetScrollRange(self);
-    return Invalidate(VirtualBase(self, 4));
+    self->Reflow();
+    SetScrollRange(reinterpret_cast<std::uintptr_t>(self));
+    return Invalidate(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
 }
 
 // Purpose: Lays a text view out for its new size; a view that showed the
@@ -219,7 +219,7 @@ std::uint32_t __fastcall CListBox_OnLButtonDown(std::uintptr_t self, void*, Mess
     return (Invalidate(VirtualBase(self, lb::kVbPtr)) & 0xffffff00u) | 1;
 }
 
-S3RE_HOOK(0x00420d90, CTextView_UpdateLayout, UpdateLayoutFn, Original_CTextView_UpdateLayout, CTextView_UpdateLayout);
+S3RE_HOOK(0x00420d90, CTextView_UpdateLayout, decltype(&CTextView_UpdateLayout), Original_CTextView_UpdateLayout, CTextView_UpdateLayout);
 S3RE_HOOK(0x00421bb0, CTextView_OnResized, OnResizedFn, Original_CTextView_OnResized, CTextView_OnResized);
 S3RE_HOOK(0x004203f0, CListBox_OnLButtonDown, OnLButtonDownFn, Original_CListBox_OnLButtonDown, CListBox_OnLButtonDown);
 
@@ -270,8 +270,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         .This<kControlOnLButtonDown, 5>();
     kit::Compare(
         ctx, "UpdateLayout", cases, [](test::Rng& r, std::uint8_t* b) { TextView(r, b, kThis); },
-        [](std::uintptr_t base, test::Rng&) { return Original_CTextView_UpdateLayout(base + kThis, nullptr); },
-        [&](std::uintptr_t base, test::Rng&) { return ours.update(base + kThis, nullptr); });
+        [](std::uintptr_t base, test::Rng&) { return Original_CTextView_UpdateLayout(reinterpret_cast<ui::CTextView*>(base + kThis), nullptr); },
+        [&](std::uintptr_t base, test::Rng&) { return ours.update(reinterpret_cast<ui::CTextView*>(base + kThis), nullptr); });
     // OnResized: `this` = kResizedView + 0x434; the rect in the buffer.
     auto resized = [](OnResizedFn fn) {
         return [fn](std::uintptr_t base, test::Rng&) {
@@ -325,9 +325,9 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         click(Original_CListBox_OnLButtonDown), click(ours.click));
 }
 
-std::uint32_t __fastcall WrongUpdate(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongUpdate(ui::CTextView* self, void* edx) {
     const std::uint32_t result = CTextView_UpdateLayout(self, edx);
-    Field<RECT>(self, off::kClientRect).bottom += 1;
+    Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect).bottom += 1;
     return result;
 }
 std::uint32_t __fastcall WrongResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta) {

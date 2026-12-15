@@ -92,9 +92,9 @@ msvc6::String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, msvc6
 // ui/ui_dialog_setters.cpp
 // ui/ui_dropdown_text.cpp
 // ui/ui_list_items.cpp
-std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uintptr_t items);
+std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items);
 // ui/ui_list_selection.cpp
-std::uint32_t __fastcall CListView_GetCellUpDown(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
+std::uint32_t __fastcall CListView_GetCellUpDown(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column);
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp

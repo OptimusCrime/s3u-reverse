@@ -7,6 +7,7 @@
 #pragma once
 
 #include "game/framework/framework_layout.h"
+#include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_message.h"
 #include "game/ui/ui_message_views.h"
@@ -140,7 +141,7 @@ std::uint32_t __fastcall Win32_CWindowedApp_OnStart(void* self, void*);  // 0x60
 std::uintptr_t __fastcall Win32_CWindowedApp_DeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x6102b0 game/framework/win32_app_destructors.cpp
 std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);  // 0x41a900 game/ui/controls.cpp
 std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);  // 0x4156b0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CListBox_GetSelection(std::uintptr_t self, void*);  // 0x41f3a0 game/ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListBox_GetSelection(ui::CListBox* self, void*);  // 0x41f3a0 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CVScrollBar_GetPosition(const s3re::game::ScrollBarFields* self, void*);  // 0x41e400 game/ui/ui_button_scroll.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void*);  // 0x5b65a0 game/framework/directx_draw_thread.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // 0x602190 game/net/lobby_memory_block.cpp

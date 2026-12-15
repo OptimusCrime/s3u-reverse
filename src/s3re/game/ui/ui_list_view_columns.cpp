@@ -143,7 +143,7 @@ void FinishColumn(std::uintptr_t self, std::uint32_t index, std::uint32_t listen
 
 // Purpose: Appends a column without a caption to a list view (a cell in
 // every line, its header if headers are shown).
-void __fastcall CListView_AddColumn(std::uintptr_t self, void*, std::uint32_t type, std::uint32_t width,
+void __fastcall CListView_AddColumn(ui::CListView* self, void*, std::uint32_t type, std::uint32_t width,
                                     std::uint32_t a, std::uint32_t listener) {
     String caption = EmptyString(a);
     String empty = EmptyString(a);
@@ -154,16 +154,16 @@ void __fastcall CListView_AddColumn(std::uintptr_t self, void*, std::uint32_t ty
     msvc6::String_AssignSubstr(&caption, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&empty, nullptr, 1);
-    const std::uint32_t index = InsertColumn(self, &caption, type, width, a);
+    const std::uint32_t index = InsertColumn(reinterpret_cast<std::uintptr_t>(self), &caption, type, width, a);
     DestroyCaption(&caption);
-    FinishColumn(self, index, listener);
+    FinishColumn(reinterpret_cast<std::uintptr_t>(self), index, listener);
 }
 
 // Purpose: Appends a column with a caption (a text id) to a list view.
-void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
+void __fastcall CListView_AddColumnWithTextId(ui::CListView* self, void*, std::uint32_t textId, std::uint32_t type,
                                               std::uint32_t width, std::uint32_t a, std::uint32_t listener) {
     String caption = EmptyString(textId);
-    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(ElementOf(self), nullptr));
+    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(ElementOf(reinterpret_cast<std::uintptr_t>(self)), nullptr));
     const auto* text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
         (graphics)->TextAddress(textId, kAnyLanguage)));
     if (text != nullptr) {
@@ -174,19 +174,19 @@ void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::u
     } else {
         AssignText(&caption, texts::kEmpty.c_str());
     }
-    const std::uint32_t index = InsertColumn(self, &caption, type, width, a);
-    FinishColumn(self, index, listener);
+    const std::uint32_t index = InsertColumn(reinterpret_cast<std::uintptr_t>(self), &caption, type, width, a);
+    FinishColumn(reinterpret_cast<std::uintptr_t>(self), index, listener);
     DestroyCaption(&caption);
 }
 
-using AddColumnFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t type, std::uint32_t width,
+using AddColumnFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t type, std::uint32_t width,
                                       std::uint32_t a, std::uint32_t listener);
-using AddColumnWithTextIdFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t textId,
+using AddColumnWithTextIdFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t textId,
                                                 std::uint32_t type, std::uint32_t width, std::uint32_t a,
                                                 std::uint32_t listener);
 
-S3RE_HOOK(0x00423ab0, CListView_AddColumn, AddColumnFn, Original_CListView_AddColumn, CListView_AddColumn);
-S3RE_HOOK(0x00423d30, CListView_AddColumnWithTextId, AddColumnWithTextIdFn, Original_CListView_AddColumnWithTextId,
+S3RE_HOOK(0x00423ab0, CListView_AddColumn, decltype(&CListView_AddColumn), Original_CListView_AddColumn, CListView_AddColumn);
+S3RE_HOOK(0x00423d30, CListView_AddColumnWithTextId, decltype(&CListView_AddColumnWithTextId), Original_CListView_AddColumnWithTextId,
           CListView_AddColumnWithTextId);
 
 #if S3RE_WITH_TESTS
@@ -276,12 +276,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "AddColumn", cases, ListView,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t type = r.Below(9), width = r.Next32(), a = r.Next32();
-            Original_CListView_AddColumn(base + kThis, nullptr, type, width, a, r.Next32());
+            Original_CListView_AddColumn(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, type, width, a, r.Next32());
             return 0u;
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t type = r.Below(9), width = r.Next32(), a = r.Next32();
-            ours.add(base + kThis, nullptr, type, width, a, r.Next32());
+            ours.add(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, type, width, a, r.Next32());
             return 0u;
         },
         0, &Effect);
@@ -289,22 +289,22 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "AddColumnWithTextId", cases, ListView,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t id = r.Next32(), type = r.Below(9), width = r.Next32(), a = r.Next32();
-            Original_CListView_AddColumnWithTextId(base + kThis, nullptr, id, type, width, a, r.Next32());
+            Original_CListView_AddColumnWithTextId(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, id, type, width, a, r.Next32());
             return 0u;
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t id = r.Next32(), type = r.Below(9), width = r.Next32(), a = r.Next32();
-            ours.addWithText(base + kThis, nullptr, id, type, width, a, r.Next32());
+            ours.addWithText(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, id, type, width, a, r.Next32());
             return 0u;
         },
         0, &Effect);
 }
 
-void __fastcall WrongAdd(std::uintptr_t self, void* edx, std::uint32_t type, std::uint32_t width, std::uint32_t a,
+void __fastcall WrongAdd(ui::CListView* self, void* edx, std::uint32_t type, std::uint32_t width, std::uint32_t a,
                          std::uint32_t listener) {
     CListView_AddColumn(self, edx, type, width, a ^ 1, listener);  // another allocator byte
 }
-void __fastcall WrongAddWithText(std::uintptr_t self, void* edx, std::uint32_t textId, std::uint32_t type,
+void __fastcall WrongAddWithText(ui::CListView* self, void* edx, std::uint32_t textId, std::uint32_t type,
                                  std::uint32_t width, std::uint32_t a, std::uint32_t listener) {
     CListView_AddColumnWithTextId(self, edx, textId, width, type, a, listener);  // type and width swapped
 }

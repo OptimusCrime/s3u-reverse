@@ -72,7 +72,7 @@ std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
 // ui/ui_group_children.cpp
 // ui/ui_text_control_constructors.cpp
 // ui/ui_text_view_text.cpp
-std::uint32_t __fastcall CTextView_SetText(std::uintptr_t self, void*, const msvc6::String* text);
+std::uint32_t __fastcall CTextView_SetText(ui::CTextView* self, void*, const msvc6::String* text);
 
 namespace {
 

@@ -5,6 +5,7 @@
 // Invalidate (the element's slot 7, the element behind the vbptr at +4).
 // EAX: Invalidate's.
 
+#include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -29,15 +30,15 @@ constexpr std::uint32_t kInvalidateSlot = 0x1c;
 }  // namespace
 
 // Purpose: Changes a text button's caption and redraws it.
-std::uint32_t __fastcall CTextButton_SetText(std::uintptr_t self, void*, const String* text) {
-    msvc6::String_AssignSubstr(&Field<String>(self, kText), nullptr, text, 0, msvc6::detail::Npos());
-    const std::uintptr_t element = ElementOf(self);
+std::uint32_t __fastcall CTextButton_SetText(ui::CTextButton* self, void*, const String* text) {
+    msvc6::String_AssignSubstr(&Field<String>(reinterpret_cast<std::uintptr_t>(self), kText), nullptr, text, 0, msvc6::detail::Npos());
+    const std::uintptr_t element = ElementOf(reinterpret_cast<std::uintptr_t>(self));
     return Slot<Thiscall0>(element, kInvalidateSlot)(element, nullptr);
 }
 
-using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const String* text);
+using SetTextFn = std::uint32_t(__fastcall*)(ui::CTextButton* self, void* edx, const String* text);
 
-S3RE_HOOK(0x0041b810, CTextButton_SetText, SetTextFn, Original_CTextButton_SetText, CTextButton_SetText);
+S3RE_HOOK(0x0041b810, CTextButton_SetText, decltype(&CTextButton_SetText), Original_CTextButton_SetText, CTextButton_SetText);
 
 #if S3RE_WITH_TESTS
 // Tests (game/ui/member_test_kit.h): the button at kThis with its element
@@ -98,16 +99,16 @@ void Compare(test::Context& ctx, SetTextFn ours, int cases) {
     auto call = [](SetTextFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             const std::size_t at = r.Chance(1, 6) ? kThis + kText : kOther;  // self-assignment sometimes
-            return fn(base + kThis, nullptr, reinterpret_cast<const String*>(base + at));
+            return fn(reinterpret_cast<ui::CTextButton*>(base + kThis), nullptr, reinterpret_cast<const String*>(base + at));
         };
     };
     kit::Compare(ctx, "CTextButton::SetText", cases, &SetUp, call(Original_CTextButton_SetText), call(ours),
                  0xffffffffu, &Effect);
 }
 
-std::uint32_t __fastcall WrongSetText(std::uintptr_t self, void* edx, const String* text) {
+std::uint32_t __fastcall WrongSetText(ui::CTextButton* self, void* edx, const String* text) {
     const std::uint32_t eax = CTextButton_SetText(self, edx, text);
-    Field<std::uint8_t>(self, kText) ^= 1;  // the allocator byte
+    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), kText) ^= 1;  // the allocator byte
     return eax;
 }
 

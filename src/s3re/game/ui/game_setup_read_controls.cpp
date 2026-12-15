@@ -35,6 +35,7 @@
 #include "game/call.h"
 #include "watcom/vector_base.h"
 #include "game/tables.h"
+#include "game/ui/controls_layout.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/ui_control_fields.h"
@@ -73,9 +74,9 @@ std::uint32_t __fastcall GameSetupDialog_TeamRow(std::uintptr_t, void*, std::uin
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 // ui/ui_list_selection.cpp
-std::uint32_t __fastcall CListView_GetCellUpDown(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
+std::uint32_t __fastcall CListView_GetCellUpDown(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column);
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
+msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 

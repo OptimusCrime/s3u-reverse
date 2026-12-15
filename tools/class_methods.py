@@ -212,7 +212,7 @@ for _control, _names in {
     "CDropdown": "OnFocusChanged Draw SetFlag1F OnResized Destroy",
     "CDialog": "Destroy OnKeyDown SetParent FillBackground",
     "CTextView": "Destroy FillBackground Draw OnResized",
-    "CEditControl": "OnLButtonDown Destroy OnFocusChanged ScrollToCursor Draw OnKeyDown OnChar",
+    "CEditControl": "OnLButtonDown Destroy OnFocusChanged Draw OnKeyDown OnChar",
     "CListView": "Draw FillBackground OnResized Destroy OnLButtonDown OnMessage13",
     "CListBox": "FillBackground OnResized Destroy Draw OnLButtonDown",
     "CImageButton": "OnMouseEnter OnMouseLeave Draw Destroy",

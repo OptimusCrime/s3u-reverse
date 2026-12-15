@@ -29,6 +29,7 @@
 
 #include "game/call.h"
 #include "game/tables.h"
+#include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -51,7 +52,7 @@ namespace s3re::game {
 // framework/framework_small.cpp
 std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
 // ui/ui_edit_text.cpp
-std::int32_t __fastcall CEditControl_ScrollToCursor(std::uintptr_t self, void*);
+std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*);
 
 namespace {
 
@@ -129,36 +130,36 @@ void AssignFromLocal(WString& text, WString& local) {
 
 // Purpose: Sets an edit field's (wide) text, cut to its maximum length, and
 // puts the cursor at the end.
-std::uint32_t __fastcall CEditControl_SetTextW(std::uintptr_t self, void*, const WString* text) {
-    WString& current = Field<WString>(self, kText);
+std::uint32_t __fastcall CEditControl_SetTextW(ui::CEditControl* self, void*, const WString* text) {
+    WString& current = Field<WString>(reinterpret_cast<std::uintptr_t>(self), kText);
     if (current.CompareChars(0, current.len, CharsOf(*text),
                                                               text->len) == 0) {
         return 0;
     }
     AssignSubstr(&current, text, 0, g_wstringNpos);
-    const std::uint32_t maximum = Field<std::uint32_t>(self, kMaxLength);
+    const std::uint32_t maximum = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), kMaxLength);
     if (current.len > maximum) {
         WString tail = EmptyLocal(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text)));
         AssignSubstr(&tail, &current, current.len - maximum, kWholeRest);
         AssignSubstr(&current, &tail, 0, g_wstringNpos);
         DestroyLocal(tail);
     }
-    Field<std::uint32_t>(self, kCursor) = current.len;
-    Field<std::uint32_t>(self, kFirstVisible) = 0;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), kCursor) = current.len;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), kFirstVisible) = 0;
     S3RE_CALL(kScrollToCursor, CEditControl_ScrollToCursor)(self, nullptr);
-    const std::uintptr_t element = ElementOf(self);
+    const std::uintptr_t element = ElementOf(reinterpret_cast<std::uintptr_t>(self));
     return Slot<Thiscall0>(element, kInvalidateSlot)(element, nullptr);
 }
 
 // Purpose: Sets how many characters an edit field takes (player names, the
 // logon dialog); a longer text keeps its last characters.
-void __fastcall CEditControl_SetMaxLength(std::uintptr_t self, void*, std::uint32_t n) {
-    std::uint32_t& maximum = Field<std::uint32_t>(self, kMaxLength);
+void __fastcall CEditControl_SetMaxLength(ui::CEditControl* self, void*, std::uint32_t n) {
+    std::uint32_t& maximum = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), kMaxLength);
     if (maximum == n) {
         return;
     }
     maximum = n;
-    WString& text = Field<WString>(self, kText);
+    WString& text = Field<WString>(reinterpret_cast<std::uintptr_t>(self), kText);
     if (text.len <= n) {
         return;
     }
@@ -168,11 +169,11 @@ void __fastcall CEditControl_SetMaxLength(std::uintptr_t self, void*, std::uint3
     DestroyLocal(tail);
 }
 
-using SetTextWFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const WString* text);
-using SetMaxLengthFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t n);
+using SetTextWFn = std::uint32_t(__fastcall*)(ui::CEditControl* self, void* edx, const WString* text);
+using SetMaxLengthFn = void(__fastcall*)(ui::CEditControl* self, void* edx, std::uint32_t n);
 
-S3RE_HOOK(0x00418d40, CEditControl_SetTextW, SetTextWFn, Original_CEditControl_SetTextW, CEditControl_SetTextW);
-S3RE_HOOK(0x00418e50, CEditControl_SetMaxLength, SetMaxLengthFn, Original_CEditControl_SetMaxLength,
+S3RE_HOOK(0x00418d40, CEditControl_SetTextW, decltype(&CEditControl_SetTextW), Original_CEditControl_SetTextW, CEditControl_SetTextW);
+S3RE_HOOK(0x00418e50, CEditControl_SetMaxLength, decltype(&CEditControl_SetMaxLength), Original_CEditControl_SetMaxLength,
           CEditControl_SetMaxLength);
 
 #if S3RE_WITH_TESTS
@@ -247,7 +248,7 @@ void CompareEdit(test::Context& ctx, const EditFns& ours, int cases) {
     auto setText = [](SetTextWFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             const std::size_t at = r.Chance(1, 8) ? kThis + kText : kOther;
-            return fn(base + kThis, nullptr, reinterpret_cast<const WString*>(base + at));
+            return fn(reinterpret_cast<ui::CEditControl*>(base + kThis), nullptr, reinterpret_cast<const WString*>(base + at));
         };
     };
     kit::Compare(ctx, "CEditControl::SetTextW", cases, &EditSetUp, setText(Original_CEditControl_SetTextW),
@@ -256,7 +257,7 @@ void CompareEdit(test::Context& ctx, const EditFns& ours, int cases) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t n =
                 r.Chance(1, 6) ? *reinterpret_cast<const std::uint32_t*>(base + kThis + kMaxLength) : r.Below(30);
-            fn(base + kThis, nullptr, n);
+            fn(reinterpret_cast<ui::CEditControl*>(base + kThis), nullptr, n);
             return 0u;
         };
     };
@@ -265,13 +266,13 @@ void CompareEdit(test::Context& ctx, const EditFns& ours, int cases) {
 }
 
 // Wrong: keeps the FIRST n characters.
-void __fastcall WrongEditSetMaxLength(std::uintptr_t self, void*, std::uint32_t n) {
-    std::uint32_t& maximum = Field<std::uint32_t>(self, kMaxLength);
+void __fastcall WrongEditSetMaxLength(ui::CEditControl* self, void*, std::uint32_t n) {
+    std::uint32_t& maximum = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), kMaxLength);
     if (maximum == n) {
         return;
     }
     maximum = n;
-    WString& text = Field<WString>(self, kText);
+    WString& text = Field<WString>(reinterpret_cast<std::uintptr_t>(self), kText);
     if (text.len > n) {
         WString head = EmptyLocal(n);
         AssignSubstr(&head, &text, 0, n);
@@ -281,10 +282,10 @@ void __fastcall WrongEditSetMaxLength(std::uintptr_t self, void*, std::uint32_t 
 }
 
 // Wrong: the cursor stays where it was.
-std::uint32_t __fastcall WrongEditSetTextW(std::uintptr_t self, void* edx, const WString* text) {
-    const std::uint32_t cursor = Field<std::uint32_t>(self, kCursor);
+std::uint32_t __fastcall WrongEditSetTextW(ui::CEditControl* self, void* edx, const WString* text) {
+    const std::uint32_t cursor = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), kCursor);
     const std::uint32_t eax = CEditControl_SetTextW(self, edx, text);
-    Field<std::uint32_t>(self, kCursor) = cursor;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), kCursor) = cursor;
     return eax;
 }
 

@@ -49,6 +49,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/debug_log.h"
+#include "game/ui/controls_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -70,7 +71,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
+msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -126,7 +127,7 @@ S3RE_CODE_CONSTANT std::uint32_t kClose = S3RE_CODE(0x0043aa30, CLogonStatusDial
 }  // namespace callee
 
 String* EditText(std::uintptr_t edit, String* result) {
-    return S3RE_CALL(callee::kEditGetText, CEditControl_GetText)(edit, nullptr, result);
+    return S3RE_CALL(callee::kEditGetText, CEditControl_GetText)(reinterpret_cast<ui::CEditControl*>(edit), nullptr, result);
 }
 
 template <typename T>

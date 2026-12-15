@@ -19,6 +19,7 @@
 
 #include "game/call.h"
 #include "game/tables.h"
+#include "game/ui/controls_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -51,26 +52,26 @@ msvc6::WString* EditText(std::uintptr_t self) {
 }  // namespace
 
 using GetTextFn = msvc6::String*(__fastcall*)(std::uintptr_t self, void* edx, msvc6::String* result);
-using GetTextWFn = msvc6::WString*(__fastcall*)(std::uintptr_t self, void* edx, msvc6::WString* result);
+using GetTextWFn = msvc6::WString*(__fastcall*)(ui::CEditControl* self, void* edx, msvc6::WString* result);
 
-msvc6::String* __fastcall CTextView_GetText(std::uintptr_t self, void* edx, msvc6::String* result);
-msvc6::WString* __fastcall CEditControl_GetTextW(std::uintptr_t self, void* edx, msvc6::WString* result);
-msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void* edx, msvc6::String* result);
+msvc6::String* __fastcall CTextView_GetText(ui::CTextView* self, void* edx, msvc6::String* result);
+msvc6::WString* __fastcall CEditControl_GetTextW(ui::CEditControl* self, void* edx, msvc6::WString* result);
+msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void* edx, msvc6::String* result);
 
-S3RE_HOOK(0x00420760, CTextView_GetText, GetTextFn, Original_CTextView_GetText, CTextView_GetText);
-S3RE_HOOK(0x00418bc0, CEditControl_GetTextW, GetTextWFn, Original_CEditControl_GetTextW, CEditControl_GetTextW);
-S3RE_HOOK(0x00418a10, CEditControl_GetText, GetTextFn, Original_CEditControl_GetText, CEditControl_GetText);
+S3RE_HOOK(0x00420760, CTextView_GetText, decltype(&CTextView_GetText), Original_CTextView_GetText, CTextView_GetText);
+S3RE_HOOK(0x00418bc0, CEditControl_GetTextW, decltype(&CEditControl_GetTextW), Original_CEditControl_GetTextW, CEditControl_GetTextW);
+S3RE_HOOK(0x00418a10, CEditControl_GetText, decltype(&CEditControl_GetText), Original_CEditControl_GetText, CEditControl_GetText);
 
 // Purpose: Returns a copy of a multi-line text view's text.
-msvc6::String* __fastcall CTextView_GetText(std::uintptr_t self, void* /*edx*/, msvc6::String* result) {
+msvc6::String* __fastcall CTextView_GetText(ui::CTextView* self, void* /*edx*/, msvc6::String* result) {
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::detail::Clear(result);
-    return msvc6::String_AssignSubstr(result, nullptr, TextViewText(self), 0, kAll);
+    return msvc6::String_AssignSubstr(result, nullptr, TextViewText(reinterpret_cast<std::uintptr_t>(self)), 0, kAll);
 }
 
 // Purpose: Returns a copy of an edit field's (16-bit) text.
-msvc6::WString* __fastcall CEditControl_GetTextW(std::uintptr_t self, void* /*edx*/, msvc6::WString* result) {
-    const msvc6::WString* text = EditText(self);
+msvc6::WString* __fastcall CEditControl_GetTextW(ui::CEditControl* self, void* /*edx*/, msvc6::WString* result) {
+    const msvc6::WString* text = EditText(reinterpret_cast<std::uintptr_t>(self));
     result->allocator = text->allocator;
     result->ptr = nullptr;
     result->len = 0;
@@ -80,9 +81,9 @@ msvc6::WString* __fastcall CEditControl_GetTextW(std::uintptr_t self, void* /*ed
 
 // Purpose: Returns an edit field's text as an 8-bit string (player names,
 // chat lines, savegame names).
-msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void* /*edx*/, msvc6::String* result) {
+msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void* /*edx*/, msvc6::String* result) {
     msvc6::String text;
-    S3RE_CALL(0x0060b6a0, WideToNarrowString)(&text, EditText(self));  // WideToNarrowString (ours)
+    S3RE_CALL(0x0060b6a0, WideToNarrowString)(&text, EditText(reinterpret_cast<std::uintptr_t>(self)));  // WideToNarrowString (ours)
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::detail::Clear(result);
     msvc6::String_AssignSubstr(result, nullptr, &text, 0, kAll);
@@ -173,7 +174,7 @@ void CompareGetText(test::Context& ctx, GetTextFn candidate, int cases) {
                 NarrowKit::Count(member) = 0xfe;  // too many copies to share
             }
             got[side] = reinterpret_cast<msvc6::String*>(results[side] + resultAt);
-            eax[side] = side == 0 ? Original_CTextView_GetText(self, nullptr, got[side])
+            eax[side] = side == 0 ? Original_CTextView_GetText(reinterpret_cast<ui::CTextView*>(self), nullptr, got[side])
                                   : candidate(self, nullptr, got[side]);
         }
         msvc6::String* ma = TextViewText(reinterpret_cast<std::uintptr_t>(objects[0]));
@@ -211,7 +212,7 @@ void CompareGetText(test::Context& ctx, GetTextFn candidate, int cases) {
 }
 
 msvc6::String* __fastcall WrongGetText(std::uintptr_t self, void* edx, msvc6::String* result) {
-    CTextView_GetText(self, edx, result);
+    CTextView_GetText(reinterpret_cast<ui::CTextView*>(self), edx, result);
     result->allocator = 0;  // wrong: not the address's low byte
     return result;
 }
@@ -248,8 +249,8 @@ void CompareGetTextW(test::Context& ctx, GetTextWFn candidate, int cases) {
                 WideKit::Count(member) = kCounts[kind];
             }
             got[side] = reinterpret_cast<msvc6::WString*>(results[side] + 8);
-            eax[side] = side == 0 ? Original_CEditControl_GetTextW(self, nullptr, got[side])
-                                  : candidate(self, nullptr, got[side]);
+            eax[side] = side == 0 ? Original_CEditControl_GetTextW(reinterpret_cast<ui::CEditControl*>(self), nullptr, got[side])
+                                  : candidate(reinterpret_cast<ui::CEditControl*>(self), nullptr, got[side]);
         }
         msvc6::WString* ma = EditText(reinterpret_cast<std::uintptr_t>(objects[0]));
         msvc6::WString* mb = EditText(reinterpret_cast<std::uintptr_t>(objects[1]));
@@ -274,7 +275,7 @@ void CompareGetTextW(test::Context& ctx, GetTextWFn candidate, int cases) {
     }
 }
 
-msvc6::WString* __fastcall WrongGetTextW(std::uintptr_t self, void* edx, msvc6::WString* result) {
+msvc6::WString* __fastcall WrongGetTextW(ui::CEditControl* self, void* edx, msvc6::WString* result) {
     CEditControl_GetTextW(self, edx, result);
     result->allocator ^= 1;  // wrong: not the member's allocator byte
     return result;
@@ -312,7 +313,7 @@ void CompareEditGetText(test::Context& ctx, GetTextFn candidate, int cases) {
             member->len = length;
             member->res = length;
             got[side] = reinterpret_cast<msvc6::String*>(results[side] + resultAt);
-            eax[side] = side == 0 ? Original_CEditControl_GetText(self, nullptr, got[side])
+            eax[side] = side == 0 ? Original_CEditControl_GetText(reinterpret_cast<ui::CEditControl*>(self), nullptr, got[side])
                                   : candidate(self, nullptr, got[side]);
         }
         bool same = S3RE_EXPECT(eax[0] == got[0] && eax[1] == got[1]) &&
@@ -337,7 +338,7 @@ void CompareEditGetText(test::Context& ctx, GetTextFn candidate, int cases) {
 }
 
 msvc6::String* __fastcall WrongEditGetText(std::uintptr_t self, void* edx, msvc6::String* result) {
-    CEditControl_GetText(self, edx, result);
+    CEditControl_GetText(reinterpret_cast<ui::CEditControl*>(self), edx, result);
     result->allocator = 0;  // wrong: not the address's low byte
     return result;
 }
@@ -345,9 +346,9 @@ msvc6::String* __fastcall WrongEditGetText(std::uintptr_t self, void* edx, msvc6
 }  // namespace
 
 S3RE_TEST(UiTextGetters_MatchOriginal) {
-    CompareGetText(ctx, &CTextView_GetText, 3000);
+    CompareGetText(ctx, reinterpret_cast<GetTextFn>(&CTextView_GetText), 3000);
     CompareGetTextW(ctx, &CEditControl_GetTextW, 3000);
-    CompareEditGetText(ctx, &CEditControl_GetText, 3000);
+    CompareEditGetText(ctx, reinterpret_cast<GetTextFn>(&CEditControl_GetText), 3000);
 }
 
 S3RE_TEST(UiTextGetters_EditGetTextDetectsWrongImplementation) {

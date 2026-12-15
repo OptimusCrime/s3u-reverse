@@ -54,6 +54,7 @@
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -228,82 +229,82 @@ std::uintptr_t ItemAt(std::uintptr_t vector, std::uint32_t index) {
 }  // namespace
 
 using SetItemsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t items);
-using AddItemFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t item, std::uint32_t scrollTo);
-using Set1Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using AddItemFn = std::uint32_t(__fastcall*)(ui::CListBox* self, void* edx, std::uintptr_t item, std::uint32_t scrollTo);
+using Set1Fn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, std::uint32_t a);
 using Set2Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // Purpose: Replaces a list box's items (map lists, player lists), dropping
 // the oldest beyond its maximum; clears the selection.
-std::uint32_t __fastcall CListBox_SetItems(std::uintptr_t self, void*, std::uintptr_t items) {
-    const std::uintptr_t vector = self + list_box::kItems;
-    Field<std::uint32_t>(self, list_box::kSelection) = kNoSelection;
+std::uint32_t __fastcall CListBox_SetItems(ui::CListBox* self, void*, std::uintptr_t items) {
+    const std::uintptr_t vector = reinterpret_cast<std::uintptr_t>(self) + list_box::kItems;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kSelection) = kNoSelection;
     if (vector != items) {
         AssignItems(vector, items);
     }
-    if (Field<std::uint32_t>(self, list_box::kMaxItems) != kNoMaximum) {
-        while (ItemCount(self) > Field<std::uint32_t>(self, list_box::kMaxItems)) {
+    if (Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kMaxItems) != kNoMaximum) {
+        while (ItemCount(reinterpret_cast<std::uintptr_t>(self)) > Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kMaxItems)) {
             const std::uint32_t length = Field<std::uint32_t>(vector, off::kVectorLength);
             if (length != 0) {
                 CallAt(kStringVectorRemoveAt)(vector, nullptr, FirstIndex(length));
             }
         }
     }
-    UpdateRange(self, 0);
-    return UpdateLayout(self);
+    UpdateRange(reinterpret_cast<std::uintptr_t>(self), 0);
+    return UpdateLayout(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Appends an item to a list box (chat lines, messages), dropping
 // the oldest beyond its maximum, and optionally scrolls it into view.
-std::uint32_t __fastcall CListBox_AddItem(std::uintptr_t self, void*, std::uintptr_t item, std::uint32_t scrollTo) {
-    const std::uintptr_t vector = self + list_box::kItems;
-    std::int32_t index = static_cast<std::int32_t>(ItemCount(self));
+std::uint32_t __fastcall CListBox_AddItem(ui::CListBox* self, void*, std::uintptr_t item, std::uint32_t scrollTo) {
+    const std::uintptr_t vector = reinterpret_cast<std::uintptr_t>(self) + list_box::kItems;
+    std::int32_t index = static_cast<std::int32_t>(ItemCount(reinterpret_cast<std::uintptr_t>(self)));
     S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
         reinterpret_cast<watcom::PtrVector*>(vector), nullptr, static_cast<std::uint32_t>(index),
         reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(item)));
-    const std::uint32_t maximum = Field<std::uint32_t>(self, list_box::kMaxItems);
-    if (maximum != kNoMaximum && ItemCount(self) > maximum) {
+    const std::uint32_t maximum = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kMaxItems);
+    if (maximum != kNoMaximum && ItemCount(reinterpret_cast<std::uintptr_t>(self)) > maximum) {
         RemoveFirstItem(vector);
         --index;
     }
-    UpdateRange(self, Field<std::uint32_t>(self, list_box::kPosition));
+    UpdateRange(reinterpret_cast<std::uintptr_t>(self), Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kPosition));
     if (static_cast<std::uint8_t>(scrollTo) != 0) {
-        const std::int32_t position = Field<std::int32_t>(self, list_box::kPosition);
-        const std::int32_t page = Field<std::int32_t>(self, list_box::kPage);
+        const std::int32_t position = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kPosition);
+        const std::int32_t page = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kPage);
         const auto end = static_cast<std::int32_t>(static_cast<std::uint32_t>(position) + static_cast<std::uint32_t>(page));
         if (index < position || index >= end) {
             const std::int32_t margin = page > kScrollMargin ? kScrollMargin : page;
             const auto target =
                 static_cast<std::int32_t>(static_cast<std::uint32_t>(index) - static_cast<std::uint32_t>(margin));
-            CallAt(kListBoxScrollTo)(self, nullptr, target < 0 ? 0u : static_cast<std::uint32_t>(target));
+            CallAt(kListBoxScrollTo)(reinterpret_cast<std::uintptr_t>(self), nullptr, target < 0 ? 0u : static_cast<std::uint32_t>(target));
         }
     }
-    return UpdateLayout(self);
+    return UpdateLayout(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: Selects an entry of a dropdown (map size, race, ...) and shows it
 // in its field.
-std::uint32_t __fastcall CDropdown_SetSelection(std::uintptr_t self, void*, std::uint32_t index) {
-    auto* list = reinterpret_cast<ui::CListBox*>(self + dropdown::kListBox);
+std::uint32_t __fastcall CDropdown_SetSelection(CDropdown* self, void*, std::uint32_t index) {
+    auto* list = reinterpret_cast<ui::CListBox*>(reinterpret_cast<std::uintptr_t>(self) + dropdown::kListBox);
     list->SetSelection(index, 1);
     const std::uint32_t selection = list->GetSelection();
     const std::uintptr_t items = list->GetItems();
     const std::uint32_t i = InlineIndex(items, static_cast<std::int32_t>(selection), kStringVectorResize, Resize::kBare);
-    return CallAt(kEditSetText)(self + dropdown::kEdit, nullptr, static_cast<std::uint32_t>(ItemAt(items, i)));
+    return CallAt(kEditSetText)(reinterpret_cast<std::uintptr_t>(self) + dropdown::kEdit, nullptr, static_cast<std::uint32_t>(ItemAt(items, i)));
 }
 
 // Purpose: Fills a dropdown's list and shows its first entry (or nothing).
-std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uintptr_t items) {
-    const std::uintptr_t list = self + dropdown::kListBox;
+std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items) {
+    const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + dropdown::kListBox;
     CallAt(kListBoxSetItems)(list, nullptr, static_cast<std::uint32_t>(items));
-    Field<std::uint32_t>(self, dropdown::kListRectB) = static_cast<std::uint32_t>(self + dropdown::kListRectBValue);
-    Field<std::uint32_t>(self, dropdown::kListRectA) = static_cast<std::uint32_t>(self + dropdown::kListRectAValue);
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), dropdown::kListRectB) = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + dropdown::kListRectBValue);
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), dropdown::kListRectA) = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + dropdown::kListRectAValue);
     const std::uint32_t count = Field<std::uint32_t>(items, off::kVectorLength);
-    const std::uintptr_t element = VirtualBase(self, off::kElementVbPtr);
+    const std::uintptr_t element = VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kElementVbPtr);
     if (count != 0) {
         const std::uint32_t height = CallAt(kGetLineHeight)(element, nullptr, kLineHeightFont);
-        Field<std::uint32_t>(self, dropdown::kListHeight) = height * count;
+        Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), dropdown::kListHeight) = height * count;
         const std::uint32_t first = InlineIndex(items, 0, kStringVectorResize, Resize::kBare);
-        CallAt(kEditSetText)(self + dropdown::kEdit, nullptr, static_cast<std::uint32_t>(ItemAt(items, first)));
+        CallAt(kEditSetText)(reinterpret_cast<std::uintptr_t>(self) + dropdown::kEdit, nullptr, static_cast<std::uint32_t>(ItemAt(items, first)));
         return reinterpret_cast<ui::CListBox*>(list)->SetSelection(0, 1);
     }
     String empty{};
@@ -311,10 +312,10 @@ std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uin
     // the empty allocator share the argument's stack slot).
     empty.allocator = static_cast<std::uint8_t>(items);
     BuildString(&empty, texts::kEmpty.c_str());
-    CallAt(kEditSetText)(self + dropdown::kEdit, nullptr, Address(&empty));
+    CallAt(kEditSetText)(reinterpret_cast<std::uintptr_t>(self) + dropdown::kEdit, nullptr, Address(&empty));
     reinterpret_cast<msvc6::String*>(Address(&empty))->Destroy();
-    const std::uint32_t height = CallAt(kGetLineHeight)(VirtualBase(self, off::kElementVbPtr), nullptr, kLineHeightFont);
-    Field<std::uint32_t>(self, dropdown::kListHeight) = height * kEmptyListLines;
+    const std::uint32_t height = CallAt(kGetLineHeight)(VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kElementVbPtr), nullptr, kLineHeightFont);
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), dropdown::kListHeight) = height * kEmptyListLines;
     return height;
 }
 
@@ -332,10 +333,10 @@ std::uint32_t __fastcall CProgressBar_SetProgress(std::uintptr_t self, void*, st
                                                               argument);
 }
 
-S3RE_HOOK(0x0041f0f0, CListBox_SetItems, SetItemsFn, Original_CListBox_SetItems, CListBox_SetItems);
-S3RE_HOOK(0x0041f250, CListBox_AddItem, AddItemFn, Original_CListBox_AddItem, CListBox_AddItem);
-S3RE_HOOK(0x00422120, CDropdown_SetSelection, Set1Fn, Original_CDropdown_SetSelection, CDropdown_SetSelection);
-S3RE_HOOK(0x004221d0, CDropdown_SetItems, SetItemsFn, Original_CDropdown_SetItems, CDropdown_SetItems);
+S3RE_HOOK(0x0041f0f0, CListBox_SetItems, decltype(&CListBox_SetItems), Original_CListBox_SetItems, CListBox_SetItems);
+S3RE_HOOK(0x0041f250, CListBox_AddItem, decltype(&CListBox_AddItem), Original_CListBox_AddItem, CListBox_AddItem);
+S3RE_HOOK(0x00422120, CDropdown_SetSelection, decltype(&CDropdown_SetSelection), Original_CDropdown_SetSelection, CDropdown_SetSelection);
+S3RE_HOOK(0x004221d0, CDropdown_SetItems, decltype(&CDropdown_SetItems), Original_CDropdown_SetItems, CDropdown_SetItems);
 S3RE_HOOK(0x00423160, CProgressBar_SetProgress, Set2Fn, Original_CProgressBar_SetProgress, CProgressBar_SetProgress);
 
 #if S3RE_WITH_TESTS
@@ -455,10 +456,10 @@ std::uint32_t __fastcall EditSetTextStub(std::uint32_t self, void*, const String
 }
 
 struct Members {
-    SetItemsFn setItems = &CListBox_SetItems;
+    SetItemsFn setItems = reinterpret_cast<SetItemsFn>(&CListBox_SetItems);
     AddItemFn addItem = &CListBox_AddItem;
     Set1Fn select = &CDropdown_SetSelection;
-    SetItemsFn dropdownItems = &CDropdown_SetItems;
+    SetItemsFn dropdownItems = reinterpret_cast<SetItemsFn>(&CDropdown_SetItems);
     Set2Fn progress = &CProgressBar_SetProgress;
 };
 
@@ -478,7 +479,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             ctx, "ListBoxSetItems", cases, ListBox,
             [](std::uintptr_t base, test::Rng& r) {
                 const std::size_t from = r.Chance(1, 6) ? kThis + list_box::kItems : kItems;
-                return Original_CListBox_SetItems(base + kThis, nullptr, base + from);
+                return Original_CListBox_SetItems(reinterpret_cast<ui::CListBox*>(base + kThis), nullptr, base + from);
             },
             [&](std::uintptr_t base, test::Rng& r) {
                 const std::size_t from = r.Chance(1, 6) ? kThis + list_box::kItems : kItems;
@@ -489,11 +490,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             ctx, "ListBoxAddItem", cases, ListBox,
             [](std::uintptr_t base, test::Rng& r) {
                 const std::uint32_t scroll = r.Chance(1, 3) ? 0 : r.Next32() | 1;
-                return Original_CListBox_AddItem(base + kThis, nullptr, base + 0x2800, scroll);
+                return Original_CListBox_AddItem(reinterpret_cast<ui::CListBox*>(base + kThis), nullptr, base + 0x2800, scroll);
             },
             [&](std::uintptr_t base, test::Rng& r) {
                 const std::uint32_t scroll = r.Chance(1, 3) ? 0 : r.Next32() | 1;
-                return ours.addItem(base + kThis, nullptr, base + 0x2800, scroll);
+                return ours.addItem(reinterpret_cast<ui::CListBox*>(base + kThis), nullptr, base + 0x2800, scroll);
             },
             0xffffffffu, &Effect);
     }
@@ -509,15 +510,15 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         kit::Compare(
             ctx, "DropdownSetSelection", cases, Dropdown,
             [](std::uintptr_t base, test::Rng& r) {
-                return Original_CDropdown_SetSelection(base + kThis, nullptr, r.Next32());
+                return Original_CDropdown_SetSelection(reinterpret_cast<CDropdown*>(base + kThis), nullptr, r.Next32());
             },
-            [&](std::uintptr_t base, test::Rng& r) { return ours.select(base + kThis, nullptr, r.Next32()); },
+            [&](std::uintptr_t base, test::Rng& r) { return ours.select(reinterpret_cast<CDropdown*>(base + kThis), nullptr, r.Next32()); },
             0xffffffffu, &Effect);
         // The empty string argument of SetText lives on the stack: its
         // fields are recorded, not its address.
         kit::Compare(
             ctx, "DropdownSetItems", cases, Dropdown,
-            [](std::uintptr_t base, test::Rng&) { return Original_CDropdown_SetItems(base + kThis, nullptr, base + kItems); },
+            [](std::uintptr_t base, test::Rng&) { return Original_CDropdown_SetItems(reinterpret_cast<CDropdown*>(base + kThis), nullptr, base + kItems); },
             [&](std::uintptr_t base, test::Rng&) { return ours.dropdownItems(base + kThis, nullptr, base + kItems); },
             0xffffffffu, &Effect);
     }
@@ -543,21 +544,21 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 // empty list two lines high; value and maximum swapped.
 std::uint32_t __fastcall WrongSetItems(std::uintptr_t self, void* edx, std::uintptr_t items) {
     const std::uint32_t selection = Field<std::uint32_t>(self, list_box::kSelection);
-    const std::uint32_t eax = CListBox_SetItems(self, edx, items);
+    const std::uint32_t eax = CListBox_SetItems(reinterpret_cast<ui::CListBox*>(self), edx, items);
     Field<std::uint32_t>(self, list_box::kSelection) = selection;
     return eax;
 }
-std::uint32_t __fastcall WrongAddItem(std::uintptr_t self, void* edx, std::uintptr_t item, std::uint32_t scrollTo) {
-    Field<std::uint32_t>(self, list_box::kPage) ^= 1;
+std::uint32_t __fastcall WrongAddItem(ui::CListBox* self, void* edx, std::uintptr_t item, std::uint32_t scrollTo) {
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kPage) ^= 1;
     const std::uint32_t eax = CListBox_AddItem(self, edx, item, scrollTo);
-    Field<std::uint32_t>(self, list_box::kPage) ^= 1;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), list_box::kPage) ^= 1;
     return eax;
 }
-std::uint32_t __fastcall WrongSelect(std::uintptr_t self, void* edx, std::uint32_t index) {
-    return CDropdown_SetSelection(self, edx, index + 1);
+std::uint32_t __fastcall WrongSelect(CDropdown* self, void* edx, std::uint32_t index) {
+    return CDropdown_SetSelection(reinterpret_cast<CDropdown*>(self), edx, index + 1);
 }
 std::uint32_t __fastcall WrongDropdownItems(std::uintptr_t self, void* edx, std::uintptr_t items) {
-    const std::uint32_t eax = CDropdown_SetItems(self, edx, items);
+    const std::uint32_t eax = CDropdown_SetItems(reinterpret_cast<CDropdown*>(self), edx, items);
     Field<std::uint32_t>(self, dropdown::kListHeight) += 1;
     return eax;
 }

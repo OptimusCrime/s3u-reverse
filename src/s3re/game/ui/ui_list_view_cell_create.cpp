@@ -52,6 +52,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
+#include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/ui_captions.h"
 #include "game/ui/member_test_kit.h"
@@ -220,35 +221,35 @@ std::uint32_t FinishControl(std::uintptr_t self, std::uint32_t control, std::uin
 
 // Purpose: Creates the control of one list view cell (by its column's type),
 // places it and adds it to its line.
-void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column) {
-    const RECT& client = Field<RECT>(self, off::kClientRect);
+void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
+    const RECT& client = Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect);
     RECT rect;
     if (column == 0) {
         rect.left = client.left;
     } else {
-        const std::uintptr_t previous = ColumnChecked(self, column - 1);
-        rect.left = Field<LONG>(ColumnChecked(self, column - 1), off::kColumnWidth) +
+        const std::uintptr_t previous = ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column - 1);
+        rect.left = Field<LONG>(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column - 1), off::kColumnWidth) +
                     Field<LONG>(previous, off::kColumnX);
     }
-    rect.right = Field<LONG>(ColumnChecked(self, column), off::kColumnWidth) + rect.left;
+    rect.right = Field<LONG>(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column), off::kColumnWidth) + rect.left;
     if (line == 0) {
         rect.top = client.top;
     } else {
-        const std::uintptr_t previous = LineChecked(self, line - 1);
-        rect.top = Field<LONG>(LineChecked(self, line - 1), off::kLineHeight) + Field<LONG>(previous, off::kLineY);
+        const std::uintptr_t previous = LineChecked(reinterpret_cast<std::uintptr_t>(self), line - 1);
+        rect.top = Field<LONG>(LineChecked(reinterpret_cast<std::uintptr_t>(self), line - 1), off::kLineHeight) + Field<LONG>(previous, off::kLineY);
     }
-    rect.bottom = Field<LONG>(LineChecked(self, line), off::kLineHeight) + rect.top;
+    rect.bottom = Field<LONG>(LineChecked(reinterpret_cast<std::uintptr_t>(self), line), off::kLineHeight) + rect.top;
     const std::uint32_t r = Address(&rect);
 
     std::uint32_t cell = 0;
-    switch (Field<std::uint32_t>(ColumnChecked(self, column), off::kColumnType)) {
+    switch (Field<std::uint32_t>(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column), off::kColumnType)) {
     case kStaticTextColumn: {
         const std::uint32_t block = NewBlock(kStaticTextBytes);
         std::uint32_t text = 0;
         if (block != 0) {
             String caption;
             MakeCaption(&caption, block);
-            const std::uint32_t font = ColumnField(ColumnChecked(self, column), kColumnImage);
+            const std::uint32_t font = ColumnField(ColumnChecked(reinterpret_cast<std::uintptr_t>(self), column), kColumnImage);
             text = ConstructGuarded(block, {kStaticTextConstruct, 3, {r, Address(&caption), font}}, &caption);
             DestroyCaption(&caption);
         }
@@ -283,20 +284,20 @@ void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t l
             ThrowOutOfMemory(texts::kLpEdit.c_str(), kEditLine);
         }
         Slot<Thiscall1>(edit, kSetEnabledSlot)(edit, nullptr, 1);
-        cell = FinishControl(self, edit, column);
+        cell = FinishControl(reinterpret_cast<std::uintptr_t>(self), edit, column);
         break;
     }
     case kImageButtonColumn: {
         const std::uint32_t block = NewBlock(kImageButtonBytes);
         std::uint32_t button = 0;
         if (block != 0) {
-            const std::uint32_t image = ColumnField(ColumnOrdered(self, column), kColumnImage);
+            const std::uint32_t image = ColumnField(ColumnOrdered(reinterpret_cast<std::uintptr_t>(self), column), kColumnImage);
             button = ConstructGuarded(block, {kImageButtonConstruct, 7, {r, image, kNone, 0, 1, kNone, 1}}, nullptr);
         }
         if (button == 0) {
             ThrowOutOfMemory(texts::kLpButton.c_str(), kImageButtonLine);
         }
-        cell = FinishControl(self, button, column);
+        cell = FinishControl(reinterpret_cast<std::uintptr_t>(self), button, column);
         break;
     }
     case kTextImageButtonColumn: {
@@ -305,7 +306,7 @@ void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t l
         if (block != 0) {
             String caption;
             MakeCaption(&caption, column);
-            const std::uint32_t image = ColumnField(ColumnOrdered(self, column), kColumnImage);
+            const std::uint32_t image = ColumnField(ColumnOrdered(reinterpret_cast<std::uintptr_t>(self), column), kColumnImage);
             button = ConstructGuarded(
                 block, {kTextButtonConstruct, 5, {r, Address(&caption), image, kTextButtonStyle, 1}}, &caption);
             DestroyCaption(&caption);
@@ -313,7 +314,7 @@ void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t l
         if (button == 0) {
             ThrowOutOfMemory(texts::kLpButton.c_str(), kTextButtonLine);
         }
-        cell = FinishControl(self, button, column);
+        cell = FinishControl(reinterpret_cast<std::uintptr_t>(self), button, column);
         break;
     }
     case kStaticFrameColumn:
@@ -326,8 +327,8 @@ void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t l
         if (upDown == 0) {
             ThrowOutOfMemory(texts::kLpUpDown.c_str(), kUpDownLine);
         }
-        Field<std::uint32_t>(upDown, kUpDownListener) = static_cast<std::uint32_t>(self + kCellCallback);
-        SetTooltip(upDown, ColumnField(ColumnBare(self, column), kColumnTooltip));
+        Field<std::uint32_t>(upDown, kUpDownListener) = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + kCellCallback);
+        SetTooltip(upDown, ColumnField(ColumnBare(reinterpret_cast<std::uintptr_t>(self), column), kColumnTooltip));
         const std::uintptr_t element = VirtualBase(upDown, off::kElementVbPtr);
         SetFlag1F(element);
         cell = static_cast<std::uint32_t>(element);
@@ -353,14 +354,14 @@ void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t l
         break;
     }
 
-    *reinterpret_cast<volatile std::uint32_t*>(static_cast<std::uintptr_t>(CellSlot(self, CellKey(line, column)))) =
+    *reinterpret_cast<volatile std::uint32_t*>(static_cast<std::uintptr_t>(CellSlot(reinterpret_cast<std::uintptr_t>(self), CellKey(line, column)))) =
         cell;
-    const auto group = Field<std::uint32_t>(LineBare(self, line), off::kLineGroup);
+    const auto group = Field<std::uint32_t>(LineBare(reinterpret_cast<std::uintptr_t>(self), line), off::kLineGroup);
     Slot<Thiscall1>(group, kAddChildSlot)(group, nullptr, cell);
 }
 
-using CreateCellFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column);
-S3RE_HOOK(0x00425ca0, CListView_CreateCell, CreateCellFn, Original_CListView_CreateCell, CListView_CreateCell);
+using CreateCellFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column);
+S3RE_HOOK(0x00425ca0, CListView_CreateCell, decltype(&CListView_CreateCell), Original_CListView_CreateCell, CListView_CreateCell);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -484,21 +485,21 @@ void Compare(test::Context& ctx, CreateCellFn ours, int cases) {
         ctx, "CreateCell", cases, ListView,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t line = r.Below(5);
-            Original_CListView_CreateCell(base + kThis, nullptr, line, r.Below(5));
+            Original_CListView_CreateCell(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, line, r.Below(5));
             return 0u;
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t line = r.Below(5);
-            ours(base + kThis, nullptr, line, r.Below(5));
+            ours(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, line, r.Below(5));
             return 0u;
         },
         0, &Effect);
 }
 
-void __fastcall WrongCreate(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column) {
-    Field<LONG>(self, off::kClientRect) += 1;  // one pixel more to the right in column 0
+void __fastcall WrongCreate(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column) {
+    Field<LONG>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect) += 1;  // one pixel more to the right in column 0
     CListView_CreateCell(self, edx, line, column);
-    Field<LONG>(self, off::kClientRect) -= 1;
+    Field<LONG>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect) -= 1;
 }
 
 }  // namespace

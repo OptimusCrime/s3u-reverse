@@ -112,7 +112,7 @@ std::uint32_t __cdecl Dialog_Surface();
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
 // ui/ui_edit_text.cpp
-std::int32_t __fastcall CEditControl_ScrollToCursor(std::uintptr_t self, void*);
+std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*);
 
 namespace {
 
@@ -286,7 +286,7 @@ void NotifyChange(std::uintptr_t self) {
 
 // ScrollToCursor and Invalidate; Invalidate's EAX.
 std::uint32_t Refresh(std::uintptr_t self) {
-    S3RE_CALL(kScrollToCursor, CEditControl_ScrollToCursor)(self + ed::kControl, nullptr);
+    S3RE_CALL(kScrollToCursor, CEditControl_ScrollToCursor)(reinterpret_cast<ui::CEditControl*>(self + ed::kControl), nullptr);
     const std::uintptr_t element = Element(self);
     const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(element);
     return reinterpret_cast<InvalidateFn>(vtable[ui::element_slot::kInvalidate / 4])(element, nullptr);
@@ -377,7 +377,7 @@ std::int32_t FittingChars(HDC dc, std::uintptr_t control, std::int32_t width, st
 
 // Purpose: Scrolls the edit control's text so that the cursor is visible,
 // in steps of three characters.
-std::int32_t __fastcall CEditControl_ScrollToCursor(std::uintptr_t self, void*) {
+std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
     using namespace ui::gdi;
     HDC dc = nullptr;
     Surface* surface = reinterpret_cast<Surface*>(S3RE_CALL(kDialogSurface, Dialog_Surface)());
@@ -386,19 +386,19 @@ std::int32_t __fastcall CEditControl_ScrollToCursor(std::uintptr_t self, void*) 
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineEditFont, 1);
     }
-    auto& first = Field<std::int32_t>(self, sc::kFirstVisible);
-    const auto cursor = [self] { return Field<std::int32_t>(self, sc::kCursor); };
+    auto& first = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), sc::kFirstVisible);
+    const auto cursor = [self] { return Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), sc::kCursor); };
     if (first > cursor()) {
         const std::int32_t back = cursor() - kScrollStep;
         first = back < 0 ? 0 : back;
     }
-    if (Field<WString>(self, sc::kText).len == 0) {
+    if (Field<WString>(reinterpret_cast<std::uintptr_t>(self), sc::kText).len == 0) {
         first = 0;
     } else {
         // The element rect's width (the element less 4: the vbtable offset is
         // added to `this`, not to the vbptr).
-        const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(self + sc::kVbPtr);
-        const std::uintptr_t elementLess4 = self + vbtable[1];
+        const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(reinterpret_cast<std::uintptr_t>(self) + sc::kVbPtr);
+        const std::uintptr_t elementLess4 = reinterpret_cast<std::uintptr_t>(self) + vbtable[1];
         bool again = true;
         while (again) {
             WString visible;
@@ -408,7 +408,7 @@ std::int32_t __fastcall CEditControl_ScrollToCursor(std::uintptr_t self, void*) 
             draw.allocator = 0;
             UnwindDestroy<msvc6::String> drawGuard{&draw, &DestroyNarrow};
             const std::int32_t width = Field<std::int32_t>(elementLess4, 0x14) - Field<std::int32_t>(elementLess4, 0xc);
-            const std::int32_t fit = FittingChars(dc, self, width, static_cast<std::uint32_t>(first), &visible, &draw);
+            const std::int32_t fit = FittingChars(dc, reinterpret_cast<std::uintptr_t>(self), width, static_cast<std::uint32_t>(first), &visible, &draw);
             const std::int32_t at = cursor();
             std::int32_t distance = at - first;
             distance = distance < 0 ? -distance : distance;
@@ -611,8 +611,7 @@ using OnKeyDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, K
 using EditDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* area,
                                               std::uint32_t b);
 S3RE_HOOK(0x00419b80, CEditControl_Draw, EditDrawFn, Original_CEditControl_Draw, CEditControl_Draw);
-using ScrollToCursorHookFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx);
-S3RE_HOOK(0x00419630, CEditControl_ScrollToCursor, ScrollToCursorHookFn, Original_CEditControl_ScrollToCursor,
+S3RE_HOOK(0x00419630, CEditControl_ScrollToCursor, decltype(&CEditControl_ScrollToCursor), Original_CEditControl_ScrollToCursor,
           CEditControl_ScrollToCursor);
 S3RE_HOOK(0x00419280, CEditControl_OnChar, OnKeyDownFn, Original_CEditControl_OnChar, CEditControl_OnChar);
 S3RE_HOOK(0x00418fe0, CEditControl_OnKeyDown, OnKeyDownFn, Original_CEditControl_OnKeyDown,

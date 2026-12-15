@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 std::uintptr_t __fastcall CGroupControl_Construct(std::uintptr_t self, void* edx, RECT rect, std::uint32_t mostDerived);
-void __fastcall CGroupControl_SetEnabled(std::uintptr_t self, void* edx, std::uint32_t enabled);
+void __fastcall CGroupControl_SetEnabled(s3re::game::ui::CGroupControl* self, void* edx, std::uint32_t enabled);
 
 }  // namespace s3re::game
 
@@ -21,7 +21,7 @@ __forceinline std::uintptr_t CGroupControl::Construct(RECT rect, std::uint32_t m
     return S3RE_CALL(0x0041a5a0, s3re::game::CGroupControl_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, rect, mostDerived);
 }
 __forceinline void CGroupControl::SetEnabled(std::uint32_t enabled) {
-    return S3RE_CALL(0x0041a680, s3re::game::CGroupControl_SetEnabled)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, enabled);
+    return S3RE_CALL(0x0041a680, s3re::game::CGroupControl_SetEnabled)(this, nullptr, enabled);
 }
 
 }  // namespace s3re::game::ui

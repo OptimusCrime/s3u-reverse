@@ -30,6 +30,7 @@
 #include "watcom/ptr_vector.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -56,9 +57,9 @@ namespace s3re::game {
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 // ui/ui_dialog_setters.cpp
 // ui/ui_dropdown_text.cpp
-std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
+std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, std::uint32_t text);
 // ui/ui_edit_setters.cpp
-std::uint32_t __fastcall CEditControl_SetTextW(std::uintptr_t self, void*, const msvc6::WString* text);
+std::uint32_t __fastcall CEditControl_SetTextW(ui::CEditControl* self, void*, const msvc6::WString* text);
 
 namespace {
 
@@ -137,18 +138,18 @@ std::uint32_t StringIndex(std::uintptr_t vector, std::int32_t index) {
 
 }  // namespace
 
-using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t text);
-using OnListSelectFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t list,
+using SetTextFn = std::uint32_t(__fastcall*)(ui::CEditControl* self, void* edx, std::uint32_t text);
+using OnListSelectFn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, std::uint32_t list,
                                                   std::uint32_t index);
 
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
-std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text) {
+std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, std::uint32_t text) {
     using DeleteFn = std::uint32_t(__cdecl*)(void* block);
     WideLocal wide;  // filled by NarrowToWideString
     const std::uint32_t widened = reinterpret_cast<std::uint32_t>(S3RE_CALL(kNarrowToWide, NarrowToWideString)(
         reinterpret_cast<msvc6::WString*>(&wide), reinterpret_cast<const msvc6::String*>(text)));
     std::uint32_t result =
-        reinterpret_cast<ui::CEditControl*>(self)->SetTextW(reinterpret_cast<const msvc6::WString*>(widened));
+        self->SetTextW(reinterpret_cast<const msvc6::WString*>(widened));
     // ~wstring, inlined.
     if (wide.buffer != nullptr) {
         const std::uint8_t count = wide.buffer[-1];
@@ -164,27 +165,28 @@ std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::u
 
 // Purpose: A dropdown's handler for a pick from its list: closes the list,
 // shows the picked text and tells the dropdown's listener.
-std::uint32_t __fastcall CDropdown_OnListSelect(std::uintptr_t self, void*, std::uint32_t /*list*/,
+std::uint32_t __fastcall CDropdown_OnListSelect(CDropdown* self, void*, std::uint32_t /*list*/,
                                                 std::uint32_t index) {
-    const std::uintptr_t listBox = self + off::kListBox;  // a member: never null
-    const std::uintptr_t listElement = listBox == 0 ? 0 : VirtualBase(self, off::kListBoxVbPtr);
-    const std::uintptr_t group = self + off::kGroup;
+    const std::uintptr_t listBox = reinterpret_cast<std::uintptr_t>(self) + off::kListBox;  // a member: never null
+    const std::uintptr_t listElement = listBox == 0 ? 0 : VirtualBase(reinterpret_cast<std::uintptr_t>(self), off::kListBoxVbPtr);
+    const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + off::kGroup;
     Slot<Thiscall1>(group, ui::group_slot::kRemoveChild)(group, nullptr, static_cast<std::uint32_t>(listElement));
-    Field<std::uint8_t>(self, off::kOpen) = 0;
+    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kOpen) = 0;
     const std::uintptr_t items = reinterpret_cast<ui::CListBox*>(listBox)->GetItems();
     const std::uint32_t i = StringIndex(items, static_cast<std::int32_t>(index));
     const std::uint32_t item = Field<std::uint32_t>(items, 8) + i * kStringBytes;
-    const std::uint32_t result = reinterpret_cast<ui::CEditControl*>(self + off::kEdit)->SetText(item);
-    const std::uintptr_t listener = Field<std::uint32_t>(self, off::kListener);
+    const std::uint32_t result =
+        reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + off::kEdit)->SetText(item);
+    const std::uintptr_t listener = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListener);
     if (listener == 0) {
         return result;
     }
-    const std::uintptr_t element = self == 0 ? 0 : VirtualBase(self, 4);  // a null `this` is dead
+    const std::uintptr_t element = self == 0 ? 0 : VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4);  // a null `this` is dead
     return Slot<Thiscall2>(listener, 0)(listener, nullptr, static_cast<std::uint32_t>(element), index);
 }
 
-S3RE_HOOK(0x00418b40, CEditControl_SetText, SetTextFn, Original_CEditControl_SetText, CEditControl_SetText);
-S3RE_HOOK(0x00422670, CDropdown_OnListSelect, OnListSelectFn, Original_CDropdown_OnListSelect, CDropdown_OnListSelect);
+S3RE_HOOK(0x00418b40, CEditControl_SetText, decltype(&CEditControl_SetText), Original_CEditControl_SetText, CEditControl_SetText);
+S3RE_HOOK(0x00422670, CDropdown_OnListSelect, decltype(&CDropdown_OnListSelect), Original_CDropdown_OnListSelect, CDropdown_OnListSelect);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -247,10 +249,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "EditSetText", cases, [](test::Rng&, std::uint8_t*) {},
         [](std::uintptr_t base, test::Rng& r) {
-            return Original_CEditControl_SetText(base + kThis, nullptr, static_cast<std::uint32_t>(base + r.Below(64)));
+            return Original_CEditControl_SetText(reinterpret_cast<ui::CEditControl*>(base + kThis), nullptr, static_cast<std::uint32_t>(base + r.Below(64)));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return ours.setText(base + kThis, nullptr, static_cast<std::uint32_t>(base + r.Below(64)));
+            return ours.setText(reinterpret_cast<ui::CEditControl*>(base + kThis), nullptr, static_cast<std::uint32_t>(base + r.Below(64)));
         },
         0xffffffffu, &Effect);
     // OnListSelect: the group and the listener with fake vtables (the
@@ -278,18 +280,18 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         },
         [](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t list = r.Next32();
-            return Original_CDropdown_OnListSelect(base + kThis, nullptr, list,
+            return Original_CDropdown_OnListSelect(reinterpret_cast<CDropdown*>(base + kThis), nullptr, list,
                                                    static_cast<std::uint32_t>(r.Chance(1, 8) ? r.Next32() : r.Range(-2, 7)));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t list = r.Next32();
-            return ours.select(base + kThis, nullptr, list,
+            return ours.select(reinterpret_cast<CDropdown*>(base + kThis), nullptr, list,
                                static_cast<std::uint32_t>(r.Chance(1, 8) ? r.Next32() : r.Range(-2, 7)));
         },
         0xffffffffu, &Effect);
 }
 
-std::uint32_t __fastcall WrongSetText(std::uintptr_t self, void* edx, std::uint32_t text) {
+std::uint32_t __fastcall WrongSetText(ui::CEditControl* self, void* edx, std::uint32_t text) {
     WideLocal wide;
     const std::uint32_t widened = reinterpret_cast<std::uint32_t>(S3RE_CALL(kNarrowToWide, NarrowToWideString)(
         reinterpret_cast<msvc6::WString*>(&wide), reinterpret_cast<const msvc6::String*>(text)));
@@ -297,10 +299,10 @@ std::uint32_t __fastcall WrongSetText(std::uintptr_t self, void* edx, std::uint3
     return S3RE_CALL(kEditSetTextW, CEditControl_SetTextW)(self, nullptr,
                                                            reinterpret_cast<const msvc6::WString*>(widened));  // the local leaks
 }
-std::uint32_t __fastcall WrongSelect(std::uintptr_t self, void* edx, std::uint32_t list, std::uint32_t index) {
-    Field<std::uint8_t>(self, off::kOpen) = 1;
-    const std::uint32_t result = CDropdown_OnListSelect(self, edx, list, index);
-    Field<std::uint8_t>(self, off::kOpen) = 1;  // stays open
+std::uint32_t __fastcall WrongSelect(CDropdown* self, void* edx, std::uint32_t list, std::uint32_t index) {
+    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kOpen) = 1;
+    const std::uint32_t result = CDropdown_OnListSelect(reinterpret_cast<CDropdown*>(self), edx, list, index);
+    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kOpen) = 1;  // stays open
     return result;
 }
 

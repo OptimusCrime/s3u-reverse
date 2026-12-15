@@ -11,8 +11,8 @@
 namespace s3re::game {
 
 std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived);
-std::uint32_t __fastcall CImageButton_SetGfxFile(std::uintptr_t self, void* edx, std::uint32_t file);
-std::uint32_t __fastcall CImageButton_SetImages(std::uintptr_t self, void* edx, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
+std::uint32_t __fastcall CImageButton_SetGfxFile(s3re::game::ui::CImageButton* self, void* edx, std::uint32_t file);
+std::uint32_t __fastcall CImageButton_SetImages(s3re::game::ui::CImageButton* self, void* edx, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
 
 }  // namespace s3re::game
 
@@ -22,10 +22,10 @@ __forceinline std::uintptr_t CImageButton::Construct(const RECT* rect, std::uint
     return S3RE_CALL(0x0041abe0, s3re::game::CImageButton_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, rect, toggle, file, normal, pressed, hover, mostDerived);
 }
 __forceinline std::uint32_t CImageButton::SetGfxFile(std::uint32_t file) {
-    return S3RE_CALL(0x0041acb0, s3re::game::CImageButton_SetGfxFile)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, file);
+    return S3RE_CALL(0x0041acb0, s3re::game::CImageButton_SetGfxFile)(this, nullptr, file);
 }
 __forceinline std::uint32_t CImageButton::SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover) {
-    return S3RE_CALL(0x0041acc0, s3re::game::CImageButton_SetImages)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, file, normal, pressed, hover);
+    return S3RE_CALL(0x0041acc0, s3re::game::CImageButton_SetImages)(this, nullptr, file, normal, pressed, hover);
 }
 
 }  // namespace s3re::game::ui

@@ -8,6 +8,7 @@
 // allocator byte is uninitialized in some checks). Dialog::Font / Color,
 // CScreenElement::ReleaseDC and GetClippedDC run for real.
 
+#include "game/ui/controls_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/ui_message_views.h"
 #include "game/ui/screen_element_layout.h"
@@ -30,7 +31,7 @@ std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void* edx, std::
                                          std::uint32_t b);
 std::int32_t __fastcall Dialog_GetLineHeight(void* self, void* edx, std::uint32_t unused);
 std::int32_t __fastcall DirectX_CSurface_ReleaseDC(ui::gdi::Surface* self, void* edx, HDC dc);
-std::int32_t __fastcall CTextView_Reflow(std::uintptr_t self, void* edx);
+std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void* edx);
 std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
                                        std::uint32_t b);
 std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* clip,
@@ -40,7 +41,7 @@ using OnKeyDownFn = decltype(&CEditControl_OnKeyDown);
 extern OnKeyDownFn Original_CEditControl_OnKeyDown;
 std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void* edx, KeyMessage message);
 extern OnKeyDownFn Original_CEditControl_OnChar;
-std::int32_t __fastcall CEditControl_ScrollToCursor(std::uintptr_t self, void* edx);
+std::int32_t __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void* edx);
 using ScrollToCursorFn = decltype(&CEditControl_ScrollToCursor);
 extern ScrollToCursorFn Original_CEditControl_ScrollToCursor;
 std::uint32_t __fastcall CEditControl_Draw(std::uintptr_t self, void* edx, std::uint32_t surface, const RECT* area,
@@ -518,7 +519,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
     auto reflow = [](ReflowFn fn) {
         return [fn](std::uintptr_t base, test::Rng& args) {
             const std::uint32_t eax = WithFakes(args, [&] {
-                return static_cast<std::uint32_t>(fn(base + kit::kThis, nullptr));
+                return static_cast<std::uint32_t>(fn(reinterpret_cast<ui::CTextView*>(base + kit::kThis), nullptr));
             });
             CanonicalText(base);
             return eax;
@@ -568,7 +569,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
 
     auto scroll = [](ScrollToCursorFn fn) {
         return [fn](std::uintptr_t base, test::Rng& args) {
-            return WithFakes(args, [&] { return static_cast<std::uint32_t>(fn(base + kit::kThis, nullptr)); });
+            return WithFakes(args, [&] { return static_cast<std::uint32_t>(fn(reinterpret_cast<ui::CEditControl*>(base + kit::kThis), nullptr)); });
         };
     };
     auto editDraw = [](EditDrawFn fn) {
@@ -654,7 +655,7 @@ std::uint32_t __fastcall WrongOnChar(std::uintptr_t self, void* edx, KeyMessage 
 std::int32_t __fastcall WrongScrollToCursor(std::uintptr_t self, void* edx) {
     auto& cursor = *reinterpret_cast<std::int32_t*>(self + 0x60);
     cursor += 1;  // scrolls to the character after the cursor
-    const std::int32_t result = CEditControl_ScrollToCursor(self, edx);
+    const std::int32_t result = CEditControl_ScrollToCursor(reinterpret_cast<ui::CEditControl*>(self), edx);
     cursor -= 1;
     return result;
 }
@@ -673,7 +674,7 @@ std::int32_t __fastcall WrongReflow(std::uintptr_t self, void* edx) {
     if (limit != -1) {
         limit += 1;  // one line more allowed
     }
-    CTextView_Reflow(self, edx);
+    CTextView_Reflow(reinterpret_cast<ui::CTextView*>(self), edx);
     limit = saved;
     return saved;
 }
@@ -693,13 +694,13 @@ S3RE_TEST(UiTextDraws_ComparisonDetectsWrongImplementation) {
         {"CStaticText::Draw", [](Functions& f) { f.staticTextDraw = &WrongStaticTextDraw; }},
         {"Dialog::GetLineHeight", [](Functions& f) { f.getLineHeight = &WrongGetLineHeight; }},
         {"DirectX::CSurface::ReleaseDC", [](Functions& f) { f.surfaceReleaseDC = &WrongSurfaceReleaseDC; }},
-        {"CTextView::Reflow", [](Functions& f) { f.reflow = &WrongReflow; }},
+        {"CTextView::Reflow", [](Functions& f) { f.reflow = reinterpret_cast<ReflowFn>(&WrongReflow); }},
         {"CTextView::Draw", [](Functions& f) { f.textViewDraw = &WrongTextViewDraw; }},
         {"CListBox::Draw", [](Functions& f) { f.listBoxDraw = &WrongListBoxDraw; }},
         {"CTextButton::Draw", [](Functions& f) { f.textButtonDraw = &WrongTextButtonDraw; }},
         {"CEditControl::OnKeyDown", [](Functions& f) { f.onKeyDown = &WrongOnKeyDown; }},
         {"CEditControl::OnChar", [](Functions& f) { f.onChar = &WrongOnChar; }},
-        {"CEditControl::ScrollToCursor", [](Functions& f) { f.scrollToCursor = &WrongScrollToCursor; }},
+        {"CEditControl::ScrollToCursor", [](Functions& f) { f.scrollToCursor = reinterpret_cast<ScrollToCursorFn>(&WrongScrollToCursor); }},
         {"CEditControl::Draw", [](Functions& f) { f.editDraw = &WrongEditDraw; }},
     };
     for (const auto& wrong : kWrong) {

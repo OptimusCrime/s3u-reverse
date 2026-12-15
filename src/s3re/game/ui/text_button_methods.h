@@ -12,8 +12,8 @@ namespace s3re::game {
 
 std::uintptr_t __fastcall CTextButton_Construct(std::uintptr_t self, void* edx, const RECT* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
 std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
-std::uint32_t __fastcall CTextButton_SetStyle(std::uintptr_t self, void* edx, std::uint32_t style);
-std::uint32_t __fastcall CTextButton_SetText(std::uintptr_t self, void* edx, const s3re::msvc6::String* text);
+std::uint32_t __fastcall CTextButton_SetStyle(s3re::game::ui::CTextButton* self, void* edx, std::uint32_t style);
+std::uint32_t __fastcall CTextButton_SetText(s3re::game::ui::CTextButton* self, void* edx, const s3re::msvc6::String* text);
 
 }  // namespace s3re::game
 
@@ -26,10 +26,10 @@ __forceinline std::uintptr_t CTextButton::ConstructTextId(const RECT* rect, std:
     return S3RE_CALL(0x0041b640, s3re::game::CTextButton_ConstructTextId)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, rect, textId, toggle, file, mostDerived);
 }
 __forceinline std::uint32_t CTextButton::SetStyle(std::uint32_t style) {
-    return S3RE_CALL(0x0041b960, s3re::game::CTextButton_SetStyle)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, style);
+    return S3RE_CALL(0x0041b960, s3re::game::CTextButton_SetStyle)(this, nullptr, style);
 }
 __forceinline std::uint32_t CTextButton::SetText(const s3re::msvc6::String* text) {
-    return S3RE_CALL(0x0041b810, s3re::game::CTextButton_SetText)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, text);
+    return S3RE_CALL(0x0041b810, s3re::game::CTextButton_SetText)(this, nullptr, text);
 }
 
 }  // namespace s3re::game::ui

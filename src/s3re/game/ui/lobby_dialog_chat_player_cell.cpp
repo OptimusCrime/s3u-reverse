@@ -69,10 +69,10 @@ namespace s3re::game {
 // net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);
 // ui/ui_dropdown_text.cpp
-std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
+std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, std::uint32_t text);
 // ui/ui_list_selection.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
+msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 

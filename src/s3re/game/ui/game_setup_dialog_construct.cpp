@@ -70,6 +70,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -163,7 +164,7 @@ std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RE
 // ui/ui_group_children.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uintptr_t items);
+std::uint32_t __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items);
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_columns.cpp
 // ui/ui_static_text.cpp

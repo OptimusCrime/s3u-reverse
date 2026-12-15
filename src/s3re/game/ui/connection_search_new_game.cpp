@@ -71,10 +71,10 @@ void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void*, std::uint32_t providerIndex,
                                                                const msvc6::String* address);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListBox_GetSelection(std::uintptr_t self, void*);
+std::uint32_t __fastcall CListBox_GetSelection(ui::CListBox* self, void*);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
+msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 

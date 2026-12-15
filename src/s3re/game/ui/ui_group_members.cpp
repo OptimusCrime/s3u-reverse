@@ -100,7 +100,7 @@ void NoOp();
 std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CListBox_UpdateLayout(std::uintptr_t self, void*);
+std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void*);
 
 namespace {
 
@@ -160,8 +160,8 @@ std::uint32_t FindChild(std::uintptr_t vector, std::uint32_t value) {
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* edx, std::uint32_t show,
                                                std::uint32_t child);
-std::uint32_t __fastcall CListBox_UpdateLayout(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CListBox_Clear(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* edx);
+std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
 std::uintptr_t __fastcall CColumn_ConstructDefault(std::uintptr_t self, void* edx);
 std::uintptr_t __fastcall CLine_ConstructDefault(std::uintptr_t self, void* edx);
@@ -180,8 +180,8 @@ using SetParentFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, s
 
 S3RE_HOOK(0x00416da0, CScreenGroup_Destroy, Thiscall0Fn, Original_CScreenGroup_Destroy, CScreenGroup_Destroy);
 S3RE_HOOK(0x00417090, CScreenGroup_ShowChild, decltype(&CScreenGroup_ShowChild), Original_CScreenGroup_ShowChild, CScreenGroup_ShowChild);
-S3RE_HOOK(0x0041f550, CListBox_UpdateLayout, Thiscall0Fn, Original_CListBox_UpdateLayout, CListBox_UpdateLayout);
-S3RE_HOOK(0x0041f1e0, CListBox_Clear, Thiscall0Fn, Original_CListBox_Clear, CListBox_Clear);
+S3RE_HOOK(0x0041f550, CListBox_UpdateLayout, decltype(&CListBox_UpdateLayout), Original_CListBox_UpdateLayout, CListBox_UpdateLayout);
+S3RE_HOOK(0x0041f1e0, CListBox_Clear, decltype(&CListBox_Clear), Original_CListBox_Clear, CListBox_Clear);
 S3RE_HOOK(0x004204d0, CListBox_OnResized, OnResizedFn, Original_CListBox_OnResized, CListBox_OnResized);
 S3RE_HOOK(0x004274a0, CColumn_ConstructDefault, ConstructFn, Original_CColumn_ConstructDefault,
           CColumn_ConstructDefault);
@@ -265,42 +265,42 @@ std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* /*
 
 // Purpose: Lays out a list box: the text area inside its frame, with the
 // scroll bar shown only when the items don't fit.
-std::uint32_t __fastcall CListBox_UpdateLayout(std::uintptr_t self, void* /*edx*/) {
-    const auto scrollBar = static_cast<std::uint32_t>(ElementThrough(self + 0xc4));
-    const std::uintptr_t group = self + 0x38;
-    if (Field<watcom::PtrVector>(self, 0x44).length != 0 && FindChild(self + 0x44, scrollBar) != 0) {
+std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/) {
+    const auto scrollBar = static_cast<std::uint32_t>(ElementThrough(reinterpret_cast<std::uintptr_t>(self) + 0xc4));
+    const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + 0x38;
+    if (Field<watcom::PtrVector>(reinterpret_cast<std::uintptr_t>(self), 0x44).length != 0 && FindChild(reinterpret_cast<std::uintptr_t>(self) + 0x44, scrollBar) != 0) {
         reinterpret_cast<Thiscall1>(VirtualAt(group, ui::group_slot::kRemoveChild))(group, nullptr, scrollBar);
     }
     // The element's rectangle (through the vbptr +4, re-read per field as
     // the original does).
     auto elementRect = [self](std::int32_t field) {
-        const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(Field<std::uint32_t>(self, 4))[1];
-        return Field<std::int32_t>(self, displacement + 4 + 8 + field);
+        const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 4))[1];
+        return Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), displacement + 4 + 8 + field);
     };
     const bool scrollBarShown =
-        Field<std::uint8_t>(self, 0x3f1) != 0 && Field<std::uint32_t>(self, 0x434) > Field<std::uint32_t>(self, 0x414);
-    Field<std::int32_t>(self, 0x3fc) = elementRect(0) + kTextInset;
-    Field<std::int32_t>(self, 0x400) = elementRect(4) + kTextInset;
-    Field<std::int32_t>(self, 0x404) = elementRect(8) - (scrollBarShown ? kScrollBarSpace : kTextInset);
-    Field<std::int32_t>(self, 0x408) = elementRect(12) - kTextInset;
+        Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), 0x3f1) != 0 && Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 0x434) > Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 0x414);
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x3fc) = elementRect(0) + kTextInset;
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x400) = elementRect(4) + kTextInset;
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x404) = elementRect(8) - (scrollBarShown ? kScrollBarSpace : kTextInset);
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x408) = elementRect(12) - kTextInset;
     if (scrollBarShown) {
         return reinterpret_cast<Thiscall1>(VirtualAt(group, ui::group_slot::kAddChild))(group, nullptr, scrollBar);
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<const std::int32_t*>(Field<std::uint32_t>(self, 4))[1]);
+    return static_cast<std::uint32_t>(reinterpret_cast<const std::int32_t*>(Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 4))[1]);
 }
 
 // Purpose: Removes all items of a list box.
-std::uint32_t __fastcall CListBox_Clear(std::uintptr_t self, void* /*edx*/) {
-    Field<std::int32_t>(self, 0x418) = -1;  // no selection
-    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(self + 0x420),
+std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* /*edx*/) {
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x418) = -1;  // no selection
+    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(reinterpret_cast<std::uintptr_t>(self) + 0x420),
                                                                 nullptr, 0);
-    Field<std::uint32_t>(self, 0x434) = 0;
-    if (Field<std::uint8_t>(self, 0x3f0) == 0) {
-        Field<std::uint32_t>(self, 0x40c) = Field<std::uint32_t>(self, 0x434);
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 0x434) = 0;
+    if (Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), 0x3f0) == 0) {
+        Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 0x40c) = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), 0x434);
     }
-    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<ScrollBarFields*>(self + 0xc0), nullptr, 0,
-                                                     Field<std::int32_t>(self, 0x40c), Field<std::int32_t>(self, 0x414));
-    return reinterpret_cast<ui::CListBox*>(self)->UpdateLayout();
+    S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<ScrollBarFields*>(reinterpret_cast<std::uintptr_t>(self) + 0xc0), nullptr, 0,
+                                                     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x40c), Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x414));
+    return self->UpdateLayout();
 }
 
 // Purpose: Reacts to a list box's new size: how many lines fit, then the
@@ -547,8 +547,8 @@ std::uint32_t Fixed(CGameData*, std::uint32_t self, const std::uint32_t* args) {
 struct Members {
     Thiscall0Fn groupDestroy = &CScreenGroup_Destroy;
     ShowChildFn showChild = &CScreenGroup_ShowChild;
-    Thiscall0Fn updateLayout = &CListBox_UpdateLayout;
-    Thiscall0Fn listClear = &CListBox_Clear;
+    Thiscall0Fn updateLayout = reinterpret_cast<Thiscall0Fn>(&CListBox_UpdateLayout);
+    Thiscall0Fn listClear = reinterpret_cast<Thiscall0Fn>(&CListBox_Clear);
     OnResizedFn listResized = &CListBox_OnResized;
     ConstructFn columnConstruct = &CColumn_ConstructDefault;
     ConstructFn lineConstruct = &CLine_ConstructDefault;
@@ -646,13 +646,13 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
     ok &= CompareCases(
         ctx, "CListBox::UpdateLayout", cases, listSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t) {
-            return original ? Original_CListBox_UpdateLayout(self, nullptr) : ours.updateLayout(self, nullptr);
+            return original ? Original_CListBox_UpdateLayout(reinterpret_cast<ui::CListBox*>(self), nullptr) : ours.updateLayout(self, nullptr);
         },
         NoStubs);
     ok &= CompareCases(
         ctx, "CListBox::Clear", cases, listSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t) {
-            return original ? Original_CListBox_Clear(self, nullptr) : ours.listClear(self, nullptr);
+            return original ? Original_CListBox_Clear(reinterpret_cast<ui::CListBox*>(self), nullptr) : ours.listClear(self, nullptr);
         },
         [](test::CalleeStubs& stubs) {
             stubs.Install<1, kStringVectorResize>(&Fixed);
@@ -794,7 +794,7 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 // Wrong versions for the harness check.
 std::uint32_t __fastcall WrongUpdateLayout(std::uintptr_t self, void* edx) {
-    const std::uint32_t eax = CListBox_UpdateLayout(self, edx);
+    const std::uint32_t eax = CListBox_UpdateLayout(reinterpret_cast<ui::CListBox*>(self), edx);
     Field<std::int32_t>(self, 0x404) += Field<std::uint32_t>(self, 0x434) == Field<std::uint32_t>(self, 0x414) ? 1 : 0;
     return eax;
 }

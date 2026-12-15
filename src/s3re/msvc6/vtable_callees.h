@@ -12,8 +12,10 @@
 #include "game/net/net_session_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/sound/sound_layout.h"
+#include "game/ui/controls_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/ui/ui_message.h"
 #include "game/ui/ui_message_views.h"
 #include <windows.h>
@@ -130,14 +132,14 @@ std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*,
 std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(void* self, void*, void* link);  // 0x5b7ff0 game/framework/win32_app_destructors.cpp
 void __stdcall WCIsvSListBase_ListDelete(std::uint32_t link);  // 0x428300 game/ui/ui_control_members.cpp
 std::uint32_t __fastcall CControl_SetEnabled(s3re::game::ui::CControl* self, void*, std::uint32_t enabled);  // 0x418810 game/ui/ui_control_members.cpp
-void __fastcall CGroupControl_SetEnabled(std::uintptr_t self, void*, std::uint32_t enabled);  // 0x41a680 game/ui/ui_dialog_focus.cpp
+void __fastcall CGroupControl_SetEnabled(ui::CGroupControl* self, void*, std::uint32_t enabled);  // 0x41a680 game/ui/ui_dialog_focus.cpp
 std::int32_t __fastcall CStaticText_Draw(s3re::game::ui::CStaticText* self, void*, std::uint32_t surface, const RECT* clip, std::uint32_t);  // 0x41ca70 game/ui/ui_text_draws.cpp
 std::uint32_t __fastcall CStaticImage_Draw(std::uintptr_t self, void*, std::uintptr_t surface, const RECT* clip, std::uint32_t b);  // 0x41d7d0 game/ui/ui_image_draws.cpp
 std::uint32_t __fastcall CStaticFrame_Draw(std::uintptr_t self, void*, std::uintptr_t surface, const RECT* clip, std::uint32_t b);  // 0x41d9e0 game/ui/ui_image_draws.cpp
 std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(std::uintptr_t self, void*, std::uintptr_t surface, const RECT* clip, std::uint32_t b);  // 0x41dbe0 game/ui/ui_image_draws.cpp
 std::uint32_t __fastcall CStaticSurface_Draw(s3re::game::StaticSurface* self, void*, std::uint32_t surface, std::uint32_t, std::uint32_t);  // 0x41df40 game/ui/ui_gdi_members.cpp
 std::uint32_t __fastcall CFunctor2_Invoke(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);  // 0x4281a0 game/ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CDropdown_SetEnabled(std::uintptr_t self, void*, std::uint32_t enabled);  // 0x422460 game/ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CDropdown_SetEnabled(CDropdown* self, void*, std::uint32_t enabled);  // 0x422460 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall SkipListUInt_DestroyNode(std::uintptr_t self, void*, std::uint32_t node, std::uint32_t level);  // 0x4a8f10 game/net/net_session_small.cpp
 std::uint32_t __fastcall WCSkipListBase_insert(std::uintptr_t self, void*, std::uint32_t link);  // 0x428180 game/ui/ui_dialog_setters.cpp
 std::uint32_t __stdcall CColumnVector_BaseEquivalent(std::uint32_t a, std::uint32_t b);  // 0x427fc0 game/ui/ui_control_members.cpp

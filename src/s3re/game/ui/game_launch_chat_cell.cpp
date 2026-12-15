@@ -73,9 +73,9 @@ std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);
 DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);
 // ui/ui_edit_setters.cpp
 // ui/ui_list_selection.cpp
-std::uint32_t __fastcall CListView_GetCellEdit(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
+std::uint32_t __fastcall CListView_GetCellEdit(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column);
 // ui/ui_text_getters.cpp
-msvc6::WString* __fastcall CEditControl_GetTextW(std::uintptr_t self, void*, msvc6::WString* result);
+msvc6::WString* __fastcall CEditControl_GetTextW(ui::CEditControl* self, void*, msvc6::WString* result);
 
 namespace {
 

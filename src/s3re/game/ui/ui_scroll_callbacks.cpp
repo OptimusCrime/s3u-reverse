@@ -111,23 +111,23 @@ std::uint32_t __fastcall CVScrollBar_OnButtonClicked(std::uintptr_t self, void*,
 
 // Purpose: A list box follows its scroll bar: the new first visible item,
 // its listener told, redrawn.
-std::uint32_t __fastcall CListBox_OnScrollBarMoved(std::uintptr_t self, void*, std::uint32_t, std::uint32_t position) {
-    return OnScrolled(self, kListBoxPosition, kListBoxListener, position);
+std::uint32_t __fastcall CListBox_OnScrollBarMoved(ui::CListBox* self, void*, std::uint32_t, std::uint32_t position) {
+    return OnScrolled(reinterpret_cast<std::uintptr_t>(self), kListBoxPosition, kListBoxListener, position);
 }
 
 // Purpose: A text view follows its scroll bar: the new first visible line,
 // its listener told, redrawn.
-std::uint32_t __fastcall CTextView_OnScrollBarMoved(std::uintptr_t self, void*, std::uint32_t, std::uint32_t line) {
-    return OnScrolled(self, kTextViewFirstLine, kTextViewListener, line);
+std::uint32_t __fastcall CTextView_OnScrollBarMoved(ui::CTextView* self, void*, std::uint32_t, std::uint32_t line) {
+    return OnScrolled(reinterpret_cast<std::uintptr_t>(self), kTextViewFirstLine, kTextViewListener, line);
 }
 
 // Purpose: A list view follows its scroll bar: the new top line, the lines
 // and cells laid out again, its listener told.
-std::uint32_t __fastcall CListView_OnScrollBarMoved(std::uintptr_t self, void*, std::uint32_t, std::uint32_t top) {
-    Field<std::uint32_t>(self, off::kTopLine) = top;
-    reinterpret_cast<ui::CListView*>(self)->LayoutLines();
-    const std::uint32_t laidOut = reinterpret_cast<ui::CListView*>(self)->LayoutCells();
-    return Notify(self, off::kScrollListener, Field<std::uint32_t>(self, off::kTopLine), laidOut);
+std::uint32_t __fastcall CListView_OnScrollBarMoved(ui::CListView* self, void*, std::uint32_t, std::uint32_t top) {
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTopLine) = top;
+    self->LayoutLines();
+    const std::uint32_t laidOut = self->LayoutCells();
+    return Notify(reinterpret_cast<std::uintptr_t>(self), off::kScrollListener, Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTopLine), laidOut);
 }
 
 using ButtonClickedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
@@ -136,11 +136,11 @@ using ScrolledFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, st
 
 S3RE_HOOK(0x0041e410, CVScrollBar_OnButtonClicked, ButtonClickedFn, Original_CVScrollBar_OnButtonClicked,
           CVScrollBar_OnButtonClicked);
-S3RE_HOOK(0x0041f6b0, CListBox_OnScrollBarMoved, ScrolledFn, Original_CListBox_OnScrollBarMoved,
+S3RE_HOOK(0x0041f6b0, CListBox_OnScrollBarMoved, decltype(&CListBox_OnScrollBarMoved), Original_CListBox_OnScrollBarMoved,
           CListBox_OnScrollBarMoved);
-S3RE_HOOK(0x00421260, CTextView_OnScrollBarMoved, ScrolledFn, Original_CTextView_OnScrollBarMoved,
+S3RE_HOOK(0x00421260, CTextView_OnScrollBarMoved, decltype(&CTextView_OnScrollBarMoved), Original_CTextView_OnScrollBarMoved,
           CTextView_OnScrollBarMoved);
-S3RE_HOOK(0x004271e0, CListView_OnScrollBarMoved, ScrolledFn, Original_CListView_OnScrollBarMoved,
+S3RE_HOOK(0x004271e0, CListView_OnScrollBarMoved, decltype(&CListView_OnScrollBarMoved), Original_CListView_OnScrollBarMoved,
           CListView_OnScrollBarMoved);
 
 #if S3RE_WITH_TESTS
@@ -193,17 +193,17 @@ void SetUp(test::Rng& r, std::uint8_t* b) {
 
 struct Members {
     ButtonClickedFn clicked = &CVScrollBar_OnButtonClicked;
-    ScrolledFn listBox = &CListBox_OnScrollBarMoved;
-    ScrolledFn textView = &CTextView_OnScrollBarMoved;
-    ScrolledFn listView = &CListView_OnScrollBarMoved;
+    ScrolledFn listBox = reinterpret_cast<ScrolledFn>(&CListBox_OnScrollBarMoved);
+    ScrolledFn textView = reinterpret_cast<ScrolledFn>(&CTextView_OnScrollBarMoved);
+    ScrolledFn listView = reinterpret_cast<ScrolledFn>(&CListView_OnScrollBarMoved);
 };
 
 Members OriginalMembers() {
     Members m;
     m.clicked = Original_CVScrollBar_OnButtonClicked;
-    m.listBox = Original_CListBox_OnScrollBarMoved;
-    m.textView = Original_CTextView_OnScrollBarMoved;
-    m.listView = Original_CListView_OnScrollBarMoved;
+    m.listBox = reinterpret_cast<ScrolledFn>(Original_CListBox_OnScrollBarMoved);
+    m.textView = reinterpret_cast<ScrolledFn>(Original_CTextView_OnScrollBarMoved);
+    m.listView = reinterpret_cast<ScrolledFn>(Original_CListView_OnScrollBarMoved);
     return m;
 }
 
@@ -249,7 +249,7 @@ std::uint32_t __fastcall WrongListBox(std::uintptr_t self, void*, std::uint32_t,
     return Invalidate(self);
 }
 std::uint32_t __fastcall WrongTextView(std::uintptr_t self, void* edx, std::uint32_t sender, std::uint32_t line) {
-    return CListBox_OnScrollBarMoved(self, edx, sender, line);
+    return CListBox_OnScrollBarMoved(reinterpret_cast<ui::CListBox*>(self), edx, sender, line);
 }
 std::uint32_t __fastcall WrongListView(std::uintptr_t self, void*, std::uint32_t, std::uint32_t top) {
     Field<std::uint32_t>(self, off::kTopLine) = top;

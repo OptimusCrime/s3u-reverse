@@ -87,7 +87,7 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
 // ui/ui_dialog_fonts.cpp
 std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*);
+std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*);
 // ui/ui_group_children.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_columns.cpp

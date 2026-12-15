@@ -90,28 +90,28 @@ bool PastShownLines(std::uintptr_t self) {
 
 }  // namespace
 
-using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const String* text);
-using AppendLineFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const String* line,
+using SetTextFn = std::uint32_t(__fastcall*)(ui::CTextView* self, void* edx, const String* text);
+using AppendLineFn = std::uint32_t(__fastcall*)(ui::CTextView* self, void* edx, const String* line,
                                                 std::uint32_t scroll);
 
 // Purpose: Replaces a text view's text (briefings, descriptions) and shows
 // its end when that is out of view.
-std::uint32_t __fastcall CTextView_SetText(std::uintptr_t self, void*, const String* text) {
-    msvc6::String_AssignSubstr(&Field<String>(self, text_view::kText), nullptr, text, 0, msvc6::detail::Npos());
-    ReflowAndRange(self);
-    if (WrappedSub(Get(self, text_view::kLineCount), kEndMargin) < Get(self, text_view::kFirstLine) ||
-        PastShownLines(self)) {
-        ScrollToEnd(self);
+std::uint32_t __fastcall CTextView_SetText(ui::CTextView* self, void*, const String* text) {
+    msvc6::String_AssignSubstr(&Field<String>(reinterpret_cast<std::uintptr_t>(self), text_view::kText), nullptr, text, 0, msvc6::detail::Npos());
+    ReflowAndRange(reinterpret_cast<std::uintptr_t>(self));
+    if (WrappedSub(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount), kEndMargin) < Get(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine) ||
+        PastShownLines(reinterpret_cast<std::uintptr_t>(self))) {
+        ScrollToEnd(reinterpret_cast<std::uintptr_t>(self));
     }
-    return reinterpret_cast<ui::CTextView*>(self)->UpdateLayout();
+    return self->UpdateLayout();
 }
 
 // Purpose: Appends a line to a text view (the lobby chat) and keeps
 // following the end when it was shown.
-std::uint32_t __fastcall CTextView_AppendLine(std::uintptr_t self, void*, const String* line, std::uint32_t scroll) {
-    const bool endShown = WrappedSub(Get(self, text_view::kLineCount), Get(self, text_view::kFirstLine)) <
-                          Get(self, text_view::kShownLines);
-    String& text = Field<String>(self, text_view::kText);
+std::uint32_t __fastcall CTextView_AppendLine(ui::CTextView* self, void*, const String* line, std::uint32_t scroll) {
+    const bool endShown = WrappedSub(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount), Get(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine)) <
+                          Get(reinterpret_cast<std::uintptr_t>(self), text_view::kShownLines);
+    String& text = Field<String>(reinterpret_cast<std::uintptr_t>(self), text_view::kText);
     String joined{};
     msvc6::String_ConcatString(&joined, &text, line);
     String withSeparator{};
@@ -119,18 +119,18 @@ std::uint32_t __fastcall CTextView_AppendLine(std::uintptr_t self, void*, const 
     msvc6::String_AssignSubstr(&text, nullptr, &withSeparator, 0, msvc6::detail::Npos());
     msvc6::String_Destroy(&withSeparator, nullptr);
     msvc6::String_Destroy(&joined, nullptr);
-    ReflowAndRange(self);
+    ReflowAndRange(reinterpret_cast<std::uintptr_t>(self));
     if (static_cast<std::uint8_t>(scroll) != 0 && endShown) {
-        if (WrappedSub(Get(self, text_view::kLineCount), Get(self, text_view::kFirstLine)) < kEndMargin ||
-            PastShownLines(self)) {
-            ScrollToEnd(self);
+        if (WrappedSub(Get(reinterpret_cast<std::uintptr_t>(self), text_view::kLineCount), Get(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine)) < kEndMargin ||
+            PastShownLines(reinterpret_cast<std::uintptr_t>(self))) {
+            ScrollToEnd(reinterpret_cast<std::uintptr_t>(self));
         }
     }
-    return reinterpret_cast<ui::CTextView*>(self)->UpdateLayout();
+    return self->UpdateLayout();
 }
 
-S3RE_HOOK(0x00420890, CTextView_SetText, SetTextFn, Original_CTextView_SetText, CTextView_SetText);
-S3RE_HOOK(0x00420a40, CTextView_AppendLine, AppendLineFn, Original_CTextView_AppendLine, CTextView_AppendLine);
+S3RE_HOOK(0x00420890, CTextView_SetText, decltype(&CTextView_SetText), Original_CTextView_SetText, CTextView_SetText);
+S3RE_HOOK(0x00420a40, CTextView_AppendLine, decltype(&CTextView_AppendLine), Original_CTextView_AppendLine, CTextView_AppendLine);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -220,10 +220,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "TextViewSetText", cases, SetUp,
         [&](std::uintptr_t base, test::Rng& r) {
-            return Original_CTextView_SetText(base + kThis, nullptr, pick(base, r));
+            return Original_CTextView_SetText(reinterpret_cast<ui::CTextView*>(base + kThis), nullptr, pick(base, r));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return ours.setText(base + kThis, nullptr, pick(base, r));
+            return ours.setText(reinterpret_cast<ui::CTextView*>(base + kThis), nullptr, pick(base, r));
         },
         0xffffffffu, &Effect);
     kit::Compare(
@@ -231,23 +231,23 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             const String* line = pick(base, r);
             const std::uint32_t scroll = r.Chance(1, 3) ? 0 : r.Next32() | 1;
-            return Original_CTextView_AppendLine(base + kThis, nullptr, line, scroll);
+            return Original_CTextView_AppendLine(reinterpret_cast<ui::CTextView*>(base + kThis), nullptr, line, scroll);
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const String* line = pick(base, r);
             const std::uint32_t scroll = r.Chance(1, 3) ? 0 : r.Next32() | 1;
-            return ours.append(base + kThis, nullptr, line, scroll);
+            return ours.append(reinterpret_cast<ui::CTextView*>(base + kThis), nullptr, line, scroll);
         },
         0xffffffffu, &Effect);
 }
 
-std::uint32_t __fastcall WrongSetText(std::uintptr_t self, void* edx, const String* text) {
-    Field<std::int32_t>(self, text_view::kFirstLine) += 1;
+std::uint32_t __fastcall WrongSetText(ui::CTextView* self, void* edx, const String* text) {
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine) += 1;
     const std::uint32_t eax = CTextView_SetText(self, edx, text);
-    Field<std::int32_t>(self, text_view::kFirstLine) -= 1;
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), text_view::kFirstLine) -= 1;
     return eax;
 }
-std::uint32_t __fastcall WrongAppend(std::uintptr_t self, void* edx, const String* line, std::uint32_t scroll) {
+std::uint32_t __fastcall WrongAppend(ui::CTextView* self, void* edx, const String* line, std::uint32_t scroll) {
     return CTextView_AppendLine(self, edx, line, scroll == 0 ? 1 : 0);
 }
 

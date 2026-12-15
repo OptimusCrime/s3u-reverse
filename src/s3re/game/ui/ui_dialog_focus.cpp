@@ -40,6 +40,7 @@
 //   other key (upper bytes left over: mask 0xff).
 
 #include "game/call.h"
+#include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/ui_message_views.h"
 #include "game/ui/member_test_kit.h"
@@ -101,9 +102,9 @@ std::uint32_t AsControl(std::uint32_t element) {
 
 // Purpose: Enables or disables a control group (a list, a dropdown) together
 // with every control in it.
-void __fastcall CGroupControl_SetEnabled(std::uintptr_t self, void*, std::uint32_t enabled) {
-    CallAt(kControlSetEnabled)(self, nullptr, enabled);
-    const std::uintptr_t children = self + kGroupChildren;
+void __fastcall CGroupControl_SetEnabled(ui::CGroupControl* self, void*, std::uint32_t enabled) {
+    CallAt(kControlSetEnabled)(reinterpret_cast<std::uintptr_t>(self), nullptr, enabled);
+    const std::uintptr_t children = reinterpret_cast<std::uintptr_t>(self) + kGroupChildren;
     for (std::uint32_t i = 0; i < Field<std::uint32_t>(children, off::kVectorLength); ++i) {
         if (AsControl(ChildAt(children, CalledResizeIndex(children, i))) == 0) {
             continue;
@@ -185,10 +186,10 @@ std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void*, DialogKey
     }
 }
 
-using SetEnabledFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t enabled);
+using SetEnabledFn = void(__fastcall*)(ui::CGroupControl* self, void* edx, std::uint32_t enabled);
 using DialogKeyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, DialogKeyMessage message);
 
-S3RE_HOOK(0x0041a680, CGroupControl_SetEnabled, SetEnabledFn, Original_CGroupControl_SetEnabled,
+S3RE_HOOK(0x0041a680, CGroupControl_SetEnabled, decltype(&CGroupControl_SetEnabled), Original_CGroupControl_SetEnabled,
           CGroupControl_SetEnabled);
 S3RE_HOOK(0x00427940, CDialog_OnKeyDown, DialogKeyFn, Original_CDialog_OnKeyDown, CDialog_OnKeyDown);
 
@@ -322,7 +323,7 @@ void CompareFocus(test::Context& ctx, const FocusFns& ours, int cases) {
         .This<kButtonClick, 0>();
     auto enable = [](SetEnabledFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
-            fn(base + kThis, nullptr, r.Chance(1, 2) ? r.Below(2) : r.Next32());
+            fn(reinterpret_cast<ui::CGroupControl*>(base + kThis), nullptr, r.Chance(1, 2) ? r.Below(2) : r.Next32());
             return 0u;
         };
     };
@@ -346,15 +347,15 @@ void CompareFocus(test::Context& ctx, const FocusFns& ours, int cases) {
 }
 
 // Wrong: the controls are enabled before the group itself.
-void __fastcall WrongGroupSetEnabled(std::uintptr_t self, void*, std::uint32_t enabled) {
-    const std::uintptr_t children = self + kGroupChildren;
+void __fastcall WrongGroupSetEnabled(ui::CGroupControl* self, void*, std::uint32_t enabled) {
+    const std::uintptr_t children = reinterpret_cast<std::uintptr_t>(self) + kGroupChildren;
     for (std::uint32_t i = 0; i < Field<std::uint32_t>(children, off::kVectorLength); ++i) {
         if (AsControl(ChildAt(children, CalledResizeIndex(children, i))) != 0) {
             const std::uintptr_t control = AsControl(ChildAt(children, InlinedResizeIndex(children, i)));
             Slot<Thiscall1>(control, kSetEnabledSlot)(control, nullptr, enabled);
         }
     }
-    CallAt(kControlSetEnabled)(self, nullptr, enabled);
+    CallAt(kControlSetEnabled)(reinterpret_cast<std::uintptr_t>(self), nullptr, enabled);
 }
 
 // Wrong: Tab ignores the direction flag.

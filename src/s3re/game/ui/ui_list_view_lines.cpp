@@ -63,7 +63,7 @@ std::uint32_t __fastcall CLine_Destroy(std::uintptr_t self, void*);
 // ui/ui_list_view_cell_create.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
-std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*);
+std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*);
 // ui/ui_list_view_setters.cpp
 
 namespace {
@@ -109,37 +109,37 @@ std::uint32_t Group(std::uintptr_t line) { return Field<std::uint32_t>(line, off
 // Purpose: Places the lines of a list view from its top line down, shows
 // those that fit (and are not hidden), hides the rest, and updates the
 // scroll bar.
-std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*) {
-    RECT& client = Field<RECT>(self, off::kClientRect);
-    if (Field<std::uint8_t>(self, off::kHeadersShown) != 0) {
-        client.top = ElementRect(self).top + Field<LONG>(self, off::kHeaderHeight) + kClientInset;
+std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
+    RECT& client = Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect);
+    if (Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kHeadersShown) != 0) {
+        client.top = ElementRect(reinterpret_cast<std::uintptr_t>(self)).top + Field<LONG>(reinterpret_cast<std::uintptr_t>(self), off::kHeaderHeight) + kClientInset;
     } else {
-        client.top = ElementRect(self).top + kClientInset;
+        client.top = ElementRect(reinterpret_cast<std::uintptr_t>(self)).top + kClientInset;
     }
-    client.bottom = ElementRect(self).bottom - kClientInset;
-    client.left = ElementRect(self).left + kClientInset;
-    client.right = ElementRect(self).right - kClientInset;
+    client.bottom = ElementRect(reinterpret_cast<std::uintptr_t>(self)).bottom - kClientInset;
+    client.left = ElementRect(reinterpret_cast<std::uintptr_t>(self)).left + kClientInset;
+    client.right = ElementRect(reinterpret_cast<std::uintptr_t>(self)).right - kClientInset;
 
     RECT r{0, 0, 0, 0};
-    auto& topLine = Field<std::uint32_t>(self, off::kTopLine);
-    for (std::uint32_t line = 0; line < (topLine < LineCount(self) ? topLine : LineCount(self)); ++line) {
-        Field<LONG>(LineChecked(self, line), off::kLineY) = r.top;
-        CallAt(kElementSetRect)(GroupElement(Group(LineChecked(self, line))), nullptr, Address(&r));
-        ShowRow(self, 0, GroupElementOrNull(Group(LineOrdered(self, line))));
+    auto& topLine = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTopLine);
+    for (std::uint32_t line = 0; line < (topLine < LineCount(reinterpret_cast<std::uintptr_t>(self)) ? topLine : LineCount(reinterpret_cast<std::uintptr_t>(self))); ++line) {
+        Field<LONG>(LineChecked(reinterpret_cast<std::uintptr_t>(self), line), off::kLineY) = r.top;
+        CallAt(kElementSetRect)(GroupElement(Group(LineChecked(reinterpret_cast<std::uintptr_t>(self), line))), nullptr, Address(&r));
+        ShowRow(reinterpret_cast<std::uintptr_t>(self), 0, GroupElementOrNull(Group(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line))));
     }
 
     std::uint32_t line = topLine;
     r = RECT{client.left, client.top, client.right, client.top};
-    auto& visible = Field<std::uint32_t>(self, off::kVisibleLines);
+    auto& visible = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kVisibleLines);
     visible = 0;
     if (client.top <= client.bottom) {
-        while (line < LineCount(self)) {
+        while (line < LineCount(reinterpret_cast<std::uintptr_t>(self))) {
             r.top = r.bottom;
-            r.bottom = Field<LONG>(LineOrdered(self, line), off::kLineHeight) + r.top;
-            Field<LONG>(LineOrdered(self, line), off::kLineY) = r.top;
-            CallAt(kElementSetRect)(GroupElement(Group(LineOrdered(self, line))), nullptr, Address(&r));
-            const bool hidden = Field<std::uint8_t>(LineOrdered(self, line), off::kLineHidden) != 0;
-            ShowRow(self, hidden ? 0 : 1, GroupElementOrNull(Group(LineBare(self, line))));
+            r.bottom = Field<LONG>(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line), off::kLineHeight) + r.top;
+            Field<LONG>(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line), off::kLineY) = r.top;
+            CallAt(kElementSetRect)(GroupElement(Group(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line))), nullptr, Address(&r));
+            const bool hidden = Field<std::uint8_t>(LineOrdered(reinterpret_cast<std::uintptr_t>(self), line), off::kLineHidden) != 0;
+            ShowRow(reinterpret_cast<std::uintptr_t>(self), hidden ? 0 : 1, GroupElementOrNull(Group(LineBare(reinterpret_cast<std::uintptr_t>(self), line))));
             ++visible;
             ++line;
             if (r.bottom > client.bottom) {
@@ -147,13 +147,13 @@ std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*) {
             }
         }
     }
-    for (; line < LineCount(self); ++line) {
-        ShowRow(self, 0, GroupElementOrNull(Group(LineBare(self, line))));
+    for (; line < LineCount(reinterpret_cast<std::uintptr_t>(self)); ++line) {
+        ShowRow(reinterpret_cast<std::uintptr_t>(self), 0, GroupElementOrNull(Group(LineBare(reinterpret_cast<std::uintptr_t>(self), line))));
     }
 
     const LONG bottom = client.bottom;
     if (r.bottom < bottom) {
-        const auto height = Field<std::int32_t>(self, off::kDefaultLineHeight);
+        const auto height = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kDefaultLineHeight);
         const auto rest = static_cast<std::int32_t>(static_cast<std::uint32_t>(bottom) -
                                                     static_cast<std::uint32_t>(r.bottom) - 1);
         const std::int32_t more = rest / height + 1;
@@ -161,24 +161,24 @@ std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*) {
         r.bottom = static_cast<LONG>(static_cast<std::uint32_t>(r.bottom) +
                                      static_cast<std::uint32_t>(more) * static_cast<std::uint32_t>(height));
     }
-    Field<std::uint32_t>(self, off::kFullyVisible) = r.bottom <= bottom ? visible : visible - 1;
-    return reinterpret_cast<ui::CListView*>(self)->UpdateScrollBar();
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kFullyVisible) = r.bottom <= bottom ? visible : visible - 1;
+    return self->UpdateScrollBar();
 }
 
 // Purpose: Appends a line to a list view (with a cell for every column) and
 // lays the view out again.
-std::uint32_t __fastcall CListView_AddLine(std::uintptr_t self, void*, std::uint32_t height, std::uint32_t flag) {
+std::uint32_t __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t height, std::uint32_t flag) {
     if (height == kDefaultHeight) {
-        height = Field<std::uint32_t>(self, off::kDefaultLineHeight);
+        height = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kDefaultLineHeight);
     }
-    const std::uint32_t newLine = LineCount(self);
+    const std::uint32_t newLine = LineCount(reinterpret_cast<std::uintptr_t>(self));
     LineTemporary temporary;
     const std::uint32_t source = Address(&temporary);
     CallAt<Thiscall3>(kLineConstruct)(source, nullptr, newLine, height, flag);
 
-    const std::uintptr_t lines = LinesOf(self);
+    const std::uintptr_t lines = LinesOf(reinterpret_cast<std::uintptr_t>(self));
     auto& length = Field<std::uint32_t>(lines, off::kVectorLength);
-    auto index = static_cast<std::int32_t>(LineCount(self));
+    auto index = static_cast<std::int32_t>(LineCount(reinterpret_cast<std::uintptr_t>(self)));
     if (index < 0) {
         index = 0;
     }
@@ -214,18 +214,18 @@ std::uint32_t __fastcall CListView_AddLine(std::uintptr_t self, void*, std::uint
         ++Field<std::uint32_t>(lines, off::kVectorFilled);
     }
     S3RE_CALL(kLineDestroy, CLine_Destroy)(source, nullptr);
-    for (std::uint32_t column = 0; column < ColumnCount(self); ++column) {
-        reinterpret_cast<ui::CListView*>(self)->CreateCell(newLine, column);
+    for (std::uint32_t column = 0; column < ColumnCount(reinterpret_cast<std::uintptr_t>(self)); ++column) {
+        self->CreateCell(newLine, column);
     }
-    reinterpret_cast<ui::CListView*>(self)->LayoutLines();
-    return reinterpret_cast<ui::CListView*>(self)->LayoutCells();
+    self->LayoutLines();
+    return self->LayoutCells();
 }
 
-using LayoutFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using AddLineFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t height, std::uint32_t flag);
+using LayoutFn = std::uint32_t(__fastcall*)(ui::CListView* self, void* edx);
+using AddLineFn = std::uint32_t(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t height, std::uint32_t flag);
 
-S3RE_HOOK(0x004252c0, CListView_LayoutLines, LayoutFn, Original_CListView_LayoutLines, CListView_LayoutLines);
-S3RE_HOOK(0x004240f0, CListView_AddLine, AddLineFn, Original_CListView_AddLine, CListView_AddLine);
+S3RE_HOOK(0x004252c0, CListView_LayoutLines, decltype(&CListView_LayoutLines), Original_CListView_LayoutLines, CListView_LayoutLines);
+S3RE_HOOK(0x004240f0, CListView_AddLine, decltype(&CListView_AddLine), Original_CListView_AddLine, CListView_AddLine);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -322,8 +322,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     test::ScopedJump construct(kLineConstruct, reinterpret_cast<const void*>(&LineConstructStub));
     kit::Compare(
         ctx, "LayoutLines", cases, ListView,
-        [&](std::uintptr_t base, test::Rng&) { return Original_CListView_LayoutLines(base + kThis, nullptr); },
-        [&](std::uintptr_t base, test::Rng&) { return ours.layout(base + kThis, nullptr); }, 0xffffffffu, &Effect);
+        [&](std::uintptr_t base, test::Rng&) { return Original_CListView_LayoutLines(reinterpret_cast<ui::CListView*>(base + kThis), nullptr); },
+        [&](std::uintptr_t base, test::Rng&) { return ours.layout(reinterpret_cast<ui::CListView*>(base + kThis), nullptr); }, 0xffffffffu, &Effect);
     {
         kit::Stubs layout;
         layout.This<kLayoutLines, 0>();
@@ -331,23 +331,23 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             ctx, "AddLine", cases, ListView,
             [&](std::uintptr_t base, test::Rng& r) {
                 const std::uint32_t height = r.Chance(1, 3) ? kDefaultHeight : r.Next32();
-                return Original_CListView_AddLine(base + kThis, nullptr, height, r.Next32());
+                return Original_CListView_AddLine(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, height, r.Next32());
             },
             [&](std::uintptr_t base, test::Rng& r) {
                 const std::uint32_t height = r.Chance(1, 3) ? kDefaultHeight : r.Next32();
-                return ours.add(base + kThis, nullptr, height, r.Next32());
+                return ours.add(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, height, r.Next32());
             },
             0xffffffffu, &Effect);
     }
 }
 
-std::uint32_t __fastcall WrongLayout(std::uintptr_t self, void* edx) {
-    Field<std::uint32_t>(self, off::kTopLine) += 1;  // starts one line later
+std::uint32_t __fastcall WrongLayout(ui::CListView* self, void* edx) {
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTopLine) += 1;  // starts one line later
     const std::uint32_t result = CListView_LayoutLines(self, edx);
-    Field<std::uint32_t>(self, off::kTopLine) -= 1;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTopLine) -= 1;
     return result;
 }
-std::uint32_t __fastcall WrongAdd(std::uintptr_t self, void* edx, std::uint32_t height, std::uint32_t flag) {
+std::uint32_t __fastcall WrongAdd(ui::CListView* self, void* edx, std::uint32_t height, std::uint32_t flag) {
     return CListView_AddLine(self, edx, height, flag & 0xff);  // the flag as a byte
 }
 

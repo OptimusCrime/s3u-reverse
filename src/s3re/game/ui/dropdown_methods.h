@@ -12,10 +12,10 @@ namespace s3re::game {
 
 std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t mostDerived);
 std::uint32_t __fastcall CDropdown_OnArrowClicked(s3re::game::CDropdown* self, void* edx, std::uint32_t arg2);
-std::uint32_t __fastcall CDropdown_OnListSelect(std::uintptr_t self, void* edx, std::uint32_t list, std::uint32_t index);
-std::uint32_t __fastcall CDropdown_SetEnabled(std::uintptr_t self, void* edx, std::uint32_t enabled);
-std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void* edx, std::uintptr_t items);
-std::uint32_t __fastcall CDropdown_SetSelection(std::uintptr_t self, void* edx, std::uint32_t index);
+std::uint32_t __fastcall CDropdown_OnListSelect(s3re::game::CDropdown* self, void* edx, std::uint32_t list, std::uint32_t index);
+std::uint32_t __fastcall CDropdown_SetEnabled(s3re::game::CDropdown* self, void* edx, std::uint32_t enabled);
+std::uint32_t __fastcall CDropdown_SetItems(s3re::game::CDropdown* self, void* edx, std::uintptr_t items);
+std::uint32_t __fastcall CDropdown_SetSelection(s3re::game::CDropdown* self, void* edx, std::uint32_t index);
 
 }  // namespace s3re::game
 
@@ -28,16 +28,16 @@ __forceinline std::uint32_t CDropdown::OnArrowClicked(std::uint32_t arg2) {
     return S3RE_CALL(0x00422590, CDropdown_OnArrowClicked)(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CDropdown::OnListSelect(std::uint32_t list, std::uint32_t index) {
-    return S3RE_CALL(0x00422670, CDropdown_OnListSelect)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, list, index);
+    return S3RE_CALL(0x00422670, CDropdown_OnListSelect)(this, nullptr, list, index);
 }
 __forceinline std::uint32_t CDropdown::SetEnabled(std::uint32_t enabled) {
-    return S3RE_CALL(0x00422460, CDropdown_SetEnabled)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, enabled);
+    return S3RE_CALL(0x00422460, CDropdown_SetEnabled)(this, nullptr, enabled);
 }
 __forceinline std::uint32_t CDropdown::SetItems(std::uintptr_t items) {
-    return S3RE_CALL(0x004221d0, CDropdown_SetItems)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, items);
+    return S3RE_CALL(0x004221d0, CDropdown_SetItems)(this, nullptr, items);
 }
 __forceinline std::uint32_t CDropdown::SetSelection(std::uint32_t index) {
-    return S3RE_CALL(0x00422120, CDropdown_SetSelection)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, index);
+    return S3RE_CALL(0x00422120, CDropdown_SetSelection)(this, nullptr, index);
 }
 
 }  // namespace s3re::game

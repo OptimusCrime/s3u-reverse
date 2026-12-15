@@ -50,6 +50,7 @@
 //   (no null check). EAX not used by its 8 callers.
 
 #include "game/call.h"
+#include "game/ui/controls_layout.h"
 #include "watcom/vector_base.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
@@ -216,75 +217,75 @@ std::uint32_t CellAs(std::uintptr_t self, std::uint32_t key, std::uintptr_t type
 
 }  // namespace
 
-using SetUpDownFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column,
+using SetUpDownFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
                                       std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value);
-using SetProgressFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column,
+using SetProgressFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
                                         std::uint32_t maximum, std::uint32_t value);
-using SetTooltipFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t column, std::uint32_t textId);
-using UpdateFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using SetTooltipFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t column, std::uint32_t textId);
+using UpdateFn = std::uint32_t(__fastcall*)(ui::CListView* self, void* edx);
 
 // Purpose: Sets the range and value of the up-down field in a list view cell.
-void __fastcall CListView_SetCellUpDown(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
+void __fastcall CListView_SetCellUpDown(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
                                         std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value) {
-    const std::uintptr_t entry = Column(self, static_cast<std::int32_t>(column));
+    const std::uintptr_t entry = Column(reinterpret_cast<std::uintptr_t>(self), static_cast<std::int32_t>(column));
     if (Field<std::uint32_t>(entry, off::kColumnType) != kColumnUpDown) {
         return;
     }
-    const std::uint32_t upDown = CellAs(self, (line << 16) + column, type_descriptor::kCUpDown);
+    const std::uint32_t upDown = CellAs(reinterpret_cast<std::uintptr_t>(self), (line << 16) + column, type_descriptor::kCUpDown);
     auto* const spinner = reinterpret_cast<CUpDown*>(static_cast<std::uintptr_t>(upDown));
     spinner->SetRange(static_cast<std::int32_t>(minimum), static_cast<std::int32_t>(maximum));
     spinner->SetValue(static_cast<std::int32_t>(value));
 }
 
 // Purpose: Sets the progress shown in a list view cell (e.g. a player's loading progress).
-void __fastcall CListView_SetCellProgress(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
+void __fastcall CListView_SetCellProgress(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
                                           std::uint32_t maximum, std::uint32_t value) {
-    const std::uintptr_t entry = Column(self, static_cast<std::int32_t>(column));
+    const std::uintptr_t entry = Column(reinterpret_cast<std::uintptr_t>(self), static_cast<std::int32_t>(column));
     if (Field<std::uint32_t>(entry, off::kColumnType) != kColumnProgress) {
         return;
     }
-    const std::uint32_t bar = CellAs(self, (line << 16) + column, type_descriptor::kCProgressBar);
+    const std::uint32_t bar = CellAs(reinterpret_cast<std::uintptr_t>(self), (line << 16) + column, type_descriptor::kCProgressBar);
     S3RE_CALL(kProgressSetProgress, CProgressBar_SetProgress)(bar, nullptr, maximum, value);
 }
 
 // Purpose: Gives a list view column (its header and every cell) a tooltip text.
-void __fastcall CListView_SetColumnTooltip(std::uintptr_t self, void*, std::uint32_t column, std::uint32_t textId) {
-    auto* entry = reinterpret_cast<ListColumn*>(Column(self, static_cast<std::int32_t>(column)));
+void __fastcall CListView_SetColumnTooltip(ui::CListView* self, void*, std::uint32_t column, std::uint32_t textId) {
+    auto* entry = reinterpret_cast<ListColumn*>(Column(reinterpret_cast<std::uintptr_t>(self), static_cast<std::int32_t>(column)));
     (entry)->SetTooltipTextId(textId);
     std::uint32_t key = column;
-    for (std::uint32_t line = 0; line < Field<std::uint32_t>(self, off::kLineCount); ++line, key += 0x10000) {
-        auto* control = reinterpret_cast<ui::CControl*>(CellAs(self, key, type_descriptor::kCControl));
+    for (std::uint32_t line = 0; line < Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kLineCount); ++line, key += 0x10000) {
+        auto* control = reinterpret_cast<ui::CControl*>(CellAs(reinterpret_cast<std::uintptr_t>(self), key, type_descriptor::kCControl));
         control->SetTooltipTextId(textId);
     }
 }
 
 // Purpose: Shows the list view's scroll bar only when not all lines fit,
 // and sizes the client area to match.
-std::uint32_t __fastcall CListView_UpdateScrollBar(std::uintptr_t self, void*) {
-    const std::uintptr_t scrollBar = self + off::kScrollBar;
-    const std::int32_t elementTop = Field<LONG>(self + 4 + Displacement(self, 4), offsetof(ui::CScreenElement, rect) + 4);
+std::uint32_t __fastcall CListView_UpdateScrollBar(ui::CListView* self, void*) {
+    const std::uintptr_t scrollBar = reinterpret_cast<std::uintptr_t>(self) + off::kScrollBar;
+    const std::int32_t elementTop = Field<LONG>(reinterpret_cast<std::uintptr_t>(self) + 4 + Displacement(reinterpret_cast<std::uintptr_t>(self), 4), offsetof(ui::CScreenElement, rect) + 4);
     S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<ScrollBarFields*>(scrollBar), nullptr,
-                                                     Field<std::int32_t>(self, off::kTopLine),
-                                                     Field<std::int32_t>(self, off::kLineCount),
-                                                     Field<std::int32_t>(self, off::kFullyVisible));
+                                                     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTopLine),
+                                                     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kLineCount),
+                                                     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kFullyVisible));
     LONG y = elementTop;
-    if (Field<std::uint8_t>(self, off::kHeadersShown) != 0) {
-        y += Field<LONG>(self, off::kHeaderHeight);
+    if (Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kHeadersShown) != 0) {
+        y += Field<LONG>(reinterpret_cast<std::uintptr_t>(self), off::kHeaderHeight);
     }
     // The element's rect, read afresh each time (as the original).
     auto rect = [&]() -> const RECT& {
-        return Field<RECT>(self + 4 + Displacement(self, 4), offsetof(ui::CScreenElement, rect));
+        return Field<RECT>(reinterpret_cast<std::uintptr_t>(self) + 4 + Displacement(reinterpret_cast<std::uintptr_t>(self), 4), offsetof(ui::CScreenElement, rect));
     };
-    RECT& client = Field<RECT>(self, off::kClientRect);
-    const bool allFit = Field<std::uint32_t>(self, off::kLineCount) <= Field<std::uint32_t>(self, off::kFullyVisible) &&
-                        Field<std::int32_t>(self, off::kTopLine) <= 0;
+    RECT& client = Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect);
+    const bool allFit = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kLineCount) <= Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kFullyVisible) &&
+                        Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTopLine) <= 0;
     const LONG left = rect().left;
     client.top = y + kClientInset;
     client.left = left + kClientInset;
     if (allFit) {
         client.right = rect().right - kClientInset;
         const LONG bottom = rect().bottom;
-        Field<std::uint8_t>(self, off::kScrollBarShown) = 0;
+        Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kScrollBarShown) = 0;
         client.bottom = bottom - kClientInset;
     } else {
         client.right = rect().right - kClientRightWithBar;
@@ -292,32 +293,33 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(std::uintptr_t self, void*) {
         const LONG right = rect().right;
         const LONG bottom = rect().bottom;
         const RECT bar{right - kScrollBarWidth, y, right, bottom};
-        auto* barElement = reinterpret_cast<ui::CScreenElement*>(self + off::kScrollBarVbPtr + Displacement(self, off::kScrollBarVbPtr));
+        auto* barElement = reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(self) + off::kScrollBarVbPtr + Displacement(reinterpret_cast<std::uintptr_t>(self), off::kScrollBarVbPtr));
         reinterpret_cast<ui::CScreenElement*>(barElement)
             ->SetRect(
                 reinterpret_cast<const RECT*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar))));
-        Field<std::uint8_t>(self, off::kScrollBarShown) = 1;
+        Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kScrollBarShown) = 1;
     }
     // The bar's element (a null scroll bar would give 0: dead, it is a member).
     const std::uintptr_t barElement =
-        scrollBar == 0 ? 0 : self + off::kScrollBarVbPtr + Displacement(self, off::kScrollBarVbPtr);
-    return (reinterpret_cast<ui::CScreenGroup*>(self + off::kRowsGroup))
-        ->ShowChild(Field<std::uint8_t>(self, off::kScrollBarShown), static_cast<std::uint32_t>(barElement));
+        scrollBar == 0 ? 0 : reinterpret_cast<std::uintptr_t>(self) + off::kScrollBarVbPtr + Displacement(reinterpret_cast<std::uintptr_t>(self), off::kScrollBarVbPtr);
+    return (reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + off::kRowsGroup))
+        ->ShowChild(Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), off::kScrollBarShown),
+                    static_cast<std::uint32_t>(barElement));
 }
 
 // Purpose: Places the column headers of a list view left to right.
-void __fastcall CListView_LayoutColumns(std::uintptr_t self, void*) {
-    const RECT& client = Field<RECT>(self, off::kClientRect);
+void __fastcall CListView_LayoutColumns(ui::CListView* self, void*) {
+    const RECT& client = Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect);
     LONG x = client.left;
     if (x > client.right) {
         return;
     }
-    for (std::uint32_t i = 0; i < Field<std::uint32_t>(self, off::kColumnCount); ++i) {
+    for (std::uint32_t i = 0; i < Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kColumnCount); ++i) {
         const LONG start = x;
-        x += Field<LONG>(Column(self, static_cast<std::int32_t>(i)), off::kColumnWidth);
-        auto* column = reinterpret_cast<ListColumn*>(Column(self, static_cast<std::int32_t>(i)));
-        const auto height = Field<std::uint32_t>(self, off::kHeaderHeight);
-        const LONG top = Field<LONG>(self + 4 + Displacement(self, 4), offsetof(ui::CScreenElement, rect) + 4);
+        x += Field<LONG>(Column(reinterpret_cast<std::uintptr_t>(self), static_cast<std::int32_t>(i)), off::kColumnWidth);
+        auto* column = reinterpret_cast<ListColumn*>(Column(reinterpret_cast<std::uintptr_t>(self), static_cast<std::int32_t>(i)));
+        const auto height = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kHeaderHeight);
+        const LONG top = Field<LONG>(reinterpret_cast<std::uintptr_t>(self) + 4 + Displacement(reinterpret_cast<std::uintptr_t>(self), 4), offsetof(ui::CScreenElement, rect) + 4);
         column->SetPosition(static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(top), height);
         if (x > client.right) {
             break;
@@ -327,31 +329,31 @@ void __fastcall CListView_LayoutColumns(std::uintptr_t self, void*) {
 
 // Purpose: Sets the text colour of a list view cell (not for the column
 // types 2 and 4).
-void __fastcall CListView_SetCellTextColor(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
+void __fastcall CListView_SetCellTextColor(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
                                            std::uint32_t colour) {
-    if (Field<std::uint32_t>(Column(self, static_cast<std::int32_t>(column)), off::kColumnType) == kColumnType4) {
+    if (Field<std::uint32_t>(Column(reinterpret_cast<std::uintptr_t>(self), static_cast<std::int32_t>(column)), off::kColumnType) == kColumnType4) {
         return;
     }
-    if (Field<std::uint32_t>(Column(self, static_cast<std::int32_t>(column)), off::kColumnType) == kColumnType2) {
+    if (Field<std::uint32_t>(Column(reinterpret_cast<std::uintptr_t>(self), static_cast<std::int32_t>(column)), off::kColumnType) == kColumnType2) {
         return;
     }
-    auto* text = reinterpret_cast<ui::CStaticText*>(CellAs(self, (line << 16) + column, type_descriptor::kCStaticText));
+    auto* text = reinterpret_cast<ui::CStaticText*>(CellAs(reinterpret_cast<std::uintptr_t>(self), (line << 16) + column, type_descriptor::kCStaticText));
     (text)->SetColor(colour);
 }
 
-using SetColourFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column,
+using SetColourFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
                                       std::uint32_t colour);
-S3RE_HOOK(0x00424780, CListView_SetCellTextColor, SetColourFn, Original_CListView_SetCellTextColor,
+S3RE_HOOK(0x00424780, CListView_SetCellTextColor, decltype(&CListView_SetCellTextColor), Original_CListView_SetCellTextColor,
           CListView_SetCellTextColor);
 
-using LayoutFn = void(__fastcall*)(std::uintptr_t self, void* edx);
-S3RE_HOOK(0x00425150, CListView_LayoutColumns, LayoutFn, Original_CListView_LayoutColumns, CListView_LayoutColumns);
-S3RE_HOOK(0x00424c70, CListView_SetCellUpDown, SetUpDownFn, Original_CListView_SetCellUpDown, CListView_SetCellUpDown);
-S3RE_HOOK(0x00424d70, CListView_SetCellProgress, SetProgressFn, Original_CListView_SetCellProgress,
+using LayoutFn = void(__fastcall*)(ui::CListView* self, void* edx);
+S3RE_HOOK(0x00425150, CListView_LayoutColumns, decltype(&CListView_LayoutColumns), Original_CListView_LayoutColumns, CListView_LayoutColumns);
+S3RE_HOOK(0x00424c70, CListView_SetCellUpDown, decltype(&CListView_SetCellUpDown), Original_CListView_SetCellUpDown, CListView_SetCellUpDown);
+S3RE_HOOK(0x00424d70, CListView_SetCellProgress, decltype(&CListView_SetCellProgress), Original_CListView_SetCellProgress,
           CListView_SetCellProgress);
-S3RE_HOOK(0x00423fe0, CListView_SetColumnTooltip, SetTooltipFn, Original_CListView_SetColumnTooltip,
+S3RE_HOOK(0x00423fe0, CListView_SetColumnTooltip, decltype(&CListView_SetColumnTooltip), Original_CListView_SetColumnTooltip,
           CListView_SetColumnTooltip);
-S3RE_HOOK(0x00425b50, CListView_UpdateScrollBar, UpdateFn, Original_CListView_UpdateScrollBar,
+S3RE_HOOK(0x00425b50, CListView_UpdateScrollBar, decltype(&CListView_UpdateScrollBar), Original_CListView_UpdateScrollBar,
           CListView_UpdateScrollBar);
 
 #if S3RE_WITH_TESTS
@@ -449,12 +451,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "SetCellUpDown", cases, Columns,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t line = r.Below(4), column = Index(r), a = r.Next32(), c = r.Next32();
-            originalUpDown(base + kThis, nullptr, line, column, a, c, r.Next32());
+            originalUpDown(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, line, column, a, c, r.Next32());
             return 0u;
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t line = r.Below(4), column = Index(r), a = r.Next32(), c = r.Next32();
-            ours.upDown(base + kThis, nullptr, line, column, a, c, r.Next32());
+            ours.upDown(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, line, column, a, c, r.Next32());
             return 0u;
         },
         0, &Effect);
@@ -469,12 +471,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t line = r.Below(4), column = Index(r);
-            Original_CListView_SetCellTextColor(base + kThis, nullptr, line, column, r.Next32());
+            Original_CListView_SetCellTextColor(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, line, column, r.Next32());
             return 0u;
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t line = r.Below(4), column = Index(r);
-            ours.colour(base + kThis, nullptr, line, column, r.Next32());
+            ours.colour(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, line, column, r.Next32());
             return 0u;
         },
         0, &Effect);
@@ -483,12 +485,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "SetCellProgress", cases, Columns,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t line = r.Below(4), column = Index(r), a = r.Next32();
-            originalProgress(base + kThis, nullptr, line, column, a, r.Next32());
+            originalProgress(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, line, column, a, r.Next32());
             return 0u;
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t line = r.Below(4), column = Index(r), a = r.Next32();
-            ours.progress(base + kThis, nullptr, line, column, a, r.Next32());
+            ours.progress(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, line, column, a, r.Next32());
             return 0u;
         },
         0, &Effect);
@@ -497,19 +499,19 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "SetColumnTooltip", cases, Columns,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t column = Index(r);
-            originalTooltip(base + kThis, nullptr, column, r.Next32());
+            originalTooltip(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, column, r.Next32());
             return 0u;
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t column = Index(r);
-            ours.tooltip(base + kThis, nullptr, column, r.Next32());
+            ours.tooltip(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, column, r.Next32());
             return 0u;
         },
         0, &Effect);
     kit::Compare(
         ctx, "UpdateScrollBar", cases, ScrollBarObject,
-        [&](std::uintptr_t base, test::Rng&) { return Original_CListView_UpdateScrollBar(base + kThis, nullptr); },
-        [&](std::uintptr_t base, test::Rng&) { return ours.update(base + kThis, nullptr); }, 0xffffffffu, &Effect);
+        [&](std::uintptr_t base, test::Rng&) { return Original_CListView_UpdateScrollBar(reinterpret_cast<ui::CListView*>(base + kThis), nullptr); },
+        [&](std::uintptr_t base, test::Rng&) { return ours.update(reinterpret_cast<ui::CListView*>(base + kThis), nullptr); }, 0xffffffffu, &Effect);
     // LayoutColumns: the column vector as above, widths small (sometimes
     // negative), the client's left and right small, the element behind its vbptr.
     kit::Compare(
@@ -524,41 +526,41 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             kit::Put(b, kThis + off::kClientRect + 8, static_cast<std::uint32_t>(r.Range(-10, 200)));
         },
         [&](std::uintptr_t base, test::Rng&) {
-            Original_CListView_LayoutColumns(base + kThis, nullptr);
+            Original_CListView_LayoutColumns(reinterpret_cast<ui::CListView*>(base + kThis), nullptr);
             return 0u;
         },
         [&](std::uintptr_t base, test::Rng&) {
-            ours.layout(base + kThis, nullptr);
+            ours.layout(reinterpret_cast<ui::CListView*>(base + kThis), nullptr);
             return 0u;
         },
         0, &Effect);
 }
 
-void __fastcall WrongUpDown(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column,
+void __fastcall WrongUpDown(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
                             std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value) {
     CListView_SetCellUpDown(self, edx, line, column, maximum, minimum, value);  // range swapped
 }
-void __fastcall WrongTooltip(std::uintptr_t self, void* edx, std::uint32_t column, std::uint32_t textId) {
+void __fastcall WrongTooltip(ui::CListView* self, void* edx, std::uint32_t column, std::uint32_t textId) {
     // Without the column's own tooltip.
     std::uint32_t key = column;
-    for (std::uint32_t line = 0; line < Field<std::uint32_t>(self, off::kLineCount); ++line, key += 0x10000) {
-        (reinterpret_cast<ui::CControl*>(static_cast<std::uintptr_t>(CellAs(self, key, type_descriptor::kCControl))))
+    for (std::uint32_t line = 0; line < Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kLineCount); ++line, key += 0x10000) {
+        (reinterpret_cast<ui::CControl*>(static_cast<std::uintptr_t>(CellAs(reinterpret_cast<std::uintptr_t>(self), key, type_descriptor::kCControl))))
             ->SetTooltipTextId(textId);
     }
     (void)edx;
 }
-void __fastcall WrongLayout(std::uintptr_t self, void* edx) {
-    Field<RECT>(self, off::kClientRect).right += 1;  // one more pixel of room
+void __fastcall WrongLayout(ui::CListView* self, void* edx) {
+    Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect).right += 1;  // one more pixel of room
     CListView_LayoutColumns(self, edx);
-    Field<RECT>(self, off::kClientRect).right -= 1;
+    Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect).right -= 1;
 }
-void __fastcall WrongColour(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column,
+void __fastcall WrongColour(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
                             std::uint32_t colour) {
     CListView_SetCellTextColor(self, edx, column, line, colour);  // line and column swapped
 }
-std::uint32_t __fastcall WrongUpdate(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongUpdate(ui::CListView* self, void* edx) {
     const std::uint32_t result = CListView_UpdateScrollBar(self, edx);
-    Field<RECT>(self, off::kClientRect).right -= 1;
+    Field<RECT>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect).right -= 1;
     return result;
 }
 

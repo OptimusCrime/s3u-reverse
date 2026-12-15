@@ -30,6 +30,7 @@
 
 #include "game/call.h"
 #include "game/tables.h"
+#include "game/ui/controls_layout.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/game_setup_inline_index.h"
@@ -57,7 +58,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t s
 // ui/game_setup_update_controls.cpp
 std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*);
+std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*);
 
 namespace {
 

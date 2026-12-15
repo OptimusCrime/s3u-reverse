@@ -66,7 +66,7 @@ std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, voi
 // ui/ui_list_view_columns.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
-void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
+void __fastcall CListView_SetCellText(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
                                       const msvc6::String* text);
 
 namespace {

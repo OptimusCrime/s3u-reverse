@@ -212,6 +212,7 @@ struct CEditControl {
     s3re::msvc6::String* GetText(s3re::msvc6::String* result);
     s3re::msvc6::WString* GetTextW(s3re::msvc6::WString* result);
     std::uint32_t NotifyRejectedChar();
+    std::int32_t ScrollToCursor();
     void SetMaxLength(std::uint32_t n);
     std::uint32_t SetText(std::uint32_t text);
     std::uint32_t SetTextW(const s3re::msvc6::WString* text);

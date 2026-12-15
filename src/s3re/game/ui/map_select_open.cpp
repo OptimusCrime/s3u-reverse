@@ -106,7 +106,7 @@ std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-std::uint32_t __fastcall CListBox_AddItem(std::uintptr_t self, void*, std::uintptr_t item, std::uint32_t scrollTo);
+std::uint32_t __fastcall CListBox_AddItem(ui::CListBox* self, void*, std::uintptr_t item, std::uint32_t scrollTo);
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 

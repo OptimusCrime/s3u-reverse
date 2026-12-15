@@ -124,18 +124,18 @@ DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::
 // ui/ui_dialog_fonts.cpp
 std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListView_GetCell(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
-std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*);
+std::uint32_t __fastcall CListView_GetCell(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column);
+std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*);
 std::uint32_t __fastcall CStaticFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t frame);
 // ui/ui_list_selection.cpp
-std::uint32_t __fastcall CListView_GetCellEdit(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
-std::uint32_t __fastcall CListView_GetCellImageButton(std::uintptr_t self, void*, std::uint32_t line,
+std::uint32_t __fastcall CListView_GetCellEdit(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column);
+std::uint32_t __fastcall CListView_GetCellImageButton(ui::CListView* self, void*, std::uint32_t line,
                                                       std::uint32_t column);
-std::uint32_t __fastcall CListView_GetCellStaticFrame(std::uintptr_t self, void*, std::uint32_t line,
+std::uint32_t __fastcall CListView_GetCellStaticFrame(ui::CListView* self, void*, std::uint32_t line,
                                                       std::uint32_t column);
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
-void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
+void __fastcall CListView_SetCellText(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
                                       const msvc6::String* text);
 
 namespace {

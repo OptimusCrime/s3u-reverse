@@ -31,7 +31,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
+msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 
@@ -158,7 +158,8 @@ std::uint32_t __fastcall WrongOnOk(std::uintptr_t self, void*, std::uint32_t) {
     auto* box = reinterpret_cast<MessageBoxFields*>(self);
     if (box->inputField != 0) {
         String text;
-        S3RE_CALL(kEditGetText, CEditControl_GetText)(box->inputField, nullptr, &text);
+        S3RE_CALL(kEditGetText, CEditControl_GetText)(reinterpret_cast<ui::CEditControl*>(box->inputField), nullptr,
+                                                      &text);
         msvc6::String_AssignChars(box->input, nullptr, msvc6::detail::CStr(&text), text.len);
         msvc6::String_Destroy(&text, nullptr);
     }

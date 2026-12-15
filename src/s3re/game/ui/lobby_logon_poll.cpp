@@ -57,7 +57,7 @@ void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 void __fastcall CLogonDialog_LogOn(void* self, void*, std::uint32_t arg);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
+msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 

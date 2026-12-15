@@ -247,8 +247,6 @@ using Set1Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::u
 using Set2Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Set3Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                           std::uint32_t c);
-using Set4Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                          std::uint32_t c, std::uint32_t d);
 
 // ---------------------------------------------------------------------------
 // Getters
@@ -270,28 +268,28 @@ std::uint32_t __fastcall CStaticSurface_GetSurface(std::uintptr_t self, void*) {
 }
 
 // Purpose: The item strings of a list box.
-std::uint32_t __fastcall CListBox_GetItems(std::uintptr_t self, void*) {
-    return static_cast<std::uint32_t>(self + off::kListBoxItems);
+std::uint32_t __fastcall CListBox_GetItems(ui::CListBox* self, void*) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + off::kListBoxItems);
 }
 
 // Purpose: The selected item of a list box (-1: none).
-std::uint32_t __fastcall CListBox_GetSelection(std::uintptr_t self, void*) {
-    return Field<std::uint32_t>(self, off::kListBoxSelection);
+std::uint32_t __fastcall CListBox_GetSelection(ui::CListBox* self, void*) {
+    return Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListBoxSelection);
 }
 
 // Purpose: How many lines of a list view fit into its client area.
-std::uint32_t __fastcall CListView_GetFullyVisibleLineCount(std::uintptr_t self, void*) {
-    return Field<std::uint32_t>(self, off::kListViewFullyVisible);
+std::uint32_t __fastcall CListView_GetFullyVisibleLineCount(ui::CListView* self, void*) {
+    return Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListViewFullyVisible);
 }
 
 // Purpose: The number of lines of a list view.
-std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*) {
-    return Field<std::uint32_t>(self, off::kListViewLineCount);
+std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*) {
+    return Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListViewLineCount);
 }
 
 // Purpose: The line height a list view uses when a line is added without one.
-std::uint32_t __fastcall CListView_GetDefaultLineHeight(std::uintptr_t self, void*) {
-    return Field<std::uint32_t>(self, off::kListViewDefaultHeight);
+std::uint32_t __fastcall CListView_GetDefaultLineHeight(ui::CListView* self, void*) {
+    return Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListViewDefaultHeight);
 }
 
 // ---------------------------------------------------------------------------
@@ -304,8 +302,8 @@ std::uint32_t StoreDword(std::uintptr_t self, std::int32_t offset, std::uint32_t
 }
 
 // Purpose: Selects the GFX file an image button's frames come from.
-std::uint32_t __fastcall CImageButton_SetGfxFile(std::uintptr_t self, void*, std::uint32_t file) {
-    return StoreDword(self, off::kImageButtonFile, file);
+std::uint32_t __fastcall CImageButton_SetGfxFile(ui::CImageButton* self, void*, std::uint32_t file) {
+    return StoreDword(reinterpret_cast<std::uintptr_t>(self), off::kImageButtonFile, file);
 }
 
 // Purpose: Sets a static text's DrawTextA format flags (its alignment).
@@ -320,13 +318,13 @@ std::uint32_t __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*, std::
 }
 
 // Purpose: The button a dialog clicks on Enter.
-std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button) {
-    return StoreDword(self, off::kDialogDefault, button);
+std::uint32_t __fastcall CDialog_SetDefaultButton(ui::CDialog* self, void*, std::uint32_t button) {
+    return StoreDword(reinterpret_cast<std::uintptr_t>(self), off::kDialogDefault, button);
 }
 
 // Purpose: The button a dialog clicks on Escape.
-std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button) {
-    return StoreDword(self, off::kDialogCancel, button);
+std::uint32_t __fastcall CDialog_SetCancelButton(ui::CDialog* self, void*, std::uint32_t button) {
+    return StoreDword(reinterpret_cast<std::uintptr_t>(self), off::kDialogCancel, button);
 }
 
 // Purpose: Highlights a static text (a list view's selected line) or not.
@@ -365,19 +363,19 @@ std::uint32_t __fastcall CStaticColorIndexedFrame_SetFrame(std::uintptr_t self, 
 }
 
 // Purpose: Sets an image button's GFX file and its normal, pressed and hover frames.
-std::uint32_t __fastcall CImageButton_SetImages(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t normal,
+std::uint32_t __fastcall CImageButton_SetImages(ui::CImageButton* self, void*, std::uint32_t file, std::uint32_t normal,
                                                 std::uint32_t pressed, std::uint32_t hover) {
-    Field<std::uint32_t>(self, off::kImageButtonFile) = file;
-    Field<std::uint32_t>(self, off::kImageButtonFile + 4) = normal;
-    Field<std::uint32_t>(self, off::kImageButtonFile + 8) = pressed;
-    Field<std::uint32_t>(self, off::kImageButtonFile + 12) = hover;
-    return Invalidate(VirtualBase(self, 4));
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kImageButtonFile) = file;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kImageButtonFile + 4) = normal;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kImageButtonFile + 8) = pressed;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kImageButtonFile + 12) = hover;
+    return Invalidate(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
 }
 
 // Purpose: Sets a text button's text style.
-std::uint32_t __fastcall CTextButton_SetStyle(std::uintptr_t self, void*, std::uint32_t style) {
-    Field<std::uint32_t>(self, off::kTextButtonStyle) = style;
-    return Invalidate(VirtualBase(self, 4));
+std::uint32_t __fastcall CTextButton_SetStyle(ui::CTextButton* self, void*, std::uint32_t style) {
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTextButtonStyle) = style;
+    return Invalidate(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
 }
 
 // Purpose: Redraws an edit field when it gains or loses the focus (the cursor).
@@ -398,20 +396,20 @@ std::uint32_t __fastcall CScreen_InitDialogs(std::uintptr_t self, void*, std::ui
 }
 
 // Purpose: Limits how many lines a text view keeps (older lines are dropped).
-std::uint32_t __fastcall CTextView_SetMaxLines(std::uintptr_t self, void*, std::uint32_t maxLines) {
-    if (maxLines == Field<std::uint32_t>(self, off::kTextViewMaxLines)) {
+std::uint32_t __fastcall CTextView_SetMaxLines(ui::CTextView* self, void*, std::uint32_t maxLines) {
+    if (maxLines == Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTextViewMaxLines)) {
         return maxLines;
     }
-    Field<std::uint32_t>(self, off::kTextViewMaxLines) = maxLines;
-    return reinterpret_cast<ui::CTextView*>(self)->Reflow();
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTextViewMaxLines) = maxLines;
+    return self->Reflow();
 }
 
 // Purpose: Empties a text view (chat and message windows).
-std::uint32_t __fastcall CTextView_Clear(std::uintptr_t self, void*) {
-    (reinterpret_cast<msvc6::String*>(self + off::kTextViewText))
+std::uint32_t __fastcall CTextView_Clear(ui::CTextView* self, void*) {
+    (reinterpret_cast<msvc6::String*>(reinterpret_cast<std::uintptr_t>(self) + off::kTextViewText))
         ->AssignTextOrEmpty(reinterpret_cast<const char*>(texts::kEmpty.address()));
-    Field<std::uint32_t>(self, off::kTextViewLineCount) = 0;
-    return reinterpret_cast<ui::CTextView*>(self)->Reflow();
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kTextViewLineCount) = 0;
+    return self->Reflow();
 }
 
 std::uint32_t ScrollAndRedraw(std::uintptr_t self, std::int32_t scrollBar, std::uint32_t line) {
@@ -421,13 +419,13 @@ std::uint32_t ScrollAndRedraw(std::uintptr_t self, std::int32_t scrollBar, std::
 }
 
 // Purpose: Scrolls a text view so that `line` is its first visible line.
-std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line) {
-    return ScrollAndRedraw(self, off::kTextViewScrollBar, line);
+std::uint32_t __fastcall CTextView_ScrollTo(ui::CTextView* self, void*, std::uint32_t line) {
+    return ScrollAndRedraw(reinterpret_cast<std::uintptr_t>(self), off::kTextViewScrollBar, line);
 }
 
 // Purpose: Scrolls a list view so that `line` is its top line.
-std::uint32_t __fastcall CListView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line) {
-    return ScrollAndRedraw(self, off::kListViewScrollBar, line);
+std::uint32_t __fastcall CListView_ScrollTo(ui::CListView* self, void*, std::uint32_t line) {
+    return ScrollAndRedraw(reinterpret_cast<std::uintptr_t>(self), off::kListViewScrollBar, line);
 }
 
 // Purpose: Sets a static text to one of the game's texts (by text id).
@@ -441,20 +439,20 @@ std::uint32_t __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std
 }
 
 // Purpose: Enables or disables a dropdown together with its drop list.
-std::uint32_t __fastcall CDropdown_SetEnabled(std::uintptr_t self, void*, std::uint32_t enabled) {
+std::uint32_t __fastcall CDropdown_SetEnabled(CDropdown* self, void*, std::uint32_t enabled) {
     reinterpret_cast<ui::CControl*>(self)->SetEnabled(enabled);
-    const std::uintptr_t list = self + off::kDropdownList;
+    const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + off::kDropdownList;
     return Slot<Thiscall1>(list, 0)(list, nullptr, enabled);
 }
 
 // Purpose: Tells an edit field's listener that a typed character was refused
 // (probably to beep).
-std::uint32_t __fastcall CEditControl_NotifyRejectedChar(std::uintptr_t self, void*) {
-    const std::uintptr_t functor = Field<std::uint32_t>(self, off::kEditRejectFunctor);
+std::uint32_t __fastcall CEditControl_NotifyRejectedChar(ui::CEditControl* self, void*) {
+    const std::uintptr_t functor = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), off::kEditRejectFunctor);
     if (functor == 0) {
-        return static_cast<std::uint32_t>(self);
+        return reinterpret_cast<std::uint32_t>(self);
     }
-    const std::uint32_t element = self == 0 ? 0 : static_cast<std::uint32_t>(VirtualBase(self, 4));
+    const std::uint32_t element = self == 0 ? 0 : static_cast<std::uint32_t>(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4));
     return Slot<Thiscall1>(functor, 0)(functor, nullptr, element);
 }
 
@@ -504,8 +502,8 @@ std::uint32_t __fastcall CListView_RemoveAllLines(std::uintptr_t self, void*) {
 
 // Purpose: The control in a list view cell (line, column), creating an
 // empty entry for it if there is none.
-std::uint32_t __fastcall CListView_GetCell(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column) {
-    const std::uintptr_t cells = self + off::kListViewCells;
+std::uint32_t __fastcall CListView_GetCell(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
+    const std::uintptr_t cells = reinterpret_cast<std::uintptr_t>(self) + off::kListViewCells;
     std::uint32_t& key = Field<std::uint32_t>(cells, off::kCellsSearchKey);
     key = (line << 16) + column;
     const auto keyAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&key));
@@ -603,42 +601,42 @@ std::uint32_t __fastcall CScreenElement_PostMessage(ui::CScreenElement* self, vo
 S3RE_HOOK(0x00417f90, CScreen_GetScreen, GetFn, Original_CScreen_GetScreen, CScreen_GetScreen);
 S3RE_HOOK(0x0041a9a0, CButton_IsChecked, decltype(&CButton_IsChecked), Original_CButton_IsChecked, CButton_IsChecked);
 S3RE_HOOK(0x0041df30, CStaticSurface_GetSurface, GetFn, Original_CStaticSurface_GetSurface, CStaticSurface_GetSurface);
-S3RE_HOOK(0x0041f240, CListBox_GetItems, GetFn, Original_CListBox_GetItems, CListBox_GetItems);
-S3RE_HOOK(0x0041f3a0, CListBox_GetSelection, GetFn, Original_CListBox_GetSelection, CListBox_GetSelection);
-S3RE_HOOK(0x00424570, CListView_GetFullyVisibleLineCount, GetFn, Original_CListView_GetFullyVisibleLineCount,
+S3RE_HOOK(0x0041f240, CListBox_GetItems, decltype(&CListBox_GetItems), Original_CListBox_GetItems, CListBox_GetItems);
+S3RE_HOOK(0x0041f3a0, CListBox_GetSelection, decltype(&CListBox_GetSelection), Original_CListBox_GetSelection, CListBox_GetSelection);
+S3RE_HOOK(0x00424570, CListView_GetFullyVisibleLineCount, decltype(&CListView_GetFullyVisibleLineCount), Original_CListView_GetFullyVisibleLineCount,
           CListView_GetFullyVisibleLineCount);
-S3RE_HOOK(0x00424580, CListView_GetLineCount, GetFn, Original_CListView_GetLineCount, CListView_GetLineCount);
-S3RE_HOOK(0x004245b0, CListView_GetDefaultLineHeight, GetFn, Original_CListView_GetDefaultLineHeight,
+S3RE_HOOK(0x00424580, CListView_GetLineCount, decltype(&CListView_GetLineCount), Original_CListView_GetLineCount, CListView_GetLineCount);
+S3RE_HOOK(0x004245b0, CListView_GetDefaultLineHeight, decltype(&CListView_GetDefaultLineHeight), Original_CListView_GetDefaultLineHeight,
           CListView_GetDefaultLineHeight);
-S3RE_HOOK(0x0041acb0, CImageButton_SetGfxFile, Set1Fn, Original_CImageButton_SetGfxFile, CImageButton_SetGfxFile);
+S3RE_HOOK(0x0041acb0, CImageButton_SetGfxFile, decltype(&CImageButton_SetGfxFile), Original_CImageButton_SetGfxFile, CImageButton_SetGfxFile);
 S3RE_HOOK(0x0041ca50, CStaticText_SetFormat, decltype(&CStaticText_SetFormat), Original_CStaticText_SetFormat, CStaticText_SetFormat);
 S3RE_HOOK(0x004276a0, CColumn_SetTooltipTextId, decltype(&CColumn_SetTooltipTextId), Original_CColumn_SetTooltipTextId, CColumn_SetTooltipTextId);
-S3RE_HOOK(0x00427920, CDialog_SetDefaultButton, Set1Fn, Original_CDialog_SetDefaultButton, CDialog_SetDefaultButton);
-S3RE_HOOK(0x00427930, CDialog_SetCancelButton, Set1Fn, Original_CDialog_SetCancelButton, CDialog_SetCancelButton);
+S3RE_HOOK(0x00427920, CDialog_SetDefaultButton, decltype(&CDialog_SetDefaultButton), Original_CDialog_SetDefaultButton, CDialog_SetDefaultButton);
+S3RE_HOOK(0x00427930, CDialog_SetCancelButton, decltype(&CDialog_SetCancelButton), Original_CDialog_SetCancelButton, CDialog_SetCancelButton);
 S3RE_HOOK(0x0041ca20, CStaticText_SetHighlight, decltype(&CStaticText_SetHighlight), Original_CStaticText_SetHighlight, CStaticText_SetHighlight);
 S3RE_HOOK(0x0041ca30, CStaticText_SetColor, decltype(&CStaticText_SetColor), Original_CStaticText_SetColor, CStaticText_SetColor);
 S3RE_HOOK(0x0041d7c0, CStaticImage_SetImage, Set1Fn, Original_CStaticImage_SetImage, CStaticImage_SetImage);
 S3RE_HOOK(0x0041d9c0, CStaticFrame_SetFrame, Set2Fn, Original_CStaticFrame_SetFrame, CStaticFrame_SetFrame);
 S3RE_HOOK(0x0041dbc0, CStaticColorIndexedFrame_SetFrame, Set3Fn, Original_CStaticColorIndexedFrame_SetFrame,
           CStaticColorIndexedFrame_SetFrame);
-S3RE_HOOK(0x0041acc0, CImageButton_SetImages, Set4Fn, Original_CImageButton_SetImages, CImageButton_SetImages);
-S3RE_HOOK(0x0041b960, CTextButton_SetStyle, Set1Fn, Original_CTextButton_SetStyle, CTextButton_SetStyle);
+S3RE_HOOK(0x0041acc0, CImageButton_SetImages, decltype(&CImageButton_SetImages), Original_CImageButton_SetImages, CImageButton_SetImages);
+S3RE_HOOK(0x0041b960, CTextButton_SetStyle, decltype(&CTextButton_SetStyle), Original_CTextButton_SetStyle, CTextButton_SetStyle);
 S3RE_HOOK(0x00419b10, CEditControl_OnFocusChanged, Set1Fn, Original_CEditControl_OnFocusChanged,
           CEditControl_OnFocusChanged);
 S3RE_HOOK(0x00417f30, CScreen_InitDialogs, Set2Fn, Original_CScreen_InitDialogs, CScreen_InitDialogs);
-S3RE_HOOK(0x00420d40, CTextView_SetMaxLines, Set1Fn, Original_CTextView_SetMaxLines, CTextView_SetMaxLines);
-S3RE_HOOK(0x00420730, CTextView_Clear, GetFn, Original_CTextView_Clear, CTextView_Clear);
-S3RE_HOOK(0x00420d60, CTextView_ScrollTo, Set1Fn, Original_CTextView_ScrollTo, CTextView_ScrollTo);
-S3RE_HOOK(0x00425110, CListView_ScrollTo, Set1Fn, Original_CListView_ScrollTo, CListView_ScrollTo);
+S3RE_HOOK(0x00420d40, CTextView_SetMaxLines, decltype(&CTextView_SetMaxLines), Original_CTextView_SetMaxLines, CTextView_SetMaxLines);
+S3RE_HOOK(0x00420730, CTextView_Clear, decltype(&CTextView_Clear), Original_CTextView_Clear, CTextView_Clear);
+S3RE_HOOK(0x00420d60, CTextView_ScrollTo, decltype(&CTextView_ScrollTo), Original_CTextView_ScrollTo, CTextView_ScrollTo);
+S3RE_HOOK(0x00425110, CListView_ScrollTo, decltype(&CListView_ScrollTo), Original_CListView_ScrollTo, CListView_ScrollTo);
 S3RE_HOOK(0x0041c9f0, CStaticText_SetTextId, decltype(&CStaticText_SetTextId), Original_CStaticText_SetTextId, CStaticText_SetTextId);
-S3RE_HOOK(0x00422460, CDropdown_SetEnabled, Set1Fn, Original_CDropdown_SetEnabled, CDropdown_SetEnabled);
-S3RE_HOOK(0x0041a570, CEditControl_NotifyRejectedChar, GetFn, Original_CEditControl_NotifyRejectedChar,
+S3RE_HOOK(0x00422460, CDropdown_SetEnabled, decltype(&CDropdown_SetEnabled), Original_CDropdown_SetEnabled, CDropdown_SetEnabled);
+S3RE_HOOK(0x0041a570, CEditControl_NotifyRejectedChar, decltype(&CEditControl_NotifyRejectedChar), Original_CEditControl_NotifyRejectedChar,
           CEditControl_NotifyRejectedChar);
 S3RE_HOOK(0x004281a0, CFunctor2_Invoke, Set2Fn, Original_CFunctor2_Invoke, CFunctor2_Invoke);
 S3RE_HOOK(0x004268c0, CListView_OnResized, Set2Fn, Original_CListView_OnResized, CListView_OnResized);
 S3RE_HOOK(0x00423a20, CListView_Clear, GetFn, Original_CListView_Clear, CListView_Clear);
 S3RE_HOOK(0x00423a70, CListView_RemoveAllLines, GetFn, Original_CListView_RemoveAllLines, CListView_RemoveAllLines);
-S3RE_HOOK(0x00424e60, CListView_GetCell, Set2Fn, Original_CListView_GetCell, CListView_GetCell);
+S3RE_HOOK(0x00424e60, CListView_GetCell, decltype(&CListView_GetCell), Original_CListView_GetCell, CListView_GetCell);
 S3RE_HOOK(0x00428180, WCSkipListBase_insert, Set1Fn, Original_WCSkipListBase_insert, WCSkipListBase_insert);
 S3RE_HOOK(0x00429940, WCValOrderedVector_CColumn_resize, Set1Fn, Original_WCValOrderedVector_CColumn_resize,
           WCValOrderedVector_CColumn_resize);
@@ -707,7 +705,7 @@ struct Members {
     Set1Fn setTextId = reinterpret_cast<Set1Fn>(&CStaticText_SetTextId);
     Set2Fn invoke = &CFunctor2_Invoke;
     GetFn clear = &CListView_Clear;
-    Set2Fn getCell = &CListView_GetCell;
+    Set2Fn getCell = reinterpret_cast<Set2Fn>(&CListView_GetCell);
     ReleaseDCFn releaseDC = &CScreenElement_ReleaseDC;
 };
 
@@ -769,18 +767,18 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareGet(ctx, "GetScreen", Original_CScreen_GetScreen, &CScreen_GetScreen, NoSetup, cases);
     CompareGet(ctx, "IsChecked", Original_CButton_IsChecked, &CButton_IsChecked, NoSetup, cases, 0xff);
     CompareGet(ctx, "GetSurface", Original_CStaticSurface_GetSurface, &CStaticSurface_GetSurface, NoSetup, cases);
-    CompareGet(ctx, "GetItems", Original_CListBox_GetItems, &CListBox_GetItems, NoSetup, cases);
-    CompareGet(ctx, "GetSelection", Original_CListBox_GetSelection, &CListBox_GetSelection, NoSetup, cases);
-    CompareGet(ctx, "FullyVisible", Original_CListView_GetFullyVisibleLineCount, &CListView_GetFullyVisibleLineCount,
+    CompareGet(ctx, "GetItems", reinterpret_cast<GetFn>(Original_CListBox_GetItems), reinterpret_cast<GetFn>(&CListBox_GetItems), NoSetup, cases);
+    CompareGet(ctx, "GetSelection", reinterpret_cast<GetFn>(Original_CListBox_GetSelection), reinterpret_cast<GetFn>(&CListBox_GetSelection), NoSetup, cases);
+    CompareGet(ctx, "FullyVisible", reinterpret_cast<GetFn>(Original_CListView_GetFullyVisibleLineCount), reinterpret_cast<GetFn>(&CListView_GetFullyVisibleLineCount),
                NoSetup, cases);
-    CompareGet(ctx, "LineCount", Original_CListView_GetLineCount, &CListView_GetLineCount, NoSetup, cases);
-    CompareGet(ctx, "DefaultHeight", Original_CListView_GetDefaultLineHeight, &CListView_GetDefaultLineHeight,
+    CompareGet(ctx, "LineCount", reinterpret_cast<GetFn>(Original_CListView_GetLineCount), reinterpret_cast<GetFn>(&CListView_GetLineCount), NoSetup, cases);
+    CompareGet(ctx, "DefaultHeight", reinterpret_cast<GetFn>(Original_CListView_GetDefaultLineHeight), reinterpret_cast<GetFn>(&CListView_GetDefaultLineHeight),
                NoSetup, cases);
-    CompareSet1(ctx, "SetGfxFile", Original_CImageButton_SetGfxFile, &CImageButton_SetGfxFile, NoSetup, cases);
+    CompareSet1(ctx, "SetGfxFile", reinterpret_cast<Set1Fn>(Original_CImageButton_SetGfxFile), reinterpret_cast<Set1Fn>(&CImageButton_SetGfxFile), NoSetup, cases);
     CompareSet1(ctx, "SetFormat", reinterpret_cast<Set1Fn>(Original_CStaticText_SetFormat), reinterpret_cast<Set1Fn>(&CStaticText_SetFormat), NoSetup, cases);
     CompareSet1(ctx, "SetTooltipTextId", reinterpret_cast<Set1Fn>(Original_CColumn_SetTooltipTextId), reinterpret_cast<Set1Fn>(&CColumn_SetTooltipTextId), NoSetup, cases);
-    CompareSet1(ctx, "SetDefaultButton", Original_CDialog_SetDefaultButton, &CDialog_SetDefaultButton, NoSetup, cases);
-    CompareSet1(ctx, "SetCancelButton", Original_CDialog_SetCancelButton, &CDialog_SetCancelButton, NoSetup, cases);
+    CompareSet1(ctx, "SetDefaultButton", reinterpret_cast<Set1Fn>(Original_CDialog_SetDefaultButton), reinterpret_cast<Set1Fn>(&CDialog_SetDefaultButton), NoSetup, cases);
+    CompareSet1(ctx, "SetCancelButton", reinterpret_cast<Set1Fn>(Original_CDialog_SetCancelButton), reinterpret_cast<Set1Fn>(&CDialog_SetCancelButton), NoSetup, cases);
     CompareSet1(ctx, "SetHighlight", reinterpret_cast<Set1Fn>(Original_CStaticText_SetHighlight), reinterpret_cast<Set1Fn>(&CStaticText_SetHighlight), ElementSetup, cases);
     CompareSet1(ctx, "SetColor", reinterpret_cast<Set1Fn>(Original_CStaticText_SetColor), reinterpret_cast<Set1Fn>(&CStaticText_SetColor), ElementSetup, cases);
     CompareSet1(ctx, "SetImage", Original_CStaticImage_SetImage, &CStaticImage_SetImage, ElementSetup, cases);
@@ -799,28 +797,28 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "SetImages", cases, VbSetup<4>,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = Arg(r), b = Arg(r), c = Arg(r);
-            return Original_CImageButton_SetImages(base + kThis, nullptr, a, b, c, Arg(r));
+            return Original_CImageButton_SetImages(reinterpret_cast<ui::CImageButton*>(base + kThis), nullptr, a, b, c, Arg(r));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = Arg(r), b = Arg(r), c = Arg(r);
-            return CImageButton_SetImages(base + kThis, nullptr, a, b, c, Arg(r));
+            return CImageButton_SetImages(reinterpret_cast<ui::CImageButton*>(base + kThis), nullptr, a, b, c, Arg(r));
         });
-    CompareSet1(ctx, "TextButtonSetStyle", Original_CTextButton_SetStyle, &CTextButton_SetStyle, VbSetup<4>, cases);
+    CompareSet1(ctx, "TextButtonSetStyle", reinterpret_cast<Set1Fn>(Original_CTextButton_SetStyle), reinterpret_cast<Set1Fn>(&CTextButton_SetStyle), VbSetup<4>, cases);
     CompareSet1(ctx, "EditOnFocusChanged", Original_CEditControl_OnFocusChanged, &CEditControl_OnFocusChanged,
                 VbSetup<off::kEditVbPtr>, cases);
     CompareSet2(ctx, "InitDialogs", Original_CScreen_InitDialogs, &CScreen_InitDialogs, VbSetup<4>, cases);
     // SetMaxLines: the stored maximum sometimes equal to the argument (0..3).
-    CompareSet1(ctx, "SetMaxLines", Original_CTextView_SetMaxLines, &CTextView_SetMaxLines,
+    CompareSet1(ctx, "SetMaxLines", reinterpret_cast<Set1Fn>(Original_CTextView_SetMaxLines), reinterpret_cast<Set1Fn>(&CTextView_SetMaxLines),
                 [](test::Rng& r, std::uint8_t* b) { kit::Put(b, kThis + off::kTextViewMaxLines, r.Below(4)); },
                 cases);
-    CompareGet(ctx, "TextViewClear", Original_CTextView_Clear, &CTextView_Clear, NoSetup, cases);
-    CompareSet1(ctx, "TextViewScrollTo", Original_CTextView_ScrollTo, &CTextView_ScrollTo, VbSetup<4>, cases);
-    CompareSet1(ctx, "ListViewScrollTo", Original_CListView_ScrollTo, &CListView_ScrollTo, VbSetup<4>, cases);
+    CompareGet(ctx, "TextViewClear", reinterpret_cast<GetFn>(Original_CTextView_Clear), reinterpret_cast<GetFn>(&CTextView_Clear), NoSetup, cases);
+    CompareSet1(ctx, "TextViewScrollTo", reinterpret_cast<Set1Fn>(Original_CTextView_ScrollTo), reinterpret_cast<Set1Fn>(&CTextView_ScrollTo), VbSetup<4>, cases);
+    CompareSet1(ctx, "ListViewScrollTo", reinterpret_cast<Set1Fn>(Original_CListView_ScrollTo), reinterpret_cast<Set1Fn>(&CListView_ScrollTo), VbSetup<4>, cases);
     CompareSet1(ctx, "SetTextId", reinterpret_cast<Set1Fn>(Original_CStaticText_SetTextId), ours.setTextId, ElementSetup, cases);
-    CompareSet1(ctx, "DropdownSetEnabled", Original_CDropdown_SetEnabled, &CDropdown_SetEnabled,
+    CompareSet1(ctx, "DropdownSetEnabled", reinterpret_cast<Set1Fn>(Original_CDropdown_SetEnabled), reinterpret_cast<Set1Fn>(&CDropdown_SetEnabled),
                 [](test::Rng&, std::uint8_t* b) { kit::FakeObject(b, kThis + off::kDropdownList); }, cases);
     // NotifyRejectedChar: no functor, or a functor object with the fake vtable.
-    CompareGet(ctx, "NotifyRejectedChar", Original_CEditControl_NotifyRejectedChar, &CEditControl_NotifyRejectedChar,
+    CompareGet(ctx, "NotifyRejectedChar", reinterpret_cast<GetFn>(Original_CEditControl_NotifyRejectedChar), reinterpret_cast<GetFn>(&CEditControl_NotifyRejectedChar),
                [](test::Rng& r, std::uint8_t* b) {
                    kit::VbPtr(b, kThis + 4, kDisplacement, 0);
                    if (r.Chance(1, 3)) {
@@ -863,7 +861,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "GetCell", cases, NoSetup,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = Arg(r);
-            return Original_CListView_GetCell(base + kThis, nullptr, a, Arg(r));
+            return Original_CListView_GetCell(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, a, Arg(r));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = Arg(r);
@@ -979,15 +977,15 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 std::uint32_t __fastcall WrongSetTextId(ButtonFields* self, void* edx, std::uint32_t id) {
     return CStaticText_SetTextId(reinterpret_cast<ui::CStaticText*>(self), edx, id + 1);
 }
-std::uint32_t __fastcall WrongInvoke(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b) {
-    return CFunctor2_Invoke(self, edx, b, a);  // arguments swapped
+std::uint32_t __fastcall WrongInvoke(ui::CImageButton* self, void* edx, std::uint32_t a, std::uint32_t b) {
+    return CFunctor2_Invoke(reinterpret_cast<std::uintptr_t>(self), edx, b, a);  // arguments swapped
 }
-std::uint32_t __fastcall WrongClear(std::uintptr_t self, void* edx) {
-    Field<std::int32_t>(self, off::kListViewColumnCount) -= 1;  // one column left
-    return CListView_Clear(self, edx);
+std::uint32_t __fastcall WrongClear(ui::CImageButton* self, void* edx) {
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListViewColumnCount) -= 1;  // one column left
+    return CListView_Clear(reinterpret_cast<std::uintptr_t>(self), edx);
 }
-std::uint32_t __fastcall WrongGetCell(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column) {
-    return CListView_GetCell(self, edx, column, line);
+std::uint32_t __fastcall WrongGetCell(ui::CImageButton* self, void* edx, std::uint32_t line, std::uint32_t column) {
+    return CListView_GetCell(reinterpret_cast<ui::CListView*>(self), edx, column, line);
 }
 std::int32_t __fastcall WrongReleaseDC(ButtonFields* self, void* edx, std::uintptr_t surface, std::uint32_t dc) {
     using ReleaseFn = std::int32_t(__stdcall*)(std::uint32_t iface, std::uint32_t dc);

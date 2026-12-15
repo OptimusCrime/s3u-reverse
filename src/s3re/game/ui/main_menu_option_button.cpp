@@ -64,7 +64,7 @@ std::uint32_t __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uin
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 // ui/ui_text_button_text.cpp
-std::uint32_t __fastcall CTextButton_SetText(std::uintptr_t self, void*, const msvc6::String* text);
+std::uint32_t __fastcall CTextButton_SetText(ui::CTextButton* self, void*, const msvc6::String* text);
 
 namespace {
 
@@ -274,7 +274,7 @@ std::uint32_t __fastcall WrongOnOptionButton(std::uintptr_t self, void*, std::ui
     Free(&message);
     String label;
     SetFromText(&label, Text(menu, kTextLabelSet), Build::Construct);
-    S3RE_CALL(kSetText, CTextButton_SetText)(reinterpret_cast<std::uintptr_t>(button), nullptr, &label);
+    S3RE_CALL(kSetText, CTextButton_SetText)(reinterpret_cast<ui::CTextButton*>(button), nullptr, &label);
     return Free(&label);
 }
 

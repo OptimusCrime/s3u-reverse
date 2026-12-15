@@ -21,6 +21,7 @@
 
 #include "game/call.h"
 #include "game/tables.h"
+#include "game/ui/controls_layout.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -124,9 +125,9 @@ std::int32_t __fastcall DirectX_CSurface_ReleaseDC(Surface* self, void*, HDC dc)
 
 // Purpose: Counts the lines of a text view's text at its width; with a line
 // limit, drops the oldest lines until the text fits it (a log window).
-std::int32_t __fastcall CTextView_Reflow(std::uintptr_t self, void*) {
-    RECT box{Field<LONG>(self, tv::kClientLeft), 0, Field<LONG>(self, tv::kClientRight), kMeasureHeight};
-    auto* text = &Field<String>(self, tv::kText);
+std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
+    RECT box{Field<LONG>(reinterpret_cast<std::uintptr_t>(self), tv::kClientLeft), 0, Field<LONG>(reinterpret_cast<std::uintptr_t>(self), tv::kClientRight), kMeasureHeight};
+    auto* text = &Field<String>(reinterpret_cast<std::uintptr_t>(self), tv::kText);
     for (;;) {
         HDC dc = nullptr;
         SurfaceGetDC(DialogSurface(), &dc);
@@ -134,28 +135,27 @@ std::int32_t __fastcall CTextView_Reflow(std::uintptr_t self, void*) {
             ThrowVerify(texts::kSelectStaticTextFont, kLineSelectFont, 0);
         }
         const std::int32_t height = g_importDrawTextA.get()(dc, Chars(*text), kWholeText, &box,
-                                                            Field<std::uint32_t>(self, tv::kFormat) | kCalcRect);
+                                                            Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), tv::kFormat) | kCalcRect);
         S3RE_CALL(kSurfaceReleaseDC, DirectX_CSurface_ReleaseDC)(
             reinterpret_cast<game::ui::gdi::Surface*>(DialogSurface()), nullptr, dc);
-        const std::int32_t lineHeight = Field<std::int32_t>(self, tv::kLineHeight);
+        const std::int32_t lineHeight = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), tv::kLineHeight);
         // lea eax, [ecx + esi - 1] wraps; idiv is signed.
         const auto sum = static_cast<std::int32_t>(static_cast<std::uint32_t>(lineHeight) +
                                                    static_cast<std::uint32_t>(height) - 1);
-        Field<std::int32_t>(self, tv::kLines) = sum / lineHeight;
-        const std::int32_t limit = Field<std::int32_t>(self, tv::kMaxLines);
-        if (limit == kNoLimit || Field<std::int32_t>(self, tv::kLines) <= limit) {
+        Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), tv::kLines) = sum / lineHeight;
+        const std::int32_t limit = Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), tv::kMaxLines);
+        if (limit == kNoLimit || Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), tv::kLines) <= limit) {
             break;
         }
         DropFirstLine(text);
     }
-    return Field<std::int32_t>(self, tv::kMaxLines);
+    return Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), tv::kMaxLines);
 }
 
 using SurfaceReleaseDCHookFn = std::int32_t(__fastcall*)(Surface* self, void* edx, HDC dc);
-using ReflowFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
 S3RE_HOOK(0x00421210, DirectX_CSurface_ReleaseDC, SurfaceReleaseDCHookFn,
           Original_DirectX_CSurface_ReleaseDC, DirectX_CSurface_ReleaseDC);
-S3RE_HOOK(0x00420eb0, CTextView_Reflow, ReflowFn, Original_CTextView_Reflow, CTextView_Reflow);
+S3RE_HOOK(0x00420eb0, CTextView_Reflow, decltype(&CTextView_Reflow), Original_CTextView_Reflow, CTextView_Reflow);
 
 }  // namespace s3re::game

@@ -118,10 +118,10 @@ std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*,
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListBox_GetItems(std::uintptr_t self, void*);
+std::uint32_t __fastcall CListBox_GetItems(ui::CListBox* self, void*);
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-std::uint32_t __fastcall CListBox_AddItem(std::uintptr_t self, void*, std::uintptr_t item, std::uint32_t scrollTo);
+std::uint32_t __fastcall CListBox_AddItem(ui::CListBox* self, void*, std::uintptr_t item, std::uint32_t scrollTo);
 // ui/ui_list_selection.cpp
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
