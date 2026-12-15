@@ -51,6 +51,8 @@
 // temporaries and the string, 1 ~CDialog 0x42a0a0 +0xc4, 0 with the base
 // built ~CScreenElement 0x4156b0 +0x73c. Ours the same in a __finally.
 
+#include "game/ui/controls_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -78,36 +80,19 @@ std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self,
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/controls.cpp
-std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t toggle,
-                                            std::uint32_t mostDerived);
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
 std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived);
 // ui/ui_dialog_fonts.cpp
 std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
-std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
 std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*);
 // ui/ui_group_children.cpp
 // ui/ui_list_view_cells.cpp
-void __fastcall CListView_SetCellProgress(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
-                                          std::uint32_t maximum, std::uint32_t value);
 // ui/ui_list_view_columns.cpp
-void __fastcall CListView_AddColumn(std::uintptr_t self, void*, std::uint32_t type, std::uint32_t width,
-                                    std::uint32_t a, std::uint32_t listener);
-void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
-                                              std::uint32_t width, std::uint32_t a, std::uint32_t listener);
 // ui/ui_list_view_lines.cpp
-std::uint32_t __fastcall CListView_AddLine(std::uintptr_t self, void*, std::uint32_t height, std::uint32_t flag);
 // ui/ui_list_view_setters.cpp
-void __fastcall CListView_SetCellFrame(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
-                                       std::uint32_t a, std::uint32_t b, std::uint32_t c);
-void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
-                                      const msvc6::String* text);
 // ui/ui_static_text.cpp
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
@@ -295,7 +280,7 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
         const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(CallThis(
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, background, 0);
+        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
         state = 1;
         Field(self, kGraphicsData) = graphicsData;
 
@@ -321,7 +306,7 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
                  listLineHeight, 1);
         state = 9;
         const RECT buttonRect = *reinterpret_cast<const RECT*>(scale(0, 0, 800, 600));
-        S3RE_CALL(kButtonConstruct, CButton_Construct)(self + kButton, nullptr, buttonRect, 0, 1);
+        reinterpret_cast<ButtonFields*>(self + kButton)->Construct(buttonRect, 0, 1);
         state = 10;
         StoreDialogVtables(self, vtables::kCGameStatsDialog, vtables::kCGameStatsDialog_group,
                            vtables::kCGameStatsDialog_element, kVtorDispBase);
@@ -335,15 +320,14 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
                                        : kOtherText);
 
         const std::uintptr_t list = self + kList;
-        CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 0, 16, 0, 0);
-        CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 5, 16, 0, 0);
-        CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 5, 24, 0, 0);
-        CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), list, kFirstStatText - 2, 0, 112, 0,
-                 0);
-        CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), list, kFirstStatText - 1, 7, 80, 0, 0);
+        reinterpret_cast<ui::CListView*>(list)->AddColumn(0, 16, 0, 0);
+        reinterpret_cast<ui::CListView*>(list)->AddColumn(5, 16, 0, 0);
+        reinterpret_cast<ui::CListView*>(list)->AddColumn(5, 24, 0, 0);
+        reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(kFirstStatText - 2, 0, 112, 0, 0);
+        reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(kFirstStatText - 1, 7, 80, 0, 0);
         for (int i = 0; i < 8; ++i) {
-            CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), list,
-                     kFirstStatText + static_cast<std::uint32_t>(i), 7, 64, 0, 0);
+            reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(kFirstStatText + static_cast<std::uint32_t>(i),
+                                                                        7, 64, 0, 0);
         }
 
         // 0x491d39: the largest value of each statistic over the players
@@ -374,7 +358,7 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
             }
             const std::int32_t row = rows - 1;
             while (static_cast<std::int32_t>(CallThis(S3RE_CALL(kGetLineCount, CListView_GetLineCount), list)) < rows) {
-                CallThis(S3RE_CALL(kAddLine, CListView_AddLine), list, LineHeight(self), 0);
+                reinterpret_cast<ui::CListView*>(list)->AddLine(LineHeight(self), 0);
             }
             char number[1024];
             std::sprintf(number, texts::kIntFormat.c_str(), rows);  // the original's sprintf 0x61f27e
@@ -383,28 +367,28 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
             state = 11;
             AssignThroughTemporaries(frame, number, state, 12, 13);
             state = 14;
-            CallThis(S3RE_CALL(kSetCellText, CListView_SetCellText), list, row, 0, &frame.text);
+            reinterpret_cast<ui::CListView*>(list)->SetCellText(row, 0, &frame.text);
             state = 15;
             msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
             state = 10;
             TidyInline(&frame.text);
-            CallThis(S3RE_CALL(kSetCellFrame, CListView_SetCellFrame), list, row, 2, kFrameImage,
-                     static_cast<std::uint32_t>(info.stats.team) * 2, 0);
-            CallThis(S3RE_CALL(kSetCellText, CListView_SetCellText), list, row, 3, &info.name);
+            reinterpret_cast<ui::CListView*>(list)->SetCellFrame(row, 2, kFrameImage,
+                                                                 static_cast<std::uint32_t>(info.stats.team) * 2, 0);
+            reinterpret_cast<ui::CListView*>(list)->SetCellText(row, 3, &info.name);
             for (int k = 0; k < kStatistics; ++k) {
-                CallThis(S3RE_CALL(kSetCellProgress, CListView_SetCellProgress), list, row, 4 + k, maxima[k],
-                         static_cast<std::uint32_t>(info.stats.words()[2 + k]));
+                reinterpret_cast<ui::CListView*>(list)->SetCellProgress(
+                    row, 4 + k, maxima[k], static_cast<std::uint32_t>(info.stats.words()[2 + k]));
             }
         }
 
         CallVirtual(ElementAt(self + kList + 4), kSlotShow, 1);
         Field(self, kButtonResult) = 2;
-        const std::uintptr_t group = self + kGroupPart;
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kTitle);
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kList));
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kButton));
-        CallThis(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, self + kButton);
-        CallThis(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, self + kButton);
+        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
+        group->AddChild(self + kTitle);
+        group->AddChild(ElementOf(self, kList));
+        group->AddChild(ElementOf(self, kButton));
+        reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + kButton);
+        reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + kButton);
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(self, frame, state, builtBase);

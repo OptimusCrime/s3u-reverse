@@ -156,7 +156,7 @@ using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using DeleteFn = void(__cdecl*)(void* block);
 
-void Destroy(String* s) { reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(s))->Destroy(); }
+void Destroy(String* s) { reinterpret_cast<msvc6::String*>(s)->Destroy(); }
 void TidyUnwind(String* s) { S3RE_CALL_AS(kTidyUnwind, msvc6::String_TidyFree, TidyFn)(s, nullptr, 1); }
 void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
 
@@ -181,8 +181,9 @@ void EraseAndFree(String* s) {
 }
 
 void PostToElement(CampaignDialogStart* dialog, std::uint32_t command) {
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + dialog->vbptr[1];
-    (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(command, 0);
+    auto* element =
+        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + dialog->vbptr[1]);
+    (element)->PostCommand(command, 0);
 }
 
 std::uint32_t MissionCd(std::int32_t mission) {

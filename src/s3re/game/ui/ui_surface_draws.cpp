@@ -70,11 +70,7 @@ std::uint32_t __fastcall GfxDword_IsValid(void* self, void*);
 // graphics/graphics_helpers.cpp
 void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);
 // ui/screen_element.cpp
-RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void*);
 std::uint32_t __cdecl Dialog_GraphicsData();
-std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
-                                           const RECT* rectB);
-std::uint32_t __fastcall CScreenGroup_FillBackground(ui::CScreenGroup* self, void*, void* surface, const RECT* rect);
 
 namespace {
 
@@ -169,8 +165,8 @@ void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32
     S3RE_CALL(kPoint16, Point16_Construct)(&point, nullptr, static_cast<std::uint32_t>(part.left),
                                            static_cast<std::uint32_t>(part.top));
     std::uint32_t found = 0;  // GuiImagePointer's out value (unused here)
-    const std::uint32_t data = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
-    const std::uint32_t gfx = (reinterpret_cast<gfx::CGraphicsData*>(data))->GuiImagePointer(Address(&found), image);
+    auto* data = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)());
+    const std::uint32_t gfx = (data)->GuiImagePointer(Address(&found), image);
     S3RE_CALL_AS(kDrawGuiImage, GfxDword_DrawGuiImage, DrawGuiImageFn)(gfx, nullptr, desc, point, clipped, kOpaque);
 }
 
@@ -208,9 +204,8 @@ RECT ThumbRect(std::uintptr_t self) {
 std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip,
                                          std::uint32_t rect) {
     const RECT thumb = ThumbRect(self);
-    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self + kScrollGroupPart), nullptr, surface,
-                                             reinterpret_cast<const RECT*>(Address(clip)),
-                                             reinterpret_cast<const RECT*>(rect));
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self + kScrollGroupPart))
+        ->Draw(surface, reinterpret_cast<const RECT*>(Address(clip)), reinterpret_cast<const RECT*>(rect));
     SurfaceDesc desc;
     Lock(surface, &desc);
     msvc6::CatchAllCleanUpRethrow([&] {
@@ -232,11 +227,13 @@ std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, std::uint32
 // dialog's top-left when it has one, else the group's plain fill.
 std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, std::uint32_t surface,
                                                 const RECT* clip) {
-    const auto* rectTop = reinterpret_cast<const LONG*>(reinterpret_cast<std::uint32_t>(S3RE_CALL(
-        kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, kDialogVbPtr)), nullptr)));
+    const auto* rectTop = reinterpret_cast<const LONG*>(reinterpret_cast<std::uint32_t>(
+        reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, kDialogVbPtr))
+            ->Rect()));
     const LONG top = rectTop[1];
-    const auto* rectLeft = reinterpret_cast<const LONG*>(reinterpret_cast<std::uint32_t>(S3RE_CALL(
-        kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, kDialogVbPtr)), nullptr)));
+    const auto* rectLeft = reinterpret_cast<const LONG*>(reinterpret_cast<std::uint32_t>(
+        reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, kDialogVbPtr))
+            ->Rect()));
     const LONG left = rectLeft[0];
     std::uint32_t point = 0;
     S3RE_CALL(kPoint16, Point16_Construct)(&point, nullptr, static_cast<std::uint32_t>(left),
@@ -244,8 +241,8 @@ std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, std:
     const std::uintptr_t image = self + kDialogBackground;
     if (static_cast<std::uint8_t>(
             S3RE_CALL(kImageIsValid, GfxDword_IsValid)(reinterpret_cast<void*>(image), nullptr)) == 0) {
-        return S3RE_CALL(kGroupFillBackground, CScreenGroup_FillBackground)(reinterpret_cast<ui::CScreenGroup*>(self + kDialogGroupPart), nullptr, reinterpret_cast<void*>(surface),
-            reinterpret_cast<const RECT*>(Address(clip)));
+        return reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self + kDialogGroupPart))
+            ->FillBackground(reinterpret_cast<void*>(surface), reinterpret_cast<const RECT*>(Address(clip)));
     }
     SurfaceDesc desc;
     Lock(surface, &desc);

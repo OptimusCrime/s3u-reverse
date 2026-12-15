@@ -255,8 +255,9 @@ void StartTutorial(std::uintptr_t self, std::uint8_t* listA, std::uint8_t* listB
                                               static_cast<fileformats::CMapFile*>(map), TutorialMapName(), 0, 0, 0, race,
                                               0, kNewGameLast);
     S3RE_CALL_AS(kSettingsNoOp, NoOp, ThisFn)(settings, nullptr);
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kCommandStartGame, 0);
+    auto* element =
+        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1]);
+    (element)->PostCommand(kCommandStartGame, 0);
 }
 
 }  // namespace

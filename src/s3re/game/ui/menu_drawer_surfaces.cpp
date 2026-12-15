@@ -102,8 +102,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
 // graphics/directx_surface.cpp
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*, const RECT* dst, void* src, const RECT* srcRect,
-                                                std::uint32_t flags, void* fx);
 // graphics/gfx_images.cpp
 std::uint32_t __fastcall CGraphicsData_LanguageCount(gfx::CGraphicsData* self, void*);
 std::uint32_t __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void*, std::uint32_t language);
@@ -338,7 +336,7 @@ void CreateMainSurfaces(CDrawer* self, MenuSurfaceDesc* desc) {
     ColorFillFx fx;  // only these two fields are set, as in the original (0x497fc5, 0x497fd1)
     fx.size = kColorFillFxSize;
     fx.fillColor = 0;
-    Call(S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt), VirtualBase(primary), 0, 0, 0, kColorFill, Word(&fx));
+    reinterpret_cast<framework::CSurface*>(VirtualBase(primary))->DDBlt(0, 0, 0, kColorFill, &fx);
     void* const primaryBase = VirtualBase(primary);
     reinterpret_cast<framework::CSurface*>(primaryBase)->Lock(0, desc, 0);
     UnlockChecked(VirtualBase(primary), desc->bits);
@@ -712,7 +710,7 @@ void Compare(test::Context& ctx, MenuDrawerInitSurfacesFn ours, int cases) {
         scene::Put32(kTestList + 8, 0x40);
         std::memcpy(initial, scene::Current().scene, sizeof(initial));
         g_mouseTypeChanged.get() = scene::ScenePtr(kTestEvent);
-        const std::uint32_t self = scene::SceneAt(kTestThis);
+        auto* self = reinterpret_cast<CDrawer*>(scene::SceneAt(kTestThis));
         const std::uint32_t flag = fill.Below(3);
         scene::RunOptions options;
         options.seed = fill.Next64();
@@ -721,10 +719,10 @@ void Compare(test::Context& ctx, MenuDrawerInitSurfacesFn ours, int cases) {
         }
         const int throwAt = fill.Chance(1, 8) ? static_cast<int>(fill.Below(40)) : -1;
         const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
-            return Original_MenuDrawer_InitSurfaces(reinterpret_cast<CDrawer*>(self), nullptr, flag);
+            return Original_MenuDrawer_InitSurfaces(self, nullptr, flag);
         });
         const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return ours(reinterpret_cast<CDrawer*>(self), nullptr, flag);
+            return ours(self, nullptr, flag);
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "MenuDrawer_InitSurfaces", i)) {
             dt::ReportLogDifference(ctx, a, b);

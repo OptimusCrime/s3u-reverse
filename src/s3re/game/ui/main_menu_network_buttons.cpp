@@ -224,8 +224,9 @@ std::uint32_t StartNetwork(std::uintptr_t self, std::uint32_t command) {
     if ((serial & 0xff) == 0) {
         return serial;
     }
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(command, 0);
+    auto* element =
+        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1]);
+    return (element)->PostCommand(command, 0);
 }
 
 template <typename F>

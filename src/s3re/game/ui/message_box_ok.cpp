@@ -12,6 +12,7 @@
 //   dialog's CScreenElement part (vbptr +4) ends the dialog with result 1
 //   (0x416140(1, 0)). EAX = that call's.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -62,12 +63,13 @@ std::uint32_t __fastcall MessageBox_OnOk(std::uintptr_t self, void*, std::uint32
     auto* box = reinterpret_cast<MessageBoxFields*>(self);
     if (box->inputField != 0) {
         String text;
-        S3RE_CALL(kEditGetText, CEditControl_GetText)(box->inputField, nullptr, &text);
+        reinterpret_cast<ui::CEditControl*>(box->inputField)->GetText(&text);
         msvc6::String_AssignSubstr(box->input, nullptr, &text, 0, msvc6::detail::Npos());
         msvc6::String_Destroy(&text, nullptr);
     }
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&box->vbptr) + box->vbptr[1];
-    return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kResultOk, 0);
+    auto* element =
+        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&box->vbptr) + box->vbptr[1]);
+    return (element)->PostCommand(kResultOk, 0);
 }
 
 using OnOkFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
@@ -160,8 +162,9 @@ std::uint32_t __fastcall WrongOnOk(std::uintptr_t self, void*, std::uint32_t) {
         msvc6::String_AssignChars(box->input, nullptr, msvc6::detail::CStr(&text), text.len);
         msvc6::String_Destroy(&text, nullptr);
     }
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&box->vbptr) + box->vbptr[1];
-    return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kResultOk, 0);
+    auto* element =
+        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&box->vbptr) + box->vbptr[1]);
+    return (element)->PostCommand(kResultOk, 0);
 }
 
 }  // namespace

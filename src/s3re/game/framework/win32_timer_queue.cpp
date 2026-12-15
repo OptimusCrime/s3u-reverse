@@ -98,15 +98,15 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(void* self, void*) {
 // if it has one, else as its event.
 std::uint32_t __fastcall Win32_CTimer_Create(TimerFields* self, void*, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c) {
-    const std::uint32_t handlePart = AddressOf(self->handle_part);
+    auto* handlePart = reinterpret_cast<framework::CWin32Handle*>(AddressOf(self->handle_part));
     if (self->creator != 0) {
         using CreatorFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
         const std::uint32_t handle = reinterpret_cast<CreatorFn>(static_cast<std::uintptr_t>(self->creator))(a, b, c);
-        return reinterpret_cast<framework::CWin32Handle*>(handlePart)->Set(handle, 1);
+        return handlePart->Set(handle, 1);
     }
     reinterpret_cast<framework::CEvent*>(self->event)->Create(a, b, 0, c);
     const std::uint32_t handle = CallThis(S3RE_CALL(kGetMember4, Folded_GetMember4), self->event + 4);
-    return reinterpret_cast<framework::CWin32Handle*>(handlePart)->Set(handle, 0);
+    return handlePart->Set(handle, 0);
 }
 
 // Purpose: Starts the timer to fire every `ms` milliseconds (the first time

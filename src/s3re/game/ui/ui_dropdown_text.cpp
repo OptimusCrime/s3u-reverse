@@ -23,6 +23,7 @@
 //   entries); then the dropdown's listener (+0xb4) slot 0 with (the
 //   element (vbptr +4), index). EAX = the listener's, else SetText's.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -54,7 +55,6 @@ namespace s3re::game {
 // framework/wide_strings.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListBox_GetItems(std::uintptr_t self, void*);
 // ui/ui_dropdown_text.cpp
 std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
 // ui/ui_edit_setters.cpp
@@ -147,8 +147,8 @@ std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::u
     WideLocal wide;  // filled by NarrowToWideString
     const std::uint32_t widened = reinterpret_cast<std::uint32_t>(S3RE_CALL(kNarrowToWide, NarrowToWideString)(
         reinterpret_cast<msvc6::WString*>(&wide), reinterpret_cast<const msvc6::String*>(text)));
-    std::uint32_t result = S3RE_CALL(kEditSetTextW, CEditControl_SetTextW)(
-        self, nullptr, reinterpret_cast<const msvc6::WString*>(widened));
+    std::uint32_t result =
+        reinterpret_cast<ui::CEditControl*>(self)->SetTextW(reinterpret_cast<const msvc6::WString*>(widened));
     // ~wstring, inlined.
     if (wide.buffer != nullptr) {
         const std::uint8_t count = wide.buffer[-1];
@@ -171,10 +171,10 @@ std::uint32_t __fastcall CDropdown_OnListSelect(std::uintptr_t self, void*, std:
     const std::uintptr_t group = self + off::kGroup;
     Slot<Thiscall1>(group, ui::group_slot::kRemoveChild)(group, nullptr, static_cast<std::uint32_t>(listElement));
     Field<std::uint8_t>(self, off::kOpen) = 0;
-    const std::uintptr_t items = S3RE_CALL(kListBoxGetItems, CListBox_GetItems)(listBox, nullptr);
+    const std::uintptr_t items = reinterpret_cast<ui::CListBox*>(listBox)->GetItems();
     const std::uint32_t i = StringIndex(items, static_cast<std::int32_t>(index));
     const std::uint32_t item = Field<std::uint32_t>(items, 8) + i * kStringBytes;
-    const std::uint32_t result = S3RE_CALL(kEditSetText, CEditControl_SetText)(self + off::kEdit, nullptr, item);
+    const std::uint32_t result = reinterpret_cast<ui::CEditControl*>(self + off::kEdit)->SetText(item);
     const std::uintptr_t listener = Field<std::uint32_t>(self, off::kListener);
     if (listener == 0) {
         return result;

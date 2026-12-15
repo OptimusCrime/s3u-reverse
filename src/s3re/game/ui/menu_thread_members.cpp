@@ -175,7 +175,6 @@ std::uint32_t __fastcall MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, 
 std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
 // ui/menu_thread_screens.cpp
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_DrawClipped(ui::CScreenElement* self, void*, std::uint32_t surface, const RECT* clip);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnLButtonDown();
 // ui/ui_dialog_globals.cpp
@@ -906,7 +905,7 @@ std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, std:
     CDrawer* const drawer = As<CDrawer>(self);
     RECT clip{0, 0, drawer->width, drawer->height};
     RECT source{0, 0, drawer->width, drawer->height};
-    Call2(S3RE_CALL(kDrawClipped, CScreenElement_DrawClipped), element, drawer->back, Address(&clip));
+    reinterpret_cast<ui::CScreenElement*>(element)->DrawClipped(drawer->back, &clip);
     const std::uintptr_t primary = SurfaceOf(drawer->primary);
     return Call5(S3RE_CALL(kDDBltFast, DirectX_CSurface_DDBltFast), primary, 0, 0, drawer->back, Address(&source), 0);
 }

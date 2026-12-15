@@ -86,7 +86,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
@@ -250,12 +249,12 @@ void __fastcall CListView_SetCellProgress(std::uintptr_t self, void*, std::uint3
 
 // Purpose: Gives a list view column (its header and every cell) a tooltip text.
 void __fastcall CListView_SetColumnTooltip(std::uintptr_t self, void*, std::uint32_t column, std::uint32_t textId) {
-    const std::uintptr_t entry = Column(self, static_cast<std::int32_t>(column));
-    (reinterpret_cast<ListColumn*>(entry))->SetTooltipTextId(textId);
+    auto* entry = reinterpret_cast<ListColumn*>(Column(self, static_cast<std::int32_t>(column)));
+    (entry)->SetTooltipTextId(textId);
     std::uint32_t key = column;
     for (std::uint32_t line = 0; line < Field<std::uint32_t>(self, off::kLineCount); ++line, key += 0x10000) {
-        const std::uint32_t control = CellAs(self, key, type_descriptor::kCControl);
-        reinterpret_cast<ui::CControl*>(control)->SetTooltipTextId(textId);
+        auto* control = reinterpret_cast<ui::CControl*>(CellAs(self, key, type_descriptor::kCControl));
+        control->SetTooltipTextId(textId);
     }
 }
 
@@ -293,9 +292,10 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(std::uintptr_t self, void*) {
         const LONG right = rect().right;
         const LONG bottom = rect().bottom;
         const RECT bar{right - kScrollBarWidth, y, right, bottom};
-        const std::uintptr_t barElement = self + off::kScrollBarVbPtr + Displacement(self, off::kScrollBarVbPtr);
-        S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(barElement), nullptr,
-            reinterpret_cast<const RECT*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar))));
+        auto* barElement = reinterpret_cast<ui::CScreenElement*>(self + off::kScrollBarVbPtr + Displacement(self, off::kScrollBarVbPtr));
+        reinterpret_cast<ui::CScreenElement*>(barElement)
+            ->SetRect(
+                reinterpret_cast<const RECT*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar))));
         Field<std::uint8_t>(self, off::kScrollBarShown) = 1;
     }
     // The bar's element (a null scroll bar would give 0: dead, it is a member).
@@ -315,11 +315,10 @@ void __fastcall CListView_LayoutColumns(std::uintptr_t self, void*) {
     for (std::uint32_t i = 0; i < Field<std::uint32_t>(self, off::kColumnCount); ++i) {
         const LONG start = x;
         x += Field<LONG>(Column(self, static_cast<std::int32_t>(i)), off::kColumnWidth);
-        const std::uintptr_t column = Column(self, static_cast<std::int32_t>(i));
+        auto* column = reinterpret_cast<ListColumn*>(Column(self, static_cast<std::int32_t>(i)));
         const auto height = Field<std::uint32_t>(self, off::kHeaderHeight);
         const LONG top = Field<LONG>(self + 4 + Displacement(self, 4), offsetof(ui::CScreenElement, rect) + 4);
-        reinterpret_cast<ListColumn*>(column)->SetPosition(static_cast<std::uint32_t>(start),
-                                                           static_cast<std::uint32_t>(top), height);
+        column->SetPosition(static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(top), height);
         if (x > client.right) {
             break;
         }
@@ -336,8 +335,8 @@ void __fastcall CListView_SetCellTextColor(std::uintptr_t self, void*, std::uint
     if (Field<std::uint32_t>(Column(self, static_cast<std::int32_t>(column)), off::kColumnType) == kColumnType2) {
         return;
     }
-    const std::uint32_t text = CellAs(self, (line << 16) + column, type_descriptor::kCStaticText);
-    (reinterpret_cast<ui::CStaticText*>(text))->SetColor(colour);
+    auto* text = reinterpret_cast<ui::CStaticText*>(CellAs(self, (line << 16) + column, type_descriptor::kCStaticText));
+    (text)->SetColor(colour);
 }
 
 using SetColourFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column,

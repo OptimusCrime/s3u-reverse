@@ -21,6 +21,7 @@
 // (0x42a0a0 on +0xc4), 0 with the base built ~CScreenElement (0x4156b0 on
 // +0x158). Ours does the same in a __finally.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
@@ -50,17 +51,11 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/controls.cpp
-std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t toggle,
-                                            std::uint32_t mostDerived);
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
 // ui/ui_control_destructors.cpp
 std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
-std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
 // ui/ui_group_children.cpp
 
 namespace {
@@ -153,14 +148,14 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
             state = 0;
         }
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, 0, 0);
+        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, 0, 0);
         state = 1;
         S3RE_CALL(kImageConstruct, CStaticImage_Construct)(
             reinterpret_cast<StaticFrameFields*>(self + kImage), nullptr,
             static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&screen)),
             static_cast<std::uint32_t>(g_campaignEndPictures.get()[picture / kPictureStep]));
         state = 2;
-        S3RE_CALL(kButtonConstruct, CButton_Construct)(self + kButton, nullptr, screen, 0, 1);
+        reinterpret_cast<ButtonFields*>(self + kButton)->Construct(screen, 0, 1);
         state = 3;
         Field(self, 0) = vtables::kCCampaignEndDialog;
         Field(self, kGroupPart) = vtables::kCCampaignEndDialog_group;
@@ -170,8 +165,8 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
         Field(self, static_cast<std::size_t>(displacement)) = static_cast<std::uint32_t>(displacement - kVtorDispBase);
         Field(self, kMode) = kModeValue;
         const std::uintptr_t button = self + kButton;
-        Call1(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, button);
-        Call1(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, button);
+        reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(button);
+        reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(button);
         reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart)->AddChild(self + kImage);
         // 0x476ead: the button's element (null for a null button).
         const std::uintptr_t buttonElement =

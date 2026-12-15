@@ -157,10 +157,9 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*
             continue;
         }
         const std::uint32_t sender = thread->local_player;
-        const std::uint32_t setup =
-            Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
-                     ->PlayerSetupById(static_cast<std::uint32_t>(player)));
-        const std::uint32_t netPlayer = (reinterpret_cast<DirkPlayer*>(setup))->NetPlayer();
+        auto* setup = reinterpret_cast<DirkPlayer*>(Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())))
+                     ->PlayerSetupById(static_cast<std::uint32_t>(player))));
+        const std::uint32_t netPlayer = (setup)->NetPlayer();
         reinterpret_cast<Member4>(Slot(sender, kSendSlot))(thread->local_player, nullptr, netPlayer, 0, Word(&packet),
                                                            size + 4);
     }

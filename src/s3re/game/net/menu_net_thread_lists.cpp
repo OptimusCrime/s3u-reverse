@@ -313,11 +313,11 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
     if ((state == MenuNetState::kJoin || state == MenuNetState::kCreate) && player != kNoPlayer) {
         reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->Lock();
         VectorBase typed;  // filled by TakeTypedKeys
-        const std::uint32_t setup = Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(
+        auto* setup = reinterpret_cast<DirkPlayer*>(Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(
                                               static_cast<std::uint32_t>(g_gameSettings.address()))))
-                                             ->PlayerSetupById(static_cast<std::uint32_t>(player)));
+                                             ->PlayerSetupById(static_cast<std::uint32_t>(player))));
         const std::uint32_t from =
-            Word((reinterpret_cast<DirkPlayer*>(setup))->TakeTypedKeys(reinterpret_cast<watcom::VectorBase*>(&typed)));
+            Word((setup)->TakeTypedKeys(reinterpret_cast<watcom::VectorBase*>(&typed)));
         if (Word(&keys) != from) {
             if (S3RE_CALL(kKeysResize, watcom::UShortVectorBareResize)(
                     reinterpret_cast<watcom::VectorBase*>(&keys), nullptr, 0) != 0 &&

@@ -117,6 +117,8 @@
 // CStaticControl part (~CStaticControl 0x41d9b0). Ours:
 // framework::UndoOnUnwind per state.
 
+#include "game/ui/controls_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/ui/ui_message_views.h"
 #include "watcom/vector_base.h"
@@ -174,9 +176,7 @@ std::uintptr_t __fastcall CScreenGroup_Construct(std::uintptr_t self, void*, con
 void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_GraphicsData();
-std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
 void* __fastcall CScreenElement_Construct(void* self, void*);
-void* __fastcall CScreenElement_ConstructRect(void* self, void*, const RECT* rect);
 void* __fastcall CStaticControl_Construct(void* self, void*, const RECT* rect);
 // ui/ui_constant_slots.cpp
 void CScreenElement_AcceptsFocus();
@@ -352,9 +352,9 @@ void StoreVtables(std::uintptr_t object, std::uint32_t own, std::uint32_t elemen
 // The text with this id from the graphics data the element `element` sees
 // (null when there is none).
 const char* TextById(std::uintptr_t element, std::uint32_t textId) {
-    const std::uint32_t graphics = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(element, nullptr);
+    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(element, nullptr));
     return reinterpret_cast<const char*>(
-        (reinterpret_cast<gfx::CGraphicsData*>(graphics))->TextAddress(textId, kAllTextIds));
+        (graphics)->TextAddress(textId, kAllTextIds));
 }
 
 // An empty string member whose allocator byte is `allocator`.
@@ -390,9 +390,8 @@ std::uintptr_t __fastcall CControl_Construct(std::uintptr_t self, void*, RECT re
     auto* control = reinterpret_cast<ui::CControl*>(self);
     if (mostDerived != 0) {
         Field<std::uint32_t>(self + 4) = vbtables::kCControl;
-        S3RE_CALL(kElementConstructRect, CScreenElement_ConstructRect)(
-            reinterpret_cast<void*>(self + kControlElement), nullptr,
-            reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
+        reinterpret_cast<ui::CScreenElement*>(self + kControlElement)
+            ->ConstructRect(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
     }
     control->timer_functor = 0;
     control->disabled = 0;
@@ -408,8 +407,8 @@ std::uintptr_t __fastcall CControl_Construct(std::uintptr_t self, void*, RECT re
         [&] {
             framework::UndoOnUnwind(
                 [&] {
-                    S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(self + 4)), nullptr,
-                        reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
+                    reinterpret_cast<ui::CScreenElement*>(VirtualBase(self + 4))
+                        ->SetRect(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
                 },
                 [&] { msvc6::String_Destroy(&control->tooltip_text, nullptr); });  // state 1
         },
@@ -471,7 +470,7 @@ std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void*, RECT rec
         Field<std::uint32_t>(self + 4) = vbtables::kCButton;
         reinterpret_cast<ui::CScreenElement*>(self + kButtonElement)->Construct();
     }
-    framework::UndoOnUnwind([&] { S3RE_CALL(kControlConstruct, CControl_Construct)(self, nullptr, rect, 0); },
+    framework::UndoOnUnwind([&] { reinterpret_cast<ui::CControl*>(self)->Construct(rect, 0); },
                             [&] { DestroyBuiltElement(self + kButtonElement, mostDerived); });
     auto* button = reinterpret_cast<CButtonFields*>(self);
     button->click_functor = 0;
@@ -506,7 +505,7 @@ std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void*, con
         Field<std::uint32_t>(self + 4) = vbtables::kCImageButton;
         reinterpret_cast<ui::CScreenElement*>(self + kImageButtonElement)->Construct();
     }
-    framework::UndoOnUnwind([&] { S3RE_CALL(kButtonConstruct, CButton_Construct)(self, nullptr, *rect, toggle, 0); },
+    framework::UndoOnUnwind([&] { reinterpret_cast<ButtonFields*>(self)->Construct(*rect, toggle, 0); },
                             [&] { DestroyBuiltElement(self + kImageButtonElement, mostDerived); });
     auto* button = reinterpret_cast<CImageButtonFields*>(self);
     button->file = file;
@@ -563,8 +562,8 @@ void ConstructStacksAndPlace(std::uintptr_t self, const RECT* rect, int first) {
                   {group->unk64, kBoolListBase, vtables::kWCStack_bool, kBoolStackDestroy}};
     if (first == 3) {
         StoreVtables(self, vtables::kCScreenGroup, vtables::kCScreenGroup_element, kGroupElement);
-        S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(self + 4)), nullptr,
-            reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(rect)));
+        reinterpret_cast<ui::CScreenElement*>(VirtualBase(self + 4))
+            ->SetRect(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(rect)));
         return;
     }
     const auto& entry = stacks[first];
@@ -608,9 +607,8 @@ std::uintptr_t __fastcall CScreenGroup_Construct(std::uintptr_t self, void*, con
                                                  std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         Field<std::uint32_t>(self + 4) = vbtables::kCScreenGroup;
-        S3RE_CALL(kElementConstructRect, CScreenElement_ConstructRect)(
-            reinterpret_cast<void*>(self + kGroupElement), nullptr,
-            reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(rect)));
+        reinterpret_cast<ui::CScreenElement*>(self + kGroupElement)
+            ->ConstructRect(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(rect)));
     }
     framework::UndoOnUnwind([&] { ConstructGroupParts(self, rect); },
                             [&] { DestroyBuiltElement(self + kGroupElement, mostDerived); });  // state 0
@@ -630,8 +628,8 @@ CTextButtonFields* ConstructTextButtonBase(std::uintptr_t self, const RECT* rect
     }
     framework::UndoOnUnwind(
         [&] {
-            S3RE_CALL(kImageButtonConstruct, CImageButton_Construct)(self, nullptr, rect, toggle, file, 0,
-                                                                     kTextButtonPressedFrame, kNoFrame, 0);
+            reinterpret_cast<ui::CImageButton*>(self)->Construct(rect, toggle, file, 0, kTextButtonPressedFrame,
+                                                                 kNoFrame, 0);
         },
         [&] { DestroyBuiltElement(self + kTextButtonElement, mostDerived); });  // state 0
     auto* button = reinterpret_cast<CTextButtonFields*>(self);
@@ -731,7 +729,7 @@ std::uintptr_t __fastcall CAnimatedButton_Construct(std::uintptr_t self, void*, 
         Field<std::uint32_t>(self + 4) = vbtables::kCAnimatedButton;
         reinterpret_cast<ui::CScreenElement*>(self + kAnimatedButtonElement)->Construct();
     }
-    framework::UndoOnUnwind([&] { S3RE_CALL(kButtonConstruct, CButton_Construct)(self, nullptr, *rect, toggle, 0); },
+    framework::UndoOnUnwind([&] { reinterpret_cast<ButtonFields*>(self)->Construct(*rect, toggle, 0); },
                             [&] { DestroyBuiltElement(self + kAnimatedButtonElement, mostDerived); });  // state 0
     auto* button = reinterpret_cast<CAnimatedButtonFields*>(self);
     button->current = 0;
@@ -751,9 +749,8 @@ std::uintptr_t __fastcall CAnimatedButton_Construct(std::uintptr_t self, void*, 
         [&] {
             framework::UndoOnUnwind(
                 [&] {
-                    const std::uint32_t graphics =
-                        S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(VirtualBase(self + 4), nullptr);
-                    frames = (reinterpret_cast<gfx::CGraphicsData*>(graphics))->SequenceFrameCount(sequence);
+                    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(VirtualBase(self + 4), nullptr));
+                    frames = (graphics)->SequenceFrameCount(sequence);
                 },
                 [&] { S3RE_CALL(kButtonDestroy, CButton_Destroy)(self + kButtonElement, nullptr); });  // state 1
         },
@@ -768,18 +765,16 @@ std::uintptr_t __fastcall CGroupControl_Construct(std::uintptr_t self, void*, RE
     if (mostDerived != 0) {
         Field<std::uint32_t>(self + 4) = vbtables::kCGroupControl;
         Field<std::uint32_t>(self + kGroupControlGroup + 4) = vbtables::kCGroupControl_group;
-        S3RE_CALL(kElementConstructRect, CScreenElement_ConstructRect)(
-            reinterpret_cast<void*>(self + kGroupControlElement), nullptr,
-            reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
+        reinterpret_cast<ui::CScreenElement*>(self + kGroupControlElement)
+            ->ConstructRect(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
     }
     framework::UndoOnUnwind(
         [&] {
-            S3RE_CALL(kControlConstruct, CControl_Construct)(self, nullptr, rect, 0);
+            reinterpret_cast<ui::CControl*>(self)->Construct(rect, 0);
             framework::UndoOnUnwind(
                 [&] {
-                    S3RE_CALL(kGroupConstruct, CScreenGroup_Construct)(
-                        self + kGroupControlGroup, nullptr,
-                        reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)), 0);
+                    reinterpret_cast<ui::CScreenGroup*>(self + kGroupControlGroup)
+                        ->Construct(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)), 0);
                 },
                 [&] { S3RE_CALL(kControlDestroy, CControl_Destroy)(self + kControlElement, nullptr); });  // state 1
         },
@@ -799,8 +794,8 @@ std::uintptr_t __fastcall CScreen_Construct(std::uintptr_t self, void*, std::uin
     const RECT screen{0, 0, kScreenWidth, kScreenHeight};
     framework::UndoOnUnwind(
         [&] {
-            S3RE_CALL(kGroupConstruct, CScreenGroup_Construct)(
-                self, nullptr, reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&screen)), 0);
+            reinterpret_cast<ui::CScreenGroup*>(self)->Construct(
+                reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&screen)), 0);
         },
         [&] { DestroyBuiltElement(self + kScreenElement, mostDerived); });  // state 0
     auto* queue = reinterpret_cast<ScreenQueueFields*>(self + kScreenQueue);

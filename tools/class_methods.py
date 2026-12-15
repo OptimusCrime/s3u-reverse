@@ -160,6 +160,24 @@ CLASSES = [
           "game/framework/event_methods.h"),
     Class("CThread", "Win32_CThread", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/thread_methods.h"),
+    Class("CGroupControl", "CGroupControl", "s3re::game::ui", "game/ui/controls_layout.h",
+          "game/ui/group_control_methods.h"),
+    Class("CDialog", "CDialog", "s3re::game::ui", "game/ui/controls_layout.h",
+          "game/ui/dialog_methods.h"),
+    Class("CListBox", "CListBox", "s3re::game::ui", "game/ui/controls_layout.h",
+          "game/ui/list_box_methods.h"),
+    Class("CTextView", "CTextView", "s3re::game::ui", "game/ui/controls_layout.h",
+          "game/ui/text_view_methods.h"),
+    Class("CListView", "CListView", "s3re::game::ui", "game/ui/controls_layout.h",
+          "game/ui/list_view_methods.h"),
+    Class("CEditControl", "CEditControl", "s3re::game::ui", "game/ui/controls_layout.h",
+          "game/ui/edit_control_methods.h"),
+    Class("CImageButton", "CImageButton", "s3re::game::ui", "game/ui/controls_layout.h",
+          "game/ui/image_button_methods.h"),
+    Class("CTextButton", "CTextButton", "s3re::game::ui", "game/ui/controls_layout.h",
+          "game/ui/text_button_methods.h"),
+    Class("CDropdown", "CDropdown", "s3re::game", "game/ui/ui_control_fields.h",
+          "game/ui/dropdown_methods.h"),
     Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
     Class("String", "String", "s3re::msvc6", "msvc6/string.h", "msvc6/string_methods.h"),
     Class("WString", "WString", "s3re::msvc6", "msvc6/wstring.h", "msvc6/wstring_methods.h"),
@@ -173,7 +191,9 @@ TYPES = {"String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
          "DrawDataView": "s3re::game::DrawDataView", "SiteTree": "s3re::game::ai::SiteTree",
          "SiteTreeNode": "s3re::game::ai::SiteTreeNode", "AiArea": "s3re::game::ai::AiArea",
          "WrappedPos": "s3re::game::ai::WrappedPos", "DirkPlayer": "s3re::game::DirkPlayer",
-         "ListColumn": "s3re::game::ListColumn", "U": "std::uint32_t"}
+         "ListColumn": "s3re::game::ListColumn", "U": "std::uint32_t", "RECT": "RECT"}
+# Structs our functions take by value.
+BY_VALUE = {"std::uint32_t", "RECT"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
@@ -185,6 +205,19 @@ RESERVED = {"EmptyHighByteAllocator"}
 NOT_METHODS = {"AI_Army_CheckGroupTargets", "CControl_Destroy", "CUpDown_Destroy", "CButton_Destroy",
                "CScreenGroup_Destroy", "CLogicThread_Destroy", "CNetThread_Destroy",
                "Win32_CWin32Waitable_Destroy", "Win32_CThread_Destroy"}
+# The controls' functions that are entered at the element or another inner part.
+for _control, _names in {
+    "CGroupControl": "Tick OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow Destroy",
+    "CTextButton": "Destroy Draw",
+    "CDropdown": "OnFocusChanged Draw SetFlag1F OnResized Destroy",
+    "CDialog": "Destroy OnKeyDown SetParent FillBackground",
+    "CTextView": "Destroy FillBackground Draw OnResized",
+    "CEditControl": "OnLButtonDown Destroy OnFocusChanged ScrollToCursor Draw OnKeyDown OnChar",
+    "CListView": "Draw FillBackground OnResized Destroy OnLButtonDown OnMessage13",
+    "CListBox": "FillBackground OnResized Destroy Draw OnLButtonDown",
+    "CImageButton": "OnMouseEnter OnMouseLeave Draw Destroy",
+}.items():
+    NOT_METHODS.update(f"{_control}_{_name}" for _name in _names.split())
 # Methods with another name than their function's (windows.h has a macro CompareString).
 RENAMED = {"CompareString": "Compare"}
 # The same for one function, constructors and destructors included.
@@ -203,7 +236,7 @@ def parameter(text, index):
 
 UNTYPED = ("void*", "const void*", "std::uintptr_t", "std::uint32_t")
 
-NAMESPACE = re.compile(r"^(?:namespace(?: ([\w:]+))? \{|(\}  // namespace.*))$", re.M)
+NAMESPACE = re.compile(r"^(?:namespace(?: ([\w:]+))? \{(?:  //.*)?|(\}  // namespace.*))$", re.M)
 
 
 def namespace_at(text, position):
@@ -252,7 +285,7 @@ def full_type(text):
     base = match[2]
     if not base.startswith("std::") and base not in ("void", "char", "bool", "float", "double", "int"):
         base = TYPES.get(base.split("::")[-1])
-        if base is None or (not match[3] and base != "std::uint32_t"):
+        if base is None or (not match[3] and base not in BY_VALUE):
             return None
     return (match[1] or "") + base + match[3].replace(" ", "")
 

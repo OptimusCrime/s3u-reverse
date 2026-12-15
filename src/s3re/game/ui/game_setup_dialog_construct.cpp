@@ -55,6 +55,7 @@
 // msvc6 helpers with the same effect; state 4 (the edit's by-value string,
 // never stored by the original either) is not entered.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
@@ -152,8 +153,6 @@ std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(std::uintptr_t self, vo
 std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
 std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived);
 std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t minimum,
@@ -161,18 +160,12 @@ std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RE
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
 // ui/ui_edit_setters.cpp
-void __fastcall CEditControl_SetMaxLength(std::uintptr_t self, void*, std::uint32_t n);
 // ui/ui_group_children.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
 std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uintptr_t items);
 // ui/ui_list_view_cells.cpp
-void __fastcall CListView_SetColumnTooltip(std::uintptr_t self, void*, std::uint32_t column, std::uint32_t textId);
 // ui/ui_list_view_columns.cpp
-void __fastcall CListView_AddColumn(std::uintptr_t self, void*, std::uint32_t type, std::uint32_t width,
-                                    std::uint32_t a, std::uint32_t listener);
-void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
-                                              std::uint32_t width, std::uint32_t a, std::uint32_t listener);
 // ui/ui_static_text.cpp
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
@@ -666,7 +659,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(CallThis(
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage)));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, background, 0);
+        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
         Field(self, kDrawThread) = drawThread;
         Field(self, kSharedData) = sharedData;
         Field(self, kGraphicsData) = graphicsData;
@@ -903,19 +896,19 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         Field(self, kSecondUpDown + kUpDownChange) = static_cast<std::uint32_t>(self + kFunctorPerTeam);
         CallVirtual(ElementAt(self + kSecondUpDown + 4), kSlotShow, 1);
         reinterpret_cast<ui::CControl*>(self + kSecondUpDown)->SetTooltipTextId(0x9011b);
-        const std::uintptr_t teamList = self + kTeamList;
-        CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), teamList, 5, 32, 0, 0);
-        CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), teamList, 0x900cd, 6, 76, 38, 0);
-        CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), teamList, 0x900ce, 6, 76, 38, 0);
+        auto* teamList = reinterpret_cast<ui::CListView*>(self + kTeamList);
+        teamList->AddColumn(5, 32, 0, 0);
+        teamList->AddColumnWithTextId(0x900cd, 6, 76, 38, 0);
+        teamList->AddColumnWithTextId(0x900ce, 6, 76, 38, 0);
         Field(self, kTeamList + kListViewChange) = static_cast<std::uint32_t>(self + kFunctorTeamList);
         CallVirtual(ElementAt(self + kTeamList + 4), kSlotShow, 1);
-        CallThis(S3RE_CALL(kSetColumnTooltip, CListView_SetColumnTooltip), teamList, 1, 0x9011c);
-        CallThis(S3RE_CALL(kSetColumnTooltip, CListView_SetColumnTooltip), teamList, 2, 0x9011d);
+        teamList->SetColumnTooltip(1, 0x9011c);
+        teamList->SetColumnTooltip(2, 0x9011d);
 
         // 0x4862eb: the buttons' functors, the fonts, the tooltips.
         Field(self, kOkButton + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorOk);
         Field(self, kCancelButton + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorCancel);
-        CallThis(S3RE_CALL(kSetMaxLength, CEditControl_SetMaxLength), self + kNameEdit, kNameMaxLength);
+        reinterpret_cast<ui::CEditControl*>(self + kNameEdit)->SetMaxLength(kNameMaxLength);
         reinterpret_cast<ui::CStaticText*>(self + kTitle)->SetFontType(kTitleFont);
         reinterpret_cast<ui::CStaticText*>(self + kTitle)->SetFormat(kTitleFormat);
         for (const std::size_t text : {kMapLabel, kTeamsLabel, kPlayersLabel, kTeamListLabel}) {
@@ -932,9 +925,9 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         Field(self, kLadderButton + kButtonClick) = static_cast<std::uint32_t>(self + kFunctorLadder);
 
         // 0x4863ca: the group's children.
-        const std::uintptr_t group = self + kGroupPart;
+        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
         const auto add = [&](std::uintptr_t child) {
-            reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(child);
+            group->AddChild(child);
         };
         add(self + kTitle);
         add(self + kMapLabel);
@@ -950,9 +943,8 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         add(self + kPerTeamLabel);
         add(ElementOf(self, kPlayersPerTeam));
         const std::uint32_t showSecond = Byte(self, kComputerCheck) == 0 ? 1u : 0u;
-        reinterpret_cast<ui::CScreenGroup*>(group)->ShowChild(showSecond, self + kSecondLabel);
-        reinterpret_cast<ui::CScreenGroup*>(group)->ShowChild(Byte(self, kComputerCheck) == 0 ? 1u : 0u,
-                                                              ElementOf(self, kSecondUpDown));
+        group->ShowChild(showSecond, self + kSecondLabel);
+        group->ShowChild(Byte(self, kComputerCheck) == 0 ? 1u : 0u, ElementOf(self, kSecondUpDown));
         add(self + kTeamListLabel);
         add(ElementOf(self, kTeamList));
         add(ElementOf(self, kCancelButton));

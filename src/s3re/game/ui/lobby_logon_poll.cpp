@@ -23,6 +23,7 @@
 // Unwinding (funcinfo 0x66f910): the message as in the kit, the lock, the
 // text (~string 0x401b60 while live, _Tidy_free 0x401d20 while erased).
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -102,7 +103,7 @@ std::uint32_t AskLogOn(std::uintptr_t self) {
 // Under the lock (0x439df7..0x439ed1).
 void StoreName(std::uintptr_t self) {
     String text;
-    CallThis(S3RE_CALL(kGetText, CEditControl_GetText), self + kNameEdit, &text);
+    reinterpret_cast<ui::CEditControl*>(self + kNameEdit)->GetText(&text);
     __try {
         msvc6::String_AssignSubstr(reinterpret_cast<String*>(Field(self, kShared) + kSharedName), nullptr, &text, 0,
                                    g_stringNpos.get());

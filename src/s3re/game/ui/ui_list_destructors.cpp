@@ -39,6 +39,7 @@
 //   WCVectorBase<CLine> / <CColumn>, then their destructors 0x429480 /
 //   0x4290f0); then the CGroupControl part at this - 0x4e4.
 
+#include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "msvc6/string.h"
@@ -84,7 +85,6 @@ void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 std::uint32_t __fastcall CGroupControl_Destroy(std::uintptr_t self, void*);
 std::uint32_t __fastcall CVScrollBar_Destroy(std::uintptr_t self, void*);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListView_Clear(std::uintptr_t self, void*);
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
 
@@ -209,7 +209,7 @@ std::uint32_t __fastcall CListView_Destroy(std::uintptr_t self, void*) {
     Field<std::uint32_t>(object + 4, displacement()) = vtables::kCListView_element;
     const std::int32_t again = displacement();
     Field<std::int32_t>(object, again) = again - 0x598;  // the vtordisp before the element
-    Call0(S3RE_CALL(kListViewClear, CListView_Clear), object);
+    reinterpret_cast<ui::CListView*>(object)->Clear();
     const std::uintptr_t rows = self - 0x28;
     Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), rows);
     reinterpret_cast<ui::CScreenElement*>(rows)->Destroy();

@@ -39,6 +39,7 @@
 // function (DebugLog 0x428720, a bare ret in this build) for the link:
 // left out; state 4 (the inline destructor) calls 0x423a10.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
@@ -65,7 +66,6 @@ namespace s3re::game {
 std::uint32_t __fastcall CNetThreadBase_OnStart(net::NetThreadBase* self, void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*);    // game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source);  // game/net/net_small.cpp
@@ -151,7 +151,7 @@ std::uint32_t& Element(const VectorBase& v, std::uint32_t index) {
 // 0x46a749..0x46a7d7: the local player, which player is the time server.
 void FindPlayers(NetThread* thread) {
     thread->InitCrcTable();
-    thread->local_player = S3RE_CALL(kSessionLocalPlayer, CListView_GetLineCount)(thread->session, nullptr);
+    thread->local_player = reinterpret_cast<ui::CListView*>(thread->session)->GetLineCount();
     thread->local_index = PlayerNetId(thread->local_player);
     std::uint32_t reported;
     if ((S3RE_CALL_AS(kSettingsIsHost, msvc6::StaticInit_7a7a18_470e00, Member0)(thread->session, nullptr) &

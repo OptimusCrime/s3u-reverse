@@ -32,6 +32,7 @@
 //   0x390) slot 0 with (the element (vbptr this - 0x440), selection);
 //   Invalidate; AL = 1 over Invalidate's EAX. Outside: EAX = 0.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/ui_message_views.h"
 #include "game/ui/member_test_kit.h"
@@ -52,12 +53,9 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_group_members.cpp
 // ui/ui_text_reflow.cpp
-std::int32_t __fastcall CTextView_Reflow(std::uintptr_t self, void*);
 // ui/ui_text_view_layout.cpp
 std::uint32_t __fastcall CTextView_UpdateLayout(std::uintptr_t self, void*);
 
@@ -160,7 +158,7 @@ std::uint32_t __fastcall CTextView_UpdateLayout(std::uintptr_t self, void*) {
     const std::uintptr_t barElement = bar == 0 ? 0 : VirtualBase(self, off::kScrollBarVbPtr);
     (reinterpret_cast<ui::CScreenGroup*>(self + off::kRowsGroup))
         ->ShowChild(showBar ? 1 : 0, static_cast<std::uint32_t>(barElement));
-    S3RE_CALL(kReflow, CTextView_Reflow)(self, nullptr);
+    reinterpret_cast<ui::CTextView*>(self)->Reflow();
     SetScrollRange(self);
     return Invalidate(VirtualBase(self, 4));
 }
@@ -177,10 +175,11 @@ std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void*, const R
     Field<std::int32_t>(view, off::kFitting) =
         (client.bottom - client.top - 1) / Field<std::int32_t>(view, off::kLineHeight);
     const RECT bar{rect->right - kScrollBarWidth, rect->top, rect->right, rect->bottom};
-    S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(view, off::kScrollBarVbPtr)), nullptr,
-        reinterpret_cast<const RECT*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar))));
+    reinterpret_cast<ui::CScreenElement*>(
+        reinterpret_cast<ui::CScreenElement*>(VirtualBase(view, off::kScrollBarVbPtr)))
+        ->SetRect(reinterpret_cast<const RECT*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&bar))));
     SetScrollRange(view);
-    const std::uint32_t laidOut = S3RE_CALL(kUpdateLayout, CTextView_UpdateLayout)(view, nullptr);
+    const std::uint32_t laidOut = reinterpret_cast<ui::CTextView*>(view)->UpdateLayout();
     if (!showedEnd) {
         return laidOut;
     }
@@ -190,8 +189,7 @@ std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void*, const R
         return static_cast<std::uint32_t>(lines);
     }
     const std::int32_t target = lines - Field<std::int32_t>(view, off::kFitting) + kEndOvershoot;
-    return S3RE_CALL(kTextViewScrollTo, CTextView_ScrollTo)(view, nullptr,
-                                                            target < 0 ? 0u : static_cast<std::uint32_t>(target));
+    return reinterpret_cast<ui::CTextView*>(view)->ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 
 // Purpose: Selects the list box item that was clicked and tells the listener.

@@ -45,6 +45,7 @@
 // Unwinding: funcinfo 0x677950 (89 states, below), conditional on the
 // flags for the element (bit 0) and the texts.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -111,12 +112,8 @@ std::uintptr_t __fastcall CTextButton_Construct(std::uintptr_t self, void*, cons
                                                 std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
 // ui/ui_dropdown_text.cpp
-std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
 // ui/ui_edit_setters.cpp
-void __fastcall CEditControl_SetMaxLength(std::uintptr_t self, void*, std::uint32_t n);
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
@@ -124,8 +121,6 @@ void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, cons
 // ui/ui_text_control_constructors.cpp
 std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
-std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t flags,
-                                             std::uint32_t mostDerived);
 
 namespace {
 
@@ -430,7 +425,7 @@ void NewListBox(Context& c, std::size_t field, std::int32_t x, std::int32_t y, s
     const std::uint32_t object = NewObject(c, kListBoxBytes, false, s);
     std::uint32_t result = 0;
     if (object != 0) {
-        result = S3RE_CALL(kListBox, CListBox_Construct)(object, nullptr, c.ScaledValue(x, y, right, bottom), style, 1);
+        result = reinterpret_cast<ui::CListBox*>(object)->Construct(c.ScaledValue(x, y, right, bottom), style, 1);
     }
     c.state = 4;
     Field(c.self, field) = result;
@@ -478,8 +473,7 @@ void PulseEvents(Context& c, std::uint32_t sharedArg) {
     if (Field(Field(self, kSharedData), kSharedBusy) == 0) {
         Field(Field(self, kSharedData), kSharedFlagC) = 1;
     }
-    CallThis(S3RE_CALL(kEditSetText, CEditControl_SetText), Field(self, kEditAddress),
-             Field(self, kSharedData) + kSharedAddress);
+    reinterpret_cast<ui::CEditControl*>(Field(self, kEditAddress))->SetText(Field(self, kSharedData) + kSharedAddress);
 
     auto pulse = [&](std::size_t event) {
         const std::uint32_t object = Field(Field(self, kSharedData), event);
@@ -553,7 +547,7 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(
             CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &f.slot78, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, background, 0);
+        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
         Field(self, kSharedData) = sharedData;
         Field(self, kArg2) = arg2;
         Field(self, kGraphicsData) = graphicsData;
@@ -630,7 +624,7 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         Field(Field(self, kButtonD), kButtonFlag44) = 1;
         CallVirtual(ElementAt(Field(self, kEditAddress) + 4), kSlotShow, 1u);
         CallVirtual(ElementAt(Field(self, kEditName) + 4), kSlotShow, 1u);
-        CallThis(S3RE_CALL(kSetMaxLength, CEditControl_SetMaxLength), Field(self, kEditName), kNameLength);
+        reinterpret_cast<ui::CEditControl*>(Field(self, kEditName))->SetMaxLength(kNameLength);
         CallVirtual(ElementAt(Field(self, kProviderList) + 4), kSlotShow, 1u);
         CallVirtual(ElementAt(Field(self, kGameList) + 4), kSlotShow, 1u);
         CallVirtual(ElementAt(Field(self, kPlayerList) + 4), kSlotShow, 1u);
@@ -642,17 +636,17 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         Field(Field(self, kButtonC), kButtonClick) = static_cast<std::uint32_t>(self + kFunctorJoin);
 
         // 0x47d474: the group's children.
-        const std::uintptr_t group = self + kGroupPart;
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kBackground);
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kCaption);
+        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
+        group->AddChild(self + kBackground);
+        group->AddChild(self + kCaption);
         for (const std::size_t field : {kProviderList, kButtonA, kGameList, kPlayerList, kButtonB, kButtonC, kButtonD}) {
-            reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOrNull(Field(self, field)));
+            group->AddChild(ElementOrNull(Field(self, field)));
         }
         for (const std::size_t field : {kStaticTexts[0], kStaticTexts[1], kStaticTexts[2], kStaticTexts[3],
                                         kStaticTexts[5]}) {
-            reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(Field(self, field));
+            group->AddChild(Field(self, field));
         }
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOrNull(Field(self, kEditName)));
+        group->AddChild(ElementOrNull(Field(self, kEditName)));
 
         PulseEvents(c, sharedData);
     } __finally {

@@ -38,10 +38,15 @@ struct CScreenElement {
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
+    void* ConstructRect(const RECT* rect);
     std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
     void* DeletingDestroy(std::uint32_t flags);
     std::uint32_t Destroy();
+    std::uint32_t DrawClipped(std::uint32_t surface, const RECT* clip);
+    std::uint32_t DrawRect(std::uint32_t surface, const RECT* rect, std::uint32_t unused);
+    std::uint32_t FillBackground(void* surface, const RECT* rect);
     std::uint32_t GetScreen();
+    RECT* IntersectRects(RECT* out, const RECT* a, const RECT* b);
     std::uint32_t Invalidate();
     std::uint32_t IsOffScreen();
     std::uint32_t KillFocus();
@@ -49,10 +54,12 @@ struct CScreenElement {
     std::uint32_t NeedsRedraw();
     std::uint32_t OnParentChanged(std::uint32_t attached);
     std::uint32_t PostCommand(std::uint32_t a, std::uint32_t b);
+    RECT* Rect();
     std::int32_t ReleaseDC(std::uintptr_t surface, std::uint32_t dc);
     void SetFlag1F(std::uint32_t unused);
     std::uint32_t SetFocus(std::uint32_t unused);
     std::uint32_t SetParent(std::uint32_t parent);
+    std::uint32_t SetRect(const RECT* rect);
     // </generated methods>
 };
 static_assert(sizeof(CScreenElement) == 0x20);
@@ -79,7 +86,10 @@ struct CStaticText {
     std::uint32_t font_type;
 
     // <generated methods: python tools/class_methods.py gen>
+    void* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t font);
+    std::uintptr_t ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t font);
     std::uint32_t Destroy();
+    std::int32_t Draw(std::uint32_t surface, const RECT* clip, std::uint32_t arg4);
     std::uint32_t SetColor(std::uint32_t colour);
     std::uint32_t SetFontType(std::uint32_t fontType);
     std::uint32_t SetFormat(std::uint32_t format);
@@ -116,6 +126,13 @@ struct CScreenGroup {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddChild(std::uint32_t child);
+    std::uintptr_t Construct(const RECT* rect, std::uint32_t mostDerived);
+    std::uint32_t Draw(std::uint32_t surface, const RECT* rectA, const RECT* rectB);
+    std::uint32_t Draw_42a180(std::uint32_t surface, const RECT* rectA, const RECT* rectB);
+    std::uint32_t FillBackground(void* surface, const RECT* rect);
+    std::uint32_t FillBackground_429e50(void* surface, const RECT* rect);
+    std::uint32_t OnMoved(const RECT* rect, const std::int32_t* delta);
+    std::uint32_t OnMoved_42a030(const RECT* rect, const std::int32_t* delta);
     std::uint32_t OnShow(std::uint32_t shown);
     std::uint32_t PopModal(std::uint32_t child);
     std::uint32_t PushModal(std::uint32_t child);
@@ -164,6 +181,7 @@ struct CControl {
     std::int32_t vtordisp;         // 0x38 (this-0x4) the virtual base's displacement correction
 
     // <generated methods: python tools/class_methods.py gen>
+    std::uintptr_t Construct(RECT rect, std::uint32_t mostDerived);
     void DeleteTooltip();
     std::uint32_t Draw(std::uint32_t surface, std::uint32_t a, std::uint32_t b);
     std::uint32_t OnShow(std::uint32_t shown);

@@ -34,6 +34,7 @@
 // Unwinding (funcinfos 0x677d48 / 0x677f88): the lock, each live string by
 // ~string 0x401b60, _Tidy_free 0x401d20 while one is built or erased.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -130,7 +131,7 @@ std::uint32_t Selection(std::uintptr_t self) {
 // text erased (_Tidy_free on unwinding).
 template <typename F>
 void WithText(std::uintptr_t self, std::size_t edit, String* text, F&& body) {
-    CallThis(S3RE_CALL(kGetText, CEditControl_GetText), Field(self, edit), text);
+    reinterpret_cast<ui::CEditControl*>(Field(self, edit))->GetText(text);
     __try {
         body();
     } __finally {

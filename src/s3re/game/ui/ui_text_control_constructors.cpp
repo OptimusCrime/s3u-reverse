@@ -90,6 +90,7 @@
 //   listener (+0x180) = the arrow callback; the field's and the arrow's
 //   elements added to the group.
 
+#include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -134,15 +135,8 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/directx_surface.cpp
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*, const RECT* dst, void* src, const RECT* srcRect,
-                                                std::uint32_t flags, void* fx);
 // net/lobby_memory_block.cpp
 // ui/controls.cpp
-std::uintptr_t __fastcall CControl_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t mostDerived);
-std::uintptr_t __fastcall CGroupControl_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t mostDerived);
-std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t toggle,
-                                                 std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
-                                                 std::uint32_t hover, std::uint32_t mostDerived);
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_Surface();
 std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
@@ -150,14 +144,12 @@ std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
 std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t,
                                                 std::uint32_t mostDerived);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CListBox_UpdateLayout(std::uintptr_t self, void*);
 // ui/ui_text_control_constructors.cpp
 std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
 std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t flags,
                                              std::uint32_t mostDerived);
 // ui/ui_text_view_layout.cpp
-std::uint32_t __fastcall CTextView_UpdateLayout(std::uintptr_t self, void*);
 
 namespace {
 
@@ -166,25 +158,19 @@ using msvc6::String;
 
 S3RE_CODE_CONSTANT std::uintptr_t kElementConstructRect = S3RE_CODE(0x00415660, CScreenElement_ConstructRect);   // CScreenElement::CScreenElement(rect) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);         // CScreenElement::~CScreenElement (ours)
-constexpr std::uintptr_t kControlConstruct = 0x00417fe0;       // CControl::CControl (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kControlDestroy = S3RE_CODE(0x004180a0, CControl_Destroy);         // CControl::~CControl (ours)
-constexpr std::uintptr_t kGroupControlConstruct = 0x0041a5a0;  // CGroupControl::CGroupControl (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupControlDestroy = S3RE_CODE(0x0041e210, CGroupControl_Destroy);    // CGroupControl::~CGroupControl (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kStaticControlConstruct = S3RE_CODE(0x0041c3c0, CStaticControl_Construct);  // CStaticControl::CStaticControl (ours)
-constexpr std::uintptr_t kImageButtonConstruct = 0x0041abe0;   // CImageButton::CImageButton (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kImageButtonDestroy = S3RE_CODE(0x0041e270, CompleteDestructor_41e270);     // CImageButton::vbase_destructor (ours)
 constexpr std::uintptr_t kScrollBarConstruct = 0x0041df70;     // CVScrollBar::CVScrollBar (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kScrollBarDestroy = S3RE_CODE(0x0041eff0, CompleteDestructor_41eff0);       // CVScrollBar::vbase_destructor (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kScrollBarSetRange = S3RE_CODE(0x0041e380, CVScrollBar_SetRange);      // CVScrollBar::SetRange (ours)
 constexpr std::uintptr_t kEditConstruct = 0x00418820;          // CEditControl::CEditControl
 S3RE_CODE_CONSTANT std::uintptr_t kEditDestroy = S3RE_CODE(0x00421f30, CompleteDestructor_421f30);            // CEditControl::vbase_destructor (ours)
-constexpr std::uintptr_t kListBoxConstruct = 0x0041ea20;       // CListBox::CListBox
 S3RE_CODE_CONSTANT std::uintptr_t kListBoxDestroy = S3RE_CODE(0x00421fa0, CompleteDestructor_421fa0);         // CListBox::vbase_destructor (ours)
-constexpr std::uintptr_t kListBoxUpdateLayout = 0x0041f550;    // CListBox::UpdateLayout (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kListBoxOnScroll = S3RE_CODE(0x0041f6b0, CListBox_OnScrollBarMoved);        // CListBox::OnScrollBarMoved (a missed start)
 S3RE_CODE_CONSTANT std::uintptr_t kItemsConstruct = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);         // WCBareVectorBase<String>(capacity) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kItemsDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);           // ~WCValOrderedVector<String> (ours)
-constexpr std::uintptr_t kTextViewUpdateLayout = 0x00420d90;   // CTextView::UpdateLayout (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kTextViewOnScroll = S3RE_CODE(0x00421260, CTextView_OnScrollBarMoved);       // CTextView::OnScrollBarMoved (a missed start)
 S3RE_CODE_CONSTANT std::uintptr_t kDropdownOnArrow = S3RE_CODE(0x00422590, CDropdown_OnArrowClicked);        // CDropdown::OnArrowClicked (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDropdownOnList = S3RE_CODE(0x00422670, CDropdown_OnListSelect);         // CDropdown::OnListSelect (ours)
@@ -195,7 +181,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_
 S3RE_CODE_CONSTANT std::uintptr_t kSetDirectDraw = S3RE_CODE(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw);          // DirectX::CSimpleSurface::SetDirectDraw (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDrawerAddSurface = S3RE_CODE(0x005b7000, DirectX_CGameDrawer_AddSurface);       // DirectX::CGameDrawer::AddSurface (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDrawerRemoveSurface = S3RE_CODE(0x005b70c0, DirectX_CGameDrawer_RemoveSurface);    // DirectX::CGameDrawer::RemoveSurface (ours)
-constexpr std::uintptr_t kSurfaceBlt = 0x005bf0c0;             // DirectX::CSurface::DDBlt (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory (ours)
 
 constexpr std::int32_t kGroupPart = 0x38;         // the CScreenGroup base
@@ -279,9 +264,9 @@ void BuildScrollBar(std::uintptr_t at, const RECT& rect) {
 
 // The dialog surface's DirectDraw object as the game drawer (dynamic_cast).
 std::uint32_t GameDrawer() {
-    const std::uint32_t surface = S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)();
+    auto* surface = reinterpret_cast<framework::CMemoryBlock*>(S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)());
     const std::uint32_t directDraw =
-        (reinterpret_cast<framework::CMemoryBlock*>(surface))->Size();
+        (surface)->Size();
     return reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
         reinterpret_cast<void*>(directDraw), 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCDirectDraw),
@@ -410,9 +395,9 @@ std::uintptr_t __fastcall CStaticSurface_Construct(std::uintptr_t self, void*, c
         if (surface == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpSurface, texts::kDialogFile, kLineLpSurface);
         }
-        const std::uint32_t dialogSurface = S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)();
+        auto* dialogSurface = reinterpret_cast<framework::CMemoryBlock*>(S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)());
         const std::uint32_t directDraw =
-            (reinterpret_cast<framework::CMemoryBlock*>(dialogSurface))->Size();
+            (dialogSurface)->Size();
         CallAt(kSetDirectDraw)(Field<std::uint32_t>(self, kStaticSurface), nullptr, directDraw);
         (reinterpret_cast<framework::COffscreenSurface*>(Field<std::uint32_t>(self, kStaticSurface)))
             ->Create(static_cast<std::uint32_t>(Minus(rect->right, rect->left)),
@@ -424,8 +409,8 @@ std::uintptr_t __fastcall CStaticSurface_Construct(std::uintptr_t self, void*, c
         std::uint8_t fx[kBltFxBytes] = {};
         const std::uint32_t size = kBltFxBytes;
         std::memcpy(fx, &size, 4);
-        S3RE_CALL_AS(kSurfaceBlt, DirectX_CSurface_DDBlt, BltFn)(Field<std::uint32_t>(self, kStaticSurface), nullptr, 0,
-                                                                 0, 0, kBltColorFill, fx);
+        reinterpret_cast<framework::CSurface*>(Field<std::uint32_t>(self, kStaticSurface))
+            ->DDBlt(0, 0, 0, kBltColorFill, fx);
     } __finally {
         if (AbnormalTermination()) {
             if (state == kSurfaceAllocated) {
@@ -471,7 +456,7 @@ std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, REC
             builtBase = true;
             state = kEditBase;
         }
-        S3RE_CALL(kControlConstruct, CControl_Construct)(self, nullptr, rect, 0);
+        reinterpret_cast<ui::CControl*>(self)->Construct(rect, 0);
         state = kEditControl;
         Field<std::uint32_t>(self, kEditChangeFunctor) = 0;
         Field<std::uint32_t>(self, kEditRejectFunctor) = 0;
@@ -521,7 +506,7 @@ std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const 
             builtBase = true;
             state = 0;
         }
-        S3RE_CALL(kGroupControlConstruct, CGroupControl_Construct)(self, nullptr, *rect, 0);
+        reinterpret_cast<ui::CGroupControl*>(self)->Construct(*rect, 0);
         Field<std::uint32_t>(self, off::kSelectListener) = 0;
         Field<std::uint32_t>(self, off::kActivateListener) = 0;
         state = kViewGroup;
@@ -559,7 +544,7 @@ std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const 
                                               Field<std::uint32_t>(self, kTextViewFirstLine),
                                               Field<std::uint32_t>(self, kTextViewLineCount),
                                               static_cast<std::uint32_t>(visible));
-        S3RE_CALL(kTextViewUpdateLayout, CTextView_UpdateLayout)(self, nullptr);
+        reinterpret_cast<ui::CTextView*>(self)->UpdateLayout();
         CallSlot(VirtualBase(self, kViewScrollVbPtr), kSetFlag1FSlot, 1);
     } __finally {
         if (AbnormalTermination()) {
@@ -586,7 +571,7 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
             builtBase = true;
             state = 0;
         }
-        S3RE_CALL(kGroupControlConstruct, CGroupControl_Construct)(self, nullptr, rect, 0);
+        reinterpret_cast<ui::CGroupControl*>(self)->Construct(rect, 0);
         state = kListGroup;
         for (const std::int32_t at : kListBoxListeners) {
             Field<std::uint32_t>(self, at) = 0;
@@ -641,7 +626,7 @@ std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT re
                                               Field<std::uint32_t>(self, kListBoxPosition),
                                               Field<std::uint32_t>(self, kListBoxRange),
                                               static_cast<std::uint32_t>(page));
-        S3RE_CALL(kListBoxUpdateLayout, CListBox_UpdateLayout)(self, nullptr);
+        reinterpret_cast<ui::CListBox*>(self)->UpdateLayout();
     } __finally {
         if (AbnormalTermination()) {
             const int reached = state;
@@ -669,7 +654,7 @@ std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const 
             builtBase = true;
             state = 0;
         }
-        S3RE_CALL(kGroupControlConstruct, CGroupControl_Construct)(self, nullptr, *rect, 0);
+        reinterpret_cast<ui::CGroupControl*>(self)->Construct(*rect, 0);
         Field<std::uint32_t>(self, kDropdownListener) = 0;
         const RECT field{rect->left, rect->top, Minus(rect->right, kFieldArrowGap), rect->bottom};
         state = kDropGroup;
@@ -679,12 +664,12 @@ std::uintptr_t __fastcall CDropdown_Construct(std::uintptr_t self, void*, const 
         S3RE_CALL(kEditConstruct, CEditControl_Construct)(self + kDropdownField, nullptr, field, text, 1);
         state = kDropField;
         const RECT arrow{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};
-        S3RE_CALL(kImageButtonConstruct, CImageButton_Construct)(self + kDropdownArrow, nullptr, &arrow, 0, kArrowImage,
-                                                                 0, 1, kNoFrame, 1);
+        reinterpret_cast<ui::CImageButton*>(self + kDropdownArrow)
+            ->Construct(&arrow, 0, kArrowImage, 0, 1, kNoFrame, 1);
         state = kDropArrow;
         const RECT list{Minus(rect->left, kListLeftInset), Plus(rect->bottom, kListTopGap),
                         Minus(rect->right, kListRightInset), Plus(rect->bottom, kListHeight)};
-        S3RE_CALL(kListBoxConstruct, CListBox_Construct)(self + kDropdownList, nullptr, list, kListFlags, 1);
+        reinterpret_cast<ui::CListBox*>(self + kDropdownList)->Construct(list, kListFlags, 1);
         SetCallback(self + kDropdownArrowCallback, vtables::kCDropdownArrowFunctor, self, kDropdownOnArrow);
         state = kDropList;
         SetCallback(self + kDropdownListCallback, vtables::kCDropdownListFunctor, self, kDropdownOnList);

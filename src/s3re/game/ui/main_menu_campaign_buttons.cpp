@@ -161,8 +161,9 @@ bool SerialOk(std::uintptr_t self) {
 }
 
 void Post(const MainMenuCampaign* menu, std::uint32_t command) {
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(command, 0);
+    auto* element =
+        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1]);
+    (element)->PostCommand(command, 0);
 }
 
 // The second and third buttons' CD path.

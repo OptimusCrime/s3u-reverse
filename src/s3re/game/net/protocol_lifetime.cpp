@@ -574,11 +574,11 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_Destroy(void* self, void* edx) {
 // 16-bit size field of the protocol.
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx) {
     static_cast<void>(edx);
-    const std::uint32_t memory = Address(self) + kMessageBlockMemory;
-    if ((reinterpret_cast<framework::CMemoryBlock*>(memory))->Size() > kMaxBlockSize) {
+    auto* memory = reinterpret_cast<framework::CMemoryBlock*>(Address(self) + kMessageBlockMemory);
+    if ((memory)->Size() > kMaxBlockSize) {
         protocol::CheckFailed(texts::kDataLengthAtMostUshrtMax, kBlockSizeCheckLine);
     }
-    return (reinterpret_cast<framework::CMemoryBlock*>(memory))->Size();
+    return (memory)->Size();
 }
 
 // Purpose: changes the connection timeout of a lobby player (probably),

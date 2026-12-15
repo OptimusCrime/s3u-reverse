@@ -73,6 +73,7 @@
 //   the line removed as above (CLine::operator= 0x427800, ~CLine 0x4277d0);
 //   then LayoutLines 0x4252c0 and LayoutCells.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/ui_message_views.h"
 #include "game/ui/list_view_access.h"
@@ -115,9 +116,7 @@ std::uint32_t __fastcall CStaticColorIndexedFrame_SetFrame(std::uintptr_t self, 
                                                            std::uint32_t c);
 std::uint32_t __fastcall CStaticFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t frame);
 // ui/ui_list_view_cells.cpp
-void __fastcall CListView_LayoutColumns(std::uintptr_t self, void*);
 // ui/ui_list_view_lines.cpp
-std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*);
 // ui/ui_list_view_setters.cpp
 std::uint32_t __fastcall CListView_LayoutCells(std::uintptr_t self, void*);
 // ui/ui_static_text.cpp
@@ -249,11 +248,11 @@ void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t 
         CallAt(kEditSetText)(CellAs(self, key, type_descriptor::kCEditControl), nullptr, Address(text));
         return;
     }
-    const std::uint32_t label = CellAs(self, key, type_descriptor::kCStaticText);
+    auto* label = reinterpret_cast<ui::CStaticText*>(CellAs(self, key, type_descriptor::kCStaticText));
     msvc6::String copy{};
     copy.AssignSubstr(text, 0, msvc6::detail::Npos());
     using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, msvc6::String text);
-    S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(label), nullptr, copy);
+    S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(label, nullptr, copy);
 }
 
 // Purpose: Sets the image of a list view cell (an image or an image button).
@@ -447,8 +446,8 @@ void __fastcall CListView_RemoveColumn(std::uintptr_t self, void*, std::uint32_t
         DeleteCell(self, key);
     }
     RemoveAt(ColumnsOf(self), static_cast<std::int32_t>(column), kColumnBytes, kColumnAssign, kColumnDestroy);
-    S3RE_CALL(kLayoutColumns, CListView_LayoutColumns)(self, nullptr);
-    S3RE_CALL(kLayoutCells, CListView_LayoutCells)(self, nullptr);
+    reinterpret_cast<ui::CListView*>(self)->LayoutColumns();
+    reinterpret_cast<ui::CListView*>(self)->LayoutCells();
 }
 
 // Purpose: Removes a line from a list view (its cells too), fixes the top
@@ -471,8 +470,8 @@ void __fastcall CListView_RemoveLine(std::uintptr_t self, void*, std::uint32_t l
     const std::uintptr_t rows = self + off::kRowsGroup;
     Slot<Thiscall1>(rows, kRemoveChildSlot)(rows, nullptr, static_cast<std::uint32_t>(groupElement));
     RemoveAt(LinesOf(self), static_cast<std::int32_t>(line), kLineBytes, kLineAssign, kLineDestroy);
-    S3RE_CALL(kLayoutLines, CListView_LayoutLines)(self, nullptr);
-    S3RE_CALL(kLayoutCells, CListView_LayoutCells)(self, nullptr);
+    reinterpret_cast<ui::CListView*>(self)->LayoutLines();
+    reinterpret_cast<ui::CListView*>(self)->LayoutCells();
 }
 
 using SetTextFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column,

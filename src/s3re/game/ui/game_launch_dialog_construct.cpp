@@ -65,6 +65,7 @@
 // ~string 0x401b60 or _Tidy_free 0x401d20; ours the same table in a
 // __finally.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -109,8 +110,6 @@ std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const GameSettings* self,
 std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
 std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived);
 // ui/ui_control_members.cpp
@@ -119,12 +118,7 @@ std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t);
 // ui/ui_group_children.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_view_cells.cpp
-void __fastcall CListView_SetColumnTooltip(std::uintptr_t self, void*, std::uint32_t column, std::uint32_t textId);
 // ui/ui_list_view_columns.cpp
-void __fastcall CListView_AddColumn(std::uintptr_t self, void*, std::uint32_t type, std::uint32_t width,
-                                    std::uint32_t a, std::uint32_t listener);
-void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
-                                              std::uint32_t width, std::uint32_t a, std::uint32_t listener);
 // ui/ui_static_text.cpp
 void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
@@ -353,7 +347,7 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(CallThis(
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, background, 0);
+        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
         Field(self, kDrawThread) = drawThread;
         Field(self, kSharedData) = sharedData;
         Field(self, kGraphicsData) = graphicsData;
@@ -435,37 +429,35 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         CallVirtual(ElementAt(self + kPlayerList + 4), kSlotShow, 1);
 
         // 0x48c0d9: the player list's columns.
-        const std::uintptr_t list = self + kPlayerList;
+        auto* list = reinterpret_cast<ui::CListView*>(self + kPlayerList);
         const auto inLobbyNow = [&] { return Byte(self, kInLobby) != 0; };
-        CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), list, 0x900f5, 0, 120, 32, 0);
+        list->AddColumnWithTextId(0x900f5, 0, 120, 32, 0);
         if (!inLobbyNow()) {
-            CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), list, 0x90168, 0, 60, 32, 0);
+            list->AddColumnWithTextId(0x90168, 0, 60, 32, 0);
         } else {
-            CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 0, 60, 32, 0);
+            list->AddColumn(0, 60, 32, 0);
         }
-        CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), list, 0x900f6, 0, 80, 32, 0);
-        CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 3, 24, 0,
-                 inLobbyNow() ? 0u : static_cast<std::uint32_t>(self + kFunctorTeam));
-        CallThis(S3RE_CALL(kSetColumnTooltip, CListView_SetColumnTooltip), list, 3, 0x900f8);
-        CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 5, 24, 0, 0);
-        CallThis(S3RE_CALL(kSetColumnTooltip, CListView_SetColumnTooltip), list, 4, 0x900f9);
+        list->AddColumnWithTextId(0x900f6, 0, 80, 32, 0);
+        list->AddColumn(3, 24, 0, inLobbyNow() ? 0u : static_cast<std::uint32_t>(self + kFunctorTeam));
+        list->SetColumnTooltip(3, 0x900f8);
+        list->AddColumn(5, 24, 0, 0);
+        list->SetColumnTooltip(4, 0x900f9);
         if (inLobbyNow()) {
-            CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 2, 380, 0, 0);
+            list->AddColumn(2, 380, 0, 0);
         } else {
-            CallThis(S3RE_CALL(kAddColumnWithTextId, CListView_AddColumnWithTextId), list, 0x900f7, 2, 380, 0,
-                     self + kFunctorChat);
+            list->AddColumnWithTextId(0x900f7, 2, 380, 0, self + kFunctorChat);
         }
         if (!inLobbyNow()) {
-            CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 3, 24, 0, self + kFunctorReady);
-            CallThis(S3RE_CALL(kSetColumnTooltip, CListView_SetColumnTooltip), list, 6, 0x900fa);
+            list->AddColumn(3, 24, 0, self + kFunctorReady);
+            list->SetColumnTooltip(6, 0x900fa);
             if (static_cast<std::uint8_t>(
                     CallThis(S3RE_CALL(kIsHost, GameSettings_IsHost), g_gameSettings.address())) != 0) {
-                CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 3, 24, 0, self + kFunctorRemove);
-                CallThis(S3RE_CALL(kSetColumnTooltip, CListView_SetColumnTooltip), list, 7, 0x900fb);
+                list->AddColumn(3, 24, 0, self + kFunctorRemove);
+                list->SetColumnTooltip(7, 0x900fb);
                 if (static_cast<std::uint8_t>(
                         CallThis(S3RE_CALL(kIsSavegame, GameSettings_IsSavegame), g_gameSettings.address())) == 0) {
-                    CallThis(S3RE_CALL(kAddColumn, CListView_AddColumn), list, 3, 24, 0, self + kFunctorClose);
-                    CallThis(S3RE_CALL(kSetColumnTooltip, CListView_SetColumnTooltip), list, 8, 0x900fc);
+                    list->AddColumn(3, 24, 0, self + kFunctorClose);
+                    list->SetColumnTooltip(8, 0x900fc);
                 }
             }
         }
@@ -488,24 +480,24 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         reinterpret_cast<ui::CControl*>(self + kWarpButton)->SetTooltipTextId(0x90101);
 
         // 0x48c383: the group's children.
-        const std::uintptr_t group = self + kGroupPart;
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kPlayerList));
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kCancelButton));
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kTextA);
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kTextB);
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kCaption);
+        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
+        group->AddChild(ElementOf(self, kPlayerList));
+        group->AddChild(ElementOf(self, kCancelButton));
+        group->AddChild(self + kTextA);
+        group->AddChild(self + kTextB);
+        group->AddChild(self + kCaption);
         for (int i = 0; i < 4; ++i) {
-            reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kImageButtons[i]));
+            group->AddChild(ElementOf(self, kImageButtons[i]));
         }
         const std::uintptr_t amazons = ElementOf(self, kImageButtons[4]);
         const std::uint32_t show =
             CallThis(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons), g_gameSettings.address()) & 0xff;
-        reinterpret_cast<ui::CScreenGroup*>(group)->ShowChild(show, amazons);
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kCaption2);
+        group->ShowChild(show, amazons);
+        group->AddChild(self + kCaption2);
         if (static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsHost, GameSettings_IsHost), g_gameSettings.address())) !=
                 0 &&
             Byte(Field(self, kSharedData), kSharedLobbyFlag) == 0) {
-            reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kStartButton));
+            group->AddChild(ElementOf(self, kStartButton));
         }
         Field(self, kListIdleFunctor) = static_cast<std::uint32_t>(self + kFunctorIdle);
         CallThis(S3RE_CALL(kUpdatePlayerList, CGameLaunchDialog_UpdatePlayerList), self);

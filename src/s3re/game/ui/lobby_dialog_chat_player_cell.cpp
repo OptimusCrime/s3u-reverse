@@ -24,6 +24,7 @@
 // Unwinding (funcinfo 0x670f70, 28 states): every live string by ~string,
 // one being destroyed inline by _Tidy_free 0x401d20, newest first.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "watcom/vector_base.h"
 #include "game/tables.h"
@@ -70,7 +71,6 @@ std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
 // ui/ui_dropdown_text.cpp
 std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
 // ui/ui_list_selection.cpp
-std::uint32_t __fastcall CListView_SelectLine(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t scroll);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
@@ -143,7 +143,7 @@ void LiveThenDestroy(String* s, F&& body) {
 
 std::uintptr_t Edit(std::uintptr_t self) { return self + kChatEdit; }
 
-void GetText(std::uintptr_t self, String* out) { CallThis(S3RE_CALL(kGetText, CEditControl_GetText), Edit(self), out); }
+void GetText(std::uintptr_t self, String* out) { reinterpret_cast<ui::CEditControl*>(Edit(self))->GetText(out); }
 
 // The edit gets its text + ": " (parts 2..4).
 void AppendColon(std::uintptr_t self, bool inlineDestroy) {
@@ -262,7 +262,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(std::uintptr_t self, void
     if (StartsWith(self, kMsgLength, texts::kMsgCommand.address())) {
         AppendColon(self, false);
     }
-    CallThis(S3RE_CALL(kSelectLine, CListView_SelectLine), self + kPlayerList, kNoLine, 1u);
+    reinterpret_cast<ui::CListView*>(self + kPlayerList)->SelectLine(kNoLine, 1u);
     return CallVirtual(ElementAt(self + kChatEditVbPtr), kFocusSlot / 4, 0u);
 }
 

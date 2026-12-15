@@ -33,6 +33,7 @@
 // only throw "string too long", impossible for these lengths; operator new
 // returns null).
 
+#include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
@@ -65,11 +66,8 @@ std::uint32_t __cdecl Dialog_GraphicsData();
 std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(watcom::VectorBase* self, void*, std::int32_t index,
                                                              std::uint32_t value);
 // ui/ui_list_view_cell_create.cpp
-void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
 // ui/ui_list_view_cells.cpp
-void __fastcall CListView_LayoutColumns(std::uintptr_t self, void*);
 // ui/ui_list_view_setters.cpp
-std::uint32_t __fastcall CListView_LayoutCells(std::uintptr_t self, void*);
 
 namespace {
 
@@ -130,15 +128,15 @@ std::uint32_t InsertColumn(std::uintptr_t self, String* caption, std::uint32_t t
 void FinishColumn(std::uintptr_t self, std::uint32_t index, std::uint32_t listener) {
     Field<std::uint32_t>(ColumnChecked(self, index), off::kColumnListener) = listener;
     for (std::uint32_t line = 0; line < LineCount(self); ++line) {
-        S3RE_CALL(kCreateCell, CListView_CreateCell)(self, nullptr, line, index);
+        reinterpret_cast<ui::CListView*>(self)->CreateCell(line, index);
     }
     if (Field<std::uint8_t>(self, off::kHeadersShown) != 0) {
         const auto header = Field<std::uint32_t>(ColumnBare(self, index), off::kColumnHeader);
         const std::uintptr_t group = self + kHeaderGroup;
         Slot<Thiscall1>(group, kAddChildSlot)(group, nullptr, header);
     }
-    S3RE_CALL(kLayoutColumns, CListView_LayoutColumns)(self, nullptr);
-    S3RE_CALL(kLayoutCells, CListView_LayoutCells)(self, nullptr);
+    reinterpret_cast<ui::CListView*>(self)->LayoutColumns();
+    reinterpret_cast<ui::CListView*>(self)->LayoutCells();
 }
 
 }  // namespace
@@ -165,10 +163,9 @@ void __fastcall CListView_AddColumn(std::uintptr_t self, void*, std::uint32_t ty
 void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
                                               std::uint32_t width, std::uint32_t a, std::uint32_t listener) {
     String caption = EmptyString(textId);
-    const std::uint32_t graphics =
-        S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(ElementOf(self), nullptr);
+    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(ElementOf(self), nullptr));
     const auto* text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
-        (reinterpret_cast<gfx::CGraphicsData*>(graphics))->TextAddress(textId, kAnyLanguage)));
+        (graphics)->TextAddress(textId, kAnyLanguage)));
     if (text != nullptr) {
         String temporary = EmptyString(textId);
         AssignText(&temporary, text);

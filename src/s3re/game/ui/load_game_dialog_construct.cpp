@@ -45,6 +45,7 @@
 // 1 ~CDialog 0x42a0a0 +0xc4, 0 with the base built ~CScreenElement 0x4156b0
 // +0x914. Ours does the same in a __finally.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -80,16 +81,12 @@ std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*
 std::uint32_t __fastcall LoadGameDialog_FillList(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
 std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived);
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 // ui/ui_list_view_columns.cpp
-void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
-                                              std::uint32_t width, std::uint32_t a, std::uint32_t listener);
 // ui/ui_static_text.cpp
 
 namespace {
@@ -215,7 +212,7 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(CallThis(
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT bounds = *reinterpret_cast<const RECT*>(scale(0, 0, 200, 150));
-        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, bounds, background, 0);
+        reinterpret_cast<ui::CDialog*>(self)->Construct(bounds, background, 0);
         Field(self, kGraphicsData) = graphicsData;
         Field(self, kDrawThread) = drawThread;
         state = 1;
@@ -256,8 +253,8 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
                            vtables::kCLoadGameDialog_element, kVtorDispBase);
         Field(self, kLoadButtonResult) = 1;
 
-        CallThis(S3RE_CALL(kAddColumn, CListView_AddColumnWithTextId), self + kList, kNameColumnText, 0, 200, 0, 0);
-        CallThis(S3RE_CALL(kAddColumn, CListView_AddColumnWithTextId), self + kList, kSecondColumnText, 0, 200, 0, 0);
+        reinterpret_cast<ui::CListView*>(self + kList)->AddColumnWithTextId(kNameColumnText, 0, 200, 0, 0);
+        reinterpret_cast<ui::CListView*>(self + kList)->AddColumnWithTextId(kSecondColumnText, 0, 200, 0, 0);
         reinterpret_cast<ui::CControl*>(self + kList)->SetTooltipTextId(kListTooltip);
         Field(self, kListSelectFunctor) = static_cast<std::uint32_t>(self + kSelectFunctor);
         CallVirtual(ElementAt(self + kList + 4), kSlotShow, 1);
@@ -269,12 +266,12 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         CallThis(kSetChecked, self + kSavedGamesButton, static_cast<std::uint32_t>(campaign == 0 ? 1 : 0));
         CallThis(kSetChecked, self + kCampaignsButton, static_cast<std::uint32_t>(Byte(self, kCampaignTab)));
 
-        const std::uintptr_t group = self + kGroupPart;
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kSavedGamesButton));
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kCampaignsButton));
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kTitle);
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kList));
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kLoadButton));
+        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
+        group->AddChild(ElementOf(self, kSavedGamesButton));
+        group->AddChild(ElementOf(self, kCampaignsButton));
+        group->AddChild(self + kTitle);
+        group->AddChild(ElementOf(self, kList));
+        group->AddChild(ElementOf(self, kLoadButton));
         CallThis(S3RE_CALL(kFillList, LoadGameDialog_FillList), self);
     } __finally {
         if (AbnormalTermination()) {

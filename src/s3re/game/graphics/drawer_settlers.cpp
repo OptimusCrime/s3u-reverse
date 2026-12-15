@@ -734,9 +734,9 @@ void QueueSequence(Drawing& d) {
             static_cast<std::uint8_t>((reinterpret_cast<sound::CSoundData*>(d.self->sound))->IsEnabled()) != 0 &&
             S3RE_CALL_AS(kIsNearView, Render_IsNearView, Arg2Fn)(d.self, nullptr, d.x, d.y) != 0 &&
             static_cast<std::uint8_t>((reinterpret_cast<sound::CSoundData*>(d.self->sound))->IsEnabled()) != 0) {
-            const std::uint32_t effect = S3RE_CALL_AS(kSoundGetEffect, CSoundData_GetEffect, Arg2Fn)(d.self->sound, nullptr, sound,
-                                                                                   0xffffffffu);
-            (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(0, 0, 0);
+            auto* effect = reinterpret_cast<framework::CSoundEffect*>(S3RE_CALL_AS(
+                kSoundGetEffect, CSoundData_GetEffect, Arg2Fn)(d.self->sound, nullptr, sound, 0xffffffffu));
+            (effect)->Play(0, 0, 0);
         }
     }
     const std::uint32_t row = d.row + static_cast<std::uint32_t>(static_cast<std::int16_t>(accessor(CallAddress(S3RE_CALL(kOffsetY, SequenceFrame_OffsetY)))) / 4);

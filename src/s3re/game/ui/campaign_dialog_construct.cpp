@@ -51,6 +51,7 @@
 // or _Tidy_free 0x401d20 as the map gives them. Ours the same in a
 // __finally.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -103,19 +104,13 @@ msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, ms
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
-std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
 std::uint32_t __fastcall CStaticFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t frame);
-std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_group_children.cpp
 // ui/ui_text_control_constructors.cpp
 std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived);
 // ui/ui_text_view_text.cpp
-std::uint32_t __fastcall CTextView_SetText(std::uintptr_t self, void*, const msvc6::String* text);
 
 namespace {
 
@@ -309,7 +304,7 @@ void FillView(Builder& b, std::size_t view, std::uint32_t text, int firstState, 
         msvc6::String_Tidy(&frame.chars, nullptr, 1);
     }
     b.state = firstState + 3;
-    CallThis(S3RE_CALL(kSetText, CTextView_SetText), b.self + view, &frame.text);
+    reinterpret_cast<ui::CTextView*>(b.self + view)->SetText(&frame.text);
     b.state = firstState + 4;
     if (assignVariant) {
         // 0x478ea4: erase(0, npos) inlined (_Split 0x4020a0, memmove, _Grow,
@@ -378,7 +373,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
         const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(CallThis(
             S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, background, 0);
+        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
         Field(self, kDrawThread) = drawThread;
         Field(self, kGraphicsData) = graphicsData;
         state = 1;
@@ -418,7 +413,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
             }
             FillView(builder, kBriefingView, text, middle ? 7 : 12, middle);
         }
-        CallThis(S3RE_CALL(kScrollTo, CTextView_ScrollTo), self + kBriefingView, 0);
+        reinterpret_cast<ui::CTextView*>(self + kBriefingView)->ScrollTo(0);
         CallVirtual(ElementAt(self + kBriefingView + 4), kSlotShow, 1);
         // 0x47904a: the lower text view.
         {
@@ -426,7 +421,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
             const std::uint32_t text = MissionText(self, (&g_missionSecondTexts.get()[0])[mission], middle);
             FillView(builder, kSecondView, text, middle ? 17 : 22, false);
         }
-        CallThis(S3RE_CALL(kScrollTo, CTextView_ScrollTo), self + kSecondView, 0);
+        reinterpret_cast<ui::CTextView*>(self + kSecondView)->ScrollTo(0);
         CallVirtual(ElementAt(self + kSecondView + 4), kSlotShow, 1);
 
         // 0x4792c3: the campaign's picture.
@@ -444,14 +439,14 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
         }
         Field(self, kBackResult) = 1;
         Field(self, kStartFunctorField) = static_cast<std::uint32_t>(self + kFunctor);
-        const std::uintptr_t group = self + kGroupPart;
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kBriefingView));
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kSecondView));
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(self + kFrame);
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kBackButton));
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kStartButton));
-        CallThis(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, self + kStartButton);
-        CallThis(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, self + kBackButton);
+        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
+        group->AddChild(ElementOf(self, kBriefingView));
+        group->AddChild(ElementOf(self, kSecondView));
+        group->AddChild(self + kFrame);
+        group->AddChild(ElementOf(self, kBackButton));
+        group->AddChild(ElementOf(self, kStartButton));
+        reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + kStartButton);
+        reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + kBackButton);
 
         // 0x4793cb: missions 0..23: the CD, then the spoken briefing.
         {

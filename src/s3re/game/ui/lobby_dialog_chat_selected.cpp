@@ -19,6 +19,7 @@
 // with ~string 0x401b60; while one of them is being destroyed inline it is
 // freed with _Tidy_free 0x401d20; then the older ones by ~string.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "watcom/vector_base.h"
 #include "game/tables.h"
@@ -56,7 +57,6 @@ std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
 // ui/ui_dropdown_text.cpp
 std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
 // ui/ui_list_selection.cpp
-std::uint32_t __fastcall CListView_SelectLine(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t scroll);
 
 namespace {
 
@@ -147,7 +147,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(std::uintptr_t self, 
         }
     }
     DestroyInline(&name);
-    CallThis(S3RE_CALL(kSelectLine, CListView_SelectLine), self + kPlayerList, kNoLine, 1u);
+    reinterpret_cast<ui::CListView*>(self + kPlayerList)->SelectLine(kNoLine, 1u);
     return CallVirtual(ElementAt(self + kChatEditVbPtr), kFocusSlot / 4, 0u);
 }
 

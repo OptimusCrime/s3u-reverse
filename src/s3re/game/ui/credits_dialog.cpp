@@ -24,6 +24,8 @@
 // (0x42a0a0 on +0xc4), 0 with the base built ~CScreenElement (0x4156b0 on
 // +0x1a8). Ours does the same in a __finally.
 
+#include "game/ui/controls_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/ui/credits_text.h"
@@ -67,20 +69,14 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/win32_cdaudio.cpp
 std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t from, std::uint32_t to);
 // ui/controls.cpp
-std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t toggle,
-                                            std::uint32_t mostDerived);
 // ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CreditsView_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_Surface();
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
 // ui/ui_control_destructors.cpp
 std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
-std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
 // ui/ui_group_children.cpp
 
 namespace {
@@ -184,11 +180,11 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, s
                 ->GuiImagePointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&background)),
                                   kBackgroundImage)));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, *image, 0);
+        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, *image, 0);
         state = 1;
         Call0(S3RE_CALL(kViewConstruct, game::credits::Credits_CreditsView_Construct), self + kView);
         state = 2;
-        S3RE_CALL(kButtonConstruct, CButton_Construct)(self + kButton, nullptr, screen, 0, 1);
+        reinterpret_cast<ButtonFields*>(self + kButton)->Construct(screen, 0, 1);
         state = 3;
         Field(self, 0) = vtables::kCCreditsDialog;
         Field(self, kGroupPart) = vtables::kCCreditsDialog_group;
@@ -202,8 +198,8 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, s
         Call1(S3RE_CALL(kViewInit, game::credits::Credits_CreditsView_Init), self + kView, surface);
         Field(self, kMode) = kModeValue;
         const std::uintptr_t button = self + kButton;
-        Call1(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, button);
-        Call1(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, button);
+        reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(button);
+        reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(button);
         // 0x492536: the button's element (null for a null button).
         const std::uintptr_t buttonElement =
             button == 0 ? 0 : self + kButtonVbPtr + static_cast<std::size_t>(Displacement(self + kButtonVbPtr));

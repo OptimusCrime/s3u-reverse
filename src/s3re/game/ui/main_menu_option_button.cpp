@@ -25,6 +25,7 @@
 // the current string to the original's unwinding (~string), ours too
 // (__finally).
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -166,7 +167,7 @@ std::uint32_t __fastcall MainMenu_OnOptionButton(std::uintptr_t self, void* /*ed
     String label;
     SetFromText(&label, Text(menu, set ? kTextLabelSet : kTextLabelClear), Build::Construct);
     __try {
-        S3RE_CALL(kSetText, CTextButton_SetText)(reinterpret_cast<std::uintptr_t>(button), nullptr, &label);
+        reinterpret_cast<ui::CTextButton*>(button)->SetText(&label);
     } __finally {
         if (AbnormalTermination()) {
             label.Destroy();

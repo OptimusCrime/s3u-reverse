@@ -223,8 +223,8 @@ std::uint32_t ColourFill(std::uint32_t surface, const RECT* area, std::uint32_t 
     BltFx fx;
     fx.size = sizeof(BltFx);
     fx.fill_colour = colour;
-    return S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<framework::CSurface*>(surface), nullptr, area,
-                                                          reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
+    return reinterpret_cast<framework::CSurface*>(surface)
+        ->DDBlt(area, reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
 }
 
 // 0x423368..0x4233fc: an RGB dword (R in the low byte) as a 16-bit pixel.
@@ -242,13 +242,13 @@ std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
 // surface at the control's position.
 std::uint32_t __fastcall CStaticSurface_Draw(StaticSurface* self, void*, std::uint32_t surface, std::uint32_t,
                                              std::uint32_t) {
-    const auto element = reinterpret_cast<std::uintptr_t>(self);
+    auto* element = reinterpret_cast<ui::CScreenElement*>(self);
     const std::uint32_t y =
-        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(element), nullptr)->top;
+        reinterpret_cast<ui::CScreenElement*>(element)->Rect()->top;
     const std::uint32_t x =
-        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(element), nullptr)->left;
-    return S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(reinterpret_cast<framework::CSurface*>(surface), nullptr, x, y,
-                                                                  reinterpret_cast<void*>(self->surface), nullptr, 0);
+        reinterpret_cast<ui::CScreenElement*>(element)->Rect()->left;
+    return reinterpret_cast<framework::CSurface*>(surface)
+        ->DDBltFast(x, y, reinterpret_cast<void*>(self->surface), nullptr, 0);
 }
 
 // Purpose: Fills a text view's background in its colour (nothing for a
@@ -261,8 +261,8 @@ std::uint32_t __fastcall CTextView_FillBackground(std::uintptr_t self, void*, st
     }
     RECT area;
     IntersectRect(&area, rect, &Field<RECT>(self, -0x44));
-    S3RE_CALL(kGroupFillBackground, CScreenGroup_FillBackground)(reinterpret_cast<ui::CScreenGroup*>(self - 0x37c), nullptr,
-                                                                 reinterpret_cast<void*>(surface), rect);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - 0x37c))
+        ->FillBackground(reinterpret_cast<void*>(surface), rect);
     return ColourFill(surface, &area, Field<std::uint32_t>(self, -0x37c));
 }
 
@@ -282,8 +282,8 @@ std::uint32_t __fastcall CListBox_FillBackground(std::uintptr_t self, void*, std
     }
     RECT area;
     IntersectRect(&area, rect, &Field<RECT>(self, -0x48));
-    S3RE_CALL(kGroupFillBackground, CScreenGroup_FillBackground)(reinterpret_cast<ui::CScreenGroup*>(self - 0x38c), nullptr,
-                                                                 reinterpret_cast<void*>(surface), rect);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - 0x38c))
+        ->FillBackground(reinterpret_cast<void*>(surface), rect);
     return ColourFill(surface, &area, Field<std::uint32_t>(self, -0x388));
 }
 
@@ -308,8 +308,8 @@ std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = background;
-        S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<framework::CSurface*>(surface), nullptr, &box,
-                                                       reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
+        reinterpret_cast<framework::CSurface*>(surface)
+            ->DDBlt(&box, reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
     }
     box.left += 1;
     box.top += 1;
@@ -326,11 +326,11 @@ std::uint32_t __fastcall CProgressBar_Draw(std::uintptr_t self, void*, std::uint
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = bar;
-        S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<framework::CSurface*>(surface), nullptr, &box,
-                                                       reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
+        reinterpret_cast<framework::CSurface*>(surface)
+            ->DDBlt(&box, reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
     }
-    return S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self - 0x54), nullptr, surface, clip,
-                                                    reinterpret_cast<const RECT*>(b));
+    return reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - 0x54))
+        ->Draw(surface, clip, reinterpret_cast<const RECT*>(b));
 }
 
 namespace {
@@ -384,7 +384,7 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     const std::uintptr_t screen = Virtual<GetScreenFn>(VirtualBase(control, 4), ui::element_slot::kGetScreen)(
         VirtualBase(control, 4), nullptr);
     const RECT screenRect =
-        *S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(screen, 4)), nullptr);
+        *reinterpret_cast<ui::CScreenElement*>(VirtualBase(screen, 4))->Rect();
 
     // Measure the text on the screen surface's DC.
     SurfaceObject* surface = reinterpret_cast<SurfaceObject*>(S3RE_CALL(kDialogSurface, Dialog_Surface)());
@@ -415,8 +415,8 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
 
     void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kStaticTextBytes);
     self->tooltip = block != nullptr
-                        ? reinterpret_cast<std::uint32_t>(S3RE_CALL(kStaticTextConstruct, CStaticText_Construct)(
-                              block, nullptr, &box, &self->tooltip_text, kTooltipTextFont))
+                        ? reinterpret_cast<std::uint32_t>(reinterpret_cast<ui::CStaticText*>(block)->Construct(
+                              &box, &self->tooltip_text, kTooltipTextFont))
                         : 0;
     if (self->tooltip == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kTooltipExpression, texts::kDialogFile,

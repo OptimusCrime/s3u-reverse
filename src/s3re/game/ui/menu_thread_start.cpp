@@ -361,12 +361,12 @@ std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/
     S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(timer, nullptr, kTimerPeriod);
     AddWaitables(self);
 
-    const std::uint32_t drawer = reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
+    auto* drawer = reinterpret_cast<game::menus::CDrawer*>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
         reinterpret_cast<void*>(self->drawer), 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCGameDrawer),
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kMenusCDrawer), 0));
     const std::uint32_t result = S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(
-        reinterpret_cast<game::menus::CDrawer*>(drawer), nullptr, static_cast<std::uint32_t>(kDefaultCursor));
+        drawer, nullptr, static_cast<std::uint32_t>(kDefaultCursor));
     GameDebugLog(texts::kMenuDrawInitDone);
     return result;
 }
@@ -499,7 +499,7 @@ void Compare(test::Context& ctx, MenuDrawThreadOnStartFn ours, int cases) {
         scene::Put32(kTestThis + kWaitListOffset + offsetof(framework::PtrSList, allocator),
                      fill.Chance(1, 2) ? 0 : scene::Address(reinterpret_cast<const void*>(&AllocatorStub)));
         std::memcpy(initial, scene::Current().scene, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kTestThis);
+        auto* self = reinterpret_cast<CDrawThread*>(scene::SceneAt(kTestThis));
         scene::RunOptions options;
         options.seed = fill.Next64();
         if (fill.Chance(1, 8)) {
@@ -507,10 +507,10 @@ void Compare(test::Context& ctx, MenuDrawThreadOnStartFn ours, int cases) {
         }
         const int throwAt = fill.Chance(1, 8) ? static_cast<int>(fill.Below(25)) : -1;
         const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
-            return Original_MenuDrawThread_OnStart(reinterpret_cast<CDrawThread*>(self), nullptr);
+            return Original_MenuDrawThread_OnStart(self, nullptr);
         });
         const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return ours(reinterpret_cast<CDrawThread*>(self), nullptr);
+            return ours(self, nullptr);
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "MenuDrawThread_OnStart", i)) {
             dt::ReportLogDifference(ctx, a, b);

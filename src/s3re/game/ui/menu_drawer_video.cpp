@@ -333,16 +333,16 @@ void Compare(test::Context& ctx, MenuDrawerPlayVideoFn ours, int cases) {
         scene::Put32(kTestThis, scene::ThisVtableAddress());
         scene::PutRandomString(fill, kTestFile, kTestFileBuffer);
         std::memcpy(initial, scene::Current().scene, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kTestThis);
+        auto* self = reinterpret_cast<CDrawer*>(scene::SceneAt(kTestThis));
         const std::uint32_t file = scene::SceneAt(kTestFile);
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = dt::RunCase(initial, options, -1, [&] {
-            return Original_MenuDrawer_PlayVideo(reinterpret_cast<CDrawer*>(self), nullptr,
+            return Original_MenuDrawer_PlayVideo(self, nullptr,
                                                  reinterpret_cast<const String*>(file));
         });
         const scene::Result b = dt::RunCase(initial, options, -1, [&] {
-            return ours(reinterpret_cast<CDrawer*>(self), nullptr, reinterpret_cast<const String*>(file));
+            return ours(self, nullptr, reinterpret_cast<const String*>(file));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "MenuDrawer_PlayVideo", i)) {
             dt::ReportLogDifference(ctx, a, b);

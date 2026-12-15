@@ -182,10 +182,10 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
         c.Push(kMessageUnwind, message);
         players = static_cast<VectorBase*>(
             Pointer(reinterpret_cast<lobby::Group*>(local)->GetVector9c()));
-        const std::uint32_t to =
+        auto* to = reinterpret_cast<lobby::Player*>(
             players->data +
-            Call(S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex), players, i) * kPlayerBytes;
-        const std::uint32_t address = reinterpret_cast<lobby::Player*>(to)->GetAddress();
+            Call(S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex), players, i) * kPlayerBytes);
+        const std::uint32_t address = to->GetAddress();
         Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), session->connection, address, made,
              kSendDirect);
         c.Pop();

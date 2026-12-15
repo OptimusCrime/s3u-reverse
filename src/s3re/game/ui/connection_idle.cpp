@@ -45,6 +45,7 @@
 // callees by contents.
 // Unwinding: funcinfo of 0x63cf03 (37 states, table below).
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
@@ -119,12 +120,9 @@ std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self,
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CListBox_GetItems(std::uintptr_t self, void*);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CListBox_Clear(std::uintptr_t self, void*);
 // ui/ui_list_items.cpp
 std::uint32_t __fastcall CListBox_AddItem(std::uintptr_t self, void*, std::uintptr_t item, std::uint32_t scrollTo);
 // ui/ui_list_selection.cpp
-std::uint32_t __fastcall CListBox_SetSelection(std::uintptr_t self, void*, std::uint32_t index,
-                                               std::uint32_t ensureVisible);
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
@@ -363,7 +361,7 @@ void FillConnections(std::uintptr_t self, Frame& f) {
     for (std::uint32_t i = 0; i < Field(Shared(self), kSharedShortcuts + kVectorCount); ++i) {
         const std::uint32_t name =
             CallThis(S3RE_CALL(kShortName, DirectX_CConnectionShortcut_GetShortName), ShortcutAt(Shared(self), i));
-        CallThis(S3RE_CALL(kAddItem, CListBox_AddItem), Field(self, kConnectionList), name, kScrollTo);
+        reinterpret_cast<ui::CListBox*>(Field(self, kConnectionList))->AddItem(name, kScrollTo);
     }
     const std::uint32_t provider = CallThis(S3RE_CALL(kServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider),
                                             Shared(self) + kSharedProvider);
@@ -375,11 +373,11 @@ void FillConnections(std::uintptr_t self, Frame& f) {
         }
         CallVirtual(self + kGroup, kShowSlot, element);
         CallVirtual(self + kGroup, kShowSlot, Field(self, kAddressExtra));
-        CallThis(S3RE_CALL(kSetSelection, CListBox_SetSelection), Field(self, kConnectionList), kNone, kSelect);
+        reinterpret_cast<ui::CListBox*>(Field(self, kConnectionList))->SetSelection(kNone, kSelect);
         for (std::uint32_t j = 0; j < Field(Shared(self), kSharedShortcuts + kVectorCount); ++j) {
             if (IsTcpIp(CallThis(S3RE_CALL(kServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider),
                                  ShortcutAt(Shared(self), j)))) {
-                CallThis(S3RE_CALL(kSetSelection, CListBox_SetSelection), Field(self, kConnectionList), j, kSelect);
+                reinterpret_cast<ui::CListBox*>(Field(self, kConnectionList))->SetSelection(j, kSelect);
                 return;
             }
         }
@@ -389,7 +387,7 @@ void FillConnections(std::uintptr_t self, Frame& f) {
     const std::uint32_t shared = Shared(self);
     const std::uint32_t index =
         Find(shared + kSharedShortcuts, shared + kSharedProvider, Field(shared, kSharedShortcuts + kVectorCount), f);
-    CallThis(S3RE_CALL(kSetSelection, CListBox_SetSelection), Field(self, kConnectionList), index, kSelect);
+    reinterpret_cast<ui::CListBox*>(Field(self, kConnectionList))->SetSelection(index, kSelect);
 }
 
 std::uint32_t SessionAt(std::uintptr_t self, std::uint32_t k) {
@@ -484,7 +482,7 @@ void FillGames(std::uintptr_t self, Frame& f, volatile int& state) {
         CallThis(S3RE_CALL(kSessionsResize, RunningSessionVector_Resize), sessions, 0u);
         CallThis(S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign), sessions, source);
     }
-    CallThis(S3RE_CALL(kClearList, CListBox_Clear), Field(self, kGameList));
+    reinterpret_cast<ui::CListBox*>(Field(self, kGameList))->Clear();
     for (std::uint32_t k = 0; k < Field(sessions, kVectorCount); ++k) {
         f.flag = k;
         const auto* name = reinterpret_cast<const String*>(
@@ -509,18 +507,18 @@ void FillGames(std::uintptr_t self, Frame& f, volatile int& state) {
     // 0x47eab7
     const std::uint32_t index =
         Find(static_cast<std::uint32_t>(sessions), Shared(self) + kSharedGame, Field(sessions, kVectorCount), f);
-    CallThis(S3RE_CALL(kSetSelection, CListBox_SetSelection), Field(self, kGameList), index, kSelect);
+    reinterpret_cast<ui::CListBox*>(Field(self, kGameList))->SetSelection(index, kSelect);
 }
 
 // 0x47eafb: the players and the status text.
 void FillPlayers(std::uintptr_t self, Frame& f, volatile int& state) {
-    CallThis(S3RE_CALL(kClearList, CListBox_Clear), Field(self, kPlayerList));
+    reinterpret_cast<ui::CListBox*>(Field(self, kPlayerList))->Clear();
     for (std::uint32_t p = 0; p < Field(Shared(self), kSharedPlayers + kVectorCount); ++p) {
         const std::uint32_t vector = Shared(self) + kSharedPlayers;
         const std::uint32_t at = CallThis(S3RE_CALL(kPlayerIndex, watcom::PtrVector_Index), vector, p);
         const std::uint32_t player = Field(Field(vector, kVectorBuffer) + at * 4, 0);
         const std::uint32_t name = CallThis(S3RE_CALL(kPlayerName, DirectX_CPlayer_GetName), player);
-        CallThis(S3RE_CALL(kAddItem, CListBox_AddItem), Field(self, kPlayerList), name, kScrollTo);
+        reinterpret_cast<ui::CListBox*>(Field(self, kPlayerList))->AddItem(name, kScrollTo);
     }
     const std::uint32_t text = CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData),
                                         Field(Shared(self), kSharedStatusText), kAnyVariant);

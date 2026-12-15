@@ -122,7 +122,7 @@ void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, std::u
 std::uint32_t __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
     S3RE_CALL(kGameThreadOnStart, DirectX_CGameThread_OnStart)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(self))), nullptr);
-    reinterpret_cast<framework::CThread*>(reinterpret_cast<framework::CThread*>(self))->SetPriority(kNetThreadPriority);
+    reinterpret_cast<framework::CThread*>(self)->SetPriority(kNetThreadPriority);
     const std::uint32_t result = S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(g_app.get()) + kAppMessageThread)), nullptr,
         kMessageThreadStarted, self->game_counter, 0);

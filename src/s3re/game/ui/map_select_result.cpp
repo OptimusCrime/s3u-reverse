@@ -24,6 +24,7 @@
 //   flag zero-extended there. The callers (CGameSetupDialog 0x487988,
 //   0x487cb9) do not use EAX.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "hooks.h"
@@ -50,7 +51,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
 namespace {
 
@@ -137,8 +137,7 @@ std::uint32_t __fastcall MapSelectDialog_GetSelectedMap(std::uintptr_t self, voi
         chunk.selection2 = Selection(dialog->combo2);
         chunk.selection3 = Selection(dialog->combo3);
         String text;
-        S3RE_CALL(kEditGetText, CEditControl_GetText)(reinterpret_cast<std::uintptr_t>(dialog->seedEdit), nullptr,
-                                                      &text);
+        reinterpret_cast<ui::CEditControl*>(dialog->seedEdit)->GetText(&text);
         chunk.seed = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(msvc6::detail::CStr(&text));
         msvc6::String_Destroy(&text, nullptr);
         (reinterpret_cast<game::fileformats::CMapFile*>(dialog->map))

@@ -35,11 +35,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/controls.cpp
-std::uintptr_t __fastcall CScreenGroup_Construct(std::uintptr_t self, void*, const RECT* rect,
-                                                 std::uint32_t mostDerived);
 // ui/ui_static_text.cpp
-void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
-                                       std::uint32_t font);
 
 namespace {
 
@@ -119,14 +115,14 @@ struct HeaderArguments {
 
 std::uint32_t ConstructHeader(std::uint32_t block, const void* arguments) {
     const auto* a = static_cast<const HeaderArguments*>(arguments);
-    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kStaticTextConstruct, CStaticText_Construct)(
-        reinterpret_cast<void*>(block), nullptr, reinterpret_cast<const RECT*>(AddressOf(&a->rect)),
-        reinterpret_cast<const msvc6::String*>(a->text), kHeaderFont));
+    return reinterpret_cast<std::uint32_t>(reinterpret_cast<ui::CStaticText*>(block)->Construct(
+        reinterpret_cast<const RECT*>(AddressOf(&a->rect)), reinterpret_cast<const msvc6::String*>(a->text),
+        kHeaderFont));
 }
 
 std::uint32_t ConstructGroup(std::uint32_t block, const void* arguments) {
-    return S3RE_CALL(kScreenGroupConstruct, CScreenGroup_Construct)(
-        block, nullptr, reinterpret_cast<const RECT*>(AddressOf(arguments)), 1);
+    return reinterpret_cast<ui::CScreenGroup*>(block)->Construct(reinterpret_cast<const RECT*>(AddressOf(arguments)),
+                                                                 1);
 }
 
 }  // namespace

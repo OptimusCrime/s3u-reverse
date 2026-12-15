@@ -60,12 +60,10 @@ using framework::CLandscapeSurface;
 std::uint32_t __fastcall Landscape_FindOrAddColour(framework::CLandscapeSurface* self, void*, std::uint32_t colour);  // graphics/landscape_colours.cpp
 std::uint32_t __fastcall GfxDword_TextureRleData(void* self, void*);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall GfxDword_TextureExtraByte(void* self, void*, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*, const tagRECT* dst, void* src, const tagRECT* srcRect, std::uint32_t flags, void* fx);  // graphics/directx_surface.cpp
 std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 
-constexpr std::uintptr_t kDDBlt = 0x005bf0c0;
 constexpr std::uintptr_t kCheckResult = 0x005bf2e0;
 constexpr std::uintptr_t kTextureRleData = 0x005fc580;
 constexpr std::uintptr_t kTextureExtraByte = 0x005fc570;
@@ -414,7 +412,8 @@ std::uint32_t __fastcall CLandscapeSurface_Create(CLandscapeSurface* self, void*
     DDBltFx fx;  // only these two fields are set, as in the original
     fx.size = sizeof(DDBltFx);
     fx.fill_colour = 0;
-    S3RE_CALL(kDDBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<framework::CSurface*>(self), nullptr, nullptr, nullptr, nullptr, kBltColourFill, &fx);
+    reinterpret_cast<framework::CSurface*>(self)
+        ->DDBlt(nullptr, nullptr, nullptr, kBltColourFill, &fx);
 
     SurfaceDesc desc;
     std::memset(&desc, 0, sizeof(desc));

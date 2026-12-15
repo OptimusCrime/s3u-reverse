@@ -48,6 +48,7 @@
 // erased (t1: the temporaries were not unwound before; the in-process
 // test's throwing cases found it).
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "watcom/ptr_vector.h"
@@ -106,9 +107,7 @@ std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, vo
 // fileformats/map_file_io.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CListBox_Clear(std::uintptr_t self, void*);
 // ui/ui_list_items.cpp
 std::uint32_t __fastcall CListBox_AddItem(std::uintptr_t self, void*, std::uintptr_t item, std::uint32_t scrollTo);
 // ui/ui_list_vectors.cpp
@@ -420,11 +419,11 @@ void AddSaves(std::uintptr_t self, Locals& l) {
 
 void FillListBox(std::uintptr_t self) {
     const std::uintptr_t list = self + kMapList;
-    CallThis(S3RE_CALL(kListClear, CListBox_Clear), list);
+    reinterpret_cast<ui::CListBox*>(list)->Clear();
     for (std::uint32_t i = 0; i < Field(self, kShownNames + kVectorCount); ++i) {
         CallThis(S3RE_CALL(kListAddItem, CListBox_AddItem), list, StringAt(self + kShownNames, i), 0u);
     }
-    CallThis(S3RE_CALL(kListScrollTo, CTextView_ScrollTo), list, 0u);
+    reinterpret_cast<ui::CTextView*>(list)->ScrollTo(0u);
 }
 
 void Body(std::uintptr_t self, Locals& l) {

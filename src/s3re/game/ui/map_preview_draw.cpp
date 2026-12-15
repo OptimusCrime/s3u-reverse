@@ -67,8 +67,6 @@ std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
 // graphics/directx_surface.cpp
 std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
-                                           const RECT* rectB);
 
 namespace {
 
@@ -174,8 +172,8 @@ S3RE_HOOK(0x0047a0c0, CBriefingDialog_Draw, PreviewDrawFn, Original_CBriefingDia
 std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
                                                std::uint32_t b) {
     RECT rect = ScaledRect(kMapSelectRect);
-    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self - kMapSelectGroup), nullptr, surface,
-                                             reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - kMapSelectGroup))
+        ->Draw(surface, reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
     const std::uint32_t tab = Field(self - kMapSelectTab);
     if (tab == kTabNoPreview1 || tab == kTabNoPreview2) {
         return tab;
@@ -203,12 +201,11 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void*, std::
 std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
                                               std::uint32_t b) {
     RECT rect = ScaledRect(kBriefingRect);
-    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self - kBriefingGroup), nullptr, surface,
-                                             reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
-    const std::uint32_t mapFile =
-        S3RE_CALL(kGetMapFile, GetMemberDword84)(reinterpret_cast<const void*>(g_gameSettings.address()), nullptr);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - kBriefingGroup))
+        ->Draw(surface, reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
+    auto* mapFile = reinterpret_cast<game::fileformats::CMapFile*>(S3RE_CALL(kGetMapFile, GetMemberDword84)(reinterpret_cast<const void*>(g_gameSettings.address()), nullptr));
     const std::uint32_t chunk = reinterpret_cast<std::uint32_t>(
-        (reinterpret_cast<game::fileformats::CMapFile*>(mapFile))->GetChunk(kPreviewChunk, 0));
+        (mapFile)->GetChunk(kPreviewChunk, 0));
     DDSURFACEDESC desc;
     Lock(surface, &rect, &desc);
     if (chunk != 0 && Field(chunk + kChunkWidth) == kPreviewWidth) {

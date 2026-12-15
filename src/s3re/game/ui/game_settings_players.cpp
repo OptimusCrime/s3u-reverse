@@ -543,7 +543,7 @@ void __fastcall GameSettings_SaveSetup(GameSettings* self, void* /*edx*/, CMapFi
                                        std::uint32_t seed) {
     alignas(4) std::uint8_t localBytes[sizeof(DirkPlayer)];
     DirkPlayer* local =
-        reinterpret_cast<DirkPlayer*>(reinterpret_cast<DirkPlayer*>(localBytes))->Construct();
+        reinterpret_cast<DirkPlayer*>(localBytes)->Construct();
 
     // Chunk 0x14: the count, then one record per player setup.
     fileformats::SaveSetupPlayersChunk players;

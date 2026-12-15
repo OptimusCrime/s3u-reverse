@@ -40,6 +40,7 @@
 //   between its constructor and destructor throws (the resize returns 0
 //   when out of memory; the CLine copy and assignment only move fields).
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
@@ -60,13 +61,10 @@ namespace s3re::game {
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CLine_Destroy(std::uintptr_t self, void*);
 // ui/ui_list_view_cell_create.cpp
-void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
 // ui/ui_list_view_cells.cpp
-std::uint32_t __fastcall CListView_UpdateScrollBar(std::uintptr_t self, void*);
 // ui/ui_list_view_lines.cpp
 std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*);
 // ui/ui_list_view_setters.cpp
-std::uint32_t __fastcall CListView_LayoutCells(std::uintptr_t self, void*);
 
 namespace {
 
@@ -164,7 +162,7 @@ std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*) {
                                      static_cast<std::uint32_t>(more) * static_cast<std::uint32_t>(height));
     }
     Field<std::uint32_t>(self, off::kFullyVisible) = r.bottom <= bottom ? visible : visible - 1;
-    return S3RE_CALL(kUpdateScrollBar, CListView_UpdateScrollBar)(self, nullptr);
+    return reinterpret_cast<ui::CListView*>(self)->UpdateScrollBar();
 }
 
 // Purpose: Appends a line to a list view (with a cell for every column) and
@@ -217,10 +215,10 @@ std::uint32_t __fastcall CListView_AddLine(std::uintptr_t self, void*, std::uint
     }
     S3RE_CALL(kLineDestroy, CLine_Destroy)(source, nullptr);
     for (std::uint32_t column = 0; column < ColumnCount(self); ++column) {
-        S3RE_CALL(kCreateCell, CListView_CreateCell)(self, nullptr, newLine, column);
+        reinterpret_cast<ui::CListView*>(self)->CreateCell(newLine, column);
     }
-    S3RE_CALL(kLayoutLines, CListView_LayoutLines)(self, nullptr);
-    return S3RE_CALL(kLayoutCells, CListView_LayoutCells)(self, nullptr);
+    reinterpret_cast<ui::CListView*>(self)->LayoutLines();
+    return reinterpret_cast<ui::CListView*>(self)->LayoutCells();
 }
 
 using LayoutFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);

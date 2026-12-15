@@ -124,8 +124,8 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::u
         ThrowIfNull(self->buffer, texts::kLpaQueue, kLineBuffer);
         self->event = NewObject(kEventBytes, CallAddress(S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)));
         ThrowIfNull(self->event, texts::kLpEvent, kLineEvent);
-        const auto event = Address(self->event);
-        reinterpret_cast<framework::CEvent*>(event)->Create(0, 0, 0, 0);
+        auto* event = reinterpret_cast<framework::CEvent*>(Address(self->event));
+        event->Create(0, 0, 0, 0);
         const std::uint32_t handle = CallAt(CallAddress(S3RE_CALL(kGetMember4, Folded_GetMember4)))(Address(self->event) + kHandlePart, nullptr);
         reinterpret_cast<framework::CWin32Handle*>(Address(self) + kHandlePart)->Set(handle, 0);
         self->lock = NewObject(kLockBytes, CallAddress(S3RE_CALL(kLockConstruct, Win32_CCriticalSection_Construct)));

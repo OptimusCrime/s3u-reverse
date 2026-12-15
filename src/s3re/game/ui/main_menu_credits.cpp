@@ -81,8 +81,9 @@ std::uint32_t __fastcall MainMenu_OnCredits(std::uintptr_t self, void*, std::uin
     if (!counts) {
         return eax;
     }
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kResultCredits, 0);
+    auto* element =
+        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1]);
+    return (element)->PostCommand(kResultCredits, 0);
 }
 
 using OnCreditsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
@@ -169,8 +170,9 @@ std::uint32_t __fastcall WrongOnCredits(std::uintptr_t self, void*, std::uint32_
     S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD)(menu->drawThread, nullptr, &answer, kCreditsCD, kCreditsPromptFlag);
     msvc6::detail::Erase(&answer, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&answer);
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kResultCredits, 0);
+    auto* element =
+        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1]);
+    return (element)->PostCommand(kResultCredits, 0);
 }
 
 }  // namespace

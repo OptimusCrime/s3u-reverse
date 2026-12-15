@@ -26,6 +26,8 @@
 // byte is never read. Unwinding (funcinfo 0x678640): the temporaries
 // (_Tidy_free 0x401d20; ~string 0x401b60 around SetText).
 
+#include "game/ui/controls_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/globals.h"
@@ -61,12 +63,8 @@ std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(std::uintptr_t self, v
 // ui/map_select_type_tabs.cpp
 std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(std::uintptr_t self, void*);
 // ui/ui_dropdown_text.cpp
-std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
 // ui/ui_list_items.cpp
-std::uint32_t __fastcall CDropdown_SetSelection(std::uintptr_t self, void*, std::uint32_t index);
 // ui/ui_list_selection.cpp
-std::uint32_t __fastcall CListBox_SelectString(std::uintptr_t self, void*, std::uint32_t text,
-                                               std::uint32_t ensureVisible);
 
 namespace {
 
@@ -187,10 +185,9 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, voi
     }
     char number[16];
     std::snprintf(number, sizeof(number), "%u", Dword(self, kChunkNumber));
-    S3RE_CALL(kSetSelection, CDropdown_SetSelection)(self + kDropdownA, nullptr,
-                                                     (Dword(self, kChunkA) - kChunkABase) >> kChunkAShift);
-    S3RE_CALL(kSetSelection, CDropdown_SetSelection)(self + kDropdownB, nullptr, Dword(self, kChunkB));
-    S3RE_CALL(kSetSelection, CDropdown_SetSelection)(self + kDropdownC, nullptr, Dword(self, kChunkC));
+    reinterpret_cast<CDropdown*>(self + kDropdownA)->SetSelection((Dword(self, kChunkA) - kChunkABase) >> kChunkAShift);
+    reinterpret_cast<CDropdown*>(self + kDropdownB)->SetSelection(Dword(self, kChunkB));
+    reinterpret_cast<CDropdown*>(self + kDropdownC)->SetSelection(Dword(self, kChunkC));
 
     Frame frame;
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
@@ -211,8 +208,8 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, voi
         msvc6::String_Tidy(&frame.copy, nullptr, 1);
         msvc6::String_Tidy(&frame.text, nullptr, 1);
         state = 3;
-        S3RE_CALL(kSetText, CEditControl_SetText)(
-            self + kEdit, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&frame.result)));
+        reinterpret_cast<ui::CEditControl*>(self + kEdit)
+            ->SetText(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&frame.result)));
         state = 4;
         msvc6::String_Destroy(&frame.result, nullptr);  // the inlined erase() and _Tidy(true)
         state = -1;
@@ -223,9 +220,8 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, voi
     }
     S3RE_CALL(kFillMapList, CMapSelectDialog_FillMapList)(self, nullptr);
     S3RE_CALL(kUpdateTabs, CMapSelectDialog_UpdateMapTypeTabs)(self, nullptr);
-    S3RE_CALL(kSelectString, CListBox_SelectString)(
-        self + kMapList, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(StringAt(self, kName))),
-        1);
+    reinterpret_cast<ui::CListBox*>(self + kMapList)
+        ->SelectString(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(StringAt(self, kName))), 1);
     S3RE_CALL(kOpenSelected, CMapSelectDialog_OpenSelectedMap)(self, nullptr);
     *reinterpret_cast<std::uint8_t*>(self + kBusy) = 0;  // raw-ok: the dialog's busy flag
     return 0;

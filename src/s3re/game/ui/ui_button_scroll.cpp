@@ -87,7 +87,6 @@ namespace s3re::game {
 std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 std::uint32_t __fastcall CControl_OnMouseLeave(ui::CControl* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
-RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void*);
 std::uint32_t __fastcall CScreenElement_KillFocus(ui::CScreenElement* self, void*);
 std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
 std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
@@ -101,14 +100,12 @@ namespace {
 using Message = ControlMessage;
 
 
-constexpr std::uintptr_t kElementRect = 0x004156d0;        // CScreenElement::Rect (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kElementSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);     // CScreenElement::SetRect (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kElementKillFocus = S3RE_CODE(0x00415bd0, CScreenElement_KillFocus);   // CScreenElement::KillFocus (ours)
 constexpr std::uintptr_t kElementSlot25 = 0x00415c90;      // CScreenElement::vf25 (`xor al, al`)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupDraw = S3RE_CODE(0x00417480, CScreenGroup_Draw);          // CScreenGroup::Draw (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kControlOnLButtonDown = S3RE_CODE(0x00418380, CControl_OnLButtonDown);  // CControl::OnLButtonDown (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kControlOnMouseLeave = S3RE_CODE(0x004184e0, CControl_OnMouseLeave);   // CControl::OnMouseLeave (ours)
-constexpr std::uintptr_t kDropdownOnArrowClicked = 0x00422590;  // CDropdown::OnArrowClicked (ours)
 
 constexpr std::uint8_t kCommandMessage = 0x40;  // message type of a button's command
 constexpr std::uint32_t kButtonElement = 0x50;  // the button's element part
@@ -178,9 +175,9 @@ std::uint32_t Release(ButtonFields& button) {
 // global open one.
 void CloseIfNotCurrent(std::uintptr_t element) {
     const std::uintptr_t dropdown = element - kDropdownElement;
-    if (reinterpret_cast<const DropdownFields*>(dropdown)->open != 0 && g_openDropdown.get() != dropdown) {
-        S3RE_CALL(kDropdownOnArrowClicked, CDropdown_OnArrowClicked)(reinterpret_cast<DropdownFields*>(dropdown), nullptr,
-                                                                     static_cast<std::uint32_t>(ElementOf(dropdown)));
+    if (reinterpret_cast<const CDropdown*>(dropdown)->open != 0 && g_openDropdown.get() != dropdown) {
+        reinterpret_cast<CDropdown*>(dropdown)
+            ->OnArrowClicked(static_cast<std::uint32_t>(ElementOf(dropdown)));
     }
 }
 
@@ -333,17 +330,17 @@ std::uint32_t __fastcall CVScrollBar_GetPosition(const ScrollBarFields* self, vo
 
 // Purpose: The dropdown's arrow was clicked: opens the list below the field
 // or closes it.
-std::uint32_t __fastcall CDropdown_OnArrowClicked(DropdownFields* self, void*, std::uint32_t) {
+std::uint32_t __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::uint32_t) {
     const auto dropdown = reinterpret_cast<std::uintptr_t>(self);
     const RECT field = *reinterpret_cast<const RECT*>(
-        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(ElementAt(dropdown)), nullptr));
+        reinterpret_cast<ui::CScreenElement*>(ElementAt(dropdown))->Rect());
     const std::uintptr_t group = dropdown + kDropdownGroup;
-    const std::uintptr_t listObject = dropdown + offsetof(DropdownFields, list);
+    const std::uintptr_t listObject = dropdown + offsetof(CDropdown, list);
     if (self->open == 0) {
         const RECT list{field.left - kListLeftOverhang, field.bottom + kListGap, field.right - kListRightInset,
                         self->list_height + field.bottom + kListExtra};
-        S3RE_CALL(kElementSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(ElementAt(listObject)), nullptr,
-                                                           &list);
+        reinterpret_cast<ui::CScreenElement*>(ElementAt(listObject))
+            ->SetRect(&list);
         const std::uint32_t result = Slot<Thiscall1>(group, ui::group_slot::kAddChild)(
             group, nullptr, static_cast<std::uint32_t>(ElementOf(listObject)));
         self->open = 1;
@@ -368,8 +365,9 @@ std::uint32_t __fastcall CDropdown_OnFocusChanged(std::uintptr_t self, void*, st
 std::uint32_t __fastcall CDropdown_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
                                         std::uint32_t b) {
     CloseIfNotCurrent(self);
-    return S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self - kDropdownElement + kDropdownGroupThis), nullptr, surface,
-        reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
+    return reinterpret_cast<ui::CScreenGroup*>(
+               reinterpret_cast<ui::CScreenGroup*>(self - kDropdownElement + kDropdownGroupThis))
+        ->Draw(surface, reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
 }
 
 
@@ -382,7 +380,7 @@ using ScrollByFn = std::uint32_t(__fastcall*)(ScrollBarFields* self, void* edx, 
 using ScrollRangeFn = std::uint32_t(__fastcall*)(ScrollBarFields* self, void* edx, std::int32_t position,
                                                  std::int32_t range, std::int32_t page);
 using ScrollGetFn = std::uint32_t(__fastcall*)(const ScrollBarFields* self, void* edx);
-using ArrowFn = std::uint32_t(__fastcall*)(DropdownFields* self, void* edx, std::uint32_t button);
+using ArrowFn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, std::uint32_t button);
 using ElementArgFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using ElementDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, std::uint32_t a,
                                                  std::uint32_t b);
@@ -572,10 +570,10 @@ void SetUpScrollBar(test::Rng& rng, std::uint8_t* buffer) {
 void SetUpDropdown(test::Rng& rng, std::uint8_t* buffer) {
     SetUpCommon(rng, buffer);
     Virtual(buffer, kObject + 4, 0, kObject + kDropdownElement);  // where the class puts it
-    Link(buffer, kObject + offsetof(DropdownFields, group_vtable), kGroupTable);
-    Virtual(buffer, kObject + offsetof(DropdownFields, list_vbptr), 0x10, kElements);
-    buffer[kObject + offsetof(DropdownFields, open)] = SmallByte(rng);
-    Put(buffer, kObject + offsetof(DropdownFields, list_height), static_cast<std::uint32_t>(rng.Range(-5, 300)));
+    Link(buffer, kObject + offsetof(CDropdown, group_vtable), kGroupTable);
+    Virtual(buffer, kObject + offsetof(CDropdown, list_vbptr), 0x10, kElements);
+    buffer[kObject + offsetof(CDropdown, open)] = SmallByte(rng);
+    Put(buffer, kObject + offsetof(CDropdown, list_height), static_cast<std::uint32_t>(rng.Range(-5, 300)));
 }
 
 struct Run {
@@ -678,7 +676,7 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
     const Members o = OriginalMembers();
     auto button = [](std::uintptr_t base) { return reinterpret_cast<ButtonFields*>(base + kObject); };
     auto bar = [](std::uintptr_t base) { return reinterpret_cast<ScrollBarFields*>(base + kObject); };
-    auto dropdown = [](std::uintptr_t base) { return reinterpret_cast<DropdownFields*>(base + kObject); };
+    auto dropdown = [](std::uintptr_t base) { return reinterpret_cast<CDropdown*>(base + kObject); };
     auto element = [](std::uintptr_t base) { return base + kObject + kButtonElement; };
     auto dropElement = [](std::uintptr_t base) { return base + kObject + kDropdownElement; };
     constexpr std::uint32_t kAll = 0xffffffff, kAl = 0xff;
@@ -807,7 +805,7 @@ std::uint32_t __fastcall WrongOnLButtonUp(std::uintptr_t self, void*, Message) {
 std::uint32_t __fastcall WrongScrollBy(ScrollBarFields* self, void* edx, std::int32_t delta) {
     return CVScrollBar_ScrollBy(self, edx, delta > 0 ? delta + 1 : delta);
 }
-std::uint32_t __fastcall WrongArrow(DropdownFields* self, void* edx, std::uint32_t button) {
+std::uint32_t __fastcall WrongArrow(CDropdown* self, void* edx, std::uint32_t button) {
     self->list_height += 1;
     const std::uint32_t result = CDropdown_OnArrowClicked(self, edx, button);
     self->list_height -= 1;

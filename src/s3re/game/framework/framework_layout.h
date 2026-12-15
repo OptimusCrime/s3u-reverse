@@ -14,6 +14,8 @@
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 
+#include <windows.h>
+
 #include <cstddef>
 #include <cstdint>
 
@@ -300,6 +302,8 @@ struct CSurface {
     // <generated methods: python tools/class_methods.py gen>
     std::int32_t CheckResult(std::int32_t hr, const char* where);
     void* Construct();
+    std::uint32_t DDBlt(const RECT* dst, void* src, const RECT* srcRect, std::uint32_t flags, void* fx);
+    std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, void* src, const RECT* srcRect, std::uint32_t flags);
     std::int32_t DDGetDC(std::uint32_t dcOut);
     std::uint32_t DDGetSurfaceDesc();
     std::int32_t DDLock(void* rect, void* desc, std::uint32_t flags, void* event);

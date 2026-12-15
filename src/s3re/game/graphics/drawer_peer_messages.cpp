@@ -159,9 +159,9 @@ void AppendPlayerName(String* message, std::uint32_t index) {
     S3RE_CALL_AS(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1, ThisArgFn)(Settings(), nullptr, reinterpret_cast<std::uintptr_t>(&ids));
     const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&ids)->Index(index);
     const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data + at * 4));
-    const std::uint32_t setup = S3RE_CALL_AS(kPlayerSetupById, GameSettings_PlayerSetupById, ThisArgFn)(Settings(), nullptr, id);
+    auto* setup = reinterpret_cast<lobby::Group*>(S3RE_CALL_AS(kPlayerSetupById, GameSettings_PlayerSetupById, ThisArgFn)(Settings(), nullptr, id));
     String name;
-    (reinterpret_cast<lobby::Group*>(setup))->GetText(reinterpret_cast<std::uintptr_t>(&name));
+    (setup)->GetText(reinterpret_cast<std::uintptr_t>(&name));
     String line;
     msvc6::String_ConcatChars(&line, &name, texts::kNewline.c_str());
     msvc6::String_AppendSubstr(message, nullptr, &line, 0, msvc6::detail::Npos());

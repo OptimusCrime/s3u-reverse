@@ -30,6 +30,7 @@
 // +0xc8, 1 ~CDialog 0x42a0a0 on +0xc4, 0 with the base built
 // ~CScreenElement 0x4156b0 on +0xaa4. Ours does the same in a __finally.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "msvc6/string.h"
@@ -63,23 +64,13 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/controls.cpp
-std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
-                                                      std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
-                                                      std::uint32_t mostDerived);
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
-std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
 // ui/ui_control_destructors.cpp
 std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
-std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
-std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_group_children.cpp
 // ui/ui_text_control_constructors.cpp
-std::uintptr_t __fastcall CTextView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
-                                              std::uint32_t mostDerived);
 // ui/ui_text_view_text.cpp
 std::uint32_t __fastcall CTextView_SetText(std::uintptr_t self, void*, const msvc6::String* text);
 
@@ -181,7 +172,7 @@ void Unwind(std::uintptr_t self, int state, bool builtBase) {
 // A text view's text, scrolled to the top, then its element's slot 6 (1).
 void FillView(std::uintptr_t self, std::size_t view, std::uint32_t text) {
     Call1(S3RE_CALL(kSetText, CTextView_SetText), self + view, text);
-    Call1(S3RE_CALL(kScrollTo, CTextView_ScrollTo), self + view, 0);
+    reinterpret_cast<ui::CTextView*>(self + view)->ScrollTo(0);
     const std::uintptr_t vbptrAt = self + view + kViewVbPtr;
     const std::uintptr_t element = vbptrAt + static_cast<std::size_t>(Displacement(vbptrAt));
     const auto* vtable = reinterpret_cast<const Thiscall1*>(static_cast<std::uintptr_t>(Field(element, 0)));
@@ -219,7 +210,7 @@ std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, 
             (reinterpret_cast<gfx::CGraphicsData*>(graphicsData))
                 ->GuiImagePointer(reinterpret_cast<std::uint32_t>(&backgroundSlot), kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, background, 0);
+        reinterpret_cast<ui::CDialog*>(self)->Construct(screen, background, 0);
         Field(self, kGraphicsData) = graphicsData;
         state = 1;
         Field(self, kDrawThread) = drawThread;
@@ -228,17 +219,15 @@ std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, 
         const auto scale = [&](RECT* out, std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
             return S3RE_CALL_AS(kScaleBy4, Lobby_ScaleBy4_44c450, ScaleFn)(self, nullptr, out, x, y, right, bottom);
         };
-        S3RE_CALL(kTextViewConstruct, CTextView_Construct)(self + kTextView, nullptr, scale(&first, 21, 15, 175, 72), 1,
-                                                           1);
+        reinterpret_cast<ui::CTextView*>(self + kTextView)->Construct(scale(&first, 21, 15, 175, 72), 1, 1);
         state = 2;
-        S3RE_CALL(kTextViewConstruct, CTextView_Construct)(self + kTitleView, nullptr, scale(&second, 83, 83, 175, 135),
-                                                           0, 1);
+        reinterpret_cast<ui::CTextView*>(self + kTitleView)->Construct(scale(&second, 83, 83, 175, 135), 0, 1);
         state = 3;
-        S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId)(
-            self + kOkButton, nullptr, scale(&first, 170, 139, 195, 145), kOkText, 0, kButtonStyle, 1);
+        reinterpret_cast<ui::CTextButton*>(self + kOkButton)
+            ->ConstructTextId(scale(&first, 170, 139, 195, 145), kOkText, 0, kButtonStyle, 1);
         state = 4;
-        S3RE_CALL(kButtonConstruct, CTextButton_ConstructTextId)(
-            self + kBackButton, nullptr, scale(&second, 140, 139, 165, 145), kBackText, 0, kButtonStyle, 1);
+        reinterpret_cast<ui::CTextButton*>(self + kBackButton)
+            ->ConstructTextId(scale(&second, 140, 139, 165, 145), kBackText, 0, kButtonStyle, 1);
         Field(self, 0) = vtables::kCBriefingDialog;
         state = 5;
         Field(self, kGroupPart) = vtables::kCBriefingDialog_group;
@@ -250,13 +239,13 @@ std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, 
         FillView(self, kTitleView, title);
         Field(self, kBackButton + kButtonResult) = kBackResult;
         Field(self, kOkButton + kButtonResult) = kOkResult;
-        const std::uintptr_t group = self + kGroupPart;
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kTextView));
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kTitleView));
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kBackButton));
-        reinterpret_cast<ui::CScreenGroup*>(group)->AddChild(ElementOf(self, kOkButton));
-        Call1(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, self + kOkButton);
-        Call1(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, self + kBackButton);
+        auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
+        group->AddChild(ElementOf(self, kTextView));
+        group->AddChild(ElementOf(self, kTitleView));
+        group->AddChild(ElementOf(self, kBackButton));
+        group->AddChild(ElementOf(self, kOkButton));
+        reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + kOkButton);
+        reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + kBackButton);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, state, builtBase);

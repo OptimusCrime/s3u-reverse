@@ -74,6 +74,7 @@
 //   narrow text, _Tidy(true) of the wide one (EAX = its leftover EAX). The
 //   two texts are destroyed while unwinding should a VERIFY throw.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/ui/ui_message_views.h"
@@ -110,7 +111,6 @@ std::uint32_t __cdecl Dialog_Pen();
 std::uint32_t __cdecl Dialog_Surface();
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CEditControl_NotifyRejectedChar(std::uintptr_t self, void*);
 // ui/ui_edit_text.cpp
 std::int32_t __fastcall CEditControl_ScrollToCursor(std::uintptr_t self, void*);
 
@@ -126,7 +126,6 @@ constexpr std::uintptr_t kCopyWords = 0x00418fb0;       // UI_CopyWords (ours)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;  // the game's operator delete
 S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswctype);        // the CRT's iswctype
 S3RE_CODE_CONSTANT std::uintptr_t kIswascii = S3RE_CODE(0x0061fe38, HostCrt_Iswascii);        // the CRT's iswascii
-constexpr std::uintptr_t kNotifyRejected = 0x0041a570;  // CEditControl::NotifyRejectedChar (ours)
 
 using OperatorDeleteFn = void(__cdecl*)(void* block);
 using FunctorFn = void(__fastcall*)(std::uint32_t self, void* edx, std::uintptr_t element);
@@ -585,7 +584,7 @@ std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, KeyMess
                 accepted = false;
             }
             if (!accepted) {
-                S3RE_CALL(kNotifyRejected, CEditControl_NotifyRejectedChar)(self + ed::kControl, nullptr);
+                reinterpret_cast<ui::CEditControl*>(self + ed::kControl)->NotifyRejectedChar();
             } else {
                 handled = 1;
                 if (text->len < Field<std::uint32_t>(self, ed::kMaxLength)) {

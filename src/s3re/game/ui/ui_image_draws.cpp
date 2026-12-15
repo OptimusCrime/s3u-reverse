@@ -88,16 +88,12 @@ std::uint32_t __fastcall SequenceFrame_BodyImage(void* self, void*, std::uint32_
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);
 void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);
 // ui/screen_element.cpp
-RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void*);
 std::uint32_t __cdecl Dialog_GraphicsData();
-std::uint32_t __fastcall CScreenElement_DrawRect(ui::CScreenElement* self, void*, std::uint32_t surface, const RECT* rect,
-                                                 std::uint32_t);
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 
 namespace {
 
-constexpr std::uintptr_t kElementRect = 0x004156d0;      // CScreenElement::Rect (ours)
 constexpr std::uintptr_t kElementDrawRect = 0x00415af0;  // CScreenElement::DrawRect (ours)
 constexpr std::uintptr_t kPoint16 = 0x005fdab0;          // Point16::Point16 (ours)
 constexpr std::uintptr_t kSurfaceLock = 0x005bf050;      // DirectX::CSurface::Lock (ours)
@@ -186,10 +182,10 @@ struct DrawState {
 
 void BeginDraw(DrawState& state, std::uintptr_t element) {
     const auto* rect = reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(
-        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(element), nullptr)));
+        reinterpret_cast<ui::CScreenElement*>(element)->Rect()));
     const auto top = static_cast<std::uint16_t>(rect->top);
     rect = reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(
-        S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(element), nullptr)));
+        reinterpret_cast<ui::CScreenElement*>(element)->Rect()));
     S3RE_CALL(kPoint16, Point16_Construct)(reinterpret_cast<void*>(AddressOf(&state.point)), nullptr,
                                            static_cast<std::uint16_t>(rect->left), top);
 }
@@ -250,8 +246,8 @@ std::uint32_t EndStatic(DrawState& state, std::uint32_t b) {
     if (!state.nothingDrawn) {
         return result & 0xffffff00u;
     }
-    return S3RE_CALL(kElementDrawRect, CScreenElement_DrawRect)(reinterpret_cast<ui::CScreenElement*>(state.self), nullptr, static_cast<std::uint32_t>(state.surface),
-        reinterpret_cast<const RECT*>(AddressOf(state.clip)), b);
+    return reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<ui::CScreenElement*>(state.self))
+        ->DrawRect(static_cast<std::uint32_t>(state.surface), reinterpret_cast<const RECT*>(AddressOf(state.clip)), b);
 }
 
 // The buttons' fallback is an empty function (`ret 0Ch`, called on

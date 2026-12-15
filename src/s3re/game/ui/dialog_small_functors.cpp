@@ -57,6 +57,7 @@
 //   bool as `sete dl` with the rest of EDX left from Flag54; SetFlag54 reads
 //   the low byte only.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -105,8 +106,6 @@ DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::
 // ui/lobby_serial_prompt.cpp
 std::uint32_t __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t close);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
-std::uint32_t __fastcall CListBox_GetSelection(std::uintptr_t self, void*);
 // ui/ui_group_children.cpp
 // ui/ui_group_members.cpp
 
@@ -276,12 +275,10 @@ std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(std::uintptr_t self, v
     constexpr std::uintptr_t kExtraControl = 0x1e8;  // shown through its element
     constexpr std::uintptr_t kExtraText = 0x300;     // shown directly
     constexpr std::uintptr_t kThirdButton = 0x46c;   // hidden
-    const std::uintptr_t group = self + kGroupPart;
-    reinterpret_cast<ui::CScreenGroup*>(group)->ShowChild(1,
-                                                          static_cast<std::uint32_t>(ElementOf(self + kExtraControl)));
-    reinterpret_cast<ui::CScreenGroup*>(group)->ShowChild(1, static_cast<std::uint32_t>(self + kExtraText));
-    reinterpret_cast<ui::CScreenGroup*>(group)->ShowChild(0,
-                                                          static_cast<std::uint32_t>(ElementOf(self + kThirdButton)));
+    auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
+    group->ShowChild(1, static_cast<std::uint32_t>(ElementOf(self + kExtraControl)));
+    group->ShowChild(1, static_cast<std::uint32_t>(self + kExtraText));
+    group->ShowChild(0, static_cast<std::uint32_t>(ElementOf(self + kThirdButton)));
     std::uint32_t image;  // GuiImagePointer's output (an uninitialized local in the original)
     const std::uint32_t got =
         reinterpret_cast<gfx::CGraphicsData*>(*As<const std::uint32_t>(self + kGraphicsData))
@@ -309,7 +306,7 @@ std::uint32_t __fastcall CLobbyDialog_OnEditActivated(std::uintptr_t self, void*
         if (sender == element) {
             const std::uint32_t button = static_cast<std::uint32_t>(self + pair.send);
             As<LobbyDialogFields>(self)->default_button = button;
-            return Call1(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, button);
+            return reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(button);
         }
     }
     return element;
@@ -371,8 +368,7 @@ std::uint32_t __fastcall CMapSelectDialog_OnCancel(std::uintptr_t self, void*, s
 std::uint32_t __fastcall CMapSelectDialog_OnOk(std::uintptr_t self, void*, std::uint32_t) {
     MapSelectFields* const dialog = As<MapSelectFields>(self);
     bool accept = false;
-    if (Call0(S3RE_CALL(kGetSelection, CListBox_GetSelection), reinterpret_cast<std::uintptr_t>(dialog->map_list)) !=
-        kNoSelection) {
+    if (reinterpret_cast<ui::CListBox*>(dialog->map_list)->GetSelection() != kNoSelection) {
         accept = DiffersFrom(dialog->map_name, dialog->map_name_length, texts::kEmpty.c_str());
     }
     if (!accept && dialog->tab != 0) {

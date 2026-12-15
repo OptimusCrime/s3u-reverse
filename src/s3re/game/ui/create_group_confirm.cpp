@@ -39,6 +39,7 @@
 //   The allocator arguments are uninitialized stack bytes in the original
 //   (a 0 byte in ours), copied only into locals that never leave.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
@@ -69,7 +70,6 @@ namespace s3re::game {
 // ui/menu_thread_members.cpp
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
 namespace {
 
@@ -124,8 +124,7 @@ std::uintptr_t Element(CreateGroupDialog* dialog) {
 // destroyed inline: erase(0, npos), _Tidy(true)).
 bool NameIsEmpty(CreateGroupDialog* dialog) {
     String name;
-    String* text = S3RE_CALL(kEditGetText, CEditControl_GetText)(reinterpret_cast<std::uintptr_t>(dialog->nameEdit),
-                                                                 nullptr, &name);
+    String* text = reinterpret_cast<ui::CEditControl*>(dialog->nameEdit)->GetText(&name);
     const char* empty = texts::kEmpty.c_str();
     const bool isEmpty = text->CompareChars(0, text->len, empty, msvc6::detail::Length(empty)) == 0;
     msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
@@ -199,7 +198,7 @@ const std::uint8_t kAllocatorByte = kAllocator;  // the allocator argument (an u
 bool EditIsEmpty(std::uint8_t* edit) {
     String local;
     String* text =
-        S3RE_CALL(kEditGetText, CEditControl_GetText)(reinterpret_cast<std::uintptr_t>(edit), nullptr, &local);
+        reinterpret_cast<ui::CEditControl*>(edit)->GetText(&local);
     const bool isEmpty = text->CompareText(texts::kEmpty.c_str()) == 0;
     local.Erase(0, msvc6::detail::Npos());
     Tidy(&local, true);
@@ -240,11 +239,9 @@ std::uint32_t ShowEmptyFieldMessage(CreatePlayerDialog* dialog, std::uint32_t id
 // Whether the password and its repetition differ (repetition read first).
 bool PasswordsDiffer(CreatePlayerDialog* dialog) {
     String repeat;
-    String* repeatText = S3RE_CALL(kEditGetText, CEditControl_GetText)(
-        reinterpret_cast<std::uintptr_t>(dialog->repeatEdit), nullptr, &repeat);
+    String* repeatText = reinterpret_cast<ui::CEditControl*>(dialog->repeatEdit)->GetText(&repeat);
     String password;
-    String* passwordText = S3RE_CALL(kEditGetText, CEditControl_GetText)(
-        reinterpret_cast<std::uintptr_t>(dialog->passwordEdit), nullptr, &password);
+    String* passwordText = reinterpret_cast<ui::CEditControl*>(dialog->passwordEdit)->GetText(&password);
     const bool differ = passwordText->Compare(repeatText) != 0;
     password.Erase(0, msvc6::detail::Npos());
     Tidy(&password, true);
@@ -268,8 +265,9 @@ std::uint32_t __fastcall CCreatePlayerDialog_OnConfirm(std::uintptr_t self, void
     }
     if (!PasswordsDiffer(dialog)) {
         const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(dialog->vbptr)[1];
-        const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + displacement;
-        return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kConfirmCommand, 0);
+        auto* element =
+            reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + displacement);
+        return (element)->PostCommand(kConfirmCommand, 0);
     }
     const char* text = PlayerText(dialog, kPasswordMismatchText);
     String message;
@@ -417,8 +415,9 @@ std::uint32_t __fastcall WrongPlayerConfirm(std::uintptr_t self, void*, std::uin
         return ShowEmptyFieldMessage(dialog, kEmptyPasswordText);
     }
     const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(dialog->vbptr)[1];
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + displacement;
-    return (reinterpret_cast<ui::CScreenElement*>(element))->PostCommand(kConfirmCommand, 0);
+    auto* element =
+        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + displacement);
+    return (element)->PostCommand(kConfirmCommand, 0);
 }
 
 }  // namespace

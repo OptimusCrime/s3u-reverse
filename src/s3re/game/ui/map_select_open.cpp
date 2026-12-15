@@ -42,6 +42,7 @@
 // The temporaries' allocator bytes are unwritten frame bytes (esp+0x12,
 // +0x13); ours 0. Unwinding: funcinfo of 0x63dd31 (35 states, below).
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "watcom/vector_base.h"
@@ -104,7 +105,6 @@ std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/game_config.cpp
 std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CListBox_Clear(std::uintptr_t self, void*);
 // ui/ui_list_items.cpp
 std::uint32_t __fastcall CListBox_AddItem(std::uintptr_t self, void*, std::uintptr_t item, std::uint32_t scrollTo);
 // ui/ui_static_text.cpp
@@ -361,7 +361,7 @@ std::uint32_t OpenSavedGame(std::uintptr_t self, Frame& f, volatile int& state) 
         const std::uint32_t tm = CallCdecl(kLocaltime, mapName + 0x1c);  // the save time, before the name
         CallCdecl(kStrftime, f.date, kDateBytes, texts::kDateFormat.c_str(), tm);
         SetStaticText(self, kDateText, f, state, f.date, 10);
-        CallThis(S3RE_CALL(kClearList, CListBox_Clear), self + kPlayerList);
+        reinterpret_cast<ui::CListBox*>(self + kPlayerList)->Clear();
         for (std::int32_t i = 0; i < Int(players, 8); ++i) {
             if (Byte(players + 0x13, static_cast<std::size_t>(i) * kSavePlayerBytes) == kPlayerKindNone) {
                 continue;

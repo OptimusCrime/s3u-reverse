@@ -62,6 +62,7 @@
 //   (the vbptr re-read) the element's SetFocus (slot 0xc) with this-0x64
 //   (probably the dialog's default control). EAX = SetFocus's.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/ui_message_views.h"
 #include "game/ui/screen_element_layout.h"
@@ -299,7 +300,7 @@ std::uint32_t __fastcall CListBox_Clear(std::uintptr_t self, void* /*edx*/) {
     }
     S3RE_CALL(kScrollSetRange, CVScrollBar_SetRange)(reinterpret_cast<ScrollBarFields*>(self + 0xc0), nullptr, 0,
                                                      Field<std::int32_t>(self, 0x40c), Field<std::int32_t>(self, 0x414));
-    return S3RE_CALL(kUpdateLayout, CListBox_UpdateLayout)(self, nullptr);
+    return reinterpret_cast<ui::CListBox*>(self)->UpdateLayout();
 }
 
 // Purpose: Reacts to a list box's new size: how many lines fit, then the
@@ -311,7 +312,7 @@ std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* /*edx*/, 
     Field<std::int32_t>(box, 0x408) = rect->bottom - kResizedMargin;
     const auto height = static_cast<std::int32_t>(Field<std::uint32_t>(box, 0x408) - Field<std::uint32_t>(box, 0x400) - 1);
     Field<std::int32_t>(box, 0x414) = height / Field<std::int32_t>(box, 0x3f4);
-    return S3RE_CALL(kUpdateLayout, CListBox_UpdateLayout)(box, nullptr);
+    return reinterpret_cast<ui::CListBox*>(box)->UpdateLayout();
 }
 
 // Purpose: Default constructor of a list view column record (no index).

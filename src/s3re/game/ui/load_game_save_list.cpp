@@ -46,6 +46,7 @@
 
 #include <excpt.h>  // AbnormalTermination, used by ui/inline_message_kit.h
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "watcom/ptr_vector.h"
@@ -100,16 +101,9 @@ std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, vo
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListView_Clear(std::uintptr_t self, void*);
-std::uint32_t __fastcall CListView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_list_view_columns.cpp
-void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
-                                              std::uint32_t width, std::uint32_t a, std::uint32_t listener);
 // ui/ui_list_view_lines.cpp
-std::uint32_t __fastcall CListView_AddLine(std::uintptr_t self, void*, std::uint32_t height, std::uint32_t flag);
 // ui/ui_list_view_setters.cpp
-void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
-                                      const msvc6::String* text);
 
 namespace {
 
@@ -292,7 +286,7 @@ void ReadSave(std::uintptr_t self, std::uintptr_t mapFile, const String* folder,
 void SetCell(std::uintptr_t self, std::uint32_t row, std::uint32_t column, const char* text, msg::HeldBy held,
              msg::CopyBy copy) {
     WithInlineString(text, held, copy, [&](String* cell) {
-        CallThis(S3RE_CALL(kListSetCell, CListView_SetCellText), self + kListView, row, column, cell);
+        reinterpret_cast<ui::CListView*>(self + kListView)->SetCellText(row, column, cell);
     });
 }
 
@@ -323,7 +317,7 @@ void FormatMission(std::uintptr_t self, std::uint32_t row, char* buffer) {
 }
 
 void FillRow(std::uintptr_t self, std::uint32_t row, char* buffer) {
-    CallThis(S3RE_CALL(kListAddRow, CListView_AddLine), self + kListView, kAppendRow, 0u);
+    reinterpret_cast<ui::CListView*>(self + kListView)->AddLine(kAppendRow, 0u);
     const std::uint32_t when = CallCdecl(kLocalTime, Header(self, row) + kHeaderTime);
     CallCdecl(kStrftime, buffer, kTextBytes, texts::kDateFormat.c_str(), when);
     SetCell(self, row, 0, buffer, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
@@ -390,16 +384,14 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, v
                     } while (CallCdecl(kFindNext, handle, findData) == 0);
                     CallCdecl(S3RE_CALL(kFindClose, msvc6::HostCrt_FindClose), handle);
                 }
-                const std::uintptr_t list = self + kListView;
-                CallThis(S3RE_CALL(kListClear, CListView_Clear), list);
-                CallThis(S3RE_CALL(kListAddColumn, CListView_AddColumnWithTextId), list, kColumnDate, 0u, kColumnWidth,
-                         0u, 0u);
-                CallThis(S3RE_CALL(kListAddColumn, CListView_AddColumnWithTextId), list, kColumnName, 0u, kColumnWidth,
-                         0u, 0u);
+                auto* list = reinterpret_cast<ui::CListView*>(self + kListView);
+                list->Clear();
+                list->AddColumnWithTextId(kColumnDate, 0u, kColumnWidth, 0u, 0u);
+                list->AddColumnWithTextId(kColumnName, 0u, kColumnWidth, 0u, 0u);
                 for (std::uint32_t row = 0; row < headers->length; ++row) {
                     FillRow(self, row, buffer);
                 }
-                CallThis(S3RE_CALL(kListScrollTo, CListView_ScrollTo), list, 0u);
+                list->ScrollTo(0u);
             } __finally {
                 reinterpret_cast<fileformats::CMapFile*>(mapFileAt)->Destruct();
             }

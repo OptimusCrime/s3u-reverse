@@ -210,8 +210,8 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
             countdown = kNoSequence;
         } else {
             using GraphicsDataFn = std::uint32_t(__stdcall*)();
-            const std::uint32_t graphics = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
-            const std::uint32_t frames = (reinterpret_cast<gfx::CGraphicsData*>(graphics))
+            auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)());
+            const std::uint32_t frames = (graphics)
                                              ->SequenceFrameCount(static_cast<std::uint32_t>(sequence));
             countdown = static_cast<std::int32_t>((frames & 0xffff) - 1);
         }

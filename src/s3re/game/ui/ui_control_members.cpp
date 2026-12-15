@@ -126,23 +126,11 @@ std::uint32_t __fastcall CControl_OnLButtonDown(ui::CControl* self, void* edx, u
 // debug_log.cpp
 void __cdecl Hooked_DebugLog(const char*, ...);
 // graphics/directx_surface.cpp
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*, const RECT* dst, void* src, const RECT* srcRect,
-                                                std::uint32_t flags, void* fx);
 // graphics/graphics_helpers.cpp
 // ui/controls.cpp
 void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
-RECT* __fastcall CScreenElement_IntersectRects(void*, void*, RECT* out, const RECT* a, const RECT* b);
-RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void*);
 std::uint32_t __cdecl Dialog_GraphicsData();
-std::uint32_t __fastcall CScreenElement_DrawClipped(ui::CScreenElement* self, void*, std::uint32_t surface, const RECT* clip);
-std::uint32_t __fastcall CScreenElement_DrawRect(ui::CScreenElement* self, void*, std::uint32_t surface, const RECT* rect,
-                                                 std::uint32_t);
-std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
-std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
-                                           const RECT* rectB);
-std::uint32_t __fastcall CScreenGroup_FillBackground(ui::CScreenGroup* self, void*, void* surface, const RECT* rect);
-std::uint32_t __fastcall CScreenGroup_OnMoved(ui::CScreenGroup* self, void*, const RECT*, const std::int32_t* delta);
 void* __fastcall CStaticControl_Construct(void* self, void*, const RECT* rect);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnLButtonDown();
@@ -235,8 +223,8 @@ constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
 // SetRect on the element of the member whose vbptr is at self + delta.
 std::uint32_t PlaceMember(std::uintptr_t self, std::int32_t delta, LONG left, LONG top, LONG right, LONG bottom) {
     const RECT rect{left, top, right, bottom};
-    return S3RE_CALL(kSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, delta)), nullptr,
-                                                       &rect);
+    return reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, delta))
+        ->SetRect(&rect);
 }
 
 }  // namespace
@@ -244,8 +232,9 @@ std::uint32_t PlaceMember(std::uintptr_t self, std::int32_t delta, LONG left, LO
 // Purpose: Draws a control (its element part's DrawRect).
 std::uint32_t __fastcall CControl_Draw(ui::CControl* self, void*, std::uint32_t surface, std::uint32_t a,
                                        std::uint32_t b) {
-    return S3RE_CALL(kDrawRect, CScreenElement_DrawRect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<std::uintptr_t>(self), -0x38)), nullptr,
-                                                         surface, reinterpret_cast<const RECT*>(a), b);
+    return reinterpret_cast<ui::CScreenElement*>(
+               reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<std::uintptr_t>(self), -0x38)))
+        ->DrawRect(surface, reinterpret_cast<const RECT*>(a), b);
 }
 
 // Purpose: Enables or disables a control (buttons, edit fields).
@@ -257,19 +246,18 @@ std::uint32_t __fastcall CControl_SetEnabled(ui::CControl* self, void*, std::uin
 // Purpose: Sets the text id of a control's tooltip (0: none).
 std::uint32_t __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId) {
     const auto control = reinterpret_cast<std::uintptr_t>(self);
-    const auto tooltipText = reinterpret_cast<std::uintptr_t>(&self->tooltip_text);
+    auto* tooltipText = reinterpret_cast<msvc6::String*>(&self->tooltip_text);
     if (textId == 0) {
-        return reinterpret_cast<std::uint32_t>((reinterpret_cast<msvc6::String*>(tooltipText))
+        return reinterpret_cast<std::uint32_t>((tooltipText)
                                                    ->AssignTextOrEmpty(reinterpret_cast<const char*>(
                                                        static_cast<std::uint32_t>(texts::kEmpty.address()))));
     }
     // GraphicsData takes no arguments (`mov eax, [g]; ret`); the original
     // pushes TextAddress's two arguments before calling it.
-    const std::uint32_t graphics =
-        S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(VirtualBase(control, 4), nullptr);
-    const std::uint32_t text = (reinterpret_cast<gfx::CGraphicsData*>(graphics))->TextAddress(textId, 0xFFFFFFFFu);
+    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, Thiscall0)(VirtualBase(control, 4), nullptr));
+    const std::uint32_t text = (graphics)->TextAddress(textId, 0xFFFFFFFFu);
     return reinterpret_cast<std::uint32_t>(
-        reinterpret_cast<msvc6::String*>(tooltipText)->AssignTextOrEmpty(reinterpret_cast<const char*>(text)));
+        tooltipText->AssignTextOrEmpty(reinterpret_cast<const char*>(text)));
 }
 
 // Purpose: Whether a screen has UI messages waiting.
@@ -290,9 +278,9 @@ std::uint32_t __fastcall CEditControl_OnLButtonDown(std::uintptr_t self, void*, 
 // Purpose: Moves a vertical scroll bar: its group moves, and the track
 // between the arrow buttons follows.
 std::uint32_t __fastcall CVScrollBar_OnMoved(std::uintptr_t self, void*, const RECT* rect, std::uint32_t delta) {
-    S3RE_CALL(kGroupOnMoved, CScreenGroup_OnMoved)(reinterpret_cast<ui::CScreenGroup*>(self - 0x23c), nullptr,
-                                                   reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(rect)),
-                                                   reinterpret_cast<const std::int32_t*>(delta));
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - 0x23c))
+        ->OnMoved(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(rect)),
+                  reinterpret_cast<const std::int32_t*>(delta));
     RECT& track = Field<RECT>(self, -0x24);
     const RECT moved = *rect;
     track.left = moved.left;
@@ -363,8 +351,8 @@ std::uint32_t __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint3
     rect.top = static_cast<LONG>(y);
     rect.right = static_cast<LONG>(self->width + x);
     rect.bottom = static_cast<LONG>(y + height);
-    return S3RE_CALL(kSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(self->header), nullptr,
-        reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
+    return reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<ui::CScreenElement*>(self->header))
+        ->SetRect(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
 }
 
 // Purpose: Constructors of the static picture controls (a GUI image, a GFX
@@ -426,8 +414,8 @@ std::uint32_t __fastcall CDropdown_OnResized(std::uintptr_t self, void*, const R
 std::uint32_t __fastcall CUpDown_OnResized(std::uintptr_t self, void*, const RECT* rect, std::uint32_t) {
     {
         const RECT field{rect->left, rect->top, rect->right - kDropButtonWidth, rect->bottom};
-        S3RE_CALL(kSetRect, CScreenElement_SetRect)(reinterpret_cast<ui::CScreenElement*>(self - 0x16c), nullptr,
-                                                    &field);  // (the field's element itself)
+        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<ui::CScreenElement*>(self - 0x16c))
+            ->SetRect(&field);  // (the field's element itself)
     }
     const LONG upMiddle = (rect->top + rect->bottom) / 2;
     PlaceMember(self, -0x124, rect->right - kDropButtonWidth, rect->top, rect->right, upMiddle);
@@ -457,26 +445,28 @@ std::uint32_t __fastcall CEditControl_Destroy(std::uintptr_t self, void*) {
 std::uint32_t __fastcall CListView_Draw(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
                                         std::uint32_t b) {
     const auto* clip = reinterpret_cast<const RECT*>(a);
-    S3RE_CALL(kDrawRect, CScreenElement_DrawRect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, -0x598)), nullptr, surface,
-                                                  reinterpret_cast<const RECT*>(a), b);
+    reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, -0x598))
+        ->DrawRect(surface, reinterpret_cast<const RECT*>(a), b);
     if (Field<std::uint8_t>(self, -0xaa) != 0) {
-        S3RE_CALL(kDrawClipped, CScreenElement_DrawClipped)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, -0xa4)), nullptr,
-                                                            surface, reinterpret_cast<const RECT*>(a));
+        reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, -0xa4))
+            ->DrawClipped(surface, reinterpret_cast<const RECT*>(a));
     }
     if (Field<std::uint8_t>(self, -0xac) != 0) {
         const auto* frame = reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(
-            S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, -0x400)), nullptr)));
+            reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, -0x400))
+                ->Rect()));
         RECT inside;
-        const RECT* part = S3RE_CALL(kIntersectRects, CScreenElement_IntersectRects)(
-            reinterpret_cast<void*>(VirtualBase(self, -0x598)), nullptr, &inside, frame, clip);
-        S3RE_CALL(kDrawClipped, CScreenElement_DrawClipped)(reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, -0x400)), nullptr, surface,
-            reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(part)));
+        const RECT* part =
+            reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, -0x598))->IntersectRects(&inside, frame, clip);
+        reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, -0x400))
+            ->DrawClipped(surface, reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(part)));
     }
     RECT client;
-    const RECT rows = *S3RE_CALL(kIntersectRects, CScreenElement_IntersectRects)(
-        reinterpret_cast<void*>(VirtualBase(self, -0x598)), nullptr, &client, &Field<RECT>(self, -0xbc), clip);
-    return S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self - 0x4e4), nullptr, surface,
-        reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rows)), reinterpret_cast<const RECT*>(b));
+    const RECT rows = *reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, -0x598))
+                           ->IntersectRects(&client, &Field<RECT>(self, -0xbc), clip);
+    return reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - 0x4e4))
+        ->Draw(surface, reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rows)),
+               reinterpret_cast<const RECT*>(b));
 }
 
 // Purpose: Fills a list view's background: the rows group's, then the
@@ -487,15 +477,15 @@ std::uint32_t __fastcall CListView_FillBackground(std::uintptr_t self, void*, st
         return Field<std::uint32_t>(self, -0x598);  // (EAX left over: the vbtable address)
     }
     RECT client;
-    const RECT area = *S3RE_CALL(kIntersectRects, CScreenElement_IntersectRects)(
-        reinterpret_cast<void*>(base), nullptr, &client, &Field<RECT>(self, -0xbc), rect);
-    S3RE_CALL(kGroupFillBackground, CScreenGroup_FillBackground)(reinterpret_cast<ui::CScreenGroup*>(self - 0x4e4), nullptr,
-                                                                 reinterpret_cast<void*>(surface), rect);
+    const RECT area =
+        *reinterpret_cast<ui::CScreenElement*>(base)->IntersectRects(&client, &Field<RECT>(self, -0xbc), rect);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self - 0x4e4))
+        ->FillBackground(reinterpret_cast<void*>(surface), rect);
     BltFx fx;
     fx.size = sizeof(BltFx);
     fx.fill_colour = Field<std::uint32_t>(self, -0x4d8);
-    return S3RE_CALL(kSurfaceBlt, DirectX_CSurface_DDBlt)(reinterpret_cast<framework::CSurface*>(surface), nullptr, &area,
-                                                          reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
+    return reinterpret_cast<framework::CSurface*>(surface)
+        ->DDBlt(&area, reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
 }
 
 // Purpose: The Watcom column vector's element comparison (CColumn ==).

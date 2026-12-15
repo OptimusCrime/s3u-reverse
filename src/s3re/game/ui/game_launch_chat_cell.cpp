@@ -29,6 +29,7 @@
 // The characters are pushed as the low word of EDX (its high word is left
 // over in the original; TypeChatKey reads the word); ours zero-extended.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -71,7 +72,6 @@ std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);
 // ui/ui_edit_setters.cpp
-std::uint32_t __fastcall CEditControl_SetTextW(std::uintptr_t self, void*, const msvc6::WString* text);
 // ui/ui_list_selection.cpp
 std::uint32_t __fastcall CListView_GetCellEdit(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
 // ui/ui_text_getters.cpp
@@ -147,8 +147,8 @@ std::uint32_t LocalSetup() {
 }
 
 void TypeKey(std::uint32_t key) {
-    const std::uint32_t setup = LocalSetup();
-    reinterpret_cast<DirkPlayer*>(setup)->TypeChatKey(key);
+    auto* setup = reinterpret_cast<DirkPlayer*>(LocalSetup());
+    setup->TypeChatKey(key);
 }
 
 const std::uint16_t* TextOrEmpty(const WString& s) {
@@ -237,7 +237,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(std::uintptr_t self, void*
                 const auto* shown = reinterpret_cast<const WString*>(
                     CallThis(S3RE_CALL(kChatLine, DirkPlayer_ChatLine), LocalSetup(), &frame.temp));
                 state = 4;
-                CallThis(S3RE_CALL(kSetTextW, CEditControl_SetTextW), edit, shown);
+                reinterpret_cast<ui::CEditControl*>(edit)->SetTextW(shown);
                 ReleaseInline(frame.temp);
             }
         }

@@ -81,9 +81,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/screen_element.cpp
-RECT* __fastcall CScreenElement_IntersectRects(void*, void*, RECT* out, const RECT* a, const RECT* b);
-std::uint32_t __fastcall CScreenGroup_Draw(ui::CScreenGroup* self, void*, std::uint32_t surface, const RECT* rectA,
-                                           const RECT* rectB);
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 // ui/ui_image_draws.cpp
@@ -131,8 +128,6 @@ constexpr std::uint32_t kLineViewBkMode = 0xb00;
 constexpr std::uint32_t kLineViewFont = 0xb03;
 constexpr std::uint32_t kLineViewColour = 0xb04;
 
-constexpr std::uintptr_t kIntersectRects = 0x00415b20;  // CScreenElement::IntersectRects (ours)
-constexpr std::uintptr_t kGroupDraw = 0x00417480;       // CScreenGroup::Draw (ours)
 constexpr std::int32_t kWholeText = -1;                 // DrawTextA's length: up to the zero
 
 
@@ -272,10 +267,10 @@ std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void*, std::uint32_t
                                        std::uint32_t b) {
     const std::uintptr_t element = VirtualBase(self, tvd::kVbPtr);
     RECT clipped;
-    const RECT box = *S3RE_CALL(kIntersectRects, CScreenElement_IntersectRects)(
-        reinterpret_cast<void*>(element), nullptr, &clipped, &Field<RECT>(self, tvd::kClientRect), clip);
-    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self + tvd::kRowsGroup), nullptr, surface, clip,
-                                             reinterpret_cast<const RECT*>(b));
+    const RECT box = *reinterpret_cast<ui::CScreenElement*>(element)->IntersectRects(
+        &clipped, &Field<RECT>(self, tvd::kClientRect), clip);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self + tvd::kRowsGroup))
+        ->Draw(surface, clip, reinterpret_cast<const RECT*>(b));
     const HDC dc = GetClippedDC(element, surface, *clip);
     if (IsRectEmpty(&box) == 0) {
         SelectClipBox(dc, box, kLineViewRegion, kLineViewSelectClip, kLineViewDeleteRegion, surface);
@@ -353,10 +348,10 @@ std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void*, std::uint32_t 
                                     : Field<std::uint32_t>(self, lbd::kFirstVisible);
     const std::uintptr_t element = VirtualBase(self, lbd::kVbPtr);
     RECT clipped;
-    const RECT box = *S3RE_CALL(kIntersectRects, CScreenElement_IntersectRects)(
-        reinterpret_cast<void*>(element), nullptr, &clipped, &Field<RECT>(self, lbd::kItemRect), clip);
-    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<ui::CScreenGroup*>(self + lbd::kGroup), nullptr, surface, clip,
-                                             reinterpret_cast<const RECT*>(b));
+    const RECT box = *reinterpret_cast<ui::CScreenElement*>(element)->IntersectRects(
+        &clipped, &Field<RECT>(self, lbd::kItemRect), clip);
+    reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<ui::CScreenGroup*>(self + lbd::kGroup))
+        ->Draw(surface, clip, reinterpret_cast<const RECT*>(b));
     const HDC dc = GetClippedDC(element, surface, *clip);
     if (IsRectEmpty(&box) == 0) {
         SelectClipBox(dc, box, kLineListRegion, kLineListSelectClip, kLineListDeleteRegion, 0);

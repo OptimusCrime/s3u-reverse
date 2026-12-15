@@ -308,7 +308,7 @@ void Compare(test::Context& ctx, MenuDrawerSetCursorFn ours, int cases) {
         if (fill.Chance(1, 10)) {
             cursor = static_cast<std::int32_t>(fill.Next32());
         }
-        const std::uint32_t self = scene::SceneAt(kTestThis);
+        auto* self = reinterpret_cast<CDrawer*>(scene::SceneAt(kTestThis));
         scene::RunOptions options;
         options.seed = fill.Next64();
         // One case in five the n-th stub call throws a game exception (real
@@ -316,10 +316,10 @@ void Compare(test::Context& ctx, MenuDrawerSetCursorFn ours, int cases) {
         // catch (...) that unlocks and rethrows (0x498819..0x498866).
         const int throwAt = fill.Chance(1, 5) ? static_cast<int>(fill.Below(10)) : -1;
         const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
-            return Original_MenuDrawer_SetCursor(reinterpret_cast<CDrawer*>(self), nullptr, cursor);
+            return Original_MenuDrawer_SetCursor(self, nullptr, cursor);
         });
         const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return ours(reinterpret_cast<CDrawer*>(self), nullptr, cursor);
+            return ours(self, nullptr, cursor);
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "MenuDrawer_SetCursor", i)) {
             dt::ReportLogDifference(ctx, a, b);

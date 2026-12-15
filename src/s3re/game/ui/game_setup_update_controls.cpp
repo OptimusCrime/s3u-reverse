@@ -36,6 +36,8 @@
 // The temporaries' allocator bytes are unwritten frame bytes (esp+0x12,
 // +0x13); ours 0. Unwinding: funcinfo of 0x63e988 (61 states, below).
 
+#include "game/ui/controls_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "watcom/vector_base.h"
@@ -88,22 +90,14 @@ std::uint32_t __fastcall GameSetupDialog_TeamRow(std::uintptr_t, void*, std::uin
 // ui/string_dict_iter_value.cpp
 msvc6::String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, msvc6::String* result);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListView_RemoveAllLines(std::uintptr_t self, void*);
 // ui/ui_dropdown_text.cpp
-std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
 // ui/ui_list_items.cpp
 std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uintptr_t items);
-std::uint32_t __fastcall CDropdown_SetSelection(std::uintptr_t self, void*, std::uint32_t index);
 // ui/ui_list_selection.cpp
 std::uint32_t __fastcall CListView_GetCellUpDown(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
 // ui/ui_list_view_cells.cpp
-void __fastcall CListView_SetCellUpDown(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
-                                        std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value);
 // ui/ui_list_view_lines.cpp
-std::uint32_t __fastcall CListView_AddLine(std::uintptr_t self, void*, std::uint32_t height, std::uint32_t flag);
 // ui/ui_list_view_setters.cpp
-void __fastcall CListView_SetCellFrame(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
-                                       std::uint32_t a, std::uint32_t b, std::uint32_t c);
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
@@ -349,13 +343,12 @@ const std::uint32_t* EntryAddress(std::uintptr_t self, std::size_t vector, std::
 void FillTeamRow(std::uintptr_t self, std::int32_t team, bool addLine) {
     const std::uintptr_t list = self + kTeamList;
     if (addLine) {
-        CallThis(S3RE_CALL(kAddLine, CListView_AddLine), list, kLineHeight, 0u);
+        reinterpret_cast<ui::CListView*>(list)->AddLine(kLineHeight, 0u);
     }
-    CallThis(S3RE_CALL(kSetCellFrame, CListView_SetCellFrame), list, Row(self, team), 0u, kFrameCell,
-             static_cast<std::uint32_t>(team * 2), 0u);
+    reinterpret_cast<ui::CListView*>(list)->SetCellFrame(Row(self, team), 0u, kFrameCell,
+                                                         static_cast<std::uint32_t>(team * 2), 0u);
     const std::uint32_t a = VectorAt(self, kVectorA, team);
-    CallThis(S3RE_CALL(kSetCellUpDown, CListView_SetCellUpDown), list, Row(self, team), 1u, 1u, Field(self, kTeamMax),
-             a);
+    reinterpret_cast<ui::CListView*>(list)->SetCellUpDown(Row(self, team), 1u, 1u, Field(self, kTeamMax), a);
     Enable(CallThis(S3RE_CALL(kGetCellUpDown, CListView_GetCellUpDown), list, Row(self, team), 1u),
            Byte(self, kLockedB5) == 0);
 
@@ -369,7 +362,7 @@ void FillTeamRow(std::uintptr_t self, std::int32_t team, bool addLine) {
     const std::uint32_t bValue = *b;
     const std::uint32_t high = *highAt - less;
     const std::uint32_t low = flag ? *lowAt - less : 0;
-    CallThis(S3RE_CALL(kSetCellUpDown, CListView_SetCellUpDown), list, Row(self, team), 2u, low, high, bValue);
+    reinterpret_cast<ui::CListView*>(list)->SetCellUpDown(Row(self, team), 2u, low, high, bValue);
     Enable(CallThis(S3RE_CALL(kGetCellUpDown, CListView_GetCellUpDown), list, Row(self, team), 2u),
            Byte(self, kLockedB6) == 0);
 }
@@ -448,8 +441,8 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, vo
         f.iter.words[0] = vtables::kStringDictIter;
         state = 1;
         Byte(self, kUpdating) = 1;
-        CallThis(S3RE_CALL(kSetSelection, CDropdown_SetSelection), self + kDropdownA, Field(self, kSelectionA));
-        CallThis(S3RE_CALL(kSetSelection, CDropdown_SetSelection), self + kDropdownB, Field(self, kSelectionB));
+        reinterpret_cast<CDropdown*>(self + kDropdownA)->SetSelection(Field(self, kSelectionA));
+        reinterpret_cast<CDropdown*>(self + kDropdownB)->SetSelection(Field(self, kSelectionB));
         CallThis(kSetChecked, self + kCheckOption, static_cast<std::uint32_t>(Byte(self, kOption)));
         CallThis(S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize), &f.items, 0u);
         f.items.words[5] = 0;
@@ -459,9 +452,9 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, vo
         const bool locked = Byte(self, kLocked) != 0;
         CallThis(S3RE_CALL(kSetItems, CDropdown_SetItems), self + kVariantDropdown, &f.items);
         Enable(self + kDropdownA, !locked);
-        CallThis(S3RE_CALL(kSetSelection, CDropdown_SetSelection), self + kTeamSetupDropdown, Field(self, kTeamSetup));
+        reinterpret_cast<CDropdown*>(self + kTeamSetupDropdown)->SetSelection(Field(self, kTeamSetup));
         Enable(self + kTeamSetupDropdown, Byte(self, kLocked) == 0);
-        CallThis(S3RE_CALL(kSetSelection, CDropdown_SetSelection), self + kVariantDropdown, Field(self, kTeamVariant));
+        reinterpret_cast<CDropdown*>(self + kVariantDropdown)->SetSelection(Field(self, kTeamVariant));
         Enable(self + kVariantDropdown, Byte(self, kLocked) == 0);
         CallThis(kSetValue, self + kTeamCountUpDown, Field(self, kTeamCount));
         Enable(self + kTeamCountUpDown, Byte(self, kLockedB5) == 0);
@@ -474,13 +467,13 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, vo
         CallThis(kSetRange, self + kUpDownB, 0u, Field(self, kValueA));
         CallThis(kSetValue, self + kUpDownB, Field(self, kValueB));
         Enable(self + kUpDownB, Byte(self, kLockedB6) == 0);
-        CallThis(S3RE_CALL(kEditSetText, CEditControl_SetText), self + kEditName, self + kName);
+        reinterpret_cast<ui::CEditControl*>(self + kEditName)->SetText(self + kName);
 
         // 0x48985a: the team list.
         const bool rebuild = Field(self, kTeamCount) != Field(self, kShownTeamCount);
         if (rebuild) {
             Field(self, kShownTeamCount) = Field(self, kTeamCount);
-            CallThis(S3RE_CALL(kRemoveAllLines, CListView_RemoveAllLines), self + kTeamList);
+            reinterpret_cast<ui::CListView*>(self + kTeamList)->RemoveAllLines();
         }
         for (std::int32_t team = 0; team < Int(self, kTeamCount); ++team) {
             FillTeamRow(self, team, rebuild);

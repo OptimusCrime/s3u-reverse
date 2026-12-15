@@ -20,6 +20,7 @@
 // The label string's allocator byte is an uninitialized frame byte of the
 // original; ours 0.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "watcom/vector_base.h"
 #include "game/texts.h"
@@ -62,12 +63,8 @@ std::uint32_t __fastcall GameConfig_HasCampaignId(GameConfig* self, void*, std::
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListView_Clear(std::uintptr_t self, void*);
 // ui/ui_list_view_columns.cpp
-void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
-                                              std::uint32_t width, std::uint32_t a, std::uint32_t listener);
 // ui/ui_list_view_lines.cpp
-std::uint32_t __fastcall CListView_AddLine(std::uintptr_t self, void*, std::uint32_t height, std::uint32_t flag);
 // ui/ui_list_view_setters.cpp
 void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
                                       const msvc6::String* text);
@@ -129,7 +126,7 @@ void ClearMissionVector(std::uintptr_t self) {
 }
 
 void AddMission(std::uintptr_t self, std::int32_t row, std::int32_t* mission) {
-    CallThis(S3RE_CALL(kListAddRow, CListView_AddLine), self + kListView, kAppendRow, 0u);
+    reinterpret_cast<ui::CListView*>(self + kListView)->AddLine(kAppendRow, 0u);
     CallThis(S3RE_CALL(kVectorInsert, watcom::WordVectorInsertAt), self + kMissionVector, Field(self, kVectorCount),
              mission);
     char label[1024];  // the original's frame buffer (unwritten past the last campaign: unreachable)
@@ -153,7 +150,7 @@ void AddMission(std::uintptr_t self, std::int32_t row, std::int32_t* mission) {
         }
     }
     __try {
-        CallThis(S3RE_CALL(kListSetCell, CListView_SetCellText), self + kListView, row, 0u, &text);
+        reinterpret_cast<ui::CListView*>(self + kListView)->SetCellText(row, 0u, &text);
     } __finally {
         if (AbnormalTermination()) {
             text.Destroy();
@@ -181,9 +178,9 @@ S3RE_HOOK(0x0047ad90, CLoadGameDialog_FillCampaignList, FillCampaignListFn,
 // player has unlocked, labelled "number. campaign".
 std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(std::uintptr_t self, void*) {
     std::int32_t missions = kMissionsBase;
-    CallThis(S3RE_CALL(kListClear, CListView_Clear), self + kListView);
-    CallThis(S3RE_CALL(kListAddColumn, CListView_AddColumnWithTextId), self + kListView, kColumnTitle, 0u, kColumnWidth,
-             kColumnHeight, 0u);
+    reinterpret_cast<ui::CListView*>(self + kListView)->Clear();
+    reinterpret_cast<ui::CListView*>(self + kListView)
+        ->AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, 0u);
     ClearMissionVector(self);
     if ((CallThis(S3RE_CALL(kHasMissionCd, GameConfig_HasMissionCD), g_config.address()) & 0xff) != 0) {
         missions = kMissionsWithCd;

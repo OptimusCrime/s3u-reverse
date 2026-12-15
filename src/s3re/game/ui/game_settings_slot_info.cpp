@@ -137,9 +137,8 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
     CallThis(S3RE_CALL(kSetupSet, DirkPlayer_SetHook), forSet, static_cast<std::uint32_t>(info.type), 0u,
              static_cast<std::uint32_t>(info.party), static_cast<std::uint32_t>(info.race), Dword09(info), info.a,
              info.b, info.c, static_cast<std::uint32_t>(info.colour));
-    const std::uintptr_t forAttach = InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index);
-    reinterpret_cast<DirkPlayer*>(forAttach)->AttachNetPlayer(static_cast<std::uint32_t>(info.id), info.netId,
-                                                              netPlayer, isLocal);
+    auto* forAttach = reinterpret_cast<DirkPlayer*>(InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index));
+    forAttach->AttachNetPlayer(static_cast<std::uint32_t>(info.id), info.netId, netPlayer, isLocal);
     const std::uintptr_t forLog = InlinedVectorAtResize<kSetupBytes, kSetupResizeClamp, true>(setups, index);
     const std::uint32_t eax = reinterpret_cast<const DirkPlayer*>(forLog)->LogSlot();
     const auto local = static_cast<std::uint8_t>(isLocal);

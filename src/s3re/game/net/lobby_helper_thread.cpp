@@ -75,7 +75,7 @@ S3RE_HOOK(0x005c44f0, LobbyClient_CHelperThread_OnStart, HelperThreadFn, Origina
 std::uint32_t __fastcall LobbyClient_CHelperThread_OnStart(void* self, void* /*edx*/) {
     S3RE_CALL(kMessagedThreadOnStart, Win32_CMessagedThread_OnStart)(
         At(self, -static_cast<std::int32_t>(kMessagedThreadPart)), nullptr);
-    return reinterpret_cast<framework::CThread*>(reinterpret_cast<framework::CThread*>(VirtualBase(self, kThreadBase)))
+    return reinterpret_cast<framework::CThread*>(VirtualBase(self, kThreadBase))
         ->SetPriority(kHelperPriority);
 }
 

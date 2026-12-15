@@ -321,9 +321,10 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
                 const std::uint32_t party = setupField(kParty, i);
                 const std::int32_t checked = S3RE_CALL(kTeamIndexCheck, TeamVector_Index)(
                     reinterpret_cast<watcom::VectorBase*>(&self->teams), nullptr, static_cast<std::int32_t>(party));
-                const std::uintptr_t teamAddress = self->teams.data + static_cast<std::uint32_t>(checked) * kTeamBytes;
+                auto* teamAddress =
+                    reinterpret_cast<game::CTeam*>(self->teams.data + static_cast<std::uint32_t>(checked) * kTeamBytes);
                 S3RE_CALL(kCheckClans, CTeam_CheckClans)(
-                    reinterpret_cast<game::CTeam*>(teamAddress), nullptr,
+                    teamAddress, nullptr,
                     S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(Word(message), nullptr));
             }
         } else {
@@ -425,9 +426,8 @@ std::uint32_t __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, s
         if (flag & 0xff) {
             (reinterpret_cast<game::DirkPlayer*>(SetupAddress(self, SetupIndex(self, index))))->SetType(kTypeLeft);
         } else {
-            const std::uintptr_t setup =
-                InlinedVectorAt<sizeof(DirkPlayer), kSetupCopy, kSetupDestruct>(Setups(self), index);
-            reinterpret_cast<game::DirkPlayer*>(setup)->SetType(kTypeHuman);
+            auto* setup = reinterpret_cast<game::DirkPlayer*>(InlinedVectorAt<sizeof(DirkPlayer), kSetupCopy, kSetupDestruct>(Setups(self), index));
+            setup->SetType(kTypeHuman);
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0

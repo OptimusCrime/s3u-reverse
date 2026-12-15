@@ -47,6 +47,7 @@
 //   label (+0xb4) CStaticText::SetText 0x41c810 with it by value (built as
 //   CUpDown::UpdateText does, ui_updown.cpp). EAX = SetText's.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "watcom/ptr_vector.h"
 #include "game/texts.h"
@@ -81,13 +82,8 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListBox_GetItems(std::uintptr_t self, void*);
-std::uint32_t __fastcall CListBox_GetSelection(std::uintptr_t self, void*);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CListBox_UpdateLayout(std::uintptr_t self, void*);
 // ui/ui_list_selection.cpp
-std::uint32_t __fastcall CListBox_SetSelection(std::uintptr_t self, void*, std::uint32_t index,
-                                               std::uint32_t ensureVisible);
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
@@ -177,7 +173,7 @@ void UpdateRange(std::uintptr_t self, std::uint32_t position) {
 }
 
 std::uint32_t UpdateLayout(std::uintptr_t self) {
-    return S3RE_CALL(kListBoxUpdateLayout, CListBox_UpdateLayout)(self, nullptr);
+    return reinterpret_cast<ui::CListBox*>(self)->UpdateLayout();
 }
 
 // The string vector's operator= (WCValOrderedVector<String>, inlined).
@@ -204,8 +200,8 @@ void RemoveFirstItem(std::uintptr_t vector) {
         (reinterpret_cast<msvc6::String*>(at))
             ->AssignSubstr(reinterpret_cast<const msvc6::String*>(at + kStringBytes), 0, msvc6::detail::Npos());
     }
-    const std::uint32_t last = Field<std::uint32_t>(vector, off::kVectorData) + (length - 1) * kStringBytes;
-    reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(last))->Destroy();
+    auto* last = reinterpret_cast<msvc6::String*>(Field<std::uint32_t>(vector, off::kVectorData) + (length - 1) * kStringBytes);
+    reinterpret_cast<msvc6::String*>(last)->Destroy();
     --length;
     --Field<std::uint32_t>(vector, off::kVectorFilled);
 }
@@ -287,10 +283,10 @@ std::uint32_t __fastcall CListBox_AddItem(std::uintptr_t self, void*, std::uintp
 // Purpose: Selects an entry of a dropdown (map size, race, ...) and shows it
 // in its field.
 std::uint32_t __fastcall CDropdown_SetSelection(std::uintptr_t self, void*, std::uint32_t index) {
-    const std::uintptr_t list = self + dropdown::kListBox;
-    S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(list, nullptr, index, 1);
-    const std::uint32_t selection = S3RE_CALL(kListBoxGetSelection, CListBox_GetSelection)(list, nullptr);
-    const std::uintptr_t items = S3RE_CALL(kListBoxGetItems, CListBox_GetItems)(list, nullptr);
+    auto* list = reinterpret_cast<ui::CListBox*>(self + dropdown::kListBox);
+    list->SetSelection(index, 1);
+    const std::uint32_t selection = list->GetSelection();
+    const std::uintptr_t items = list->GetItems();
     const std::uint32_t i = InlineIndex(items, static_cast<std::int32_t>(selection), kStringVectorResize, Resize::kBare);
     return CallAt(kEditSetText)(self + dropdown::kEdit, nullptr, static_cast<std::uint32_t>(ItemAt(items, i)));
 }
@@ -308,7 +304,7 @@ std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uin
         Field<std::uint32_t>(self, dropdown::kListHeight) = height * count;
         const std::uint32_t first = InlineIndex(items, 0, kStringVectorResize, Resize::kBare);
         CallAt(kEditSetText)(self + dropdown::kEdit, nullptr, static_cast<std::uint32_t>(ItemAt(items, first)));
-        return S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(list, nullptr, 0, 1);
+        return reinterpret_cast<ui::CListBox*>(list)->SetSelection(0, 1);
     }
     String empty{};
     // Its allocator byte is the low byte of the argument (the compiler let
@@ -316,7 +312,7 @@ std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uin
     empty.allocator = static_cast<std::uint8_t>(items);
     BuildString(&empty, texts::kEmpty.c_str());
     CallAt(kEditSetText)(self + dropdown::kEdit, nullptr, Address(&empty));
-    reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(Address(&empty)))->Destroy();
+    reinterpret_cast<msvc6::String*>(Address(&empty))->Destroy();
     const std::uint32_t height = CallAt(kGetLineHeight)(VirtualBase(self, off::kElementVbPtr), nullptr, kLineHeightFont);
     Field<std::uint32_t>(self, dropdown::kListHeight) = height * kEmptyListLines;
     return height;

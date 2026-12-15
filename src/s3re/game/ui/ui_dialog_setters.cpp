@@ -92,6 +92,7 @@
 //     no parent: Win32::ThrowAssertmentFailed 0x6119b0("Not connected to
 //     screen", dialog.cpp, 434). EAX = the call's.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -135,15 +136,9 @@ std::uint32_t __cdecl Dialog_GraphicsData();
 // ui/ui_dialog_init.cpp
 std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::uint32_t graphicsData);
 // ui/ui_list_view_cells.cpp
-std::uint32_t __fastcall CListView_UpdateScrollBar(std::uintptr_t self, void*);
 // ui/ui_list_view_lines.cpp
-std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*);
 // ui/ui_list_view_setters.cpp
-std::uint32_t __fastcall CListView_LayoutCells(std::uintptr_t self, void*);
-void __fastcall CListView_RemoveColumn(std::uintptr_t self, void*, std::uint32_t column);
-void __fastcall CListView_RemoveLine(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_text_reflow.cpp
-std::int32_t __fastcall CTextView_Reflow(std::uintptr_t self, void*);
 
 namespace {
 
@@ -408,7 +403,7 @@ std::uint32_t __fastcall CTextView_SetMaxLines(std::uintptr_t self, void*, std::
         return maxLines;
     }
     Field<std::uint32_t>(self, off::kTextViewMaxLines) = maxLines;
-    return S3RE_CALL(kReflow, CTextView_Reflow)(self, nullptr);
+    return reinterpret_cast<ui::CTextView*>(self)->Reflow();
 }
 
 // Purpose: Empties a text view (chat and message windows).
@@ -416,7 +411,7 @@ std::uint32_t __fastcall CTextView_Clear(std::uintptr_t self, void*) {
     (reinterpret_cast<msvc6::String*>(self + off::kTextViewText))
         ->AssignTextOrEmpty(reinterpret_cast<const char*>(texts::kEmpty.address()));
     Field<std::uint32_t>(self, off::kTextViewLineCount) = 0;
-    return S3RE_CALL(kReflow, CTextView_Reflow)(self, nullptr);
+    return reinterpret_cast<ui::CTextView*>(self)->Reflow();
 }
 
 std::uint32_t ScrollAndRedraw(std::uintptr_t self, std::int32_t scrollBar, std::uint32_t line) {
@@ -438,8 +433,8 @@ std::uint32_t __fastcall CListView_ScrollTo(std::uintptr_t self, void*, std::uin
 // Purpose: Sets a static text to one of the game's texts (by text id).
 std::uint32_t __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_t textId) {
     using GraphicsDataFn = std::uint32_t(__stdcall*)();
-    const std::uint32_t graphics = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
-    const std::uint32_t text = (reinterpret_cast<gfx::CGraphicsData*>(graphics))->TextAddress(textId, kNoTextVariant);
+    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)());
+    const std::uint32_t text = (graphics)->TextAddress(textId, kNoTextVariant);
     (reinterpret_cast<msvc6::String*>(reinterpret_cast<std::uintptr_t>(self) + off::kStaticTextText))
         ->AssignTextOrEmpty(reinterpret_cast<const char*>(text));
     return Invalidate(reinterpret_cast<std::uintptr_t>(self));
@@ -478,24 +473,24 @@ std::uint32_t __fastcall CFunctor2_Invoke(std::uintptr_t self, void*, std::uint3
 // Purpose: Recomputes a list view's scroll bar after it was resized.
 std::uint32_t __fastcall CListView_OnResized(std::uintptr_t self, void*, std::uint32_t /*rect*/,
                                              std::uint32_t /*delta*/) {
-    return S3RE_CALL(kUpdateScrollBar, CListView_UpdateScrollBar)(self + off::kListViewFromResized, nullptr);
+    return reinterpret_cast<ui::CListView*>(self + off::kListViewFromResized)->UpdateScrollBar();
 }
 
 void RemoveLines(std::uintptr_t self) {
     for (std::int32_t line = Field<std::int32_t>(self, off::kListViewLineCount) - 1; line >= 0; --line) {
-        S3RE_CALL(kRemoveLine, CListView_RemoveLine)(self, nullptr, static_cast<std::uint32_t>(line));
+        reinterpret_cast<ui::CListView*>(self)->RemoveLine(static_cast<std::uint32_t>(line));
     }
 }
 
 // Purpose: Removes every column and line of a list view.
 std::uint32_t __fastcall CListView_Clear(std::uintptr_t self, void*) {
     for (std::int32_t column = Field<std::int32_t>(self, off::kListViewColumnCount) - 1; column >= 0; --column) {
-        S3RE_CALL(kRemoveColumn, CListView_RemoveColumn)(self, nullptr, static_cast<std::uint32_t>(column));
+        reinterpret_cast<ui::CListView*>(self)->RemoveColumn(static_cast<std::uint32_t>(column));
     }
     RemoveLines(self);
     Field<std::uint32_t>(self, off::kListViewTopLine) = 0;
     Field<std::int32_t>(self, off::kListViewSelection) = -1;
-    return S3RE_CALL(kLayoutLines, CListView_LayoutLines)(self, nullptr);
+    return reinterpret_cast<ui::CListView*>(self)->LayoutLines();
 }
 
 // Purpose: Removes every line of a list view (keeps the columns).
@@ -503,8 +498,8 @@ std::uint32_t __fastcall CListView_RemoveAllLines(std::uintptr_t self, void*) {
     RemoveLines(self);
     Field<std::uint32_t>(self, off::kListViewTopLine) = 0;
     Field<std::int32_t>(self, off::kListViewSelection) = -1;
-    S3RE_CALL(kLayoutLines, CListView_LayoutLines)(self, nullptr);
-    return S3RE_CALL(kLayoutCells, CListView_LayoutCells)(self, nullptr);
+    reinterpret_cast<ui::CListView*>(self)->LayoutLines();
+    return reinterpret_cast<ui::CListView*>(self)->LayoutCells();
 }
 
 // Purpose: The control in a list view cell (line, column), creating an

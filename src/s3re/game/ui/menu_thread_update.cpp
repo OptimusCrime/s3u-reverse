@@ -739,8 +739,8 @@ void Compare(test::Context& ctx, MenuDrawThreadUpdateFn ours, int cases) {
         std::uint8_t* s = scene::Current().scene;
         fill.Fill(s, scene::kSceneBytes);
         dt::SceneVbPtr(kThis + kScreenVbPtr, kVbTables, kElementDisplacement);
-        const std::uintptr_t self = scene::SceneAt(kThis);
-        auto* thread = reinterpret_cast<CDrawThread*>(self);
+        auto* self = reinterpret_cast<CDrawThread*>(scene::SceneAt(kThis));
+        auto* thread = self;
         thread->menuState = states[fill.Below(sizeof(states) / sizeof(states[0]))];
         thread->unk134 = fill.Chance(1, 5) ? 1 : 0;
         thread->event_queue = scene::SceneAt(kQueue);
@@ -769,7 +769,7 @@ void Compare(test::Context& ctx, MenuDrawThreadUpdateFn ours, int cases) {
                 // ours uses, instead of whatever an earlier call left
                 // (which once matched the timer and sent a tick message).
                 test::ZeroStackBelow();
-                return fn(reinterpret_cast<CDrawThread*>(self), nullptr, redraw);
+                return fn(self, nullptr, redraw);
             });
         };
         const scene::Result a = run(original);

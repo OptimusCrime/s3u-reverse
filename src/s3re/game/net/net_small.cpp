@@ -504,9 +504,9 @@ std::uint32_t __fastcall CNetSession_KillPlayer(net::NetSession* self, void*, st
 
 // Purpose: The network player object of the game setup with this id.
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id) {
-    const std::uint32_t setup = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+    auto* setup = reinterpret_cast<DirkPlayer*>(reinterpret_cast<std::uintptr_t>(
         (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->PlayerSetupById(id)));
-    return (reinterpret_cast<DirkPlayer*>(setup))->NetPlayer();
+    return (setup)->NetPlayer();
 }
 
 // Purpose: Tells whether a network player id belongs to the local player.

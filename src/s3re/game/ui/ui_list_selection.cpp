@@ -24,6 +24,7 @@
 //   (slot 3: (string, 1, &index)); found: SetSelection 0x41f3b0(index,
 //   bool), otherwise (or without items) SetSelection(-1, bool). EAX = its.
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
@@ -58,7 +59,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CListView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
-std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_list_selection.cpp
 std::uint32_t __fastcall CListBox_SetSelection(std::uintptr_t self, void*, std::uint32_t index,
                                                std::uint32_t ensureVisible);
@@ -197,10 +197,10 @@ std::uint32_t __fastcall CListView_GetCellUpDown(std::uintptr_t self, void*, std
 
 // Purpose: Selects a line of a list view and optionally scrolls it into view.
 std::uint32_t __fastcall CListView_SelectLine(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t scroll) {
-    S3RE_CALL(kListViewSetSelection, CListView_SetSelection)(self, nullptr, line);
+    reinterpret_cast<ui::CListView*>(self)->SetSelection(line);
     if (static_cast<std::uint8_t>(scroll) != 0) {
         EnsureVisible(self, off::kListViewSelection, off::kListViewTopLine, off::kListViewVisible,
-                      [&](std::uint32_t top) { S3RE_CALL(kListViewScrollTo, CListView_ScrollTo)(self, nullptr, top); });
+                      [&](std::uint32_t top) { reinterpret_cast<ui::CListView*>(self)->ScrollTo(top); });
     }
     return Invalidate(VirtualBase(self, 4));
 }
@@ -211,7 +211,7 @@ std::uint32_t __fastcall CListBox_SetSelection(std::uintptr_t self, void*, std::
     Field<std::uint32_t>(self, off::kListBoxSelection) = index;
     if (static_cast<std::uint8_t>(ensureVisible) != 0) {
         EnsureVisible(self, off::kListBoxSelection, off::kListBoxTop, off::kListBoxVisible,
-                      [&](std::uint32_t top) { S3RE_CALL(kListBoxScrollTo, CTextView_ScrollTo)(self, nullptr, top); });
+                      [&](std::uint32_t top) { reinterpret_cast<ui::CTextView*>(self)->ScrollTo(top); });
     }
     return Invalidate(VirtualBase(self, 4));
 }
@@ -227,7 +227,7 @@ std::uint32_t __fastcall CListBox_SelectString(std::uintptr_t self, void*, std::
         found = Slot<Thiscall3>(items, kVectorFind)(items, nullptr, text, 1, indexAddress);
     }
     const std::uint32_t selection = found != 0 ? index : static_cast<std::uint32_t>(kNoSelection);
-    return S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(self, nullptr, selection, ensureVisible);
+    return reinterpret_cast<ui::CListBox*>(self)->SetSelection(selection, ensureVisible);
 }
 
 S3RE_HOOK(0x00424eb0, CListView_GetCellEdit, CellFn, Original_CListView_GetCellEdit, CListView_GetCellEdit);
