@@ -41,6 +41,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
@@ -86,8 +87,6 @@ std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void*, std::uint3
                                                    std::uint32_t b);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*,
                                                            std::uint32_t index);  // game/net/protocol_lists.cpp
-std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(
-    void* self, void*, std::uint32_t id);  // game/framework/directx_netsession_game.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -259,7 +258,7 @@ std::uint32_t __fastcall CNetSession_SyncPlayerList(std::uintptr_t self, void*, 
                 if (gone.length != 0 && Find(Word(&gone), Word(&id), kModeExact, &pos) != 0) {
                     S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(&gone, nullptr, pos);
                 }
-                player = S3RE_CALL(kGetPlayer, DirectX_CGameNetSession_GetPlayer)(session, nullptr, id);
+                player = (reinterpret_cast<framework::CGameNetSession*>(session))->GetPlayer(id);
             } else if (!SyncHas(session, id)) {
                 GameDebugLog(texts::kNetAddingAddSync, id);
                 AddSync(session, id, kSyncAdd, g_importTimeGetTime.get()());

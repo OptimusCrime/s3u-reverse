@@ -61,6 +61,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
@@ -80,14 +81,6 @@
 namespace s3re::game {
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
 std::uint32_t __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(void* self, void*, std::uint32_t a,
-                                                              std::uint32_t b);  // game/framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(void* self, void*, std::uint32_t a,
-                                                              std::uint32_t b);  // game/framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(
-    void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(
-    void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/framework/directx_play.cpp
 std::uint32_t __fastcall CNetSession_SendPlayerSetups(std::uintptr_t self, void*,
                                                       std::uint32_t closed);  // game/net/net_session_setups.cpp
 void NoOp();                                                                  // game/ai/ai_constant_slots.cpp
@@ -95,8 +88,6 @@ void* __fastcall DirectX_CGameRemotePlayer_Construct(
     void* self, void*, std::uint32_t id, std::uint32_t name);  // game/framework/directx_netsession_game.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(
-    void* self, void*, std::uint32_t directPlay);  // game/framework/directx_play.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 void Crt_OperatorDelete();  // msvc6/crt_heap.cpp
@@ -287,16 +278,14 @@ std::uint32_t __fastcall CNetBounceThread_Destroy(std::uintptr_t part, void*) {
 void __fastcall CNetSession_SetMaxPlayers(std::uintptr_t self, void*, std::uint32_t count) {
     std::uint8_t buffer[kSessionDescBytes];
     std::uint32_t size = kSessionDescBytes;
-    S3RE_CALL(kGetSessionDesc, DirectX_CDirectPlay_DPGetSessionDesc)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, Address(buffer), Address(&size));
+    (reinterpret_cast<framework::CDirectPlay*>(self))->DPGetSessionDesc(Address(buffer), Address(&size));
     auto* const desc = reinterpret_cast<SessionDesc*>(buffer);
     if (desc->max_players == count) {
         return;
     }
     const std::uint32_t floor = AsSession(self)->min_max_players;
     desc->max_players = floor > count ? floor : count;
-    S3RE_CALL(kSetSessionDesc, DirectX_CDirectPlay_DPSetSessionDesc)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, Address(buffer), 0);
+    (reinterpret_cast<framework::CDirectPlay*>(self))->DPSetSessionDesc(Address(buffer), 0);
 }
 
 // Purpose: Takes the lobby's connection settings (a game launched from a
@@ -305,8 +294,7 @@ void __fastcall CNetSession_SetMaxPlayers(std::uintptr_t self, void*, std::uint3
 std::uint32_t __fastcall CNetSession_ReadConnectionSettings(std::uintptr_t self, void*) {
     std::uint8_t buffer[kConnectionBytes];
     std::uint32_t size = kConnectionBytes;
-    S3RE_CALL(kGetConnectionSettings, DirectX_CDirectPlay_DPLGetConnectionSettings)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, 0, Address(buffer), Address(&size));
+    (reinterpret_cast<framework::CDirectPlay*>(self))->DPLGetConnectionSettings(0, Address(buffer), Address(&size));
     const auto* const settings = reinterpret_cast<const ConnectionSettings*>(buffer);
     NetSession* const session = AsSession(self);
     (reinterpret_cast<msvc6::String*>(session->short_name))
@@ -318,8 +306,7 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(std::uintptr_t self,
     auto* const desc = reinterpret_cast<SessionDesc*>(static_cast<std::uintptr_t>(settings->session_desc));
     desc->flags = kSessionFlagsLobby;
     desc->max_players = kLobbyMaxPlayers;
-    return S3RE_CALL(kSetConnectionSettings, DirectX_CDirectPlay_DPLSetConnectionSettings)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, 0, 0, Address(buffer));
+    return (reinterpret_cast<framework::CDirectPlay*>(self))->DPLSetConnectionSettings(0, 0, Address(buffer));
 }
 
 // Purpose: Closes the session to new players (the game is starting,
@@ -327,13 +314,11 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(std::uintptr_t self,
 void __fastcall CNetSession_CloseJoining(std::uintptr_t self, void*) {
     std::uint8_t buffer[kSessionDescBytes];
     std::uint32_t size = kSessionDescBytes;
-    S3RE_CALL(kGetSessionDesc, DirectX_CDirectPlay_DPGetSessionDesc)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, Address(buffer), Address(&size));
+    (reinterpret_cast<framework::CDirectPlay*>(self))->DPGetSessionDesc(Address(buffer), Address(&size));
     auto* const desc = reinterpret_cast<SessionDesc*>(buffer);
     GameDebugLog(texts::kNetSessionDescFlags, desc->flags);
     desc->flags |= kSessionFlagsClosed;
-    S3RE_CALL(kSetSessionDesc, DirectX_CDirectPlay_DPSetSessionDesc)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, Address(buffer), 0);
+    (reinterpret_cast<framework::CDirectPlay*>(self))->DPSetSessionDesc(Address(buffer), 0);
     S3RE_CALL(kNet4718b0, CNetSession_SendPlayerSetups)(self, nullptr, 1);
     S3RE_CALL_AS(kErrorHook, NoOp, Member0)(GameSettingsAddress(), nullptr);
     AsSession(self)->closed = 1;
@@ -378,8 +363,7 @@ std::uint32_t __fastcall CNetSession_CreateRemotePlayer(std::uintptr_t self, voi
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,
                                                              kLineRemotePlayer);
     }
-    S3RE_CALL(kPlayerAttach, DirectX_CPlayer_SetDirectPlay)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(player)), nullptr, static_cast<std::uint32_t>(self));
+    (reinterpret_cast<framework::CPlayer*>(player))->SetDirectPlay(static_cast<std::uint32_t>(self));
     return player;
 }
 

@@ -3,6 +3,7 @@
 // The DirectSound wrapper classes (directx_sound.cpp): our replacements,
 // callable from other replacements and tests.
 
+#include "game/framework/framework_layout.h"
 #include <cstdint>
 
 namespace s3re::game {
@@ -27,24 +28,24 @@ std::uint32_t __fastcall DirectX_CheckDSResult(void* self, void* edx, std::int32
 void* __fastcall DirectX_CDirectSound_Construct(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSound_Destroy(void* self, void* edx);
 void* __fastcall DirectX_CDirectSound_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectSound_Connect(void* self, void* edx, const void* device);
-std::uint32_t __fastcall DirectX_CDirectSound_Disconnect(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectSound_DSDuplicateSoundBuffer(void* self, void* edx, void* original,
+std::uint32_t __fastcall DirectX_CDirectSound_Connect(framework::CDirectSound* self, void* edx, const void* device);
+std::uint32_t __fastcall DirectX_CDirectSound_Disconnect(framework::CDirectSound* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectSound_DSDuplicateSoundBuffer(framework::CDirectSound* self, void* edx, void* original,
                                                                     void** copy);
-std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Release(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Release(framework::CDirectSoundBuffer* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(void* self, void* edx);
 void* __fastcall DirectX_CDirectSoundBuffer_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 void* __fastcall DirectX_CPrimaryBuffer_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 void* __fastcall DirectX_CDirectSoundBuffer_CopyConstruct(void* self, void* edx, const void* other);
-void* __fastcall DirectX_CDirectSoundBuffer_Assign(void* self, void* edx, const void* other);
-std::int32_t __fastcall DirectX_CDirectSoundBuffer_CheckResult(void* self, void* edx, std::int32_t hr,
+void* __fastcall DirectX_CDirectSoundBuffer_Assign(framework::CDirectSoundBuffer* self, void* edx, const void* other);
+std::int32_t __fastcall DirectX_CDirectSoundBuffer_CheckResult(framework::CDirectSoundBuffer* self, void* edx, std::int32_t hr,
                                                                const char* where);
-std::uint32_t __fastcall DirectX_CDirectSoundBuffer_SetCreateFlags(void* self, void* edx, std::uint32_t flags);
-void* __fastcall DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(void* self, void* edx, void* desc);
-std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSGetStatus(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectSoundBuffer_SetCreateFlags(framework::CDirectSoundBuffer* self, void* edx, std::uint32_t flags);
+void* __fastcall DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(framework::CDirectSoundBuffer* self, void* edx, void* desc);
+std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSGetStatus(framework::CDirectSoundBuffer* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_RestoreAll(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSRestore(void* self, void* edx);
-std::int32_t __fastcall DirectX_CDirectSoundBuffer_DSGetVolume(void* self, void* edx, std::int32_t* volume);
+std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSRestore(framework::CDirectSoundBuffer* self, void* edx);
+std::int32_t __fastcall DirectX_CDirectSoundBuffer_DSGetVolume(framework::CDirectSoundBuffer* self, void* edx, std::int32_t* volume);
 void* __fastcall DirectX_CPrimaryBuffer_Construct(void* self, void* edx);
 void* __fastcall DirectX_CPrimaryBuffer_Create(void* self, void* edx);
 void* __fastcall DirectX_CSecondaryBuffer_Construct(void* self, void* edx);
@@ -56,22 +57,22 @@ extern CheckDSResultFn Original_DirectX_CheckDSResult;
 extern DSThisFn Original_DirectX_CDirectSound_Construct;
 extern DSValueFn Original_DirectX_CDirectSound_Destroy;
 extern DSDeletingFn Original_DirectX_CDirectSound_DeletingDestroy;
-extern DSConnectFn Original_DirectX_CDirectSound_Connect;
-extern DSValueFn Original_DirectX_CDirectSound_Disconnect;
-extern DSDuplicateFn Original_DirectX_CDirectSound_DSDuplicateSoundBuffer;
-extern DSValueFn Original_DirectX_CDirectSoundBuffer_Release;
+extern decltype(&DirectX_CDirectSound_Connect) Original_DirectX_CDirectSound_Connect;
+extern decltype(&DirectX_CDirectSound_Disconnect) Original_DirectX_CDirectSound_Disconnect;
+extern decltype(&DirectX_CDirectSound_DSDuplicateSoundBuffer) Original_DirectX_CDirectSound_DSDuplicateSoundBuffer;
+extern decltype(&DirectX_CDirectSoundBuffer_Release) Original_DirectX_CDirectSoundBuffer_Release;
 extern DSValueFn Original_DirectX_CDirectSoundBuffer_Destroy;
 extern DSDeletingFn Original_DirectX_CDirectSoundBuffer_DeletingDestroy;
 extern DSDeletingFn Original_DirectX_CPrimaryBuffer_DeletingDestroy;
 extern DSCopyFn Original_DirectX_CDirectSoundBuffer_CopyConstruct;
-extern DSCopyFn Original_DirectX_CDirectSoundBuffer_Assign;
-extern DSCheckResultFn Original_DirectX_CDirectSoundBuffer_CheckResult;
-extern DSSetFn Original_DirectX_CDirectSoundBuffer_SetCreateFlags;
-extern DSCreateFn Original_DirectX_CDirectSoundBuffer_DSCreateSoundBuffer;
-extern DSValueFn Original_DirectX_CDirectSoundBuffer_DSGetStatus;
+extern decltype(&DirectX_CDirectSoundBuffer_Assign) Original_DirectX_CDirectSoundBuffer_Assign;
+extern decltype(&DirectX_CDirectSoundBuffer_CheckResult) Original_DirectX_CDirectSoundBuffer_CheckResult;
+extern decltype(&DirectX_CDirectSoundBuffer_SetCreateFlags) Original_DirectX_CDirectSoundBuffer_SetCreateFlags;
+extern decltype(&DirectX_CDirectSoundBuffer_DSCreateSoundBuffer) Original_DirectX_CDirectSoundBuffer_DSCreateSoundBuffer;
+extern decltype(&DirectX_CDirectSoundBuffer_DSGetStatus) Original_DirectX_CDirectSoundBuffer_DSGetStatus;
 extern DSValueFn Original_DirectX_CDirectSoundBuffer_RestoreAll;
-extern DSValueFn Original_DirectX_CDirectSoundBuffer_DSRestore;
-extern DSGetVolumeFn Original_DirectX_CDirectSoundBuffer_DSGetVolume;
+extern decltype(&DirectX_CDirectSoundBuffer_DSRestore) Original_DirectX_CDirectSoundBuffer_DSRestore;
+extern decltype(&DirectX_CDirectSoundBuffer_DSGetVolume) Original_DirectX_CDirectSoundBuffer_DSGetVolume;
 extern DSThisFn Original_DirectX_CPrimaryBuffer_Construct;
 extern DSPrimaryCreateFn Original_DirectX_CPrimaryBuffer_Create;
 extern DSThisFn Original_DirectX_CSecondaryBuffer_Construct;

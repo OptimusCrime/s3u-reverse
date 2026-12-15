@@ -96,8 +96,6 @@
 namespace s3re::game {
 ::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
     framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
-std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void*,
-                                                     std::uint32_t index);  // game/net/protocol_messages.cpp
 void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(
     void* self, void*, const void* sockaddr);  // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword8(void* self, void*);           // game/net/lobby_socket_address.cpp
@@ -117,7 +115,6 @@ namespace {
 using msvc6::String;
 
 constexpr std::uintptr_t kGetData = 0x00602580;          // CLMGeneric::GetData
-constexpr std::uintptr_t kCheckedAt = 0x00600f10;        // CMemoryBlock::CheckedAt(index)
 constexpr std::uintptr_t kAddressFromSockAddr = 0x005ecd00;  // CSocketAddress(const sockaddr*)
 constexpr std::uint32_t kStringAll = 0xFFFFFFFF;          // the -1 the copies pass as length
 constexpr std::uint32_t kAddressLocalBelowReturn = 0x1c;  // the original's sockaddr copy, below its return address
@@ -137,7 +134,7 @@ std::uint32_t MessageSize(void* message) {
 
 const std::uint8_t* FieldAt(void* message, std::uint32_t offset) {
     void* data = reinterpret_cast<void*>(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr));
-    return S3RE_CALL(kCheckedAt, Lobby_MemoryBlock_CheckedAt)(data, nullptr, offset);
+    return (reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(offset);
 }
 
 void AssertSize(void* message, const SizeCheck& check) {

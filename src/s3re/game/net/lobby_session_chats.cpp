@@ -103,7 +103,7 @@ void* __fastcall Lobby_CLMResult_Construct(void* self, void*, std::uint32_t a,
 void* __fastcall Lobby_CLMRemovePlayerFromGroup_Construct(void* self, void*, std::uint32_t a,
                                                           std::uint32_t b);  // game/net/lobby_messages.cpp
 ::s3re::game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(
-    void* self, void*);  // game/framework/directx_netsession.cpp
+    framework::CConnectionShortcut* self, void*);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
                                            const void* other);  // game/framework/misc_helpers.cpp
 }  // namespace s3re::game
@@ -470,7 +470,7 @@ void LeaveUnderSection(LobbySession* session, std::uint32_t group) {
         while (static_cast<std::uint32_t>(i) < chats->length) {
             void* const chat = ChatAt(chats, CheckedIndexInline(chats, i));
             const std::uint32_t field =
-                Word(S3RE_CALL(kChatGroupField, DirectX_CConnectionShortcut_GetServiceProvider)(chat, nullptr));
+                Word(S3RE_CALL(kChatGroupField, DirectX_CConnectionShortcut_GetServiceProvider)(reinterpret_cast<framework::CConnectionShortcut*>(chat), nullptr));
             if ((S3RE_CALL(kEqualField4, Lobby_EqualField4)(AsPointer(field), nullptr, AsPointer(group)) & 0xFF) !=
                 0) {
                 RemoveChatAt(chats, i);

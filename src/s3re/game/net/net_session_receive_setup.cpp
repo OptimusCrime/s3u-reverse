@@ -53,6 +53,7 @@
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
+#include "game/sound/sound_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
@@ -72,7 +73,6 @@
 namespace s3re::game {
 std::uint32_t __fastcall CNetSession_RememberRemotePlayer(std::uintptr_t self, void*,
                                                           std::uint32_t player);  // game/net/net_small.cpp
-std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // game/sound/sound_data.cpp
 std::uint32_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*);  // game/net/net_small.cpp
 std::uint32_t __fastcall CNetSession_SendPlayerSetups(std::uintptr_t self, void*,
                                                       std::uint32_t closed);  // game/net/net_session_setups.cpp
@@ -307,10 +307,10 @@ void HandlePing(const NetSessionReceiveView* session, std::uint32_t from, const 
             ->AddPing(value);
         return;
     }
-    if (!Flag(S3RE_CALL(kSetupNoEcho, CSoundData_IsEnabled)(
-            reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Word(
-                (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->PlayerSetupById(player)))),
-            nullptr))) {
+    if (!Flag((reinterpret_cast<sound::CSoundData*>(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+                   Word((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
+                            ->PlayerSetupById(player))))))
+                  ->IsEnabled())) {
         Send(session, from, 0, message, message[2]);
     }
 }

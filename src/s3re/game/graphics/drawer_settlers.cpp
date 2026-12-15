@@ -38,6 +38,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/settler_types.h"
+#include "game/framework/directx_sound_layout.h"
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
@@ -45,6 +46,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/graphics/text_surface.h"
 #include "game/settlers/settler_groups.h"
+#include "game/sound/sound_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -61,10 +63,8 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
-std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // sound/sound_data.cpp
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
-void* __fastcall CSoundData_GetEffect(void* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
-std::int32_t __fastcall DirectX_CSoundEffect_Play(void* self, void*, std::int32_t volume, std::int32_t pan, std::uint32_t flags);  // framework/directx_sound_effect.cpp
+void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 std::uint32_t __fastcall GfxDword_IsValid(void* self, void*);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
 std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
@@ -729,14 +729,14 @@ void QueueSequence(Drawing& d) {
     d.y += static_cast<std::int16_t>(accessor(CallAddress(S3RE_CALL(kOffsetY, SequenceFrame_OffsetY))));
     if (d.data->sound_level != -1) {
         const std::uint32_t sound = accessor(CallAddress(S3RE_CALL(kSoundId, SequenceFrame_SoundId)));
-        if (accessor(CallAddress(S3RE_CALL(kSoundHighByte, SequenceFrame_SoundHighByte))) <= static_cast<std::uint32_t>(d.data->sound_level) &&
-            static_cast<std::uint8_t>(S3RE_CALL(kSoundIsEnabled, CSoundData_IsEnabled)(d.self->sound, nullptr)) != 0 &&
+        if (accessor(CallAddress(S3RE_CALL(kSoundHighByte, SequenceFrame_SoundHighByte))) <=
+                static_cast<std::uint32_t>(d.data->sound_level) &&
+            static_cast<std::uint8_t>((reinterpret_cast<sound::CSoundData*>(d.self->sound))->IsEnabled()) != 0 &&
             S3RE_CALL_AS(kIsNearView, Render_IsNearView, Arg2Fn)(d.self, nullptr, d.x, d.y) != 0 &&
-            static_cast<std::uint8_t>(S3RE_CALL(kSoundIsEnabled, CSoundData_IsEnabled)(d.self->sound, nullptr)) != 0) {
+            static_cast<std::uint8_t>((reinterpret_cast<sound::CSoundData*>(d.self->sound))->IsEnabled()) != 0) {
             const std::uint32_t effect = S3RE_CALL_AS(kSoundGetEffect, CSoundData_GetEffect, Arg2Fn)(d.self->sound, nullptr, sound,
                                                                                    0xffffffffu);
-            S3RE_CALL(kEffectPlay, DirectX_CSoundEffect_Play)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(effect)),
-                                                  nullptr, 0, 0, 0);
+            (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(0, 0, 0);
         }
     }
     const std::uint32_t row = d.row + static_cast<std::uint32_t>(static_cast<std::int16_t>(accessor(CallAddress(S3RE_CALL(kOffsetY, SequenceFrame_OffsetY)))) / 4);

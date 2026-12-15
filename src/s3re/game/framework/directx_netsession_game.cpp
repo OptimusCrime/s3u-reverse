@@ -283,18 +283,18 @@ void* __fastcall DirectX_CDirectPlay_Construct(void* self, void* /*edx*/);      
 void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void*);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self, void*);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(void* self, void* /*edx*/);  // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CGameNetSession_Close(void* self, void*);  // framework/directx_netsession_game.cpp
-void __fastcall DirectX_CGameNetSession_DPClose(void* self, void*);         // framework/directx_netsession_game.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(void* self, void* /*edx*/);  // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPInitializeConnection(void* self, void* /*edx*/, std::uint32_t a,
+std::uint32_t __fastcall DirectX_CGameNetSession_Close(framework::CGameNetSession* self, void*);  // framework/directx_netsession_game.cpp
+void __fastcall DirectX_CGameNetSession_DPClose(framework::CGameNetSession* self, void*);         // framework/directx_netsession_game.cpp
+std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(framework::CDirectPlay* self, void* /*edx*/);  // framework/directx_play.cpp
+std::uint32_t __fastcall DirectX_CDirectPlay_DPInitializeConnection(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t a,
                                                                     std::uint32_t b);  // framework/directx_play.cpp
 void* __fastcall DirectX_CConnectionShortcut_Assign(
-    void* self, void*, const framework::CConnectionShortcut* other);  // framework/directx_netsession.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(void* self, void* /*edx*/,
+    framework::CConnectionShortcut* self, void*, const framework::CConnectionShortcut* other);  // framework/directx_netsession.cpp
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(framework::CDirectPlay* self, void* /*edx*/,
                                                                    std::uint32_t flags);  // framework/directx_play.cpp
 void* __fastcall DirectX_CRemotePlayer_Construct(
     void* self, void*, std::uint32_t id, const framework::DirectPlayName* name);  // framework/directx_play_players.cpp
-std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(void* self, void* /*edx*/,
+std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* /*edx*/,
                                                        std::uint32_t directPlay);  // framework/directx_play.cpp
 void* __fastcall DirectX_CLocalPlayer_Construct(void* self, void*);                // framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CGameLocalPlayer_Destroy(void* self, void*);  // framework/directx_netsession_game.cpp
@@ -303,7 +303,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(void* self, void*);
 std::uint32_t __fastcall DirectX_CGameLocalPlayer_Clear(void* self, void*);  // framework/directx_netsession_game.cpp
 std::uint32_t __fastcall DirectX_CGameRemotePlayer_Clear(
     void* self, void*);  // framework/directx_netsession_game.cpp        // framework/directx_play_players.cpp
-std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(void* self, void* /*edx*/, std::uint32_t data,
+std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* /*edx*/, std::uint32_t data,
                                                        std::uint32_t size,
                                                        std::uint32_t flags);  // framework/directx_play.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Send(void* self, void*, const framework::CPlayer* to, std::uint32_t flags,
@@ -315,19 +315,19 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Create(void* self, void*, const fr
                                                      std::uint32_t flags);  // framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Receive(void* self, void*, std::uint32_t data, std::uint32_t size,
                                                       std::uint32_t from);  // framework/directx_play_players.cpp
-void __fastcall DirectX_CGameNetSession_OnSystemMessage(void* self, void*, const std::uint32_t* message,
+void __fastcall DirectX_CGameNetSession_OnSystemMessage(framework::CGameNetSession* self, void*, const std::uint32_t* message,
                                                         std::uint32_t);         // framework/directx_netsession_game.cpp
 std::uint32_t __fastcall DirectX_CGameRemotePlayer_Destroy(void* self, void*);  // framework/directx_netsession_game.cpp
 std::uint32_t __fastcall DirectX_CPlayer_Destroy(void* self, void* /*edx*/);    // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CPlayer_Clear(void* self, void* /*edx*/);      // framework/framework_helpers.cpp
+std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* /*edx*/);      // framework/framework_helpers.cpp
 std::uint32_t __fastcall DirectX_CRemotePlayer_DestroyPlayer(void* self, void*);  // framework/directx_play_players.cpp
 void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* /*edx*/, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(void* self, void* /*edx*/, std::uint32_t a,
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t a,
                                                                       std::uint32_t b,
                                                                       std::uint32_t c);  // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnect(void* self, void* /*edx*/);      // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(void* self, void* /*edx*/, std::uint32_t a,
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnect(framework::CDirectPlay* self, void* /*edx*/);      // framework/directx_play.cpp
+std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t a,
                                                               std::uint32_t b);  // framework/directx_play.cpp
 void* __fastcall SessionDesc_Construct_5bb0b0(void* self, void* /*edx*/,
                                               const void* desc);                // framework/string_members.cpp
@@ -337,14 +337,14 @@ std::uint32_t __fastcall RunningSession_Copy(std::uintptr_t self, void*,
                                              std::uint32_t other);                     // net/menu_net_thread.cpp
 void* __fastcall SessionDesc_Assign_5be000(void* self, void* /*edx*/, const void* x);  // framework/string_members.cpp
 void __fastcall DestroyStringMember50_45f060(void* self, void* /*edx*/);               // framework/string_members.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLCreateCompoundAddress(void* self, void* /*edx*/, std::uint32_t a,
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLCreateCompoundAddress(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t a,
                                                                       std::uint32_t b, std::uint32_t c,
                                                                       std::uint32_t d);  // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLDisconnect(void* self, void* /*edx*/);   // framework/directx_play.cpp
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLDisconnect(framework::CDirectPlay* self, void* /*edx*/);   // framework/directx_play.cpp
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
     void* self, void*, const framework::CConnectionShortcut* other);  // framework/directx_netsession.cpp
 void NoOp();                                                          // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(void* self, void* /*edx*/, std::uint32_t a,
+std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t a,
                                                                std::uint32_t b, std::uint32_t c,
                                                                std::uint32_t d);      // framework/directx_play.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
@@ -842,10 +842,10 @@ void ClearIndex(VectorBase* index) {
 
 // Purpose: closes the session: DPClose when one is open, the player index
 // and the connection list emptied.
-std::uint32_t __fastcall DirectX_CGameNetSession_Close(void* self, void*) {
-    CGameNetSession* const session = AsSession(self);
+std::uint32_t __fastcall DirectX_CGameNetSession_Close(framework::CGameNetSession* self, void*) {
+    CGameNetSession* const session = self;
     if (session->open != 0) {
-        Call(S3RE_CALL(kDPClose, DirectX_CGameNetSession_DPClose), self);
+        self->DPClose();
     }
     ClearIndex(&session->playerIndex);
     const std::uint32_t eax =
@@ -856,12 +856,12 @@ std::uint32_t __fastcall DirectX_CGameNetSession_Close(void* self, void*) {
 
 // Purpose: connects DirectPlay through a connection (service provider and
 // address) and remembers it.
-std::uint32_t __fastcall DirectX_CGameNetSession_Connect(void* self, void*, const CConnectionShortcut* shortcut) {
+std::uint32_t __fastcall DirectX_CGameNetSession_Connect(framework::CGameNetSession* self, void*, const CConnectionShortcut* shortcut) {
     Call(S3RE_CALL(kReleasePlay, DirectX_CDirectSoundBuffer_Release), self);
     Call(S3RE_CALL(kDPConnect, DirectX_CDirectPlay_DPConnect), self);
     Call(S3RE_CALL(kDPInitializeConnection, DirectX_CDirectPlay_DPInitializeConnection), self,
          Ptr(shortcut->connection), 0);
-    return Call(S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign), &AsSession(self)->shortcut,
+    return Call(S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign), &self->shortcut,
                 Ptr(shortcut));
 }
 
@@ -876,21 +876,21 @@ std::uint32_t EnumPlayers(CGameNetSession* session) {
 }  // namespace
 
 // Purpose: opens (joins or hosts) a session and enumerates its players.
-std::uint32_t __fastcall DirectX_CGameNetSession_Open(void* self, void*, std::uint32_t desc, std::uint32_t flags) {
-    CGameNetSession* const session = AsSession(self);
+std::uint32_t __fastcall DirectX_CGameNetSession_Open(framework::CGameNetSession* self, void*, std::uint32_t desc, std::uint32_t flags) {
+    CGameNetSession* const session = self;
     ThrowIfFailed(PlayCall(session, kPlayOpen, desc, flags), texts::kDPOpen);
     return EnumPlayers(session);
 }
 
 // Purpose: opens the session the DirectPlay lobby launched the game for and
 // enumerates its players.
-std::uint32_t __fastcall DirectX_CGameNetSession_OpenFromLobby(void* self, void*, std::uint32_t value) {
+std::uint32_t __fastcall DirectX_CGameNetSession_OpenFromLobby(framework::CGameNetSession* self, void*, std::uint32_t value) {
     Call(S3RE_CALL(kDPLConnectApplication, DirectX_CDirectPlay_DPLConnectApplication), self, value);
-    return EnumPlayers(AsSession(self));
+    return EnumPlayers(self);
 }
 
 // Purpose: logs a DirectPlay error code a player reported.
-std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(void* self, void*, std::uint32_t code) {
+std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(framework::CGameNetSession* self, void*, std::uint32_t code) {
     DebugLog(texts::kDPlayErrorReported, code);
     return code;  // the original's EAX: the code it loaded (DebugLog is a bare `ret`)
 }
@@ -917,7 +917,7 @@ std::uint32_t ConstructRemote(void* block, std::uint32_t id, std::uint32_t name)
 }  // namespace
 
 // Purpose: makes the record of a player another computer created.
-std::uint32_t __fastcall DirectX_CGameNetSession_CreateRemotePlayer(void* self, void*, std::uint32_t id,
+std::uint32_t __fastcall DirectX_CGameNetSession_CreateRemotePlayer(framework::CGameNetSession* self, void*, std::uint32_t id,
                                                                    std::uint32_t name) {
     void* const block = msvc6::GameOperatorNew(sizeof(CPlayer));
     if (block == nullptr) {
@@ -928,8 +928,8 @@ std::uint32_t __fastcall DirectX_CGameNetSession_CreateRemotePlayer(void* self, 
 
 // Purpose: DirectPlay's "player created" system message: makes the
 // player's record and adds it to the player index.
-std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(void* self, void*, std::uint32_t message) {
-    CGameNetSession* const session = AsSession(self);
+std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(framework::CGameNetSession* self, void*, std::uint32_t message) {
+    CGameNetSession* const session = self;
     const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(message + 8));
     void* const player =
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(Virtual(self, kSlotCreateRemote, id, message + 0x18)));
@@ -944,20 +944,20 @@ std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(void* self, void
 
 // Purpose: DPSYS_SESSIONLOST (slot 7; the game's session classes override
 // it, this one asserts).
-void __fastcall DirectX_CGameNetSession_OnSessionLost(void*, void*, std::uint32_t) {
+void __fastcall DirectX_CGameNetSession_OnSessionLost(framework::CGameNetSession*, void*, std::uint32_t) {
     S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, FailFn)(
         texts::kNotSupportedYet.c_str(), texts::kNetsessionFile.c_str(), kLineSlot7);
 }
 
 // Purpose: DPSYS_HOST (slot 11; asserts here, see OnSessionLost).
-void __fastcall DirectX_CGameNetSession_OnHost(void*, void*, std::uint32_t) {
+void __fastcall DirectX_CGameNetSession_OnHost(framework::CGameNetSession*, void*, std::uint32_t) {
     S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, FailFn)(
         texts::kNotSupportedYet.c_str(), texts::kNetsessionFile.c_str(), kLineSlot11);
 }
 
 // Purpose: the player record of a DirectPlay id.
-std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(void* self, void*, std::uint32_t id) {
-    VectorBase* const index = &AsSession(self)->playerIndex;
+std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(framework::CGameNetSession* self, void*, std::uint32_t id) {
+    VectorBase* const index = &self->playerIndex;
     const PlayerIndex key{id, nullptr};
     std::int32_t at = 0;
     std::int32_t position = -1;
@@ -970,8 +970,8 @@ std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(void* self, void*, st
 
 // Purpose: resizes the player index's block (the entries that fit are
 // kept).
-std::uint32_t __fastcall DirectX_CGameNetSession_ResizeIndex(void* self, void*, std::uint32_t count) {
-    VectorBase* const index = static_cast<VectorBase*>(self);
+std::uint32_t __fastcall DirectX_CGameNetSession_ResizeIndex(framework::CGameNetSession* self, void*, std::uint32_t count) {
+    VectorBase* const index = reinterpret_cast<VectorBase*>(self);
     const std::int32_t kept = index->filled < static_cast<std::int32_t>(count) ? index->filled
                                                                                : static_cast<std::int32_t>(count);
     PlayerIndex* block = nullptr;
@@ -996,7 +996,7 @@ std::uint32_t __fastcall DirectX_CGameNetSession_ResizeIndex(void* self, void*, 
 namespace {
 
 std::uint32_t Resize(VectorBase* index, std::uint32_t count) {
-    return DirectX_CGameNetSession_ResizeIndex(index, nullptr, count);
+    return DirectX_CGameNetSession_ResizeIndex(reinterpret_cast<framework::CGameNetSession*>(index), nullptr, count);
 }
 
 }  // namespace
@@ -1305,14 +1305,10 @@ using Ctor1Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Ctor2Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using ScalarDtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using Member0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Member2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 using Member4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c, std::uint32_t d);
-using ConnectFn = std::uint32_t(__fastcall*)(void* self, void* edx, const CConnectionShortcut* shortcut);
-using VoidMember1Fn = void(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using VoidMember0Fn = void(__fastcall*)(void* self, void* edx);
 using IndexCtorFn = void*(__fastcall*)(void* self, void* edx, CPlayer* player);
 using IndexLessFn = std::uint32_t(__fastcall*)(void* self, void* edx, const PlayerIndex* other);
@@ -1327,27 +1323,27 @@ S3RE_HOOK(0x005bb500, DirectX_CGameNetSession_ScalarDeletingDestructor, ScalarDt
           Original_DirectX_CGameNetSession_ScalarDeletingDestructor, DirectX_CGameNetSession_ScalarDeletingDestructor);
 S3RE_HOOK(0x005bb520, DirectX_CGameNetSession_Destroy, Member0Fn, Original_DirectX_CGameNetSession_Destroy,
           DirectX_CGameNetSession_Destroy);
-S3RE_HOOK(0x005bb790, DirectX_CGameNetSession_Close, Member0Fn, Original_DirectX_CGameNetSession_Close,
+S3RE_HOOK(0x005bb790, DirectX_CGameNetSession_Close, decltype(&DirectX_CGameNetSession_Close), Original_DirectX_CGameNetSession_Close,
           DirectX_CGameNetSession_Close);
-S3RE_HOOK(0x005bb810, DirectX_CGameNetSession_Connect, ConnectFn, Original_DirectX_CGameNetSession_Connect,
+S3RE_HOOK(0x005bb810, DirectX_CGameNetSession_Connect, decltype(&DirectX_CGameNetSession_Connect), Original_DirectX_CGameNetSession_Connect,
           DirectX_CGameNetSession_Connect);
-S3RE_HOOK(0x005bb840, DirectX_CGameNetSession_Open, Member2Fn, Original_DirectX_CGameNetSession_Open,
+S3RE_HOOK(0x005bb840, DirectX_CGameNetSession_Open, decltype(&DirectX_CGameNetSession_Open), Original_DirectX_CGameNetSession_Open,
           DirectX_CGameNetSession_Open);
-S3RE_HOOK(0x005bb910, DirectX_CGameNetSession_OpenFromLobby, Member1Fn, Original_DirectX_CGameNetSession_OpenFromLobby,
+S3RE_HOOK(0x005bb910, DirectX_CGameNetSession_OpenFromLobby, decltype(&DirectX_CGameNetSession_OpenFromLobby), Original_DirectX_CGameNetSession_OpenFromLobby,
           DirectX_CGameNetSession_OpenFromLobby);
-S3RE_HOOK(0x005bd060, DirectX_CGameNetSession_ReportError, Member1Fn, Original_DirectX_CGameNetSession_ReportError,
+S3RE_HOOK(0x005bd060, DirectX_CGameNetSession_ReportError, decltype(&DirectX_CGameNetSession_ReportError), Original_DirectX_CGameNetSession_ReportError,
           DirectX_CGameNetSession_ReportError);
-S3RE_HOOK(0x005bc8e0, DirectX_CGameNetSession_CreateRemotePlayer, Member2Fn,
+S3RE_HOOK(0x005bc8e0, DirectX_CGameNetSession_CreateRemotePlayer, decltype(&DirectX_CGameNetSession_CreateRemotePlayer),
           Original_DirectX_CGameNetSession_CreateRemotePlayer, DirectX_CGameNetSession_CreateRemotePlayer);
-S3RE_HOOK(0x005bc950, DirectX_CGameNetSession_OnCreatePlayer, Member1Fn,
+S3RE_HOOK(0x005bc950, DirectX_CGameNetSession_OnCreatePlayer, decltype(&DirectX_CGameNetSession_OnCreatePlayer),
           Original_DirectX_CGameNetSession_OnCreatePlayer, DirectX_CGameNetSession_OnCreatePlayer);
-S3RE_HOOK(0x005bcd80, DirectX_CGameNetSession_OnSessionLost, VoidMember1Fn, Original_DirectX_CGameNetSession_OnSessionLost,
+S3RE_HOOK(0x005bcd80, DirectX_CGameNetSession_OnSessionLost, decltype(&DirectX_CGameNetSession_OnSessionLost), Original_DirectX_CGameNetSession_OnSessionLost,
           DirectX_CGameNetSession_OnSessionLost);
-S3RE_HOOK(0x005bcda0, DirectX_CGameNetSession_OnHost, VoidMember1Fn, Original_DirectX_CGameNetSession_OnHost,
+S3RE_HOOK(0x005bcda0, DirectX_CGameNetSession_OnHost, decltype(&DirectX_CGameNetSession_OnHost), Original_DirectX_CGameNetSession_OnHost,
           DirectX_CGameNetSession_OnHost);
-S3RE_HOOK(0x005bd080, DirectX_CGameNetSession_GetPlayer, Member1Fn, Original_DirectX_CGameNetSession_GetPlayer,
+S3RE_HOOK(0x005bd080, DirectX_CGameNetSession_GetPlayer, decltype(&DirectX_CGameNetSession_GetPlayer), Original_DirectX_CGameNetSession_GetPlayer,
           DirectX_CGameNetSession_GetPlayer);
-S3RE_HOOK(0x005bdcb0, DirectX_CGameNetSession_ResizeIndex, Member1Fn, Original_DirectX_CGameNetSession_ResizeIndex,
+S3RE_HOOK(0x005bdcb0, DirectX_CGameNetSession_ResizeIndex, decltype(&DirectX_CGameNetSession_ResizeIndex), Original_DirectX_CGameNetSession_ResizeIndex,
           DirectX_CGameNetSession_ResizeIndex);
 S3RE_HOOK(0x005bd220, DirectX_CPlayerIndex_Construct, IndexCtorFn, Original_DirectX_CPlayerIndex_Construct,
           DirectX_CPlayerIndex_Construct);
@@ -1447,8 +1443,8 @@ void CloseAndReconnect(CGameNetSession* session) {
 
 // Purpose: closes the DirectPlay session: deletes the player records,
 // closes DirectPlay and reconnects with the same connection.
-void __fastcall DirectX_CGameNetSession_DPClose(void* self, void*) {
-    CGameNetSession* const session = AsSession(self);
+void __fastcall DirectX_CGameNetSession_DPClose(framework::CGameNetSession* self, void*) {
+    CGameNetSession* const session = self;
     DebugLog(texts::kNetCloseBegin);
     VectorBase* const index = &session->playerIndex;
     for (std::uint32_t i = 0; i < index->length; ++i) {
@@ -1517,8 +1513,8 @@ bool TakeConnectionSettings(CGameNetSession* session) {
 // and the connection list, connects the DirectPlay lobby and takes its
 // connection settings when a lobby started the game, else creates
 // DirectPlay.
-bool __fastcall DirectX_CGameNetSession_Startup(void* self, void*) {
-    CGameNetSession* const session = AsSession(self);
+bool __fastcall DirectX_CGameNetSession_Startup(framework::CGameNetSession* self, void*) {
+    CGameNetSession* const session = self;
     session->shortcuts.unk04 = kShortcutListExceptions;
     session->playerIndex.unk04 = kPlayerIndexExceptions;
     ClearIndex(&session->playerIndex);
@@ -1536,7 +1532,7 @@ bool __fastcall DirectX_CGameNetSession_Startup(void* self, void*) {
 }
 
 // Purpose: the description of the open session.
-void* __fastcall DirectX_CGameNetSession_GetSessionDesc(void* self, void*, void* out) {
+void* __fastcall DirectX_CGameNetSession_GetSessionDesc(framework::CGameNetSession* self, void*, void* out) {
     std::uint8_t buffer[kConnectionSettingsBytes];
     std::uint32_t size = kConnectionSettingsBytes;
     Call(S3RE_CALL(kDPGetSessionDesc, DirectX_CDirectPlay_DPGetSessionDesc), self, Ptr(buffer), Ptr(&size));
@@ -1546,9 +1542,9 @@ void* __fastcall DirectX_CGameNetSession_GetSessionDesc(void* self, void*, void*
 
 // Purpose: looks for a session (by its instance GUID) for up to 20
 // seconds; true with its description copied to `desc` when found.
-std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(void* self, void*, std::uint32_t* desc,
+std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(framework::CGameNetSession* self, void*, std::uint32_t* desc,
                                                             std::uint32_t flags) {
-    CGameNetSession* const session = AsSession(self);
+    CGameNetSession* const session = self;
     std::uint8_t found = 0;
     const std::uint32_t start = g_importTimeGetTime.get()();
     std::memcpy(&session->findInstance, desc + 2, sizeof(framework::Guid));  // guidInstance (+8)
@@ -1634,7 +1630,7 @@ void CopyInto(VectorBase* result, VectorBase* temp) {
 // each copied name the low byte of the temporary's address as its
 // allocator byte; our temporary sits elsewhere on the stack, so that byte
 // of the result's elements differs (the test masks it).
-VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(void* self, void*, VectorBase* result, SessionDescValue desc,
+VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(framework::CDirectPlay* self, void*, VectorBase* result, SessionDescValue desc,
                                                        std::uint32_t flags) {
     VectorBase temp;
     Call(S3RE_CALL(kRunningSessionsConstruct, watcom::BareVectorConstructor_499690), &temp, kRunningSessionsCapacity);
@@ -1750,7 +1746,7 @@ void CopyPlayers(VectorBase* result, VectorBase* temp) {
 // Purpose: the players of a running session (asked from DirectPlay), or
 // without one the players of the session's own index, as a sorted list
 // returned by value.
-VectorBase* __fastcall DirectX_CDirectPlay_GetPlayers(void* self, void*, VectorBase* result,
+VectorBase* __fastcall DirectX_CDirectPlay_GetPlayers(framework::CDirectPlay* self, void*, VectorBase* result,
                                                      const void* runningSession) {
     CGameNetSession* const session = AsSession(self);
     VectorBase temp;
@@ -1789,7 +1785,7 @@ void RemoveFromIndex(CGameNetSession* session, std::uint32_t id);
 // destroyed again unused; the strings' allocator bytes (the low byte of
 // the message pointer; the second one an uninitialized frame byte, ours 0)
 // only reach that temporary.
-std::uint32_t __fastcall DirectX_CGameNetSession_OnDestroyPlayer(void* self, void*, const std::uint32_t* message) {
+std::uint32_t __fastcall DirectX_CGameNetSession_OnDestroyPlayer(framework::CGameNetSession* self, void*, const std::uint32_t* message) {
     using msvc6::String;
     const auto allocator = static_cast<std::uint8_t>(Ptr(message));
     const std::uint32_t id = message[2];  // the DPSYS message's player id (+8)
@@ -1821,7 +1817,7 @@ std::uint32_t __fastcall DirectX_CGameNetSession_OnDestroyPlayer(void* self, voi
     using PlayerCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t id, String name0c, String name1c);
     S3RE_CALL_AS(kPlayerConstructNamed, DirectX_CPlayer_Construct, PlayerCtorFn)(player, nullptr, id, second, first);
 
-    RemoveDestroyedPlayer(AsSession(self), id, player);
+    RemoveDestroyedPlayer(self, id, player);
     return Call(S3RE_CALL(kPlayerDestroy, DirectX_CPlayer_Destroy), player);
 }
 
@@ -2066,9 +2062,9 @@ void* __fastcall DirectX_CTCPConnectionShortcut_Construct(void* self, void*, msv
 
 // Purpose: dispatches a DirectPlay system message to the session's handler
 // for it.
-void __fastcall DirectX_CGameNetSession_OnSystemMessage(void* self, void*, const std::uint32_t* message,
+void __fastcall DirectX_CGameNetSession_OnSystemMessage(framework::CGameNetSession* self, void*, const std::uint32_t* message,
                                                         std::uint32_t) {
-    VectorBase* const index = &AsSession(self)->playerIndex;
+    VectorBase* const index = &self->playerIndex;
     // message[1]: the DPPLAYERTYPE of the player / group messages (read only
     // for them, like the original).
     const auto player = [message] { return message[1] == kPlayerTypePlayer; };
@@ -2111,22 +2107,15 @@ void __fastcall DirectX_CGameNetSession_OnSystemMessage(void* self, void*, const
     }
 }
 
-using VoidFn = void(__fastcall*)(void* self, void* edx);
-using BoolFn = bool(__fastcall*)(void* self, void* edx);
-using GetDescFn = void*(__fastcall*)(void* self, void* edx, void* out);
-using FindSessionFn = std::uint8_t(__fastcall*)(void* self, void* edx, std::uint32_t* desc, std::uint32_t flags);
-using SystemMessageFn = void(__fastcall*)(void* self, void* edx, const std::uint32_t* message, std::uint32_t size);
 
-S3RE_HOOK(0x005bb950, DirectX_CGameNetSession_DPClose, VoidFn, Original_DirectX_CGameNetSession_DPClose,
+S3RE_HOOK(0x005bb950, DirectX_CGameNetSession_DPClose, decltype(&DirectX_CGameNetSession_DPClose), Original_DirectX_CGameNetSession_DPClose,
           DirectX_CGameNetSession_DPClose);
-S3RE_HOOK(0x005bb630, DirectX_CGameNetSession_Startup, BoolFn, Original_DirectX_CGameNetSession_Startup,
+S3RE_HOOK(0x005bb630, DirectX_CGameNetSession_Startup, decltype(&DirectX_CGameNetSession_Startup), Original_DirectX_CGameNetSession_Startup,
           DirectX_CGameNetSession_Startup);
-S3RE_HOOK(0x005bbd10, DirectX_CGameNetSession_GetSessionDesc, GetDescFn,
+S3RE_HOOK(0x005bbd10, DirectX_CGameNetSession_GetSessionDesc, decltype(&DirectX_CGameNetSession_GetSessionDesc),
           Original_DirectX_CGameNetSession_GetSessionDesc, DirectX_CGameNetSession_GetSessionDesc);
-S3RE_HOOK(0x005bbed0, DirectX_CGameNetSession_FindSession, FindSessionFn,
+S3RE_HOOK(0x005bbed0, DirectX_CGameNetSession_FindSession, decltype(&DirectX_CGameNetSession_FindSession),
           Original_DirectX_CGameNetSession_FindSession, DirectX_CGameNetSession_FindSession);
-using EnumSessionsFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result, SessionDescValue desc,
-                                                std::uint32_t flags);
 using TcpShortcutFn = void*(__fastcall*)(void* self, void* edx, msvc6::String host);
 S3RE_HOOK(0x005bacb0, DirectX_CTCPConnectionShortcut_Construct, TcpShortcutFn,
           Original_DirectX_CTCPConnectionShortcut_Construct, DirectX_CTCPConnectionShortcut_Construct);
@@ -2134,15 +2123,13 @@ using CollectSessionFn = std::uint32_t(__stdcall*)(const void* desc, std::uint32
                                                    VectorBase* list);
 S3RE_HOOK(0x005bc310, DirectX_CDirectPlay_CollectSession, CollectSessionFn, Original_DirectX_CDirectPlay_CollectSession,
           DirectX_CDirectPlay_CollectSession);
-using OnDestroyPlayerFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::uint32_t* message);
-S3RE_HOOK(0x005bcad0, DirectX_CGameNetSession_OnDestroyPlayer, OnDestroyPlayerFn,
+S3RE_HOOK(0x005bcad0, DirectX_CGameNetSession_OnDestroyPlayer, decltype(&DirectX_CGameNetSession_OnDestroyPlayer),
           Original_DirectX_CGameNetSession_OnDestroyPlayer, DirectX_CGameNetSession_OnDestroyPlayer);
-S3RE_HOOK(0x005bbd60, DirectX_CDirectPlay_EnumSessions, EnumSessionsFn, Original_DirectX_CDirectPlay_EnumSessions,
+S3RE_HOOK(0x005bbd60, DirectX_CDirectPlay_EnumSessions, decltype(&DirectX_CDirectPlay_EnumSessions), Original_DirectX_CDirectPlay_EnumSessions,
           DirectX_CDirectPlay_EnumSessions);
-using GetPlayersFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result, const void* runningSession);
-S3RE_HOOK(0x005bbfe0, DirectX_CDirectPlay_GetPlayers, GetPlayersFn, Original_DirectX_CDirectPlay_GetPlayers,
+S3RE_HOOK(0x005bbfe0, DirectX_CDirectPlay_GetPlayers, decltype(&DirectX_CDirectPlay_GetPlayers), Original_DirectX_CDirectPlay_GetPlayers,
           DirectX_CDirectPlay_GetPlayers);
-S3RE_HOOK(0x005bcdc0, DirectX_CGameNetSession_OnSystemMessage, SystemMessageFn,
+S3RE_HOOK(0x005bcdc0, DirectX_CGameNetSession_OnSystemMessage, decltype(&DirectX_CGameNetSession_OnSystemMessage),
           Original_DirectX_CGameNetSession_OnSystemMessage, DirectX_CGameNetSession_OnSystemMessage);
 
 
@@ -2376,8 +2363,8 @@ void RemoveShortcutAt(VectorBase* list, std::uint32_t i) {
 // Purpose: the list of connections (service providers) DirectPlay offers
 // for the game; built on the first call, without the ones that cannot be
 // used.
-VectorBase* __fastcall DirectX_CGameNetSession_GetConnections(void* self, void*) {
-    CGameNetSession* const session = AsSession(self);
+VectorBase* __fastcall DirectX_CGameNetSession_GetConnections(framework::CGameNetSession* self, void*) {
+    CGameNetSession* const session = self;
     VectorBase* const list = &session->shortcuts;
     if (list->length != 0) {
         return list;
@@ -2412,9 +2399,8 @@ VectorBase* __fastcall DirectX_CGameNetSession_GetConnections(void* self, void*)
     return list;
 }
 
-using GetConnectionsFn = VectorBase*(__fastcall*)(void* self, void* edx);
 
-S3RE_HOOK(0x005bbb00, DirectX_CGameNetSession_GetConnections, GetConnectionsFn,
+S3RE_HOOK(0x005bbb00, DirectX_CGameNetSession_GetConnections, decltype(&DirectX_CGameNetSession_GetConnections),
           Original_DirectX_CGameNetSession_GetConnections, DirectX_CGameNetSession_GetConnections);
 
 
@@ -2994,18 +2980,18 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
 }
 
 // Wrong versions: Close always resets filled; Receive turns any AL into 1.
-std::uint32_t __fastcall WrongClose(void* self, void* edx) {
+std::uint32_t __fastcall WrongClose(framework::CGameNetSession* self, void* edx) {
     const std::uint32_t eax = DirectX_CGameNetSession_Close(self, edx);
     AsSession(self)->playerIndex.filled = 0;
     return eax;
 }
 
-std::uint8_t __fastcall WrongReceive(void* self, void* edx, std::uint32_t data, std::uint32_t size,
+std::uint8_t __fastcall WrongReceive(framework::CGameNetSession* self, void* edx, std::uint32_t data, std::uint32_t size,
                                      std::uint32_t from) {
     return DirectX_CGameLocalPlayer_Receive(self, edx, data, size, from) != 0 ? 1 : 0;
 }
 
-void __fastcall WrongSystemMessage(void* self, void* edx, const std::uint32_t* message, std::uint32_t size) {
+void __fastcall WrongSystemMessage(framework::CGameNetSession* self, void* edx, const std::uint32_t* message, std::uint32_t size) {
     if (message[0] == kDPSysSetPlayerOrGroupData) {
         Virtual(self, kSlotOnSetPlayerData, Ptr(message));  // ignores the player type
         return;
@@ -3014,9 +3000,9 @@ void __fastcall WrongSystemMessage(void* self, void* edx, const std::uint32_t* m
 }
 
 // EnumSessions dropping the last session found.
-VectorBase* __fastcall WrongEnumSessions(void* self, void* edx, VectorBase* result, SessionDescValue desc,
+VectorBase* __fastcall WrongEnumSessions(framework::CGameNetSession* self, void* edx, VectorBase* result, SessionDescValue desc,
                                          std::uint32_t flags) {
-    VectorBase* const out = DirectX_CDirectPlay_EnumSessions(self, edx, result, desc, flags);
+    VectorBase* const out = DirectX_CDirectPlay_EnumSessions(reinterpret_cast<framework::CDirectPlay*>(self), edx, result, desc, flags);
     if (out->length != 0) {
         --out->length;
     }
@@ -3024,8 +3010,8 @@ VectorBase* __fastcall WrongEnumSessions(void* self, void* edx, VectorBase* resu
 }
 
 // GetPlayers forgetting to clear the list pointer.
-VectorBase* __fastcall WrongGetPlayers(void* self, void* edx, VectorBase* result, const void* runningSession) {
-    VectorBase* const out = DirectX_CDirectPlay_GetPlayers(self, edx, result, runningSession);
+VectorBase* __fastcall WrongGetPlayers(framework::CGameNetSession* self, void* edx, VectorBase* result, const void* runningSession) {
+    VectorBase* const out = DirectX_CDirectPlay_GetPlayers(reinterpret_cast<framework::CDirectPlay*>(self), edx, result, runningSession);
     if (runningSession != nullptr) {
         AsSession(self)->playerList = out;
     }

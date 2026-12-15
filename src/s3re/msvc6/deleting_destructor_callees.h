@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "game/framework/framework_layout.h"
 #include <cstdint>
 
 namespace s3re::game {
@@ -101,7 +102,7 @@ std::uint32_t __fastcall GameLaunchDialog_Destroy(std::uintptr_t self, void*);  
 std::uint32_t __fastcall CEventFile_Destroy(std::uintptr_t self, void*);  // 0x49dab0 game/net/net_help_types.cpp
 std::uint32_t __fastcall CTextSurface_Destroy(void* self, void*);  // 0x4a7860 game/graphics/text_surface.cpp
 std::uint32_t __fastcall DirectX_CGameMainWindow_Destructor(void* self, void*);  // 0x5b5d30 game/framework/win32_windows.cpp
-std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(void* self, void*);  // 0x5b6d70 game/framework/directx_drawer_destroy.cpp
+std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(framework::CGameDrawer* self, void*);  // 0x5b6d70 game/framework/directx_drawer_destroy.cpp
 std::uint32_t __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(void* self, void*);  // 0x5b8460 game/framework/win32_app_destructors.cpp
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_Destroy(void* self, void*);  // 0x5b7670 game/framework/directx_devices.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Destroy(void* self, void*);  // 0x5b9e40 game/framework/directx_input.cpp

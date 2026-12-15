@@ -53,6 +53,39 @@ struct CDrawThread {
     std::uint8_t unk148;         // +0x148
     std::uint8_t unk149[0x150 - 0x149];
     ui::CScreenElement element;  // +0x150 the CScreen's virtual base
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t CreateDrawer();
+    std::uint32_t ExitMenus(std::uint32_t code);
+    std::uint32_t IsCDPresent(std::uint32_t value);
+    std::uint32_t OnBriefingResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnCampaignEndResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnCampaignResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnCampaignSelectResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnConnectionResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnCreditsResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnExit();
+    std::uint32_t OnGameLaunchResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnGameSetupResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnKeyDown(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);
+    std::uint32_t OnLoadGameResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t value);
+    std::uint32_t OnLobbyResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnLogonResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnMainMenuResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnMessage10(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);
+    std::uint32_t OnMessageBoxResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnModalDialogResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+    std::uint32_t OnResultMessage(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);
+    std::uint32_t OnStart();
+    std::uint32_t OnVideoFinished();
+    std::uint32_t PopEvent(std::uint32_t out);
+    std::uint32_t RunModalDialog(std::uint32_t dialog);
+    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    std::uint32_t SetActualScreen(std::uint32_t state, std::uint32_t screen);
+    std::uint32_t SetCursor(std::uint32_t cursor);
+    std::uint32_t ShowMessageBox(std::uint32_t a, std::uint32_t c);
+    std::uint32_t ShowMessageBox3(std::uint32_t a, std::uint32_t b, std::uint32_t c);
+    // </generated methods>
 };
 static_assert(offsetof(CDrawThread, drawer) == 0x44);
 static_assert(offsetof(CDrawThread, screen) == 0x54);
@@ -93,3 +126,4 @@ static_assert(sizeof(CDrawer) == 0xa4);
 #pragma pack(pop)
 
 }  // namespace s3re::game::menus
+#include "game/ui/menu_draw_thread_methods.h"

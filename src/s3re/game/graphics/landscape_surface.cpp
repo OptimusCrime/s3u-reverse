@@ -65,7 +65,6 @@ std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, 
 
 namespace {
 
-constexpr std::uintptr_t kOffscreenCreate = 0x005bfaf0;
 constexpr std::uintptr_t kDDBlt = 0x005bf0c0;
 constexpr std::uintptr_t kCheckResult = 0x005bf2e0;
 constexpr std::uintptr_t kTextureRleData = 0x005fc580;
@@ -410,8 +409,8 @@ std::uint32_t __fastcall CLandscapeSurface_Create(CLandscapeSurface* self, void*
     self->origin_y = kOriginY;
     self->rect[2] = right;
     self->rect[3] = bottom;
-    S3RE_CALL(kOffscreenCreate, DirectX_COffscreenSurface_Create)(self, nullptr, static_cast<std::uint32_t>(width),
-                                               static_cast<std::uint32_t>(height));
+    (reinterpret_cast<framework::COffscreenSurface*>(self))
+        ->Create(static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height));
     DDBltFx fx;  // only these two fields are set, as in the original
     fx.size = sizeof(DDBltFx);
     fx.fill_colour = 0;

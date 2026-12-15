@@ -42,6 +42,7 @@
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -66,7 +67,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/graphics_helpers.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
@@ -159,8 +159,8 @@ std::uint32_t __fastcall CCreateGroupDialog_OnConfirm(std::uintptr_t self, void*
         Tidy(&second, true);
         Tidy(&first, true);
     }
-    S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(dialog->drawThread, nullptr,
-                                                              reinterpret_cast<std::uint32_t>(&message), kShowFlag);
+    (reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
+        ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kShowFlag);
     message.Erase(0, msvc6::detail::Npos());
     return Tidy(&message, true);
 }
@@ -231,8 +231,8 @@ std::uint32_t ShowEmptyFieldMessage(CreatePlayerDialog* dialog, std::uint32_t id
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
-    S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(dialog->drawThread, nullptr,
-                                                              reinterpret_cast<std::uint32_t>(&message), kShowFlag);
+    (reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
+        ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kShowFlag);
     message.Erase(0, msvc6::detail::Npos());
     return Tidy(&message, true);
 }
@@ -277,8 +277,8 @@ std::uint32_t __fastcall CCreatePlayerDialog_OnConfirm(std::uintptr_t self, void
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
-    S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(dialog->drawThread, nullptr,
-                                                              reinterpret_cast<std::uint32_t>(&message), kShowFlag);
+    (reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
+        ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kShowFlag);
     return S3RE_CALL_AS(kDestroy, msvc6::String_Destroy, DestroyFn)(&message, nullptr);
 }
 

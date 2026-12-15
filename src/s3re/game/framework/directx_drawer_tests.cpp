@@ -396,7 +396,7 @@ std::uint32_t __fastcall WrongRemoveSurface(void* self, void* edx, void* surface
     if (!listed) {
         return 0;
     }
-    return DirectX_CGameDrawer_RemoveSurface(self, edx, surface);
+    return DirectX_CGameDrawer_RemoveSurface(reinterpret_cast<framework::CGameDrawer*>(self), edx, surface);
 }
 
 }  // namespace

@@ -25,6 +25,7 @@
 // innermost first, as the original's).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_layout.h"
 
@@ -53,7 +54,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(void* self, void*);  // framework/directx_drawer_destroy.cpp
 void* __fastcall DirectX_CGameDrawer_Construct(void* self, void*, void* directDraw);  // framework/directx_drawer_lifetime.cpp
 void* __fastcall CGraphicsData_Construct(void* self, void*);  // graphics/gfx_loader.cpp
 void* __fastcall CSoundData_Construct(void* self, void*);  // sound/sound_data.cpp
@@ -147,7 +147,7 @@ void ConstructMembersGuarded(CDrawer* self, void* thread, std::uint32_t lobby) {
         done = true;
     } __finally {
         if (!done) {
-            S3RE_CALL(kGameDrawerDestroy, DirectX_CGameDrawer_Destroy_5b6d70)(self, nullptr);
+            (reinterpret_cast<framework::CGameDrawer*>(self))->Destroy_5b6d70();
         }
     }
 }
@@ -166,7 +166,7 @@ void DeleteDataGuarded(CDrawer* self) {
         done = true;
     } __finally {
         if (!done) {
-            S3RE_CALL(kGameDrawerDestroy, DirectX_CGameDrawer_Destroy_5b6d70)(self, nullptr);
+            (reinterpret_cast<framework::CGameDrawer*>(self))->Destroy_5b6d70();
         }
     }
 }
@@ -195,7 +195,7 @@ void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, void* thread, v
 std::uint32_t __fastcall CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
     self->vtable = reinterpret_cast<void* const*>(vtables::kCDrawer);
     DeleteDataGuarded(self);
-    return S3RE_CALL(kGameDrawerDestroy, DirectX_CGameDrawer_Destroy_5b6d70)(self, nullptr);
+    return (reinterpret_cast<framework::CGameDrawer*>(self))->Destroy_5b6d70();
 }
 
 #if S3RE_WITH_TESTS
@@ -409,7 +409,7 @@ std::uint32_t __fastcall WrongDestroy(CDrawer* self, void* /*edx*/) {
         void* const object = self->graphics;
         reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[kSlotDelete])(object, nullptr, 1);
     }
-    return S3RE_CALL(kGameDrawerDestroy, DirectX_CGameDrawer_Destroy_5b6d70)(self, nullptr);
+    return (reinterpret_cast<framework::CGameDrawer*>(self))->Destroy_5b6d70();
 }
 
 }  // namespace

@@ -13,6 +13,7 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/dialog_construct_kit.h"
+#include "game/ui/menus_layout.h"
 #include "msvc6/string.h"
 
 #include <windows.h>
@@ -25,7 +26,7 @@ namespace s3re::game {
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {

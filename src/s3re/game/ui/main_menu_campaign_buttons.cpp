@@ -39,6 +39,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -70,7 +71,6 @@ std::uint32_t __fastcall GameConfig_HasMissionCD(const GameConfig* self, void*);
 // ui/main_menu_serial.cpp
 std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 // ui/prompt_for_cd.cpp
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
@@ -211,8 +211,8 @@ void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte
             }
             first.Tidy(1);
         }
-        S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(
-            menu->drawThread, nullptr, reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
+        (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+            ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL(kDestroy, msvc6::String_Destroy)(&message, nullptr);

@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "game/framework/framework_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_message.h"
 #include "game/ui/ui_message_views.h"
@@ -146,7 +147,7 @@ std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // 0x6021
 std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self, void*);  // 0x5ba7b0 game/framework/directx_netsession.cpp
 std::uint32_t __fastcall Win32_CInternetHandle_Destroy(void* self, void*);  // 0x618560 game/framework/win32_internet.cpp
 std::uint32_t __fastcall CFTPThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x466240 game/net/net_small.cpp
-std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(void* self, void*);  // 0x5b6d70 game/framework/directx_drawer_destroy.cpp
+std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(framework::CGameDrawer* self, void*);  // 0x5b6d70 game/framework/directx_drawer_destroy.cpp
 std::uint32_t __fastcall DirectX_CSurface_Destroy(void* self, void*);  // 0x5bf240 game/graphics/directx_surface.cpp
 std::uint32_t __fastcall Win32_CWindowedApp_Destructor(void* self, void*);  // 0x60f7c0 game/framework/win32_app_destructors.cpp
 std::uint32_t __fastcall DirectX_CPlayer_Destroy(void* self, void*);  // 0x5c0d20 game/framework/directx_play.cpp
@@ -157,7 +158,7 @@ void* __fastcall DirectX_CLocalPlayer_ScalarDeletingDestructor(void* self, void*
 std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(void* self, void*);  // 0x5c1350 game/framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CSoundFile_Destroy(void* self, void*);  // 0x5c23d0 game/framework/directx_sound_files.cpp
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(void* self, void*);  // 0x5c1fe0 game/framework/directx_sound.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Size(void* self, void*);  // 0x601270 game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void*);  // 0x601270 game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // 0x618250 game/framework/folded_getters.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);  // 0x60bfe0 game/framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall Win32_CThread_OnStart(void*, void*);  // 0x610370 game/framework/win32_app_start.cpp

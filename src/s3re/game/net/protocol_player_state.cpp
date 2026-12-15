@@ -119,8 +119,6 @@ std::uint32_t __fastcall Lobby_CTimeStamp_Set(void* self, void*,
                                               std::uint32_t t);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_CopyConstruct(void* self, void*,
                                                         std::uint32_t other);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Assign(void* self, void*,
-                                                  std::uint32_t other);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall Lobby_CLMOpenConnection_Construct(void* self, void*,
                                                            std::uint32_t value);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);            // game/net/lobby_memory_block.cpp
@@ -366,13 +364,11 @@ void InsertMessage(watcom::VectorBase* queue, std::int32_t index, std::uint32_t 
                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(end)), nullptr, end - kGenericSize);
         }
         for (std::int32_t k = static_cast<std::int32_t>(queue->length) - 2; k >= index; --k) {
-            S3RE_CALL(kMemoryBlockAssign, Lobby_MemoryBlock_Assign)(
-                reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(k + 1) + kGenericBlockOffset)),
-                nullptr, element(k) + kGenericBlockOffset);
+            (reinterpret_cast<framework::CMemoryBlock*>(element(k + 1) + kGenericBlockOffset))
+                ->Assign(element(k) + kGenericBlockOffset);
         }
-        S3RE_CALL(kMemoryBlockAssign, Lobby_MemoryBlock_Assign)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(index) + kGenericBlockOffset)), nullptr,
-            message + kGenericBlockOffset);
+        (reinterpret_cast<framework::CMemoryBlock*>(element(index) + kGenericBlockOffset))
+            ->Assign(message + kGenericBlockOffset);
     }
     ++queue->length;
     ++queue->filled;

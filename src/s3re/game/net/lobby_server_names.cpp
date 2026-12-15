@@ -28,6 +28,7 @@
 
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/framework_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -72,7 +73,6 @@ std::uint32_t __fastcall StringVectorDestructor_414770(::s3re::watcom::VectorBas
                                                        void*);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CLobbyServer_GetSecond(void* self, void*);  // game/net/lobby_server.cpp
 void LobbyClient_CLobbySession_GetLobbyServer();  // game/net/lobby_get_lobby_server.cpp (naked)
 }  // namespace s3re::game
 
@@ -132,8 +132,7 @@ std::uint32_t Find(VectorBase* v, std::uint32_t value, std::uint32_t mode, std::
 std::uint32_t ServerName(VectorBase* servers, std::uint32_t i) {
     const std::uint32_t index = S3RE_CALL(kServersIndex, watcom::LobbyVector_CheckIndex_5e00e0)(
         reinterpret_cast<watcom::VectorBase*>(servers), nullptr, i);
-    return S3RE_CALL(kServerName, LobbyClient_CLobbyServer_GetSecond)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(servers->data + index * kServerSize)), nullptr);
+    return (reinterpret_cast<framework::CLobbyServer*>(servers->data + index * kServerSize))->GetSecond();
 }
 
 }  // namespace

@@ -32,6 +32,7 @@
 // player SendSetup's.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
@@ -59,7 +60,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CPlayer_GetName(void* self, void*);
+std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void*);
 // net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);
 // net/lobby_socket_address.cpp

@@ -21,6 +21,8 @@
 //   EAX: Open's.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
+#include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
@@ -35,10 +37,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetCaps(void* self, void*, std::uint32_t a,
-                                                       std::uint32_t b);  // game/framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CGameNetSession_Open(
-    void* self, void*, std::uint32_t desc, std::uint32_t flags);  // game/framework/directx_netsession_game.cpp
 const void* __fastcall DirectX_CRunningSession_GetInstance(void* self,
                                                            void*);  // game/framework/directx_netsession.cpp
 }  // namespace s3re::game
@@ -124,8 +122,7 @@ std::uint32_t __fastcall CNetSession_OpenGame(std::uint32_t self, void*, std::ui
                                               std::uint32_t isPrivate) {
     DpCaps caps{};
     caps.size = kCapsBytes;
-    S3RE_CALL(kGetCaps, DirectX_CDirectPlay_DPGetCaps)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)),
-                                                       nullptr, Word(&caps), kGetCapsFlags);
+    (reinterpret_cast<framework::CDirectPlay*>(self))->DPGetCaps(Word(&caps), kGetCapsFlags);
     DpSessionDesc2 desc{};
     desc.size = kDescBytes;
     desc.flags = kSessionMigrateHost | kSessionKeepAlive;
@@ -151,15 +148,13 @@ std::uint32_t __fastcall CNetSession_OpenGame(std::uint32_t self, void*, std::ui
         desc.flags |= kSessionPrivate;
     }
     if (session == 0) {
-        return S3RE_CALL(kOpen, DirectX_CGameNetSession_Open)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, Word(&desc), kOpenCreate);
+        return (reinterpret_cast<framework::CGameNetSession*>(self))->Open(Word(&desc), kOpenCreate);
     }
     const auto* const instance = reinterpret_cast<const std::uint32_t*>(
         static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetInstance, DirectX_CRunningSession_GetInstance)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(session)), nullptr))));
     std::memcpy(desc.instance, instance, sizeof(desc.instance));
-    return S3RE_CALL(kOpen, DirectX_CGameNetSession_Open)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, Word(&desc), kOpenJoin);
+    return (reinterpret_cast<framework::CGameNetSession*>(self))->Open(Word(&desc), kOpenJoin);
 }
 
 #if S3RE_WITH_TESTS

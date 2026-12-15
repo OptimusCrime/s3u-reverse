@@ -261,8 +261,8 @@ std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self, void*) 
 }
 
 // Purpose: whether two connection records hold the same address data.
-bool __fastcall DirectX_CConnectionShortcut_SameConnection(void* self, void*, const CConnectionShortcut* other) {
-    const CConnectionShortcut* const shortcut = AsShortcut(self);
+bool __fastcall DirectX_CConnectionShortcut_SameConnection(framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
+    const CConnectionShortcut* const shortcut = self;
     if (shortcut->connection == nullptr) {
         return other->connection == nullptr;
     }
@@ -274,8 +274,8 @@ bool __fastcall DirectX_CConnectionShortcut_SameConnection(void* self, void*, co
 
 // Purpose: assignment of a connection record (with its own copy of the
 // address data).
-void* __fastcall DirectX_CConnectionShortcut_Assign(void* self, void*, const CConnectionShortcut* other) {
-    CConnectionShortcut* const shortcut = AsShortcut(self);
+void* __fastcall DirectX_CConnectionShortcut_Assign(framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
+    CConnectionShortcut* const shortcut = self;
     if (shortcut == other) {
         return self;
     }
@@ -295,13 +295,13 @@ void* __fastcall DirectX_CConnectionShortcut_Assign(void* self, void*, const CCo
 
 // Purpose: the connection's short name (as shown in the connection list,
 // probably).
-String* __fastcall DirectX_CConnectionShortcut_GetShortName(void* self, void*) {
-    return &AsShortcut(self)->shortName;
+String* __fastcall DirectX_CConnectionShortcut_GetShortName(framework::CConnectionShortcut* self, void*) {
+    return &self->shortName;
 }
 
 // Purpose: the connection's service provider GUID.
-Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(void* self, void*) {
-    return &AsShortcut(self)->serviceProvider;
+Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShortcut* self, void*) {
+    return &self->serviceProvider;
 }
 
 // Purpose: destroys a TCP/IP connection record and frees it when asked.
@@ -319,9 +319,6 @@ using ShortcutCtorFn = void*(__fastcall*)(void* self, void* edx, const Guid* pro
                                           std::uint32_t size, const DirectPlayName* name, std::uint32_t flags);
 using ShortcutCopyFn = void*(__fastcall*)(void* self, void* edx, const CConnectionShortcut* other);
 using ShortcutDtorFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using ShortcutSameFn = bool(__fastcall*)(void* self, void* edx, const CConnectionShortcut* other);
-using GetNameFn = String*(__fastcall*)(void* self, void* edx);
-using GetGuidFn = Guid*(__fastcall*)(void* self, void* edx);
 
 S3RE_HOOK(0x005ba300, DirectX_CConnectionShortcut_ConstructEmpty, CtorFn,
           Original_DirectX_CConnectionShortcut_ConstructEmpty, DirectX_CConnectionShortcut_ConstructEmpty);
@@ -334,13 +331,13 @@ S3RE_HOOK(0x005ba5f0, DirectX_CConnectionShortcut_CopyConstruct, ShortcutCopyFn,
           Original_DirectX_CConnectionShortcut_CopyConstruct, DirectX_CConnectionShortcut_CopyConstruct);
 S3RE_HOOK(0x005ba7b0, DirectX_CConnectionShortcut_Destroy, ShortcutDtorFn, Original_DirectX_CConnectionShortcut_Destroy,
           DirectX_CConnectionShortcut_Destroy);
-S3RE_HOOK(0x005ba970, DirectX_CConnectionShortcut_SameConnection, ShortcutSameFn,
+S3RE_HOOK(0x005ba970, DirectX_CConnectionShortcut_SameConnection, decltype(&DirectX_CConnectionShortcut_SameConnection),
           Original_DirectX_CConnectionShortcut_SameConnection, DirectX_CConnectionShortcut_SameConnection);
-S3RE_HOOK(0x005ba9c0, DirectX_CConnectionShortcut_Assign, ShortcutCopyFn, Original_DirectX_CConnectionShortcut_Assign,
+S3RE_HOOK(0x005ba9c0, DirectX_CConnectionShortcut_Assign, decltype(&DirectX_CConnectionShortcut_Assign), Original_DirectX_CConnectionShortcut_Assign,
           DirectX_CConnectionShortcut_Assign);
-S3RE_HOOK(0x005bac70, DirectX_CConnectionShortcut_GetShortName, GetNameFn,
+S3RE_HOOK(0x005bac70, DirectX_CConnectionShortcut_GetShortName, decltype(&DirectX_CConnectionShortcut_GetShortName),
           Original_DirectX_CConnectionShortcut_GetShortName, DirectX_CConnectionShortcut_GetShortName);
-S3RE_HOOK(0x005bac80, DirectX_CConnectionShortcut_GetServiceProvider, GetGuidFn,
+S3RE_HOOK(0x005bac80, DirectX_CConnectionShortcut_GetServiceProvider, decltype(&DirectX_CConnectionShortcut_GetServiceProvider),
           Original_DirectX_CConnectionShortcut_GetServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider);
 S3RE_HOOK(0x005bac90, DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor, ScalarDtorFn,
           Original_DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor,
@@ -405,15 +402,14 @@ bool __fastcall DirectX_CRunningSession_Less(void* self, void*, const SessionDes
 
 // Purpose: whether the session's connection came from the DirectPlay lobby
 // (probably; set by 0x5bb630).
-std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(void* self, void*) {
-    return static_cast<const framework::CGameNetSession*>(self)->lobbyConnected;  // the byte as stored
+std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(framework::CGameNetSession* self, void*) {
+    return reinterpret_cast<const framework::CGameNetSession*>(self)->lobbyConnected;  // the byte as stored
 }
 
 using SessionCtorFn = void*(__fastcall*)(void* self, void* edx, const Guid* instance);
 using SessionInstanceFn = const void*(__fastcall*)(void* self, void* edx);
 using SessionNameFn = String*(__fastcall*)(void* self, void* edx, String* out);
 using SessionCompareFn = bool(__fastcall*)(void* self, void* edx, const SessionDesc* other);
-using FlagFn = std::uint8_t(__fastcall*)(void* self, void* edx);
 
 S3RE_HOOK(0x005bb060, DirectX_CRunningSession_Construct, SessionCtorFn, Original_DirectX_CRunningSession_Construct,
           DirectX_CRunningSession_Construct);
@@ -425,7 +421,7 @@ S3RE_HOOK(0x005bb340, DirectX_CRunningSession_Equals, SessionCompareFn, Original
           DirectX_CRunningSession_Equals);
 S3RE_HOOK(0x005bb3a0, DirectX_CRunningSession_Less, SessionCompareFn, Original_DirectX_CRunningSession_Less,
           DirectX_CRunningSession_Less);
-S3RE_HOOK(0x005bb800, DirectX_CGameNetSession_IsLobbyConnected, FlagFn,
+S3RE_HOOK(0x005bb800, DirectX_CGameNetSession_IsLobbyConnected, decltype(&DirectX_CGameNetSession_IsLobbyConnected),
           Original_DirectX_CGameNetSession_IsLobbyConnected, DirectX_CGameNetSession_IsLobbyConnected);
 
 #if S3RE_WITH_TESTS
@@ -604,7 +600,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
 
 // Wrong versions: the assignment forgets the flags; operator< compares the
 // lengths first.
-void* __fastcall WrongAssign(void* self, void* edx, const CConnectionShortcut* other) {
+void* __fastcall WrongAssign(framework::CConnectionShortcut* self, void* edx, const CConnectionShortcut* other) {
     const std::uint32_t flags = AsShortcut(self)->flags;
     DirectX_CConnectionShortcut_Assign(self, edx, other);
     if (self != other) {
@@ -613,7 +609,7 @@ void* __fastcall WrongAssign(void* self, void* edx, const CConnectionShortcut* o
     return self;
 }
 
-bool __fastcall WrongLess(void* self, void* edx, const SessionDesc* other) {
+bool __fastcall WrongLess(framework::CGameNetSession* self, void* edx, const SessionDesc* other) {
     if (AsSession(self)->name.len != other->name.len) {
         return AsSession(self)->name.len < other->name.len;
     }

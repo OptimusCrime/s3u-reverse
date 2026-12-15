@@ -455,7 +455,7 @@ void __fastcall GameSettings_NewGame(GameSettings* self, void*, std::uint32_t mu
     CallThis<void>(S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk), self->map_file, kChunkStartPositions, 0);
     CallThis<void>(S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk), self->map_file, kChunkSetups, 0);
     if ((multiplayer & 0xff) == 0) {
-        CallThis(S3RE_CALL(kSetupLocalPlayer, GameSettings_SetupLocalPlayer), self, 0, 0);
+        self->SetupLocalPlayer(0, 0);
     }
     if (s.taken.data != 0) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(s.taken.data)));

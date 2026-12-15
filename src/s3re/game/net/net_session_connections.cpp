@@ -63,23 +63,18 @@ namespace s3re::game {
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(
     watcom::VectorBase* self, void*, std::int32_t index);  // game/net/menu_shared_data.cpp
 ::s3re::game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(
-    void* self, void*);  // game/framework/directx_netsession.cpp
+    framework::CConnectionShortcut* self, void*);  // game/framework/directx_netsession.cpp
 void NoOp();             // game/ai/ai_constant_slots.cpp
 void* __fastcall DirectX_CConnectionShortcut_Assign(
-    void* self, void*,
+    framework::CConnectionShortcut* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
-::s3re::watcom::VectorBase* __fastcall DirectX_CGameNetSession_GetConnections(
-    void* self, void*);  // game/framework/directx_netsession_game.cpp
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(
     watcom::VectorBase* self, void*, std::uint32_t n);  // game/net/menu_shared_data.cpp
 std::uint32_t __fastcall ConnectionShortcutVector_Assign(std::uintptr_t self, void*,
                                                          std::uint32_t other);  // game/net/net_small.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(void* self, void*);      // game/framework/directx_play.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_Connect(
-    void* self, void*,
+    framework::CGameNetSession* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* shortcut);  // game/framework/directx_netsession_game.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetCaps(void* self, void*, std::uint32_t a,
-                                                       std::uint32_t b);  // game/framework/directx_play.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_472820(::s3re::watcom::VectorBase* self, void*,
@@ -161,8 +156,7 @@ std::uint32_t ElementAt(VectorBase* list, std::uint32_t i) {
 
 bool IsProvider(std::uint32_t element, std::uintptr_t guid) {
     const std::uint32_t provider =
-        Word(S3RE_CALL(kServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(element)), nullptr));
+        Word(S3RE_CALL(kServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider)(reinterpret_cast<framework::CConnectionShortcut*>(element), nullptr));
     return std::memcmp(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(provider)),
                        reinterpret_cast<const void*>(guid), 16) == 0;
 }
@@ -178,8 +172,7 @@ void RemoveAt(VectorBase* list, std::uint32_t i) {
                  reinterpret_cast<watcom::VectorBase*>(list), nullptr, i));
          j < static_cast<std::int32_t>(list->length - 1); ++j) {
         const std::uint32_t at = list->data + (static_cast<std::uint32_t>(j) << 6);
-        S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(at)), nullptr,
+        S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(reinterpret_cast<framework::CConnectionShortcut*>(at), nullptr,
             reinterpret_cast<const framework::CConnectionShortcut*>(
                 static_cast<std::uintptr_t>(at + kShortcutBytes)));
     }
@@ -210,8 +203,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(std::uint32_t self, void
     framework::UndoOnUnwind(  // state 1
         [&] {
             bool connected = false;
-            const std::uint32_t from = Word(S3RE_CALL(kGetConnections, DirectX_CGameNetSession_GetConnections)(
-                reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr));
+            const std::uint32_t from = Word((reinterpret_cast<framework::CGameNetSession*>(self))->GetConnections());
             if (Word(&list) != from) {
                 S3RE_CALL(kVectorResize, WCValOrderedVector_CConnectionShortcut_resize)(
                     reinterpret_cast<watcom::VectorBase*>(&list), nullptr, 0);
@@ -230,19 +222,15 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(std::uint32_t self, void
             if (static_cast<std::int32_t>(directPlay->version) < kProtocolVersion) {
                 if (directPlay->play == nullptr) {
                     connected = true;
-                    S3RE_CALL(kDPConnect, DirectX_CDirectPlay_DPConnect)(
-                        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
+                    (reinterpret_cast<framework::CDirectPlay*>(self))->DPConnect();
                 }
                 for (std::uint32_t i = 0; i < list.length;) {
-                    S3RE_CALL(kSessionConnect, DirectX_CGameNetSession_Connect)(
-                        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr,
+                    S3RE_CALL(kSessionConnect, DirectX_CGameNetSession_Connect)(reinterpret_cast<framework::CGameNetSession*>(self), nullptr,
                         reinterpret_cast<const framework::CConnectionShortcut*>(
                             static_cast<std::uintptr_t>(ElementAt(&list, i))));
                     DpCaps caps{};
                     caps.size = kCapsBytes;
-                    S3RE_CALL(kGetCaps, DirectX_CDirectPlay_DPGetCaps)(
-                        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, Word(&caps),
-                        kGetCapsGuaranteed);
+                    (reinterpret_cast<framework::CDirectPlay*>(self))->DPGetCaps(Word(&caps), kGetCapsGuaranteed);
                     if ((caps.flags & kCapsGuaranteedSupported) != 0) {
                         ++i;
                     } else {
@@ -250,8 +238,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(std::uint32_t self, void
                     }
                 }
                 if (connected) {
-                    S3RE_CALL(kReleasePlay, DirectX_CDirectSoundBuffer_Release)(
-                        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
+                    (reinterpret_cast<framework::CDirectSoundBuffer*>(self))->Release();
                 }
             }
             // 0x46fefb: the result built as a copy of the local.

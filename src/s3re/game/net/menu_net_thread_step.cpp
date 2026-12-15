@@ -62,6 +62,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
@@ -100,7 +101,7 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(
     std::uint32_t self, void*, std::uint32_t state,
     std::uint32_t setRequest);  // game/net/menu_net_thread_leave.cpp
 void* __fastcall DirectX_CConnectionShortcut_Assign(
-    void* self, void*,
+    framework::CConnectionShortcut* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
     void* self, void*,
@@ -121,7 +122,6 @@ std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void*,
                                                       std::uint32_t state);  // game/net/menu_net_thread_lists.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(void* self, void*);  // game/net/lobby_client.cpp
 std::uint32_t __fastcall MenuCNetThread_PollSession(std::uintptr_t self, void*);  // game/net/menu_net_thread.cpp
 std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self,
                                                       void*);  // game/net/menu_net_thread_lists.cpp
@@ -295,8 +295,7 @@ Snapshot TakeSnapshot(MenuNetThread& thread, Locals& l) {
         MenuSharedData& shared = SharedOf(thread);
         s.state = shared.net_state;
         s.requested = shared.requested_state;
-        S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(
-            &l.shortcut, nullptr, reinterpret_cast<const framework::CConnectionShortcut*>(shared.shortcut));
+        S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(reinterpret_cast<framework::CConnectionShortcut*>(&l.shortcut), nullptr, reinterpret_cast<const framework::CConnectionShortcut*>(shared.shortcut));
         std::memcpy(l.session.desc, shared.session, sizeof(l.session.desc));
         msvc6::String_AssignSubstr(&l.session.name, nullptr, &shared.session_name, 0, msvc6::detail::Npos());
         s.error_flag = shared.error_flag;
@@ -450,8 +449,8 @@ void UpdateSession(MenuNetThread& thread) {
     __try {
         const MenuSharedData& shared = SharedOf(thread);
         if (shared.online != 0 &&
-            static_cast<std::uint8_t>(S3RE_CALL(kIsLoggedIn, LobbyClient_CLobbyClient_IsLoggedIn)(
-                reinterpret_cast<void*>(static_cast<std::uintptr_t>(shared.lobby_client)), nullptr)) != 0) {
+            static_cast<std::uint8_t>((reinterpret_cast<lobby::LobbyClient*>(shared.lobby_client))->IsLoggedIn()) !=
+                0) {
             S3RE_CALL(kLobbyManagerUpdate, ui::CLobbyManager_Update)(SharedOf(thread).lobby_manager, nullptr, 1);
         }
     } __finally {

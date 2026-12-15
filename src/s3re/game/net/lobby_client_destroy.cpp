@@ -12,6 +12,7 @@
 // calls throws in practice); ours has none.
 
 #include "game/call.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -26,7 +27,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CLobbyClient_Logout(void* self, void*);  // game/net/lobby_client.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void*);                     // game/framework/win32_classes.cpp
 }  // namespace s3re::game
 
@@ -82,7 +82,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(void* self, void* /*ed
     auto* const c = static_cast<LobbyClientParts*>(self);
     c->vtable = vtables::kCLobbyClient;
     if (c->session != 0) {
-        S3RE_CALL(kLogout, LobbyClient_CLobbyClient_Logout)(self, nullptr);
+        (reinterpret_cast<lobby::LobbyClient*>(self))->Logout();
         if (c->session != 0) {
             using DeleteFn = void*(__fastcall*)(std::uint32_t session, void* edx, std::uint32_t flags);
             const auto* const vtable = reinterpret_cast<const DeleteFn*>(

@@ -113,10 +113,10 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
 // ui/menu_drawer_video.cpp
 std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*, const msvc6::String* file);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(std::uintptr_t self, void*);
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 // ui/menu_thread_screens.cpp
-std::uint32_t __fastcall MenuDrawThread_SetActualScreen(std::uintptr_t self, void*, std::uint32_t state,
+std::uint32_t __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
                                                         std::uint32_t screen);
 // ui/prompt_for_cd.cpp
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,

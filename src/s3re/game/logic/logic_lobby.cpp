@@ -207,7 +207,7 @@ std::uint32_t __fastcall GetMemberDword64(void* self, void*);  // framework/fold
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);  // framework/folded_getters.cpp
 msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result);  // ui/game_settings.cpp
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // framework/framework_helpers.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(void* self, void*);  // net/lobby_client.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void*);  // net/lobby_client.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*);  // net/net_player_setup.cpp

@@ -54,6 +54,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "msvc6/string.h"
@@ -97,7 +98,7 @@ std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, voi
 // ui/game_setup_read_controls.cpp
 std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 

@@ -88,19 +88,19 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/,
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(void* self, void* /*edx*/,
+std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(framework::CRegistryKey* self, void* /*edx*/,
                                                         std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(void* self, void* /*edx*/,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* /*edx*/,
                                                        std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_QueryString(void* self, void* /*edx*/, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
                                                         std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Open(void* self, void* /*edx*/, std::uint32_t parent, std::uint32_t subKey,
+std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent, std::uint32_t subKey,
                                                  std::uint32_t sam);                   // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_GetValueCount(void* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(void* self, void* /*edx*/, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_GetValueCount(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
                                                          std::uint32_t index);         // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(void* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Close(void* self, void* /*edx*/);          // framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* /*edx*/);          // framework/win32_registry.cpp
 std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*,
                                                   const msvc6::String* serial);    // framework/game_config_serial.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
@@ -443,7 +443,7 @@ void ReadAll(GameConfig* self, RegistryKey* key) {
     CallThis(S3RE_CALL(kKeyClose, Win32_CRegistryKey_Close), key);
 
     // 3. (0x40f311..0x40f38d)
-    if ((CallThis(S3RE_CALL(kIsValidSerial, GameConfig_IsValidSerial), self, Word(&self->serial)) & 0xFF) == 0) {
+    if ((self->IsValidSerial(reinterpret_cast<const msvc6::String*>(&self->serial)) & 0xFF) == 0) {
         self->serial_unencoded = 1;
         String empty;
         CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &empty, Word(texts::kEmpty.c_str()),

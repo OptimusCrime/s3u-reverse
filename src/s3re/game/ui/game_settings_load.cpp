@@ -411,7 +411,7 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
         ReleaseChunk(file, SaveChunk::Setup1E);
     }
     if (self->multiplayer == 0) {
-        CallThis(S3RE_CALL(kSetupLocalPlayer, GameSettings_SetupLocalPlayer), self, 0, 0);
+        self->SetupLocalPlayer(0, 0);
     }
     return kLoaded;
 }

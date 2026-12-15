@@ -94,7 +94,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);                        // framework/folded_getters.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(void* self, void* /*edx*/,
+std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(framework::CDirectPlay* self, void* /*edx*/,
                                                              std::uint32_t id);  // framework/directx_play.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);     // framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall DirectX_CPlayer_Destroy(void* self, void* /*edx*/);  // framework/directx_play.cpp
@@ -111,7 +111,7 @@ void* __fastcall Win32_CWaitable_Construct(void* self, void* /*edx*/, std::uint3
 std::uint32_t __fastcall DirectX_CLocalPlayer_Destroy(void* self, void*);  // framework/directx_play_players.cpp
 std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* /*edx*/, std::uint32_t handle,
                                                 std::uint32_t owned);          // framework/framework_small.cpp
-std::uint32_t __fastcall DirectX_CPlayer_Clear(void* self, void* /*edx*/);     // framework/framework_helpers.cpp
+std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* /*edx*/);     // framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CWin32Handle_Close(void* self, void* /*edx*/);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(void* self, void* /*edx*/, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);  // framework/win32_synchronize.cpp

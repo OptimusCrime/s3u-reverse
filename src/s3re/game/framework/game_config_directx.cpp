@@ -35,6 +35,7 @@
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_sound.h"
+#include "game/framework/framework_layout.h"
 
 #include <windows.h>
 
@@ -53,9 +54,9 @@ namespace s3re::game {
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(void* self, void* /*edx*/,
                                                            const void* guid);            // framework/directx_input.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(void* self, void* /*edx*/);  // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_Connect(void* self, void* /*edx*/);         // framework/directx_play.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Size(void* self, void* /*edx*/);              // net/lobby_memory_block.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_Disconnect(void* self, void* /*edx*/);      // framework/directx_play.cpp
+std::uint32_t __fastcall DirectX_CDirectPlay_Connect(framework::CDirectPlay* self, void* /*edx*/);         // framework/directx_play.cpp
+std::uint32_t __fastcall Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void* /*edx*/);              // net/lobby_memory_block.cpp
+std::uint32_t __fastcall DirectX_CDirectPlay_Disconnect(framework::CDirectPlay* self, void* /*edx*/);      // framework/directx_play.cpp
 void* __fastcall DirectX_CDirectPlay_Construct(void* self, void* /*edx*/);               // framework/directx_play.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Construct(void* self,
                                                               void* /*edx*/);            // framework/directx_input.cpp

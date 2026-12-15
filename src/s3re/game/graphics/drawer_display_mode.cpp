@@ -34,6 +34,7 @@
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_drawer.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
@@ -137,7 +138,7 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
         CallSlot(self, kSlotReleaseSurfaces, 1);
     }
     SurfaceDesc current;
-    S3RE_CALL(kDDGetDisplayMode, DirectX_CDirectDraw_DDGetDisplayMode)(self, nullptr, &current);
+    (reinterpret_cast<framework::CDirectDraw*>(self))->DDGetDisplayMode(&current);
     GameDebugLog(texts::kOldDisplayMode, current.width, current.height, current.bit_count);
     std::uint32_t result;
     if (current.width == width && current.height == height && current.bit_count == bpp &&

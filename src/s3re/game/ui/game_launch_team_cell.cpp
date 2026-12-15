@@ -33,6 +33,7 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
+#include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -75,7 +76,6 @@ std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 
@@ -177,8 +177,8 @@ std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, con
             }
             Tidy(&first, 1);
         }
-        S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(
-            dialog->drawThread, nullptr, reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
+        (reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
+            ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
         message.Erase(0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {

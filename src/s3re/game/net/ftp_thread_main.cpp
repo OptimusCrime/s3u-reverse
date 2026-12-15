@@ -67,6 +67,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/lobby_frames.h"
 #include "game/tables.h"
@@ -104,17 +105,17 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::Ve
 std::uint32_t __fastcall Win32_CFTPSession_GetFile(void* self, void*, const char* remote, const char* local,
                                                    std::uint32_t failIfExists, std::uint32_t attributes,
                                                    std::uint32_t flags);  // game/framework/win32_internet.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(void* self, void*,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void*,
                                                        std::uint32_t name);  // game/framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Create(
-    void* self, void*, std::uint32_t parent, std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options,
+    framework::CRegistryKey* self, void*, std::uint32_t parent, std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options,
     std::uint32_t sam, std::uint32_t security, std::uint32_t disposition);  // game/framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(void* self,
+std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self,
                                                            void*);  // game/framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetDword(void* self, void*, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void*, std::uint32_t name,
                                                      std::uint32_t value);  // game/framework/win32_registry.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);              // game/framework/folded_getters.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Close(void* self, void*);       // game/framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void*);       // game/framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CInternetConnection_Open(void* self, void*, const char* agent,
                                                         std::uint32_t accessType, const char* proxy,
                                                         const char* proxyBypass,
@@ -133,7 +134,7 @@ std::int32_t __fastcall String_CompareText(const ::s3re::msvc6::String* self, vo
 namespace s3re::game {
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(void* self, void*, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void*, std::uint32_t name,
                                                       ::s3re::msvc6::String value,
                                                       std::uint32_t expand);  // game/framework/win32_registry.cpp
 }  // namespace s3re::game
@@ -558,7 +559,7 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
     String value;
     value.allocator = 0;  // the original's: stack garbage
     CallThis(S3RE_CALL(kFromCharsN, msvc6::String_FromChars), &value, Word(text), kAll);
-    S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(&f.patch, nullptr,
+    S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(reinterpret_cast<framework::CRegistryKey*>(&f.patch), nullptr,
                                                         Word(&g_ftpFileNameValueName.get()), value, 0);
     CallThis(S3RE_CALL(kSetDword, Win32_CRegistryKey_SetDword), &f.patch, Word(&g_ftpInstalledValueName.get()), 0);
     FtpThreadView* const t = f.thread;

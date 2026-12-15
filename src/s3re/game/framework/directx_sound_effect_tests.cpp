@@ -21,6 +21,7 @@
 
 #include "game/framework/directx_sound.h"
 #include "game/framework/directx_sound_layout.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -55,14 +56,14 @@ using MemorySoundFileConstructFn = void*(__fastcall*)(void* self, void* edx, con
 
 void* __fastcall DirectX_CSoundEffect_Construct(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CSoundEffect_Unload(void* self, void* edx);
-void __fastcall DirectX_CSoundEffect_Load(void* self, void* edx, void* file, std::uint32_t unused);
-std::uint32_t __fastcall DirectX_CSoundEffect_Restore(void* self, void* edx);
-std::int32_t __fastcall DirectX_CSoundEffect_Play(void* self, void* edx, std::int32_t volume, std::int32_t pan,
+std::uint32_t __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* edx);
+void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* edx, void* file, std::uint32_t unused);
+std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* self, void* edx);
+std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self, void* edx, std::int32_t volume, std::int32_t pan,
                                                   std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::CSoundEffect* self, void* edx);
 std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectSound_RestoreIfActive(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectSound_RestoreIfActive(framework::CDirectSound* self, void* edx);
 void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(void* self, void* edx, void* dest);
 std::uint32_t __fastcall EffectBufferDict_NewNode(void* self, void* edx, const void* pair, std::uint32_t level);
 std::uint32_t __fastcall EffectBufferDict_DestroyNode(void* self, void* edx, std::uint32_t node,
@@ -104,13 +105,13 @@ struct Functions {
 Functions Ours() {
     return {&DirectX_CSoundEffect_Construct,
             &DirectX_CSoundEffect_Destroy,
-            &DirectX_CSoundEffect_Unload,
-            &DirectX_CSoundEffect_Load,
-            &DirectX_CSoundEffect_Restore,
-            &DirectX_CSoundEffect_Play,
-            &DirectX_CSoundEffect_PurgeStoppedDuplicates,
+            test::AnyFunction(&DirectX_CSoundEffect_Unload),
+            test::AnyFunction(&DirectX_CSoundEffect_Load),
+            test::AnyFunction(&DirectX_CSoundEffect_Restore),
+            test::AnyFunction(&DirectX_CSoundEffect_Play),
+            test::AnyFunction(&DirectX_CSoundEffect_PurgeStoppedDuplicates),
             &DirectX_CSoundEffectBuffer_Restore,
-            &DirectX_CDirectSound_RestoreIfActive,
+            test::AnyFunction(&DirectX_CDirectSound_RestoreIfActive),
             &DirectX_CSoundEffectBuffer_DuplicateInto,
             &EffectBufferDict_NewNode,
             &EffectBufferDict_DestroyNode,
@@ -626,7 +627,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 // Wrong: the duplicate counter counts twice per new duplicate.
 std::int32_t __fastcall WrongPlay(void* self, void* edx, std::int32_t volume, std::int32_t pan, std::uint32_t flags) {
     const std::uint32_t before = g_soundDuplicateCounter;
-    const std::int32_t key = DirectX_CSoundEffect_Play(self, edx, volume, pan, flags);
+    const std::int32_t key = DirectX_CSoundEffect_Play(reinterpret_cast<framework::CSoundEffect*>(self), edx, volume, pan, flags);
     if (g_soundDuplicateCounter != before) {
         g_soundDuplicateCounter = g_soundDuplicateCounter + 1;
     }
@@ -636,7 +637,7 @@ std::int32_t __fastcall WrongPlay(void* self, void* edx, std::int32_t volume, st
 // Wrong: the purge interval is 2,499 ms.
 std::uint32_t __fastcall WrongPurge(void* self, void* edx) {
     static_cast<CSoundEffect*>(self)->lastPurge -= 1;
-    return DirectX_CSoundEffect_PurgeStoppedDuplicates(self, edx);
+    return DirectX_CSoundEffect_PurgeStoppedDuplicates(reinterpret_cast<framework::CSoundEffect*>(self), edx);
 }
 
 }  // namespace

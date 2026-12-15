@@ -63,21 +63,16 @@ std::uint32_t __fastcall AI_SendChangeTransportOrder(const void* player, const v
 std::uint32_t __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
 void __fastcall AI_CEvaLand_AddArea(ai::AiLandEvaluation* self, void*, std::uint32_t area, std::uint32_t player);  // ai/ai_area_events.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void*);  // framework/win32_classes.cpp
-std::uint32_t __fastcall CComputerPlayer_InitAiGlobals(void* self, void*);  // ai/ai_state.cpp
 std::uint32_t __fastcall AI_SetCurrentPlayer(void* player);  // ai/ai_helpers.cpp
 void* __fastcall AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
-void __fastcall CComputerPlayer_AddAgent(void* self, void*, std::uint32_t agentAddress);  // ai/ai_computer_player.cpp
 ai::AiLandEvaluation* __cdecl AI_CEvaLand_Acquire();  // ai/ai_area_records.cpp
 std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid();  // ai/ai_evaland_cells.cpp
 
 namespace {
 
 constexpr std::uintptr_t kCObjectConstruct = 0x00610320;       // Win32::CObject::CObject (thiscall)
-constexpr std::uintptr_t kInitAiGlobals = 0x00551b80;          // CComputerPlayer::InitAiGlobals (thiscall)
-constexpr std::uintptr_t kInit = 0x00550a30;                   // CComputerPlayer::Init (thiscall)
 constexpr std::uintptr_t kSetCurrentPlayer = 0x00551a30;       // AI::SetCurrentPlayer (fastcall)
 constexpr std::uintptr_t kCreateAgent = 0x0056f6d0;            // AI::CreateAgent (fastcall)
-constexpr std::uintptr_t kAddAgent = 0x00551400;               // CComputerPlayer::AddAgent (thiscall)
 constexpr std::uintptr_t kAcquire = 0x00553d30;                // CEvaLand::Acquire (cdecl)
 constexpr std::uintptr_t kAddArea = 0x00555260;                // CEvaLand::AddArea (thiscall)
 constexpr std::uintptr_t kToolSetting10 = 0x0058eb40;          // AI::SendToolSetting10 (fastcall)
@@ -166,12 +161,12 @@ ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void*
     self->vtable = vtables::kCComputerPlayer;
     const auto firstByte = static_cast<std::uint8_t>(first);
     if (firstByte != 0) {
-        S3RE_CALL(kInitAiGlobals, CComputerPlayer_InitAiGlobals)(self, nullptr);
+        self->InitAiGlobals();
     }
     if (g_aiMilitaryResetRequest == 0) {
         g_aiMilitaryResetRequest = firstByte;
     }
-    S3RE_CALL(kInit, CComputerPlayer_Init)(self, nullptr);
+    self->Init();
     return self;
 }
 
@@ -210,7 +205,7 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
         using CreateFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
         const std::uint32_t agent = S3RE_CALL_AS(kCreateAgent, AI_CreateAgent, CreateFn)(upper | g_aiAgentKinds[k]);
         upper = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)) & 0xffff0000u;
-        S3RE_CALL(kAddAgent, CComputerPlayer_AddAgent)(self, nullptr, agent);
+        self->AddAgent(agent);
     }
     self->land_evaluation =
         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL_AS(kAcquire, AI_CEvaLand_Acquire, void*(__cdecl*)())()));

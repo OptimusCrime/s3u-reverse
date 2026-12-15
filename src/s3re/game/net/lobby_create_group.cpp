@@ -112,7 +112,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* sel
         Call(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock, self->lock);
         c.Push(kLockDestroy, &lock);
         if (static_cast<std::uint8_t>(
-                Call(S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost), self)) != 0) {
+                self->IsConnectionLost()) != 0) {
             c.Pop();
             eax = Call(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
             return;

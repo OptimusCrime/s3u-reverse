@@ -73,7 +73,7 @@ namespace s3re::game {
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
                                            const void* other);  // game/framework/misc_helpers.cpp
 ::s3re::game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(
-    void* self, void*);  // game/framework/directx_netsession.cpp
+    framework::CConnectionShortcut* self, void*);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(
     void* self, void*, std::uint32_t id);  // game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self,

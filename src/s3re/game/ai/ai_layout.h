@@ -249,6 +249,39 @@ struct ComputerPlayer {
     std::uint32_t land_evaluation;                     // 0x774 AiLandEvaluation* (CEvaLand::Acquire 0x553d30, stored by CComputerPlayer::Init 0x550a30; ECX of 0x5547a0 / 0x554980)
     std::uint32_t data;                                // 0x778 AiPlayerData* (the current node of that list)
     std::uint32_t area;                                // 0x77c the current node's economy area (node word +8; a tile area id, 0x551a70)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t ActivateNote(std::uint32_t id);
+    std::uint32_t AddActiveNote(std::uint32_t id);
+    void AddAgent(std::uint32_t agentAddress);
+    std::uint32_t AddNote(std::uint32_t noteAddress, std::uint32_t parent, std::uint32_t requesterAddress);
+    std::uint32_t AddNoteUnder(std::uint32_t note, std::uint32_t parentAddress, std::uint32_t requester);
+    std::uint32_t AddPendingNote(std::uint32_t id);
+    std::uint32_t AddRootNote(std::uint32_t id);
+    std::uint32_t DeactivateNote(std::uint32_t id);
+    void DeleteAgent(std::uint32_t agentAddress);
+    void DeleteDoomedNotes();
+    std::uint32_t DeleteNote(std::uint32_t id);
+    void* DeletingDestroy(std::uint32_t flags);
+    void DispatchNote(std::uint32_t noteAddress);
+    void DispatchPendingNotes();
+    std::uint32_t DoomNote(std::uint32_t id);
+    std::uint32_t DoomNoteId(std::uint32_t id);
+    void Init();
+    std::uint32_t InitAiGlobals();
+    void RaiseBuildPriorities();
+    std::uint32_t RemoveActiveNote(std::uint32_t id);
+    std::uint32_t RemoveDoomedNote(std::uint32_t id);
+    std::uint32_t RemovePendingNote(std::uint32_t id);
+    std::uint32_t RemoveRootNote(std::uint32_t id);
+    void RunAgents();
+    void Shutdown();
+    void StartBestBuilding();
+    void Step();
+    void UpdateBlackboard();
+    void WorkOnNextActiveNote();
+    void WorkOnNote(std::uint32_t noteAddress);
+    // </generated methods>
 };
 static_assert(offsetof(ComputerPlayer, root_notes) == 0x004);
 static_assert(offsetof(ComputerPlayer, root_note_count) == 0x0cc);
@@ -967,3 +1000,4 @@ static_assert(sizeof(AiAreaNode) == 0x744);
 #include "game/ai/ai_land_evaluation_methods.h"
 #include "game/ai/ai_group_orders_methods.h"
 #include "game/ai/ai_command_sender_methods.h"
+#include "game/ai/computer_player_methods.h"

@@ -299,8 +299,8 @@ struct SurfaceDesc {
 // the version goes to +0x10.
 void CreateWithOwner(CSurface* surface, SurfaceDesc& desc) {
     CSimpleSurface& simple = surface->simple;
-    simple.version = S3RE_CALL(0x005bec80, DirectX_CDirectDraw_DDCreateSurface)(simple.owner, nullptr, desc.words,
-                                                                                &simple.createdInterface);
+    simple.version = (reinterpret_cast<framework::CDirectDraw*>(simple.owner))
+                         ->DDCreateSurface(desc.words, &simple.createdInterface);
 }
 
 // A non-zero pixel format goes into the description (DDSD_PIXELFORMAT).
@@ -343,7 +343,7 @@ std::uint32_t __fastcall DirectX_CDirectDraw_Destroy(void* self, void* /*edx*/) 
     CDirectDraw* const draw = AsDirectDraw(self);
     draw->vtable = vtables::kCDirectDraw;
     if (draw->directDraw != nullptr) {
-        S3RE_CALL(0x005bec50, DirectX_CDirectDraw_Disconnect)(self, nullptr);
+        (reinterpret_cast<framework::CDirectDraw*>(self))->Disconnect();
     }
     return S3RE_CALL_AS(kCObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
 }
@@ -388,8 +388,8 @@ S3RE_HOOK(0x005bec00, DirectX_CDirectDraw_Connect, decltype(&DirectX_CDirectDraw
 
 // Purpose: Creates the DirectDraw object (through COM) and initializes it
 // for a device (null: the primary display driver).
-std::uint32_t __fastcall DirectX_CDirectDraw_Connect(void* self, void* /*edx*/, const void* device) {
-    CDirectDraw* const draw = AsDirectDraw(self);
+std::uint32_t __fastcall DirectX_CDirectDraw_Connect(framework::CDirectDraw* self, void* /*edx*/, const void* device) {
+    CDirectDraw* const draw = self;
     std::int32_t hr = g_importCoCreateInstance.get()(&g_clsidDirectDraw, nullptr, kAllContexts, &g_iidDirectDraw2,
                                                      &draw->directDraw);
     ThrowIfDDFailed(hr, texts::kDDConnect1.c_str());
@@ -404,8 +404,8 @@ S3RE_HOOK(0x005bec50, DirectX_CDirectDraw_Disconnect, decltype(&DirectX_CDirectD
 
 // Purpose: Releases the surfaces and palettes (through the virtual slots)
 // and then the DirectDraw object, if this wrapper owns it.
-std::uint32_t __fastcall DirectX_CDirectDraw_Disconnect(void* self, void* /*edx*/) {
-    CDirectDraw* const draw = AsDirectDraw(self);
+std::uint32_t __fastcall DirectX_CDirectDraw_Disconnect(framework::CDirectDraw* self, void* /*edx*/) {
+    CDirectDraw* const draw = self;
     Method<ThisArgFn>(self, kSlotReleaseSurfaces)(self, nullptr, 0);
     std::uint32_t eax = Method<ThisArgFn>(self, kSlotReleasePalettes)(self, nullptr, 0);
     // The original tests the flag in AL, so EAX keeps slot 6's upper bytes.
@@ -424,8 +424,8 @@ S3RE_HOOK(0x005bec80, DirectX_CDirectDraw_DDCreateSurface, decltype(&DirectX_CDi
 // Purpose: Creates a DirectDraw surface from a description and returns it
 // as an IDirectDrawSurface3 if the driver has that interface (version 3),
 // else as the plain IDirectDrawSurface (version 1).
-std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(void* self, void* /*edx*/, void* desc, void** out) {
-    void* const directDraw = AsDirectDraw(self)->directDraw;
+std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(framework::CDirectDraw* self, void* /*edx*/, void* desc, void** out) {
+    void* const directDraw = self->directDraw;
     // Out locals as the original's stack slots start (file comment).
     void* created = desc;
     void* surface = self;
@@ -451,9 +451,9 @@ S3RE_HOOK(0x005bed10, DirectX_CDirectDraw_DDEnumDisplayModes, decltype(&DirectX_
 
 // Purpose: Lists the display modes of the device (the game collects them
 // for the resolution check).
-std::uint32_t __fastcall DirectX_CDirectDraw_DDEnumDisplayModes(void* self, void* /*edx*/, std::uint32_t flags,
+std::uint32_t __fastcall DirectX_CDirectDraw_DDEnumDisplayModes(framework::CDirectDraw* self, void* /*edx*/, std::uint32_t flags,
                                                                 void* desc, void* context, void* callback) {
-    void* const directDraw = AsDirectDraw(self)->directDraw;
+    void* const directDraw = self->directDraw;
     const std::int32_t hr = Method<ComFourFn>(directDraw, kDDEnumDisplayModes)(directDraw, AsConst(flags), desc,
                                                                               context, callback);
     ThrowIfDDFailed(hr, texts::kDDEnumDisplayModes.c_str());
@@ -466,8 +466,8 @@ S3RE_HOOK(0x005bed50, DirectX_CDirectDraw_DDRestoreDisplayMode,
 
 // Purpose: Restores the desktop's display mode (when the game leaves full
 // screen).
-std::uint32_t __fastcall DirectX_CDirectDraw_DDRestoreDisplayMode(void* self, void* /*edx*/) {
-    void* const directDraw = AsDirectDraw(self)->directDraw;
+std::uint32_t __fastcall DirectX_CDirectDraw_DDRestoreDisplayMode(framework::CDirectDraw* self, void* /*edx*/) {
+    void* const directDraw = self->directDraw;
     ThrowIfDDFailed(ComCall(directDraw, kDDRestoreDisplayMode), texts::kDDRestoreDisplayMode.c_str());
     return 0;
 }
@@ -477,10 +477,10 @@ S3RE_HOOK(0x005bed70, DirectX_CDirectDraw_DDGetDisplayMode, decltype(&DirectX_CD
 
 // Purpose: Reads the current display mode (size, pixel format, refresh
 // rate) into a surface description.
-std::uint32_t __fastcall DirectX_CDirectDraw_DDGetDisplayMode(void* self, void* /*edx*/, void* desc) {
+std::uint32_t __fastcall DirectX_CDirectDraw_DDGetDisplayMode(framework::CDirectDraw* self, void* /*edx*/, void* desc) {
     std::memset(desc, 0, kSurfaceDescBytes);
     static_cast<std::uint32_t*>(desc)[kDescSize] = kSurfaceDescBytes;
-    void* const directDraw = AsDirectDraw(self)->directDraw;
+    void* const directDraw = self->directDraw;
     const std::int32_t hr = Method<ComPtrFn>(directDraw, kDDGetDisplayMode)(directDraw, desc);
     ThrowIfDDFailed(hr, texts::kDDGetDisplayMode.c_str());
     return 0;
@@ -490,12 +490,12 @@ S3RE_HOOK(0x005bedb0, DirectX_CDirectDraw_DDGetCaps, decltype(&DirectX_CDirectDr
           Original_DirectX_CDirectDraw_DDGetCaps, DirectX_CDirectDraw_DDGetCaps);
 
 // Purpose: Reads the capabilities of the driver and of the emulation layer.
-std::uint32_t __fastcall DirectX_CDirectDraw_DDGetCaps(void* self, void* /*edx*/, void* driverCaps, void* helCaps) {
+std::uint32_t __fastcall DirectX_CDirectDraw_DDGetCaps(framework::CDirectDraw* self, void* /*edx*/, void* driverCaps, void* helCaps) {
     std::memset(driverCaps, 0, kCapsZeroBytes);
     std::memset(helCaps, 0, kCapsZeroBytes);
     static_cast<std::uint32_t*>(driverCaps)[0] = kCapsSize;
     static_cast<std::uint32_t*>(helCaps)[0] = kCapsSize;
-    void* const directDraw = AsDirectDraw(self)->directDraw;
+    void* const directDraw = self->directDraw;
     const std::int32_t hr = Method<ComTwoFn>(directDraw, kDDGetCaps)(directDraw, driverCaps, helCaps);
     ThrowIfDDFailed(hr, texts::kDDGetCaps.c_str());
     return 0;
@@ -507,9 +507,9 @@ S3RE_HOOK(0x005bee00, DirectX_CDirectDraw_DDWaitForVerticalBlank,
 
 // Purpose: Waits for the monitor's vertical blank (before presenting a
 // frame).
-std::uint32_t __fastcall DirectX_CDirectDraw_DDWaitForVerticalBlank(void* self, void* /*edx*/, std::uint32_t flags,
+std::uint32_t __fastcall DirectX_CDirectDraw_DDWaitForVerticalBlank(framework::CDirectDraw* self, void* /*edx*/, std::uint32_t flags,
                                                                     void* event) {
-    void* const directDraw = AsDirectDraw(self)->directDraw;
+    void* const directDraw = self->directDraw;
     const std::int32_t hr = Method<ComTwoFn>(directDraw, kDDWaitForVerticalBlank)(directDraw, AsConst(flags), event);
     ThrowIfDDFailed(hr, texts::kDDWaitForVerticalBlank.c_str());
     return 0;
@@ -521,7 +521,7 @@ S3RE_HOOK(0x005bee30, DirectX_CDirectDraw_RestoreSurfaces, decltype(&DirectX_CDi
 // Purpose: Called when a surface was lost (e.g. after Alt+Tab): restores
 // every surface if the game is the active application, otherwise throws
 // "not active" (the draw thread waits until it is activated again).
-std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(void* self, void* /*edx*/) {
+std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(framework::CDirectDraw* self, void* /*edx*/) {
     void* const application =
         AsPointer(S3RE_CALL_AS(kGetApplication, DirectX_GetApplication, ThisFn)(nullptr, nullptr));
     if ((S3RE_CALL_AS(kApplicationIsActive, DirectX_CApplication_IsActive, ThisFn)(application, nullptr) & 0xff) == 0) {
@@ -1008,10 +1008,10 @@ S3RE_HOOK(0x005bfaf0, DirectX_COffscreenSurface_Create, decltype(&DirectX_COffsc
           Original_DirectX_COffscreenSurface_Create, DirectX_COffscreenSurface_Create);
 
 // Purpose: Creates the off-screen surface with the given size.
-std::uint32_t __fastcall DirectX_COffscreenSurface_Create(void* self, void* /*edx*/, std::uint32_t width,
+std::uint32_t __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, void* /*edx*/, std::uint32_t width,
                                                           std::uint32_t height) {
     const std::uint32_t result = CreateSized(AsSurface(self), width, height, kCapsOffscreenPlain);
-    static_cast<COffscreenSurface*>(self)->contentsValid = 1;
+    reinterpret_cast<COffscreenSurface*>(self)->contentsValid = 1;
     return result;
 }
 
@@ -1020,11 +1020,11 @@ S3RE_HOOK(0x005bfb80, DirectX_COffscreenSurface_RestoreIfLost, decltype(&DirectX
 
 // Purpose: Restores a lost off-screen surface and marks its contents as
 // gone, so the game redraws them.
-std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(void* self, void* /*edx*/) {
+std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self, void* /*edx*/) {
     const std::uint32_t restored =
         S3RE_CALL_AS(kSurfaceRestoreIfLost, DirectX_CSurface_RestoreIfLost, ThisFn)(self, nullptr);
     if (restored == 1) {
-        static_cast<COffscreenSurface*>(self)->contentsValid = 0;
+        reinterpret_cast<COffscreenSurface*>(self)->contentsValid = 0;
     }
     return restored;
 }

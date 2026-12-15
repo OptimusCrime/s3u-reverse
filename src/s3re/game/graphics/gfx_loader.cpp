@@ -129,8 +129,8 @@ void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int3
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // logic/draw_data.cpp
 std::uint32_t __fastcall Win32_CFile_Open(void* self, void*, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
 std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFileMapping_Create(void* self, void*, void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFileMapping_MapView(void* self, void*, std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);  // framework/win32_mapping.cpp
+std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void*, void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);  // framework/win32_mapping.cpp
+std::uint32_t __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void*, std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);  // framework/win32_mapping.cpp
 void __fastcall SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c, std::uint32_t method);  // graphics/gfx_spans.cpp
 
 // win32_classes.cpp

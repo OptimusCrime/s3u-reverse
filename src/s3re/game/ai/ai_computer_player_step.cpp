@@ -53,12 +53,9 @@ using namespace ai;
 std::uint32_t __fastcall AI_SetCurrentPlayer(void* player);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_DiscountExploitedResources(std::uint32_t player);  // ai/ai_evaland_cells.cpp
 std::uint32_t __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);  // ai/ai_building_orders.cpp
-void __fastcall CComputerPlayer_UpdateBlackboard(void* self, void*);  // ai/ai_computer_player.cpp
-void __fastcall CComputerPlayer_StartBestBuilding(void* self, void*);  // ai/ai_computer_player.cpp
 void __fastcall AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
 void __fastcall COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_area_events.cpp
 std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiPlayerData* data);  // ai/ai_site_queries.cpp
-void __fastcall CComputerPlayer_RaiseBuildPriorities(void* self, void*);  // ai/ai_computer_player.cpp
 
 namespace {
 
@@ -178,8 +175,8 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         S3RE_CALL_AS(kSetForestersWorking, AI_SetForestersWorking, WordsFn)(&area, &player);
         return;
     }
-    S3RE_CALL(kUpdateBlackboard, CComputerPlayer_UpdateBlackboard)(self, nullptr);
-    S3RE_CALL(kStartBestBuilding, CComputerPlayer_StartBestBuilding)(self, nullptr);
+    self->UpdateBlackboard();
+    self->StartBestBuilding();
     ++self->timer27c;
     if (self->timer27c > self->player + kEconomyPeriod) {
         // 0x55117e
@@ -191,7 +188,7 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         using BasicEconomyFn = std::uint32_t(__fastcall*)(const std::uint32_t* player, void* edx, std::uint32_t data);
         S3RE_CALL_AS(kCheckBasicEconomy, AI_CheckBasicEconomy, BasicEconomyFn)(&player, nullptr, self->data);
     }
-    S3RE_CALL(kRaiseBuildPriorities, CComputerPlayer_RaiseBuildPriorities)(self, nullptr);
+    self->RaiseBuildPriorities();
     ++reinterpret_cast<AiPlayerData*>(self->data)->steps_since_expansion;
 }
 

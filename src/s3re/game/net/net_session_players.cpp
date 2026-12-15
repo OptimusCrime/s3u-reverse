@@ -24,6 +24,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
@@ -39,10 +40,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(
-    void* self, void*, std::uint32_t id);  // game/framework/directx_netsession_game.cpp
-std::uint32_t __fastcall DirectX_CGameNetSession_OnDestroyPlayer(
-    void* self, void*, const std::uint32_t* message);  // game/framework/directx_netsession_game.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
@@ -103,8 +100,7 @@ std::uint32_t GetPlayerGuarded(std::uintptr_t self, std::uint32_t id) {
     std::uint32_t player = 0;
     msvc6::CatchAllCleanUpRethrow(
         [&] {
-            player = S3RE_CALL(kGetPlayer, DirectX_CGameNetSession_GetPlayer)(
-                reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, id);
+            player = (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id);
         },
         [] { S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLog0Fn)(texts::kLobGetPlayerFromId5.c_str()); });
     return player;
@@ -141,9 +137,9 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(std::uintptr_t self, void*, 
                 ->DestroyPlayer(index, (has & 0xffffff00u) | session->closed);
         }
     }
-    S3RE_CALL(kBaseOnDeletePlayer, DirectX_CGameNetSession_OnDestroyPlayer)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr,
-        reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(player))));
+    (reinterpret_cast<framework::CGameNetSession*>(self))
+        ->OnDestroyPlayer(
+            reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(player))));
     const std::uintptr_t sync = reinterpret_cast<std::uintptr_t>(&session->sync_list);
     const std::uint32_t key = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&session->sync_list.key));
     session->sync_list.key = leaving->id;

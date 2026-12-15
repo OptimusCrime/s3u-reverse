@@ -26,6 +26,7 @@
 // read (the empty allocator).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -51,7 +52,6 @@ SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);
 namespace s3re::game {
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Size(void* self, void*);              // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);        // game/net/lobby_group.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);          // game/net/lobby_group.cpp
 std::uint32_t __fastcall CNetSession_CloseSession(std::uintptr_t self,
@@ -203,9 +203,8 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
             Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
     __try {
         auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
-        if (shared->online != 0 && S3RE_CALL(kManagerState, Lobby_MemoryBlock_Size)(
-                                       reinterpret_cast<void*>(static_cast<std::uintptr_t>(shared->lobby_manager)),
-                                       nullptr) == kManagerInGame) {
+        if (shared->online != 0 &&
+            (reinterpret_cast<framework::CMemoryBlock*>(shared->lobby_manager))->Size() == kManagerInGame) {
             msvc6::String text{};
             reinterpret_cast<msvc6::String*>(&text)->Tidy(0);
             const char* const empty = texts::kEmpty.c_str();

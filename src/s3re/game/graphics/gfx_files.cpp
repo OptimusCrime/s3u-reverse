@@ -19,6 +19,7 @@
 //   type's (0 for every type Windows returns).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
@@ -38,13 +39,11 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CFileMapping_UnmapView(void* self, void*, std::uint32_t view);  // framework/win32_mapping.cpp
 
 namespace {
 
 using gfx::CGraphicsData;
 
-constexpr std::uintptr_t kUnmapView = 0x0061aa40;
 // Win32::CFileMapping's virtual slot 1.
 constexpr std::uint32_t kMappingCloseSlot = 1;
 
@@ -73,7 +72,7 @@ void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
         for (std::size_t group = 0; group < gfx::kGroups; ++group) {
             if (gfx->views[group] != 0) {
                 void* const mapping = reinterpret_cast<void*>(gfx->mappings[group]);
-                S3RE_CALL(kUnmapView, Win32_CFileMapping_UnmapView)(mapping, nullptr, gfx->views[group]);
+                (reinterpret_cast<framework::CFileMapping*>(mapping))->UnmapView(gfx->views[group]);
                 // Read again: the mapping pointer after the call, as the original.
                 void* const again = reinterpret_cast<void*>(gfx->mappings[group]);
                 const auto* const vtable = *static_cast<const std::uint32_t* const*>(again);

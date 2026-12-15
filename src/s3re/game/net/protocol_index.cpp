@@ -86,10 +86,6 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(void* self, void* edx, std::u
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
     void* self, void*, std::uint32_t key, std::uint32_t messageId);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Copy(void* self, void*,
-                                                const void* other);  // game/net/lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Assign(void* self, void*,
-                                                  std::uint32_t other);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);    // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -445,13 +441,11 @@ std::uint32_t __fastcall Lobby_AssignTemporaryMessageBlock(void* /*self*/, void*
 // Purpose: The same for a by-value lobby message (CLMGeneric).
 std::uint32_t __fastcall Lobby_AssignTemporaryGeneric(void* /*self*/, void* /*edx*/, GenericValue value) {
     std::uint32_t copy[5];
-    S3RE_CALL(kMemoryBlockCopy, Lobby_MemoryBlock_Copy)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(copy) + kGenericBlockOffset)), nullptr,
-        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Address(&value) + kGenericBlockOffset)));
+    (reinterpret_cast<framework::CMemoryBlock*>(Address(copy) + kGenericBlockOffset))
+        ->Copy(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Address(&value) + kGenericBlockOffset)));
     copy[0] = vtables::kCLMGeneric;
-    S3RE_CALL(kMemoryBlockAssign, Lobby_MemoryBlock_Assign)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(copy) + kGenericBlockOffset)), nullptr,
-        Address(copy) + kGenericBlockOffset);
+    (reinterpret_cast<framework::CMemoryBlock*>(Address(copy) + kGenericBlockOffset))
+        ->Assign(Address(copy) + kGenericBlockOffset);
     S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(copy, nullptr);
     return S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&value, nullptr);
 }

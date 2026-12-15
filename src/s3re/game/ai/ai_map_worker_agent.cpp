@@ -94,7 +94,6 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_Construct(void* self, void*);  // ai/a
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Init(void* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_NOTE_Construct(void* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall CComputerPlayer_AddNote(void* self, void*, std::uint32_t noteAddress, std::uint32_t parent, std::uint32_t requesterAddress);  // ai/ai_computer_player.cpp
 std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
 std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
 void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
@@ -365,8 +364,7 @@ void OrderBuilding(const BuildOrderRule& rule, std::uint32_t type, SiteFn siteAf
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNotePtr.c_str(), texts::kMapWorkerSourceFile.c_str(),
                                                      rule.line);
     }
-    S3RE_CALL(kAddNote, CComputerPlayer_AddNote)(g_aiPlayer, nullptr, reinterpret_cast<std::uint32_t>(note), kRootNote,
-                                      kNoRequester);
+    g_aiPlayer.get()->AddNote(reinterpret_cast<std::uint32_t>(note), kRootNote, kNoRequester);
 }
 
 void OrderAt(const BuildOrderRule& rule, Site site) {

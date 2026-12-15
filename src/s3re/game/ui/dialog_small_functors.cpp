@@ -62,6 +62,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
@@ -93,7 +94,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/lobby_client.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_ClosePrivateChat(void* self, void*, std::uint32_t a0);
+std::uint32_t __fastcall LobbyClient_CLobbyClient_ClosePrivateChat(lobby::LobbyClient* self, void*, std::uint32_t a0);
 // net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(void* self, void*, std::uint32_t id);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);

@@ -260,7 +260,7 @@ std::uint32_t __fastcall CDrawer_SetMouseCursor(CDrawer* self, void* /*edx*/, st
 // Purpose: after the surfaces were lost (e.g. the game was switched away
 // from), restores them and draws the current cursor again.
 std::uint32_t __fastcall CDrawer_RestoreSurfaces(CDrawer* self, void* /*edx*/) {
-    S3RE_CALL(kGameDrawerRestoreSurfaces, DirectX_CGameDrawer_RestoreSurfaces)(self, nullptr);
+    (reinterpret_cast<framework::CGameDrawer*>(self))->RestoreSurfaces();
     const std::int32_t cursor = self->cursor_id;
     if (cursor == kNoCursor) {
         return static_cast<std::uint32_t>(cursor);
@@ -278,7 +278,7 @@ std::uint32_t __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* /*edx*/, s
         reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[0])(object, nullptr, 1);
     }
     self->text_surface = nullptr;
-    std::uint32_t result = S3RE_CALL(kGameDrawerReleaseSurfaces, DirectX_CGameDrawer_ReleaseSurfaces)(self, nullptr, keepGraphics);
+    std::uint32_t result = (reinterpret_cast<framework::CGameDrawer*>(self))->ReleaseSurfaces(keepGraphics);
     self->surface_5f6cc = nullptr;
     self->draw_surface = nullptr;
     self->back_surface = nullptr;

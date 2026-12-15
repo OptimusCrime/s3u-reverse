@@ -26,6 +26,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
@@ -75,7 +76,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 void WaitForVerticalBlank(CDrawer* self) {
     void* caught = nullptr;
     __try {
-        S3RE_CALL(kWaitForVerticalBlank, DirectX_CDirectDraw_DDWaitForVerticalBlank)(self, nullptr, kWaitBlankBegin, 0);
+        (reinterpret_cast<framework::CDirectDraw*>(self))->DDWaitForVerticalBlank(kWaitBlankBegin, 0);
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
         g_config->bytes58[kVsyncEnabled] = 0;

@@ -59,9 +59,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_MemoryBlock_Size(void* self, void*);  // game/net/lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Assign(void* self, void*,
-                                                  std::uint32_t other);       // game/framework/framework_small.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);         // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
     void* self, void*, std::uint32_t other);  // game/net/protocol_lists.cpp
@@ -101,8 +98,6 @@ namespace {
 using framework::CLMGeneric;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kBlockSize = 0x00601270;          // CMemoryBlock::Size
-constexpr std::uintptr_t kBlockAssign = 0x00600e80;        // CMemoryBlock::operator=
 constexpr std::uintptr_t kGenericDestroy = 0x00602190;     // ~CLMGeneric
 constexpr std::uintptr_t kVectorConstruct = 0x0060a070;    // WCVectorBase<CLMGeneric>(capacity, grow)
 constexpr std::uintptr_t kVectorInsertAt = 0x0060a420;     // insertAt(index, const CLMGeneric*)
@@ -132,7 +127,7 @@ void* Ptr(std::uint32_t p) {
 }
 
 std::uint32_t BlockSize(void* block) {
-    return S3RE_CALL(kBlockSize, Lobby_MemoryBlock_Size)(block, nullptr);
+    return (reinterpret_cast<framework::CMemoryBlock*>(block))->Size();
 }
 
 std::uint32_t BlockCheckedAt(void* block, std::uint32_t index) {
@@ -174,7 +169,7 @@ std::uint32_t TakeMessage(void* block, CLMGeneric* message, VectorBase* list, st
     temporary.ConstructFromData(Ptr(at), 0,
                                                                     BlockSize(block) - pos);
     __try {
-        S3RE_CALL(kBlockAssign, Lobby_MemoryBlock_Assign)(&message->block, nullptr, Word(&temporary.block));
+        (reinterpret_cast<framework::CMemoryBlock*>(&message->block))->Assign(Word(&temporary.block));
     } __finally {
         S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&temporary, nullptr);
     }

@@ -444,7 +444,7 @@ std::uint32_t __fastcall WrongLock(void* self, void* edx, void* rect, void* desc
 
 // Wrong: the version is always 3.
 std::uint32_t __fastcall WrongCreateSurface(void* self, void* edx, void* desc, void** out) {
-    DirectX_CDirectDraw_DDCreateSurface(self, edx, desc, out);
+    DirectX_CDirectDraw_DDCreateSurface(reinterpret_cast<framework::CDirectDraw*>(self), edx, desc, out);
     return 3;
 }
 

@@ -112,27 +112,27 @@ int LogAndPass(const GameText& text) {
 using SizeFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using OneArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using ObjArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* other);
-using AppendBytesFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* p, std::uint32_t n);
-using AtFn = std::uint8_t*(__fastcall*)(void* self, void* edx, std::uint32_t index);
+using AppendBytesFn = std::uint32_t(__fastcall*)(framework::CMemoryBlock* self, void* edx, const void* p, std::uint32_t n);
+using AtFn = std::uint8_t*(__fastcall*)(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
 
-std::uint32_t __fastcall Lobby_MemoryBlock_Size(void* self, void* edx);
-std::uint32_t __fastcall Lobby_MemoryBlock_Reserve(void* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall Lobby_MemoryBlock_Append(void* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(void* self, void* edx, const void* p, std::uint32_t n);
-std::uint8_t* __fastcall Lobby_MemoryBlock_At(void* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall Lobby_MemoryBlock_Equal(void* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_MemoryBlock_Copy(void* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void* edx);
+std::uint32_t __fastcall Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, void* edx, const void* p, std::uint32_t n);
+std::uint8_t* __fastcall Lobby_MemoryBlock_At(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
+std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const void* other);
 std::uint32_t __fastcall Lobby_MemoryBlock_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t header);
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* edx, const void* other);
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* edx);
 
-S3RE_HOOK(0x00601270, Lobby_MemoryBlock_Size, SizeFn, Original_Lobby_MemoryBlock_Size, Lobby_MemoryBlock_Size);
+S3RE_HOOK(0x00601270, Lobby_MemoryBlock_Size, decltype(&Lobby_MemoryBlock_Size), Original_Lobby_MemoryBlock_Size, Lobby_MemoryBlock_Size);
 
 // Purpose: The number of bytes in a protocol buffer.
-std::uint32_t __fastcall Lobby_MemoryBlock_Size(void* self, void* /*edx*/) {
-    return Block(self)->used;
+std::uint32_t __fastcall Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void* /*edx*/) {
+    return self->used;
 }
 
 namespace {
@@ -162,7 +162,7 @@ void Reserve(void* self, std::uint32_t n) {
 
 void AppendBytes(void* self, const void* p, std::uint32_t n) {
     if (n != 0) {
-        Lobby_MemoryBlock_Reserve(self, nullptr, Block(self)->used + n);
+        Lobby_MemoryBlock_Reserve(reinterpret_cast<framework::CMemoryBlock*>(self), nullptr, Block(self)->used + n);
         std::memcpy(Block(self)->data + Block(self)->used, p, n);
         Block(self)->used += n;
     }
@@ -170,12 +170,12 @@ void AppendBytes(void* self, const void* p, std::uint32_t n) {
 
 }  // namespace
 
-S3RE_HOOK(0x00601280, Lobby_MemoryBlock_Reserve, OneArgFn, Original_Lobby_MemoryBlock_Reserve,
+S3RE_HOOK(0x00601280, Lobby_MemoryBlock_Reserve, decltype(&Lobby_MemoryBlock_Reserve), Original_Lobby_MemoryBlock_Reserve,
           Lobby_MemoryBlock_Reserve);
 
 // Purpose: Makes a protocol buffer big enough for n bytes (moving the data
 // to a new block), or frees it for 0.
-std::uint32_t __fastcall Lobby_MemoryBlock_Reserve(void* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t __fastcall Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t n) {
     __try {
         Reserve(self, n);
     } __finally {
@@ -186,25 +186,25 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Reserve(void* self, void* /*edx*/, st
     return 0;
 }
 
-S3RE_HOOK(0x00601170, Lobby_MemoryBlock_Append, ObjArgFn, Original_Lobby_MemoryBlock_Append,
+S3RE_HOOK(0x00601170, Lobby_MemoryBlock_Append, decltype(&Lobby_MemoryBlock_Append), Original_Lobby_MemoryBlock_Append,
           Lobby_MemoryBlock_Append);
 
 // Purpose: Appends the bytes of another protocol buffer.
-std::uint32_t __fastcall Lobby_MemoryBlock_Append(void* self, void* /*edx*/, const void* other) {
+std::uint32_t __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* /*edx*/, const void* other) {
     const std::uint32_t n = Block(other)->used;
     if (n != 0) {
-        Lobby_MemoryBlock_Reserve(self, nullptr, Block(self)->used + n);
-        std::memcpy(Block(self)->data + Block(self)->used, Block(other)->data, n);
-        Block(self)->used += n;
+        Lobby_MemoryBlock_Reserve(self, nullptr, self->used + n);
+        std::memcpy(self->data + self->used, Block(other)->data, n);
+        self->used += n;
     }
     return 0;
 }
 
-S3RE_HOOK(0x006011c0, Lobby_MemoryBlock_AppendBytes, AppendBytesFn, Original_Lobby_MemoryBlock_AppendBytes,
+S3RE_HOOK(0x006011c0, Lobby_MemoryBlock_AppendBytes, decltype(&Lobby_MemoryBlock_AppendBytes), Original_Lobby_MemoryBlock_AppendBytes,
           Lobby_MemoryBlock_AppendBytes);
 
 // Purpose: Appends n bytes to a protocol buffer (building a message).
-std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(void* self, void* /*edx*/, const void* p, std::uint32_t n) {
+std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, void* /*edx*/, const void* p, std::uint32_t n) {
     __try {
         AppendBytes(self, p, n);
     } __finally {
@@ -215,42 +215,42 @@ std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(void* self, void* /*edx*/
     return 0;
 }
 
-S3RE_HOOK(0x00600ee0, Lobby_MemoryBlock_At, AtFn, Original_Lobby_MemoryBlock_At, Lobby_MemoryBlock_At);
+S3RE_HOOK(0x00600ee0, Lobby_MemoryBlock_At, decltype(&Lobby_MemoryBlock_At), Original_Lobby_MemoryBlock_At, Lobby_MemoryBlock_At);
 
 // Purpose: The address of byte `index` of a protocol buffer; writing just
 // past the end grows it by one byte.
-std::uint8_t* __fastcall Lobby_MemoryBlock_At(void* self, void* /*edx*/, std::uint32_t index) {
-    const std::uint32_t used = Block(self)->used;
+std::uint8_t* __fastcall Lobby_MemoryBlock_At(framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t index) {
+    const std::uint32_t used = self->used;
     if (index == used) {
         Lobby_MemoryBlock_Reserve(self, nullptr, used + 1);
-        Block(self)->used = used + 1;
+        self->used = used + 1;
     }
-    return Block(self)->data + index;
+    return self->data + index;
 }
 
-S3RE_HOOK(0x00600ea0, Lobby_MemoryBlock_Equal, ObjArgFn, Original_Lobby_MemoryBlock_Equal, Lobby_MemoryBlock_Equal);
+S3RE_HOOK(0x00600ea0, Lobby_MemoryBlock_Equal, decltype(&Lobby_MemoryBlock_Equal), Original_Lobby_MemoryBlock_Equal, Lobby_MemoryBlock_Equal);
 
 // Purpose: Compares two protocol buffers byte by byte (e.g. two messages).
-std::uint32_t __fastcall Lobby_MemoryBlock_Equal(void* self, void* /*edx*/, const void* other) {
+std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* /*edx*/, const void* other) {
     const auto thisBits = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)) & 0xFFFFFF00u;
-    const std::uint32_t n = Block(self)->used;
+    const std::uint32_t n = self->used;
     if (n != Block(other)->used) {
         return thisBits;
     }
     if (n == 0) {
         return thisBits | 1;
     }
-    return std::memcmp(Block(self)->data, Block(other)->data, n) == 0 ? 1 : 0;
+    return std::memcmp(self->data, Block(other)->data, n) == 0 ? 1 : 0;
 }
 
-S3RE_HOOK(0x00600e40, Lobby_MemoryBlock_Copy, ObjArgFn, Original_Lobby_MemoryBlock_Copy, Lobby_MemoryBlock_Copy);
+S3RE_HOOK(0x00600e40, Lobby_MemoryBlock_Copy, decltype(&Lobby_MemoryBlock_Copy), Original_Lobby_MemoryBlock_Copy, Lobby_MemoryBlock_Copy);
 
 // Purpose: Copy constructor of a protocol buffer.
-std::uint32_t __fastcall Lobby_MemoryBlock_Copy(void* self, void* /*edx*/, const void* other) {
-    Block(self)->data = nullptr;
-    Block(self)->reserved = 0;
-    Block(self)->used = 0;
-    Block(self)->vtable = vtables::kCMemoryBlock;
+std::uint32_t __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* /*edx*/, const void* other) {
+    self->data = nullptr;
+    self->reserved = 0;
+    self->used = 0;
+    self->vtable = vtables::kCMemoryBlock;
     Lobby_MemoryBlock_Append(self, nullptr, other);
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
@@ -271,11 +271,11 @@ S3RE_HOOK(0x00603270, Lobby_CLMGeneric_SetHeader, decltype(&Lobby_CLMGeneric_Set
 // at the start of its bytes.
 std::uint32_t __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t header) {
     void* block = &self->block;
-    if (Lobby_MemoryBlock_Size(block, nullptr) == 0) {
-        return Lobby_MemoryBlock_AppendBytes(block, nullptr, &header, 4);
+    if (Lobby_MemoryBlock_Size(reinterpret_cast<framework::CMemoryBlock*>(block), nullptr) == 0) {
+        return Lobby_MemoryBlock_AppendBytes(reinterpret_cast<framework::CMemoryBlock*>(block), nullptr, &header, 4);
     }
     for (std::uint32_t i = 0; i < 4; ++i) {
-        *Lobby_MemoryBlock_At(block, nullptr, i) = static_cast<std::uint8_t>(header >> (8 * i));
+        *Lobby_MemoryBlock_At(reinterpret_cast<framework::CMemoryBlock*>(block), nullptr, i) = static_cast<std::uint8_t>(header >> (8 * i));
     }
     return 0;
 }
@@ -297,7 +297,7 @@ S3RE_HOOK(0x006027d0, Lobby_CLMGeneric_Equal, decltype(&Lobby_CLMGeneric_Equal),
 
 // Purpose: Compares two protocol messages byte by byte.
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* /*edx*/, const void* other) {
-    return Lobby_MemoryBlock_Equal(&self->block, nullptr, &Generic(other)->block);
+    return Lobby_MemoryBlock_Equal(reinterpret_cast<framework::CMemoryBlock*>(&self->block), nullptr, &Generic(other)->block);
 }
 
 S3RE_HOOK(0x00602190, Lobby_CLMGeneric_Destroy, SizeFn, Original_Lobby_CLMGeneric_Destroy, Lobby_CLMGeneric_Destroy);
@@ -337,18 +337,18 @@ struct Ops {
 };
 
 Ops OriginalOps() {
-    return {Original_Lobby_MemoryBlock_Size,     Original_Lobby_MemoryBlock_Reserve,
-            Original_Lobby_MemoryBlock_Append,   Original_Lobby_MemoryBlock_AppendBytes,
-            Original_Lobby_MemoryBlock_At,       Original_Lobby_MemoryBlock_Equal,
-            Original_Lobby_MemoryBlock_Copy,     Original_Lobby_MemoryBlock_Destroy,
+    return {reinterpret_cast<SizeFn>(Original_Lobby_MemoryBlock_Size),     reinterpret_cast<OneArgFn>(Original_Lobby_MemoryBlock_Reserve),
+            reinterpret_cast<ObjArgFn>(Original_Lobby_MemoryBlock_Append),   Original_Lobby_MemoryBlock_AppendBytes,
+            Original_Lobby_MemoryBlock_At,       reinterpret_cast<ObjArgFn>(Original_Lobby_MemoryBlock_Equal),
+            reinterpret_cast<ObjArgFn>(Original_Lobby_MemoryBlock_Copy),     Original_Lobby_MemoryBlock_Destroy,
             reinterpret_cast<OneArgFn>(Original_Lobby_CLMGeneric_SetHeader), Original_Lobby_CLMGeneric_Construct,
             reinterpret_cast<ObjArgFn>(Original_Lobby_CLMGeneric_Equal),     Original_Lobby_CLMGeneric_Destroy};
 }
 
 Ops OurOps() {
-    return {&Lobby_MemoryBlock_Size,     &Lobby_MemoryBlock_Reserve, &Lobby_MemoryBlock_Append,
-            &Lobby_MemoryBlock_AppendBytes, &Lobby_MemoryBlock_At,   &Lobby_MemoryBlock_Equal,
-            &Lobby_MemoryBlock_Copy,     &Lobby_MemoryBlock_Destroy, reinterpret_cast<OneArgFn>(&Lobby_CLMGeneric_SetHeader),
+    return {reinterpret_cast<SizeFn>(&Lobby_MemoryBlock_Size),     reinterpret_cast<OneArgFn>(&Lobby_MemoryBlock_Reserve), reinterpret_cast<ObjArgFn>(&Lobby_MemoryBlock_Append),
+            &Lobby_MemoryBlock_AppendBytes, &Lobby_MemoryBlock_At,   reinterpret_cast<ObjArgFn>(&Lobby_MemoryBlock_Equal),
+            reinterpret_cast<ObjArgFn>(&Lobby_MemoryBlock_Copy),     &Lobby_MemoryBlock_Destroy, reinterpret_cast<OneArgFn>(&Lobby_CLMGeneric_SetHeader),
             &Lobby_CLMGeneric_Construct, reinterpret_cast<ObjArgFn>(&Lobby_CLMGeneric_Equal),    &Lobby_CLMGeneric_Destroy};
 }
 
@@ -428,14 +428,14 @@ void CompareBlocks(test::Context& ctx, const Ops& candidate, int sequences) {
                     compareResult = false;
                     break;
                 case 3:
-                    original.appendBytes(BlockOf(a[i]), nullptr, bytes, n);
-                    candidate.appendBytes(BlockOf(b[i]), nullptr, bytes, n);
+                    original.appendBytes(test::AnyPointer(BlockOf(a[i])), nullptr, bytes, n);
+                    candidate.appendBytes(test::AnyPointer(BlockOf(b[i])), nullptr, bytes, n);
                     compareResult = false;
                     break;
                 case 4: {
                     const std::uint32_t index = ctx.rng().Below(a[i].used + 1);
-                    std::uint8_t* pa = original.at(BlockOf(a[i]), nullptr, index);
-                    std::uint8_t* pb = candidate.at(BlockOf(b[i]), nullptr, index);
+                    std::uint8_t* pa = original.at(test::AnyPointer(BlockOf(a[i])), nullptr, index);
+                    std::uint8_t* pb = candidate.at(test::AnyPointer(BlockOf(b[i])), nullptr, index);
                     ra = static_cast<std::uint32_t>(pa - a[i].data);
                     rb = static_cast<std::uint32_t>(pb - b[i].data);
                     *pa = *pb = bytes[0];
@@ -502,7 +502,7 @@ void CompareBlocks(test::Context& ctx, const Ops& candidate, int sequences) {
     }
 }
 
-std::uint32_t __fastcall WrongReserve(void* self, void* edx, std::uint32_t n) {
+std::uint32_t __fastcall WrongReserve(framework::CMemoryBlock* self, void* edx, std::uint32_t n) {
     Lobby_MemoryBlock_Reserve(self, edx, n);
     if (n != 0) {
         Block(self)->reserved = (((n - 1) >> 4) + 1) << 4;  // wrong: stores the rounded size
@@ -519,7 +519,7 @@ S3RE_TEST(LobbyMemoryBlock_MatchOriginal) {
 S3RE_TEST(LobbyMemoryBlock_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Ops wrong = OurOps();
-    wrong.reserve = &WrongReserve;
+    wrong.reserve = test::AnyFunction(&WrongReserve);
     CompareBlocks(probe, wrong, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }

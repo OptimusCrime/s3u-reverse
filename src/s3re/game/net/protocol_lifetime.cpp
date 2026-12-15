@@ -154,7 +154,6 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(void* self, void*, std::ui
                                                       std::uint32_t value);  // game/net/protocol_player_state.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void*);                 // game/framework/win32_classes.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void*);                    // game/framework/win32_classes.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Size(void* self, void*);          // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_IsIdle_606550(void* self, void*);  // game/net/protocol_players.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -281,7 +280,6 @@ constexpr std::uintptr_t kUIntBareVectorConstruct = 0x005de130;  // WCBareVector
 constexpr std::uintptr_t kMessageIds = 0x00603580;               // the message's ids (hidden result vector)
 constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;        // DwordVector_Assign
 constexpr std::uintptr_t kAcknowledgeId = 0x006051d0;            // CPlayerProtocol: (id)
-constexpr std::uintptr_t kMemoryBlockSize = 0x00601270;          // Lobby::CMemoryBlock::Size
 constexpr std::uint32_t kMaxBlockSize = 0xFFFF;                  // USHRT_MAX
 constexpr std::int32_t kBlockSizeCheckLine = 265;
 constexpr std::size_t kMessageBlockMemory = 4;                   // CLMMessageBlock's CMemoryBlock
@@ -580,12 +578,10 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_Destroy(void* self, void* edx) {
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx) {
     static_cast<void>(edx);
     const std::uint32_t memory = Address(self) + kMessageBlockMemory;
-    if (S3RE_CALL(kMemoryBlockSize, Lobby_MemoryBlock_Size)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(memory)), nullptr) > kMaxBlockSize) {
+    if ((reinterpret_cast<framework::CMemoryBlock*>(memory))->Size() > kMaxBlockSize) {
         protocol::CheckFailed(texts::kDataLengthAtMostUshrtMax, kBlockSizeCheckLine);
     }
-    return S3RE_CALL(kMemoryBlockSize, Lobby_MemoryBlock_Size)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(memory)), nullptr);
+    return (reinterpret_cast<framework::CMemoryBlock*>(memory))->Size();
 }
 
 // Purpose: changes the connection timeout of a lobby player (probably),

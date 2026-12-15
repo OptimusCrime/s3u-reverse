@@ -49,7 +49,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall DirectX_CGameNetSession_Connect(
-    void* self, void*,
+    framework::CGameNetSession* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* shortcut);  // game/framework/directx_netsession_game.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
@@ -176,8 +176,7 @@ S3RE_HOOK(0x00460420, MenuCNetThread_SelectSession, SelectSessionFn, Original_Me
 std::uint32_t __fastcall MenuCNetThread_OpenConnection(std::uint32_t self, void*, ConnectionShortcutArg shortcut) {
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
     (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->BeginNetOperation(0);
-    S3RE_CALL(kConnect, DirectX_CGameNetSession_Connect)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->session)), nullptr,
+    S3RE_CALL(kConnect, DirectX_CGameNetSession_Connect)(reinterpret_cast<framework::CGameNetSession*>(thread->session), nullptr,
         reinterpret_cast<const framework::CConnectionShortcut*>(&shortcut));
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
     S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(

@@ -63,7 +63,6 @@ std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);  // ga
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);  // game/framework/win32_locks.cpp
 const void* __fastcall DirectX_CRunningSession_GetInstance(void* self,
                                                            void*);  // game/framework/directx_netsession.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_Logout(void* self, void*);  // game/net/lobby_client.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
 std::uint32_t __fastcall CLobbyManager_UnlinkGameGroups(std::uintptr_t self, void*,
@@ -200,8 +199,7 @@ void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*)
     GameLock lock(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
             (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->GetLock())))));
-    S3RE_CALL(kLobbyClientDisconnect, LobbyClient_CLobbyClient_Logout)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->lobby_client)), nullptr);
+    (reinterpret_cast<lobby::LobbyClient*>(self->lobby_client))->Logout();
     self->online = 0;
     (reinterpret_cast<lobby::Group*>(self->lobby_group))->Clear();
 }

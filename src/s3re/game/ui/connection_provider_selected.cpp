@@ -71,11 +71,11 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/directx_netsession.cpp
-bool __fastcall DirectX_CConnectionShortcut_SameConnection(void* self, void*,
+bool __fastcall DirectX_CConnectionShortcut_SameConnection(framework::CConnectionShortcut* self, void*,
                                                            const game::framework::CConnectionShortcut* other);
-game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(void* self, void*);
+game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShortcut* self, void*);
 std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self, void*);
-void* __fastcall DirectX_CConnectionShortcut_Assign(void* self, void*,
+void* __fastcall DirectX_CConnectionShortcut_Assign(framework::CConnectionShortcut* self, void*,
                                                     const game::framework::CConnectionShortcut* other);
 void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void*);
 // framework/win32_locks.cpp

@@ -104,7 +104,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_SetSettings78(lobby::Group* self, vo
                                                          std::uint32_t c);
 void __fastcall LobbyClient_CGroup_SetBlock84(lobby::Group* self, void* edx, std::uint32_t source);
 std::uint32_t __fastcall LobbyClient_CChatMessage_Construct(void* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CChatMessage_GetUnk1c(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CChatMessage_GetUnk1c(lobby::ChatMessage* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(lobby::PrivateChat* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(lobby::PrivateChat* self, void* edx);
@@ -266,12 +266,12 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_Construct(void* self, void* /*
     return Word(self);
 }
 
-S3RE_HOOK(0x005dc4d0, LobbyClient_CChatMessage_GetUnk1c, Get0Fn, Original_LobbyClient_CChatMessage_GetUnk1c,
+S3RE_HOOK(0x005dc4d0, LobbyClient_CChatMessage_GetUnk1c, decltype(&LobbyClient_CChatMessage_GetUnk1c), Original_LobbyClient_CChatMessage_GetUnk1c,
           LobbyClient_CChatMessage_GetUnk1c);
 
 // Purpose: a chat message field of unknown meaning (+0x1c).
-std::uint32_t __fastcall LobbyClient_CChatMessage_GetUnk1c(void* self, void* /*edx*/) {
-    return As<ChatMessage>(self)->unk1c;
+std::uint32_t __fastcall LobbyClient_CChatMessage_GetUnk1c(lobby::ChatMessage* self, void* /*edx*/) {
+    return self->unk1c;
 }
 
 // ---------------------------------------------------------------------------

@@ -56,6 +56,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/sound/sound_layout.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
@@ -84,7 +85,7 @@ std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* whe
 void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos,
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
-std::uint32_t __fastcall DirectX_COffscreenSurface_Create(void* self, void*, std::uint32_t width, std::uint32_t height);
+std::uint32_t __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, void*, std::uint32_t width, std::uint32_t height);
 std::uint32_t __fastcall DirectX_CPrimarySurface_Create(void* self, void*);
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(void* self, void*, void* owner);
 std::uint32_t __fastcall DirectX_CSurface_Lock(framework::CSurface* self, void*, void* rect, void* desc, std::uint32_t flags);
@@ -92,8 +93,8 @@ std::uint32_t __fastcall DirectX_CSurface_SetPixelFormat(framework::CSurface* se
 void* __fastcall DirectX_COffscreenSurface_Construct(void* self, void*);
 void* __fastcall DirectX_CPrimarySurface_Construct(void* self, void*, std::uint32_t mostDerived);
 // framework/directx_drawer.cpp
-std::uint32_t __fastcall DirectX_CGameDrawer_AddSurface(void* self, void*, void* surface);
-std::uint32_t __fastcall DirectX_CGameDrawer_SetPrimarySurface(void* self, void*, void* primary);
+std::uint32_t __fastcall DirectX_CGameDrawer_AddSurface(framework::CGameDrawer* self, void*, void* surface);
+std::uint32_t __fastcall DirectX_CGameDrawer_SetPrimarySurface(framework::CGameDrawer* self, void*, void* primary);
 std::uint32_t __fastcall SetMemberByte7CToOne(void* self, void*, std::uint32_t);
 // framework/framework_small.cpp
 std::uint32_t __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);
@@ -128,9 +129,9 @@ std::uint32_t __fastcall CMouseSurface_SetPosition(void* self, void*, std::int32
 // net/net_help_types.cpp
 std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);
 // sound/sound_data.cpp
-std::uint32_t __fastcall CSoundData_GetSetNumber(const void* self, void*);
-void __fastcall CSoundData_Close(void* self, void*);
-void __fastcall CSoundData_Open(void* self, void*, std::uint32_t window, const msvc6::String* basePath,
+std::uint32_t __fastcall CSoundData_GetSetNumber(sound::CSoundData* self, void*);
+void __fastcall CSoundData_Close(sound::CSoundData* self, void*);
+void __fastcall CSoundData_Open(sound::CSoundData* self, void*, std::uint32_t window, const msvc6::String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format);
 // ui/menu_drawer_cursor.cpp
 std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);

@@ -71,8 +71,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_MemoryBlock_Copy(void* self, void*,
-                                                const void* other);  // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(
     void* self, void*, std::uint32_t value);                           // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
@@ -168,7 +166,6 @@ enum class ConnectionState : std::int32_t {
 
 constexpr std::uint32_t kDeleteFlag = 1;
 
-constexpr std::uintptr_t kMemoryBlockCopy = 0x00600e40;
 constexpr std::uintptr_t kGenericDestroy = 0x00602190;
 constexpr std::uintptr_t kAdjustTimeoutConstruct = 0x00603bc0;
 constexpr std::uintptr_t kSendQueueSend = 0x0060a420;
@@ -281,8 +278,8 @@ S3RE_HOOK(0x006045a0, Lobby_CLMGeneric_CopyConstruct, This1Fn, Original_Lobby_CL
 // Purpose: Copy constructor of a protocol message.
 std::uint32_t __fastcall Lobby_CLMGeneric_CopyConstruct(void* self, void* /*edx*/, std::uint32_t other) {
     CLMGeneric* const message = static_cast<CLMGeneric*>(self);
-    S3RE_CALL(kMemoryBlockCopy, Lobby_MemoryBlock_Copy)(&message->block, nullptr,
-                                                        &static_cast<CLMGeneric*>(Pointer(other))->block);
+    (reinterpret_cast<framework::CMemoryBlock*>(&message->block))
+        ->Copy(&static_cast<CLMGeneric*>(Pointer(other))->block);
     message->vtable = vtables::kCLMGeneric;
     return Address(self);
 }

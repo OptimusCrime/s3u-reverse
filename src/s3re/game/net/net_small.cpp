@@ -123,6 +123,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_drawer.h"
+#include "game/framework/netsession_layout.h"
 #include "game/logic/message_queue.h"
 #include "game/net/net_thread_layout.h"
 #include "game/globals.h"
@@ -158,8 +159,6 @@ std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void*);   // gam
 std::uint32_t __fastcall CNetSession_Destroy(std::uintptr_t self, void*);  // game/net/net_session_lifetime.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);         // game/framework/folded_getters.cpp
-std::uint32_t __fastcall DirectX_CGameNetSession_OpenFromLobby(
-    void* self, void*, std::uint32_t value);  // game/framework/directx_netsession_game.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
@@ -536,8 +535,7 @@ std::uint32_t __stdcall Net_IsLocalPlayerId(std::uint32_t id) {
 
 // Purpose: Net_sub_5bb910 with 0 (probably a session query or close).
 std::uint32_t __fastcall Net_CallSession5bb910(std::uintptr_t self, void*) {
-    return S3RE_CALL(kSession5bb910, DirectX_CGameNetSession_OpenFromLobby)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, 0);
+    return (reinterpret_cast<framework::CGameNetSession*>(self))->OpenFromLobby(0);
 }
 
 // Purpose: The record of a list's link (its link at +0x20), or none.

@@ -8,6 +8,7 @@
 //   otherwise _Grow(n, true) and a copy). EAX is what the last inlined
 //   assign left (the caller ignores it); ours is void.
 
+#include "game/net/lobby_client_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -27,18 +28,18 @@ constexpr std::uint32_t kTextOffsets[3] = {0x6c, 0x80, 0x90};
 
 }  // namespace
 
-using LobbyClientSetTextsFn = void(__fastcall*)(void* self, void* edx, const String* a, const String* b,
+using LobbyClientSetTextsFn = void(__fastcall*)(lobby::LobbyClient* self, void* edx, const String* a, const String* b,
                                                 const String* c);
-void __fastcall LobbyClient_CLobbyClient_SetTexts(void* self, void* edx, const String* a, const String* b,
+void __fastcall LobbyClient_CLobbyClient_SetTexts(lobby::LobbyClient* self, void* edx, const String* a, const String* b,
                                                   const String* c);
-S3RE_HOOK(0x005dce50, LobbyClient_CLobbyClient_SetTexts, LobbyClientSetTextsFn,
+S3RE_HOOK(0x005dce50, LobbyClient_CLobbyClient_SetTexts, decltype(&LobbyClient_CLobbyClient_SetTexts),
           Original_LobbyClient_CLobbyClient_SetTexts, LobbyClient_CLobbyClient_SetTexts);
 
 // Purpose: stores three texts in the lobby client (probably the login
 // name, password and a third login field).
-void __fastcall LobbyClient_CLobbyClient_SetTexts(void* self, void* /*edx*/, const String* a, const String* b,
+void __fastcall LobbyClient_CLobbyClient_SetTexts(lobby::LobbyClient* self, void* /*edx*/, const String* a, const String* b,
                                                   const String* c) {
-    auto* const base = static_cast<std::uint8_t*>(self);
+    auto* const base = reinterpret_cast<std::uint8_t*>(self);
     const String* const sources[3] = {a, b, c};
     for (int i = 0; i < 3; ++i) {
         msvc6::String_AssignSubstr(reinterpret_cast<String*>(base + kTextOffsets[i]), nullptr, sources[i], 0,
@@ -82,7 +83,7 @@ int CompareSetTexts(test::Context& ctx, LobbyClientSetTextsFn fn, int cases) {
         options.seed = rng.Next64();
         const auto run = [&](LobbyClientSetTextsFn f) {
             return test::scene::Run(initial.data(), options, [&] {
-                f(test::scene::ScenePtr(0), nullptr, reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[0])),
+                f(test::AnyPointer(test::scene::ScenePtr(0)), nullptr, reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[0])),
                   reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[1])),
                   reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[2])));
                 return 0u;
@@ -98,8 +99,8 @@ int CompareSetTexts(test::Context& ctx, LobbyClientSetTextsFn fn, int cases) {
 }
 
 // Wrong: the third text not stored.
-void __fastcall WrongSetTexts(void* self, void* edx, const String* a, const String* b, const String* c) {
-    LobbyClient_CLobbyClient_SetTexts(self, edx, a, b, reinterpret_cast<const String*>(static_cast<std::uint8_t*>(self) + 0x90));
+void __fastcall WrongSetTexts(lobby::LobbyClient* self, void* edx, const String* a, const String* b, const String* c) {
+    LobbyClient_CLobbyClient_SetTexts(self, edx, a, b, reinterpret_cast<const String*>(reinterpret_cast<std::uint8_t*>(self) + 0x90));
     static_cast<void>(c);
 }
 

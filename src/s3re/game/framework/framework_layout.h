@@ -70,6 +70,14 @@ struct CFileMapping {
     CWin32Handle handle;        // +0x00 (vtable, mapping handle, owned)
     std::uint32_t file;         // +0x0c Win32::CFile* or 0 (a mapping of the paging file)
     WCPtrOrderedVector views;   // +0x10 addresses returned by MapView
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Close();
+    std::uint32_t Create(void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
+    void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
+    std::uint32_t UnmapView(std::uint32_t view);
+    // </generated methods>
 };
 static_assert(offsetof(CFileMapping, file) == 0x0c);
 static_assert(offsetof(CFileMapping, views) == 0x10);
@@ -116,6 +124,28 @@ struct CMessageQueue {
 struct CRegistryKey {
     std::uint32_t vtable;  // +0x00
     std::uint32_t key;     // +0x04 probably the HKEY (0: none open)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Assign(std::uint32_t other);
+    std::uint32_t Close();
+    std::uint32_t Copy(std::uint32_t other);
+    std::uint32_t Create(std::uint32_t parent, std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options, std::uint32_t sam, std::uint32_t security, std::uint32_t disposition);
+    std::uint32_t DeleteSubKey(std::uint32_t subKey);
+    std::uint32_t EnumKey(std::uint32_t index, std::uint32_t name, std::uint32_t nameLength, std::uint32_t keyClass, std::uint32_t classLength, std::uint32_t lastWrite);
+    std::uint32_t EnumValue(std::uint32_t index, std::uint32_t name, std::uint32_t nameLength, std::uint32_t type, std::uint32_t data, std::uint32_t dataSize);
+    std::uint32_t GetSubKey(std::uint32_t result, std::uint32_t index);
+    std::uint32_t GetSubKeyCount();
+    std::uint32_t GetValueCount();
+    std::uint32_t GetValueInfo(std::uint32_t result, std::uint32_t index);
+    std::uint32_t Open(std::uint32_t parent, std::uint32_t subKey, std::uint32_t sam);
+    std::uint32_t QueryDword(std::uint32_t name);
+    std::uint32_t QueryInfo(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
+    std::uint32_t QueryString(std::uint32_t result, std::uint32_t name);
+    std::uint32_t QueryValue(std::uint32_t name, std::uint32_t type, std::uint32_t data, std::uint32_t dataSize);
+    std::uint32_t SetDword(std::uint32_t name, std::uint32_t value);
+    std::uint32_t SetValue(std::uint32_t name, std::uint32_t type, std::uint32_t data, std::uint32_t size);
+    std::uint32_t ValueExists(std::uint32_t name);
+    // </generated methods>
 };
 
 // Win32::CRegistryValueInfo: a registry value's name and a number.
@@ -228,6 +258,12 @@ static_assert(sizeof(CSurface) == 0x4c);
 struct COffscreenSurface {
     CSurface surface;             // +0x00
     std::uint32_t contentsValid;  // +0x4c 1 after Create, 0 after a restore (the owner must redraw it)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Create(std::uint32_t width, std::uint32_t height);
+    void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t RestoreIfLost();
+    // </generated methods>
 };
 static_assert(sizeof(COffscreenSurface) == 0x50);
 
@@ -267,6 +303,20 @@ struct CDirectDraw {
     std::uint32_t vtable;  // +0x00
     void* directDraw;      // +0x04 IDirectDraw2* (Connect; another CDirectDraw's when constructed from one)
     std::uint8_t owns;     // +0x08 1 when it was not constructed from another one (Disconnect releases)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Connect(const void* device);
+    std::uint32_t DDCreateSurface(void* desc, void** out);
+    std::uint32_t DDDirectDrawEnumerate(void* callback, void* context);
+    std::uint32_t DDEnumDisplayModes(std::uint32_t flags, void* desc, void* context, void* callback);
+    std::uint32_t DDGetCaps(void* driverCaps, void* helCaps);
+    std::uint32_t DDGetDisplayMode(void* desc);
+    std::uint32_t DDRestoreDisplayMode();
+    std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
+    void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t Disconnect();
+    std::uint32_t RestoreSurfaces();
+    // </generated methods>
 };
 static_assert(offsetof(CDirectDraw, owns) == 8);
 
@@ -315,6 +365,20 @@ struct CGameDrawer {
     ValOrderedVector modes;      // +0x5c WCValOrderedVector<CDisplayMode> (DDSURFACEDESC records)
     void* primary;               // +0x78 the primary surface (a CPrimarySurface; its CSurface via the vbptr)
     std::uint8_t surfacesMade;   // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t AddSurface(void* surface);
+    std::uint32_t Create(const void* guid);
+    std::uint32_t CreateOnDevice(void* device);
+    std::uint32_t Destroy_5b6d70();
+    std::uint32_t Initialize(void* window);
+    std::uint32_t ReleasePalettes(std::uint32_t unused);
+    std::uint32_t ReleaseSurfaces(std::uint32_t unused);
+    std::uint32_t RemoveSurface(void* surface);
+    std::uint32_t RestoreSurfaces();
+    std::uint32_t SetPrimarySurface(void* primary);
+    std::uint32_t Shutdown();
+    // </generated methods>
 };
 static_assert(offsetof(CGameDrawer, surfaces) == 0x10);
 static_assert(offsetof(CGameDrawer, palettes) == 0x28);
@@ -374,6 +438,14 @@ static_assert(sizeof(CLandscapeSurface) == 0xa8);
 struct CDirectSound {
     std::uint32_t vtable;  // +0x00
     void* sound;           // +0x04 IDirectSound* (0 until Connect)
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Connect(const void* device);
+    std::uint32_t DSDuplicateSoundBuffer(void* original, void** copy);
+    void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t Disconnect();
+    std::uint32_t RestoreIfActive();
+    // </generated methods>
 };
 static_assert(sizeof(CDirectSound) == 8);
 
@@ -384,6 +456,20 @@ struct CDirectSoundBuffer {
     std::uint32_t vtable;       // +0x00
     void* buffer;               // +0x04 IDirectSoundBuffer* (0 until created)
     std::uint32_t createFlags;  // +0x08 DSBCAPS flags or'ed into the buffer description
+
+    // <generated methods: python tools/class_methods.py gen>
+    void* Assign(const void* other);
+    std::int32_t CheckResult(std::int32_t hr, const char* where);
+    void* CopyConstruct(const void* other);
+    void* DSCreateSoundBuffer(void* desc);
+    std::uint32_t DSGetStatus();
+    std::int32_t DSGetVolume(std::int32_t* volume);
+    std::uint32_t DSRestore();
+    void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t Release();
+    std::uint32_t RestoreAll();
+    std::uint32_t SetCreateFlags(std::uint32_t flags);
+    // </generated methods>
 };
 static_assert(sizeof(CDirectSoundBuffer) == 12);
 
@@ -400,6 +486,27 @@ struct CDirectPlay {
     void* play;            // +0x04 IDirectPlay4A (CoCreateInstance or the lobby's connection)
     void* lobby;           // +0x08 IDirectPlayLobby3A
     std::uint32_t version; // +0x0c 4 once DPConnect has created the IDirectPlay4A
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Connect();
+    std::uint32_t DPConnect();
+    std::uint32_t DPDestroyPlayer(std::uint32_t id);
+    std::uint32_t DPEnumConnections(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
+    std::uint32_t DPGetCaps(std::uint32_t a, std::uint32_t b);
+    std::uint32_t DPGetPlayerData(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
+    std::uint32_t DPGetSessionDesc(std::uint32_t a, std::uint32_t b);
+    std::uint32_t DPInitializeConnection(std::uint32_t a, std::uint32_t b);
+    std::uint32_t DPLConnect();
+    std::uint32_t DPLConnectApplication(std::uint32_t flags);
+    std::uint32_t DPLCreateCompoundAddress(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
+    std::uint32_t DPLDisconnect();
+    std::uint32_t DPLGetConnectionSettings(std::uint32_t a, std::uint32_t b, std::uint32_t c);
+    std::uint32_t DPLSetConnectionSettings(std::uint32_t a, std::uint32_t b, std::uint32_t c);
+    std::uint32_t DPSetPlayerData(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
+    std::uint32_t DPSetSessionDesc(std::uint32_t a, std::uint32_t b);
+    std::uint32_t Disconnect();
+    s3re::watcom::VectorBase* GetPlayers(s3re::watcom::VectorBase* result, const void* runningSession);
+    // </generated methods>
 };
 static_assert(sizeof(CDirectPlay) == 0x10);
 
@@ -411,6 +518,18 @@ struct CPlayer {
     std::uint32_t id;         // +0x08 the DirectPlay player id (DPID; 0: none)
     msvc6::String name0c;     // +0x0c probably the player name
     msvc6::String name1c;     // +0x1c probably the computer name
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Clear();
+    void* ConstructDefault();
+    std::uint32_t Equals(const void* other);
+    std::uint32_t GetDirectPlayVersion();
+    std::uint32_t GetName();
+    std::uint32_t GetPlayerData(std::uint32_t data, std::uint32_t size, std::uint32_t flags);
+    std::uint32_t Less(const void* other);
+    std::uint32_t SetDirectPlay(std::uint32_t directPlay);
+    std::uint32_t SetPlayerData(std::uint32_t data, std::uint32_t size, std::uint32_t flags);
+    // </generated methods>
 };
 static_assert(sizeof(CPlayer) == 0x2c);
 static_assert(offsetof(CPlayer, name0c) == 0x0c);
@@ -422,6 +541,12 @@ static_assert(offsetof(CPlayer, name1c) == 0x1c);
 struct CLobbyServer {
     msvc6::String first;   // +0x00
     msvc6::String second;  // +0x10 the sort key (GetSecond 0x5c4820)
+
+    // <generated methods: python tools/class_methods.py gen>
+    void* ConstructFrom(const s3re::msvc6::String* first, const s3re::msvc6::String* second);
+    std::uint32_t GetSecond();
+    std::uint32_t Less(const void* other);
+    // </generated methods>
 };
 static_assert(sizeof(CLobbyServer) == 0x20);
 
@@ -447,6 +572,18 @@ struct CMemoryBlock {
     std::uint8_t* data;      // +0x04 (operator new)
     std::uint32_t reserved;  // +0x08 the size last reserved (not rounded)
     std::uint32_t used;      // +0x0c
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Append(const void* other);
+    std::uint32_t AppendBytes(const void* p, std::uint32_t n);
+    std::uint32_t Assign(std::uint32_t other);
+    std::uint8_t* At(std::uint32_t index);
+    std::uint8_t* CheckedAt(std::uint32_t index);
+    std::uint32_t Copy(const void* other);
+    std::uint32_t Equal(const void* other);
+    std::uint32_t Reserve(std::uint32_t n);
+    std::uint32_t Size();
+    // </generated methods>
 };
 static_assert(sizeof(CMemoryBlock) == 0x10);
 
@@ -572,3 +709,14 @@ static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 #include "game/framework/surface_methods.h"
 #include "game/net/lobby_generic_message_methods.h"
 #include "game/net/lobby_message_block_methods.h"
+#include "game/framework/registry_key_methods.h"
+#include "game/framework/game_drawer_methods.h"
+#include "game/framework/directplay_player_methods.h"
+#include "game/framework/sound_buffer_methods.h"
+#include "game/framework/directdraw_methods.h"
+#include "game/framework/directplay_methods.h"
+#include "game/framework/memory_block_methods.h"
+#include "game/framework/file_mapping_methods.h"
+#include "game/framework/lobby_server_methods.h"
+#include "game/framework/directsound_methods.h"
+#include "game/framework/offscreen_surface_methods.h"

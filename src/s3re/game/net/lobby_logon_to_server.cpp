@@ -30,6 +30,7 @@
 
 #include "game/call.h"
 #include "game/framework/directx_drawer.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
@@ -61,7 +62,7 @@ std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBas
 namespace s3re::game {
 void* __fastcall Lobby_CSocketAddress_ConstructFromText(
     void* self, void*, const ::s3re::msvc6::String* text);  // game/net/lobby_address_parse.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyServer_GetSecond(void* self, void*);  // game/net/lobby_server.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyServer_GetSecond(framework::CLobbyServer* self, void*);  // game/net/lobby_server.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_Logon(lobby::LobbySession* self, void*, std::uint32_t addresses,
                                                          std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                          std::uint32_t a5);  // game/net/lobby_session_logout.cpp

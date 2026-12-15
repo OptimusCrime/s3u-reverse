@@ -19,6 +19,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_sound.h"
+#include "game/framework/directx_sound_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/sound/sound_layout.h"
@@ -47,15 +48,13 @@ void __cdecl Crt_srand(std::uint32_t seed);  // msvc6/crt_random.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::int32_t __fastcall DirectX_CSoundEffect_Play(void* self, void* edx, std::int32_t volume, std::int32_t pan,
-                                                  std::uint32_t flags);  // framework/directx_sound_effect.cpp
 
-void* __fastcall CSoundData_GetEffect(void* self, void* edx, std::uint32_t id, std::uint32_t variant);
-void __fastcall CSoundData_PurgeEffects(void* self, void* edx, std::uint32_t id, std::uint32_t variant,
+void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
+void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant,
                                         std::uint32_t keep);
 void* __fastcall CSoundData_Construct(void* self, void* edx);
 void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
-void __fastcall CSoundData_Open(void* self, void* edx, std::uint32_t window, const msvc6::String* basePath,
+void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, std::uint32_t window, const msvc6::String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format);
 
 using SndGetEffectFn = decltype(&CSoundData_GetEffect);
@@ -64,11 +63,11 @@ using SndConstructFn = decltype(&CSoundData_Construct);
 using SndDeletingFn = decltype(&CSoundData_DeletingDestroy);
 using SndOpenFn = decltype(&CSoundData_Open);
 
-extern SndGetEffectFn Original_CSoundData_GetEffect;
-extern SndPurgeEffectsFn Original_CSoundData_PurgeEffects;
+extern decltype(&CSoundData_GetEffect) Original_CSoundData_GetEffect;
+extern decltype(&CSoundData_PurgeEffects) Original_CSoundData_PurgeEffects;
 extern SndConstructFn Original_CSoundData_Construct;
 extern SndDeletingFn Original_CSoundData_DeletingDestroy;
-extern SndOpenFn Original_CSoundData_Open;
+extern decltype(&CSoundData_Open) Original_CSoundData_Open;
 
 namespace {
 
@@ -77,7 +76,6 @@ using test::CaughtException;
 using test::FakeDSound;
 
 constexpr std::uintptr_t kCrtSrand = 0x0061f7f5;
-constexpr std::uintptr_t kEffectPlay = 0x005c2fc0;  // DirectX::CSoundEffect::Play (volume, pan, flags)
 
 struct Functions {
     SndGetEffectFn getEffect;
@@ -146,7 +144,8 @@ std::uint32_t RunStep(const Guarded* g) {
             return reinterpret_cast<std::uint32_t>(g->f->getEffect(g->sound, nullptr, g->step->id, g->step->variant));
         case StepKind::Purge: g->f->purge(g->sound, nullptr, g->step->id, g->step->variant, g->step->keep); return 0;
         case StepKind::Play: {
-            S3RE_CALL(kEffectPlay, DirectX_CSoundEffect_Play)(g->effect, nullptr, g->step->volume, g->step->pan, g->step->flags);
+            (reinterpret_cast<framework::CSoundEffect*>(g->effect))
+                ->Play(g->step->volume, g->step->pan, g->step->flags);
             return 0;
         }
     }
@@ -236,7 +235,7 @@ CSoundData* OpenSound(std::uint64_t seed) {
     sound->base.vtable = reinterpret_cast<std::uint32_t>(FakeDSound::Game(1)->vtable);
     msvc6::String basePath{};
     fake.Install();
-    Original_CSoundData_Open(sound, nullptr, 0x1234, &basePath, 0, 2);
+    Original_CSoundData_Open(reinterpret_cast<sound::CSoundData*>(sound), nullptr, 0x1234, &basePath, 0, 2);
     fake.Uninstall();
     return sound;
 }
@@ -422,7 +421,7 @@ void __fastcall WrongPurge(void* self, void* edx, std::uint32_t id, std::uint32_
             *reinterpret_cast<std::uint32_t*>(node - 4) = 0xffffffff;
         }
     }
-    CSoundData_PurgeEffects(self, edx, id, variant, keep);
+    CSoundData_PurgeEffects(reinterpret_cast<sound::CSoundData*>(self), edx, id, variant, keep);
 }
 
 // Wrong: the key keeps the file number.
@@ -430,7 +429,7 @@ void* __fastcall WrongGetEffect(void* self, void* edx, std::uint32_t id, std::ui
     if ((id >> 16) != 0 && static_cast<CSoundData*>(self)->enabled != 0) {
         return nullptr;
     }
-    return CSoundData_GetEffect(self, edx, id, variant);
+    return CSoundData_GetEffect(reinterpret_cast<sound::CSoundData*>(self), edx, id, variant);
 }
 
 }  // namespace
@@ -441,10 +440,10 @@ S3RE_TEST(SoundEffects_MatchOriginal) {
 
 S3RE_TEST(SoundEffects_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, {&CSoundData_GetEffect, &WrongPurge}, 40);
+    Compare(probe, {test::AnyFunction(&CSoundData_GetEffect), test::AnyFunction(&WrongPurge)}, 40);
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
-    Compare(probe2, {&WrongGetEffect, &CSoundData_PurgeEffects}, 40);
+    Compare(probe2, {test::AnyFunction(&WrongGetEffect), test::AnyFunction(&CSoundData_PurgeEffects)}, 40);
     S3RE_EXPECT(probe2.failures() > 0);
 }
 

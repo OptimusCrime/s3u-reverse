@@ -60,6 +60,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menus_layout.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -119,7 +120,7 @@ void __fastcall CMapFile_Close(game::fileformats::CMapFile* self, void*);
 void __fastcall CMapFile_Destruct(game::fileformats::CMapFile* self, void*);
 void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_SetCursor(std::uintptr_t self, void*, std::uint32_t cursor);
+std::uint32_t __fastcall MenuDrawThread_SetCursor(menus::CDrawThread* self, void*, std::uint32_t cursor);
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
 // ui/ui_group_members.cpp

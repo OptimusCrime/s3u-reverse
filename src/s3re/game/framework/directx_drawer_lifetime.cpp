@@ -103,7 +103,7 @@ struct Link {
 
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, void* edx, const void* other);
 void* __fastcall DirectX_CGameDrawer_Construct(void* self, void* edx, void* directDraw);
-std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* edx);
 
 using IsEqualFn = decltype(&DirectX_CDirectDrawDevice_IsEqual);
 using ConstructFn = decltype(&DirectX_CGameDrawer_Construct);
@@ -150,8 +150,8 @@ void* __fastcall DirectX_CGameDrawer_Construct(void* self, void* /*edx*/, void* 
 
 // Purpose: shuts the framework drawer down: disconnects from DirectDraw
 // and deletes its palettes and the device list.
-std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(void* self, void* /*edx*/) {
-    auto* const drawer = static_cast<CGameDrawer*>(self);
+std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* /*edx*/) {
+    auto* const drawer = reinterpret_cast<CGameDrawer*>(self);
     CallSlot(self, kSlotDestroy);
     PtrSList* const list = &drawer->palettes;
     while (list->last != nullptr) {
@@ -375,7 +375,7 @@ S3RE_TEST(DirectX_CGameDrawer_Shutdown_MatchesOriginal) {
 }
 S3RE_TEST(DirectX_CGameDrawer_Shutdown_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Target::Shutdown, nullptr, &WrongShutdown, 300);
+    Compare(probe, Target::Shutdown, nullptr, test::AnyFunction(&WrongShutdown), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

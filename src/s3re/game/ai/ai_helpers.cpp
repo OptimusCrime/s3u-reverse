@@ -411,7 +411,7 @@ std::uint32_t __stdcall AI_FreeTileArea(std::int32_t x, std::int32_t y) {
 
 using CountBuildingsFn = std::uint32_t(__fastcall*)(std::uint32_t player, std::uint32_t type, std::uint32_t area);
 using AreaAlongRowFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y);
-using DoomNoteFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value);
+using DoomNoteFn = std::uint32_t(__fastcall*)(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
 using GridSumFn = std::uint32_t(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 using AgentResetFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using ClearGlobalsFn = std::uint32_t(__cdecl*)();
@@ -419,7 +419,7 @@ using SiteTreeBeginFn = void*(__fastcall*)(ai::SiteTree* self, void* edx, std::u
 
 std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CComputerPlayer_DoomNote(void* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall CComputerPlayer_DoomNote(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
 void* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall AI_ResetAgentData(void* self, void* edx);
@@ -484,14 +484,14 @@ std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y) {
     return (upper & 0xffff0000u) | area(x);
 }
 
-S3RE_HOOK(0x00551910, CComputerPlayer_DoomNote, DoomNoteFn, Original_CComputerPlayer_DoomNote, CComputerPlayer_DoomNote);
+S3RE_HOOK(0x00551910, CComputerPlayer_DoomNote, decltype(&CComputerPlayer_DoomNote), Original_CComputerPlayer_DoomNote, CComputerPlayer_DoomNote);
 
 // Purpose: Marks a blackboard note of a computer player for deletion: adds
 // its id to the player's doomed notes (+0x200, up to 50), which
 // CComputerPlayer::DeleteDoomedNotes (0x551790) deletes after the next
 // active note's turn, and counts it (+0x264).
-std::uint32_t __fastcall CComputerPlayer_DoomNote(void* self, void* /*edx*/, std::uint32_t id) {
-    auto* player = static_cast<ComputerPlayer*>(self);
+std::uint32_t __fastcall CComputerPlayer_DoomNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+    auto* player = reinterpret_cast<ComputerPlayer*>(self);
     const std::uint32_t added = AI_WordListInsert(id, player->doomed_notes, kDoomedNoteSlots);
     if (added != 0) {
         ++player->doomed_note_count;
@@ -1086,7 +1086,7 @@ void CompareAi25(test::Context& ctx, const Ai25Functions& candidate, int cases) 
             switch (op) {
                 case 0: return f.countBuildings(args[0], args[1], args[2]);
                 case 1: return f.areaAlongRow(args[0], args[1]) & 0xffff;
-                case 2: return f.doomNote(object, nullptr, args[0]);
+                case 2: return f.doomNote(test::AnyPointer(object), nullptr, args[0]);
                 case 3: return static_cast<std::uint32_t>(static_cast<std::uint8_t*>(f.gridCellWrapped(test::AnyPointer(object), nullptr, args[0], args[1])) - object);
                 case 4: return f.gridSumAround(test::AnyPointer(object), nullptr, args[0], args[1]);
                 case 5: return f.resetAgentData(object, nullptr);

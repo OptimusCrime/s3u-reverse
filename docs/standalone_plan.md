@@ -488,14 +488,16 @@ its stream, the menus' shared data, `CDrawer`, `CLogicThread`, `String` and
 `WString` (about 1,160 calls), then `GameConfig`, the players' setups, map
 effects, the net thread, the lobby session, the computer player's lists
 and trees, some controls and `PtrVector` (about 220 calls), then surfaces,
-screen elements, graphics data and the lobby classes (35 classes). Functions that take a
+screen elements, graphics data and the lobby classes, then the computer
+player, DirectPlay, DirectDraw, DirectSound, the registry, sound data, the
+menus' thread and the lobby client (56 classes). Functions that take a
 value in EDX get no method (`class_methods.py skipped` lists them). How to check such a conversion: the
 compiled code hardly changes (50 of 16,620 functions here), and
 `tools/emutest/run.py --changed` finds and runs exactly those.
 
 **Typed `this` (2026-12-15).** A method call needs a typed object, so the
 functions themselves take `NetThread* self` instead of `void*` or a number
-(about 210 functions so far). Where each file had its own partial view of an
+(about 440 functions so far). Where each file had its own partial view of an
 object (17 for the net thread), they are merged into one struct. Traps:
 
 - `self + 0x54` compiles for a typed pointer too, and then means 0x54

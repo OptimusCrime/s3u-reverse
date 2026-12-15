@@ -129,6 +129,7 @@
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "watcom/ptr_vector.h"
 
 #include <windows.h>
@@ -151,30 +152,30 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(void* self, void* /*edx*/,
+std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(framework::CRegistryKey* self, void* /*edx*/,
                                                         std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Open(void* self, void* /*edx*/, std::uint32_t parent, std::uint32_t subKey,
+std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent, std::uint32_t subKey,
                                                  std::uint32_t sam);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_QueryString(void* self, void* /*edx*/, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
                                                         std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(void* self, void* /*edx*/,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* /*edx*/,
                                                        std::uint32_t name);        // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Close(void* self, void* /*edx*/);      // framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* /*edx*/);      // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* /*edx*/);    // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Create(void* self, void* /*edx*/, std::uint32_t parent,
+std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent,
                                                    std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options,
                                                    std::uint32_t sam, std::uint32_t security,
                                                    std::uint32_t disposition);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetDword(void* self, void* /*edx*/, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
                                                      std::uint32_t value);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(void* self, void* /*edx*/, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
                                                        std::uint32_t type, std::uint32_t data,
                                                        std::uint32_t dataSize);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetValue(void* self, void* /*edx*/, std::uint32_t name, std::uint32_t type,
+std::uint32_t __fastcall Win32_CRegistryKey_SetValue(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name, std::uint32_t type,
                                                      std::uint32_t data,
                                                      std::uint32_t size);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(void* self, void* /*edx*/, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
                                                       msvc6::String value,
                                                       std::uint32_t expand);      // framework/win32_registry.cpp
 void NoOp();                                                                      // ai/ai_constant_slots.cpp

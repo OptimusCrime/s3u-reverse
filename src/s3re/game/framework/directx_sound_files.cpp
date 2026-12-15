@@ -186,9 +186,6 @@ using SoundFileConstructFn = void*(__fastcall*)(void* self, void* edx, const Str
 using MemorySoundFileConstructFn = void*(__fastcall*)(void* self, void* edx, const void* format, const void* data,
                                                       std::uint32_t bytes, std::uint32_t mode);
 using SoundFileDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using SoundFileRewindFn = void(__fastcall*)(void* self, void* edx);
-using SoundFileGetFormatFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* format, std::uint32_t* bytes);
-using SoundFileReadFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t count, void* dest);
 using DSExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where,
                                                   std::uint32_t mostDerived);
 using DSExceptionDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
@@ -200,10 +197,10 @@ void* __fastcall DirectX_CSoundFile_Construct(void* self, void* edx, const Strin
 std::uint32_t __fastcall DirectX_CSoundFile_Destroy(void* self, void* edx);
 void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
-void __fastcall DirectX_CMemorySoundFile_Rewind(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(void* self, void* edx, void* format,
+void __fastcall DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* self, void* edx);
+std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* edx, void* format,
                                                             std::uint32_t* bytes);
-void* __fastcall DirectX_CMemorySoundFile_Read(void* self, void* edx, std::uint32_t count, void* dest);
+void* __fastcall DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, void* edx, std::uint32_t count, void* dest);
 void* __fastcall DirectX_CDirectSoundException_Construct(void* self, void* edx, std::int32_t hr, const char* where,
                                                          std::uint32_t mostDerived);
 String* __fastcall DirectX_CDirectSoundException_Describe(void* self, void* edx, String* result);
@@ -271,23 +268,23 @@ void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* /*edx*/, c
     return self;
 }
 
-S3RE_HOOK(0x005c27b0, DirectX_CMemorySoundFile_Rewind, SoundFileRewindFn, Original_DirectX_CMemorySoundFile_Rewind,
+S3RE_HOOK(0x005c27b0, DirectX_CMemorySoundFile_Rewind, decltype(&DirectX_CMemorySoundFile_Rewind), Original_DirectX_CMemorySoundFile_Rewind,
           DirectX_CMemorySoundFile_Rewind);
 
 // Purpose: Open and Close of a sample in memory: start reading from its
 // beginning.
-void __fastcall DirectX_CMemorySoundFile_Rewind(void* self, void* /*edx*/) {
-    AsMemoryFile(self)->position = 0;
+void __fastcall DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* self, void* /*edx*/) {
+    self->position = 0;
 }
 
-S3RE_HOOK(0x005c27c0, DirectX_CMemorySoundFile_GetFormat, SoundFileGetFormatFn,
+S3RE_HOOK(0x005c27c0, DirectX_CMemorySoundFile_GetFormat, decltype(&DirectX_CMemorySoundFile_GetFormat),
           Original_DirectX_CMemorySoundFile_GetFormat, DirectX_CMemorySoundFile_GetFormat);
 
 // Purpose: tells the effect the sample's format and size (to create its
 // DirectSound buffer).
-std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(void* self, void* /*edx*/, void* format,
+std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* /*edx*/, void* format,
                                                             std::uint32_t* bytes) {
-    CMemorySoundFile* const file = AsMemoryFile(self);
+    CMemorySoundFile* const file = self;
     std::memcpy(format, &file->format, sizeof(WaveFormat));
     *bytes = file->bytes;
     // EAX as the original leaves it (unused): the format's address with its
@@ -295,13 +292,13 @@ std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(void* self, void* /*
     return (reinterpret_cast<std::uint32_t>(&file->format) & 0xFFFF0000u) | file->format.extraSize;
 }
 
-S3RE_HOOK(0x005c2800, DirectX_CMemorySoundFile_Read, SoundFileReadFn, Original_DirectX_CMemorySoundFile_Read,
+S3RE_HOOK(0x005c2800, DirectX_CMemorySoundFile_Read, decltype(&DirectX_CMemorySoundFile_Read), Original_DirectX_CMemorySoundFile_Read,
           DirectX_CMemorySoundFile_Read);
 
 // Purpose: delivers the next `count` bytes of the sample, converted to 8
 // bits in modes 2 and 4.
-void* __fastcall DirectX_CMemorySoundFile_Read(void* self, void* /*edx*/, std::uint32_t count, void* dest) {
-    CMemorySoundFile* const file = AsMemoryFile(self);
+void* __fastcall DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, void* /*edx*/, std::uint32_t count, void* dest) {
+    CMemorySoundFile* const file = self;
     auto* out = static_cast<std::uint8_t*>(dest);
     if (file->mode == kModeCopy) {
         std::memcpy(out, file->data + file->position, count);

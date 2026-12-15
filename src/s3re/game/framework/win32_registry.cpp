@@ -114,7 +114,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Open(void* self, void* /*edx*/, std::uint32_t parent, std::uint32_t subKey,
+std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent, std::uint32_t subKey,
                                                  std::uint32_t sam);  // framework/win32_registry.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                         // framework/win32_errors.cpp
@@ -266,66 +266,51 @@ struct LocalKey {
 }  // namespace
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using MemberArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Member2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
-using Member4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c, std::uint32_t d);
-using Member6Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f);
-using Member7Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
-                                             std::uint32_t g);
-using Member10Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                              std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                              std::uint32_t a7, std::uint32_t a8, std::uint32_t a9,
-                                              std::uint32_t a10);
 
-std::uint32_t __fastcall Win32_CRegistryKey_Create(void* self, void* edx, std::uint32_t parent, std::uint32_t subKey,
+std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* edx, std::uint32_t parent, std::uint32_t subKey,
                                                    std::uint32_t keyClass, std::uint32_t options, std::uint32_t sam,
                                                    std::uint32_t security, std::uint32_t disposition);
-std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(void* self, void* edx, std::uint32_t subKey);
-std::uint32_t __fastcall Win32_CRegistryKey_Open(void* self, void* edx, std::uint32_t parent, std::uint32_t subKey,
+std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey* self, void* edx, std::uint32_t subKey);
+std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* edx, std::uint32_t parent, std::uint32_t subKey,
                                                  std::uint32_t sam);
-std::uint32_t __fastcall Win32_CRegistryKey_Close(void* self, void* edx);
-std::uint32_t __fastcall Win32_CRegistryKey_QueryInfo(void* self, void* edx, std::uint32_t a1, std::uint32_t a2,
+std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* edx);
+std::uint32_t __fastcall Win32_CRegistryKey_QueryInfo(framework::CRegistryKey* self, void* edx, std::uint32_t a1, std::uint32_t a2,
                                                       std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
                                                       std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
                                                       std::uint32_t a9, std::uint32_t a10);
-std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(void* self, void* edx, std::uint32_t index, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, void* edx, std::uint32_t index, std::uint32_t name,
                                                     std::uint32_t nameLength, std::uint32_t keyClass,
                                                     std::uint32_t classLength, std::uint32_t lastWrite);
-std::uint32_t __fastcall Win32_CRegistryKey_EnumValue(void* self, void* edx, std::uint32_t index, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_EnumValue(framework::CRegistryKey* self, void* edx, std::uint32_t index, std::uint32_t name,
                                                       std::uint32_t nameLength, std::uint32_t type,
                                                       std::uint32_t data, std::uint32_t dataSize);
-std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(void* self, void* edx, std::uint32_t name, std::uint32_t type,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(framework::CRegistryKey* self, void* edx, std::uint32_t name, std::uint32_t type,
                                                        std::uint32_t data, std::uint32_t dataSize);
-std::uint32_t __fastcall Win32_CRegistryKey_SetValue(void* self, void* edx, std::uint32_t name, std::uint32_t type,
+std::uint32_t __fastcall Win32_CRegistryKey_SetValue(framework::CRegistryKey* self, void* edx, std::uint32_t name, std::uint32_t type,
                                                      std::uint32_t data, std::uint32_t size);
-std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(void* self, void* edx, std::uint32_t name);
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(void* self, void* edx);
-std::uint32_t __fastcall Win32_CRegistryKey_GetValueCount(void* self, void* edx);
-std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(void* self, void* edx, std::uint32_t name);
-std::uint32_t __fastcall Win32_CRegistryKey_SetDword(void* self, void* edx, std::uint32_t name, std::uint32_t value);
+std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(framework::CRegistryKey* self, void* edx, std::uint32_t name);
+std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self, void* edx);
+std::uint32_t __fastcall Win32_CRegistryKey_GetValueCount(framework::CRegistryKey* self, void* edx);
+std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* edx, std::uint32_t name);
+std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* edx, std::uint32_t name, std::uint32_t value);
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* edx);
-std::uint32_t __fastcall Win32_CRegistryKey_Copy(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall Win32_CRegistryKey_Assign(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall Win32_CRegistryKey_QueryString(void* self, void* edx, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_Copy(framework::CRegistryKey* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* edx, std::uint32_t result,
                                                         std::uint32_t name);
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(void* self, void* edx, std::uint32_t name, String value,
+std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* edx, std::uint32_t name, String value,
                                                       std::uint32_t expand);
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(void* self, void* edx, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* edx, std::uint32_t result,
                                                       std::uint32_t index);
-std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(void* self, void* edx, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey* self, void* edx, std::uint32_t result,
                                                          std::uint32_t index);
 std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(void* self, void* edx);
 
-S3RE_HOOK(0x006164a0, Win32_CRegistryKey_Create, Member7Fn, Original_Win32_CRegistryKey_Create,
+S3RE_HOOK(0x006164a0, Win32_CRegistryKey_Create, decltype(&Win32_CRegistryKey_Create), Original_Win32_CRegistryKey_Create,
           Win32_CRegistryKey_Create);
 
 // Purpose: creates (or opens) a registry key below `parent`.
-std::uint32_t __fastcall Win32_CRegistryKey_Create(void* self, void* /*edx*/, std::uint32_t parent,
+std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent,
                                                    std::uint32_t subKey, std::uint32_t keyClass,
                                                    std::uint32_t options, std::uint32_t sam, std::uint32_t security,
                                                    std::uint32_t disposition) {
@@ -334,7 +319,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_Create(void* self, void* /*edx*/, st
     std::uint32_t created = security;
     const std::int32_t result = g_importRegCreateKeyExA.get()(
         parent, reinterpret_cast<const char*>(subKey), 0, reinterpret_cast<const char*>(keyClass), options, sam,
-        reinterpret_cast<const void*>(security), &KeyOf(self)->key, &created);
+        reinterpret_cast<const void*>(security), &self->key, &created);
     Check(result, kLineCreate);
     if (disposition != 0) {
         *reinterpret_cast<std::uint32_t*>(disposition) = created;
@@ -343,33 +328,33 @@ std::uint32_t __fastcall Win32_CRegistryKey_Create(void* self, void* /*edx*/, st
     return 0;
 }
 
-S3RE_HOOK(0x006166e0, Win32_CRegistryKey_DeleteSubKey, MemberArgFn, Original_Win32_CRegistryKey_DeleteSubKey,
+S3RE_HOOK(0x006166e0, Win32_CRegistryKey_DeleteSubKey, decltype(&Win32_CRegistryKey_DeleteSubKey), Original_Win32_CRegistryKey_DeleteSubKey,
           Win32_CRegistryKey_DeleteSubKey);
 
 // Purpose: deletes a sub key of this key.
-std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(void* self, void* /*edx*/, std::uint32_t subKey) {
+std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t subKey) {
     const std::int32_t result =
-        g_importRegDeleteKeyA.get()(KeyOf(self)->key, reinterpret_cast<const char*>(subKey));
+        g_importRegDeleteKeyA.get()(self->key, reinterpret_cast<const char*>(subKey));
     return Check(result, kLineDeleteSubKey);
 }
 
-S3RE_HOOK(0x00616900, Win32_CRegistryKey_Open, Member3Fn, Original_Win32_CRegistryKey_Open,
+S3RE_HOOK(0x00616900, Win32_CRegistryKey_Open, decltype(&Win32_CRegistryKey_Open), Original_Win32_CRegistryKey_Open,
           Win32_CRegistryKey_Open);
 
 // Purpose: opens an existing registry key below `parent`.
-std::uint32_t __fastcall Win32_CRegistryKey_Open(void* self, void* /*edx*/, std::uint32_t parent,
+std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent,
                                                  std::uint32_t subKey, std::uint32_t sam) {
     const std::int32_t result =
-        g_importRegOpenKeyExA.get()(parent, reinterpret_cast<const char*>(subKey), 0, sam, &KeyOf(self)->key);
+        g_importRegOpenKeyExA.get()(parent, reinterpret_cast<const char*>(subKey), 0, sam, &self->key);
     return Check(result, kLineOpen);
 }
 
-S3RE_HOOK(0x00616b20, Win32_CRegistryKey_Close, MemberFn, Original_Win32_CRegistryKey_Close,
+S3RE_HOOK(0x00616b20, Win32_CRegistryKey_Close, decltype(&Win32_CRegistryKey_Close), Original_Win32_CRegistryKey_Close,
           Win32_CRegistryKey_Close);
 
 // Purpose: closes the key, if one is open.
-std::uint32_t __fastcall Win32_CRegistryKey_Close(void* self, void* /*edx*/) {
-    CRegistryKey* const key = KeyOf(self);
+std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* /*edx*/) {
+    CRegistryKey* const key = self;
     if (key->key == 0) {
         return 0;
     }
@@ -378,34 +363,34 @@ std::uint32_t __fastcall Win32_CRegistryKey_Close(void* self, void* /*edx*/) {
     return 0;
 }
 
-S3RE_HOOK(0x00616d50, Win32_CRegistryKey_QueryInfo, Member10Fn, Original_Win32_CRegistryKey_QueryInfo,
+S3RE_HOOK(0x00616d50, Win32_CRegistryKey_QueryInfo, decltype(&Win32_CRegistryKey_QueryInfo), Original_Win32_CRegistryKey_QueryInfo,
           Win32_CRegistryKey_QueryInfo);
 
 // Purpose: asks for the key's sizes and counts (sub keys, values, longest
 // names).
-std::uint32_t __fastcall Win32_CRegistryKey_QueryInfo(void* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryInfo(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t a1, std::uint32_t a2,
                                                       std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
                                                       std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
                                                       std::uint32_t a9, std::uint32_t a10) {
     auto out = [](std::uint32_t pointer) { return reinterpret_cast<std::uint32_t*>(pointer); };
     const std::int32_t result = g_importRegQueryInfoKeyA.get()(
-        KeyOf(self)->key, reinterpret_cast<char*>(a1), out(a2), nullptr, out(a3), out(a4), out(a5), out(a6), out(a7),
+        self->key, reinterpret_cast<char*>(a1), out(a2), nullptr, out(a3), out(a4), out(a5), out(a6), out(a7),
         out(a8), out(a9), reinterpret_cast<void*>(a10));
     return Check(result, kLineQueryInfo);
 }
 
-S3RE_HOOK(0x00616f90, Win32_CRegistryKey_EnumKey, Member6Fn, Original_Win32_CRegistryKey_EnumKey,
+S3RE_HOOK(0x00616f90, Win32_CRegistryKey_EnumKey, decltype(&Win32_CRegistryKey_EnumKey), Original_Win32_CRegistryKey_EnumKey,
           Win32_CRegistryKey_EnumKey);
 
 // Purpose: reads the name of sub key number `index`; false when there is no
 // such sub key.
-std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(void* self, void* /*edx*/, std::uint32_t index,
+std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t index,
                                                     std::uint32_t name, std::uint32_t nameLength,
                                                     std::uint32_t keyClass, std::uint32_t classLength,
                                                     std::uint32_t lastWrite) {
     std::uint32_t written[2] = {0, 0};  // a FILETIME
     const std::int32_t result = g_importRegEnumKeyExA.get()(
-        KeyOf(self)->key, index, reinterpret_cast<char*>(name), reinterpret_cast<std::uint32_t*>(nameLength),
+        self->key, index, reinterpret_cast<char*>(name), reinterpret_cast<std::uint32_t*>(nameLength),
         nullptr, reinterpret_cast<char*>(keyClass), reinterpret_cast<std::uint32_t*>(classLength), written);
     std::uint32_t found = 1;
     if (result == kErrorNoMoreItems) {
@@ -420,17 +405,17 @@ std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(void* self, void* /*edx*/, s
     return (lastWrite & 0xFFFFFF00u) | found;
 }
 
-S3RE_HOOK(0x006175c0, Win32_CRegistryKey_EnumValue, Member6Fn, Original_Win32_CRegistryKey_EnumValue,
+S3RE_HOOK(0x006175c0, Win32_CRegistryKey_EnumValue, decltype(&Win32_CRegistryKey_EnumValue), Original_Win32_CRegistryKey_EnumValue,
           Win32_CRegistryKey_EnumValue);
 
 // Purpose: reads value number `index` (name, type, data); false when there
 // is no such value.
-std::uint32_t __fastcall Win32_CRegistryKey_EnumValue(void* self, void* /*edx*/, std::uint32_t index,
+std::uint32_t __fastcall Win32_CRegistryKey_EnumValue(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t index,
                                                       std::uint32_t name, std::uint32_t nameLength,
                                                       std::uint32_t type, std::uint32_t data,
                                                       std::uint32_t dataSize) {
     const std::int32_t result = g_importRegEnumValueA.get()(
-        KeyOf(self)->key, index, reinterpret_cast<char*>(name), reinterpret_cast<std::uint32_t*>(nameLength),
+        self->key, index, reinterpret_cast<char*>(name), reinterpret_cast<std::uint32_t*>(nameLength),
         nullptr, reinterpret_cast<std::uint32_t*>(type), reinterpret_cast<void*>(data),
         reinterpret_cast<std::uint32_t*>(dataSize));
     if (result == kErrorNoMoreItems) {
@@ -440,38 +425,38 @@ std::uint32_t __fastcall Win32_CRegistryKey_EnumValue(void* self, void* /*edx*/,
     return 1;
 }
 
-S3RE_HOOK(0x00617810, Win32_CRegistryKey_QueryValue, Member4Fn, Original_Win32_CRegistryKey_QueryValue,
+S3RE_HOOK(0x00617810, Win32_CRegistryKey_QueryValue, decltype(&Win32_CRegistryKey_QueryValue), Original_Win32_CRegistryKey_QueryValue,
           Win32_CRegistryKey_QueryValue);
 
 // Purpose: reads a value's type and data.
-std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(void* self, void* /*edx*/, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
                                                        std::uint32_t type, std::uint32_t data,
                                                        std::uint32_t dataSize) {
     const std::int32_t result = g_importRegQueryValueExA.get()(
-        KeyOf(self)->key, reinterpret_cast<const char*>(name), nullptr, reinterpret_cast<std::uint32_t*>(type),
+        self->key, reinterpret_cast<const char*>(name), nullptr, reinterpret_cast<std::uint32_t*>(type),
         reinterpret_cast<void*>(data), reinterpret_cast<std::uint32_t*>(dataSize));
     return Check(result, kLineQueryValue);
 }
 
-S3RE_HOOK(0x00617c80, Win32_CRegistryKey_SetValue, Member4Fn, Original_Win32_CRegistryKey_SetValue,
+S3RE_HOOK(0x00617c80, Win32_CRegistryKey_SetValue, decltype(&Win32_CRegistryKey_SetValue), Original_Win32_CRegistryKey_SetValue,
           Win32_CRegistryKey_SetValue);
 
 // Purpose: writes a value.
-std::uint32_t __fastcall Win32_CRegistryKey_SetValue(void* self, void* /*edx*/, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_SetValue(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
                                                      std::uint32_t type, std::uint32_t data, std::uint32_t size) {
-    const std::int32_t result = g_importRegSetValueExA.get()(KeyOf(self)->key, reinterpret_cast<const char*>(name), 0,
+    const std::int32_t result = g_importRegSetValueExA.get()(self->key, reinterpret_cast<const char*>(name), 0,
                                                              type, reinterpret_cast<const void*>(data), size);
     return Check(result, kLineSetValue);
 }
 
-S3RE_HOOK(0x00618030, Win32_CRegistryKey_ValueExists, MemberArgFn, Original_Win32_CRegistryKey_ValueExists,
+S3RE_HOOK(0x00618030, Win32_CRegistryKey_ValueExists, decltype(&Win32_CRegistryKey_ValueExists), Original_Win32_CRegistryKey_ValueExists,
           Win32_CRegistryKey_ValueExists);
 
 // Purpose: tells whether the key has a value of this name (asked before the
 // game reads one of its settings).
-std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(void* self, void* /*edx*/, std::uint32_t name) {
+std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name) {
     const std::int32_t result = g_importRegQueryValueExA.get()(
-        KeyOf(self)->key, reinterpret_cast<const char*>(name), nullptr, nullptr, nullptr, nullptr);
+        self->key, reinterpret_cast<const char*>(name), nullptr, nullptr, nullptr, nullptr);
     if (result == 0) {
         return 1;
     }
@@ -481,33 +466,33 @@ std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(void* self, void* /*edx*
     return 0;
 }
 
-S3RE_HOOK(0x006171f0, Win32_CRegistryKey_GetSubKeyCount, MemberFn, Original_Win32_CRegistryKey_GetSubKeyCount,
+S3RE_HOOK(0x006171f0, Win32_CRegistryKey_GetSubKeyCount, decltype(&Win32_CRegistryKey_GetSubKeyCount), Original_Win32_CRegistryKey_GetSubKeyCount,
           Win32_CRegistryKey_GetSubKeyCount);
 
 // Purpose: the number of sub keys.
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self, void* /*edx*/) {
     std::uint32_t count = 0;  // uninitialized in the original; written by a successful query
     S3RE_CALL_AS(kRegistryKeyQueryInfo, Win32_CRegistryKey_QueryInfo, QueryInfoFn)(
         self, nullptr, nullptr, nullptr, &count, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
     return count;
 }
 
-S3RE_HOOK(0x00617320, Win32_CRegistryKey_GetValueCount, MemberFn, Original_Win32_CRegistryKey_GetValueCount,
+S3RE_HOOK(0x00617320, Win32_CRegistryKey_GetValueCount, decltype(&Win32_CRegistryKey_GetValueCount), Original_Win32_CRegistryKey_GetValueCount,
           Win32_CRegistryKey_GetValueCount);
 
 // Purpose: the number of values.
-std::uint32_t __fastcall Win32_CRegistryKey_GetValueCount(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Win32_CRegistryKey_GetValueCount(framework::CRegistryKey* self, void* /*edx*/) {
     std::uint32_t count = 0;  // uninitialized in the original; written by a successful query
     S3RE_CALL_AS(kRegistryKeyQueryInfo, Win32_CRegistryKey_QueryInfo, QueryInfoFn)(
         self, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, &count, nullptr, nullptr, nullptr, nullptr);
     return count;
 }
 
-S3RE_HOOK(0x00617c40, Win32_CRegistryKey_QueryDword, MemberArgFn, Original_Win32_CRegistryKey_QueryDword,
+S3RE_HOOK(0x00617c40, Win32_CRegistryKey_QueryDword, decltype(&Win32_CRegistryKey_QueryDword), Original_Win32_CRegistryKey_QueryDword,
           Win32_CRegistryKey_QueryDword);
 
 // Purpose: reads a number setting.
-std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(void* self, void* /*edx*/, std::uint32_t name) {
+std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name) {
     const auto* text = reinterpret_cast<const String*>(name);
     std::uint32_t size = kDwordSize;
     std::uint32_t type;  // not read
@@ -518,11 +503,11 @@ std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(void* self, void* /*edx*/
     return value;
 }
 
-S3RE_HOOK(0x00618000, Win32_CRegistryKey_SetDword, Member2Fn, Original_Win32_CRegistryKey_SetDword,
+S3RE_HOOK(0x00618000, Win32_CRegistryKey_SetDword, decltype(&Win32_CRegistryKey_SetDword), Original_Win32_CRegistryKey_SetDword,
           Win32_CRegistryKey_SetDword);
 
 // Purpose: writes a number setting.
-std::uint32_t __fastcall Win32_CRegistryKey_SetDword(void* self, void* /*edx*/, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
                                                      std::uint32_t value) {
     const auto* text = reinterpret_cast<const String*>(name);
     return S3RE_CALL_AS(kRegistryKeySetValue, Win32_CRegistryKey_SetValue, SetValueFn)(self, nullptr, CStrOf(text),
@@ -535,41 +520,39 @@ S3RE_HOOK(0x00616490, Win32_CRegistryKey_Destroy, MemberFn, Original_Win32_CRegi
 // Purpose: destroys a key object (closes the key).
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* /*edx*/) {
     KeyOf(self)->vtable = vtables::kCRegistryKey;
-    return S3RE_CALL_AS(kRegistryKeyClose, Win32_CRegistryKey_Close, CloseFn)(self, nullptr);
+    return S3RE_CALL_AS(kRegistryKeyClose, reinterpret_cast<MemberFn>(&Win32_CRegistryKey_Close), CloseFn)(self, nullptr);
 }
 
-S3RE_HOOK(0x00616460, Win32_CRegistryKey_Copy, MemberArgFn, Original_Win32_CRegistryKey_Copy,
+S3RE_HOOK(0x00616460, Win32_CRegistryKey_Copy, decltype(&Win32_CRegistryKey_Copy), Original_Win32_CRegistryKey_Copy,
           Win32_CRegistryKey_Copy);
 
 // Purpose: copies a key object (opens its own handle to the same key).
-std::uint32_t __fastcall Win32_CRegistryKey_Copy(void* self, void* /*edx*/, std::uint32_t other) {
-    CRegistryKey* const key = KeyOf(self);
+std::uint32_t __fastcall Win32_CRegistryKey_Copy(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t other) {
+    CRegistryKey* const key = self;
     key->key = 0;
     key->vtable = vtables::kCRegistryKey;
     Reopen(self, reinterpret_cast<const void*>(other));
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x00618260, Win32_CRegistryKey_Assign, MemberArgFn, Original_Win32_CRegistryKey_Assign,
+S3RE_HOOK(0x00618260, Win32_CRegistryKey_Assign, decltype(&Win32_CRegistryKey_Assign), Original_Win32_CRegistryKey_Assign,
           Win32_CRegistryKey_Assign);
 
 // Purpose: assigns a key object (closes its key, opens the other's).
-std::uint32_t __fastcall Win32_CRegistryKey_Assign(void* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t other) {
     if (self != reinterpret_cast<void*>(other)) {
-        S3RE_CALL_AS(kRegistryKeyClose, Win32_CRegistryKey_Close, CloseFn)(self, nullptr);
+        S3RE_CALL_AS(kRegistryKeyClose, reinterpret_cast<MemberFn>(&Win32_CRegistryKey_Close), CloseFn)(self, nullptr);
         Reopen(self, reinterpret_cast<const void*>(other));
     }
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-using SetStringFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t name, String value,
-                                               std::uint32_t expand);
 
-S3RE_HOOK(0x00617a40, Win32_CRegistryKey_QueryString, Member2Fn, Original_Win32_CRegistryKey_QueryString,
+S3RE_HOOK(0x00617a40, Win32_CRegistryKey_QueryString, decltype(&Win32_CRegistryKey_QueryString), Original_Win32_CRegistryKey_QueryString,
           Win32_CRegistryKey_QueryString);
 
 // Purpose: reads a text setting.
-std::uint32_t __fastcall Win32_CRegistryKey_QueryString(void* self, void* /*edx*/, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
                                                         std::uint32_t name) {
     const auto* key = reinterpret_cast<const String*>(name);
     const auto allocator = static_cast<std::uint8_t>(name & 0xFF);  // the stack byte the original uses
@@ -594,11 +577,11 @@ std::uint32_t __fastcall Win32_CRegistryKey_QueryString(void* self, void* /*edx*
     return result;
 }
 
-S3RE_HOOK(0x00617eb0, Win32_CRegistryKey_SetString, SetStringFn, Original_Win32_CRegistryKey_SetString,
+S3RE_HOOK(0x00617eb0, Win32_CRegistryKey_SetString, decltype(&Win32_CRegistryKey_SetString), Original_Win32_CRegistryKey_SetString,
           Win32_CRegistryKey_SetString);
 
 // Purpose: writes a text setting.
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(void* self, void* /*edx*/, std::uint32_t name, String value,
+std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name, String value,
                                                       std::uint32_t expand) {
     const std::uint32_t type = (expand & 0xFF) != 0 ? kRegExpandSz : kRegSz;
     S3RE_CALL_AS(kRegistryKeySetValue, Win32_CRegistryKey_SetValue, SetValueFn)(
@@ -608,11 +591,11 @@ std::uint32_t __fastcall Win32_CRegistryKey_SetString(void* self, void* /*edx*/,
     return 0;
 }
 
-S3RE_HOOK(0x00617220, Win32_CRegistryKey_GetSubKey, Member2Fn, Original_Win32_CRegistryKey_GetSubKey,
+S3RE_HOOK(0x00617220, Win32_CRegistryKey_GetSubKey, decltype(&Win32_CRegistryKey_GetSubKey), Original_Win32_CRegistryKey_GetSubKey,
           Win32_CRegistryKey_GetSubKey);
 
 // Purpose: opens sub key number `index` (used to walk all sub keys).
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(void* self, void* /*edx*/, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
                                                       std::uint32_t index) {
     LocalKey local;
     std::uint32_t length = 0;
@@ -622,7 +605,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(void* self, void* /*edx*/,
     char* const name = NewBuffer(length, texts::kRegistryName, kLineSubKeyName);
     S3RE_CALL_AS(kRegistryKeyEnumKey, Win32_CRegistryKey_EnumKey, EnumKeyFn)(self, nullptr, index, name, &length,
                                                                              nullptr, nullptr, nullptr);
-    S3RE_CALL_AS(kRegistryKeyOpen, Win32_CRegistryKey_Open, OpenFn)(&local.key, nullptr, KeyOf(self)->key, name,
+    S3RE_CALL_AS(kRegistryKeyOpen, Win32_CRegistryKey_Open, OpenFn)(&local.key, nullptr, self->key, name,
                                                                     kKeyAllAccess);
     msvc6::GameOperatorDelete(name);
     S3RE_CALL_AS(kRegistryKeyCopy, Win32_CRegistryKey_Copy, CopyFn)(reinterpret_cast<void*>(result), nullptr,
@@ -630,12 +613,12 @@ std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(void* self, void* /*edx*/,
     return result;  // ~LocalKey destroys the local key
 }
 
-S3RE_HOOK(0x00617350, Win32_CRegistryKey_GetValueInfo, Member2Fn, Original_Win32_CRegistryKey_GetValueInfo,
+S3RE_HOOK(0x00617350, Win32_CRegistryKey_GetValueInfo, decltype(&Win32_CRegistryKey_GetValueInfo), Original_Win32_CRegistryKey_GetValueInfo,
           Win32_CRegistryKey_GetValueInfo);
 
 // Purpose: the name and type of value number `index` (used to walk all
 // values).
-std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(void* self, void* /*edx*/, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
                                                          std::uint32_t index) {
     const auto allocator = static_cast<std::uint8_t>(index & 0xFF);  // the stack byte the original uses
     String text;

@@ -39,8 +39,6 @@
 namespace s3re::game {
 ::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
     framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
-std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void*,
-                                                     std::uint32_t index);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -64,7 +62,6 @@ namespace {
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kGetData = 0x00602580;          // CLMGeneric::GetData
-constexpr std::uintptr_t kCheckedAt = 0x00600f10;        // CMemoryBlock::CheckedAt(index)
 constexpr std::uintptr_t kUIntVectorConstruct = 0x0044ce10;  // WCVectorBase<unsigned int>(capacity, grow)
 constexpr std::uintptr_t kUIntVectorInsertAt = 0x00428d10;   // insertAt(index, &value)
 constexpr std::uintptr_t kUIntVectorAssign = 0x00463ab0;     // operator= (DwordVector_Assign)
@@ -114,7 +111,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
             void* const data = reinterpret_cast<void*>(
                 static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(self, nullptr))));
             std::uint32_t value = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-                Word(S3RE_CALL(kCheckedAt, Lobby_MemoryBlock_CheckedAt)(data, nullptr, pos))));
+                Word((reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(pos))));
             std::uint32_t index = 0;
             if (list.length != 0) {
                 const auto* vtable = reinterpret_cast<const Fn3*>(static_cast<std::uintptr_t>(list.vtable));

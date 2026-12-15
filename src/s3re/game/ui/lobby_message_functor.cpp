@@ -21,6 +21,7 @@
 
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -41,7 +42,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/graphics_helpers.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 
@@ -94,8 +94,8 @@ std::uint32_t __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std:
         Tidy(&second, true);
         msvc6::detail::TidyFreeReturningEax(&first);
     }
-    S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(owner->drawThread, nullptr,
-                                                              reinterpret_cast<std::uint32_t>(&message), kShowFlag);
+    (reinterpret_cast<menus::CDrawThread*>(owner->drawThread))
+        ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kShowFlag);
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
     return msvc6::detail::TidyFreeReturningEax(&message);
 }
@@ -187,8 +187,8 @@ std::uint32_t __fastcall WrongFunctor(std::uintptr_t self, void*, std::uint32_t)
     if (text != nullptr) {
         message.AssignChars(text, msvc6::detail::Length(text));
     }
-    S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(owner->drawThread, nullptr,
-                                                              reinterpret_cast<std::uint32_t>(&message), 0);
+    (reinterpret_cast<menus::CDrawThread*>(owner->drawThread))
+        ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), 0);
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
     return msvc6::detail::TidyFreeReturningEax(&message);
 }

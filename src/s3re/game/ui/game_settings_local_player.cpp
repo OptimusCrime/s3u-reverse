@@ -70,6 +70,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/critical_section.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -103,8 +104,8 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(void* self, void*);
-std::uint32_t __fastcall DirectX_CPlayer_GetName(void* self, void*);
+std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(framework::CPlayer* self, void*);
+std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void*);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 // net/net_player_setup.cpp
@@ -312,7 +313,7 @@ std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*
             }
         }
     } else {
-        const std::uint32_t team = CallThis(S3RE_CALL(kFindTeamForClan, GameSettings_FindTeamForClan), self, clan);
+        const std::uint32_t team = self->FindTeamForClan(clan);
         for (; inRange(slot); ++slot) {
             if (SetupAt(players, slot)->type == kHuman && SetupAt(players, slot)->party == team) {
                 break;
@@ -323,7 +324,7 @@ std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*
                  clan);
     }
 
-    const std::uint32_t id = CallThis(S3RE_CALL(kLowestFreeNetId, GameSettings_LowestFreeNetId), self);
+    const std::uint32_t id = self->LowestFreeNetId();
     self->local_player_id = id;
     CallThis<void>(S3RE_CALL(kSetType, DirkPlayer_SetType), SetupAt(players, slot), kLocalPlayer);
     // The net player's +8 is read before the index check (0x433ff8).
@@ -453,7 +454,7 @@ void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type) 
         }
     }
     if ((CallThis(S3RE_CALL(kIsHost, GameSettings_IsHost), &g_gameSettings.get()) & 0xff) != 0) {
-        CallThis(S3RE_CALL(kHostSetupChanged, DirkPlayer_RefreshSlots), self);
+        self->RefreshSlots();
     }
 }
 
@@ -489,7 +490,7 @@ std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std
     msvc6::String_AssignSubstr(&self->text18, nullptr, name, 0, static_cast<std::uint32_t>(g_stringNpos));
     const char* text = self->text18.ptr != nullptr ? self->text18.ptr : g_stringNullBuffer.get();
     GameDebugLog(texts::kReadingName, id, text);
-    const std::uint32_t read = CallThis(S3RE_CALL(kReadNetPlayerData, DirkPlayer_ReadNetPlayerData), self);
+    const std::uint32_t read = self->ReadNetPlayerData();
     if (self->attach_flag == 0) {
         return read & 0xffffff00;  // (AL = the flag)
     }

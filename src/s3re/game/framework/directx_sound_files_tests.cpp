@@ -31,10 +31,10 @@ void* __fastcall DirectX_CSoundFile_Construct(void* self, void* edx, const Strin
 std::uint32_t __fastcall DirectX_CSoundFile_Destroy(void* self, void* edx);
 void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
-void __fastcall DirectX_CMemorySoundFile_Rewind(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(void* self, void* edx, void* format,
+void __fastcall DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* self, void* edx);
+std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* edx, void* format,
                                                             std::uint32_t* bytes);
-void* __fastcall DirectX_CMemorySoundFile_Read(void* self, void* edx, std::uint32_t count, void* dest);
+void* __fastcall DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, void* edx, std::uint32_t count, void* dest);
 void* __fastcall DirectX_CDirectSoundException_Construct(void* self, void* edx, std::int32_t hr, const char* where,
                                                          std::uint32_t mostDerived);
 String* __fastcall DirectX_CDirectSoundException_Describe(void* self, void* edx, String* result);
@@ -43,8 +43,8 @@ std::uint32_t __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void
 std::uint32_t __fastcall Win32_CMCIException_Destroy(void* self, void* edx);
 void* __fastcall DirectX_CAppNotActiveException_Construct(void* self, void* edx, const String* msg,
                                                           std::uint32_t mostDerived);
-std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void* edx);
-std::uint32_t __fastcall CSoundData_GetSetNumber(const void* self, void* edx);
+std::uint32_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* edx);
+std::uint32_t __fastcall CSoundData_GetSetNumber(sound::CSoundData* self, void* edx);
 
 using SoundFileConstructFn = decltype(&DirectX_CSoundFile_Construct);
 using SoundFileDestroyFn = decltype(&DirectX_CSoundFile_Destroy);
@@ -61,17 +61,17 @@ using SndGetterFn = decltype(&CSoundData_IsEnabled);
 extern SoundFileConstructFn Original_DirectX_CSoundFile_Construct;
 extern SoundFileDestroyFn Original_DirectX_CSoundFile_Destroy;
 extern MemorySoundFileConstructFn Original_DirectX_CMemorySoundFile_Construct;
-extern SoundFileRewindFn Original_DirectX_CMemorySoundFile_Rewind;
-extern SoundFileGetFormatFn Original_DirectX_CMemorySoundFile_GetFormat;
-extern SoundFileReadFn Original_DirectX_CMemorySoundFile_Read;
+extern decltype(&DirectX_CMemorySoundFile_Rewind) Original_DirectX_CMemorySoundFile_Rewind;
+extern decltype(&DirectX_CMemorySoundFile_GetFormat) Original_DirectX_CMemorySoundFile_GetFormat;
+extern decltype(&DirectX_CMemorySoundFile_Read) Original_DirectX_CMemorySoundFile_Read;
 extern DSExceptionConstructFn Original_DirectX_CDirectSoundException_Construct;
 extern DSExceptionDescribeFn Original_DirectX_CDirectSoundException_Describe;
 extern ExceptionDestroyFn Original_DirectX_CDirectSoundException_Destroy;
 extern ExceptionDestroyFn Original_DirectX_CAppNotActiveException_Destroy;
 extern ExceptionDestroyFn Original_Win32_CMCIException_Destroy;
 extern AppNotActiveConstructFn Original_DirectX_CAppNotActiveException_Construct;
-extern SndGetterFn Original_CSoundData_IsEnabled;
-extern SndGetterFn Original_CSoundData_GetSetNumber;
+extern decltype(&CSoundData_IsEnabled) Original_CSoundData_IsEnabled;
+extern decltype(&CSoundData_GetSetNumber) Original_CSoundData_GetSetNumber;
 
 namespace {
 
@@ -333,17 +333,17 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
             rng.Fill(outA, sizeof(outA));
             std::memcpy(outB, outA, sizeof(outB));
             if (op == kRewind) {
-                originals.rewind(objectA, nullptr);
-                ours.rewind(objectB, nullptr);
+                originals.rewind(test::AnyPointer(objectA), nullptr);
+                ours.rewind(test::AnyPointer(objectB), nullptr);
             } else if (op == kGetFormat) {
                 auto* bytesA = reinterpret_cast<std::uint32_t*>(outA + 0x40);
                 auto* bytesB = reinterpret_cast<std::uint32_t*>(outB + 0x40);
-                const std::uint32_t ra = originals.getFormat(objectA, nullptr, outA + kGuard, bytesA);
-                const std::uint32_t rb = ours.getFormat(objectB, nullptr, outB + kGuard, bytesB);
+                const std::uint32_t ra = originals.getFormat(test::AnyPointer(objectA), nullptr, outA + kGuard, bytesA);
+                const std::uint32_t rb = ours.getFormat(test::AnyPointer(objectB), nullptr, outB + kGuard, bytesB);
                 same &= S3RE_EXPECT_EQ(ra & 0xFFFF, rb & 0xFFFF);  // the high word: the object's address
             } else {
-                const auto ra = reinterpret_cast<std::uintptr_t>(originals.read(objectA, nullptr, count, outA + kGuard));
-                const auto rb = reinterpret_cast<std::uintptr_t>(ours.read(objectB, nullptr, count, outB + kGuard));
+                const auto ra = reinterpret_cast<std::uintptr_t>(originals.read(test::AnyPointer(objectA), nullptr, count, outA + kGuard));
+                const auto rb = reinterpret_cast<std::uintptr_t>(ours.read(test::AnyPointer(objectB), nullptr, count, outB + kGuard));
                 same &= S3RE_EXPECT_EQ(ra - reinterpret_cast<std::uintptr_t>(objectA),
                                        rb - reinterpret_cast<std::uintptr_t>(objectB));
             }
@@ -402,7 +402,7 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
             const SndGetterFn fa = op == kIsEnabled ? originals.isEnabled : originals.setNumber;
             const SndGetterFn fb = op == kIsEnabled ? ours.isEnabled : ours.setNumber;
             const std::uint32_t mask = op == kIsEnabled ? 0xFF : 0xFFFFFFFF;  // AL only (the callers')
-            same &= S3RE_EXPECT_EQ(fa(objectA, nullptr) & mask, fb(objectB, nullptr) & mask);
+            same &= S3RE_EXPECT_EQ(fa(test::AnyPointer(objectA), nullptr) & mask, fb(test::AnyPointer(objectB), nullptr) & mask);
             compareBytes(0, 0);
             break;
         }
@@ -430,11 +430,11 @@ void* __fastcall WrongRead(void* self, void* edx, std::uint32_t count, void* des
     auto* file = static_cast<framework::CMemorySoundFile*>(self);
     if (file->mode == 2) {
         file->data = file->data - 1;
-        void* const result = DirectX_CMemorySoundFile_Read(self, edx, count, dest);
+        void* const result = DirectX_CMemorySoundFile_Read(reinterpret_cast<framework::CMemorySoundFile*>(self), edx, count, dest);
         file->data = file->data + 1;
         return result;
     }
-    return DirectX_CMemorySoundFile_Read(self, edx, count, dest);
+    return DirectX_CMemorySoundFile_Read(reinterpret_cast<framework::CMemorySoundFile*>(self), edx, count, dest);
 }
 
 // Wrong: mode 4 also for 8-bit samples.
@@ -471,7 +471,7 @@ S3RE_TEST(SoundFiles_MatchOriginal) {
 
 S3RE_TEST(SoundFiles_ComparisonDetectsWrongImplementation) {
     Functions wrong = Ours();
-    wrong.read = &WrongRead;
+    wrong.read = test::AnyFunction(&WrongRead);
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe, wrong, 3000);
     S3RE_EXPECT(probe.failures() > 0);

@@ -21,6 +21,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
@@ -61,7 +62,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Win32_CEvent_Reset(void* self, void*);  // framework/win32_synchronize.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(void* self, void*);  // net/lobby_client.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void*);  // net/lobby_client.cpp
 void __fastcall CLogicThread_PollLobbyStatus(CLogicThread* self, void*);  // logic/logic_lobby.cpp
 void __fastcall CLogicThread_PollLobbyChat(CLogicThread* self, void*);  // logic/logic_lobby.cpp
 void __fastcall CLogicThread_StopMusic(CLogicThread* self, void*);  // logic/logic_music.cpp

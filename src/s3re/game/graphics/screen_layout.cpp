@@ -39,8 +39,10 @@
 //   low) + offset - 1500, clamped to -10000..0 (signed).
 
 #include "game/call.h"
+#include "game/framework/directx_sound_layout.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
+#include "game/sound/sound_layout.h"
 #include "hooks.h"
 #include "msvc6/crt_thread_data.h"
 #include "test/callee_stub.h"
@@ -60,9 +62,7 @@ std::uint32_t __cdecl Crt_rand();  // msvc6/crt_random.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // sound/sound_data.cpp
-void* __fastcall CSoundData_GetEffect(void* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
-std::int32_t __fastcall DirectX_CSoundEffect_Play(void* self, void*, std::int32_t volume, std::int32_t pan, std::uint32_t flags);  // framework/directx_sound_effect.cpp
+void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 std::uint32_t __fastcall GetMemberDword70(void* self, void*);  // framework/folded_getters.cpp
 
 namespace {
@@ -211,7 +211,7 @@ constexpr AmbientSound kAmbientSounds[] = {
 };
 
 bool SoundOn(const CDrawer* drawer) {
-    return (S3RE_CALL(kSoundIsEnabled, CSoundData_IsEnabled)(drawer->sound, nullptr) & 0xff) != 0;
+    return ((reinterpret_cast<sound::CSoundData*>(drawer->sound))->IsEnabled() & 0xff) != 0;
 }
 
 // The original pushes (id, -1, volume, pan, 0) for one call to GetEffect,
@@ -219,7 +219,7 @@ bool SoundOn(const CDrawer* drawer) {
 // stack are the arguments of the following Play(volume, pan, flags).
 void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, std::int32_t pan) {
     void* const effect = S3RE_CALL_AS(kSoundGetEffect, CSoundData_GetEffect, void*(__fastcall*)(void*, void*, std::uint32_t, std::int32_t))(drawer->sound, nullptr, id, kAnyVariant);
-    S3RE_CALL(kEffectPlay, DirectX_CSoundEffect_Play)(effect, nullptr, volume, pan, 0);
+    (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(volume, pan, 0);
 }
 
 }  // namespace

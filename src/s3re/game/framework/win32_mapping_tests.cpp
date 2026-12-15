@@ -50,14 +50,14 @@ std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void* edx, std::uint32_
 void* __fastcall Win32_CFileMapping_Construct(void* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_Destroy(void* self, void* edx);
 void* __fastcall Win32_CFileMapping_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Win32_CFileMapping_Close(void* self, void* edx);
-std::uint32_t __fastcall Win32_CFileMapping_Create(void* self, void* edx, void* file, void* security,
+std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);
+std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, void* file, void* security,
                                                    std::uint32_t protect, std::uint32_t sizeHigh,
                                                    std::uint32_t sizeLow, const char* name);
-std::uint32_t __fastcall Win32_CFileMapping_MapView(void* self, void* edx, std::uint32_t access,
+std::uint32_t __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void* edx, std::uint32_t access,
                                                     std::uint32_t offsetHigh, std::uint32_t offsetLow,
                                                     std::uint32_t size);
-std::uint32_t __fastcall Win32_CFileMapping_UnmapView(void* self, void* edx, std::uint32_t view);
+std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* self, void* edx, std::uint32_t view);
 std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t size);
 
 using FileOpenFn = decltype(&Win32_CFile_Open);
@@ -82,10 +82,10 @@ extern FileGetSizeFn Original_Win32_CFile_GetSize;
 extern MappingConstructFn Original_Win32_CFileMapping_Construct;
 extern MappingDestroyFn Original_Win32_CFileMapping_Destroy;
 extern MappingDeletingFn Original_Win32_CFileMapping_DeletingDestroy;
-extern MappingCloseFn Original_Win32_CFileMapping_Close;
-extern MappingCreateFn Original_Win32_CFileMapping_Create;
-extern MappingMapViewFn Original_Win32_CFileMapping_MapView;
-extern MappingUnmapViewFn Original_Win32_CFileMapping_UnmapView;
+extern decltype(&Win32_CFileMapping_Close) Original_Win32_CFileMapping_Close;
+extern decltype(&Win32_CFileMapping_Create) Original_Win32_CFileMapping_Create;
+extern decltype(&Win32_CFileMapping_MapView) Original_Win32_CFileMapping_MapView;
+extern decltype(&Win32_CFileMapping_UnmapView) Original_Win32_CFileMapping_UnmapView;
 extern DetachMemoryFn Original_Win32_DetachMemory;
 
 namespace {
@@ -173,10 +173,10 @@ std::uint32_t Dispatch(const Functions* f, const Call* call) {
                        call->b);
     case Op::GetSize: return f->getSize(call->self, nullptr, static_cast<std::uint32_t*>(call->q));
     case Op::Create:
-        return f->create(call->self, nullptr, call->p, call->q, call->a, call->b, call->c, call->name);
-    case Op::MapView: return f->mapView(call->self, nullptr, call->a, call->b, call->c, call->d);
-    case Op::UnmapView: return f->unmapView(call->self, nullptr, call->a);
-    case Op::Close: return f->close(call->self, nullptr);
+        return f->create(test::AnyPointer(call->self), nullptr, call->p, call->q, call->a, call->b, call->c, call->name);
+    case Op::MapView: return f->mapView(test::AnyPointer(call->self), nullptr, call->a, call->b, call->c, call->d);
+    case Op::UnmapView: return f->unmapView(test::AnyPointer(call->self), nullptr, call->a);
+    case Op::Close: return f->close(test::AnyPointer(call->self), nullptr);
     case Op::Detach: return f->detach(call->a, call->b);
     }
     return 0;
@@ -746,7 +746,7 @@ S3RE_TEST(Win32Mapping_ComparisonDetectsWrongImplementation) {
     CompareScripted(probe, wrong, 800);
     S3RE_EXPECT(probe.failures() > 0);
     wrong = Ours();
-    wrong.unmapView = &WrongUnmapView;
+    wrong.unmapView = test::AnyFunction(&WrongUnmapView);
     test::Context probe2(ctx.name(), 1, /*quiet=*/true);
     CompareScripted(probe2, wrong, 800);
     S3RE_EXPECT(probe2.failures() > 0);

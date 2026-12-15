@@ -115,6 +115,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
+#include "game/framework/directx_sound_layout.h"
 #include "game/framework/exception_strings.h"
 #include "game/replacements.h"
 #include "watcom/ptr_vector.h"
@@ -156,11 +157,11 @@ std::uint32_t __fastcall GetMemberDword18(void* self, void* /*edx*/);  // framew
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                 // framework/win32_errors.cpp
 void* __fastcall Win32_CFileMapping_Construct(void* self, void* /*edx*/);  // framework/win32_mapping.cpp
-void __fastcall CSoundData_Close(void* self, void* /*edx*/);               // sound/sound_data.cpp
-std::uint32_t __fastcall Win32_CFileMapping_UnmapView(void* self, void* /*edx*/,
+void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/);               // sound/sound_data.cpp
+std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* self, void* /*edx*/,
                                                       std::uint32_t view);         // framework/win32_mapping.cpp
 std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(void* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
-std::uint32_t __fastcall DirectX_CSoundEffect_Restore(void* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
+std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
 std::uint32_t __fastcall IsPathOnRemovableDrive(void* /*self*/, void* /*edx*/, const msvc6::String* path,
                                                 std::uint32_t otherwise);              // graphics/gfx_files.cpp
 std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t size);  // framework/win32_detach.cpp
@@ -176,10 +177,10 @@ std::uint32_t __fastcall Win32_CFile_Open(void* self, void* /*edx*/, const char*
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
 std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void* /*edx*/,
                                              std::uint32_t* high);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFileMapping_Create(void* self, void* /*edx*/, void* file, void* security,
+std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* /*edx*/, void* file, void* security,
                                                    std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow,
                                                    const char* name);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFileMapping_MapView(void* self, void* /*edx*/, std::uint32_t access,
+std::uint32_t __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void* /*edx*/, std::uint32_t access,
                                                     std::uint32_t offsetHigh, std::uint32_t offsetLow,
                                                     std::uint32_t size);  // framework/win32_mapping.cpp
 
@@ -602,15 +603,15 @@ void AppendJoinedFolder(StringVector* folders, const String* basePath, const cha
 void* __fastcall CSoundData_Construct(void* self, void* edx);
 void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CSoundData_Destroy(void* self, void* edx);
-void __fastcall CSoundData_Close(void* self, void* edx);
-void __fastcall CSoundData_ReleaseBuffers(void* self, void* edx);
-void __fastcall CSoundData_Restore(void* self, void* edx);
-void __fastcall CSoundData_SetVolume(void* self, void* edx, std::int32_t volume);
-std::int32_t __fastcall CSoundData_GetVolume(void* self, void* edx);
-void __fastcall CSoundData_DetachFromMedium(void* self, void* edx, std::uint32_t otherwise);
+void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);
+void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* edx);
+void __fastcall CSoundData_Restore(sound::CSoundData* self, void* edx);
+void __fastcall CSoundData_SetVolume(sound::CSoundData* self, void* edx, std::int32_t volume);
+std::int32_t __fastcall CSoundData_GetVolume(sound::CSoundData* self, void* edx);
+void __fastcall CSoundData_DetachFromMedium(sound::CSoundData* self, void* edx, std::uint32_t otherwise);
 String* __fastcall CSoundData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,
                                                          const String* file);
-void __fastcall CSoundData_Open(void* self, void* edx, std::uint32_t window, const String* basePath,
+void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, std::uint32_t window, const String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format);
 
 using SndConstructFn = decltype(&CSoundData_Construct);
@@ -694,8 +695,8 @@ S3RE_HOOK(0x005ff1c0, CSoundData_Close, SndVoidFn, Original_CSoundData_Close, CS
 
 // Purpose: switches the sound off: unmaps the SND files and releases the
 // DirectSound objects.
-void __fastcall CSoundData_Close(void* self, void* /*edx*/) {
-    CSoundData* const sound = AsSound(self);
+void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/) {
+    CSoundData* const sound = self;
     sound->enabled = 0;
     if (sound->views[0] != 0) {
         for (std::size_t file = 0; file < sound::kFiles; ++file) {
@@ -718,13 +719,13 @@ void __fastcall CSoundData_Close(void* self, void* /*edx*/) {
     sound->primary = nullptr;
 }
 
-S3RE_HOOK(0x005fde20, CSoundData_ReleaseBuffers, SndVoidFn, Original_CSoundData_ReleaseBuffers,
+S3RE_HOOK(0x005fde20, CSoundData_ReleaseBuffers, decltype(&CSoundData_ReleaseBuffers), Original_CSoundData_ReleaseBuffers,
           CSoundData_ReleaseBuffers);
 
 // Purpose: deletes all sound effects and releases the primary buffer
 // (before the DirectSound object goes away).
-void __fastcall CSoundData_ReleaseBuffers(void* self, void* /*edx*/) {
-    CSoundData* const sound = AsSound(self);
+void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/) {
+    CSoundData* const sound = self;
     for (std::uint32_t node = NextNode(&sound->effects, 0); node != 0; node = NextNode(&sound->effects, node)) {
         void* const effect = NodeValue(node);
         if (effect != nullptr) {
@@ -748,13 +749,13 @@ void RestoreEffects(CSoundData* sound) {
 
 }  // namespace
 
-S3RE_HOOK(0x005fdef0, CSoundData_Restore, SndVoidFn, Original_CSoundData_Restore, CSoundData_Restore);
+S3RE_HOOK(0x005fdef0, CSoundData_Restore, decltype(&CSoundData_Restore), Original_CSoundData_Restore, CSoundData_Restore);
 
 // Purpose: after DirectSound lost its buffers (another program took the
 // sound card), reloads every sound effect; if that fails, the sound stays
 // off.
-void __fastcall CSoundData_Restore(void* self, void* /*edx*/) {
-    CSoundData* const sound = AsSound(self);
+void __fastcall CSoundData_Restore(sound::CSoundData* self, void* /*edx*/) {
+    CSoundData* const sound = self;
     DSCatch clause{nullptr, 0, nullptr};
     __try {
         RestoreEffects(sound);
@@ -770,8 +771,8 @@ S3RE_HOOK(0x005ff9f0, CSoundData_SetVolume, SndSetVolumeFn, Original_CSoundData_
 
 // Purpose: sets the master volume of the sound effects (the primary
 // buffer's volume).
-void __fastcall CSoundData_SetVolume(void* self, void* /*edx*/, std::int32_t volume) {
-    CSoundData* const sound = AsSound(self);
+void __fastcall CSoundData_SetVolume(sound::CSoundData* self, void* /*edx*/, std::int32_t volume) {
+    CSoundData* const sound = self;
     if (sound->enabled == 0 || sound->primary == nullptr) {
         return;
     }
@@ -785,8 +786,8 @@ void __fastcall CSoundData_SetVolume(void* self, void* /*edx*/, std::int32_t vol
 S3RE_HOOK(0x005ffa30, CSoundData_GetVolume, SndGetVolumeFn, Original_CSoundData_GetVolume, CSoundData_GetVolume);
 
 // Purpose: the master volume of the sound effects (0 when the sound is off).
-std::int32_t __fastcall CSoundData_GetVolume(void* self, void* /*edx*/) {
-    CSoundData* const sound = AsSound(self);
+std::int32_t __fastcall CSoundData_GetVolume(sound::CSoundData* self, void* /*edx*/) {
+    CSoundData* const sound = self;
     std::int32_t volume = 0;
     if (sound->enabled != 0 && sound->primary != nullptr) {
         S3RE_CALL_AS(kBufferGetVolume, DirectX_CDirectSoundBuffer_DSGetVolume, GetVolumeFn)(sound->primary, nullptr,
@@ -795,25 +796,24 @@ std::int32_t __fastcall CSoundData_GetVolume(void* self, void* /*edx*/) {
     return volume;
 }
 
-using SndGetterFn = std::uint32_t(__fastcall*)(const void* self, void* edx);
-std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void* edx);
-std::uint32_t __fastcall CSoundData_GetSetNumber(const void* self, void* edx);
+std::uint32_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* edx);
+std::uint32_t __fastcall CSoundData_GetSetNumber(sound::CSoundData* self, void* edx);
 
-S3RE_HOOK(0x005ff4d0, CSoundData_IsEnabled, SndGetterFn, Original_CSoundData_IsEnabled, CSoundData_IsEnabled);
+S3RE_HOOK(0x005ff4d0, CSoundData_IsEnabled, decltype(&CSoundData_IsEnabled), Original_CSoundData_IsEnabled, CSoundData_IsEnabled);
 
 // Purpose: whether sound effects are on (the drawing code asks before it
 // plays a settler's or building's sound).
-std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void* /*edx*/) {
-    return static_cast<const CSoundData*>(self)->enabled;
+std::uint32_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* /*edx*/) {
+    return reinterpret_cast<const CSoundData*>(self)->enabled;
 }
 
-S3RE_HOOK(0x005ff4e0, CSoundData_GetSetNumber, SndGetterFn, Original_CSoundData_GetSetNumber,
+S3RE_HOOK(0x005ff4e0, CSoundData_GetSetNumber, decltype(&CSoundData_GetSetNumber), Original_CSoundData_GetSetNumber,
           CSoundData_GetSetNumber);
 
 // Purpose: the number from the SND files' headers (+0x14; probably a sound
 // set or language number).
-std::uint32_t __fastcall CSoundData_GetSetNumber(const void* self, void* /*edx*/) {
-    return static_cast<std::uint32_t>(static_cast<const CSoundData*>(self)->unk148);
+std::uint32_t __fastcall CSoundData_GetSetNumber(sound::CSoundData* self, void* /*edx*/) {
+    return static_cast<std::uint32_t>(reinterpret_cast<const CSoundData*>(self)->unk148);
 }
 
 S3RE_HOOK(0x005ff230, CSoundData_DetachFromMedium, SndDetachFn, Original_CSoundData_DetachFromMedium,
@@ -821,8 +821,8 @@ S3RE_HOOK(0x005ff230, CSoundData_DetachFromMedium, SndDetachFn, Original_CSoundD
 
 // Purpose: when the sounds come from a CD (or removable drive), copies the
 // mapped SND files into memory so the CD can be taken out.
-void __fastcall CSoundData_DetachFromMedium(void* self, void* /*edx*/, std::uint32_t otherwise) {
-    CSoundData* const sound = AsSound(self);
+void __fastcall CSoundData_DetachFromMedium(sound::CSoundData* self, void* /*edx*/, std::uint32_t otherwise) {
+    CSoundData* const sound = self;
     if (sound->enabled == 0) {
         return;
     }
@@ -914,9 +914,9 @@ S3RE_HOOK(0x005fe760, CSoundData_Open, SndOpenFn, Original_CSoundData_Open, CSou
 // Purpose: starts the sound: creates the DirectSound object and the
 // primary buffer (looping, so the card keeps running) and maps the SND
 // files into memory.
-void __fastcall CSoundData_Open(void* self, void* /*edx*/, std::uint32_t window, const String* basePath,
+void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, std::uint32_t window, const String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format) {
-    CSoundData* const sound = AsSound(self);
+    CSoundData* const sound = self;
     std::uint8_t allocator = 0;
     String file;
     msvc6::String_Default(&file, nullptr, &allocator);

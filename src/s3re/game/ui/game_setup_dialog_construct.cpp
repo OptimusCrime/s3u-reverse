@@ -63,6 +63,7 @@
 #include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -134,7 +135,7 @@ void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/lobby_client.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(void* self, void*, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClient* self, void*, std::uint32_t result);
 // net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);
 // net/menu_shared_data.cpp

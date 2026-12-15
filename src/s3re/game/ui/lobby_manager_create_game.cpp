@@ -27,6 +27,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -43,7 +44,7 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // net/lobby_client.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_CreateGameGroup(void* self, void*, std::uint32_t a0, std::uint32_t a1,
+std::uint32_t __fastcall LobbyClient_CLobbyClient_CreateGameGroup(lobby::LobbyClient* self, void*, std::uint32_t a0, std::uint32_t a1,
                                                                   std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                                   std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
                                                                   std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
@@ -186,8 +187,7 @@ void __fastcall CLobbyManager_CreateGame(std::uint8_t* self, void* /*edx*/, Dwor
     } else {
         msvc6::String_AssignSubstr(&title, nullptr, name, 0, g_stringNpos.get());
     }
-    S3RE_CALL(callee::kCreateGameGroup, LobbyClient_CLobbyClient_CreateGameGroup)(
-        reinterpret_cast<void*>(Field<Dword>(self, kClient)), nullptr, Addr(self + kGameGroup), settings, Addr(&title),
+    S3RE_CALL(callee::kCreateGameGroup, LobbyClient_CLobbyClient_CreateGameGroup)(reinterpret_cast<lobby::LobbyClient*>(Field<Dword>(self, kClient)), nullptr, Addr(self + kGameGroup), settings, Addr(&title),
         flags, Addr(password), kAllChars, static_cast<Dword>(g_guidNull.address()), 0, 0, 0, 0, 0, 0, 0);
     msvc6::String empty;
     msvc6::String_FromChars(&empty, nullptr, texts::kEmpty.c_str(), kAllChars);

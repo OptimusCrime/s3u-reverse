@@ -43,8 +43,6 @@ void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::
                                      std::int32_t line);               // game/framework/win32_exceptions.cpp
 ::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
     framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
-std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void*,
-                                                     std::uint32_t index);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -137,7 +135,7 @@ std::uint32_t GetUserDescriptionData(void* self, const Layout& layout) {
     void* const data = reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(
         reinterpret_cast<std::uintptr_t>(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(self), nullptr)))));
     return static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kCheckedAt, Lobby_MemoryBlock_CheckedAt)(data, nullptr, pos)));
+        reinterpret_cast<std::uintptr_t>((reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(pos)));
 }
 
 }  // namespace

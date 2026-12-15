@@ -40,6 +40,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -84,7 +85,7 @@ std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/lobby_client.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(void* self, void*, std::uint32_t a0,
+std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, void*, std::uint32_t a0,
                                                                     std::uint32_t a1);
 // net/lobby_client_objects.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(void* self, void*, std::uint32_t id);
@@ -97,7 +98,7 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 

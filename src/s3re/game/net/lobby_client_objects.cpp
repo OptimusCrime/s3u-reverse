@@ -96,8 +96,8 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::Lobby
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(void* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* edx);
 
 namespace {
 
@@ -265,13 +265,13 @@ std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, v
         reinterpret_cast<watcom::VectorBase*>(vector), nullptr, static_cast<std::uint32_t>(index), value);
 }
 
-S3RE_HOOK(0x005dc460, LobbyClient_CChatMessage_Equal, Obj1Fn, Original_LobbyClient_CChatMessage_Equal,
+S3RE_HOOK(0x005dc460, LobbyClient_CChatMessage_Equal, decltype(&LobbyClient_CChatMessage_Equal), Original_LobbyClient_CChatMessage_Equal,
           LobbyClient_CChatMessage_Equal);
 
 // Purpose: whether two lobby chat messages are the same (sender, kind and
 // text).
-std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(void* self, void* /*edx*/, std::uint32_t other) {
-    const auto* const a = static_cast<const lobby::ChatMessage*>(self);
+std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* /*edx*/, std::uint32_t other) {
+    const auto* const a = reinterpret_cast<const lobby::ChatMessage*>(self);
     const auto* const b = static_cast<const lobby::ChatMessage*>(Pointer(other));
     if (a->unk04 != b->unk04 || a->unk08 != b->unk08) {
         return 0;
@@ -284,13 +284,13 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(void* self, void* /*edx*
     return a->text.len == b->text.len ? 1 : 0;
 }
 
-S3RE_HOOK(0x005dcbd0, LobbyClient_CLobbyClient_NewSession, Obj0Fn, Original_LobbyClient_CLobbyClient_NewSession,
+S3RE_HOOK(0x005dcbd0, LobbyClient_CLobbyClient_NewSession, decltype(&LobbyClient_CLobbyClient_NewSession), Original_LobbyClient_CLobbyClient_NewSession,
           LobbyClient_CLobbyClient_NewSession);
 
 // Purpose: replaces the lobby client's session by a fresh one (before a
 // login), handing it the client's saved vector.
-std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(void* self, void* /*edx*/) {
-    LobbyClient* const client = static_cast<LobbyClient*>(self);
+std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* /*edx*/) {
+    LobbyClient* const client = reinterpret_cast<LobbyClient*>(self);
     if (client->session != 0) {
         void* const old = Pointer(client->session);
         reinterpret_cast<Obj1Fn>(VirtualSlot(old, kSlotDeletingDestructor))(old, nullptr, kDeleteFlag);

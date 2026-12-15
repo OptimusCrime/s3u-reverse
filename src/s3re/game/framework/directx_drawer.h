@@ -4,6 +4,7 @@
 // CGameDrawThread::RequestFullRedraw (directx_drawer.cpp): our
 // replacements, callable from other replacements and tests.
 
+#include "game/framework/framework_layout.h"
 #include <cstdint>
 
 namespace s3re::game {
@@ -11,18 +12,18 @@ namespace s3re::game {
 void* __fastcall DirectX_CDisplayMode_Construct(void* self, void* edx, const void* desc);
 std::uint32_t __fastcall DirectX_CDisplayMode_IsEqual(const void* self, void* edx, const void* other);
 void* __fastcall ReturnThis(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameDrawer_Initialize(void* self, void* edx, void* window);
-std::uint32_t __fastcall DirectX_CGameDrawer_CreateOnDevice(void* self, void* edx, void* device);
-std::uint32_t __fastcall DirectX_CGameDrawer_Create(void* self, void* edx, const void* guid);
+std::uint32_t __fastcall DirectX_CGameDrawer_Initialize(framework::CGameDrawer* self, void* edx, void* window);
+std::uint32_t __fastcall DirectX_CGameDrawer_CreateOnDevice(framework::CGameDrawer* self, void* edx, void* device);
+std::uint32_t __fastcall DirectX_CGameDrawer_Create(framework::CGameDrawer* self, void* edx, const void* guid);
 std::uint32_t __fastcall DirectX_CGameDrawer_Destroy(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameDrawer_AddSurface(void* self, void* edx, void* surface);
-std::uint32_t __fastcall DirectX_CGameDrawer_SetPrimarySurface(void* self, void* edx, void* primary);
-std::uint32_t __fastcall DirectX_CGameDrawer_RemoveSurface(void* self, void* edx, void* surface);
+std::uint32_t __fastcall DirectX_CGameDrawer_AddSurface(framework::CGameDrawer* self, void* edx, void* surface);
+std::uint32_t __fastcall DirectX_CGameDrawer_SetPrimarySurface(framework::CGameDrawer* self, void* edx, void* primary);
+std::uint32_t __fastcall DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawer* self, void* edx, void* surface);
 std::uint32_t __fastcall SetMemberByte7CToOne(void* self, void* edx, std::uint32_t unused);
-std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(void* self, void* edx, std::uint32_t unused);
+std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, void* edx, std::uint32_t unused);
 void* __fastcall WCListIterBase_Construct(void* self, void* edx, void* list);
-std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameDrawer_ReleasePalettes(void* self, void* edx, std::uint32_t unused);
+std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameDrawer_ReleasePalettes(framework::CGameDrawer* self, void* edx, std::uint32_t unused);
 std::uint32_t __fastcall DirectX_CGameDrawThread_RequestFullRedraw(void* self, void* edx);
 
 extern decltype(&DirectX_CDisplayMode_Construct) Original_DirectX_CDisplayMode_Construct;

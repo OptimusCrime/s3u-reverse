@@ -96,6 +96,7 @@
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/graphics/text_surface.h"
+#include "game/sound/sound_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -157,8 +158,8 @@ std::uint32_t __fastcall CDrawer_DoFlip(CDrawer* self, void*);  // graphics/draw
 void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void*, void* surface, void* graphics);  // graphics/drawer_peer_messages.cpp
 std::uint32_t __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void*, std::uint32_t otherwise);  // graphics/gfx_loader.cpp
 std::uint32_t __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
-void __fastcall CSoundData_Open(void* self, void*, std::uint32_t window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
-void __fastcall CSoundData_DetachFromMedium(void* self, void*, std::uint32_t otherwise);  // sound/sound_data.cpp
+void __fastcall CSoundData_Open(sound::CSoundData* self, void*, std::uint32_t window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
+void __fastcall CSoundData_DetachFromMedium(sound::CSoundData* self, void*, std::uint32_t otherwise);  // sound/sound_data.cpp
 std::uint32_t __fastcall CMouseSurface_Hide(void* self, void*);  // graphics/mouse_surface.cpp
 std::uint32_t __fastcall CMouseSurface_Create(void* self, void*, void* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY);  // graphics/mouse_surface.cpp
 std::uint32_t __fastcall CDrawer_SetMouseCursor(CDrawer* self, void*, std::int32_t id);  // graphics/drawer_surfaces.cpp

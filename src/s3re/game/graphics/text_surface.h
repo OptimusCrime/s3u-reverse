@@ -27,6 +27,14 @@ struct CTextSurface {
     std::uint8_t* bits;             // +0x88 its pixels, 1 bit per pixel, rows of `pitch` bytes
     std::uint32_t pitch;            // +0x8c bytes per row
     std::uint8_t busy;              // +0x90 set while drawing or locked
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t AddFont(std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic);
+    std::uint32_t Create(std::int32_t width, std::int32_t height);
+    std::uint32_t DestroyBitmapAndFonts();
+    std::uint32_t Lock();
+    void Unlock();
+    // </generated methods>
 };
 #pragma pack(pop)
 static_assert(offsetof(CTextSurface, fonts) == 0x04);
@@ -37,16 +45,17 @@ static_assert(offsetof(CTextSurface, pitch) == 0x8c);
 static_assert(offsetof(CTextSurface, busy) == 0x90);
 
 
-std::uint32_t __fastcall CTextSurface_Lock(void* self, void* edx);
-void __fastcall CTextSurface_Unlock(void* self, void* edx);
-TextRect* __fastcall CTextSurface_DrawText(void* self, void* edx, TextRect* result, std::int32_t font,
+std::uint32_t __fastcall CTextSurface_Lock(CTextSurface* self, void* edx);
+void __fastcall CTextSurface_Unlock(CTextSurface* self, void* edx);
+TextRect* __fastcall CTextSurface_DrawText(CTextSurface* self, void* edx, TextRect* result, std::int32_t font,
                                            const TextRect* rect, std::uint32_t flags, const msvc6::String* text);
-TextRect* __fastcall CTextSurface_DrawWideText(void* self, void* edx, TextRect* result, std::int32_t font,
+TextRect* __fastcall CTextSurface_DrawWideText(CTextSurface* self, void* edx, TextRect* result, std::int32_t font,
                                                const TextRect* rect, std::uint32_t flags, const msvc6::WString* text);
-std::uint32_t __fastcall CTextSurface_Create(void* self, void* edx, std::int32_t width, std::int32_t height);
-std::uint32_t __fastcall CTextSurface_AddFont(void* self, void* edx, std::int32_t font, const msvc6::String* face,
+std::uint32_t __fastcall CTextSurface_Create(CTextSurface* self, void* edx, std::int32_t width, std::int32_t height);
+std::uint32_t __fastcall CTextSurface_AddFont(CTextSurface* self, void* edx, std::int32_t font, const msvc6::String* face,
                                               std::int32_t height, std::uint32_t bold, std::uint32_t italic);
 TextRect* __cdecl CTextSurface_DrawTextF(void* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                          std::uint32_t flags, const char* format, ...);
 
 }  // namespace s3re::game
+#include "game/graphics/text_surface_methods.h"

@@ -60,11 +60,13 @@
 //   original's local keeps it); the hit area's column/row are words.
 
 #include "game/call.h"
+#include "game/framework/directx_sound_layout.h"
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/sound/sound_layout.h"
 #include "game/tables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -84,10 +86,9 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // sound/sound_data.cpp
+std::uint32_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void*);  // sound/sound_data.cpp
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
-void* __fastcall CSoundData_GetEffect(void* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
-std::int32_t __fastcall DirectX_CSoundEffect_Play(void* self, void*, std::int32_t volume, std::int32_t pan, std::uint32_t flags);  // framework/directx_sound_effect.cpp
+void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
@@ -208,7 +209,7 @@ struct Drawing {
     void PlaySound(std::uint32_t id, std::uint32_t volume, std::uint32_t pan) const {
         void* const effect = reinterpret_cast<void*>(static_cast<std::uintptr_t>(
             S3RE_CALL_AS(kSoundGetEffect, CSoundData_GetEffect, Arg2Fn)(self->sound, nullptr, id, kAnyVariant)));
-        S3RE_CALL(kSoundEffectPlay, DirectX_CSoundEffect_Play)(effect, nullptr, volume, pan, 0);
+        (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(volume, pan, 0);
     }
 
     // The common shape: shadow s (image `shadowFrame`), then sprite a

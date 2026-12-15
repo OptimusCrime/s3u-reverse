@@ -49,6 +49,12 @@ struct CMemorySoundFile {
     std::uint32_t bytes;      // +0x2c the size Read delivers in total
     std::uint32_t position;   // +0x30 bytes of `data` already read
     std::uint32_t mode;       // +0x34 1 copy, 2 16 -> 8 bit, 4 16 -> 8 bit and half the rate
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t GetFormat(void* format, std::uint32_t* bytes);
+    void* Read(std::uint32_t count, void* dest);
+    void Rewind();
+    // </generated methods>
 };
 static_assert(offsetof(CMemorySoundFile, format) == 0x14);
 static_assert(offsetof(CMemorySoundFile, data) == 0x28);
@@ -81,6 +87,14 @@ struct CSoundEffect {
     std::uint8_t padb6[2];        // +0xb6
     std::uint32_t bytes;          // +0xb8 the sample's size in the buffer
     std::uint32_t lastPurge;      // +0xbc timeGetTime of the last duplicate purge
+
+    // <generated methods: python tools/class_methods.py gen>
+    void Load(void* file, std::uint32_t unused);
+    std::int32_t Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
+    std::uint32_t PurgeStoppedDuplicates();
+    std::uint32_t Restore();
+    std::uint32_t Unload();
+    // </generated methods>
 };
 static_assert(offsetof(CSoundEffect, duplicates) == 0x04);
 static_assert(offsetof(CSoundEffect, master) == 0x90);
@@ -114,3 +128,5 @@ static_assert(sizeof(SkipListIter) == 0x14);
 #pragma pack(pop)
 
 }  // namespace s3re::game::framework
+#include "game/framework/sound_effect_methods.h"
+#include "game/framework/memory_sound_file_methods.h"

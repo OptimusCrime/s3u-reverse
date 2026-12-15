@@ -169,7 +169,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall LobbyClient_CGroup_AssignVectorD4(lobby::Group* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CLobbyClient_GetGroups(void* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CLobbyClient_GetGroups(lobby::LobbyClient* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall LobbyClient_CGroup_GetName(lobby::Group* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void* edx, std::uint32_t id, std::uint32_t unk28,
                                                          std::uint32_t name, std::uint32_t text, std::uint32_t unk2c,
@@ -411,7 +411,7 @@ S3RE_HOOK(0x005db7e0, LobbyClient_CGroup_RemovePlayer, decltype(&LobbyClient_CGr
           LobbyClient_CGroup_RemovePlayer);
 S3RE_HOOK(0x005dbe30, LobbyClient_CGroup_AssignVectorD4, decltype(&LobbyClient_CGroup_AssignVectorD4), Original_LobbyClient_CGroup_AssignVectorD4,
           LobbyClient_CGroup_AssignVectorD4);
-S3RE_HOOK(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups, Group1Fn, Original_LobbyClient_CLobbyClient_GetGroups,
+S3RE_HOOK(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups, decltype(&LobbyClient_CLobbyClient_GetGroups), Original_LobbyClient_CLobbyClient_GetGroups,
           LobbyClient_CLobbyClient_GetGroups);
 
 // Purpose: builds an empty lobby group record (a chat room or game group
@@ -533,9 +533,9 @@ void BuildEmptyGroups(VectorBase* result) {
 
 // Purpose: returns a copy of the lobby's group list (empty without a
 // session), probably for the lobby dialogs.
-std::uint32_t __fastcall LobbyClient_CLobbyClient_GetGroups(void* self, void* /*edx*/, std::uint32_t result) {
+std::uint32_t __fastcall LobbyClient_CLobbyClient_GetGroups(lobby::LobbyClient* self, void* /*edx*/, std::uint32_t result) {
     auto* const out = AsPointer<VectorBase>(result);
-    const std::uint32_t session = static_cast<const lobby::LobbyClient*>(self)->session;
+    const std::uint32_t session = reinterpret_cast<const lobby::LobbyClient*>(self)->session;
     if (session != 0) {
         const auto* const groups = AsPointer<const VectorBase>(
             (reinterpret_cast<lobby::LobbySession*>(AsPointer<void>(session)))->GetMember11c());

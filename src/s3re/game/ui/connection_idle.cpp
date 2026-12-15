@@ -46,6 +46,7 @@
 // Unwinding: funcinfo of 0x63cf03 (37 states, table below).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "watcom/ptr_vector.h"
@@ -56,6 +57,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -98,11 +100,11 @@ void* __fastcall ReturnThis(void* self, void*);
 // framework/directx_input.cpp
 msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 // framework/directx_netsession.cpp
-game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(void* self, void*);
-msvc6::String* __fastcall DirectX_CConnectionShortcut_GetShortName(void* self, void*);
+game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShortcut* self, void*);
+msvc6::String* __fastcall DirectX_CConnectionShortcut_GetShortName(framework::CConnectionShortcut* self, void*);
 msvc6::String* __fastcall DirectX_CRunningSession_GetName(void* self, void*, msvc6::String* out);
 // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CPlayer_GetName(void* self, void*);
+std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void*);
 // framework/win32_locks.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
@@ -119,7 +121,7 @@ void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 std::uint32_t __fastcall RunningSessionVector_Assign(std::uintptr_t self, void*, std::uint32_t other);
 std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*, std::uint32_t n);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CListBox_GetItems(std::uintptr_t self, void*);
 // ui/ui_group_members.cpp

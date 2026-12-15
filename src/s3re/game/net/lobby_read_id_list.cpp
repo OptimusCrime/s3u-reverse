@@ -35,8 +35,6 @@
 namespace s3re::game {
 ::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
     framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
-std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void*,
-                                                     std::uint32_t index);  // game/net/protocol_messages.cpp
 void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                                      std::int32_t line);               // game/framework/win32_exceptions.cpp
 }  // namespace s3re::game
@@ -62,7 +60,6 @@ using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kGetData = 0x00602580;          // CLMGeneric::GetData
-constexpr std::uintptr_t kCheckedAt = 0x00600f10;        // CMemoryBlock::CheckedAt(index)
 constexpr std::uintptr_t kUIntVectorConstruct = 0x0044ce10;  // WCVectorBase<unsigned int>(capacity, grow)
 constexpr std::uintptr_t kSortedInsert = 0x005f3fc0;     // WCValSortedVector<unsigned int>::insert(&v)
 constexpr std::uintptr_t kVectorCopy = 0x005f3cc0;       // its copy constructor
@@ -86,7 +83,7 @@ std::uint32_t DwordAt(void* message, std::uint32_t offset) {
     void* const data = reinterpret_cast<void*>(
         static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr))));
     return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-        Word(S3RE_CALL(kCheckedAt, Lobby_MemoryBlock_CheckedAt)(data, nullptr, offset))));
+        Word((reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(offset))));
 }
 
 // target = string(string(text)) (the allocator bytes are uninitialized

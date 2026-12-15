@@ -44,13 +44,10 @@ namespace s3re::game {
 void* __fastcall DirectX_CTCPConnectionShortcut_Construct(
     void* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
 void* __fastcall DirectX_CConnectionShortcut_Assign(
-    void* self, void*,
+    framework::CConnectionShortcut* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self,
                                                              void*);  // game/framework/directx_netsession.cpp
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(
-    MenuSharedData* self, void*, const ::s3re::msvc6::String* gameName,
-    const ::s3re::msvc6::String* password);  // game/net/menu_shared_requests.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -140,8 +137,7 @@ std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName
     alignas(4) std::uint8_t shortcut[kShortcutBytes] = {};
     const std::uint32_t made =
         Word(S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(shortcut, nullptr, name));
-    S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kCurrentShortcut)), nullptr,
+    S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(reinterpret_cast<framework::CConnectionShortcut*>(self + kCurrentShortcut), nullptr,
         reinterpret_cast<const framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(made)));
     S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy)(shortcut, nullptr);
     (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)))
@@ -212,7 +208,8 @@ std::uint32_t __fastcall WrongOrder(std::uint32_t self, void*, std::uint32_t gam
     Call0(kLock, self);
     msvc6::String name = NewString(static_cast<std::uint8_t>(playerName & 0xff));
     Call1(kStringTidy, Word(&name), 0);
-    S3RE_CALL(kRequestCreateSession, CMenuSharedData_RequestCreateSession)(test::AnyPointer(self), nullptr, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),
+    reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self))
+        ->RequestCreateSession(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),
                                reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(playerName)));
     alignas(4) std::uint8_t shortcut[kShortcutBytes] = {};
     const std::uint32_t made =

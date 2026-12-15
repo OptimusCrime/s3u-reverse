@@ -44,6 +44,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
@@ -90,7 +91,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // ui/lobby_serial_prompt.cpp
 msvc6::String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, msvc6::String* result);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_RunModalDialog(std::uintptr_t self, void*, std::uint32_t dialog);
+std::uint32_t __fastcall MenuDrawThread_RunModalDialog(menus::CDrawThread* self, void*, std::uint32_t dialog);
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 // ui/ui_group_children.cpp

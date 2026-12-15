@@ -50,79 +50,79 @@ using PlayerCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t id,
 using PlayerCompareFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* other);
 
 #define S3RE_DP_FUNCTIONS(X)                                                \
-    X(DPCtorFn, DirectX_CDirectPlay_Construct)                              \
-    X(DPThisFn, DirectX_CDirectPlay_Destroy)                                \
-    X(DPThisFn, DirectX_CDirectPlay_Connect)                                \
-    X(DPThisFn, DirectX_CDirectPlay_Disconnect)                             \
-    X(DPThisFn, DirectX_CDirectPlay_DPConnect)                              \
-    X(DPThisFn, DirectX_CDirectPlay_DPLConnect)                             \
-    X(DPThisFn, DirectX_CDirectPlay_DPLDisconnect)                          \
-    X(DPArg1Fn, DirectX_CDirectPlay_DPLConnectApplication)                  \
-    X(DPArg4Fn, DirectX_CDirectPlay_DPEnumConnections)                      \
-    X(DPArg2Fn, DirectX_CDirectPlay_DPInitializeConnection)                 \
-    X(DPArg2Fn, DirectX_CDirectPlay_DPGetSessionDesc)                       \
-    X(DPArg2Fn, DirectX_CDirectPlay_DPSetSessionDesc)                       \
-    X(DPArg1Fn, DirectX_CDirectPlay_DPDestroyPlayer)                        \
-    X(DPArg4Fn, DirectX_CDirectPlay_DPSetPlayerData)                        \
-    X(DPArg4Fn, DirectX_CDirectPlay_DPGetPlayerData)                        \
-    X(DPArg2Fn, DirectX_CDirectPlay_DPGetCaps)                              \
-    X(DPArg4Fn, DirectX_CDirectPlay_DPLCreateCompoundAddress)               \
-    X(DPArg3Fn, DirectX_CDirectPlay_DPLGetConnectionSettings)               \
-    X(DPArg3Fn, DirectX_CDirectPlay_DPLSetConnectionSettings)               \
-    X(DPCtorFn, DirectX_CPlayer_ConstructDefault)                           \
-    X(DPArg1Fn, DirectX_CPlayer_SetDirectPlay)                              \
-    X(DPThisFn, DirectX_CPlayer_GetName)                                    \
-    X(DPArg3Fn, DirectX_CPlayer_GetPlayerData)                              \
-    X(DPArg3Fn, DirectX_CPlayer_SetPlayerData)                              \
-    X(DPThisFn, DirectX_CPlayer_GetDirectPlayVersion)                       \
-    X(PlayerCompareFn, DirectX_CPlayer_Equals)                              \
-    X(PlayerCtorFn, DirectX_CPlayer_Construct)                              \
-    X(DPThisFn, DirectX_CPlayer_Destroy)                                    \
-    X(PlayerCompareFn, DirectX_CPlayer_Less)
-
-#define S3RE_DP_DECLARE(Type, name) extern Type Original_##name;
-S3RE_DP_FUNCTIONS(S3RE_DP_DECLARE)
-#undef S3RE_DP_DECLARE
+    X(DirectX_CDirectPlay_Construct)                                       \
+    X(DirectX_CDirectPlay_Destroy)                                         \
+    X(DirectX_CDirectPlay_Connect)                                         \
+    X(DirectX_CDirectPlay_Disconnect)                                      \
+    X(DirectX_CDirectPlay_DPConnect)                                       \
+    X(DirectX_CDirectPlay_DPLConnect)                                      \
+    X(DirectX_CDirectPlay_DPLDisconnect)                                   \
+    X(DirectX_CDirectPlay_DPLConnectApplication)                           \
+    X(DirectX_CDirectPlay_DPEnumConnections)                               \
+    X(DirectX_CDirectPlay_DPInitializeConnection)                          \
+    X(DirectX_CDirectPlay_DPGetSessionDesc)                                \
+    X(DirectX_CDirectPlay_DPSetSessionDesc)                                \
+    X(DirectX_CDirectPlay_DPDestroyPlayer)                                 \
+    X(DirectX_CDirectPlay_DPSetPlayerData)                                 \
+    X(DirectX_CDirectPlay_DPGetPlayerData)                                 \
+    X(DirectX_CDirectPlay_DPGetCaps)                                       \
+    X(DirectX_CDirectPlay_DPLCreateCompoundAddress)                        \
+    X(DirectX_CDirectPlay_DPLGetConnectionSettings)                        \
+    X(DirectX_CDirectPlay_DPLSetConnectionSettings)                        \
+    X(DirectX_CPlayer_ConstructDefault)                                    \
+    X(DirectX_CPlayer_SetDirectPlay)                                       \
+    X(DirectX_CPlayer_GetName)                                             \
+    X(DirectX_CPlayer_GetPlayerData)                                       \
+    X(DirectX_CPlayer_SetPlayerData)                                       \
+    X(DirectX_CPlayer_GetDirectPlayVersion)                                \
+    X(DirectX_CPlayer_Equals)                                              \
+    X(DirectX_CPlayer_Construct)                                           \
+    X(DirectX_CPlayer_Destroy)                                             \
+    X(DirectX_CPlayer_Less)
 
 void* __fastcall DirectX_CDirectPlay_Construct(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_Connect(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_Disconnect(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnect(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLDisconnect(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(void* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall DirectX_CDirectPlay_Connect(framework::CDirectPlay* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectPlay_Disconnect(framework::CDirectPlay* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(framework::CDirectPlay* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnect(framework::CDirectPlay* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLDisconnect(framework::CDirectPlay* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(framework::CDirectPlay* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                                std::uint32_t c, std::uint32_t d);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPInitializeConnection(void* self, void* edx, std::uint32_t a,
+std::uint32_t __fastcall DirectX_CDirectPlay_DPInitializeConnection(framework::CDirectPlay* self, void* edx, std::uint32_t a,
                                                                     std::uint32_t b);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(void* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPSetPlayerData(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(framework::CDirectPlay* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPSetPlayerData(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                              std::uint32_t c, std::uint32_t d);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetPlayerData(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall DirectX_CDirectPlay_DPGetPlayerData(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                              std::uint32_t c, std::uint32_t d);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetCaps(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLCreateCompoundAddress(void* self, void* edx, std::uint32_t a,
+std::uint32_t __fastcall DirectX_CDirectPlay_DPGetCaps(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLCreateCompoundAddress(framework::CDirectPlay* self, void* edx, std::uint32_t a,
                                                                       std::uint32_t b, std::uint32_t c,
                                                                       std::uint32_t d);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(void* self, void* edx, std::uint32_t a,
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t a,
                                                                       std::uint32_t b, std::uint32_t c);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(void* self, void* edx, std::uint32_t a,
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t a,
                                                                       std::uint32_t b, std::uint32_t c);
 void* __fastcall DirectX_CPlayer_ConstructDefault(void* self, void* edx);
 void* __fastcall DirectX_CPlayer_Construct(void* self, void* edx, std::uint32_t id, String name0c, String name1c);
 std::uint32_t __fastcall DirectX_CPlayer_Destroy(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(void* self, void* edx, std::uint32_t directPlay);
-std::uint32_t __fastcall DirectX_CPlayer_GetName(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(void* self, void* edx, std::uint32_t data, std::uint32_t size,
+std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, std::uint32_t directPlay);
+std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
+std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, std::uint32_t data, std::uint32_t size,
                                                        std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CPlayer_SetPlayerData(void* self, void* edx, std::uint32_t data, std::uint32_t size,
+std::uint32_t __fastcall DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* edx, std::uint32_t data, std::uint32_t size,
                                                        std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_Equals(void* self, void* edx, const void* other);
-std::uint32_t __fastcall DirectX_CPlayer_Less(void* self, void* edx, const void* other);
+std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(framework::CPlayer* self, void* edx);
+std::uint32_t __fastcall DirectX_CPlayer_Equals(framework::CPlayer* self, void* edx, const void* other);
+std::uint32_t __fastcall DirectX_CPlayer_Less(framework::CPlayer* self, void* edx, const void* other);
+
+#define S3RE_DP_DECLARE(name) extern decltype(&name) Original_##name;
+S3RE_DP_FUNCTIONS(S3RE_DP_DECLARE)
+#undef S3RE_DP_DECLARE
 
 namespace {
 
@@ -289,50 +289,50 @@ struct Functions {
 };
 
 Functions Originals() {
-    return {reinterpret_cast<DPThisFn>(Original_DirectX_CDirectPlay_Construct), Original_DirectX_CDirectPlay_Destroy,
-            Original_DirectX_CDirectPlay_Connect, Original_DirectX_CDirectPlay_Disconnect,
-            Original_DirectX_CDirectPlay_DPConnect, Original_DirectX_CDirectPlay_DPLConnect,
-            Original_DirectX_CDirectPlay_DPLDisconnect, Original_DirectX_CDirectPlay_DPLConnectApplication,
-            Original_DirectX_CDirectPlay_DPEnumConnections, Original_DirectX_CDirectPlay_DPInitializeConnection,
-            Original_DirectX_CDirectPlay_DPGetSessionDesc, Original_DirectX_CDirectPlay_DPSetSessionDesc,
-            Original_DirectX_CDirectPlay_DPDestroyPlayer, Original_DirectX_CDirectPlay_DPSetPlayerData,
-            Original_DirectX_CDirectPlay_DPGetPlayerData, Original_DirectX_CDirectPlay_DPGetCaps,
-            Original_DirectX_CDirectPlay_DPLCreateCompoundAddress,
-            Original_DirectX_CDirectPlay_DPLGetConnectionSettings,
-            Original_DirectX_CDirectPlay_DPLSetConnectionSettings,
+    return {reinterpret_cast<DPThisFn>(Original_DirectX_CDirectPlay_Construct), test::AnyFunction(Original_DirectX_CDirectPlay_Destroy),
+            test::AnyFunction(Original_DirectX_CDirectPlay_Connect), test::AnyFunction(Original_DirectX_CDirectPlay_Disconnect),
+            test::AnyFunction(Original_DirectX_CDirectPlay_DPConnect), test::AnyFunction(Original_DirectX_CDirectPlay_DPLConnect),
+            test::AnyFunction(Original_DirectX_CDirectPlay_DPLDisconnect), test::AnyFunction(Original_DirectX_CDirectPlay_DPLConnectApplication),
+            test::AnyFunction(Original_DirectX_CDirectPlay_DPEnumConnections), test::AnyFunction(Original_DirectX_CDirectPlay_DPInitializeConnection),
+            test::AnyFunction(Original_DirectX_CDirectPlay_DPGetSessionDesc), test::AnyFunction(Original_DirectX_CDirectPlay_DPSetSessionDesc),
+            test::AnyFunction(Original_DirectX_CDirectPlay_DPDestroyPlayer), test::AnyFunction(Original_DirectX_CDirectPlay_DPSetPlayerData),
+            test::AnyFunction(Original_DirectX_CDirectPlay_DPGetPlayerData), test::AnyFunction(Original_DirectX_CDirectPlay_DPGetCaps),
+            test::AnyFunction(Original_DirectX_CDirectPlay_DPLCreateCompoundAddress),
+            test::AnyFunction(Original_DirectX_CDirectPlay_DPLGetConnectionSettings),
+            test::AnyFunction(Original_DirectX_CDirectPlay_DPLSetConnectionSettings),
             reinterpret_cast<DPThisFn>(Original_DirectX_CPlayer_ConstructDefault),
-            Original_DirectX_CPlayer_SetDirectPlay, Original_DirectX_CPlayer_GetName,
-            Original_DirectX_CPlayer_GetPlayerData, Original_DirectX_CPlayer_SetPlayerData,
-            Original_DirectX_CPlayer_GetDirectPlayVersion, Original_DirectX_CPlayer_Equals};
+            test::AnyFunction(Original_DirectX_CPlayer_SetDirectPlay), test::AnyFunction(Original_DirectX_CPlayer_GetName),
+            test::AnyFunction(Original_DirectX_CPlayer_GetPlayerData), test::AnyFunction(Original_DirectX_CPlayer_SetPlayerData),
+            test::AnyFunction(Original_DirectX_CPlayer_GetDirectPlayVersion), test::AnyFunction(Original_DirectX_CPlayer_Equals)};
 }
 
 Functions Ours() {
     return {reinterpret_cast<DPThisFn>(&DirectX_CDirectPlay_Construct),
             &DirectX_CDirectPlay_Destroy,
-            &DirectX_CDirectPlay_Connect,
-            &DirectX_CDirectPlay_Disconnect,
-            &DirectX_CDirectPlay_DPConnect,
-            &DirectX_CDirectPlay_DPLConnect,
-            &DirectX_CDirectPlay_DPLDisconnect,
-            &DirectX_CDirectPlay_DPLConnectApplication,
-            &DirectX_CDirectPlay_DPEnumConnections,
-            &DirectX_CDirectPlay_DPInitializeConnection,
-            &DirectX_CDirectPlay_DPGetSessionDesc,
-            &DirectX_CDirectPlay_DPSetSessionDesc,
-            &DirectX_CDirectPlay_DPDestroyPlayer,
-            &DirectX_CDirectPlay_DPSetPlayerData,
-            &DirectX_CDirectPlay_DPGetPlayerData,
-            &DirectX_CDirectPlay_DPGetCaps,
-            &DirectX_CDirectPlay_DPLCreateCompoundAddress,
-            &DirectX_CDirectPlay_DPLGetConnectionSettings,
-            &DirectX_CDirectPlay_DPLSetConnectionSettings,
+            test::AnyFunction(&DirectX_CDirectPlay_Connect),
+            test::AnyFunction(&DirectX_CDirectPlay_Disconnect),
+            test::AnyFunction(&DirectX_CDirectPlay_DPConnect),
+            test::AnyFunction(&DirectX_CDirectPlay_DPLConnect),
+            test::AnyFunction(&DirectX_CDirectPlay_DPLDisconnect),
+            test::AnyFunction(&DirectX_CDirectPlay_DPLConnectApplication),
+            test::AnyFunction(&DirectX_CDirectPlay_DPEnumConnections),
+            test::AnyFunction(&DirectX_CDirectPlay_DPInitializeConnection),
+            test::AnyFunction(&DirectX_CDirectPlay_DPGetSessionDesc),
+            test::AnyFunction(&DirectX_CDirectPlay_DPSetSessionDesc),
+            test::AnyFunction(&DirectX_CDirectPlay_DPDestroyPlayer),
+            test::AnyFunction(&DirectX_CDirectPlay_DPSetPlayerData),
+            test::AnyFunction(&DirectX_CDirectPlay_DPGetPlayerData),
+            test::AnyFunction(&DirectX_CDirectPlay_DPGetCaps),
+            test::AnyFunction(&DirectX_CDirectPlay_DPLCreateCompoundAddress),
+            test::AnyFunction(&DirectX_CDirectPlay_DPLGetConnectionSettings),
+            test::AnyFunction(&DirectX_CDirectPlay_DPLSetConnectionSettings),
             reinterpret_cast<DPThisFn>(&DirectX_CPlayer_ConstructDefault),
-            &DirectX_CPlayer_SetDirectPlay,
-            &DirectX_CPlayer_GetName,
-            &DirectX_CPlayer_GetPlayerData,
-            &DirectX_CPlayer_SetPlayerData,
-            &DirectX_CPlayer_GetDirectPlayVersion,
-            &DirectX_CPlayer_Equals};
+            test::AnyFunction(&DirectX_CPlayer_SetDirectPlay),
+            test::AnyFunction(&DirectX_CPlayer_GetName),
+            test::AnyFunction(&DirectX_CPlayer_GetPlayerData),
+            test::AnyFunction(&DirectX_CPlayer_SetPlayerData),
+            test::AnyFunction(&DirectX_CPlayer_GetDirectPlayVersion),
+            test::AnyFunction(&DirectX_CPlayer_Equals)};
 }
 
 struct Run {
@@ -488,7 +488,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 
 // Wrong: DPGetCaps calls GetSessionDesc's slot.
 std::uint32_t __fastcall WrongGetCaps(void* self, void* edx, std::uint32_t a, std::uint32_t b) {
-    return DirectX_CDirectPlay_DPGetSessionDesc(self, edx, a, b);
+    return DirectX_CDirectPlay_DPGetSessionDesc(reinterpret_cast<framework::CDirectPlay*>(self), edx, a, b);
 }
 
 }  // namespace
@@ -586,7 +586,7 @@ void ForgetStrings(std::uint8_t* object) {
 
 void ComparePlayers(test::Context& ctx, const PlayerFunctions& ours, int cases) {
     const PlayerFunctions originals{reinterpret_cast<DPThisFn>(Original_DirectX_CPlayer_ConstructDefault), Original_DirectX_CPlayer_Construct,
-                                    Original_DirectX_CPlayer_Destroy, Original_DirectX_CPlayer_Less};
+                                    Original_DirectX_CPlayer_Destroy, test::AnyFunction(Original_DirectX_CPlayer_Less)};
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
         const std::uint32_t op = rng.Below(4);
@@ -713,7 +713,7 @@ void ComparePlayers(test::Context& ctx, const PlayerFunctions& ours, int cases) 
 std::uint32_t __fastcall WrongLess(void* self, void* edx, const void* other) {
     const auto* const mine = static_cast<const CPlayer*>(self);
     const auto* const theirs = static_cast<const CPlayer*>(other);
-    const std::uint32_t result = DirectX_CPlayer_Less(self, edx, other);
+    const std::uint32_t result = DirectX_CPlayer_Less(reinterpret_cast<framework::CPlayer*>(self), edx, other);
     if ((result & 0xff) != 0 && mine->id >= theirs->id) {
         return 0;
     }
@@ -725,7 +725,7 @@ std::uint32_t __fastcall WrongLess(void* self, void* edx, const void* other) {
 S3RE_TEST(DirectPlayPlayer_MatchOriginal) {
     ComparePlayers(ctx,
                    {reinterpret_cast<DPThisFn>(&DirectX_CPlayer_ConstructDefault), &DirectX_CPlayer_Construct,
-                    &DirectX_CPlayer_Destroy, &DirectX_CPlayer_Less},
+                    &DirectX_CPlayer_Destroy, test::AnyFunction(&DirectX_CPlayer_Less)},
                    6000);
 }
 

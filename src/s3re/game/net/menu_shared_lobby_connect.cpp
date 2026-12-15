@@ -49,8 +49,6 @@ void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
 namespace s3re::game {
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(void* self,
-                                                             void*);  // game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);       // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
@@ -163,8 +161,7 @@ std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, vo
         AssignLocal(
             servers,
             (reinterpret_cast<const GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))->Object3C());
-        S3RE_CALL(kNewSession, LobbyClient_CLobbyClient_NewSession)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->lobby_client)), nullptr);
+        (reinterpret_cast<lobby::LobbyClient*>(self->lobby_client))->NewSession();
         const std::uint32_t value =
             (reinterpret_cast<const GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))->Dword28();
         S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(

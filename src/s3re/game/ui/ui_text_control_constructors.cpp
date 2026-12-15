@@ -128,7 +128,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/directx_draw.cpp
-std::uint32_t __fastcall DirectX_COffscreenSurface_Create(void* self, void*, std::uint32_t width, std::uint32_t height);
 void* __fastcall DirectX_COffscreenSurface_Construct(void* self, void*);
 // framework/wide_strings.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
@@ -138,7 +137,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*, const RECT* dst, void* src, const RECT* srcRect,
                                                 std::uint32_t flags, void* fx);
 // net/lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Size(void* self, void*);
 // ui/controls.cpp
 std::uintptr_t __fastcall CControl_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t mostDerived);
 std::uintptr_t __fastcall CGroupControl_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t mostDerived);
@@ -197,9 +195,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004168d0, Dialog_Get
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;           // fastcall (ECX = wide string out, EDX = text)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (ours)
 constexpr std::uintptr_t kOffscreenConstruct = 0x005bfab0;     // DirectX::COffscreenSurface::COffscreenSurface (ours)
-constexpr std::uintptr_t kOffscreenCreate = 0x005bfaf0;        // DirectX::COffscreenSurface::Create (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kSetDirectDraw = S3RE_CODE(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw);          // DirectX::CSimpleSurface::SetDirectDraw (ours)
-constexpr std::uintptr_t kSurfaceDirectDraw = 0x00601270;      // the folded getter of +0xc (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDrawerAddSurface = S3RE_CODE(0x005b7000, DirectX_CGameDrawer_AddSurface);       // DirectX::CGameDrawer::AddSurface (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDrawerRemoveSurface = S3RE_CODE(0x005b70c0, DirectX_CGameDrawer_RemoveSurface);    // DirectX::CGameDrawer::RemoveSurface (ours)
 constexpr std::uintptr_t kSurfaceBlt = 0x005bf0c0;             // DirectX::CSurface::DDBlt (ours)
@@ -288,7 +284,7 @@ void BuildScrollBar(std::uintptr_t at, const RECT& rect) {
 std::uint32_t GameDrawer() {
     const std::uint32_t surface = S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)();
     const std::uint32_t directDraw =
-        S3RE_CALL(kSurfaceDirectDraw, Lobby_MemoryBlock_Size)(reinterpret_cast<void*>(surface), nullptr);
+        (reinterpret_cast<framework::CMemoryBlock*>(surface))->Size();
     return reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
         reinterpret_cast<void*>(directDraw), 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCDirectDraw),
@@ -420,12 +416,11 @@ std::uintptr_t __fastcall CStaticSurface_Construct(std::uintptr_t self, void*, c
         }
         const std::uint32_t dialogSurface = S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)();
         const std::uint32_t directDraw =
-            S3RE_CALL(kSurfaceDirectDraw, Lobby_MemoryBlock_Size)(reinterpret_cast<void*>(dialogSurface), nullptr);
+            (reinterpret_cast<framework::CMemoryBlock*>(dialogSurface))->Size();
         CallAt(kSetDirectDraw)(Field<std::uint32_t>(self, kStaticSurface), nullptr, directDraw);
-        S3RE_CALL(kOffscreenCreate, DirectX_COffscreenSurface_Create)(
-            reinterpret_cast<void*>(Field<std::uint32_t>(self, kStaticSurface)), nullptr,
-            static_cast<std::uint32_t>(Minus(rect->right, rect->left)),
-            static_cast<std::uint32_t>(Minus(rect->bottom, rect->top)));
+        (reinterpret_cast<framework::COffscreenSurface*>(Field<std::uint32_t>(self, kStaticSurface)))
+            ->Create(static_cast<std::uint32_t>(Minus(rect->right, rect->left)),
+                     static_cast<std::uint32_t>(Minus(rect->bottom, rect->top)));
         const std::uint32_t added = Field<std::uint32_t>(self, kStaticSurface);
         CallAt(kDrawerAddSurface)(GameDrawer(), nullptr, added);
         // Only dwSize and dwFillColor of the DDBLTFX are written (the rest

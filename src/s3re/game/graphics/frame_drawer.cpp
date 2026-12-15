@@ -76,6 +76,7 @@
 
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
+#include "game/framework/directx_sound_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/global_access.h"
 #include "game/globals.h"
@@ -83,6 +84,7 @@
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/graphics/text_surface.h"
+#include "game/sound/sound_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -123,16 +125,14 @@ namespace s3re::game {
 std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DisplayOptions* options);  // graphics/drawer_display_mode.cpp
 void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);  // graphics/drawer_landscape.cpp
 std::uint32_t __fastcall GfxDword_ListImage(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // sound/sound_data.cpp
-void* __fastcall CSoundData_GetEffect(void* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
-std::int32_t __fastcall DirectX_CSoundEffect_Play(void* self, void*, std::int32_t volume, std::int32_t pan, std::uint32_t flags);  // framework/directx_sound_effect.cpp
+std::uint32_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void*);  // sound/sound_data.cpp
+void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
 void __fastcall GfxDword_DrawShadow(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);  // graphics/gfx_draw.cpp
 void __fastcall GfxDword_DrawColorIndexed(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
 std::uint32_t __fastcall GfxDword_IsValid(void* self, void*);  // graphics/gfx_images.cpp
 void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
 std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-void __fastcall CSoundData_SetVolume(void* self, void*, std::int32_t volume);  // sound/sound_data.cpp
 void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
 void __fastcall CDrawer_DrawPanel(CDrawer* self, void*, DrawDataView* data);  // graphics/panel_drawer.cpp
 std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataSounds* data);  // graphics/screen_layout.cpp
@@ -152,7 +152,6 @@ constexpr std::uintptr_t kRenderTerrain = 0x0054cbd0;
 constexpr std::uintptr_t kBlitVisibleArea = 0x0054c9d0;
 constexpr std::uintptr_t kSurfaceLock = 0x005bf050;
 constexpr std::uintptr_t kCheckResult = 0x005bf2e0;
-constexpr std::uintptr_t kSetVolume = 0x005ff9f0;
 constexpr std::uintptr_t kRenderMessageTexts = 0x004d82b0;
 constexpr std::uintptr_t kBlitMessageTexts = 0x004d8400;
 constexpr std::uintptr_t kDrawText = 0x004a8090;
@@ -165,7 +164,6 @@ constexpr std::uintptr_t kQueueBuilding = 0x004a9960;
 constexpr std::uintptr_t kQueueSettler = 0x004c85a0;
 constexpr std::uintptr_t kSoundIsEnabled = 0x005ff4d0;
 constexpr std::uintptr_t kSoundGetEffect = 0x005ff4f0;
-constexpr std::uintptr_t kSoundEffectPlay = 0x005c2fc0;
 constexpr std::uintptr_t kPoint16 = 0x005fdab0;
 constexpr std::uintptr_t kDrawShadow = 0x005fcdc0;
 constexpr std::uintptr_t kDrawColorIndexed = 0x005fc5f0;
@@ -616,7 +614,7 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
                                                                                                         nullptr)) != 0) {
             void* const effect =
                 P<void>(S3RE_CALL_AS(kSoundGetEffect, CSoundData_GetEffect, Fn2)(self->sound, nullptr, e.sound, kAnyVariant));
-            S3RE_CALL(kSoundEffectPlay, DirectX_CSoundEffect_Play)(effect, nullptr, 0, 0, 0);
+            (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(0, 0, 0);
         }
     }
 }
@@ -928,7 +926,7 @@ void UnlockDrawSurface(CDrawer* self) {
 void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
     self->pixels_ec = self->pixels_a4;
     if (static_cast<std::int32_t>(data->sound_volume) != self->unk05f6b4) {
-        S3RE_CALL(kSetVolume, CSoundData_SetVolume)(self->sound, nullptr, data->sound_volume);
+        (reinterpret_cast<sound::CSoundData*>(self->sound))->SetVolume(data->sound_volume);
         self->unk05f6b4 = static_cast<std::int32_t>(data->sound_volume);
     }
     S3RE_CALL_AS(kRenderMessageTexts, CDrawer_RenderMessageTexts, Fn1)(self, nullptr, U(data));

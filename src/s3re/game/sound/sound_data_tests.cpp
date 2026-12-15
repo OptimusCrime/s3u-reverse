@@ -66,15 +66,15 @@ using msvc6::String;
 void* __fastcall CSoundData_Construct(void* self, void* edx);
 void* __fastcall CSoundData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CSoundData_Destroy(void* self, void* edx);
-void __fastcall CSoundData_Close(void* self, void* edx);
-void __fastcall CSoundData_ReleaseBuffers(void* self, void* edx);
-void __fastcall CSoundData_Restore(void* self, void* edx);
-void __fastcall CSoundData_SetVolume(void* self, void* edx, std::int32_t volume);
-std::int32_t __fastcall CSoundData_GetVolume(void* self, void* edx);
-void __fastcall CSoundData_DetachFromMedium(void* self, void* edx, std::uint32_t otherwise);
+void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);
+void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* edx);
+void __fastcall CSoundData_Restore(sound::CSoundData* self, void* edx);
+void __fastcall CSoundData_SetVolume(sound::CSoundData* self, void* edx, std::int32_t volume);
+std::int32_t __fastcall CSoundData_GetVolume(sound::CSoundData* self, void* edx);
+void __fastcall CSoundData_DetachFromMedium(sound::CSoundData* self, void* edx, std::uint32_t otherwise);
 String* __fastcall CSoundData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,
                                                          const String* file);
-void __fastcall CSoundData_Open(void* self, void* edx, std::uint32_t window, const String* basePath,
+void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, std::uint32_t window, const String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format);
 
 using SndConstructFn = decltype(&CSoundData_Construct);
@@ -90,14 +90,14 @@ using SndOpenFn = decltype(&CSoundData_Open);
 extern SndConstructFn Original_CSoundData_Construct;
 extern SndDeletingFn Original_CSoundData_DeletingDestroy;
 extern SndDestroyFn Original_CSoundData_Destroy;
-extern SndVoidFn Original_CSoundData_Close;
-extern SndVoidFn Original_CSoundData_ReleaseBuffers;
-extern SndVoidFn Original_CSoundData_Restore;
-extern SndSetVolumeFn Original_CSoundData_SetVolume;
-extern SndGetVolumeFn Original_CSoundData_GetVolume;
-extern SndDetachFn Original_CSoundData_DetachFromMedium;
+extern decltype(&CSoundData_Close) Original_CSoundData_Close;
+extern decltype(&CSoundData_ReleaseBuffers) Original_CSoundData_ReleaseBuffers;
+extern decltype(&CSoundData_Restore) Original_CSoundData_Restore;
+extern decltype(&CSoundData_SetVolume) Original_CSoundData_SetVolume;
+extern decltype(&CSoundData_GetVolume) Original_CSoundData_GetVolume;
+extern decltype(&CSoundData_DetachFromMedium) Original_CSoundData_DetachFromMedium;
 extern SndFindDirectoryFn Original_CSoundData_FindDirectoryContainingFile;
-extern SndOpenFn Original_CSoundData_Open;
+extern decltype(&CSoundData_Open) Original_CSoundData_Open;
 
 namespace {
 
@@ -202,15 +202,15 @@ std::uint32_t Dispatch(const Functions* f, const Call* call) {
     switch (call->op) {
         case Op::Destroy: return f->destroy(call->self, nullptr);
         case Op::Deleting: return reinterpret_cast<std::uint32_t>(f->deleting(call->self, nullptr, call->a));
-        case Op::Close: f->close(call->self, nullptr); return 0;
-        case Op::ReleaseBuffers: f->releaseBuffers(call->self, nullptr); return 0;
-        case Op::Restore: f->restore(call->self, nullptr); return 0;
-        case Op::SetVolume: f->setVolume(call->self, nullptr, static_cast<std::int32_t>(call->a)); return 0;
-        case Op::GetVolume: return static_cast<std::uint32_t>(f->getVolume(call->self, nullptr));
-        case Op::Detach: f->detach(call->self, nullptr, call->a); return 0;
+        case Op::Close: f->close(test::AnyPointer(call->self), nullptr); return 0;
+        case Op::ReleaseBuffers: f->releaseBuffers(test::AnyPointer(call->self), nullptr); return 0;
+        case Op::Restore: f->restore(test::AnyPointer(call->self), nullptr); return 0;
+        case Op::SetVolume: f->setVolume(test::AnyPointer(call->self), nullptr, static_cast<std::int32_t>(call->a)); return 0;
+        case Op::GetVolume: return static_cast<std::uint32_t>(f->getVolume(test::AnyPointer(call->self), nullptr));
+        case Op::Detach: f->detach(test::AnyPointer(call->self), nullptr, call->a); return 0;
         case Op::Find:
             return reinterpret_cast<std::uint32_t>(f->find(call->self, nullptr, call->result, call->folders, call->file));
-        case Op::Open: f->open(call->self, nullptr, call->a, call->basePath, call->b, call->c); return 0;
+        case Op::Open: f->open(test::AnyPointer(call->self), nullptr, call->a, call->basePath, call->b, call->c); return 0;
     }
     return 0;
 }
@@ -758,14 +758,14 @@ String* __fastcall WrongFind(void* self, void* edx, String* result, void* folder
 // Wrong: Close leaves the sound enabled.
 void __fastcall WrongClose(void* self, void* edx) {
     const std::uint8_t enabled = static_cast<CSoundData*>(self)->enabled;
-    CSoundData_Close(self, edx);
+    CSoundData_Close(reinterpret_cast<sound::CSoundData*>(self), edx);
     static_cast<CSoundData*>(self)->enabled = enabled;
 }
 
 // Wrong: unk148 from the last file instead of the first.
 void __fastcall WrongOpen(void* self, void* edx, std::uint32_t window, const String* basePath,
                           std::uint32_t detachMode, std::uint32_t format) {
-    CSoundData_Open(self, edx, window, basePath, detachMode, format);
+    CSoundData_Open(reinterpret_cast<sound::CSoundData*>(self), edx, window, basePath, detachMode, format);
     CSoundData* const sound = static_cast<CSoundData*>(self);
     if (sound->views[0] != 0) {
         sound->unk148 = reinterpret_cast<const sound::SndFileHeader*>(sound->views[0])->unk14;
@@ -789,12 +789,12 @@ S3RE_TEST(SoundData_ComparisonDetectsWrongImplementation) {
     CompareScripted(probe, wrong, 300);
     S3RE_EXPECT(probe.failures() > 0);
     wrong = Ours();
-    wrong.close = &WrongClose;
+    wrong.close = test::AnyFunction(&WrongClose);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     CompareScripted(probe2, wrong, 600);
     S3RE_EXPECT(probe2.failures() > 0);
     wrong = Ours();
-    wrong.open = &WrongOpen;
+    wrong.open = test::AnyFunction(&WrongOpen);
     test::Context probe3(ctx.name(), 3, /*quiet=*/true);
     CompareOpenReal(probe3, wrong);
     S3RE_EXPECT(probe3.failures() > 0);

@@ -150,6 +150,12 @@ struct ChatMessage {
     std::uint32_t unk08;   // +0x08
     msvc6::String text;    // +0x0c
     std::uint32_t unk1c;   // +0x1c
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t ConstructFull(std::uint32_t unk04, std::uint32_t unk08, const s3re::msvc6::String* text, std::uint32_t unk1c);
+    std::uint32_t Equal(std::uint32_t other);
+    std::uint32_t GetUnk1c();
+    // </generated methods>
 };
 static_assert(sizeof(ChatMessage) == 0x20);
 
@@ -196,6 +202,14 @@ struct LobbyClient {
     msvc6::String serverName;      // +0xa0 the server LogonToServer was given
     std::uint8_t loggedIn;    // +0xb0 cleared by Logout (0x5dd380)
     std::uint8_t unkB1;       // +0xb1 cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t GetGroups(std::uint32_t result);
+    std::uint32_t IsLoggedIn();
+    std::uint32_t Logout();
+    std::uint32_t NewSession();
+    void SetTexts(const s3re::msvc6::String* a, const s3re::msvc6::String* b, const s3re::msvc6::String* c);
+    // </generated methods>
 };
 static_assert(offsetof(LobbyClient, servers) == 0x24);
 static_assert(offsetof(LobbyClient, addresses) == 0x40);
@@ -351,3 +365,5 @@ static_assert(offsetof(HelperThread, lock) == 0x10);
 #include "game/net/lobby_group_methods.h"
 #include "game/net/lobby_player_methods.h"
 #include "game/net/lobby_private_chat_methods.h"
+#include "game/net/lobby_client_methods.h"
+#include "game/net/chat_message_methods.h"

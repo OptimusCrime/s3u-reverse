@@ -63,7 +63,7 @@
 namespace s3re::game {
 
 // ai_helpers.cpp
-std::uint32_t __fastcall CComputerPlayer_DoomNote(void* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall CComputerPlayer_DoomNote(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
 void* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 
 using namespace ai;
@@ -94,8 +94,8 @@ using CellOwnerFn = std::uint32_t(__stdcall*)(std::uint32_t bx, std::uint32_t by
 using GridCellOfTileFn = void*(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 using BuildingIfUsedFn = void*(__fastcall*)(std::uint32_t id);
 
-std::uint32_t __fastcall CComputerPlayer_DoomNoteId(void* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(void* self, void* edx, std::uint32_t record);
+std::uint32_t __fastcall CComputerPlayer_DoomNoteId(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t record);
 std::uint32_t __fastcall AI_CEvaLand_ResetGrid(ai::AiLandEvaluation* self, void* edx);
 std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
                                              std::uint16_t* outY);
@@ -104,21 +104,21 @@ std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);
 void* __fastcall AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);
 
-S3RE_HOOK(0x00551780, CComputerPlayer_DoomNoteId, ThisValueFn, Original_CComputerPlayer_DoomNoteId,
+S3RE_HOOK(0x00551780, CComputerPlayer_DoomNoteId, decltype(&CComputerPlayer_DoomNoteId), Original_CComputerPlayer_DoomNoteId,
           CComputerPlayer_DoomNoteId);
 
 // Purpose: Marks a computer player's blackboard note for deletion by its id
 // (a thin wrapper of CComputerPlayer_DoomNote).
-std::uint32_t __fastcall CComputerPlayer_DoomNoteId(void* self, void* /*edx*/, std::uint32_t id) {
+std::uint32_t __fastcall CComputerPlayer_DoomNoteId(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
     return CComputerPlayer_DoomNote(self, nullptr, id);
 }
 
-S3RE_HOOK(0x00551760, CComputerPlayer_DoomNoteOf, ThisValueFn, Original_CComputerPlayer_DoomNoteOf,
+S3RE_HOOK(0x00551760, CComputerPlayer_DoomNoteOf, decltype(&CComputerPlayer_DoomNoteOf), Original_CComputerPlayer_DoomNoteOf,
           CComputerPlayer_DoomNoteOf);
 
 // Purpose: Marks a computer player's blackboard note for deletion (by the
 // note's id).
-std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(void* self, void* edx, std::uint32_t note) {
+std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, std::uint32_t note) {
     // The note's id (word +8); the original loads it with `mov dx`, so the
     // upper half of the pushed dword is the caller's EDX.
     const std::uint16_t id = RawAtAddress<std::uint16_t>(note + 8);
@@ -247,14 +247,14 @@ struct AiSmallFunctions {
 };
 
 AiSmallFunctions OriginalAiSmall() {
-    return {Original_CComputerPlayer_DoomNoteId, Original_CComputerPlayer_DoomNoteOf,
+    return {reinterpret_cast<ThisValueFn>(Original_CComputerPlayer_DoomNoteId), reinterpret_cast<ThisValueFn>(Original_CComputerPlayer_DoomNoteOf),
             reinterpret_cast<ThisFn>(Original_AI_CEvaLand_ResetGrid), Original_AI_TileCentre_554880,
             Original_AI_TileOwner,      Original_AI_CellCentreOwner,
             Original_AI_CEvaLand_GridCellOfTile, Original_AI_BuildingIfUsed_58e1c0};
 }
 
 AiSmallFunctions OurAiSmall() {
-    return {&CComputerPlayer_DoomNoteId, &CComputerPlayer_DoomNoteOf, reinterpret_cast<ThisFn>(&AI_CEvaLand_ResetGrid),
+    return {reinterpret_cast<ThisValueFn>(&CComputerPlayer_DoomNoteId), reinterpret_cast<ThisValueFn>(&CComputerPlayer_DoomNoteOf), reinterpret_cast<ThisFn>(&AI_CEvaLand_ResetGrid),
             &AI_TileCentre_554880,      &AI_TileOwner,      &AI_CellCentreOwner,
             &AI_CEvaLand_GridCellOfTile, &AI_BuildingIfUsed_58e1c0};
 }
@@ -386,7 +386,7 @@ void CompareWorld(test::Context& ctx, const AiSmallFunctions& candidate, int cas
 
 std::uint32_t __fastcall WrongAddWord8(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t record) {
     // Wrong: reads the word at +6 instead of +8.
-    return CComputerPlayer_DoomNoteId(self, nullptr, RawAtAddress<std::uint16_t>(record + 6));
+    return CComputerPlayer_DoomNoteId(reinterpret_cast<ai::ComputerPlayer*>(self), nullptr, RawAtAddress<std::uint16_t>(record + 6));
 }
 
 void* __fastcall WrongBuildingIfUsed(std::uint32_t id) {

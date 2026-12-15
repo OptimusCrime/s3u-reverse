@@ -167,11 +167,11 @@ void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/menu_drawer_video.cpp
 std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*, const msvc6::String* file);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ExitMenus(std::uintptr_t self, void*, std::uint32_t code);
-std::uint32_t __fastcall MenuDrawThread_IsCDPresent(std::uintptr_t, void*, std::uint32_t value);
-std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(std::uintptr_t self, void*);
-std::uint32_t __fastcall MenuDrawThread_PopEvent(std::uintptr_t self, void*, std::uint32_t out);
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code);
+std::uint32_t __fastcall MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, std::uint32_t value);
+std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
+std::uint32_t __fastcall MenuDrawThread_PopEvent(menus::CDrawThread* self, void*, std::uint32_t out);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, std::uint32_t element);
 // ui/prompt_for_cd.cpp
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
@@ -288,7 +288,7 @@ std::uintptr_t ScreenPart(CDrawThread* self) { return Self(self) + offsetof(CDra
 std::uintptr_t ScreenElement(CDrawThread* self) { return ElementAt(Self(self) + kScreenVbPtr); }
 
 void ExitMenus(CDrawThread* self, std::uint32_t code) {
-    CallThis(S3RE_CALL(kExitMenus, MenuDrawThread_ExitMenus), self, code);
+    self->ExitMenus(code);
 }
 
 void ClearStartMap() { CallThis(S3RE_CALL(kClearStartMap, GameConfig_ClearStartMap), g_config.address()); }
@@ -432,7 +432,7 @@ void PlayIntroVideo(CDrawThread* self) {
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
-    CallThis(S3RE_CALL(kOnVideoFinished, MenuDrawThread_OnVideoFinished), self);
+    self->OnVideoFinished();
     char text[0x800];
     const std::uint32_t format =
         CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), self->resources, kVideoErrorText, kAnyVariant);
@@ -452,14 +452,14 @@ void PlayIntroVideo(CDrawThread* self) {
     msvc6::String_AssignSubstr(&message, nullptr, copied, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&built, nullptr, 1);
-    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self, &message, 1);
+    self->ShowMessageBox(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&message)), 1);
     EraseAndFree(&message);
 }
 
 // Step 2: the start (state 13): the CD check and the intro video.
 void StartupVideo(CDrawThread* self) {
     const auto present = [self](std::uint32_t cd) {
-        return static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsCDPresent, MenuDrawThread_IsCDPresent), self, cd)) != 0;
+        return static_cast<std::uint8_t>(self->IsCDPresent(cd)) != 0;
     };
     if (!present(0) && (present(1) || present(2) || present(3))) {
         self->menuState = kStateMainMenu;
@@ -497,7 +497,7 @@ void DispatchEvents(CDrawThread* self, Event& event) {
         }
         Event popped;
         event = *reinterpret_cast<const Event*>(
-            static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kPopEvent, MenuDrawThread_PopEvent), self, &popped)));
+            static_cast<std::uintptr_t>(self->PopEvent(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&popped)))));
         if (static_cast<std::uint8_t>(CallThis(S3RE_CALL(kConfigByte58, GameConfig_Byte58), g_config.address())) != 0 &&
             static_cast<std::uint8_t>(event.d[0]) == kEventCodeIgnored) {
             continue;
@@ -515,7 +515,7 @@ void FollowLobbyGame(CDrawThread* self) {
     __try {
         if (Field(shared, kSharedNetState) == kNetStateGameStarts) {
             const std::uint32_t cd = static_cast<std::uint32_t>(g_cdUnk1c.get() | g_cdTriedFirst.get());
-            if (static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsCDPresent, MenuDrawThread_IsCDPresent), self, cd)) !=
+            if (static_cast<std::uint8_t>(self->IsCDPresent(cd)) !=
                 0) {
                 if (self->menuState != kStateLobbyGame) {
                     ExitMenus(self, kExitStart);

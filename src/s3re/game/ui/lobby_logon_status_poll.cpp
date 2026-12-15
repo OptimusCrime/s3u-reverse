@@ -52,6 +52,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_scene_stubs.h"
@@ -81,7 +82,7 @@ namespace s3re::game {
 // framework/wait_times.cpp
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);
 // net/lobby_client.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(void* self, void*, std::uint32_t a0, std::uint32_t a1,
+std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void*, std::uint32_t a0, std::uint32_t a1,
                                                                 std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                                 std::uint32_t a5, std::uint32_t a6);
 // net/lobby_server_names.cpp

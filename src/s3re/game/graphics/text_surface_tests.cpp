@@ -94,21 +94,21 @@ struct Call {
 
 std::uint32_t Dispatch(const Functions* f, const Call* c) {
     switch (c->op) {
-    case Op::Lock: return f->lock(c->surface, nullptr);
-    case Op::Unlock: f->unlock(c->surface, nullptr); return 0;
+    case Op::Lock: return f->lock(test::AnyPointer(c->surface), nullptr);
+    case Op::Unlock: f->unlock(test::AnyPointer(c->surface), nullptr); return 0;
     case Op::DrawText:
-        return reinterpret_cast<std::uint32_t>(f->drawText(c->surface, nullptr, c->result, c->font, c->rect, c->flags,
+        return reinterpret_cast<std::uint32_t>(f->drawText(test::AnyPointer(c->surface), nullptr, c->result, c->font, c->rect, c->flags,
                                                            c->text));
     case Op::DrawTextF:
         return reinterpret_cast<std::uint32_t>(
             f->drawTextF(c->surface, c->result, c->font, c->rect, c->flags, c->format, c->a, c->s, c->b));
-    case Op::AddFont: return f->addFont(c->surface, nullptr, c->font, c->text, static_cast<std::int32_t>(c->a), c->b,
+    case Op::AddFont: return f->addFont(test::AnyPointer(c->surface), nullptr, c->font, c->text, static_cast<std::int32_t>(c->a), c->b,
                                         c->flags);
     case Op::Create:
-        return f->create(c->surface, nullptr, static_cast<std::int32_t>(c->a), static_cast<std::int32_t>(c->b));
+        return f->create(test::AnyPointer(c->surface), nullptr, static_cast<std::int32_t>(c->a), static_cast<std::int32_t>(c->b));
     case Op::DrawWideText:
         return reinterpret_cast<std::uint32_t>(
-            f->drawWideText(c->surface, nullptr, c->result, c->font, c->rect, c->flags, c->wide));
+            f->drawWideText(test::AnyPointer(c->surface), nullptr, c->result, c->font, c->rect, c->flags, c->wide));
     case Op::Count: break;
     }
     return 0;
@@ -288,7 +288,7 @@ void CompareTextSurface(test::Context& ctx, const Functions& candidate, int case
 TextRect* __fastcall WrongDrawText(void* self, void* edx, TextRect* result, std::int32_t font, const TextRect* rect,
                                    std::uint32_t flags, const msvc6::String* text) {
     const std::uint32_t moved = (flags & ~0x18u) | ((flags & 0x08u) << 1) | ((flags & 0x10u) >> 1);
-    return CTextSurface_DrawText(self, edx, result, font, rect, moved, text);
+    return CTextSurface_DrawText(reinterpret_cast<CTextSurface*>(self), edx, result, font, rect, moved, text);
 }
 
 }  // namespace
@@ -300,7 +300,7 @@ S3RE_TEST(TextSurface_MatchesOriginal) {
 S3RE_TEST(TextSurface_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Functions wrong = kOurs;
-    wrong.drawText = &WrongDrawText;
+    wrong.drawText = test::AnyFunction(&WrongDrawText);
     CompareTextSurface(probe, wrong, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
@@ -319,11 +319,11 @@ namespace s3re::game {
 
 std::uint32_t __fastcall CTextSurface_Construct(void* self, void* edx);
 std::uint32_t __fastcall CTextSurface_Destroy(void* self, void* edx);
-std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(void* self, void* edx);
+std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* edx);
 using TextThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 extern TextThisFn Original_CTextSurface_Construct;
 extern TextThisFn Original_CTextSurface_Destroy;
-extern TextThisFn Original_CTextSurface_DestroyBitmapAndFonts;
+extern decltype(&CTextSurface_DestroyBitmapAndFonts) Original_CTextSurface_DestroyBitmapAndFonts;
 
 namespace {
 
@@ -405,7 +405,7 @@ void CompareLifetime(test::Context& ctx, TextThisFn construct, TextThisFn destro
         }
         const std::uint32_t op = rng.Below(3);
         TextThisFn const originals[] = {Original_CTextSurface_Construct, Original_CTextSurface_Destroy,
-                                        Original_CTextSurface_DestroyBitmapAndFonts};
+                                        test::AnyFunction(Original_CTextSurface_DestroyBitmapAndFonts)};
         TextThisFn const candidates[] = {construct, destroy, destroyFonts};
         const LifetimeRun a = RunLifetime(originals[op], op, start);
         const LifetimeRun b = RunLifetime(candidates[op], op, start);
@@ -422,13 +422,13 @@ void CompareLifetime(test::Context& ctx, TextThisFn construct, TextThisFn destro
 // Wrong: deletes the wrong bitmap handle.
 std::uint32_t __fastcall WrongDestroyFonts(void* self, void* edx) {
     static_cast<CTextSurface*>(self)->bitmap ^= 1;
-    return CTextSurface_DestroyBitmapAndFonts(self, edx);
+    return CTextSurface_DestroyBitmapAndFonts(reinterpret_cast<CTextSurface*>(self), edx);
 }
 
 }  // namespace
 
 S3RE_TEST(TextSurfaceLifetime_MatchesOriginal) {
-    CompareLifetime(ctx, &CTextSurface_Construct, &CTextSurface_Destroy, &CTextSurface_DestroyBitmapAndFonts, 3000);
+    CompareLifetime(ctx, &CTextSurface_Construct, &CTextSurface_Destroy, test::AnyFunction(&CTextSurface_DestroyBitmapAndFonts), 3000);
 }
 
 S3RE_TEST(TextSurfaceLifetime_ComparisonDetectsWrongImplementation) {

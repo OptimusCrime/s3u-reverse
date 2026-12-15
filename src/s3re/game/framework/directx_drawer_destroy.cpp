@@ -64,7 +64,7 @@ std::uintptr_t __fastcall ScalarDeletingDestructor_5b8540(std::uintptr_t self, v
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(void* self,
+std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self,
                                                       void* /*edx*/);       // framework/directx_drawer_lifetime.cpp
 std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void* /*edx*/);  // framework/framework_small.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
@@ -155,7 +155,7 @@ void DestroySurfaces(framework::PtrSList& surfaces) {
 
 }  // namespace
 
-std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(framework::CGameDrawer* self, void* edx);
 using DestroyFn = decltype(&DirectX_CGameDrawer_Destroy_5b6d70);
 
 S3RE_HOOK(0x005b6d70, DirectX_CGameDrawer_Destroy_5b6d70, DestroyFn, Original_DirectX_CGameDrawer_Destroy_5b6d70,
@@ -164,8 +164,8 @@ S3RE_HOOK(0x005b6d70, DirectX_CGameDrawer_Destroy_5b6d70, DestroyFn, Original_Di
 // Purpose: destructor of the framework drawer: shuts DirectDraw down if it
 // is still connected, unregisters the drawer and frees its surface and
 // palette lists and its device and display-mode lists.
-std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(void* self, void* /*edx*/) {
-    auto* const drawer = static_cast<CGameDrawer*>(self);
+std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(framework::CGameDrawer* self, void* /*edx*/) {
+    auto* const drawer = reinterpret_cast<CGameDrawer*>(self);
     drawer->draw.vtable = vtables::kCGameDrawer;
     ShutdownIfConnected(drawer);
     g_drawer = nullptr;
@@ -200,7 +200,7 @@ struct DestroyOutcome {
 
 bool RunDestroyGuarded(DestroyFn fn, void* drawer, std::uint32_t* eax) {
     __try {
-        *eax = fn(drawer, nullptr);
+        *eax = fn(test::AnyPointer(drawer), nullptr);
         return false;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return true;
@@ -327,7 +327,7 @@ S3RE_TEST(DirectX_CGameDrawer_Destroy_MatchesOriginal) {
 }
 S3RE_TEST(DirectX_CGameDrawer_Destroy_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDestroy(probe, &WrongDestroy, 300);
+    CompareDestroy(probe, test::AnyFunction(&WrongDestroy), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

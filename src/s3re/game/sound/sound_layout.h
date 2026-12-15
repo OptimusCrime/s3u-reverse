@@ -74,6 +74,22 @@ struct CSoundData {
     void* primary;                         // +0x140 DirectX::CPrimaryBuffer*
     std::uint32_t createdTime;             // +0x144 timeGetTime at construction
     std::int32_t unk148;                   // +0x148 header +0x14 of the first file where it isn't -1 (getter 0x5ff4e0)
+
+    // <generated methods: python tools/class_methods.py gen>
+    void Close();
+    void* DeletingDestroy(std::uint32_t flags);
+    void DetachFromMedium(std::uint32_t otherwise);
+    s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);
+    void* GetEffect(std::uint32_t id, std::uint32_t variant);
+    std::uint32_t GetSetNumber();
+    std::int32_t GetVolume();
+    std::uint32_t IsEnabled();
+    void Open(std::uint32_t window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
+    void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
+    void ReleaseBuffers();
+    void Restore();
+    void SetVolume(std::int32_t volume);
+    // </generated methods>
 };
 static_assert(offsetof(CSoundData, format) == 0x08);
 static_assert(offsetof(CSoundData, enabled) == 0x0c);
@@ -91,3 +107,4 @@ static_assert(sizeof(CSoundData) == 0x14c);
 #pragma pack(pop)
 
 }  // namespace s3re::game::sound
+#include "game/sound/sound_data_methods.h"

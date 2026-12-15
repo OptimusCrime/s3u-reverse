@@ -46,6 +46,7 @@
 #include "test/callee_stub.h"
 #include "test/scene.h"
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 
 #include <windows.h>
 
@@ -62,22 +63,22 @@ std::int32_t __cdecl Crt_atoi(const char* text);  // ../msvc6/crt_misc.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CRegistryKey_QueryString(void* self, void* /*edx*/, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
                                                         std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(void* self, void* /*edx*/,
+std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* /*edx*/,
                                                        std::uint32_t name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetDword(void* self, void* /*edx*/, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
                                                      std::uint32_t value);     // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Close(void* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(void* self, void* /*edx*/,
+std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey* self, void* /*edx*/,
                                                          std::uint32_t subKey);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(void* self, void* /*edx*/, std::uint32_t result,
+std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t result,
                                                       std::uint32_t index);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Assign(void* self, void* /*edx*/,
+std::uint32_t __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey* self, void* /*edx*/,
                                                    std::uint32_t other);                // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* /*edx*/);         // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(void* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(void* self, void* /*edx*/, std::uint32_t index, std::uint32_t name,
+std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t index, std::uint32_t name,
                                                     std::uint32_t nameLength, std::uint32_t keyClass,
                                                     std::uint32_t classLength,
                                                     std::uint32_t lastWrite);      // framework/win32_registry.cpp

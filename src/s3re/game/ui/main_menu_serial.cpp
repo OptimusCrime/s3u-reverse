@@ -35,6 +35,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -63,9 +64,6 @@ namespace s3re::game {
 std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const msvc6::String* serial);
 // graphics/graphics_helpers.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
-                                                        std::uint32_t c);
 
 namespace {
 
@@ -142,9 +140,9 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
         const std::uint8_t result = 0;
         String prompt;
         FromTextId(&prompt, menu, kTextPrompt, result);
-        const bool ok = S3RE_CALL(kInputBox, MenuDrawThread_ShowMessageBox3)(
-                            menu->drawThread, nullptr, reinterpret_cast<std::uint32_t>(&prompt),
-                            reinterpret_cast<std::uint32_t>(serial), kSerialLength) == kBoxOk;
+        const bool ok = (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+                            ->ShowMessageBox3(reinterpret_cast<std::uint32_t>(&prompt),
+                                              reinterpret_cast<std::uint32_t>(serial), kSerialLength) == kBoxOk;
         Free(&prompt);
         if (!ok) {
             const std::uint8_t allocator = 0;  // an uninitialized stack byte in the original
@@ -161,8 +159,8 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
         }
         String message;
         FromTextId(&message, menu, kTextInvalid, 0);
-        S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(
-            menu->drawThread, nullptr, reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
+        (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+            ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
         Free(&message);
     }
 }

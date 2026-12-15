@@ -48,6 +48,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -115,7 +116,7 @@ std::uint32_t __fastcall MapSelectDialog_GetSelectedMap(std::uintptr_t self, voi
 std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, void*, const msvc6::String* directory,
                                                         const msvc6::String* name, std::uintptr_t map);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_RunModalDialog(std::uintptr_t self, void*, std::uint32_t dialog);
+std::uint32_t __fastcall MenuDrawThread_RunModalDialog(menus::CDrawThread* self, void*, std::uint32_t dialog);
 // ui/ui_group_children.cpp
 std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 // ui/ui_static_text.cpp

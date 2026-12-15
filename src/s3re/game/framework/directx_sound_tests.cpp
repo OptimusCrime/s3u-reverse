@@ -67,22 +67,22 @@ Functions Originals() {
             Original_DirectX_CDirectSound_Construct,
             Original_DirectX_CDirectSound_Destroy,
             Original_DirectX_CDirectSound_DeletingDestroy,
-            Original_DirectX_CDirectSound_Connect,
-            Original_DirectX_CDirectSound_Disconnect,
-            Original_DirectX_CDirectSound_DSDuplicateSoundBuffer,
-            Original_DirectX_CDirectSoundBuffer_Release,
+            test::AnyFunction(Original_DirectX_CDirectSound_Connect),
+            test::AnyFunction(Original_DirectX_CDirectSound_Disconnect),
+            test::AnyFunction(Original_DirectX_CDirectSound_DSDuplicateSoundBuffer),
+            test::AnyFunction(Original_DirectX_CDirectSoundBuffer_Release),
             Original_DirectX_CDirectSoundBuffer_Destroy,
             Original_DirectX_CDirectSoundBuffer_DeletingDestroy,
             Original_DirectX_CPrimaryBuffer_DeletingDestroy,
             Original_DirectX_CDirectSoundBuffer_CopyConstruct,
-            Original_DirectX_CDirectSoundBuffer_Assign,
-            Original_DirectX_CDirectSoundBuffer_CheckResult,
-            Original_DirectX_CDirectSoundBuffer_SetCreateFlags,
-            Original_DirectX_CDirectSoundBuffer_DSCreateSoundBuffer,
-            Original_DirectX_CDirectSoundBuffer_DSGetStatus,
+            test::AnyFunction(Original_DirectX_CDirectSoundBuffer_Assign),
+            test::AnyFunction(Original_DirectX_CDirectSoundBuffer_CheckResult),
+            test::AnyFunction(Original_DirectX_CDirectSoundBuffer_SetCreateFlags),
+            test::AnyFunction(Original_DirectX_CDirectSoundBuffer_DSCreateSoundBuffer),
+            test::AnyFunction(Original_DirectX_CDirectSoundBuffer_DSGetStatus),
             Original_DirectX_CDirectSoundBuffer_RestoreAll,
-            Original_DirectX_CDirectSoundBuffer_DSRestore,
-            Original_DirectX_CDirectSoundBuffer_DSGetVolume,
+            test::AnyFunction(Original_DirectX_CDirectSoundBuffer_DSRestore),
+            test::AnyFunction(Original_DirectX_CDirectSoundBuffer_DSGetVolume),
             Original_DirectX_CPrimaryBuffer_Construct,
             Original_DirectX_CPrimaryBuffer_Create,
             Original_DirectX_CSecondaryBuffer_Construct,
@@ -96,22 +96,22 @@ Functions Ours() {
             &DirectX_CDirectSound_Construct,
             &DirectX_CDirectSound_Destroy,
             &DirectX_CDirectSound_DeletingDestroy,
-            &DirectX_CDirectSound_Connect,
-            &DirectX_CDirectSound_Disconnect,
-            &DirectX_CDirectSound_DSDuplicateSoundBuffer,
-            &DirectX_CDirectSoundBuffer_Release,
+            test::AnyFunction(&DirectX_CDirectSound_Connect),
+            test::AnyFunction(&DirectX_CDirectSound_Disconnect),
+            test::AnyFunction(&DirectX_CDirectSound_DSDuplicateSoundBuffer),
+            test::AnyFunction(&DirectX_CDirectSoundBuffer_Release),
             &DirectX_CDirectSoundBuffer_Destroy,
             &DirectX_CDirectSoundBuffer_DeletingDestroy,
             &DirectX_CPrimaryBuffer_DeletingDestroy,
             &DirectX_CDirectSoundBuffer_CopyConstruct,
-            &DirectX_CDirectSoundBuffer_Assign,
-            &DirectX_CDirectSoundBuffer_CheckResult,
-            &DirectX_CDirectSoundBuffer_SetCreateFlags,
-            &DirectX_CDirectSoundBuffer_DSCreateSoundBuffer,
-            &DirectX_CDirectSoundBuffer_DSGetStatus,
+            test::AnyFunction(&DirectX_CDirectSoundBuffer_Assign),
+            test::AnyFunction(&DirectX_CDirectSoundBuffer_CheckResult),
+            test::AnyFunction(&DirectX_CDirectSoundBuffer_SetCreateFlags),
+            test::AnyFunction(&DirectX_CDirectSoundBuffer_DSCreateSoundBuffer),
+            test::AnyFunction(&DirectX_CDirectSoundBuffer_DSGetStatus),
             &DirectX_CDirectSoundBuffer_RestoreAll,
-            &DirectX_CDirectSoundBuffer_DSRestore,
-            &DirectX_CDirectSoundBuffer_DSGetVolume,
+            test::AnyFunction(&DirectX_CDirectSoundBuffer_DSRestore),
+            test::AnyFunction(&DirectX_CDirectSoundBuffer_DSGetVolume),
             &DirectX_CPrimaryBuffer_Construct,
             &DirectX_CPrimaryBuffer_Create,
             &DirectX_CSecondaryBuffer_Construct,
@@ -346,12 +346,12 @@ std::int32_t __fastcall WrongCheckResult(void* self, void* edx, std::int32_t hr,
     if (hr == static_cast<std::int32_t>(0x88780096)) {
         return hr;
     }
-    return DirectX_CDirectSoundBuffer_CheckResult(self, edx, hr, where);
+    return DirectX_CDirectSoundBuffer_CheckResult(reinterpret_cast<framework::CDirectSoundBuffer*>(self), edx, hr, where);
 }
 
 // Wrong: the status bit tested is DSBSTATUS_LOOPING (4).
 std::uint32_t __fastcall WrongGetStatus(void* self, void* edx) {
-    DirectX_CDirectSoundBuffer_DSGetStatus(self, edx);
+    DirectX_CDirectSoundBuffer_DSGetStatus(reinterpret_cast<framework::CDirectSoundBuffer*>(self), edx);
     return 0;
 }
 

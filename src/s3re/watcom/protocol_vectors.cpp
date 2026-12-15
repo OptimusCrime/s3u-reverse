@@ -61,8 +61,8 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h); CallCopy calls them
 // as Copy1Fn (S3RE_CALL_AS).
-std::uint32_t __fastcall Lobby_MemoryBlock_Copy(void* self, void*, const void* other);  // net/lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Assign(void* self, void*,
+std::uint32_t __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void*, const void* other);  // net/lobby_memory_block.cpp
+std::uint32_t __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void*,
                                                   std::uint32_t other);  // framework/framework_small.cpp
 void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
                                          const void* otherPtr);  // net/protocol_player_index_copy.cpp

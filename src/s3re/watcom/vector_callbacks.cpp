@@ -67,6 +67,7 @@
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/netsession_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -96,7 +97,7 @@ using framework::SessionDesc;
 std::uint32_t __fastcall CTeam_Less(const CTeam* self, void*, const CTeam* other);                  // ui/game_teams.cpp
 std::uint32_t __fastcall DirkPlayer_Equal(const DirkPlayer* self, void*, const DirkPlayer* other);  // ui/game_teams.cpp
 bool __fastcall DirectX_CConnectionShortcut_SameConnection(
-    void* self, void*,
+    game::framework::CConnectionShortcut* self, void*,
     const CConnectionShortcut* other);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, void*,
                                                            const void* other);  // framework/directx_drawer_lifetime.cpp
@@ -106,9 +107,9 @@ bool __fastcall DirectX_CRunningSession_Equals(void* self, void*,
                                                const SessionDesc* other);  // framework/directx_netsession.cpp
 bool __fastcall DirectX_CRunningSession_Less(void* self, void*,
                                              const SessionDesc* other);  // framework/directx_netsession.cpp
-std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(void* self, void*,
+std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(game::lobby::ChatMessage* self, void*,
                                                         std::uint32_t other);  // net/lobby_client_objects.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(void* self, void*, const void* other);  // net/lobby_server.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(game::framework::CLobbyServer* self, void*, const void* other);  // net/lobby_server.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(game::lobby::PrivateChat* self, void*,
                                                         std::uint32_t other);  // net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_CGamePlayerStatus_Equal(const void* self, void*,
@@ -122,8 +123,8 @@ std::uint32_t __fastcall Lobby_CSocketAddress_Equal(const void* self, void*,
                                                     const void* other);  // net/lobby_address_compare.cpp
 std::uint32_t __fastcall Lobby_CSocketAddress_Less(const void* self, void*,
                                                    const void* other);                  // net/lobby_address_compare.cpp
-std::uint32_t __fastcall DirectX_CPlayer_Equals(void* self, void*, const void* other);  // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CPlayer_Less(void* self, void*, const void* other);    // framework/directx_play.cpp
+std::uint32_t __fastcall DirectX_CPlayer_Equals(game::framework::CPlayer* self, void*, const void* other);  // framework/directx_play.cpp
+std::uint32_t __fastcall DirectX_CPlayer_Less(game::framework::CPlayer* self, void*, const void* other);    // framework/directx_play.cpp
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*, const void* other);  // framework/misc_helpers.cpp
 std::uint32_t __fastcall CAcknowledgeType_Equal(std::uintptr_t self, void*,
                                                 std::uint32_t other);  // net/net_help_types.cpp

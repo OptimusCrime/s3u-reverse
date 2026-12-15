@@ -69,8 +69,8 @@ void* __fastcall Win32_CWaitable_Construct(void* self, void* edx, std::uint32_t 
 // framework_helpers.cpp
 std::uint32_t __fastcall Lobby_FreeBlock_601250(void* self, void* edx);
 // lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_Append(void* self, void* edx, const void* other);
-std::uint32_t __fastcall Lobby_MemoryBlock_Copy(void* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const void* other);
 
 namespace {
 
@@ -144,7 +144,7 @@ std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* edx);
 std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void* edx, std::uint32_t capacity);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* edx, std::uint32_t handle, std::uint32_t owned);
-std::uint32_t __fastcall Lobby_MemoryBlock_Assign(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* edx);
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void* edx);
@@ -241,7 +241,7 @@ S3RE_HOOK(0x00601470, Lobby_CLMMessageBlock_Copy, decltype(&Lobby_CLMMessageBloc
 // four fields).
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t other) {
     CLMMessageBlock* const from = reinterpret_cast<CLMMessageBlock*>(other);
-    Lobby_MemoryBlock_Copy(&self->block, nullptr, &from->block);
+    Lobby_MemoryBlock_Copy(reinterpret_cast<framework::CMemoryBlock*>(&self->block), nullptr, &from->block);
     self->key = from->key;
     self->firstSent = from->firstSent;
     self->resendAt = from->resendAt;
@@ -272,11 +272,11 @@ std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* /*edx*/, std::
     return handle;
 }
 
-S3RE_HOOK(0x00600e80, Lobby_MemoryBlock_Assign, This1Fn, Original_Lobby_MemoryBlock_Assign,
+S3RE_HOOK(0x00600e80, Lobby_MemoryBlock_Assign, decltype(&Lobby_MemoryBlock_Assign), Original_Lobby_MemoryBlock_Assign,
           Lobby_MemoryBlock_Assign);
 
 // Purpose: Assignment of a protocol buffer (copies the other's bytes).
-std::uint32_t __fastcall Lobby_MemoryBlock_Assign(void* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t other) {
     if (Address(self) != other) {
         Lobby_FreeBlock_601250(self, nullptr);
         Lobby_MemoryBlock_Append(self, nullptr, reinterpret_cast<const void*>(other));
@@ -409,7 +409,7 @@ Functions OriginalFunctions() {
     return {Original_WCIsvListBase_Destroy,     Original_WCIsvList_Insert,
             Original_WCIntVector_Construct,     Original_WCIntVector_Destroy,
             Original_Lobby_ScaleBy4_44c450,     Original_Win32_CWin32Handle_Set,
-            Original_Lobby_MemoryBlock_Assign,  Original_Win32_CRegistryKey_Construct,
+            reinterpret_cast<This1Fn>(Original_Lobby_MemoryBlock_Assign),  Original_Win32_CRegistryKey_Construct,
             Original_Win32_CEvent_Construct,    Original_Lobby_HasField4_5da3a0,
             Original_UI_CopyWords_418fb0,       Original_std_wstring_Eos,
             reinterpret_cast<This2Fn>(Original_CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(Original_CGraphicsData_AnimationPointer),
@@ -420,7 +420,7 @@ Functions OriginalFunctions() {
 Functions OurFunctions() {
     return {&WCIsvListBase_Destroy,     &WCIsvList_Insert,         &WCIntVector_Construct,
             &WCIntVector_Destroy,       &Lobby_ScaleBy4_44c450,    &Win32_CWin32Handle_Set,
-            &Lobby_MemoryBlock_Assign,  &Win32_CRegistryKey_Construct, &Win32_CEvent_Construct,
+            reinterpret_cast<This1Fn>(&Lobby_MemoryBlock_Assign),  &Win32_CRegistryKey_Construct, &Win32_CEvent_Construct,
             &Lobby_HasField4_5da3a0,    &UI_CopyWords_418fb0,      &std_wstring_Eos,
             reinterpret_cast<This2Fn>(&CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(&CGraphicsData_AnimationPointer), &WCUIntVector_Destroy,
             &WCIntVector_ConstructBare, test::AnyFunction(&Lobby_CLMMessageBlock_Copy)};

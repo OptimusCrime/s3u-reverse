@@ -49,6 +49,7 @@
 // destroy L, V and D (no unwinding; known difference).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
@@ -75,7 +76,7 @@
 namespace s3re::game {
 struct SessionDescValue;  // the by-value DPSESSIONDESC2, game/framework/directx_netsession_game.cpp
 ::s3re::watcom::VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(
-    void* self, void*, ::s3re::watcom::VectorBase* result, SessionDescValue desc,
+    framework::CDirectPlay* self, void*, ::s3re::watcom::VectorBase* result, SessionDescValue desc,
     std::uint32_t flags);  // game/framework/directx_netsession_game.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
                                                 const char* where);  // game/graphics/directx_surface.cpp
@@ -87,9 +88,6 @@ std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*,
 std::uint32_t __fastcall RunningSessionVector_Assign(std::uintptr_t self, void*,
                                                      std::uint32_t other);  // game/net/net_small.cpp
 std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);         // game/framework/framework_helpers.cpp
-::s3re::watcom::VectorBase* __fastcall DirectX_CDirectPlay_GetPlayers(
-    void* self, void*, ::s3re::watcom::VectorBase* result,
-    const void* runningSession);  // game/framework/directx_netsession_game.cpp
 std::uint32_t __fastcall MenuCNetThread_LeaveSession(
     std::uint32_t self, void*, std::uint32_t state,
     std::uint32_t setRequest);  // game/net/menu_net_thread_leave.cpp
@@ -326,9 +324,8 @@ void FetchSelectedPlayers(const MenuNetThreadView* thread, VectorBase* players, 
     __try {
         VectorBase result{};
         const auto* const found = reinterpret_cast<const VectorBase*>(
-            static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetPlayers, DirectX_CDirectPlay_GetPlayers)(
-                reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->session)), nullptr,
-                reinterpret_cast<watcom::VectorBase*>(&result), copy))));
+            static_cast<std::uintptr_t>(Word((reinterpret_cast<framework::CDirectPlay*>(thread->session))
+                                                 ->GetPlayers(reinterpret_cast<watcom::VectorBase*>(&result), copy))));
         if (found != players) {
             reinterpret_cast<watcom::PtrVector*>(players)->ResizeClampLength(0);
             S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
@@ -457,10 +454,9 @@ std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(std::uint32_t self, 
                 }
             } else {
                 VectorBase result{};
-                const auto* const players = reinterpret_cast<const VectorBase*>(
-                    static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetPlayers, DirectX_CDirectPlay_GetPlayers)(
-                        reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->session)), nullptr,
-                        reinterpret_cast<watcom::VectorBase*>(&result), 0))));
+                const auto* const players = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
+                    Word((reinterpret_cast<framework::CDirectPlay*>(thread->session))
+                             ->GetPlayers(reinterpret_cast<watcom::VectorBase*>(&result), 0))));
                 VectorBase* const target = &shared->players;
                 if (target != players) {
                     reinterpret_cast<watcom::PtrVector*>(target)->ResizeClampLength(0);

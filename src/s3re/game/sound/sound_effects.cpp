@@ -53,6 +53,7 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
+#include "game/framework/directx_sound_layout.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
@@ -89,7 +90,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(
-    void* self, void* /*edx*/);                                                    // framework/directx_sound_effect.cpp
+    framework::CSoundEffect* self, void* /*edx*/);                                                    // framework/directx_sound_effect.cpp
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(void* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* /*edx*/);          // framework/framework_small.cpp
@@ -99,7 +100,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
 void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* /*edx*/, const void* format, const void* data,
                                                     std::uint32_t bytes,
                                                     std::uint32_t mode);  // framework/directx_sound_files.cpp
-void __fastcall DirectX_CSoundEffect_Load(void* self, void* /*edx*/, void* file,
+void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* /*edx*/, void* file,
                                           std::uint32_t /*unused*/);  // framework/directx_sound_effect.cpp
 
 namespace {
@@ -264,8 +265,8 @@ std::uint32_t KeyAt(KeyVector* keys, std::uint32_t i) {
 
 }  // namespace
 
-void* __fastcall CSoundData_GetEffect(void* self, void* edx, std::uint32_t id, std::uint32_t variant);
-void __fastcall CSoundData_PurgeEffects(void* self, void* edx, std::uint32_t id, std::uint32_t variant,
+void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
+void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant,
                                         std::uint32_t keep);
 
 using SndGetEffectFn = decltype(&CSoundData_GetEffect);
@@ -277,9 +278,9 @@ S3RE_HOOK(0x005ff700, CSoundData_PurgeEffects, SndPurgeEffectsFn, Original_CSoun
 // Purpose: deletes sound effects that have stopped playing (all of them
 // about once a minute, or the variants of one sound), to free the memory of
 // their DirectSound buffers.
-void __fastcall CSoundData_PurgeEffects(void* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant,
+void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant,
                                         std::uint32_t keep) {
-    CSoundData* const sound = AsSound(self);
+    CSoundData* const sound = self;
     const std::uint32_t now = g_importTimeGetTime.get()();
     if (id == kAnyVariant && static_cast<std::int32_t>(now - sound->createdTime - kPurgeInterval) <= 0) {
         return;
@@ -367,11 +368,11 @@ S3RE_HOOK(0x005ff4f0, CSoundData_GetEffect, SndGetEffectFn, Original_CSoundData_
 
 // Purpose: the sound effect object of a sound (and variant) for playing,
 // created from the SND file on first use and cached.
-void* __fastcall CSoundData_GetEffect(void* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant) {
+void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant) {
     std::uint32_t logged = id;
     void* effect = nullptr;
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { DebugLog(...); throw; }
-        [&] { effect = GetEffectBody(AsSound(self), id, variant, &logged); },
+        [&] { effect = GetEffectBody(self, id, variant, &logged); },
         [&] { GameDebugLog(texts::kGetEffectException, logged); });
     return effect;
 }

@@ -73,6 +73,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/replacements.h"
+#include "game/sound/sound_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
@@ -119,7 +120,7 @@ void __fastcall GameSettings_DeleteMapFile(GameSettings* self, void*);  // ui/ga
 std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);  // framework/folded_getters.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(void* self, void*);  // net/lobby_client.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void*);  // net/lobby_client.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(lobby::Group* self, void*);  // net/lobby_client_records.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);  // net/lobby_group.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);  // net/lobby_player_records.cpp
@@ -137,7 +138,7 @@ std::uint32_t __fastcall CGameData_RecountPlayerGoods(CGameData* world, void*); 
 std::uint8_t __fastcall GameSettings_GoodsObjective(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 void __fastcall CGameData_ChooseNewGameObjectives(CGameData* world, void*);  // logic/objectives.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*, std::uint32_t node);  // framework/framework_small.cpp
-std::int32_t __fastcall CSoundData_GetVolume(void* self, void*);  // sound/sound_data.cpp
+std::int32_t __fastcall CSoundData_GetVolume(sound::CSoundData* self, void*);  // sound/sound_data.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(void* self, void*, std::uint32_t priority);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall GameConfig_FindCDByValue(GameConfig* self, void*, std::int32_t which);  // framework/game_config_fields.cpp

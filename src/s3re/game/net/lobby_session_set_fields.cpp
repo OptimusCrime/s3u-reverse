@@ -16,6 +16,7 @@
 // EAX: callers ignore it.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -31,8 +32,6 @@
 namespace s3re::game {
 void* __fastcall LobbyRecord_Assign_5ed590(void* self, void*, const void* x);  // game/framework/string_members.cpp
 std::uint32_t __fastcall Lobby_FreeBlock_601250(void* self, void*);  // game/framework/framework_helpers.cpp
-std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(void* self, void*, const void* p,
-                                                       std::uint32_t n);  // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -140,11 +139,10 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void* /*edx*/, std::uint32
     }
     if ((flags & kFlagBytes) != 0) {
         S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(self->block, nullptr);
-        S3RE_CALL(kAppendBytes, Lobby_MemoryBlock_AppendBytes)(
-            self->block, nullptr,
-            reinterpret_cast<const void*>(
-                static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(bytes)))),
-            count);
+        (reinterpret_cast<framework::CMemoryBlock*>(self->block))
+            ->AppendBytes(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(
+                              static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(bytes)))),
+                          count);
     }
 }
 

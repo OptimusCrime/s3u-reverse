@@ -144,7 +144,7 @@ std::uint32_t __fastcall Win32_CFile_Construct(void* self, void* edx);
 std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void* edx);
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);
 std::uint32_t __fastcall Lobby_FreeBlock_601250(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_Clear(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall Win32_CWin32Handle_Close(void* self, void* edx);
 std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
@@ -285,17 +285,16 @@ std::uint32_t __fastcall Lobby_FreeBlock_601250(void* self, void* /*edx*/) {
     return 0;
 }
 
-S3RE_HOOK(0x005c0ef0, DirectX_CPlayer_Clear, ObjFn, Original_DirectX_CPlayer_Clear, DirectX_CPlayer_Clear);
+S3RE_HOOK(0x005c0ef0, DirectX_CPlayer_Clear, decltype(&DirectX_CPlayer_Clear), Original_DirectX_CPlayer_Clear, DirectX_CPlayer_Clear);
 
 // Purpose: Resets a network player record: two ids to 0 and both names
 // (probably player and computer name) to the empty string.
-std::uint32_t __fastcall DirectX_CPlayer_Clear(void* self, void* /*edx*/) {
-    CPlayer* const player = As<CPlayer>(self);
-    player->directPlay = nullptr;
-    player->id = 0;
+std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* /*edx*/) {
+    self->directPlay = nullptr;
+    self->id = 0;
     const char* empty = texts::kEmpty;
-    msvc6::String_AssignTextOrEmpty(&player->name1c, nullptr, empty);
-    return reinterpret_cast<std::uint32_t>(msvc6::String_AssignTextOrEmpty(&player->name0c, nullptr, empty));
+    msvc6::String_AssignTextOrEmpty(&self->name1c, nullptr, empty);
+    return reinterpret_cast<std::uint32_t>(msvc6::String_AssignTextOrEmpty(&self->name0c, nullptr, empty));
 }
 
 S3RE_HOOK(0x0060bf20, Win32_CWin32Handle_Close, ObjFn, Original_Win32_CWin32Handle_Close, Win32_CWin32Handle_Close);
@@ -366,7 +365,7 @@ FrameworkFunctions OriginalFramework() {
             Original_Lobby_CMemoryBlock_Construct, Original_Lobby_ZeroSixDwords_5ec1e0,
             Original_Credits_TextStyle_Construct, Original_Win32_CFile_Construct,
             Original_NetSession_Init_5bb040, Original_Lobby_Init_5ebfb0,
-            Original_Lobby_FreeBlock_601250, Original_DirectX_CPlayer_Clear,
+            Original_Lobby_FreeBlock_601250, reinterpret_cast<ObjFn>(Original_DirectX_CPlayer_Clear),
             Original_Win32_CWin32Handle_Close, Original_Win32_CThread_Construct};
 }
 
@@ -374,7 +373,7 @@ FrameworkFunctions OurFramework() {
     return {&Net_DeletePointee_49d980, &NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
             &Lobby_CPlayerIndex_Construct, &Lobby_CMemoryBlock_Construct, &Lobby_ZeroSixDwords_5ec1e0,
             &Credits_TextStyle_Construct, &Win32_CFile_Construct, &NetSession_Init_5bb040, &Lobby_Init_5ebfb0,
-            &Lobby_FreeBlock_601250, &DirectX_CPlayer_Clear, &Win32_CWin32Handle_Close,
+            &Lobby_FreeBlock_601250, reinterpret_cast<ObjFn>(&DirectX_CPlayer_Clear), &Win32_CWin32Handle_Close,
             &Win32_CThread_Construct};
 }
 

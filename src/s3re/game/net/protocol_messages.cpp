@@ -332,7 +332,7 @@ using BlockFromBytesFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::
 using OutFn = std::uint32_t*(__fastcall*)(framework::CLMMessageBlock* self, void* edx, std::uint32_t* out);
 using ObjFn = std::uint32_t(__fastcall*)(framework::CLMMessageBlock* self, void* edx, const void* other);
 
-std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void* edx, std::uint32_t index);
+std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
 std::uint32_t* __fastcall Lobby_CLMGeneric_GetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t* out);
 std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMGeneric_GetId(framework::CLMGeneric* self, void* edx);
@@ -416,13 +416,13 @@ void ConstructWithId(void* self, MessageId id, std::uint32_t vtable) {
 
 // --- CMemoryBlock ----------------------------------------------------------
 
-S3RE_HOOK(0x00600f10, Lobby_MemoryBlock_CheckedAt, CheckedAtFn, Original_Lobby_MemoryBlock_CheckedAt,
+S3RE_HOOK(0x00600f10, Lobby_MemoryBlock_CheckedAt, decltype(&Lobby_MemoryBlock_CheckedAt), Original_Lobby_MemoryBlock_CheckedAt,
           Lobby_MemoryBlock_CheckedAt);
 
 // Purpose: The address of byte `index` of a protocol buffer, with a check
 // that it lies inside the used bytes (reading a received message).
-std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void* /*edx*/, std::uint32_t index) {
-    CMemoryBlock* const block = static_cast<CMemoryBlock*>(self);
+std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t index) {
+    CMemoryBlock* const block = reinterpret_cast<CMemoryBlock*>(self);
     if (index >= block->used) {
         GameDebugLog(texts::kDataAccessError, index, block->used);
         if (index >= block->used) {
@@ -968,7 +968,7 @@ struct Ops {
 };
 
 Ops OriginalOps() {
-    return {Original_Lobby_MemoryBlock_CheckedAt,
+    return {reinterpret_cast<CheckedAtFn>(Original_Lobby_MemoryBlock_CheckedAt),
             reinterpret_cast<GetHeaderFn>(Original_Lobby_CLMGeneric_GetHeader),
             reinterpret_cast<ThisFn>(Original_Lobby_CLMGeneric_GetSize),
             reinterpret_cast<ThisFn>(Original_Lobby_CLMGeneric_GetId),
@@ -1006,7 +1006,7 @@ Ops OriginalOps() {
 }
 
 Ops OurOps() {
-    return {&Lobby_MemoryBlock_CheckedAt,
+    return {reinterpret_cast<CheckedAtFn>(&Lobby_MemoryBlock_CheckedAt),
             reinterpret_cast<GetHeaderFn>(&Lobby_CLMGeneric_GetHeader),
             reinterpret_cast<ThisFn>(&Lobby_CLMGeneric_GetSize),
             reinterpret_cast<ThisFn>(&Lobby_CLMGeneric_GetId),

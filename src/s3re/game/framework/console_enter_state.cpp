@@ -76,6 +76,7 @@
 #include "game/replacements.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/main_window_layout.h"
+#include "game/framework/netsession_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -147,8 +148,8 @@ std::int32_t __fastcall App_DecrementIndex(const void*, void*, std::int32_t n); 
 void NoOp();                                                                     // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall GameConfig_Object3C(const GameConfig* self, void*);     // framework/game_config_fields.cpp
 std::uint32_t __fastcall CNetSession_Construct(std::uintptr_t self, void*);      // net/net_session_lifetime.cpp
-bool __fastcall DirectX_CGameNetSession_Startup(void* self, void*);  // framework/directx_netsession_game.cpp
-std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(void* self,
+bool __fastcall DirectX_CGameNetSession_Startup(framework::CGameNetSession* self, void*);  // framework/directx_netsession_game.cpp
+std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(framework::CGameNetSession* self,
                                                                  void*);  // framework/directx_netsession.cpp
 void __fastcall GameSettings_SetValue80(GameSettings* self, void*, std::uint32_t value);  // ui/game_settings_access.cpp
 void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*,

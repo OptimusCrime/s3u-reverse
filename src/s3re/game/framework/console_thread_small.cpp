@@ -129,6 +129,7 @@
 #include "game/replacements.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/logic/logic_thread_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -203,7 +204,7 @@ std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* /*edx*/, std:
 std::uint32_t __fastcall CNetThread_Construct(std::uintptr_t self, void*);       // net/net_thread_construct.cpp
 std::uint32_t __fastcall CNetBounceThread_Construct(std::uint32_t self, void*);  // net/net_bounce_thread.cpp
 void* __fastcall CDrawThread_Construct(void* self, void* /*edx*/);               // graphics/draw_thread_steps.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(void* self, void* /*edx*/);  // net/lobby_client.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void* /*edx*/);  // net/lobby_client.cpp
 std::uint32_t __fastcall CDrawThread_Setup(void* self, void* /*edx*/, void* slot, void* producer, void* frameDone,
                                            std::uint32_t drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam,
                                            std::uint32_t lobby);                     // graphics/draw_thread_steps.cpp
