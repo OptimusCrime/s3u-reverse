@@ -53,8 +53,6 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);  // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);  // framework/win32_locks.cpp
 void* __fastcall CEventQueueOverflow_Construct(void* self, void*, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 
@@ -62,8 +60,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kEnter = 0x0060d670;             // Win32::CCriticalSection::Enter
-constexpr std::uintptr_t kLeave = 0x0060d680;             // Win32::CCriticalSection::Leave
 constexpr std::uintptr_t kOverflowConstruct = 0x00430410;  // CEventQueueOverflow::CEventQueueOverflow
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
@@ -76,11 +72,11 @@ constexpr std::uint32_t kStringNpos = 0xFFFFFFFFu;  // the literal -1 of the tem
 using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
 
 void Enter(const MessageQueue* queue) {
-    S3RE_CALL(kEnter, Win32_CCriticalSection_Enter)(queue->lock, nullptr);
+    (reinterpret_cast<framework::CCriticalSection*>(queue->lock))->Enter();
 }
 
 void Leave(const MessageQueue* queue) {
-    S3RE_CALL(kLeave, Win32_CCriticalSection_Leave)(queue->lock, nullptr);
+    (reinterpret_cast<framework::CCriticalSection*>(queue->lock))->Leave();
 }
 
 // The empty string of the compiler: allocator byte, _Tidy(false).

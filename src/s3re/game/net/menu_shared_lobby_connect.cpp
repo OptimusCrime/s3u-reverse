@@ -21,6 +21,7 @@
 //   a block.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -48,8 +49,6 @@ void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
 }  // namespace s3re::watcom
 namespace s3re::game {
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);       // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
 std::uint32_t __fastcall CLobbyManager_Start(std::uintptr_t self, void*, const msvc6::String* playerName,
@@ -152,10 +151,8 @@ S3RE_HOOK(0x004676e0, CMenuSharedData_ConnectToLobby, decltype(&CMenuSharedData_
 std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void*) {
     watcom::VectorBase servers{};
     ConstructLocal(servers);
-    std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-        &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+    framework::CLock lock{};  // Win32::CLock (one dword)
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
             Word(self->GetLock()))));
     __try {
         AssignLocal(
@@ -171,10 +168,10 @@ std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, vo
         (reinterpret_cast<lobby::Group*>(self->lobby_group))->Clear();
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 2
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+            lock.Unlock();
         }
     }
-    S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+    lock.Unlock();
     return DestroyLocal(servers);
 }
 
@@ -258,15 +255,15 @@ std::uint32_t __fastcall WrongSkipsSession(std::uint32_t self, void*) {
     auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self));
     watcom::VectorBase servers{};
     ConstructLocal(servers);
-    std::uint32_t lock = 0;
-    Call1(kLockConstruct, Word(&lock), Call0(kGetLock, self));
+    framework::CLock lock{};
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
     AssignLocal(servers, Call0(kConfigServers, g_config.address()));
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
     S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(shared->lobby_manager, nullptr, &shared->player_name,
                                                             value, 1);
     shared->online = 1;
     Call0(kGroupClear, Word(shared->lobby_group));
-    Call0(kLockDestroy, Word(&lock));
+    lock.Unlock();
     return DestroyLocal(servers);
 }
 
@@ -275,8 +272,8 @@ std::uint32_t __fastcall WrongLeaks(std::uint32_t self, void* edx) {
     auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self));
     watcom::VectorBase servers{};
     ConstructLocal(servers);
-    std::uint32_t lock = 0;
-    Call1(kLockConstruct, Word(&lock), Call0(kGetLock, self));
+    framework::CLock lock{};
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
     AssignLocal(servers, Call0(kConfigServers, g_config.address()));
     Call0(kNewSession, shared->lobby_client);
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
@@ -284,7 +281,7 @@ std::uint32_t __fastcall WrongLeaks(std::uint32_t self, void* edx) {
                                                             value, 1);
     shared->online = 1;
     Call0(kGroupClear, Word(shared->lobby_group));
-    Call0(kLockDestroy, Word(&lock));
+    lock.Unlock();
     (void)edx;
     servers.filled = 0;
     return DestroyLocal(servers);

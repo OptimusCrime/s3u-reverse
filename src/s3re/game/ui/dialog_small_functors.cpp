@@ -58,6 +58,7 @@
 //   the low byte only.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
@@ -91,8 +92,6 @@ std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self,
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/lobby_client.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_ClosePrivateChat(lobby::LobbyClient* self, void*, std::uint32_t a0);
 // net/lobby_private_chat.cpp
@@ -348,10 +347,10 @@ std::uint32_t __fastcall CLobbyDialog_OnClosePrivateChat(std::uintptr_t self, vo
     if (partner == kNoPartner) {
         return element;
     }
-    std::uint32_t lock;  // the local Win32::CLock (one pointer)
+    framework::CLock lock{};  // the local Win32::CLock (one pointer)
     const std::uint32_t lockAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&lock));
-    Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), lockAddress,
-          Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), dialog->shared_data));
+    lock.Lock(reinterpret_cast<void*>(
+        static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), dialog->shared_data))));
     __try {
         alignas(4) std::uint8_t chat[kPrivateChatBytes];
         const std::uint32_t chatAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(chat));
@@ -364,10 +363,10 @@ std::uint32_t __fastcall CLobbyDialog_OnClosePrivateChat(std::uintptr_t self, vo
         }
     } __finally {
         if (AbnormalTermination()) {
-            Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lockAddress);
+            lock.Unlock();
         }
     }
-    return Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lockAddress);
+    return lock.Unlock();
 }
 
 // Purpose: The map choice's Cancel button: keeps the map chosen before.
@@ -420,12 +419,11 @@ std::uint32_t __fastcall CGameLaunchDialog_OnReadyCell(std::uintptr_t self, void
         return hosts;
     }
     const std::uint32_t sharedData = As<GameLaunchFields>(self)->shared_data;
-    std::uint32_t lock;  // the local Win32::CLock (one pointer)
+    framework::CLock lock{};  // the local Win32::CLock (one pointer)
     const std::uint32_t lockAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&lock));
-    Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), lockAddress,
-          Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), sharedData));
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), sharedData))));
     const std::int32_t state = As<const MenuSharedStateField>(sharedData)->state;
-    const std::uint32_t unlocked = Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lockAddress);
+    const std::uint32_t unlocked = lock.Unlock();
     if (state != kSharedStateHosting && state != kSharedStateInGame) {
         return unlocked;
     }

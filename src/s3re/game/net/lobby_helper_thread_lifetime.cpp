@@ -45,6 +45,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
@@ -77,8 +78,6 @@ void* __fastcall Win32_CMessagedThread_Construct(
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     void* self, void*, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);                                                 // game/framework/win32_synchronize.cpp
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);           // game/framework/win32_locks.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(void* self, void*);  // game/net/lobby_udp_session.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_Receive(void* self, void*, char* buffer, std::uint32_t length,
                                                    std::uint32_t* lplpFrom);  // game/net/lobby_udp_receive.cpp
@@ -218,12 +217,12 @@ void ReportSocketError(HelperThread* thread, void* error) {
 
 // The first catch block: the report under the session's lock.
 void ReportSocketErrorLocked(HelperThread* thread, void* error) {
-    std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(&lock, nullptr, Pointer(thread->lock));
+    framework::CLock lock{};  // Win32::CLock (one dword)
+    lock.Lock(Pointer(thread->lock));
     __try {
         ReportSocketError(thread, error);
     } __finally {
-        S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+        lock.Unlock();
     }
 }
 
@@ -259,7 +258,7 @@ void ReceiveFrames(HelperThread* thread, std::uint8_t* buffer) {
     }
 }
 
-void ReceiveFramesLocked(HelperThread* thread, std::uint32_t* lock, std::uint8_t* buffer) {
+void ReceiveFramesLocked(HelperThread* thread, framework::CLock* lock, std::uint8_t* buffer) {
     __try {
         void* error = nullptr;
         __try {
@@ -270,7 +269,7 @@ void ReceiveFramesLocked(HelperThread* thread, std::uint32_t* lock, std::uint8_t
         }
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(lock, nullptr);
+            lock->Unlock();
         }
     }
 }
@@ -328,10 +327,10 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_OnIdle(void* self, void* /*ed
     } __except (CatchSocketError(GetExceptionInformation(), &error)) {
         ReportSocketErrorLocked(thread, error);
     }
-    std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(&lock, nullptr, Pointer(thread->lock));
+    framework::CLock lock{};  // Win32::CLock (one dword)
+    lock.Lock(Pointer(thread->lock));
     ReceiveFramesLocked(thread, &lock, buffer);
-    return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+    return lock.Unlock();
 }
 
 #if S3RE_WITH_TESTS

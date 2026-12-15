@@ -42,6 +42,7 @@
 // returns and the allocator is an empty object, so nothing can observe it.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
@@ -84,8 +85,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/menu_shared_create_tcp.cpp
 std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, std::uint32_t gameName,
                                                                  std::uint32_t playerName);
@@ -195,7 +194,7 @@ constexpr std::uintptr_t kStringTidyBuilt = 0x00401d20;  // std::string::_Tidy(t
 // The original's frame objects (funclet ebp offsets; the strings are reused
 // for different purposes in different branches).
 struct OkFrame {
-    std::uint32_t lock;  // ebp-0x60 Win32::CLock
+    framework::CLock lock;  // ebp-0x60 Win32::CLock
     String s5c;          // ebp-0x5c the CD answer, the "Save\Multi" folder, the password
     String s4c;          // ebp-0x4c the saved game's path, folder + "\"
     String s3c;          // ebp-0x3c folder + "Save\Multi\", the new game's path
@@ -241,7 +240,7 @@ void UnwindOk(OkFrame& frame, int state) {
         const UnwindEntry& entry = kUnwindMap[state];
         switch (entry.action) {
         case UnwindAction::kLock:
-            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &frame.lock);
+            frame.lock.Unlock();
             break;
         case UnwindAction::kDestroy:
             CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &(frame.*entry.string));
@@ -422,11 +421,11 @@ std::uint32_t __fastcall CGameSetupDialog_OnOk(std::uintptr_t self, void*, std::
     CallThis(S3RE_CALL(kReadControls, CGameSetupDialog_ReadControls), self);
     auto* dialog = reinterpret_cast<SetupOkFields*>(self);
     OkFrame frame;
-    frame.lock = 0;
+    frame.lock.section = nullptr;
     volatile int state = -1;
     __try {
-        CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &frame.lock,
-                 CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), dialog->shared));
+        frame.lock.Lock(reinterpret_cast<void*>(
+            static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), dialog->shared))));
         state = 0;
         OkUnderLock(self, dialog, frame, state);
         state = -1;
@@ -435,7 +434,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnOk(std::uintptr_t self, void*, std::
             UnwindOk(frame, state);
         }
     }
-    return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &frame.lock);
+    return frame.lock.Unlock();
 }
 
 #if S3RE_WITH_TESTS

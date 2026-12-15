@@ -46,6 +46,7 @@
 // flags for the element (bit 0) and the texts.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
@@ -99,8 +100,6 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_String14(const GameConfig* self, void*);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
@@ -251,7 +250,7 @@ constexpr std::uint32_t kErrorStringB = 0x1000;
 // it reuses for the new objects and texts (esp+0x6c, esp+0x78).
 struct Frame {
     String s1c, s2c, s3c;
-    std::uint32_t lock[2];
+    framework::CLock lock;
     std::uint32_t slot6c;
     std::uint32_t slot78;
     String argument;  // the CEditControls' by-value string (slot78 points to it)
@@ -315,7 +314,7 @@ void UnwindFrame(std::uintptr_t self, Frame& f, int state, std::uint32_t flags) 
                 case kS1c: CallThis(e.destroy, &f.s1c); break;
                 case kS2c: CallThis(e.destroy, &f.s2c); break;
                 case kS3c: CallThis(e.destroy, &f.s3c); break;
-                case kLock: CallThis(e.destroy, f.lock); break;
+                case kLock: CallThis(e.destroy, &f.lock); break;
             }
         }
         state = e.toState;
@@ -484,8 +483,7 @@ void ReportPulseFailure(Context& c, std::uint32_t flag, int s) {
 void PulseEvents(Context& c, std::uint32_t sharedArg) {
     Frame& f = c.f;
     const std::uintptr_t self = c.self;
-    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), f.lock,
-             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)));
+    f.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)))));
     c.state = 82;
     if (Field(Field(self, kSharedData), kSharedBusy) == 0) {
         Field(Field(self, kSharedData), kSharedFlagC) = 1;
@@ -527,7 +525,7 @@ void PulseEvents(Context& c, std::uint32_t sharedArg) {
         }
     }
     c.state = 4;
-    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), f.lock);
+    f.lock.Unlock();
 }
 
 }  // namespace

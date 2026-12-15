@@ -57,6 +57,7 @@
 #include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
@@ -100,8 +101,6 @@ void __fastcall DirkPlayer_Destruct(void* self, void*);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*, std::uint32_t index);
 // ui/game_player_setup_net_data.cpp
@@ -422,8 +421,8 @@ void Resolver::PlaceWaitingPlayers() {
 }
 
 std::uint32_t Resolver::Run() {
-    std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), Word(&lock), Word(self_));
+    framework::CLock lock{};  // Win32::CLock (one dword)
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(self_))));
     framework::UndoOnUnwind(  // state 0
         [&] {
             Call2(S3RE_CALL(kOrderedIntVector, watcom::VectorConstructor_437630), Word(&players_.v), kInitialCapacity,
@@ -466,8 +465,8 @@ std::uint32_t Resolver::Run() {
                 [&] { players_.Free(); },  // state 10
                 [&] { Call0(S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy), Word(&players_.v)); });
         },
-        [&] { Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Word(&lock)); });
-    return Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Word(&lock));
+        [&] { lock.Unlock(); });
+    return lock.Unlock();
 }
 
 // Steps 1 to 6 with the unused setup (states 3 and 4).

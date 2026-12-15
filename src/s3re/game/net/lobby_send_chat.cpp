@@ -27,6 +27,7 @@
 // uninitialized frame bytes (+0x09..+0x0b), read from the mirrored frame.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
@@ -81,10 +82,8 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
 std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(
     ::s3re::game::lobby::LobbySession* self, void*, std::uint32_t message);    // game/net/lobby_chat_log.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);      // game/framework/win32_locks.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self,
                                                                     void*);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);             // game/framework/win32_locks.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);    // game/net/lobby_group.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);      // game/net/lobby_group.cpp
 }  // namespace s3re::game
@@ -243,11 +242,11 @@ std::uint32_t __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* f
     auto* const session = static_cast<LobbySession*>(Pointer(self));
     const std::uint32_t group = args[0];
     String* const copy = FrameAt<String>(frame, kCopyAt);
-    std::uint8_t* const lock = frame + kLockAt;
+    framework::CLock* const lock = reinterpret_cast<framework::CLock*>(frame + kLockAt);
     Cleanups c;
     std::uint32_t eax = 0;
     Guarded(c, [&] {
-        Call(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), lock, session->lock);
+        lock->Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(session->lock)));
         c.Push(kLockDestroy, lock);
         Call(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), copy, args[1], 0, Npos(),
              Address(frame + kCopyAllocatorAt));
@@ -256,7 +255,7 @@ std::uint32_t __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* f
                 Call(S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost), session)) != 0) {
             EraseAndFree(c, copy);
             c.Pop();
-            eax = Call(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
+            eax = lock->Unlock();
             return;
         }
         std::uint8_t* const local = frame + kGroupAt;
@@ -287,7 +286,7 @@ std::uint32_t __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* f
         c.Pop();
         Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), copy);
         c.Pop();
-        eax = Call(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
+        eax = lock->Unlock();
     });
     return eax;
 }

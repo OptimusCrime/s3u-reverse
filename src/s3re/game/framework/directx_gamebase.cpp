@@ -35,6 +35,7 @@
 #include "game/globals.h"
 #include "hooks.h"
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -42,8 +43,8 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void* /*edx*/);  // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void* /*edx*/);  // framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* /*edx*/);  // framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* /*edx*/);  // framework/win32_locks.cpp
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);                   // framework/win32_app_members.cpp
 
 namespace {

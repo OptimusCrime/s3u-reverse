@@ -34,6 +34,7 @@
 // destruction 0x423a10 on the local, then 0x44cb20 on the result.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -56,8 +57,6 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 
 namespace s3re::game {
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);  // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);  // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
@@ -222,17 +221,17 @@ void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
         messages->length = 0;
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
+            (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
         }
     }
-    S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
+    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
 }
 
 void TakeChatMessages(LobbySession* session, watcom::VectorBase* local, std::uint32_t result,
                       volatile Stage* stage) {
     ConstructLocal(kChats, local);
     *stage = Stage::LocalBuilt;
-    S3RE_CALL(kSectionEnter, Win32_CCriticalSection_Enter)(AsPointer(session->lock), nullptr);
+    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Enter();
     TakeUnderSection(session, local);
     BuildResult(kChats, local, result, stage);
 }

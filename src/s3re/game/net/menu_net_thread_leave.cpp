@@ -51,8 +51,6 @@ SLink* __fastcall WCIsvSListBase_Next(IsvSList* self, void*, SLink* link,
 SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);  // watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);        // game/net/lobby_group.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);          // game/net/lobby_group.cpp
 }  // namespace s3re::game
@@ -169,10 +167,8 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
 
     // 0x461ce3: the shared state.
     {
-        std::uint32_t lock = 0;  // Win32::CLock (one dword)
-        S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-            &lock, nullptr,
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+        framework::CLock lock{};  // Win32::CLock (one dword)
+        lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
                 Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
         __try {
             auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
@@ -188,17 +184,15 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
             shared->status_text = kStatusLeft;
         } __finally {
             if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-                S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+                lock.Unlock();
             }
         }
-        S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+        lock.Unlock();
     }
 
     // 0x461d5a: tell the lobby.
-    std::uint32_t lock = 0;
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-        &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+    framework::CLock lock{};
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
             Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
     __try {
         auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
@@ -242,10 +236,10 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+            lock.Unlock();
         }
     }
-    S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+    lock.Unlock();
     (reinterpret_cast<net::NetSession*>(thread->session))->CloseSession();
     return (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))
         ->EndNetOperation(setRequest);

@@ -23,6 +23,7 @@
 // original, 0 in ours; the message's constructor only reads the texts.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
@@ -40,10 +41,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self,
                                                                     void*);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);             // game/framework/win32_locks.cpp
 void* __fastcall Lobby_CGroupInfo_Construct(void* self, void*);              // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // game/framework/folded_getters.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
@@ -101,7 +100,7 @@ S3RE_HOOK(0x005cab50, LobbyClient_CLobbySession_CreateGroup, CreateGroupFn, Orig
 std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* /*edx*/, std::uint32_t group,
                                                                std::uint32_t parent) {
     Cleanups c;
-    std::uint32_t lock = 0;
+    framework::CLock lock{};
     String first{};
     String second{};
     String third{};
@@ -109,12 +108,12 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* sel
     std::uint8_t message[kMessageBytes] = {};
     std::uint32_t eax = 0;
     Guarded(c, [&] {
-        Call(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock, self->lock);
+        lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->lock)));
         c.Push(kLockDestroy, &lock);
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) != 0) {
             c.Pop();
-            eax = Call(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+            eax = lock.Unlock();
             return;
         }
         const char* const empty = texts::kEmpty.c_str();
@@ -141,7 +140,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* sel
         EraseAndFree(c, &second);
         EraseAndFree(c, &first);
         c.Pop();
-        eax = Call(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+        eax = lock.Unlock();
     });
     return eax;
 }

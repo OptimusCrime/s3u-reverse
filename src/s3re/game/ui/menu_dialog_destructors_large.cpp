@@ -76,6 +76,7 @@
 //   0x134, the element 0x158, the inlined group control at 0x16c.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
@@ -116,8 +117,6 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
@@ -521,9 +520,9 @@ void ThrowPulseEventError() {
 // Under the shared data's lock: a dialog closed before joining or hosting
 // sends the net thread back to idle, then wakes it.
 void ReleaseNetThread(std::uintptr_t self) {
-    std::uint32_t lock[2] = {};  // Win32::CLock
+    framework::CLock lock{};  // Win32::CLock
     const std::uint32_t mutex = Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Dword(self - kConnectionShared));
-    Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), reinterpret_cast<std::uintptr_t>(lock), mutex);
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(mutex)));
     __try {
         MenuSharedData& shared = SharedOf(self);
         if (shared.net_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected) &&
@@ -539,10 +538,10 @@ void ReleaseNetThread(std::uintptr_t self) {
         // ~CLock on the unwind, as the original's EH state 4 (the PulseEvent
         // failure's states 5..8 unwind through it).
         if (AbnormalTermination()) {
-            Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), reinterpret_cast<std::uintptr_t>(lock));
+            lock.Unlock();
         }
     }
-    Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), reinterpret_cast<std::uintptr_t>(lock));
+    lock.Unlock();
 }
 
 // The session list's destructor, inlined.

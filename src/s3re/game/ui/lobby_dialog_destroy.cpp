@@ -42,6 +42,7 @@
 // rest (the original's unwind would).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
@@ -86,8 +87,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config_lobby.cpp
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/menu_shared_data.cpp
 void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*);
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
@@ -308,9 +307,8 @@ void MakeEmptyString(msvc6::String* s, std::uint8_t* allocatorA, std::uint8_t* a
 
 // Step 4 (0x441a32..0x441bbb).
 void ClearLobbyLogin(std::uintptr_t self) {
-    std::uint32_t lock[2] = {};  // Win32::CLock
-    Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), Address(lock),
-          Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Dword(self - kSharedData)));
+    framework::CLock lock{};  // Win32::CLock
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Dword(self - kSharedData)))));
     __try {
         Call0(S3RE_CALL(kDisconnectFromLobby, CMenuSharedData_DisconnectFromLobby), Dword(self - kSharedData));
         // The allocator bytes: two uninitialized bytes of the original's frame
@@ -327,10 +325,10 @@ void ClearLobbyLogin(std::uintptr_t self) {
         EraseString(Address(&a));
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 83
-            Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Address(lock));
+            lock.Unlock();
         }
     }
-    Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Address(lock));
+    lock.Unlock();
 }
 
 // Step 5 (0x441bc0..0x441c04).

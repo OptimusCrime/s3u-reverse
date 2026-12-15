@@ -123,6 +123,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_drawer.h"
+#include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/logic/message_queue.h"
 #include "game/net/net_thread_layout.h"
@@ -613,11 +614,10 @@ std::uint32_t __fastcall Menu_LeaveSessionState(std::uintptr_t self, void*) {
     Call1(kBeginNetOperation, thread->shared, 0);
     Call0(kNetSession471510, thread->session);
     {
-        std::uint32_t lock = 0;
-        const std::uintptr_t lockAddress = reinterpret_cast<std::uintptr_t>(&lock);
-        Call1(kLockConstruct, lockAddress, Call0(kGetLock, thread->shared));
+        framework::CLock lock{};
+        lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
         *As<std::uint32_t>(thread->shared + 8) = kSharedStateLeaving;  // raw-ok: CMenuSharedData +8 net state
-        Call0(kLockDestroy, lockAddress);
+        lock.Unlock();
     }
     return Call1(kEndNetOperation, thread->shared, 0);
 }

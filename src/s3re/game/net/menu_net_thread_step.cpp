@@ -60,6 +60,7 @@
 
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
@@ -94,8 +95,6 @@ std::uint32_t __fastcall MenuCNetThread_OpenSession(std::uint32_t self, void* ed
                                                     std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
                                                           void*);  // game/framework/directx_play_players.cpp
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
 std::uint32_t __fastcall MenuCNetThread_LeaveSession(
     std::uint32_t self, void*, std::uint32_t state,
     std::uint32_t setRequest);  // game/net/menu_net_thread_leave.cpp
@@ -257,13 +256,11 @@ void ReceiveSetupMessages(MenuNetThread& thread) {
         std::uint32_t error = 0;
         switch (message) {
         case kSetupConnected: {
-            std::uint32_t lock = 0;  // Win32::CLock (one dword)
-            S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-                &lock, nullptr,
-                reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+            framework::CLock lock{};  // Win32::CLock (one dword)
+            lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
                     Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)))->GetLock()))));
             SharedOf(thread).net_state = static_cast<std::int32_t>(MenuNetState::kConnected);
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+            lock.Unlock();
             continue;
         }
         case kSetupNoSessions: error = kNoSessions; break;
@@ -282,10 +279,8 @@ void ReceiveSetupMessages(MenuNetThread& thread) {
 
 // 0x45f61e..0x45f703: the shared state copied under the lock.
 Snapshot TakeSnapshot(MenuNetThread& thread, Locals& l) {
-    std::uint32_t lock = 0;
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-        &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+    framework::CLock lock{};
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
             Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)))->GetLock()))));
     Snapshot s{};
     __try {
@@ -305,10 +300,10 @@ Snapshot TakeSnapshot(MenuNetThread& thread, Locals& l) {
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 5
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+            lock.Unlock();
         }
     }
-    S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+    lock.Unlock();
     return s;
 }
 
@@ -438,10 +433,8 @@ void PulseMenus(MenuNetThread& thread, std::uint8_t allocator) {
 
 // 0x45fbfb..0x45fc7c: the lobby, the session's keep-alive and typed keys.
 void UpdateSession(MenuNetThread& thread) {
-    std::uint32_t lock = 0;
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-        &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+    framework::CLock lock{};
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
             Word((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread.shared)))->GetLock()))));
     __try {
         const MenuSharedData& shared = SharedOf(thread);
@@ -452,10 +445,10 @@ void UpdateSession(MenuNetThread& thread) {
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 17
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+            lock.Unlock();
         }
     }
-    S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+    lock.Unlock();
     S3RE_CALL(kPollSession, MenuCNetThread_PollSession)(Word(&thread), nullptr);
     S3RE_CALL(kSendTypedKeys, MenuCNetThread_SendTypedKeys)(Word(&thread), nullptr);
     if (SharedOf(thread).net_state == static_cast<std::int32_t>(MenuNetState::kCreate)) {

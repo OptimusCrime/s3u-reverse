@@ -31,6 +31,7 @@
 // their sources.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
@@ -78,8 +79,8 @@ void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(
     const ::s3re::msvc6::String* second);  // game/net/lobby_server.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self,
                                                                     void*);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);    // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);    // game/framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void*);    // game/framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);    // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp

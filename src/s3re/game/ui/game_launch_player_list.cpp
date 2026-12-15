@@ -50,6 +50,7 @@
 // string _Tidy_free'd during its final erase (66).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "msvc6/wstring.h"
@@ -108,8 +109,6 @@ std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/wide_strings.cpp
 msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/lobby_group.cpp
@@ -254,7 +253,7 @@ struct Locals {
     std::uint32_t vector[7];
     alignas(4) std::uint8_t player[0x100];
     String empty;
-    alignas(4) std::uint8_t lock[8];
+    framework::CLock lock{};
     String temp;
     String wide;  // the chat line (a wide string: same layout)
 };
@@ -597,14 +596,13 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self,
         l.empty.allocator = 0;
         CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &l.empty, 0u);
         constructed = 3;
-        CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), l.lock,
-                 CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)));
+        l.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)))));
         constructed = 4;
         if ((CallThis(S3RE_CALL(kHasParty, GameSettings_FirstSetupHasParty), Settings()) & 0xff) != 0) {
             Fill(self, l);
         }
         constructed = 3;
-        CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), l.lock);
+        l.lock.Unlock();
         constructed = 2;  // state 66: the string by its erase's own unwinding, then the player and the vector
         WithString(&l.empty, false, [&] {
             CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &l.empty, 0u, msvc6::detail::Npos());
@@ -618,7 +616,7 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self,
     } __finally {
         if (_abnormal_termination()) {
             if (constructed >= 4) {
-                CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), l.lock);
+                l.lock.Unlock();
             }
             if (constructed >= 3) {
                 Destroy(&l.empty);  // state 2

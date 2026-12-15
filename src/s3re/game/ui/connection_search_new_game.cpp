@@ -35,6 +35,7 @@
 // ~string 0x401b60, _Tidy_free 0x401d20 while one is built or erased.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/globals.h"
@@ -64,8 +65,6 @@ namespace s3re::game {
 // framework/string_members.cpp
 void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String* x);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/menu_shared_requests.cpp
@@ -230,17 +229,16 @@ std::uint32_t __fastcall CConnectionDialog_OnNewGame(std::uintptr_t self, void*,
     if (empty) {
         return ShowText(self, kTextNoName, kAnyRace, form);
     }
-    std::uint32_t lock = 0;  // a Win32::CLock
-    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
-             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)));
+    framework::CLock lock{};  // a Win32::CLock
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));
     __try {
         StartNewGame(self);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+            lock.Unlock();
         }
     }
-    return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+    return lock.Unlock();
 }
 
 #if S3RE_WITH_TESTS

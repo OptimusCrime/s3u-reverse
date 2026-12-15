@@ -24,6 +24,7 @@
 // text (~string 0x401b60 while live, _Tidy_free 0x401d20 while erased).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -51,8 +52,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/lobby_logon.cpp
@@ -134,17 +133,16 @@ std::uint32_t LogOnNow(std::uintptr_t self) {
         const std::uintptr_t element = self != 0 ? ElementAt(self + kElementVbPtr) : 0;
         return CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), self, element);
     }
-    std::uint32_t lock = 0;  // a Win32::CLock
-    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
-             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)));
+    framework::CLock lock{};  // a Win32::CLock
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));
     __try {
         StoreName(self);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+            lock.Unlock();
         }
     }
-    return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+    return lock.Unlock();
 }
 
 }  // namespace

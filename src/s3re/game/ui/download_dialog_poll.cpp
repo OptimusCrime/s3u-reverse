@@ -34,6 +34,7 @@
 // padding bytes are the original's leftover sprintf arguments (never read).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
@@ -70,8 +71,6 @@ namespace s3re::game {
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_net_thread_lists.cpp
@@ -305,9 +304,8 @@ std::uint32_t __fastcall CDownloadDialog_OnPoll(std::uintptr_t self, void*, std:
     auto* dialog = reinterpret_cast<DownloadDialog*>(self);
     String message;
     Empty(&message);
-    std::uint32_t lock = 0;
-    CallThis<void*>(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
-                    CallThis<void*>(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Ptr(dialog->sharedData)));
+    framework::CLock lock{};
+    lock.Lock(CallThis<void*>(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Ptr(dialog->sharedData)));
     SetProgressLine(dialog);
     if (static_cast<std::uint8_t>(CallThis<std::uint32_t>(S3RE_CALL(kFtpEnded, Menu_FtpByte8C), Ptr(dialog->ftp))) !=
         0) {
@@ -322,7 +320,7 @@ std::uint32_t __fastcall CDownloadDialog_OnPoll(std::uintptr_t self, void*, std:
                                     kFailedCommand, 0u);
         }
     }
-    CallThis<std::uint32_t>(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+    lock.Unlock();
     CallThis<String*>(S3RE_CALL(kErase, msvc6::String_Erase), &message, 0u, msvc6::detail::Npos());
     return CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &message, 1u);
 }

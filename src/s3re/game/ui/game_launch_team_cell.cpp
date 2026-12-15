@@ -28,6 +28,7 @@
 // live strings like the original's states (~string 0x401b60).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
@@ -55,12 +56,9 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_locks.cpp
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
@@ -220,13 +218,11 @@ std::uint32_t __fastcall CGameLaunchDialog_OnTeamCell(std::uintptr_t self, void*
         return party;
     }
     const auto* dialog = reinterpret_cast<const LaunchDialogTeam*>(self);
-    std::uint8_t lock[4];  // a Win32::CLock (one pointer)
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-        reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(lock)), nullptr,
-        reinterpret_cast<void*>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), dialog->sharedData)));
+    framework::CLock lock{};  // a Win32::CLock (one pointer)
+    lock.Lock(reinterpret_cast<void*>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), dialog->sharedData)));
     const std::uint32_t state = reinterpret_cast<const SharedState*>(dialog->sharedData)->state;
     const std::uint32_t unlocked =
-        Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), reinterpret_cast<std::uintptr_t>(lock));
+        lock.Unlock();
     if (state != kStateSetup && state != kStateSetupToo) {
         return unlocked;
     }
@@ -358,10 +354,9 @@ std::uint32_t __fastcall WrongOnTeamCell(std::uintptr_t self, void*, std::uint32
         // Replay the right version from the start (the stubs' random answers are drawn again).
         return CGameLaunchDialog_OnTeamCell(self, nullptr, column, row, c);
     }
-    std::uint8_t lock[4];
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-        lock, nullptr, reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, dialog->sharedData))));
-    Call0(kLockDestroy, reinterpret_cast<std::uintptr_t>(lock));
+    framework::CLock lock{};
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, dialog->sharedData))));
+    lock.Unlock();
     const std::uint32_t id = Call1(kPlayerIdForRow, self, row);
     if (id == kNoPlayer) {
         return id;

@@ -42,6 +42,7 @@
 // original (ours 0; the description is overwritten before it is read).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
@@ -79,8 +80,6 @@ std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
 void __fastcall DestroyStringMember50_45f060(void* self, void*);
 void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String* x);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CEvent_Pulse(void* self, void*);
 // net/menu_shared_data.cpp
@@ -190,17 +189,16 @@ void WithName(std::uintptr_t self, F&& body) {
 // `body` under the shared data's lock.
 template <typename F>
 void Locked(std::uintptr_t self, F&& body) {
-    std::uint32_t lock = 0;  // a Win32::CLock
-    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
-             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)));
+    framework::CLock lock{};  // a Win32::CLock
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));
     __try {
         body();
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+            lock.Unlock();
         }
     }
-    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+    lock.Unlock();
 }
 
 std::uint32_t SessionWord(const std::uint8_t* session, std::size_t offset) {

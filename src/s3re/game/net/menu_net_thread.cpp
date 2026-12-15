@@ -99,8 +99,6 @@ void __fastcall Win32_CObject_Destroy(void* self, void*);         // game/framew
 std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void*);   // game/framework/directx_com_start.cpp
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
 std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self,
                                                      void*);  // game/net/menu_net_thread_enter.cpp
 }  // namespace s3re::game
@@ -349,20 +347,18 @@ std::uint32_t __fastcall MenuCNetThread_OnStart(std::uintptr_t self, void*) {
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
     S3RE_CALL_AS(kTimerCreate, Win32_CTimer_Create, Member3)(thread->timer, nullptr, 0, 0, 0);
     S3RE_CALL_AS(kTimerStartPeriodic, Win32_CTimer_StartPeriodic, Member1)(thread->timer, nullptr, kTimerPeriodMs);
-    std::uint32_t lock = 0;  // a Win32::CLock on the stack
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-        &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+    framework::CLock lock{};  // a Win32::CLock on the stack
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
             Address((reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->GetLock()))));
     __try {
         AppendToList(thread, *reinterpret_cast<const std::uint32_t*>(thread->shared));  // raw-ok: CMenuSharedData +0
         AppendToList(thread, thread->timer);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+            lock.Unlock();
         }
     }
-    S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+    lock.Unlock();
     if (thread->start_flag != 0) {
         S3RE_CALL(kMenu460e80, MenuCNetThread_EnterSession)(self, nullptr);
     }

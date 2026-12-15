@@ -19,6 +19,7 @@
 //   (0x5ec280) (id of group, a2..a6).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -42,8 +43,6 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);             // game/framework/win32_locks.cpp
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);    // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -124,7 +123,7 @@ void SendBuilt(LobbySession* session, void* message, std::uint32_t built) {
 // `build` fills the message's arguments (its id reads happen there, after
 // the connection test, as in the original).
 template <typename Build>
-void SendIfConnected(LobbySession* session, std::uint32_t* lock, Build build) {
+void SendIfConnected(LobbySession* session, framework::CLock* lock, Build build) {
     __try {
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) == 0) {
@@ -135,7 +134,7 @@ void SendIfConnected(LobbySession* session, std::uint32_t* lock, Build build) {
         }
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(lock, nullptr);
+            lock->Unlock();
         }
     }
 }
@@ -143,10 +142,10 @@ void SendIfConnected(LobbySession* session, std::uint32_t* lock, Build build) {
 template <typename Build>
 std::uint32_t SendLocked(void* self, Build build) {
     LobbySession* const session = static_cast<LobbySession*>(self);
-    std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(&lock, nullptr, Pointer(session->lock));
+    framework::CLock lock{};  // Win32::CLock (one dword)
+    lock.Lock(Pointer(session->lock));
     SendIfConnected(session, &lock, build);
-    return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+    return lock.Unlock();
 }
 
 }  // namespace

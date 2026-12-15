@@ -73,6 +73,7 @@
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/fileformats/map_file.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -149,8 +150,6 @@ std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t 
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
 // ui/game_settings_vectors.cpp
@@ -485,8 +484,8 @@ std::uint32_t __fastcall GameSettings_RemoteSetup(
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
     std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
     std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
-    std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock, AddressOf(self));
+    framework::CLock lock{};  // Win32::CLock (one dword)
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(AddressOf(self))));
     bool ok = false;
     framework::UndoOnUnwind(  // state 0
         [&] {
@@ -572,8 +571,8 @@ std::uint32_t __fastcall GameSettings_RemoteSetup(
                 },
                 [&] { CallThis(S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy), &unused); });
         },
-        [&] { CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock); });
-    const std::uint32_t eax = CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+        [&] { lock.Unlock(); });
+    const std::uint32_t eax = lock.Unlock();
     return (eax & 0xffffff00u) | (ok ? 1u : 0u);
 }
 

@@ -83,6 +83,30 @@ static_assert(offsetof(CFileMapping, file) == 0x0c);
 static_assert(offsetof(CFileMapping, views) == 0x10);
 static_assert(sizeof(CFileMapping) == 0x2c);
 
+// Win32::CCriticalSection: a Windows CRITICAL_SECTION.
+struct CCriticalSection {
+    std::uint8_t section[0x18];  // +0x00
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Enter();
+    std::uint32_t Leave();
+    // </generated methods>
+};
+static_assert(sizeof(CCriticalSection) == 0x18);
+
+// Win32::CLock: a scoped lock on the stack. Lock is the original's
+// constructor and Unlock its destructor; our code calls them itself where
+// EAX or the order against other destructors matters.
+struct CLock {
+    CCriticalSection* section;  // +0x00 the locked section
+
+    // <generated methods: python tools/class_methods.py gen>
+    void* Lock(void* section);
+    std::uint32_t Unlock();
+    // </generated methods>
+};
+static_assert(sizeof(CLock) == 4);
+
 // Win32::CWaitable (also the layout of Win32::CEvent): a CWin32Handle
 // sub-object at +4.
 struct CWaitable {
@@ -720,3 +744,5 @@ static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 #include "game/framework/lobby_server_methods.h"
 #include "game/framework/directsound_methods.h"
 #include "game/framework/offscreen_surface_methods.h"
+#include "game/framework/critical_section_methods.h"
+#include "game/framework/lock_methods.h"

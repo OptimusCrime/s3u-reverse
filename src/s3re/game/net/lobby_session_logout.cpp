@@ -154,8 +154,6 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(void* self, void*,
                                                             std::uint32_t index);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);    // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);    // game/framework/win32_locks.cpp
 void* __fastcall Lobby_CLMGetTextMessage_Construct(void* self, void*,
                                                    std::uint32_t id);  // game/net/lobby_messages.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
@@ -464,15 +462,15 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Logout(lobby::LobbySession* s
     if ((lost & 0xFF) != 0) {
         return lost;
     }
-    S3RE_CALL(kSectionEnter, Win32_CCriticalSection_Enter)(AsPointer(session->lock), nullptr);
+    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Enter();
     __try {
         LogoutUnderSection(session);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
+            (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
         }
     }
-    return S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
+    return (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
 }
 
 namespace {
@@ -556,18 +554,16 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetTextMessage(lobby::LobbySe
     if ((lost & 0xFF) != 0) {
         return (lost & 0xFFFFFF00u) | 1;
     }
-    S3RE_CALL(kSectionEnter, Win32_CCriticalSection_Enter)(AsPointer(session->lock), nullptr);
+    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Enter();
     std::uint8_t got = 0;
     __try {
         got = GetTextUnderSection(session, id, text, arguments);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
+            (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
         }
     }
-    return (S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr) &
-            0xFFFFFF00u) |
-           got;
+    return ((reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave() & 0xFFFFFF00u) | got;
 }
 
 namespace {
@@ -706,15 +702,15 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_JoinGroup(lobby::LobbySession
     if ((lost & 0xFF) != 0) {
         return lost;
     }
-    S3RE_CALL(kSectionEnter, Win32_CCriticalSection_Enter)(AsPointer(session->lock), nullptr);
+    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Enter();
     __try {
         JoinUnderSection(session, group, a2);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
+            (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
         }
     }
-    return S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
+    return (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
 }
 
 namespace {
@@ -825,15 +821,15 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGameGroup(lobby::LobbyS
         return lost;
     }
     const GameGroupArgs g{parent, a2, a3, flags, a5, a6, guid, a8, a9, a10, a11, a12, a13, a14};
-    S3RE_CALL(kSectionEnter, Win32_CCriticalSection_Enter)(AsPointer(session->lock), nullptr);
+    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Enter();
     __try {
         CreateUnderSection(session, g);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
+            (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
         }
     }
-    return S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
+    return (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
 }
 
 S3RE_HOOK(0x005cbad0, LobbyClient_CLobbySession_vf00_sub48, SendDatagramFn, Original_LobbyClient_CLobbySession_vf00_sub48,
@@ -975,18 +971,18 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Logon(lobby::LobbySession* se
         return kConnectionLostResult;
     }
     const std::uint32_t a[4] = {a2, a3, a4, a5};
-    S3RE_CALL(kSectionEnter, Win32_CCriticalSection_Enter)(AsPointer(session->lock), nullptr);
+    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Enter();
     __try {
         LogonUnderSection(session, addresses, a);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
+            (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
         }
     }
     if (session->logonRetval != kStateLogonStarted) {
         session->protocolPending = 0;
     }
-    S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
+    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(session->lock)))->Leave();
     return session->logonRetval;
 }
 

@@ -72,6 +72,7 @@
 
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "watcom/ptr_vector.h"
 #include "game/ui/menu_thread_update.h"
@@ -157,8 +158,6 @@ std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_shared_data.cpp
@@ -509,9 +508,8 @@ void DispatchEvents(CDrawThread* self, Event& event) {
 // Step 6: a lobby game that starts.
 void FollowLobbyGame(CDrawThread* self) {
     const std::uintptr_t shared = self->unk0f0;
-    std::uint32_t lock = 0;  // Win32::CLock
-    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
-             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), shared));
+    framework::CLock lock{};  // Win32::CLock
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), shared))));
     __try {
         if (Field(shared, kSharedNetState) == kNetStateGameStarts) {
             const std::uint32_t cd = static_cast<std::uint32_t>(g_cdUnk1c.get() | g_cdTriedFirst.get());
@@ -529,7 +527,7 @@ void FollowLobbyGame(CDrawThread* self) {
             }
         }
     } __finally {
-        CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+        lock.Unlock();
     }
 }
 

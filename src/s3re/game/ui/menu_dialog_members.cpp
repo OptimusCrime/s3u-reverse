@@ -37,6 +37,7 @@
 //   (the team list's row of a team: the identity).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/credits_text.h"
 #include "game/ui/game_settings_layout.h"
@@ -69,8 +70,6 @@ std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);
 // framework/win32_cdaudio.cpp
 std::uint32_t __fastcall Win32_CCDAudio_Play(void* self, void*, std::uint32_t from, std::uint32_t to);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/menu_shared_data.cpp
 void __fastcall CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*);
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
@@ -247,9 +246,8 @@ std::uint32_t __fastcall GameLaunchDialog_OnWarp(std::uintptr_t self, void*, std
         return hosts;
     }
     const std::uint32_t sharedData = As<GameLaunchDialogFields>(self)->shared_data;
-    std::uint32_t lock = 0;  // the local Win32::CLock (one pointer)
-    Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), Address(&lock),
-          Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), sharedData));
+    framework::CLock lock{};  // the local Win32::CLock (one pointer)
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), sharedData))));
     std::uint32_t result = 0;
     __try {
         const std::uint32_t kind =
@@ -257,7 +255,7 @@ std::uint32_t __fastcall GameLaunchDialog_OnWarp(std::uintptr_t self, void*, std
         Call1(S3RE_CALL(kLobbySetGameType, game::ui::CLobbyManager_StartGame),
               As<MenuSharedDataFields>(sharedData)->lobby_manager, kind);
     } __finally {
-        result = Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Address(&lock));
+        result = lock.Unlock();
     }
     return result;
 }
@@ -438,10 +436,10 @@ std::uint32_t __fastcall WrongOnWarp(std::uintptr_t self, void*, std::uint32_t) 
     }
     const std::uint32_t sharedData = As<GameLaunchDialogFields>(self)->shared_data;
     const std::uint32_t kind = Call0(kTeamLayoutKind, g_gameSettings.address());  // outside the lock
-    std::uint32_t lock = 0;
-    Call1(kLockConstruct, Address(&lock), Call0(kGetLock, sharedData));
+    framework::CLock lock{};
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, sharedData))));
     Call1(kLobbySetGameType, As<MenuSharedDataFields>(sharedData)->lobby_manager, kind);
-    return Call0(kLockDestroy, Address(&lock));
+    return lock.Unlock();
 }
 std::uint32_t __fastcall WrongOnParentChanged(std::uintptr_t self, void*, std::uint32_t shown) {
     if (shown == 0) {  // the whole dword

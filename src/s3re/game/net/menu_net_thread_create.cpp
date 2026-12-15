@@ -42,6 +42,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
@@ -228,14 +229,14 @@ const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g
 class SharedLock {
 public:
     explicit SharedLock(const MenuNetThreadCreateView* thread) {
-        Call1(kLockConstruct, Word(&lock_), Call0(kGetLock, thread->shared));
+        lock_.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
     }
-    ~SharedLock() { Call0(kLockDestroy, Word(&lock_)); }
+    ~SharedLock() { lock_.Unlock(); }
     SharedLock(const SharedLock&) = delete;
     SharedLock& operator=(const SharedLock&) = delete;
 
 private:
-    std::uint32_t lock_ = 0;
+    framework::CLock lock_{};
 };
 
 int CatchDirectPlay(const EXCEPTION_RECORD* record, void** caught) {

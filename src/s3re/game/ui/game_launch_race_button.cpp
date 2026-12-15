@@ -25,6 +25,7 @@
 // temporaries (_Tidy_free).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
@@ -48,8 +49,6 @@ namespace s3re::game {
 std::uint32_t __fastcall GetMemberByte68(void* self, void*);
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
@@ -99,11 +98,10 @@ std::uintptr_t Settings() { return g_gameSettings.address(); }
 std::uint32_t RaceOf(std::uintptr_t self, std::uint32_t sender) {
     std::uint32_t state = sender;
     if (Byte(self, kNoStateCheck) == 0) {
-        std::uint32_t lock = 0;  // a Win32::CLock
-        CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
-                 CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)));
+        framework::CLock lock{};  // a Win32::CLock
+        lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)))));
         state = Field(Field(self, kSharedData), kSharedState);
-        CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+        lock.Unlock();
     }
     if (Byte(self, kNoStateCheck) == 0 && state != kStateSetup && state != kStateSetupToo) {
         return sender;

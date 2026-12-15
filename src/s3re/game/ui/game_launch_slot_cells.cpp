@@ -45,6 +45,7 @@
 // ShowMessageBox / UpdateGameGroup's callee and freed.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
@@ -92,8 +93,6 @@ void __fastcall DirkPlayer_Destruct(void* self, void*);
 // framework/framework_small.cpp
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/lobby_group.cpp
@@ -192,7 +191,7 @@ constexpr std::size_t kSetupBytes = 0x11c;
 // +0x2c).
 struct Frame {
     alignas(4) std::uint8_t group[kGroupBytes];
-    alignas(4) std::uint8_t lock[8];
+    framework::CLock lock{};
     alignas(4) std::uint8_t local[kSetupBytes];  // the temporary group, later the setup
     String text;
     String chars;
@@ -209,7 +208,7 @@ struct FrameUnwind {
 void* SlotAddress(Frame& frame, Slot slot) {
     switch (slot) {
         case kGroup: return frame.group;
-        case kLock: return frame.lock;
+        case kLock: return &frame.lock;
         case kLocal: return frame.local;
         case kText: return &frame.text;
         case kChars: return &frame.chars;
@@ -330,8 +329,7 @@ bool Begin(std::uintptr_t self, Frame& frame, volatile int& state, bool& inLobby
             CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), g_gameSettings.address())) == 0) {
         return false;
     }
-    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), frame.lock,
-             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), SharedData(self)));
+    frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), SharedData(self)))));
     state = 1;
     const std::uint32_t shared = SharedData(self);
     inLobby = Byte(shared, kSharedLobbyFlag) != 0;
@@ -345,7 +343,7 @@ bool Begin(std::uintptr_t self, Frame& frame, volatile int& state, bool& inLobby
         CallThis(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), frame.local);
     }
     state = 0;
-    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), frame.lock);
+    frame.lock.Unlock();
     if (netState != kNetStateLaunch && netState != kNetStateLaunchReady) {
         return false;
     }
@@ -369,8 +367,7 @@ bool CopySetup(std::uintptr_t self, Frame& frame, volatile int& state, std::uint
 // lock; states lockState .. lockState + 2).
 void UpdateLobby(std::uintptr_t self, Frame& frame, volatile int& state, bool inLobby, int lockState,
                  bool inlineErase) {
-    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), frame.lock,
-             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), SharedData(self)));
+    frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), SharedData(self)))));
     state = lockState;
     if (inLobby) {
         String* name = inlineErase ? &frame.text : &frame.chars;
@@ -393,7 +390,7 @@ void UpdateLobby(std::uintptr_t self, Frame& frame, volatile int& state, bool in
         msvc6::String_Tidy(name, nullptr, 1);
     }
     state = 3;
-    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), frame.lock);
+    frame.lock.Unlock();
 }
 
 }  // namespace

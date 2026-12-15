@@ -106,8 +106,6 @@ msvc6::String* __fastcall DirectX_CRunningSession_GetName(void* self, void*, msv
 // framework/directx_play.cpp
 std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void*);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
@@ -220,11 +218,11 @@ constexpr std::uint32_t kSelect = 1;
 
 struct Frame {
     std::uint32_t flag;               // +0x14 (also the loop counter there)
-    alignas(4) std::uint8_t lockA[8];  // +0x1c
+    framework::CLock lockA{};  // +0x1c
     String cat;                       // +0x20 (also C and the text's first copy)
     String line;                      // +0x34
     String err;                       // +0x44 (also the build note)
-    alignas(4) std::uint8_t lockB[8];  // +0x54
+    framework::CLock lockB{};  // +0x54
     String message;                   // +0x58
     String t68, t78, t88, t98, tA8, tB8, tC8, tD8, tE8, tF8;
     String* argument;                 // the string built in SetText's argument area
@@ -259,8 +257,8 @@ void* SlotAddress(Frame& f, Slot slot) {
         case kLine: return &f.line;
         case kErr: return &f.err;
         case kCat: return &f.cat;
-        case kLockA: return f.lockA;
-        case kLockB: return f.lockB;
+        case kLockA: return &f.lockA;
+        case kLockB: return &f.lockB;
         case kT68: return &f.t68;
         case kT78: return &f.t78;
         case kT88: return &f.t88;
@@ -288,9 +286,9 @@ void UnwindFrame(Frame& f, int state) {
 
 std::uint32_t Shared(std::uintptr_t self) { return Field(self, kSharedData); }
 
-void Lock(std::uintptr_t self, void* lock) {
-    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), lock,
-             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Shared(self)));
+void Lock(std::uintptr_t self, framework::CLock* lock) {
+    lock->Lock(reinterpret_cast<void*>(
+        static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Shared(self)))));
 }
 
 void Empty(String* s) {
@@ -324,7 +322,7 @@ void ReportError(std::uintptr_t self, Frame& f, volatile int& state, std::uint32
                  kButtonsOk);
     }
     // 0x47e3b1
-    Lock(self, f.lockA);
+    Lock(self, &f.lockA);
     state = 6;
     Byte(Shared(self), kSharedErrorFlag) = 0;
     Field(Shared(self), kSharedNetState) = Field(Shared(self), kSharedRequestedState);
@@ -344,7 +342,7 @@ void ReportError(std::uintptr_t self, Frame& f, volatile int& state, std::uint32
         EraseAndFree(&f.cat);
     }
     state = 1;
-    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), f.lockA);
+    f.lockA.Unlock();
 }
 
 bool IsTcpIp(std::uint32_t guid) {
@@ -587,15 +585,15 @@ std::uint32_t __fastcall CConnectionDialog_OnIdle(std::uintptr_t self, void*, st
         state = 0;
         Empty(&f.line);
         state = 1;
-        Lock(self, f.lockA);
+        Lock(self, &f.lockA);
         const bool failed = Byte(Shared(self), kSharedErrorFlag) != 0;
         const std::uint32_t code = Field(Shared(self), kSharedErrorCode);
-        CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), f.lockA);
+        f.lockA.Unlock();
         if (failed) {
             ReportError(self, f, state, code);
         }
         // 0x47e482
-        Lock(self, f.lockB);
+        Lock(self, &f.lockB);
         state = 9;
         const std::uint32_t items = CallThis(S3RE_CALL(kGetItems, CListBox_GetItems), Field(self, kConnectionList));
         if (Field(items, kItemCount) == 0 && Int(Shared(self), kSharedRequestedState) >= 1) {
@@ -604,7 +602,7 @@ std::uint32_t __fastcall CConnectionDialog_OnIdle(std::uintptr_t self, void*, st
         FillGames(self, f, state);
         FillPlayers(self, f, state);
         state = 1;
-        CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), f.lockB);
+        f.lockB.Unlock();
         state = 35;
         CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.line, 0, msvc6::detail::Npos());
         ReleaseInline(f.line);

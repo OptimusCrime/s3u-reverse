@@ -490,7 +490,7 @@ effects, the net thread, the lobby session, the computer player's lists
 and trees, some controls and `PtrVector` (about 220 calls), then surfaces,
 screen elements, graphics data and the lobby classes, then the computer
 player, DirectPlay, DirectDraw, DirectSound, the registry, sound data, the
-menus' thread and the lobby client (57 classes). Functions that take a
+menus' thread and the lobby client (59 classes). Functions that take a
 value in EDX get no method (`class_methods.py skipped` lists them). How to check such a conversion: the
 compiled code hardly changes (50 of 16,620 functions here), and
 `tools/emutest/run.py --changed` finds and runs exactly those.

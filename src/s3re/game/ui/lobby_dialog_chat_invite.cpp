@@ -32,6 +32,7 @@
 // while destroyed), the lock and the chat.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "watcom/vector_base.h"
 #include "game/tables.h"
@@ -82,8 +83,6 @@ void NoOp();
 // framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/lobby_client.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, void*, std::uint32_t a0,
                                                                     std::uint32_t a1);
@@ -239,9 +238,8 @@ void BuildQuestion(std::uintptr_t self, String* message, std::uint32_t index) {
 
 // The answer to the lobby client, under the lock (0x4455e5..0x445661).
 void Answer(std::uintptr_t self, std::uint32_t id, bool yes) {
-    std::uint32_t lock = 0;  // a Win32::CLock
-    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
-             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)));
+    framework::CLock lock{};  // a Win32::CLock
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)))));
     __try {
         alignas(4) std::uint8_t chat[kPrivateChatBytes];
         CallThis(S3RE_CALL(kChatConstruct, LobbyClient_CPrivateChat_ConstructWithId), chat, id);
@@ -256,10 +254,10 @@ void Answer(std::uintptr_t self, std::uint32_t id, bool yes) {
         CallThis(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), chat);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+            lock.Unlock();
         }
     }
-    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+    lock.Unlock();
 }
 
 }  // namespace

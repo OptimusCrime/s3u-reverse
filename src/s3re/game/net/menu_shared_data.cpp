@@ -43,6 +43,7 @@
 #include "game/debug_log.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/directx_drawer.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -59,8 +60,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);  // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);  // game/framework/win32_locks.cpp
 const void* __fastcall DirectX_CRunningSession_GetInstance(void* self,
                                                            void*);  // game/framework/directx_netsession.cpp
 }  // namespace s3re::game
@@ -119,14 +118,12 @@ void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*) {
 
 // Purpose: Locks the menus' shared data.
 std::uint32_t __fastcall CMenuSharedData_Lock(MenuSharedData*, void*) {
-    return S3RE_CALL(kSectionEnter, Win32_CCriticalSection_Enter)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(SettingsLock()))), nullptr);
+    return (reinterpret_cast<framework::CCriticalSection*>(SettingsLock()))->Enter();
 }
 
 // Purpose: Unlocks the menus' shared data.
 std::uint32_t __fastcall CMenuSharedData_Unlock(MenuSharedData*, void*) {
-    return S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(SettingsLock()))), nullptr);
+    return (reinterpret_cast<framework::CCriticalSection*>(SettingsLock()))->Leave();
 }
 
 // Purpose: Tells whether the net thread is still busy with an older request

@@ -28,6 +28,7 @@
 // again (_Tidy).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
@@ -65,8 +66,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
@@ -116,7 +115,7 @@ constexpr std::uint32_t kAll = 0xffffffffu;
 
 struct Frame {
     std::uint32_t flag;                // +0x10
-    alignas(4) std::uint8_t lock[8];   // +0x14
+    framework::CLock lock{};   // +0x14
     String message;                    // +0x18
     String second;                     // +0x28
     String first;                      // +0x38
@@ -138,7 +137,7 @@ void UnwindFrame(Frame& frame, int state) {
                 state = -1;
                 break;
             case 5:
-                CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), frame.lock);
+                frame.lock.Unlock();
                 state = -1;
                 break;
             case 6:
@@ -264,8 +263,7 @@ std::uint32_t __fastcall CConnectionDialog_OnGameSelected(std::uintptr_t self, v
         if (Byte(shared, kSharedBusy) != 0) {
             ShowBusyMessage(self, frame, state, static_cast<std::uint8_t>(index));
         } else {
-            CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), frame.lock,
-                     CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), shared));
+            frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), shared))));
             state = 5;
             if (index != kNoGame) {
                 const std::uintptr_t list = self + kGameList;
@@ -284,7 +282,7 @@ std::uint32_t __fastcall CConnectionDialog_OnGameSelected(std::uintptr_t self, v
             }
             PulseOrThrow(Field(self, kSharedData), frame, state, index);
             state = -1;
-            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), frame.lock);
+            frame.lock.Unlock();
         }
     } __finally {
         if (AbnormalTermination()) {

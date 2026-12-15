@@ -39,6 +39,7 @@
 //   SetVector60's (no caller reads it).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -63,10 +64,8 @@ std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void*,
 std::uint32_t __fastcall LobbyClient_CHelperThread_Destroy(void* self,
                                                            void*);  // game/net/lobby_helper_thread_lifetime.cpp
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(
     void* self, void* edx, std::uint32_t key, std::uint32_t value);  // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);     // game/framework/win32_locks.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 void LobbyClient_CLobbySession_Construct();                 // game/net/lobby_session_construct.cpp (naked)
@@ -216,8 +215,8 @@ S3RE_HOOK(0x005cba60, LobbyClient_CLobbySession_SendLocked, decltype(&LobbyClien
 // lost (CLobbyClient::Forward_5cba60 0x5dd730).
 std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* /*edx*/, std::uint32_t message) {
     LobbySession* const session = reinterpret_cast<LobbySession*>(self);
-    std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(&lock, nullptr, Pointer(session->lock));
+    framework::CLock lock{};  // Win32::CLock (one dword)
+    lock.Lock(Pointer(session->lock));
     __try {
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) == 0) {
@@ -226,10 +225,10 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::Lobby
         }
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+            lock.Unlock();
         }
     }
-    return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+    return lock.Unlock();
 }
 
 S3RE_HOOK(0x005d9e20, LobbyClient_CPlayer_Construct, Obj0Fn, Original_LobbyClient_CPlayer_Construct,

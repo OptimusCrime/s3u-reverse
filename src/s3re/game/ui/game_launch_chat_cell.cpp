@@ -30,6 +30,7 @@
 // over in the original; TypeChatKey reads the word); ours zero-extended.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
@@ -63,8 +64,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup_chat.cpp
@@ -118,7 +117,7 @@ struct Frame {
     WString typed;  // +0x04
     WString line;   // +0x14
     WString temp;   // +0x24
-    alignas(4) std::uint8_t lock[8];
+    framework::CLock lock{};
 };
 
 void UnwindFrame(Frame& frame, int state) {
@@ -196,10 +195,9 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(std::uintptr_t self, void*
             CallThis(S3RE_CALL(kWTidy, msvc6::WString_Tidy), &frame.typed, 1);
             return 0;
         }
-        CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), frame.lock,
-                 CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)));
+        frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)))));
         const std::uint32_t netState = Field(Field(self, kSharedData), kSharedNetState);
-        CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), frame.lock);
+        frame.lock.Unlock();
         if (netState == kNetStateLaunch || netState == kNetStateLaunchReady) {
             // 0x48d6e4: what the cell holds and the chat line.
             const std::uint32_t edit =

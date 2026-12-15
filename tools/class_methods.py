@@ -147,6 +147,10 @@ CLASSES = [
           "game/framework/offscreen_surface_methods.h"),
     Class("NetSession", "CNetSession", "s3re::game::net", "game/net/net_session_layout.h",
           "game/net/net_session_methods.h"),
+    Class("CCriticalSection", "Win32_CCriticalSection", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/critical_section_methods.h"),
+    Class("CLock", "Win32_CLock", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/lock_methods.h"),
     Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
     Class("String", "String", "s3re::msvc6", "msvc6/string.h", "msvc6/string_methods.h"),
     Class("WString", "WString", "s3re::msvc6", "msvc6/wstring.h", "msvc6/wstring_methods.h"),
@@ -170,6 +174,8 @@ HOOK = re.compile(r"\bS3RE_HOOK(?:_UNVERIFIED)?\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)
 RESERVED = {"Construct", "Destroy", "EmptyHighByteAllocator"}
 # Methods with another name than their function's (windows.h has a macro CompareString).
 RENAMED = {"CompareString": "Compare"}
+# The same for one function, constructors and destructors included.
+RENAMED_FUNCTIONS = {"Win32_CLock_Construct": "Lock", "Win32_CLock_Destroy": "Unlock"}
 
 
 def parameter(text, index):
@@ -257,7 +263,7 @@ def methods(cls, sources):
         if uses_edx:
             skipped.append(function)
             continue
-        name = function[len(prefix) + 1:]
+        name = RENAMED_FUNCTIONS.get(function, function[len(prefix) + 1:])
         types = [full_type(t) for t, _ in kinds[2:]]
         if name in RESERVED or len(addresses.get(function, ())) != 1 or None in types or full_type(returns) is None:
             skipped.append(function)

@@ -30,6 +30,7 @@
 
 #include "game/call.h"
 #include "game/framework/directx_drawer.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -51,8 +52,6 @@ std::uint32_t __fastcall GetMemberDword64(void* self, void*);      // game/frame
 std::uint32_t __fastcall GetMemberByte68(void* self, void*);       // game/framework/folded_getters.cpp
 ::s3re::game::DirkPlayer* __fastcall DirkPlayer_Construct(::s3re::game::DirkPlayer* self,
                                                           void*);          // game/ui/game_settings_players.cpp
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);       // game/framework/win32_locks.cpp
 void __fastcall DirkPlayer_Destruct(void* self, void*);                // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
@@ -124,7 +123,7 @@ std::int32_t PlayerCount() {
 
 // The original's frame from the lock on: the lock, the setup, the packet.
 struct SendFrame {
-    std::uint32_t lock;
+    framework::CLock lock;
     std::uint8_t setup[kSetupBytes];
     std::uint8_t packet[kPacketBytes];
 };
@@ -175,10 +174,7 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, voi
     const std::uintptr_t setup = reinterpret_cast<std::uintptr_t>(frame.setup);
     S3RE_CALL(kSetupConstruct, DirkPlayer_Construct)(
         reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(setup)), nullptr);
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(&frame.lock))),
-        nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(S3RE_CALL(kReturnThis, ReturnThis)(
+    frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(S3RE_CALL(kReturnThis, ReturnThis)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(Settings())), nullptr)))));
     __try {
         frame.packet[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
@@ -191,14 +187,10 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, voi
         (reinterpret_cast<GameSettings*>(Settings()))->ClearSlotInfosRequested();
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
-            S3RE_CALL(kLockDestruct, Win32_CLock_Destroy)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                                                              reinterpret_cast<std::uintptr_t>(&frame.lock))),
-                                                          nullptr);
+            frame.lock.Unlock();
         }
     }
-    S3RE_CALL(kLockDestruct, Win32_CLock_Destroy)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(&frame.lock))),
-        nullptr);
+    frame.lock.Unlock();
     const std::uint32_t player = reinterpret_cast<const net::NetSession*>(self)->local_player;
     const auto* const vtable = *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(player));
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;

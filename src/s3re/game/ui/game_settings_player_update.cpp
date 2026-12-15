@@ -70,6 +70,7 @@
 #include "game/call.h"
 #include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
@@ -103,8 +104,6 @@ std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 // framework/framework_helpers.cpp
 void __fastcall DirkPlayer_Destruct(void* self, void*);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);
 // net/net_help_types.cpp
@@ -282,9 +281,8 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
                                               std::uint32_t zero);
     using AttachNetFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t netId,
                                                    std::uint32_t id, std::uintptr_t player, std::uint32_t flag);
-    std::uint32_t lock = 0;
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(reinterpret_cast<void*>(Word(&lock)), nullptr,
-                                                     reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
+    framework::CLock lock{};
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
     std::uint8_t added = 0;
     __try {
         std::uint32_t size = kPlayerDataBytes;
@@ -357,11 +355,11 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
         S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy)(reinterpret_cast<void*>(Word(message)), nullptr);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(reinterpret_cast<void*>(Word(&lock)), nullptr);
+            lock.Unlock();
         }
     }
     const std::uint32_t eax =
-        S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(reinterpret_cast<void*>(Word(&lock)), nullptr);
+        lock.Unlock();
     return (eax & 0xffffff00u) | added;
 }
 
@@ -374,9 +372,8 @@ S3RE_HOOK(0x00434ec0, GameSettings_NetIdOfPlayer, NetIdFn, Original_GameSettings
 // that belongs to the network player `id` (-1 if none).
 std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, std::uint32_t id) {
     using IndexFn = std::int32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::int32_t index);
-    std::uint32_t lock = 0;
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(reinterpret_cast<void*>(Word(&lock)), nullptr,
-                                                     reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
+    framework::CLock lock{};
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
     std::uint32_t result = kNoNetId;
     __try {
         auto typeAt = [self](std::int32_t i) {
@@ -406,10 +403,10 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(reinterpret_cast<void*>(Word(&lock)), nullptr);
+            lock.Unlock();
         }
     }
-    S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(reinterpret_cast<void*>(Word(&lock)), nullptr);
+    lock.Unlock();
     return result;
 }
 
@@ -421,9 +418,8 @@ S3RE_HOOK(0x00434a00, GameSettings_DestroyPlayer, DestroyFn, Original_GameSettin
 // Purpose: A network player left the game setup: its slot is marked (type
 // 3 with the flag, probably "left"; otherwise reset to an open human slot).
 std::uint32_t __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, std::uint32_t id, std::uint32_t flag) {
-    std::uint32_t lock = 0;
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(reinterpret_cast<void*>(Word(&lock)), nullptr,
-                                                     reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
+    framework::CLock lock{};
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
     __try {
         const std::int32_t index = FindSetup(self, id);
         GameDebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
@@ -436,10 +432,10 @@ std::uint32_t __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, s
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(reinterpret_cast<void*>(Word(&lock)), nullptr);
+            lock.Unlock();
         }
     }
-    return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(reinterpret_cast<void*>(Word(&lock)), nullptr);
+    return lock.Unlock();
 }
 
 std::uint32_t __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, void* edx, std::uintptr_t player);
@@ -482,9 +478,8 @@ S3RE_HOOK(0x00435820, GameSettings_UpdatePlayerFromNet, UpdateFn, Original_GameS
 // setup, updates that player's setup; the host also applies the player's
 // race choice and settles the party (team) requests.
 std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, void*, std::uint32_t id) {
-    std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(reinterpret_cast<void*>(Word(&lock)), nullptr,
-                                                     reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
+    framework::CLock lock{};  // Win32::CLock (one dword)
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uint32_t>(Word(self))));
     __try {
         const std::int32_t index = FindSetup(self, id);
         (reinterpret_cast<DirkPlayer*>(SetupAddress(self, SetupIndex(self, index))))->ReadNetPlayerData();
@@ -498,10 +493,10 @@ std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, vo
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(reinterpret_cast<void*>(Word(&lock)), nullptr);
+            lock.Unlock();
         }
     }
-    return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(reinterpret_cast<void*>(Word(&lock)), nullptr);
+    return lock.Unlock();
 }
 
 #if S3RE_WITH_TESTS

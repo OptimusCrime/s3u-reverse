@@ -60,6 +60,7 @@
 // goods failures throw on purpose and end the game).
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
@@ -118,8 +119,6 @@ msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(msvc6::
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
@@ -270,9 +269,9 @@ const char* TextOf(std::uintptr_t self, std::uint32_t id) {
         CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphics), id, kAnyVariant));
 }
 
-void Lock(std::uintptr_t self, void* lock) {
-    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), lock,
-             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Shared(self)));
+void Lock(std::uintptr_t self, framework::CLock* lock) {
+    lock->Lock(reinterpret_cast<void*>(
+        static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Shared(self)))));
 }
 
 void EraseAndFree(String* s) {
@@ -353,8 +352,8 @@ void ShowHostButtons(std::uintptr_t self) {
 }
 
 NetStatus ShowNetStatus(std::uintptr_t self) {
-    alignas(4) std::uint8_t lock[8] = {};
-    Lock(self, lock);
+    framework::CLock lock{};
+    Lock(self, &lock);
     NetStatus status;
     __try {
         ShowHostButtons(self);
@@ -368,10 +367,10 @@ NetStatus ShowNetStatus(std::uintptr_t self) {
         SetLabel(self, kStatusText, argument);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
-            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
+            lock.Unlock();
         }
     }
-    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
+    lock.Unlock();
     return status;
 }
 
@@ -430,8 +429,8 @@ void ReportError(std::uintptr_t self, std::uint32_t code, String* message) {
 // net state set to the requested one (the screen closed below state 4) and
 // the shared event pulsed.
 void AcknowledgeError(std::uintptr_t self) {
-    alignas(4) std::uint8_t lock[8] = {};
-    Lock(self, lock);
+    framework::CLock lock{};
+    Lock(self, &lock);
     __try {
         Byte(Shared(self), kSharedErrorFlag) = 0;
         CallCdecl(S3RE_CALL(kDebugLog, Hooked_DebugLog), texts::kDlgErrorLog.c_str(),
@@ -457,10 +456,10 @@ void AcknowledgeError(std::uintptr_t self) {
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 54
-            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
+            lock.Unlock();
         }
     }
-    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
+    lock.Unlock();
 }
 
 // --- 0x48ed37: the labels -----------------------------------------------

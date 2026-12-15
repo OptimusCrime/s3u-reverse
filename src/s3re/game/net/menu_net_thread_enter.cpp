@@ -27,6 +27,7 @@
 // arguments are compared without that byte.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
@@ -157,8 +158,8 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) 
     thread->countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.
-    std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
+    framework::CLock lock{};  // Win32::CLock (one dword)
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
     __try {
         auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
         shared->net_state = static_cast<std::int32_t>((Call0(kIsHost, g_gameSettings.address()) & 0xff) != 0
@@ -186,10 +187,10 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) 
         shared->status_text = kStatusEntering;
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 10
-            Call0(kLockDestroy, Word(&lock));
+            lock.Unlock();
         }
     }
-    Call0(kLockDestroy, Word(&lock));
+    lock.Unlock();
     return Call1(kEndNetOperation, thread->shared, 0);
 }
 

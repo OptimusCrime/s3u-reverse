@@ -80,8 +80,6 @@ struct SessionDescValue;  // the by-value DPSESSIONDESC2, game/framework/directx
     std::uint32_t flags);  // game/framework/directx_netsession_game.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
                                                 const char* where);  // game/graphics/directx_surface.cpp
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
 std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*,
                                                      std::uint32_t n);  // game/net/net_small.cpp
@@ -221,17 +219,15 @@ MenuSharedData* Shared(const MenuNetThreadView* thread) {
 class SharedLock {
 public:
     explicit SharedLock(const MenuNetThreadView* thread) {
-        S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-            &lock_, nullptr,
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+        lock_.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
                 Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
     }
-    ~SharedLock() { S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock_, nullptr); }
+    ~SharedLock() { lock_.Unlock(); }
     SharedLock(const SharedLock&) = delete;
     SharedLock& operator=(const SharedLock&) = delete;
 
 private:
-    std::uint32_t lock_ = 0;
+    framework::CLock lock_{};
 };
 
 int CatchDirectPlay(const EXCEPTION_RECORD* record, void** caught) {

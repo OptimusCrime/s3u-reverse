@@ -57,6 +57,7 @@
 
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "watcom/ptr_vector.h"
@@ -130,8 +131,6 @@ std::uint32_t __fastcall GameConfig_String14(const GameConfig* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/lobby_client.cpp
@@ -971,7 +970,8 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         if (Byte(self, kComputerCheck) == 0) {
             // 0x4865a1: the online options under the menu lock.
             const std::uint32_t lock = CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData));
-            CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &frame.slot14, lock);
+            reinterpret_cast<framework::CLock*>(&frame.slot14)
+                ->Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(lock)));
             state = kLockState;
             const std::uintptr_t shared = Field(self, kSharedData);
             if (Byte(shared, kSharedOnline) != 0) {
@@ -997,7 +997,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
             add(ElementOf(self, kLadderButton));
             add(ElementOf(self, kFixedSetupButton));
             state = kListState;
-            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &frame.slot14);
+            reinterpret_cast<framework::CLock*>(&frame.slot14)->Unlock();
         }
         add(ElementOf(self, kGoodsDropdown));
         add(self + kTeamsLabel);

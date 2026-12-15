@@ -62,6 +62,7 @@
 // (their blocks stay allocated). Only on fatal-error paths.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
@@ -97,8 +98,6 @@ namespace s3re::game {
 void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
     void* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);            // game/framework/directx_netsession.cpp
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);     // game/framework/win32_locks.cpp
 std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);       // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
@@ -272,10 +271,8 @@ S3RE_HOOK(0x004653f0, Menu_FtpResponseText, TextFn, Original_Menu_FtpResponseTex
 // providers) for the multiplayer menu and stores it in the shared menu data.
 std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t self, void*) {
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
-    std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-        &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+    framework::CLock lock{};  // Win32::CLock (one dword)
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
             Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
     __try {
         Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
@@ -292,10 +289,10 @@ std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t
         Shared(thread)->status_text = kStatusConnectionsRefreshed;
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+            lock.Unlock();
         }
     }
-    return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+    return lock.Unlock();
 }
 
 // Purpose: While joining or hosting a network game, sends the keys the
@@ -346,10 +343,8 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
 // when a connection or session is closed or fails).
 std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void*, std::uint32_t state) {
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
-    std::uint32_t lock = 0;
-    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
-        &lock, nullptr,
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+    framework::CLock lock{};
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
             Word(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->GetLock()))));
     __try {
         Shared(thread)->net_state = static_cast<std::int32_t>(state);
@@ -370,10 +365,10 @@ std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void*,
         // without a buffer, so only its fields are zeroed (a local).
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+            lock.Unlock();
         }
     }
-    return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+    return lock.Unlock();
 }
 
 // Purpose: A copy of the FTP transfer's text, probably the server's last
@@ -631,8 +626,8 @@ int CompareText(test::Context& ctx, TextFn ours, int cases) {
 // Wrong: a negative capacity of the fetched list gets a block.
 std::uint32_t __fastcall WrongRefresh(std::uint32_t self, void*) {
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
-    std::uint32_t lock = 0;
-    Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
+    framework::CLock lock{};
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
     Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     VectorBase list;
     const auto* const from =
@@ -646,7 +641,7 @@ std::uint32_t __fastcall WrongRefresh(std::uint32_t self, void*) {
     DestroyShortcutList(&list);
     Shared(thread)->last_error = 0;
     Shared(thread)->status_text = kStatusConnectionsRefreshed;
-    return Call0(kLockDestroy, Word(&lock));
+    return lock.Unlock();
 }
 
 // Wrong: the keys are sent in the create state only.

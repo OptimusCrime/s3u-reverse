@@ -28,6 +28,7 @@
 // 0x401d20 or ~string 0x401b60, in the original's order.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -71,8 +72,6 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);
 // framework/game_config_lobby.cpp
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_shared_data.cpp
@@ -143,8 +142,8 @@ std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p);
 
 // The locals (the original's frame slots).
 struct Frame {
-    std::uint32_t lock2;       // ebp-0x70
-    std::uint32_t lock1;       // ebp-0x6c
+    framework::CLock lock2;       // ebp-0x70
+    framework::CLock lock1;       // ebp-0x6c
     std::uint32_t setup[3];    // ebp-0x68
     String message;            // ebp-0x5c
     String password;           // ebp-0x4c (G)
@@ -184,10 +183,10 @@ void Unwind(Frame& frame, int state) {
     for (int s = state; s >= 0; s = kUnwind[s].parent) {
         switch (kUnwind[s].action) {
         case Undo::kLock1:
-            Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Addr(&frame.lock1));
+            frame.lock1.Unlock();
             break;
         case Undo::kLock2:
-            Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Addr(&frame.lock2));
+            frame.lock2.Unlock();
             break;
         case Undo::kTidyFree:
             Call0(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), Addr(&(frame.*kUnwind[s].string)));
@@ -241,8 +240,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
     volatile int state = -1;
     __try {
         Call0(S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810), Addr(frame.setup));
-        Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), Addr(&frame.lock1),
-              Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)));
+        frame.lock1.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));
         state = 0;
         if (*reinterpret_cast<const std::uint8_t*>(Field(self, kShared) + kSharedLobbyGame) == 0) {
             __leave;
@@ -274,8 +272,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
         state = 0;
         msvc6::String_Tidy(&frame.message, nullptr, 1);
         // 0x4910ad: leave the lobby.
-        Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), Addr(&frame.lock2),
-              Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)));
+        frame.lock2.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));
         state = 6;
         Call0(S3RE_CALL(kDisconnect, CMenuSharedData_DisconnectFromLobby), Field(self, kShared));
         Call0(S3RE_CALL(kLeaveSession, CMenuSharedData_RequestLeaveSession), Field(self, kShared));
@@ -302,13 +299,13 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
         Call2(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), vbptr + static_cast<std::intptr_t>(displacement),
               kCommandLobbyLost, 0);
         state = 0;
-        Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Addr(&frame.lock2));
+        frame.lock2.Unlock();
     } __finally {
         if (AbnormalTermination()) {
             Unwind(frame, state);
         } else if (state == 0) {  // 0x4912ad
             state = -1;
-            Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Addr(&frame.lock1));
+            frame.lock1.Unlock();
         }
     }
     return 0;

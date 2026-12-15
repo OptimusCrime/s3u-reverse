@@ -39,6 +39,7 @@
 // bytes in the original, ours 0.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
@@ -79,8 +80,6 @@ void* __fastcall DirectX_CConnectionShortcut_Assign(framework::CConnectionShortc
                                                     const game::framework::CConnectionShortcut* other);
 void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void*);
 // framework/win32_locks.cpp
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
-void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
@@ -291,17 +290,16 @@ std::uint32_t __fastcall CConnectionDialog_OnProviderSelected(std::uintptr_t sel
         return ui::message::ShowTextMessage(Field(self, kGraphics), Field(self, kDrawThread), kTextBusy, kAnyRace, 0,
                                             form);
     }
-    std::uint32_t lock = 0;  // a Win32::CLock
-    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
-             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)));
+    framework::CLock lock{};  // a Win32::CLock
+    lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));
     __try {
         SelectProvider(self, index);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+            lock.Unlock();
         }
     }
-    return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+    return lock.Unlock();
 }
 
 using ProviderSelectedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender,

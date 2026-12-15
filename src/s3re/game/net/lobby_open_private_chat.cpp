@@ -34,6 +34,7 @@
 // ours) are never copied anywhere.
 
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
@@ -66,7 +67,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
 std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self,
                                                                     void*);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);    // game/framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void*);    // game/framework/win32_locks.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void*,
                                                      std::uint32_t address);  // game/net/lobby_udp_senders.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void*);   // game/net/lobby_client_records.cpp
@@ -76,7 +77,7 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(
     void* self, void*, std::uint32_t group, std::uint32_t partner, std::uint32_t value178,
     std::uint32_t flag175);                                                    // game/net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);  // game/net/lobby_private_chat.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);      // game/framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);      // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall PrivateChatVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,

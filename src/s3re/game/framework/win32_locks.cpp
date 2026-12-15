@@ -16,6 +16,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
+#include "game/framework/framework_layout.h"
 
 #include <cstdint>
 #include <cstring>
@@ -30,48 +31,43 @@ constexpr std::uintptr_t kLeave = 0x0060d680;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
-struct CLock {
-    void* section;  // +0x00 the locked CCriticalSection
-};
-static_assert(sizeof(CLock) == 4);
-
 }  // namespace
 
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void* edx);
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void* edx);
-void* __fastcall Win32_CLock_Construct(void* self, void* edx, void* section);
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* edx);
+std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* edx);
+void* __fastcall Win32_CLock_Construct(framework::CLock* self, void* edx, void* section);
+std::uint32_t __fastcall Win32_CLock_Destroy(framework::CLock* self, void* edx);
 using SectionFn = decltype(&Win32_CCriticalSection_Enter);
 using LockConstructFn = decltype(&Win32_CLock_Construct);
 
 S3RE_HOOK(0x0060d670, Win32_CCriticalSection_Enter, SectionFn, Original_Win32_CCriticalSection_Enter,
           Win32_CCriticalSection_Enter);
-S3RE_HOOK(0x0060d680, Win32_CCriticalSection_Leave, SectionFn, Original_Win32_CCriticalSection_Leave,
+S3RE_HOOK(0x0060d680, Win32_CCriticalSection_Leave, decltype(&Win32_CCriticalSection_Leave), Original_Win32_CCriticalSection_Leave,
           Win32_CCriticalSection_Leave);
 S3RE_HOOK(0x0060da00, Win32_CLock_Construct, LockConstructFn, Original_Win32_CLock_Construct, Win32_CLock_Construct);
-S3RE_HOOK(0x0060da20, Win32_CLock_Destroy, SectionFn, Original_Win32_CLock_Destroy, Win32_CLock_Destroy);
+S3RE_HOOK(0x0060da20, Win32_CLock_Destroy, decltype(&Win32_CLock_Destroy), Original_Win32_CLock_Destroy, Win32_CLock_Destroy);
 
 // Purpose: enters a critical section (the message queues and the other
 // thread-shared objects lock with it).
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* /*edx*/) {
     return g_importEnterCriticalSection.get()(self);
 }
 
 // Purpose: leaves a critical section.
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void* /*edx*/) {
+std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* /*edx*/) {
     return g_importLeaveCriticalSection.get()(self);
 }
 
 // Purpose: a scoped lock: remembers the section and enters it.
-void* __fastcall Win32_CLock_Construct(void* self, void* /*edx*/, void* section) {
-    static_cast<CLock*>(self)->section = section;
+void* __fastcall Win32_CLock_Construct(framework::CLock* self, void* /*edx*/, void* section) {
+    self->section = static_cast<framework::CCriticalSection*>(section);
     S3RE_CALL_AS(kEnter, Win32_CCriticalSection_Enter, MemberFn)(section, nullptr);
     return self;
 }
 
 // Purpose: the scoped lock's end: leaves its section.
-std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void* /*edx*/) {
-    return S3RE_CALL_AS(kLeave, Win32_CCriticalSection_Leave, MemberFn)(static_cast<CLock*>(self)->section, nullptr);
+std::uint32_t __fastcall Win32_CLock_Destroy(framework::CLock* self, void* /*edx*/) {
+    return S3RE_CALL_AS(kLeave, Win32_CCriticalSection_Leave, MemberFn)(self->section, nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -100,7 +96,7 @@ std::uint32_t __stdcall FakeLeave(void* section) {
 struct LockFunctions {
     SectionFn enter, leave;
     LockConstructFn construct;
-    SectionFn destroy;
+    decltype(&Win32_CLock_Destroy) destroy;
 };
 
 std::vector<std::uint32_t> RunLocks(const LockFunctions& f, std::uint32_t op, std::uint8_t* area) {
@@ -115,10 +111,10 @@ std::vector<std::uint32_t> RunLocks(const LockFunctions& f, std::uint32_t op, st
     void* const lock = area;
     std::uint32_t eax = 0;
     switch (op) {
-    case 0: eax = f.enter(section, nullptr); break;
-    case 1: eax = f.leave(section, nullptr); break;
-    case 2: eax = reinterpret_cast<std::uint32_t>(f.construct(lock, nullptr, section)) - g_sectionBase; break;
-    default: eax = f.destroy(lock, nullptr); break;
+    case 0: eax = f.enter(test::AnyPointer(section), nullptr); break;
+    case 1: eax = f.leave(test::AnyPointer(section), nullptr); break;
+    case 2: eax = reinterpret_cast<std::uint32_t>(f.construct(test::AnyPointer(lock), nullptr, section)) - g_sectionBase; break;
+    default: eax = f.destroy(test::AnyPointer(lock), nullptr); break;
     }
     test::UnpatchBytes(g_importLeaveCriticalSection.address());
     test::UnpatchBytes(g_importEnterCriticalSection.address());
@@ -162,8 +158,8 @@ void CompareLocks(test::Context& ctx, const LockFunctions& candidate, int cases)
 }
 
 // Wrong: the scoped lock leaves instead of entering.
-void* __fastcall WrongLockConstruct(void* self, void* /*edx*/, void* section) {
-    static_cast<CLock*>(self)->section = section;
+void* __fastcall WrongLockConstruct(framework::CLock* self, void* /*edx*/, void* section) {
+    self->section = static_cast<framework::CCriticalSection*>(section);
     S3RE_CALL_AS(kLeave, Win32_CCriticalSection_Leave, MemberFn)(section, nullptr);
     return self;
 }
