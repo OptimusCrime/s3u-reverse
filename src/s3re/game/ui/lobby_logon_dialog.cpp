@@ -305,7 +305,7 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
     // 0x4391e9..0x439242: the check box; the caller's texts.
     const std::uintptr_t box = self + lgd::kRememberBox;
     reinterpret_cast<ui::CControl*>(box)->SetTooltipTextId(lgd::kTooltipId);
-    reinterpret_cast<ButtonFields*>(box)->SetChecked(CallThis(lgd::kConfigRemember, Address(&g_config.get())));
+    reinterpret_cast<ButtonFields*>(box)->SetChecked(g_config.get().Byte24());
     if (prefillByte != 0) {
         reinterpret_cast<ui::CEditControl*>(nameEdit)->SetText(Address(name));
         reinterpret_cast<ui::CEditControl*>(passwordEdit)->SetText(Address(password));

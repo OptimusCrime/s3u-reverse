@@ -34,6 +34,7 @@
 // read, so ours uses 0 (docs/reimplementation_notes.md, allocator bytes
 // (b)); the tests record the strings without it.
 
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -188,8 +189,8 @@ std::uint32_t __fastcall LobbyDialog_CreateGroup(std::uintptr_t self, void*, std
             reinterpret_cast<std::uint32_t>(S3RE_CALL(cg::kOperatorNew, msvc6::Crt_OperatorNew)(cg::kDialogBytes));
         std::uintptr_t dialog = 0;
         if (block != 0) {
-            dialog = CallThis(cg::kDialogConstruct, block, Field<std::uint32_t>(self, cg::kGraphics),
-                              Field<std::uint32_t>(self, cg::kDrawThread), 1u);
+            dialog = reinterpret_cast<CCreateGroupDialog*>(block)->Construct(
+                Field<std::uint32_t>(self, cg::kGraphics), Field<std::uint32_t>(self, cg::kDrawThread), 1u);
         }
         if (dialog == 0) {
             S3RE_CALL(cg::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
@@ -197,7 +198,7 @@ std::uint32_t __fastcall LobbyDialog_CreateGroup(std::uintptr_t self, void*, std
         }
         if (reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, cg::kDrawThread))
                 ->RunModalDialog(dialog) == cg::kModalCreate) {
-            CallThis(cg::kDialogGetTexts, dialog, Address(&name), Address(&password), Address(&text));
+            reinterpret_cast<CCreateGroupDialog*>(dialog)->GetTexts(&name, &password, &text);
             Lock(self, lock);
             __try {
                 CallThis(cg::kCreateGroup, Manager(self), Address(&name), Address(&password), Address(&text));

@@ -38,6 +38,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -281,7 +282,7 @@ std::uintptr_t Element(const DownloadDialog* dialog) {
 // Purpose: Updates the lobby's update-download dialog: shows the progress
 // and, when the download has ended, closes the dialog (on an error after
 // showing a message for it).
-std::uint32_t __fastcall CDownloadDialog_OnPoll(std::uintptr_t self, void*, std::uint32_t) {
+std::uint32_t __fastcall CDownloadDialog_OnPoll(CDownloadDialog* self, void*, std::uint32_t) {
     auto* dialog = reinterpret_cast<DownloadDialog*>(self);
     String message;
     Empty(&message);
@@ -304,8 +305,8 @@ std::uint32_t __fastcall CDownloadDialog_OnPoll(std::uintptr_t self, void*, std:
     return CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &message, 1u);
 }
 
-using PollFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x0043d1e0, CDownloadDialog_OnPoll, PollFn, Original_CDownloadDialog_OnPoll, CDownloadDialog_OnPoll);
+using PollFn = std::uint32_t(__fastcall*)(CDownloadDialog* self, void* edx, std::uint32_t sender);
+S3RE_HOOK(0x0043d1e0, CDownloadDialog_OnPoll, decltype(&CDownloadDialog_OnPoll), Original_CDownloadDialog_OnPoll, CDownloadDialog_OnPoll);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -450,7 +451,7 @@ void Compare(test::Context& ctx, PollFn ours, int cases) {
         g_error = kCodes[fill.Below(11)];
         g_ended = fill.Chance(1, 4) ? (fill.Next32() & 0xffffff00u) : fill.Next32() | 1;
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CDownloadDialog*>(scene::SceneAt(kThis));
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(
@@ -463,7 +464,7 @@ void Compare(test::Context& ctx, PollFn ours, int cases) {
 }
 
 // Wrong: 0x80072eff shows text 0x900bb.
-std::uint32_t __fastcall WrongPoll(std::uintptr_t self, void* edx, std::uint32_t sender) {
+std::uint32_t __fastcall WrongPoll(CDownloadDialog* self, void* edx, std::uint32_t sender) {
     if (g_error == kErrorConnectionReset) {
         g_error = kErrorCannotConnect;
         const std::uint32_t eax = CDownloadDialog_OnPoll(self, edx, sender);

@@ -43,6 +43,7 @@
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -137,7 +138,7 @@ bool NameIsEmpty(CreateGroupDialog* dialog) {
 // Purpose: The OK button of the dialog that creates a lobby group: with no
 // group name typed it shows a message (probably "enter a name"), otherwise
 // it closes the dialog with the OK result.
-std::uint32_t __fastcall CCreateGroupDialog_OnConfirm(std::uintptr_t self, void*, std::uint32_t) {
+std::uint32_t __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, std::uint32_t) {
     auto* dialog = reinterpret_cast<CreateGroupDialog*>(self);
     if (!NameIsEmpty(dialog)) {
         return (reinterpret_cast<ui::CScreenElement*>(Element(dialog)))->PostCommand(kConfirmCommand, 0);
@@ -255,7 +256,7 @@ bool PasswordsDiffer(CreatePlayerDialog* dialog) {
 // Purpose: The OK button of the dialog that creates a lobby player account:
 // complains about an empty name, an empty password or a mistyped password
 // repetition, otherwise closes the dialog with the OK result.
-std::uint32_t __fastcall CCreatePlayerDialog_OnConfirm(std::uintptr_t self, void*, std::uint32_t) {
+std::uint32_t __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, std::uint32_t) {
     auto* dialog = reinterpret_cast<CreatePlayerDialog*>(self);
     if (EditIsEmpty(dialog->nameEdit)) {
         return ShowEmptyFieldMessage(dialog, kEmptyPlayerNameText);
@@ -281,9 +282,9 @@ std::uint32_t __fastcall CCreatePlayerDialog_OnConfirm(std::uintptr_t self, void
 }
 
 using FunctorFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x0043e510, CCreateGroupDialog_OnConfirm, FunctorFn, Original_CCreateGroupDialog_OnConfirm,
+S3RE_HOOK(0x0043e510, CCreateGroupDialog_OnConfirm, decltype(&CCreateGroupDialog_OnConfirm), Original_CCreateGroupDialog_OnConfirm,
           CCreateGroupDialog_OnConfirm);
-S3RE_HOOK(0x0043c670, CCreatePlayerDialog_OnConfirm, FunctorFn, Original_CCreatePlayerDialog_OnConfirm,
+S3RE_HOOK(0x0043c670, CCreatePlayerDialog_OnConfirm, decltype(&CCreatePlayerDialog_OnConfirm), Original_CCreatePlayerDialog_OnConfirm,
           CCreatePlayerDialog_OnConfirm);
 
 #if S3RE_WITH_TESTS
@@ -423,18 +424,18 @@ std::uint32_t __fastcall WrongPlayerConfirm(std::uintptr_t self, void*, std::uin
 }  // namespace
 
 S3RE_TEST(CreateDialogConfirm_MatchOriginal) {
-    Compare(ctx, Original_CCreateGroupDialog_OnConfirm, &CCreateGroupDialog_OnConfirm, "CCreateGroupDialog_OnConfirm",
+    Compare(ctx, reinterpret_cast<FunctorFn>(Original_CCreateGroupDialog_OnConfirm), reinterpret_cast<FunctorFn>(&CCreateGroupDialog_OnConfirm), "CCreateGroupDialog_OnConfirm",
             2000);
-    Compare(ctx, Original_CCreatePlayerDialog_OnConfirm, &CCreatePlayerDialog_OnConfirm,
+    Compare(ctx, reinterpret_cast<FunctorFn>(Original_CCreatePlayerDialog_OnConfirm), reinterpret_cast<FunctorFn>(&CCreatePlayerDialog_OnConfirm),
             "CCreatePlayerDialog_OnConfirm", 3000);
 }
 
 S3RE_TEST(CreateDialogConfirm_ComparisonDetectsWrongImplementation) {
     test::Context group(ctx.name(), 1, /*quiet=*/true);
-    Compare(group, Original_CCreateGroupDialog_OnConfirm, &WrongGroupConfirm, "group", 300);
+    Compare(group, reinterpret_cast<FunctorFn>(Original_CCreateGroupDialog_OnConfirm), &WrongGroupConfirm, "group", 300);
     S3RE_EXPECT(group.failures() > 0);
     test::Context player(ctx.name(), 2, /*quiet=*/true);
-    Compare(player, Original_CCreatePlayerDialog_OnConfirm, &WrongPlayerConfirm, "player", 300);
+    Compare(player, reinterpret_cast<FunctorFn>(Original_CCreatePlayerDialog_OnConfirm), &WrongPlayerConfirm, "player", 300);
     S3RE_EXPECT(player.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -54,7 +54,6 @@ void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
-DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);
 
 namespace {
 
@@ -143,7 +142,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRaceButton(std::uintptr_t self, voi
     const std::uint32_t local = Settings()->LocalPlayerId();
     if ((CallThis(S3RE_CALL(kRaceLocked, GetMemberByte68), Settings()->PlayerSetupById(local)) & 0xff) == 0) {
         return reinterpret_cast<DirkPlayer*>(
-                   CallThis(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), reinterpret_cast<std::uintptr_t>(Settings()), local))
+                   reinterpret_cast<GameSettings*>(Settings())->PlayerSetupById(local))
             ->SetRequestedRace(race);
     }
     ShowRaceLocked(self, static_cast<std::uint8_t>(sender));

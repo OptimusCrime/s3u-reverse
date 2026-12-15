@@ -30,6 +30,7 @@
 //   CD of g_cdTriedFirst is present: state 4 and ExitMenus(1). AL = 1; any
 //   other code: AL = 0 (the rest of EAX is code - 13).
 
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/game_settings_layout.h"
@@ -60,11 +61,6 @@ struct TypeDescriptor;
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_logon_dialog.cpp
-std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
-                                                 std::uint32_t drawThread, std::uint32_t sharedData,
-                                                 std::uint32_t unkCC, std::uint32_t prefill, const msvc6::String* name,
-                                                 const msvc6::String* password, std::uint32_t remember,
-                                                 std::uint32_t mostDerived);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -691,8 +687,8 @@ void ShowLogon(std::uintptr_t self) {
         AssignChunkText(&login, texts::kEmpty.c_str());
         built = true;
         __try {
-            dialog = S3RE_CALL(kLogonConstruct, game::ui::CLogonDialog_Construct)(
-                block, nullptr, thread->resources, SelfArg(self), thread->unk0f0, flag, 0,
+            dialog = reinterpret_cast<CLogonDialog*>(block)->Construct(
+                thread->resources, SelfArg(self), thread->unk0f0, flag, 0,
                 reinterpret_cast<const msvc6::String*>(Address(&login)),
                 reinterpret_cast<const msvc6::String*>(Address(&password)), 0, 1);
         } __finally {

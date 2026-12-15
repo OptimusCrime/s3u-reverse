@@ -104,6 +104,7 @@
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "msvc6/string.h"
 #include "game/vtables.h"
@@ -657,19 +658,19 @@ constexpr std::uint32_t kCommandCancel = 1;
 constexpr std::uint32_t kButtonImages = 0x2002b;
 
 // Purpose: Puts a text into the "create player" dialog's name field.
-std::uint32_t __fastcall CCreatePlayerDialog_SetNameText(std::uintptr_t self, void*, std::uint32_t text) {
-    return reinterpret_cast<ui::CEditControl*>(self + dlg::kCreatePlayerNameEdit)->SetText(text);
+std::uint32_t __fastcall CCreatePlayerDialog_SetNameText(CCreatePlayerDialog* self, void*, std::uint32_t text) {
+    return self->name_edit.SetText(text);
 }
 
 // Purpose: Cancels the download dialog: closes the FTP transfer if it is
 // still open and posts the cancel command to the dialog.
-std::uint32_t __fastcall CDownloadDialog_Cancel(std::uintptr_t self, void*, std::uint32_t) {
-    const std::uintptr_t ftp = Field<std::uintptr_t>(self, dlg::kDownloadFtp);
+std::uint32_t __fastcall CDownloadDialog_Cancel(CDownloadDialog* self, void*, std::uint32_t) {
+    const std::uintptr_t ftp = static_cast<std::uintptr_t>(self->thread);
     if (static_cast<std::uint8_t>(CallThis(callee::kFtpIsClosed, ftp)) == 0) {
-        CallThis(callee::kFtpClose, Field<std::uintptr_t>(self, dlg::kDownloadFtp));
+        CallThis(callee::kFtpClose, static_cast<std::uintptr_t>(self->thread));
     }
-    const std::uintptr_t vbtable = Field<std::uintptr_t>(self, dlg::kVbPtr);
-    const std::uintptr_t element = self + dlg::kVbPtr + Field<std::int32_t>(vbtable, dlg::kVbDisplacement);
+    const std::uintptr_t vbtable = Field<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(self), dlg::kVbPtr);
+    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self) + dlg::kVbPtr + Field<std::int32_t>(vbtable, dlg::kVbDisplacement);
     return reinterpret_cast<ui::CScreenElement*>(element)->PostCommand(kCommandCancel, 0u);
 }
 
@@ -928,9 +929,9 @@ S3RE_HOOK(0x004579f0, CLobbyManager_GetSelection, decltype(&CLobbyManager_GetSel
           CLobbyManager_GetSelection);
 S3RE_HOOK(0x004524c0, Lobby_RefreshGroupFromVector, Std2Fn, Original_Lobby_RefreshGroupFromVector,
           Lobby_RefreshGroupFromVector);
-S3RE_HOOK(0x0043c440, CCreatePlayerDialog_SetNameText, Fn1, Original_CCreatePlayerDialog_SetNameText,
+S3RE_HOOK(0x0043c440, CCreatePlayerDialog_SetNameText, decltype(&CCreatePlayerDialog_SetNameText), Original_CCreatePlayerDialog_SetNameText,
           CCreatePlayerDialog_SetNameText);
-S3RE_HOOK(0x0043d1a0, CDownloadDialog_Cancel, Fn1, Original_CDownloadDialog_Cancel, CDownloadDialog_Cancel);
+S3RE_HOOK(0x0043d1a0, CDownloadDialog_Cancel, decltype(&CDownloadDialog_Cancel), Original_CDownloadDialog_Cancel, CDownloadDialog_Cancel);
 S3RE_HOOK(0x00444b00, Lobby_SetFlagBits, FlagBitsFn, Original_Lobby_SetFlagBits, Lobby_SetFlagBits);
 S3RE_HOOK(0x00447ec0, Lobby_SetButtonPressed, Std3Fn, Original_Lobby_SetButtonPressed, Lobby_SetButtonPressed);
 S3RE_HOOK(0x00448960, CLobbyDialog_CloseDownloadDialog, decltype(&CLobbyDialog_CloseDownloadDialog), Original_CLobbyDialog_CloseDownloadDialog,
@@ -1272,8 +1273,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             return Original_Lobby_RefreshGroupFromVector(base + kSecondVector, base + kThis);
         },
         [&](std::uintptr_t base, test::Rng&) { return Lobby_RefreshGroupFromVector(base + kSecondVector, base + kThis); });
-    set1("SetNameText", NoSetup, Original_CCreatePlayerDialog_SetNameText, &CCreatePlayerDialog_SetNameText);
-    set1("DownloadCancel", VbSetup, Original_CDownloadDialog_Cancel, &CDownloadDialog_Cancel);
+    set1("SetNameText", NoSetup, reinterpret_cast<Fn1>(Original_CCreatePlayerDialog_SetNameText), reinterpret_cast<Fn1>(&CCreatePlayerDialog_SetNameText));
+    set1("DownloadCancel", VbSetup, reinterpret_cast<Fn1>(Original_CDownloadDialog_Cancel), reinterpret_cast<Fn1>(&CDownloadDialog_Cancel));
     on(
         "SetFlagBits", NoSetup,
         [&](std::uintptr_t base, test::Rng& r) {

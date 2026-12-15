@@ -45,6 +45,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/controls_layout.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -63,10 +64,7 @@
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_dialog_members.cpp
-std::uint32_t __fastcall CCreatePlayerDialog_GetTexts(std::uintptr_t self, void*, msvc6::String* name,
-                                                      msvc6::String* password);
 // ui/lobby_manager_members.cpp
-std::uint32_t __fastcall CCreatePlayerDialog_SetNameText(std::uintptr_t self, void*, std::uint32_t text);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -223,12 +221,11 @@ void LogOn(LogonDialogFields* d, String* serial, std::uint32_t arg) {
         if (dialog == nullptr) {
             ThrowOutOfMemory(texts::kLpDialog.c_str(), kCreatePlayerLine);
         }
-        CallThis(S3RE_CALL(kSetNameText, game::ui::CCreatePlayerDialog_SetNameText), dialog, Word(&d->name));
+        reinterpret_cast<CCreatePlayerDialog*>(dialog)->SetNameText(Word(&d->name));
         if (reinterpret_cast<menus::CDrawThread*>(d->thread_c8)->RunModalDialog(Word(dialog)) != kModalOk) {
             return;
         }
-        CallThis(S3RE_CALL(kGetTexts, game::ui::CCreatePlayerDialog_GetTexts), dialog, Word(&d->name),
-                 Word(&d->password));
+        static_cast<CCreatePlayerDialog*>(dialog)->GetTexts(&d->name, &d->password);
     } else {
         arg &= ~0xFFu;
     }
@@ -260,18 +257,18 @@ void LogOn(LogonDialogFields* d, String* serial, std::uint32_t arg) {
 // Purpose: Logs on to the internet lobby with the name and password typed
 // into the logon dialog: asks for the serial, maybe creates a new player
 // first, then shows the logon status dialog and remembers the login.
-void __fastcall CLogonDialog_LogOn(void* self, void*, std::uint32_t arg) {
+void __fastcall CLogonDialog_LogOn(CLogonDialog* self, void*, std::uint32_t arg) {
     String serial{};
     framework::MakeEmpty(&serial, static_cast<std::uint8_t>(arg));
     __try {
-        LogOn(static_cast<LogonDialogFields*>(self), &serial, arg);
+        LogOn(reinterpret_cast<LogonDialogFields*>(self), &serial, arg);
     } __finally {
         msvc6::String_Destroy(&serial, nullptr);
     }
 }
 
-using LogOnFn = void(__fastcall*)(void* self, void* edx, std::uint32_t arg);
-S3RE_HOOK(0x0043a130, CLogonDialog_LogOn, LogOnFn, Original_CLogonDialog_LogOn, CLogonDialog_LogOn);
+using LogOnFn = void(__fastcall*)(CLogonDialog* self, void* edx, std::uint32_t arg);
+S3RE_HOOK(0x0043a130, CLogonDialog_LogOn, decltype(&CLogonDialog_LogOn), Original_CLogonDialog_LogOn, CLogonDialog_LogOn);
 
 
 #if S3RE_WITH_TESTS
@@ -469,11 +466,11 @@ void LogOnCompare(test::Context& ctx, LogOnFn ours, int cases) {
             options.failSize = fill.Chance(1, 2) ? kCreatePlayerDialogBytes : kLogonStatusDialogBytes;
         }
         const scene::Result a = scene::Run(initial, options, [&] {
-            Original_CLogonDialog_LogOn(self, nullptr, arg);
+            Original_CLogonDialog_LogOn(reinterpret_cast<CLogonDialog*>(self), nullptr, arg);
             return 0u;
         });
         const scene::Result b = scene::Run(initial, options, [&] {
-            ours(self, nullptr, arg);
+            ours(reinterpret_cast<CLogonDialog*>(self), nullptr, arg);
             return 0u;
         });
         if (!scene::Same(ctx, a, b, 0, "CLogonDialog_LogOn", i)) {
@@ -483,7 +480,7 @@ void LogOnCompare(test::Context& ctx, LogOnFn ours, int cases) {
 }
 
 // Wrong: the remember flag is not passed to the status dialog.
-void __fastcall WrongLogOn(void* self, void* edx, std::uint32_t arg) {
+void __fastcall WrongLogOn(CLogonDialog* self, void* edx, std::uint32_t arg) {
     CLogonDialog_LogOn(self, edx, arg);
     CallThis(kSetByte24, &g_config.get(), 9);
 }

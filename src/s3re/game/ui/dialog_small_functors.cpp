@@ -67,6 +67,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -81,7 +82,6 @@
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_dialog_members.cpp
-std::uint32_t __fastcall CLogonStatusDialog_Close(std::uintptr_t self, void*, std::uint32_t command);
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
@@ -260,31 +260,31 @@ bool DiffersFrom(const char* text, std::uint32_t length, const char* other) {
 
 // Purpose: The logon dialog's Cancel button: closes it without logging on
 // (and probably forgets the half-entered login).
-std::uint32_t __fastcall CLogonDialog_OnCancel(std::uintptr_t self, void*, std::uint32_t) {
-    return Call1(S3RE_CALL(kForgetLogin, Lobby_ForgetLogin), self, 1);
+std::uint32_t __fastcall CLogonDialog_OnCancel(CLogonDialog* self, void*, std::uint32_t) {
+    return Call1(S3RE_CALL(kForgetLogin, Lobby_ForgetLogin), reinterpret_cast<std::uintptr_t>(self), 1);
 }
 
 // Purpose: The Cancel button of the "logging on" status dialog.
-std::uint32_t __fastcall CLogonStatusDialog_OnCancel(std::uintptr_t self, void*, std::uint32_t) {
-    return Call1(S3RE_CALL(kStatusClose, game::ui::CLogonStatusDialog_Close), self, 1);
+std::uint32_t __fastcall CLogonStatusDialog_OnCancel(CLogonStatusDialog* self, void*, std::uint32_t) {
+    return self->Close(1);
 }
 
 // Purpose: The create-group dialog's third button: shows the extra fields,
 // hides the button and switches to the larger background (probably the
 // "more options" view).
-std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(std::uintptr_t self, void*, std::uint32_t) {
+std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(CCreateGroupDialog* self, void*, std::uint32_t) {
     constexpr std::uintptr_t kExtraControl = 0x1e8;  // shown through its element
     constexpr std::uintptr_t kExtraText = 0x300;     // shown directly
     constexpr std::uintptr_t kThirdButton = 0x46c;   // hidden
-    auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
-    group->ShowChild(1, static_cast<std::uint32_t>(ElementOf(self + kExtraControl)));
-    group->ShowChild(1, static_cast<std::uint32_t>(self + kExtraText));
-    group->ShowChild(0, static_cast<std::uint32_t>(ElementOf(self + kThirdButton)));
+    auto* group = reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + kGroupPart);
+    group->ShowChild(1, static_cast<std::uint32_t>(ElementOf(reinterpret_cast<std::uintptr_t>(self) + kExtraControl)));
+    group->ShowChild(1, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + kExtraText));
+    group->ShowChild(0, static_cast<std::uint32_t>(ElementOf(reinterpret_cast<std::uintptr_t>(self) + kThirdButton)));
     std::uint32_t image;  // GuiImagePointer's output (an uninitialized local in the original)
     const std::uint32_t got =
-        reinterpret_cast<gfx::CGraphicsData*>(*As<const std::uint32_t>(self + kGraphicsData))
+        reinterpret_cast<gfx::CGraphicsData*>(*As<const std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) + kGraphicsData))
             ->GuiImagePointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&image)), kExpandedImage);
-    As<CreateGroupFields>(self)->background = *reinterpret_cast<const std::uint32_t*>(got);
+    As<CreateGroupFields>(reinterpret_cast<std::uintptr_t>(self))->background = *reinterpret_cast<const std::uint32_t*>(got);
     return got;
 }
 
@@ -433,10 +433,10 @@ std::uint32_t __fastcall CGameLaunchDialog_OnReadyCell(std::uintptr_t self, void
         ->SetFlag54(ready ? 0u : 1u);
 }
 
-S3RE_HOOK(0x00439f30, CLogonDialog_OnCancel, Member1, Original_CLogonDialog_OnCancel, CLogonDialog_OnCancel);
-S3RE_HOOK(0x0043ada0, CLogonStatusDialog_OnCancel, Member1, Original_CLogonStatusDialog_OnCancel,
+S3RE_HOOK(0x00439f30, CLogonDialog_OnCancel, decltype(&CLogonDialog_OnCancel), Original_CLogonDialog_OnCancel, CLogonDialog_OnCancel);
+S3RE_HOOK(0x0043ada0, CLogonStatusDialog_OnCancel, decltype(&CLogonStatusDialog_OnCancel), Original_CLogonStatusDialog_OnCancel,
           CLogonStatusDialog_OnCancel);
-S3RE_HOOK(0x0043e770, CCreateGroupDialog_OnThirdButton, Member1, Original_CCreateGroupDialog_OnThirdButton,
+S3RE_HOOK(0x0043e770, CCreateGroupDialog_OnThirdButton, decltype(&CCreateGroupDialog_OnThirdButton), Original_CCreateGroupDialog_OnThirdButton,
           CCreateGroupDialog_OnThirdButton);
 S3RE_HOOK(0x004427c0, CLobbyDialog_OnExitButton, decltype(&CLobbyDialog_OnExitButton), Original_CLobbyDialog_OnExitButton,
           CLobbyDialog_OnExitButton);
@@ -568,9 +568,9 @@ std::uint32_t CloseChatSender(std::uintptr_t base, test::Rng& r) {
 }
 
 struct Functions {
-    Member1 onLogonCancel = &CLogonDialog_OnCancel;
-    Member1 onStatusCancel = &CLogonStatusDialog_OnCancel;
-    Member1 onThirdButton = &CCreateGroupDialog_OnThirdButton;
+    Member1 onLogonCancel = reinterpret_cast<Member1>(&CLogonDialog_OnCancel);
+    Member1 onStatusCancel = reinterpret_cast<Member1>(&CLogonStatusDialog_OnCancel);
+    Member1 onThirdButton = reinterpret_cast<Member1>(&CCreateGroupDialog_OnThirdButton);
     Member1 onLeave = reinterpret_cast<Member1>(&CLobbyDialog_OnExitButton);
     Member1 onEditActivated = reinterpret_cast<Member1>(&CLobbyDialog_OnEditActivated);
     Member1 onCloseChat = reinterpret_cast<Member1>(&CLobbyDialog_OnClosePrivateChat);
@@ -640,11 +640,11 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     const auto at = [](std::size_t offset) {
         return [offset](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + offset, nullptr, r.Next32()); };
     };
-    Pair(ctx, "CLogonDialog::OnCancel", cases, Original_CLogonDialog_OnCancel, f.onLogonCancel, at(kThis));
-    Pair(ctx, "CLogonStatusDialog::OnCancel", cases, Original_CLogonStatusDialog_OnCancel, f.onStatusCancel,
+    Pair(ctx, "CLogonDialog::OnCancel", cases, reinterpret_cast<Member1>(Original_CLogonDialog_OnCancel), f.onLogonCancel, at(kThis));
+    Pair(ctx, "CLogonStatusDialog::OnCancel", cases, reinterpret_cast<Member1>(Original_CLogonStatusDialog_OnCancel), f.onStatusCancel,
          at(kThis));
     // The member null checks: `this` = 0 can't be run; covered by the emulator spec.
-    Pair(ctx, "CCreateGroupDialog::OnThirdButton", cases, Original_CCreateGroupDialog_OnThirdButton, f.onThirdButton,
+    Pair(ctx, "CCreateGroupDialog::OnThirdButton", cases, reinterpret_cast<Member1>(Original_CCreateGroupDialog_OnThirdButton), f.onThirdButton,
          at(kThis));
     PairLobby(ctx, "CLobbyDialog::OnExitButton", cases, reinterpret_cast<Member1>(Original_CLobbyDialog_OnExitButton), f.onLeave);
     PairLobby(ctx, "CLobbyDialog::OnEditActivated", cases, reinterpret_cast<Member1>(Original_CLobbyDialog_OnEditActivated), f.onEditActivated);
@@ -674,7 +674,7 @@ std::uint32_t __fastcall WrongStatusCancel(std::uintptr_t self, void*, std::uint
     return Call1(kStatusClose, self, 0);
 }
 std::uint32_t __fastcall WrongThirdButton(std::uintptr_t self, void* edx, std::uint32_t a) {
-    const std::uint32_t eax = CCreateGroupDialog_OnThirdButton(self, edx, a);
+    const std::uint32_t eax = CCreateGroupDialog_OnThirdButton(reinterpret_cast<CCreateGroupDialog*>(self), edx, a);
     As<CreateGroupFields>(self)->background ^= 1;
     return eax;
 }

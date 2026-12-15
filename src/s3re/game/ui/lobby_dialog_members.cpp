@@ -53,6 +53,7 @@
 #include "game/texts.h"
 #include "game/debug_log.h"
 #include "game/ui/controls_layout.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -159,9 +160,9 @@ int FreeAndPass(std::uint32_t block) {
 std::uintptr_t ConstructDownloadDialog(std::uint32_t block, std::uintptr_t self) {
     std::uintptr_t dialog = 0;
     __try {
-        dialog = CallThis(callee::kDownloadConstruct, block, Field<std::uint32_t>(self, logon_status::kGraphics),
-                          Field<std::uint32_t>(self, logon_status::kDrawThread),
-                          Field<std::uint32_t>(self, logon_status::kSharedData), 1u);
+        dialog = reinterpret_cast<CDownloadDialog*>(block)->Construct(
+            Field<std::uint32_t>(self, logon_status::kGraphics), Field<std::uint32_t>(self, logon_status::kDrawThread),
+            Field<std::uint32_t>(self, logon_status::kSharedData), 1u);
     } __finally {
         if (AbnormalTermination()) {
             FreeAndPass(block);
@@ -181,14 +182,14 @@ void CopyEditText(std::uintptr_t edit, String* result) {
 
 // Purpose: Ends the lobby log-on status dialog: disconnects from the lobby,
 // passes the result on as a command and shows the closing text.
-std::uint32_t __fastcall CLogonStatusDialog_Close(std::uintptr_t self, void*, std::uint32_t command) {
+std::uint32_t __fastcall CLogonStatusDialog_Close(CLogonStatusDialog* self, void*, std::uint32_t command) {
     namespace ls = logon_status;
-    Field<std::int32_t>(self, ls::kUnkCC) = -1;
-    reinterpret_cast<MenuSharedData*>(Field<std::uintptr_t>(self, ls::kSharedData))->DisconnectFromLobby();
+    self->state = -1;
+    reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self->shared))->DisconnectFromLobby();
     GameDebugLog(texts::kSurvived);
-    reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, ls::kVbPtr))->PostCommand(command, 0u);
+    reinterpret_cast<ui::CScreenElement*>(VirtualBase(reinterpret_cast<std::uintptr_t>(self), ls::kVbPtr))->PostCommand(command, 0u);
     const auto text =
-        reinterpret_cast<const char*>(reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, ls::kGraphics))
+        reinterpret_cast<const char*>(reinterpret_cast<gfx::CGraphicsData*>(static_cast<std::uintptr_t>(self->graphics))
                                           ->TextAddress(ls::kClosedTextId, 0xffffffffu));
     String argument;
     argument.allocator = 0;  // uninitialized stack in the original; never read
@@ -196,25 +197,25 @@ std::uint32_t __fastcall CLogonStatusDialog_Close(std::uintptr_t self, void*, st
     if (text != nullptr) {
         msvc6::String_AssignChars(&argument, nullptr, text, msvc6::detail::Length(text));
     }
-    S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(reinterpret_cast<ui::CStaticText*>(self + ls::kStatusText), nullptr,
+    S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(&self->status_text, nullptr,
                                                            argument);
     return 0;  // EAX unused
 }
 
 // Purpose: Shows the download dialog (probably an update offered by the
 // lobby) modally, then ends the status dialog with its outcome.
-std::uint32_t __fastcall CLogonStatusDialog_RunDownloadDialog(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, void*) {
     namespace ls = logon_status;
     const std::uint32_t block = reinterpret_cast<std::uint32_t>(
         S3RE_CALL(callee::kOperatorNew, msvc6::Crt_OperatorNew)(ls::kDownloadDialogBytes));
-    const std::uintptr_t dialog = block != 0 ? ConstructDownloadDialog(block, self) : 0;
+    const std::uintptr_t dialog = block != 0 ? ConstructDownloadDialog(block, reinterpret_cast<std::uintptr_t>(self)) : 0;
     if (dialog == 0) {
         S3RE_CALL(callee::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
                                                                      ls::kOutOfMemoryLine);
     }
     const std::uint32_t result =
-        reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, ls::kDrawThread))->RunModalDialog(dialog);
-    CallThis(callee::kClose, self, result == ls::kModalResult2 ? ls::kCommandAfterResult2 : ls::kCommandOtherwise);
+        reinterpret_cast<menus::CDrawThread*>(static_cast<std::uintptr_t>(self->draw_thread))->RunModalDialog(dialog);
+    self->Close(result == ls::kModalResult2 ? ls::kCommandAfterResult2 : ls::kCommandOtherwise);
     if (dialog != 0) {
         const std::uintptr_t base = VirtualBase(dialog, ls::kVbPtr);
         using DeletingFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
@@ -225,10 +226,10 @@ std::uint32_t __fastcall CLogonStatusDialog_RunDownloadDialog(std::uintptr_t sel
 
 // Purpose: Reads the player name and password typed into the dialog that
 // creates a lobby player account.
-std::uint32_t __fastcall CCreatePlayerDialog_GetTexts(std::uintptr_t self, void*, String* name, String* password) {
-    CopyEditText(self + create_player::kNameEdit, name);
+std::uint32_t __fastcall CCreatePlayerDialog_GetTexts(CCreatePlayerDialog* self, void*, String* name, String* password) {
+    CopyEditText(reinterpret_cast<std::uintptr_t>(self) + create_player::kNameEdit, name);
     // (The original inlines this assign; the same steps.)
-    CopyEditText(self + create_player::kPasswordEdit, password);
+    CopyEditText(reinterpret_cast<std::uintptr_t>(self) + create_player::kPasswordEdit, password);
     return 0;  // EAX unused by the caller
 }
 
@@ -247,25 +248,25 @@ std::uint32_t __fastcall Lobby_ClearSerial(std::uintptr_t, void*) {
 
 // Purpose: Reads the three texts typed into the dialog that creates a lobby
 // group (probably its name, password and description).
-std::uint32_t __fastcall CCreateGroupDialog_GetTexts(std::uintptr_t self, void*, String* a, String* b, String* c) {
+std::uint32_t __fastcall CCreateGroupDialog_GetTexts(CCreateGroupDialog* self, void*, String* a, String* b, String* c) {
     String* const results[3] = {a, b, c};
     for (int k = 0; k < 3; ++k) {
-        CopyEditText(self + create_group::kEdits[k], results[k]);
+        CopyEditText(reinterpret_cast<std::uintptr_t>(self) + create_group::kEdits[k], results[k]);
     }
     return 0;  // EAX unused
 }
 
-using GetTextsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, String* name, String* password);
-using GetGroupTextsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, String* a, String* b, String* c);
+using GetTextsFn = std::uint32_t(__fastcall*)(CCreatePlayerDialog* self, void* edx, String* name, String* password);
+using GetGroupTextsFn = std::uint32_t(__fastcall*)(CCreateGroupDialog* self, void* edx, String* a, String* b, String* c);
 using ClearSerialFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using CloseFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t command);
+using CloseFn = std::uint32_t(__fastcall*)(CLogonStatusDialog* self, void* edx, std::uint32_t command);
 
-S3RE_HOOK(0x0043c460, CCreatePlayerDialog_GetTexts, GetTextsFn, Original_CCreatePlayerDialog_GetTexts,
+S3RE_HOOK(0x0043c460, CCreatePlayerDialog_GetTexts, decltype(&CCreatePlayerDialog_GetTexts), Original_CCreatePlayerDialog_GetTexts,
           CCreatePlayerDialog_GetTexts);
-S3RE_HOOK(0x0043e2c0, CCreateGroupDialog_GetTexts, GetGroupTextsFn, Original_CCreateGroupDialog_GetTexts,
+S3RE_HOOK(0x0043e2c0, CCreateGroupDialog_GetTexts, decltype(&CCreateGroupDialog_GetTexts), Original_CCreateGroupDialog_GetTexts,
           CCreateGroupDialog_GetTexts);
-S3RE_HOOK(0x0043aa30, CLogonStatusDialog_Close, CloseFn, Original_CLogonStatusDialog_Close, CLogonStatusDialog_Close);
-S3RE_HOOK(0x0043bed0, CLogonStatusDialog_RunDownloadDialog, ClearSerialFn, Original_CLogonStatusDialog_RunDownloadDialog,
+S3RE_HOOK(0x0043aa30, CLogonStatusDialog_Close, decltype(&CLogonStatusDialog_Close), Original_CLogonStatusDialog_Close, CLogonStatusDialog_Close);
+S3RE_HOOK(0x0043bed0, CLogonStatusDialog_RunDownloadDialog, decltype(&CLogonStatusDialog_RunDownloadDialog), Original_CLogonStatusDialog_RunDownloadDialog,
           CLogonStatusDialog_RunDownloadDialog);
 S3RE_HOOK(0x0043abc0, Lobby_ClearSerial, ClearSerialFn, Original_Lobby_ClearSerial, Lobby_ClearSerial);
 
@@ -344,12 +345,12 @@ void GetTextsSetup(test::Rng& rng, std::uint8_t* b) {
 }
 
 // Wrong: the password read from the name's edit control.
-std::uint32_t __fastcall WrongGetTexts(std::uintptr_t self, void*, String* name, String* password) {
+std::uint32_t __fastcall WrongGetTexts(CCreatePlayerDialog* self, void*, String* name, String* password) {
     String text;
-    msvc6::String_AssignSubstr(name, nullptr, EditText(self + create_player::kNameEdit, &text), 0,
+    msvc6::String_AssignSubstr(name, nullptr, EditText(reinterpret_cast<std::uintptr_t>(self) + create_player::kNameEdit, &text), 0,
                                g_stringNpos.get());
     msvc6::String_Destroy(&text, nullptr);
-    msvc6::String_AssignSubstr(password, nullptr, EditText(self + create_player::kNameEdit, &text), 0,
+    msvc6::String_AssignSubstr(password, nullptr, EditText(reinterpret_cast<std::uintptr_t>(self) + create_player::kNameEdit, &text), 0,
                                g_stringNpos.get());
     msvc6::String_Destroy(&text, nullptr);
     return 0;
@@ -365,8 +366,8 @@ std::uint32_t __fastcall WrongClearSerial(std::uintptr_t, void*) {
 }
 
 // Wrong: the second and third texts swapped.
-std::uint32_t __fastcall WrongGroupTexts(std::uintptr_t self, void* edx, String* a, String* b, String* c) {
-    return CCreateGroupDialog_GetTexts(self, edx, a, c, b);
+std::uint32_t __fastcall WrongGroupTexts(CCreateGroupDialog* self, void* edx, String* a, String* b, String* c) {
+    return CCreateGroupDialog_GetTexts(reinterpret_cast<CCreateGroupDialog*>(self), edx, a, c, b);
 }
 
 // ---- CLogonStatusDialog: `this` at kThis with its vbptr (+4) leading to
@@ -425,8 +426,8 @@ void StatusSetup(test::Rng& rng, std::uint8_t* b) {
 }
 
 // Wrong: the command posted with 1 as its second value.
-std::uint32_t __fastcall WrongClose(std::uintptr_t self, void* edx, std::uint32_t command) {
-    CallThis(callee::kPostCommand, VirtualBase(self, logon_status::kVbPtr), command, 1u);
+std::uint32_t __fastcall WrongClose(CLogonStatusDialog* self, void* edx, std::uint32_t command) {
+    CallThis(callee::kPostCommand, VirtualBase(reinterpret_cast<std::uintptr_t>(self), logon_status::kVbPtr), command, 1u);
     return CLogonStatusDialog_Close(self, edx, command);
 }
 
@@ -443,7 +444,7 @@ std::uint32_t __fastcall WrongRunDownload(std::uintptr_t self, void*) {
 
 struct Members {
     CloseFn close = &CLogonStatusDialog_Close;
-    ClearSerialFn runDownload = &CLogonStatusDialog_RunDownloadDialog;
+    ClearSerialFn runDownload = reinterpret_cast<ClearSerialFn>(&CLogonStatusDialog_RunDownloadDialog);
     GetTextsFn getTexts = &CCreatePlayerDialog_GetTexts;
     ClearSerialFn clearSerial = &Lobby_ClearSerial;
     GetGroupTextsFn groupTexts = &CCreateGroupDialog_GetTexts;
@@ -462,25 +463,25 @@ int CompareMembers(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "GetTexts", cases, GetTextsSetup,
         [](std::uintptr_t base, test::Rng&) {
-            return Original_CCreatePlayerDialog_GetTexts(base + kThis, nullptr, reinterpret_cast<String*>(base + kName),
+            return Original_CCreatePlayerDialog_GetTexts(reinterpret_cast<CCreatePlayerDialog*>(base + kThis), nullptr, reinterpret_cast<String*>(base + kName),
                                                          reinterpret_cast<String*>(base + kPassword)) &
                    0;
         },
         [&](std::uintptr_t base, test::Rng&) {
-            return getTexts(base + kThis, nullptr, reinterpret_cast<String*>(base + kName),
+            return getTexts(reinterpret_cast<CCreatePlayerDialog*>(base + kThis), nullptr, reinterpret_cast<String*>(base + kName),
                             reinterpret_cast<String*>(base + kPassword)) &
                    0;
         });
     kit::Compare(
         ctx, "GroupTexts", cases, GetTextsSetup,
         [](std::uintptr_t base, test::Rng&) {
-            return Original_CCreateGroupDialog_GetTexts(base + kThis, nullptr, reinterpret_cast<String*>(base + kName),
+            return Original_CCreateGroupDialog_GetTexts(reinterpret_cast<CCreateGroupDialog*>(base + kThis), nullptr, reinterpret_cast<String*>(base + kName),
                                                         reinterpret_cast<String*>(base + kPassword),
                                                         reinterpret_cast<String*>(base + kThird)) &
                    0;
         },
         [&](std::uintptr_t base, test::Rng&) {
-            return ours.groupTexts(base + kThis, nullptr, reinterpret_cast<String*>(base + kName),
+            return ours.groupTexts(reinterpret_cast<CCreateGroupDialog*>(base + kThis), nullptr, reinterpret_cast<String*>(base + kName),
                                    reinterpret_cast<String*>(base + kPassword), reinterpret_cast<String*>(base + kThird)) &
                    0;
         });
@@ -496,9 +497,9 @@ int CompareMembers(test::Context& ctx, const Members& ours, int cases) {
         kit::Compare(
             ctx, "Close", cases / 4, StatusSetup,
             [](std::uintptr_t base, test::Rng& r) {
-                return Original_CLogonStatusDialog_Close(base + kThis, nullptr, r.Next32()) & 0;
+                return Original_CLogonStatusDialog_Close(reinterpret_cast<CLogonStatusDialog*>(base + kThis), nullptr, r.Next32()) & 0;
             },
-            [&](std::uintptr_t base, test::Rng& r) { return ours.close(base + kThis, nullptr, r.Next32()) & 0; },
+            [&](std::uintptr_t base, test::Rng& r) { return ours.close(reinterpret_cast<CLogonStatusDialog*>(base + kThis), nullptr, r.Next32()) & 0; },
             0xffffffffu, &StatusEffect);
         test::UnpatchJump(callee::kStaticSetText);
     }
@@ -513,7 +514,7 @@ int CompareMembers(test::Context& ctx, const Members& ours, int cases) {
         kit::Compare(
             ctx, "RunDownloadDialog", cases / 4, StatusSetup,
             [](std::uintptr_t base, test::Rng&) {
-                return Original_CLogonStatusDialog_RunDownloadDialog(base + kThis, nullptr) & 0;
+                return Original_CLogonStatusDialog_RunDownloadDialog(reinterpret_cast<CLogonStatusDialog*>(base + kThis), nullptr) & 0;
             },
             [&](std::uintptr_t base, test::Rng&) { return ours.runDownload(base + kThis, nullptr) & 0; }, 0xffffffffu,
             &StatusEffect);

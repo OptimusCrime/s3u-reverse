@@ -60,6 +60,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_scene_stubs.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -277,7 +278,7 @@ void SetStatusText(std::uintptr_t self, std::uint32_t id) {
                                                            argument);
 }
 
-void Close(std::uintptr_t self) { CallThis(callee::kClose, self, poll::kCloseCommand); }
+void Close(std::uintptr_t self) { reinterpret_cast<CLogonStatusDialog*>(self)->Close(poll::kCloseCommand); }
 
 // --- the catch blocks ---
 
@@ -348,7 +349,7 @@ void AcceptDownload(std::uintptr_t self, Locals* locals, std::uint32_t download)
         CallThis(callee::kIdsAssign, ids, Address(&locals->ids));
     }
     Field<std::uint32_t>(shared, poll::kSharedDownload) = download;
-    CallThis(callee::kRunDownloadDialog, self);
+    reinterpret_cast<CLogonStatusDialog*>(self)->RunDownloadDialog();
 }
 
 // 0x43af6c..0x43b1cd: the try block of state 1.
@@ -532,7 +533,7 @@ std::uint32_t DestroyLocals(Locals* locals) {
 // when the lobby has one), fetches the server list, connects to the first
 // server, and shows a message and closes the dialog on errors or when it
 // takes too long.
-std::uint32_t __fastcall CLogonStatusDialog_OnPoll(std::uintptr_t self, void*, std::uint32_t /*unused*/) {
+std::uint32_t __fastcall CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, void*, std::uint32_t /*unused*/) {
     Locals locals;
     CallThis(callee::kStringVectorConstruct, reinterpret_cast<std::uintptr_t>(&locals.servers), poll::kVectorCapacity,
              poll::kVectorGrow);
@@ -543,12 +544,12 @@ std::uint32_t __fastcall CLogonStatusDialog_OnPoll(std::uintptr_t self, void*, s
     CallThis(callee::kUIntVectorConstruct, reinterpret_cast<std::uintptr_t>(&locals.ids), poll::kVectorCapacity,
              poll::kVectorGrow);
     locals.ids.vtable = vtables::kUIntVector;
-    const std::uint32_t section = CallThis(callee::kGetLock, Field<std::uintptr_t>(self, poll::kShared));
+    const std::uint32_t section = CallThis(callee::kGetLock, static_cast<std::uintptr_t>(self->shared));
     CallThis(callee::kLockConstruct, reinterpret_cast<std::uintptr_t>(&locals.lock), section);
     bool done = false;
     std::uint32_t eax = 0;
     __try {
-        PollStates(self, &locals);
+        PollStates(reinterpret_cast<std::uintptr_t>(self), &locals);
         done = true;
         eax = DestroyLocals(&locals);
     } __finally {
@@ -559,9 +560,9 @@ std::uint32_t __fastcall CLogonStatusDialog_OnPoll(std::uintptr_t self, void*, s
     return eax;
 }
 
-using OnPollFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t unused);
+using OnPollFn = std::uint32_t(__fastcall*)(CLogonStatusDialog* self, void* edx, std::uint32_t unused);
 
-S3RE_HOOK(0x0043adb0, CLogonStatusDialog_OnPoll, OnPollFn, Original_CLogonStatusDialog_OnPoll,
+S3RE_HOOK(0x0043adb0, CLogonStatusDialog_OnPoll, decltype(&CLogonStatusDialog_OnPoll), Original_CLogonStatusDialog_OnPoll,
           CLogonStatusDialog_OnPoll);
 
 #if S3RE_WITH_TESTS
@@ -775,7 +776,7 @@ void PollCompare(test::Context& ctx, OnPollFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         auto run = [&](OnPollFn fn) {
-            return scene::Run(initial, options, [&] { return fn(scene::SceneAt(kThis), nullptr, unused); });
+            return scene::Run(initial, options, [&] { return fn(reinterpret_cast<CLogonStatusDialog*>(scene::SceneAt(kThis)), nullptr, unused); });
         };
         const scene::Result a = run(Original_CLogonStatusDialog_OnPoll);
         const scene::Result b = run(ours);
@@ -788,9 +789,9 @@ void PollCompare(test::Context& ctx, OnPollFn ours, int cases) {
 }
 
 // Wrong: a swallowed server-list error is deleted too.
-std::uint32_t __fastcall WrongOnPoll(std::uintptr_t self, void* edx, std::uint32_t unused) {
+std::uint32_t __fastcall WrongOnPoll(CLogonStatusDialog* self, void* edx, std::uint32_t unused) {
     if (g_case.throwAt == 2 && !g_case.throwOther && g_case.errorCode != poll::kErrorCodeServerList &&
-        Field<std::int32_t>(self, poll::kState) == poll::kListingServers) {
+        Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), poll::kState) == poll::kListingServers) {
         g_case.errorCode = poll::kErrorCodeServerList;
     }
     return CLogonStatusDialog_OnPoll(self, edx, unused);

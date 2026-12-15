@@ -44,6 +44,7 @@
 // The original tests the constant "" 0x7a7868 for null (never) before two
 // comparisons; ours leaves that out.
 
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/call.h"
 #include "game/ui/menus_layout.h"
 #include "game/globals.h"
@@ -68,11 +69,6 @@ struct TypeDescriptor;
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_logon_dialog.cpp
-std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
-                                                 std::uint32_t drawThread, std::uint32_t sharedData,
-                                                 std::uint32_t unkCC, std::uint32_t prefill, const msvc6::String* name,
-                                                 const msvc6::String* password, std::uint32_t remember,
-                                                 std::uint32_t mostDerived);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -420,10 +416,10 @@ std::uint32_t __fastcall CDrawThread_OnGameEnded(std::uintptr_t self, void*, std
             state = 3;
             std::uint32_t dialog = 0;
             if (frame.allocation != 0) {
-                dialog = CallThis(S3RE_CALL(kLogonConstruct, game::ui::CLogonDialog_Construct), frame.allocation,
-                                  Field(self, kResources), self, Field(self, kDialogArgument), 0,
-                                  static_cast<std::uint32_t>(online), &frame.login, &frame.password,
-                                  static_cast<std::uint32_t>(extra), 1);
+                dialog = reinterpret_cast<CLogonDialog*>(frame.allocation)
+                             ->Construct(Field(self, kResources), self, Field(self, kDialogArgument), 0,
+                                         static_cast<std::uint32_t>(online), &frame.login, &frame.password,
+                                         static_cast<std::uint32_t>(extra), 1);
             }
             state = 2;
             SetActualScreen(self, kStateLogon, dialog);

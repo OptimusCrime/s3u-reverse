@@ -635,7 +635,8 @@ void FillStatusList(std::uintptr_t graphics, std::uintptr_t list) {
     }
     static constexpr std::uint32_t kFormatted[][2] = {{0, 1}, {0, 2}, {2, 1}, {2, 2}, {4, 1}, {4, 2}, {5, 1}, {5, 2}};
     for (const auto& cell : kFormatted) {
-        reinterpret_cast<ui::CStaticText*>(CallThis(lobby::kCellText, list, cell[0], cell[1]))->SetFormat(0x25u);
+        reinterpret_cast<ui::CStaticText*>(reinterpret_cast<ui::CListView*>(list)->GetCellStaticText(cell[0], cell[1]))
+            ->SetFormat(0x25u);
     }
 }
 

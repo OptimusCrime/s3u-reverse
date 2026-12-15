@@ -33,6 +33,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -54,7 +55,7 @@ namespace s3re::game {
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/lobby_logon.cpp
-void __fastcall CLogonDialog_LogOn(void* self, void*, std::uint32_t arg);
+void __fastcall CLogonDialog_LogOn(CLogonDialog* self, void*, std::uint32_t arg);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
@@ -142,7 +143,7 @@ std::uint32_t LogOnNow(std::uintptr_t self) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLogonDialog_OnPoll(std::uintptr_t self, void* edx, std::uint32_t a);
+std::uint32_t __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void* edx, std::uint32_t a);
 using OnPollFn = decltype(&CLogonDialog_OnPoll);
 
 S3RE_HOOK(0x00439c20, CLogonDialog_OnPoll, OnPollFn, Original_CLogonDialog_OnPoll, CLogonDialog_OnPoll);
@@ -150,16 +151,16 @@ S3RE_HOOK(0x00439c20, CLogonDialog_OnPoll, OnPollFn, Original_CLogonDialog_OnPol
 // Purpose: The logon dialog's regular poll: asks whether to log on when a
 // handler asked for that, and logs on (or, when already logged on, stores
 // the new player name) when one was requested.
-std::uint32_t __fastcall CLogonDialog_OnPoll(std::uintptr_t self, void*, std::uint32_t) {
-    if (Byte(self, kAskLogOn) != 0) {
-        AskLogOn(self);
+std::uint32_t __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void*, std::uint32_t) {
+    if (Byte(reinterpret_cast<std::uintptr_t>(self), kAskLogOn) != 0) {
+        AskLogOn(reinterpret_cast<std::uintptr_t>(self));
     }
     std::uint32_t eax = 0;
-    if (Byte(self, kLogOnNow) != 0) {
-        eax = LogOnNow(self);
+    if (Byte(reinterpret_cast<std::uintptr_t>(self), kLogOnNow) != 0) {
+        eax = LogOnNow(reinterpret_cast<std::uintptr_t>(self));
     }
-    *reinterpret_cast<std::uint8_t*>(self + kLogOnNow) = 0;
-    *reinterpret_cast<std::uint8_t*>(self + kAskLogOn) = 0;
+    *&self->prefill = 0;
+    *&self->unk_cc = 0;
     return eax;
 }
 
@@ -256,7 +257,7 @@ void Compare(test::Context& ctx, OnPollFn ours, int cases) {
         }
         s[kText + length] = 0;
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CLogonDialog*>(scene::SceneAt(kThis));
         const std::uint32_t a = fill.Next32();
         scene::RunOptions options;
         options.seed = fill.Next64();
@@ -304,7 +305,7 @@ S3RE_TEST(LobbyLogonPoll_MatchOriginal) {
 
 S3RE_TEST(LobbyLogonPoll_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnPoll, 600);
+    Compare(probe, reinterpret_cast<OnPollFn>(&WrongOnPoll), 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS
