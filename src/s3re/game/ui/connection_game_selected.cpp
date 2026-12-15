@@ -69,7 +69,6 @@ namespace s3re::game {
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/menu_thread_members.cpp
@@ -178,8 +177,8 @@ void ReleaseInline(const String& s) {
 }
 
 void ShowBusyMessage(std::uintptr_t self, Frame& frame, volatile int& state, std::uint8_t allocator) {
-    const std::uint32_t text = CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData),
-                                        kTextBusy, kAnyVariant);
+    const std::uint32_t text =
+        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))->TextAddress(kTextBusy, kAnyVariant);
     frame.message.allocator = allocator;
     msvc6::String_Tidy(&frame.message, nullptr, 0);
     state = 0;

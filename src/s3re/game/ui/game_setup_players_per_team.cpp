@@ -45,7 +45,6 @@
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -58,7 +57,6 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t s
 // ui/game_setup_update_controls.cpp
 std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*);
 
 namespace {
 
@@ -72,7 +70,6 @@ constexpr std::uintptr_t kReadControls = 0x00488ac0;          // CGameSetupDialo
 constexpr std::uintptr_t kUpdateGameTypeOptions = 0x004887d0;  // CGameSetupDialog::UpdateGameTypeOptions
 constexpr std::uintptr_t kUpdateControls = 0x00488dc0;         // CGameSetupDialog::UpdateControls
 constexpr std::uintptr_t kGetLineCount = 0x00424580;           // CListView::GetLineCount
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;             // watcom::PtrVector::IndexCheck
 
 constexpr std::size_t kPlayersPerTeam = 0x24f8;  // the up-down sending "players per team"
 constexpr std::size_t kSecondUpDown = 0x2780;    // the other up-down
@@ -90,7 +87,7 @@ std::int32_t AsInt(std::uint32_t value) { return static_cast<std::int32_t>(value
 
 // The entry at the out-of-line checked index (the data read after the check).
 std::uint32_t& At(PtrVector* v, std::int32_t index) {
-    const std::uint32_t i = CallThis(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index), v, index);
+    const std::uint32_t i = v->Index(index);
     return v->data[i];
 }
 
@@ -153,7 +150,7 @@ void UpdateSecondRow(std::uintptr_t self, std::int32_t row) {
 }
 
 std::int32_t LineCount(std::uintptr_t self) {
-    return AsInt(CallThis(S3RE_CALL(kGetLineCount, CListView_GetLineCount), self + kTeamList));
+    return AsInt(reinterpret_cast<ui::CListView*>(self + kTeamList)->GetLineCount());
 }
 
 }  // namespace

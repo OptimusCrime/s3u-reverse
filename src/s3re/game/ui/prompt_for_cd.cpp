@@ -65,8 +65,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
 String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
 void __fastcall String_Destroy(String* self, void*);
 // msvc6/string_search.cpp
@@ -78,18 +76,14 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config.cpp
-msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, msvc6::String* out, std::uint32_t index);
-std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*, std::int32_t kind);
 // framework/game_config_cd.cpp
 msvc6::String* __fastcall GameConfig_FindCDDrive(msvc6::String* result, const msvc6::String* file);
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_FindCDByValue(GameConfig* self, void*, std::int32_t which);
 // framework/protect_cd.cpp
 std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // logic/draw_data.cpp
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);
 // ui/menu_thread_members.cpp
@@ -110,7 +104,6 @@ constexpr std::uintptr_t kNotEqualText = 0x00413ad0;     // std::string::not_equ
 constexpr std::uintptr_t kSetCDDrive = 0x00412830;       // GameConfig::SetCDDrive
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
 constexpr std::uintptr_t kStringFromText = 0x00407a50;   // std::string::string_cstr
-constexpr std::uintptr_t kStringSubstr = 0x004078a0;     // std::string::string_substr
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;   // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kProtectCD = 0x005b2f70;        // ProtectCD_RunEmbeddedCheck (stdcall)
 constexpr std::uintptr_t kPathString = 0x00412b00;       // GameConfig::PathString
@@ -223,7 +216,7 @@ std::uint32_t InsertCDText(std::int32_t which) {
 
 bool FindCD(std::int32_t index) {
     return static_cast<std::uint8_t>(
-               CallThis(S3RE_CALL(kFindCD, GameConfig_FindCDByValue), g_config.address(), index)) != 0;
+               g_config.get().FindCDByValue(index)) != 0;
 }
 
 template <typename F>
@@ -242,7 +235,7 @@ const String* FindCDDrive(String* result, const String* file) {
 bool AskWithText(std::uintptr_t self, std::uint32_t textId, String& message, String& text, String& copy,
                  volatile int& state, int first) {
     const std::uint32_t chars =
-        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData), textId, kAnyVariant);
+        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))->TextAddress(textId, kAnyVariant);
     const std::uint8_t frameByte = 0;
     message.Default(&frameByte);
     state = first;
@@ -251,7 +244,7 @@ bool AskWithText(std::uintptr_t self, std::uint32_t textId, String& message, Str
             CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &text, chars, &frameByte));
         state = first + 1;
         const auto* copied = reinterpret_cast<const String*>(
-            CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), &copy, built, 0, kAll, &frameByte));
+            reinterpret_cast<msvc6::String*>(&copy)->FromSubstr(built, 0, kAll, &frameByte));
         state = first + 2;
         msvc6::String_AssignSubstr(&message, nullptr, copied, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);
@@ -377,8 +370,8 @@ String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, String* r
         bool found = false;
         msvc6::String_Tidy(&frame.b, nullptr, 0);
         state = 2;
-        std::int32_t which = static_cast<std::int32_t>(
-            CallThis(S3RE_CALL(kPathIndex, GameConfig_PathIndexForFileKind), g_config.address(), fileKind));
+        std::int32_t which = static_cast<std::int32_t>(static_cast<std::uint32_t>(
+            g_config.get().PathIndexForFileKind(fileKind)));
         const std::uint32_t insertText = InsertCDText(which);
 
         // 0x49716a: until found or cancelled.
@@ -421,7 +414,7 @@ String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, String* r
         }
         if (found) {
             const auto* path = reinterpret_cast<const String*>(
-                CallThis(S3RE_CALL(kPathString, GameConfig_PathString), g_config.address(), &frame.message2, which));
+                g_config.get().PathString(&frame.message2, which));
             state = 18;
             const std::uint8_t frameByte = 0;
             result->FromSubstr(path, 0, kAll, &frameByte);

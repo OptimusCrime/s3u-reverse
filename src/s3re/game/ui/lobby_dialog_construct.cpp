@@ -57,6 +57,13 @@
 // CButton::SetChecked receives a bool in the low byte; the original pushes
 // a whole register whose upper bytes are leftovers, ours pushes 0 / 1.
 
+#include "game/framework/framework_layout.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/controls_layout.h"
+#include "game/ui/lobby_dialog_layout.h"
+#include "game/ui/lobby_manager_layout.h"
+#include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -368,23 +375,22 @@ void InlineFree(String* s, bool clear) {
 // The inlined string(const char*) of a constant text (0x43f0b1..0x43f1a1):
 // a copy of the text, a whole copy of that, assigned.
 void BuildFromConstant(String* s, const char* text) {
-    CallThis<void>(lobby::kStringTidy, Address(s), 0u);
+    s->Tidy(0u);
     String constant{};
-    CallThis<void>(lobby::kStringTidy, Address(&constant), 0u);
-    CallThis(lobby::kStringAssignChars, Address(&constant), Address(text),
-             static_cast<std::uint32_t>(std::strlen(text)));
+    constant.Tidy(0u);
+    constant.AssignChars(text, std::strlen(text));
     String copy{};
-    CallThis<void>(lobby::kStringTidy, Address(&copy), 0u);
-    CallThis(lobby::kStringAssignSubstr, Address(&copy), Address(&constant), 0u, lobby::kWholeString);
-    CallThis(lobby::kStringAssignSubstr, Address(s), Address(&copy), 0u, Npos());
-    CallThis<void>(lobby::kStringTidy, Address(&copy), 1u);
+    copy.Tidy(0u);
+    copy.AssignSubstr(&constant, 0u, lobby::kWholeString);
+    s->AssignSubstr(&copy, 0u, Npos());
+    copy.Tidy(1u);
     InlineFree(&constant, true);
 }
 
 // The inlined erase(0, npos) after an out-of-line _Split (0x43f1e4..0x43f246).
 void InlineErase(String* s) {
     std::uint32_t n = Npos();
-    CallThis<void>(lobby::kStringSplit, Address(s));
+    s->Split();
     const std::uint32_t length = s->len;
     if (length < n) {
         n = length;
@@ -392,7 +398,7 @@ void InlineErase(String* s) {
     if (n != 0) {
         S3RE_CALL(lobby::kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + n, length - n);
         const std::uint32_t remaining = s->len - n;
-        if (CallThis<bool>(lobby::kStringGrow, Address(s), remaining, 0u)) {
+        if (s->Grow(remaining, 0u)) {
             s->len = remaining;
             s->ptr[remaining] = 0;
         }
@@ -407,9 +413,8 @@ void InlineEraseOwnSplit(String* s) {
         const std::uint8_t count = static_cast<std::uint8_t>(s->ptr[-1]);
         if (count != 0 && count != 0xff) {
             const char* shared = s->ptr;
-            CallThis<void>(lobby::kStringTidy, Address(s), 1u);
-            CallThis(lobby::kStringAssignChars, Address(s), Address(shared),
-                     static_cast<std::uint32_t>(std::strlen(shared)));
+            s->Tidy(1u);
+            s->AssignChars(shared, std::strlen(shared));
         }
     }
     const std::uint32_t length = s->len;
@@ -419,7 +424,7 @@ void InlineEraseOwnSplit(String* s) {
     if (n != 0) {
         S3RE_CALL(lobby::kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + n, length - n);
         const std::uint32_t remaining = s->len - n;
-        if (CallThis<bool>(lobby::kStringGrow, Address(s), remaining, 0u)) {
+        if (s->Grow(remaining, 0u)) {
             s->len = remaining;
             s->ptr[remaining] = 0;
         }
@@ -430,27 +435,27 @@ void InlineEraseOwnSplit(String* s) {
 // (0x4404de..0x440610): the copy made with an inlined assign. `freeCopy`
 // frees that copy (inlined, or _Tidy_free for the second cell).
 void BuildFromGameText(String* s, const char* text, bool inlineFreeCopy) {
-    CallThis<void>(lobby::kStringTidy, Address(s), 0u);
+    s->Tidy(0u);
     if (text == nullptr) {
         return;
     }
     String constant{};
-    CallThis<void>(lobby::kStringTidy, Address(&constant), 0u);
+    constant.Tidy(0u);
     const auto length = static_cast<std::uint32_t>(std::strlen(text));
-    if (CallThis<bool>(lobby::kStringGrow, Address(&constant), length, 1u)) {
+    if (constant.Grow(length, 1u)) {
         std::memcpy(constant.ptr, text, length);
         constant.len = length;
         constant.ptr[length] = 0;
     }
     String copy{};
-    CallThis<void>(lobby::kStringTidy, Address(&copy), 0u);
-    CallThis(lobby::kStringAssignSubstr, Address(&copy), Address(&constant), 0u, lobby::kWholeString);
-    CallThis(lobby::kStringAssignSubstr, Address(s), Address(&copy), 0u, Npos());
+    copy.Tidy(0u);
+    copy.AssignSubstr(&constant, 0u, lobby::kWholeString);
+    s->AssignSubstr(&copy, 0u, Npos());
     InlineFree(&copy, true);
     if (inlineFreeCopy) {
         InlineFree(&constant, true);
     } else {
-        CallThis<void>(lobby::kStringTidyFree, Address(&constant));
+        constant.TidyFree();
     }
 }
 
@@ -515,7 +520,7 @@ void ConstructSpecial(std::uintptr_t self, const Control& c) {
         BuildFromConstant(&text, Caption(c.a));
         CallThis(lobby::kTextButtonConstruct, control, scale(), Address(&text), 0u, 0x20001u, 1u);
         InlineErase(&text);
-        CallThis<void>(lobby::kStringTidy, Address(&text), 1u);
+        text.Tidy(1u);
         break;
     }
     case Kind::StaticText: {
@@ -587,18 +592,18 @@ void SetAction(std::uintptr_t self, std::int32_t field, std::int32_t functor) {
 
 // The game list's five columns (0x440eac..0x440f58, 0x4413bf..0x441465).
 void AddGameColumns(std::uintptr_t list) {
-    CallThis(lobby::kAddColumnText, list, 0x900dcu, 0u, 0xc8u, 0x20u, 0u);
-    CallThis(lobby::kAddColumnText, list, 0x900ddu, 0u, 0xc8u, 0x20u, 0u);
-    CallThis(lobby::kAddColumnText, list, 0x900deu, 0u, 0x28u, 0x21u, 0u);
-    CallThis(lobby::kAddColumnText, list, 0x900dfu, 0u, 0x50u, 0x21u, 0u);
-    CallThis(lobby::kAddColumn, list, 0u, 0x30u, 0u, 0u);
+    reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(0x900dcu, 0u, 0xc8u, 0x20u, 0u);
+    reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(0x900ddu, 0u, 0xc8u, 0x20u, 0u);
+    reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(0x900deu, 0u, 0x28u, 0x21u, 0u);
+    reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(0x900dfu, 0u, 0x50u, 0x21u, 0u);
+    reinterpret_cast<ui::CListView*>(list)->AddColumn(0u, 0x30u, 0u, 0u);
     for (std::uint32_t column = 0; column < 5; ++column) {
-        CallThis(lobby::kColumnTooltip, list, column, 0x90110u);
+        reinterpret_cast<ui::CListView*>(list)->SetColumnTooltip(column, 0x90110u);
     }
 }
 
 const char* TextOf(std::uintptr_t graphics, std::uint32_t id) {
-    return reinterpret_cast<const char*>(Ptr(CallThis(lobby::kTextAddress, graphics, id, kAll)));
+    return reinterpret_cast<const char*>(Ptr(reinterpret_cast<gfx::CGraphicsData*>(graphics)->TextAddress(id, kAll)));
 }
 
 // Step 6, the status list's texts (0x4404de..0x4408c6).
@@ -607,7 +612,7 @@ void FillStatusList(std::uintptr_t graphics, std::uintptr_t list) {
         const char* text = TextOf(graphics, 0x900b4);
         String cell{};
         BuildFromGameText(&cell, text, true);
-        CallThis(lobby::kSetCellText, list, 0u, 1u, Address(&cell));
+        reinterpret_cast<ui::CListView*>(list)->SetCellText(0u, 1u, &cell);
         InlineEraseOwnSplit(&cell);
         InlineFree(&cell, false);
     }
@@ -615,22 +620,22 @@ void FillStatusList(std::uintptr_t graphics, std::uintptr_t list) {
         const char* text = TextOf(graphics, 0x900b5);
         String cell{};
         BuildFromGameText(&cell, text, false);
-        CallThis(lobby::kSetCellText, list, 0u, 2u, Address(&cell));
-        CallThis<void>(lobby::kStringDestroy, Address(&cell));
+        reinterpret_cast<ui::CListView*>(list)->SetCellText(0u, 2u, &cell);
+        cell.Destroy();
     }
     static constexpr struct {
         std::uint32_t id, row;
     } kRowTitles[] = {{0x900b6, 2}, {0x900b7, 4}, {0x900b8, 5}};
     for (const auto& title : kRowTitles) {
-        const std::uint32_t text = CallThis(lobby::kTextAddress, graphics, title.id, kAll);
+        const std::uint32_t text = reinterpret_cast<gfx::CGraphicsData*>(graphics)->TextAddress(title.id, kAll);
         String cell{};
         CallThis(lobby::kStringFromCString, Address(&cell), text, kAll);
-        CallThis(lobby::kSetCellText, list, title.row, 0u, Address(&cell));
-        CallThis<void>(lobby::kStringDestroy, Address(&cell));
+        reinterpret_cast<ui::CListView*>(list)->SetCellText(title.row, 0u, &cell);
+        cell.Destroy();
     }
     static constexpr std::uint32_t kFormatted[][2] = {{0, 1}, {0, 2}, {2, 1}, {2, 2}, {4, 1}, {4, 2}, {5, 1}, {5, 2}};
     for (const auto& cell : kFormatted) {
-        CallThis(lobby::kSetFormat, Ptr(CallThis(lobby::kCellText, list, cell[0], cell[1])), 0x25u);
+        reinterpret_cast<ui::CStaticText*>(CallThis(lobby::kCellText, list, cell[0], cell[1]))->SetFormat(0x25u);
     }
 }
 
@@ -648,11 +653,12 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     if (mostDerived != 0) {
         Field<std::uint32_t>(self, kElementVbPtr) = vbtables::kCLobbyDialog;
         Field<std::uint32_t>(self, kGroupVbPtr) = vbtables::kCLobbyDialog_group;
-        CallThis(kElementConstruct, self + kElement);
+        reinterpret_cast<ui::CScreenElement*>(self + kElement)->Construct();
     }
     // Step 2 (0x43e855..0x43e8d0).
     std::uint32_t background = 0;  // the original's: the mostDerived argument's slot
-    const std::uint32_t image = CallThis(kGuiImage, graphics, Address(&background), kBackground);
+    const std::uint32_t image =
+        reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), kBackground);
     S3RE_CALL_AS(kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, Rect{0, 0, 800, 600},
                                                                 *reinterpret_cast<const std::uint32_t*>(Ptr(image)), 0);
     Field<std::uint32_t>(self, kOwner) = owner;
@@ -691,7 +697,7 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     Field<std::uint32_t>(self, 0x5e78) = kAll;
     ConstructList(self, {0x5e80, 0x78, vtables::kWCBareVectorBase_CStatusMessage,
                          vtables::kWCValOrderedVector_CStatusMessage});
-    Field<std::uint32_t>(self, kOptionMask) = CallThis(kLobbyValue68, static_cast<std::uintptr_t>(g_config.address()));
+    Field<std::uint32_t>(self, kOptionMask) = g_config.get().LobbyValue68();
     Field<std::uint32_t>(self, 0x5ea0) = 0;
     Field<std::uint8_t>(self, 0x5ea4) = 0;
 
@@ -716,15 +722,15 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     Enable(self, 0x578);
     Enable(self, 0x9d0);
     const std::uintptr_t status = self + 0x9d0;
-    CallThis(kAddColumn, status, 0u, 0x78u, 0x20u, 0u);
-    CallThis(kAddColumn, status, 0u, 0x50u, 0x20u, 0u);
-    CallThis(kAddColumn, status, 0u, 0x50u, 0x20u, 0u);
+    reinterpret_cast<ui::CListView*>(status)->AddColumn(0u, 0x78u, 0x20u, 0u);
+    reinterpret_cast<ui::CListView*>(status)->AddColumn(0u, 0x50u, 0x20u, 0u);
+    reinterpret_cast<ui::CListView*>(status)->AddColumn(0u, 0x50u, 0x20u, 0u);
     for (int k = 0; k < 2; ++k) {
-        CallThis(kAddLine, status, 0x10u, 0u);
-        CallThis(kAddLine, status, 8u, 1u);
+        reinterpret_cast<ui::CListView*>(status)->AddLine(0x10u, 0u);
+        reinterpret_cast<ui::CListView*>(status)->AddLine(8u, 1u);
     }
-    CallThis(kAddLine, status, 0x10u, 0u);
-    CallThis(kAddLine, status, 0x10u, 0u);
+    reinterpret_cast<ui::CListView*>(status)->AddLine(0x10u, 0u);
+    reinterpret_cast<ui::CListView*>(status)->AddLine(0x10u, 0u);
     FillStatusList(graphics, status);
     AddChild(self, kStatusPage, self + 0x52c);
     AddChild(self, kStatusPage, self + 0x550);
@@ -750,14 +756,14 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     AddChild(self, kRoomPage, self + 0x1f0c);
     AddChild(self, kRoomPage, self + 0x1f50);
     const std::uintptr_t rooms = self + 0x12b8;
-    CallThis(kAddColumn, rooms, 0u, 0xc8u, 0x20u, 0u);
-    CallThis(kAddColumn, rooms, 0u, 0x1ccu, 0x20u, 0u);
-    CallThis(kSetTooltip, rooms, 0x90113u);
+    reinterpret_cast<ui::CListView*>(rooms)->AddColumn(0u, 0xc8u, 0x20u, 0u);
+    reinterpret_cast<ui::CListView*>(rooms)->AddColumn(0u, 0x1ccu, 0x20u, 0u);
+    reinterpret_cast<ui::CControl*>(rooms)->SetTooltipTextId(0x90113u);
     const std::uintptr_t roomPlayers = self + 0x1878;
-    CallThis(kAddColumn, roomPlayers, 0u, 0xc8u, 0x20u, 0u);
-    CallThis(kAddColumn, roomPlayers, 0u, 0x18u, 0x20u, 0u);
-    CallThis(kAddColumn, roomPlayers, 0u, 0x1b4u, 0x20u, 0u);
-    CallThis(kSetTooltip, roomPlayers, 0x90114u);
+    reinterpret_cast<ui::CListView*>(roomPlayers)->AddColumn(0u, 0xc8u, 0x20u, 0u);
+    reinterpret_cast<ui::CListView*>(roomPlayers)->AddColumn(0u, 0x18u, 0x20u, 0u);
+    reinterpret_cast<ui::CListView*>(roomPlayers)->AddColumn(0u, 0x1b4u, 0x20u, 0u);
+    reinterpret_cast<ui::CControl*>(roomPlayers)->SetTooltipTextId(0x90114u);
     Enable(self, 0x12b8);
     Enable(self, 0x1878);
     SetAction(self, 0x136c, 0x5f68);
@@ -774,11 +780,11 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     Enable(self, 0x2a5c);
     Enable(self, 0x2b70);
     Enable(self, 0x1fb8);
-    CallThis(kSetFormat, self + 0x32b4, 0x25u);
-    CallThis(kSetFontType, self + 0x32b4, 7u);
-    CallThis(kSetMaxLines, self + 0x2608, 100u);
+    reinterpret_cast<ui::CStaticText*>(self + 0x32b4)->SetFormat(0x25u);
+    reinterpret_cast<ui::CStaticText*>(self + 0x32b4)->SetFontType(7u);
+    reinterpret_cast<ui::CTextView*>(self + 0x2608)->SetMaxLines(100u);
     Field<std::uint8_t>(self, 0x2aa4) = 1;
-    CallThis(kSetMaxLength, self + 0x2a5c, 255u);
+    reinterpret_cast<ui::CEditControl*>(self + 0x2a5c)->SetMaxLength(255u);
     static constexpr struct {
         std::int32_t button;
         const game::GameText* text;
@@ -788,19 +794,19 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
         String text{};
         CallThis(kStringFromCString, Address(&text), static_cast<std::uint32_t>(help.text->address()), kAll);
         CallThis(kSetStringMember, self + help.button, Address(&text));
-        CallThis<void>(kStringDestroy, Address(&text));
+        text.Destroy();
     }
     Enable(self, 0x1fb8);
     AddGameColumns(self + 0x1fb8);
-    const std::uintptr_t chatPlayers = self + 0x2b70;
-    CallThis(kAddColumn, chatPlayers, 0u, 0x8cu, 0x20u, 0u);
-    CallThis(kAddColumn, chatPlayers, 0u, 0x3cu, 0x20u, 0u);
-    CallThis(kColumnTooltip, chatPlayers, 0u, 0x90111u);
+    auto* chatPlayers = reinterpret_cast<ui::CListView*>(self + 0x2b70);
+    chatPlayers->AddColumn(0u, 0x8cu, 0x20u, 0u);
+    chatPlayers->AddColumn(0u, 0x3cu, 0x20u, 0u);
+    chatPlayers->SetColumnTooltip(0u, 0x90111u);
     SetAction(self, 0x25ac, 0x5f20);
     SetAction(self, 0x206c, 0x5f98);
     SetAction(self, 0x2a94, 0x6058);
     SetAction(self, 0x2b24, 0x5f38);
-    CallThis(kSetTooltip, self + 0x2aec, 0x90112u);
+    reinterpret_cast<ui::CControl*>(self + 0x2aec)->SetTooltipTextId(0x90112u);
     SetAction(self, 0x2c24, 0x5fc8);
     SetAction(self, 0x2c28, 0x5fe0);
     SetAction(self, 0x2c2c, 0x5fb0);
@@ -810,7 +816,7 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     SetAction(self, 0x340c, 0x60a0);
     SetAction(self, 0x34a0, 0x60a0);
     for (const std::int32_t edit : {0x4204, 0x4294, 0x4324}) {
-        CallThis(kSetMaxLength, self + edit, 255u);
+        reinterpret_cast<ui::CEditControl*>(self + edit)->SetMaxLength(255u);
     }
 
     // The game page (0x441050..0x4414e0).
@@ -835,13 +841,13 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     static constexpr std::uint32_t kFilterBits[] = {0, 0, 2, 3, 4, 5, 6, 7, 8};
     for (std::size_t k = 0; k < std::size(kFilters); ++k) {
         const bool checked = ((Field<std::uint32_t>(self, kOptionMask) >> kFilterBits[k]) & 1) != 0;
-        CallThis(kSetChecked, self + kFilters[k], static_cast<std::uint32_t>(checked));
+        reinterpret_cast<ButtonFields*>(self + kFilters[k])->SetChecked(static_cast<std::uint32_t>(checked));
     }
     for (std::size_t k = 0; k < std::size(kFilters); ++k) {
-        CallThis(kSetTooltip, self + kFilters[k], static_cast<std::uint32_t>(0x90102 + k));
+        reinterpret_cast<ui::CControl*>(self + kFilters[k])->SetTooltipTextId(static_cast<std::uint32_t>(0x90102 + k));
     }
-    CallThis(kSetTooltip, self + 0x5228, 0x9010bu);
-    CallThis(kSetTooltip, self + 0x51a8, 0x9010cu);
+    reinterpret_cast<ui::CControl*>(self + 0x5228)->SetTooltipTextId(0x9010bu);
+    reinterpret_cast<ui::CControl*>(self + 0x51a8)->SetTooltipTextId(0x9010cu);
     AddGameColumns(self + 0x46d8);
     Enable(self, 0x46d8);
     SetAction(self, 0x4ccc, 0x5f20);
@@ -857,14 +863,14 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
         std::uint32_t lock[2] = {};  // Win32::CLock
         CallThis(kLockConstruct, Address(lock), CallThis(kGetLock, Ptr(Field<std::uint32_t>(self, kShared))));
         __try {
-            const std::uint32_t manager = Field<std::uint32_t>(Ptr(Field<std::uint32_t>(self, kShared)), kSharedManager);
-            CallThis(kSetOptionMask, Ptr(manager), Field<std::uint32_t>(self, kOptionMask));
+            auto* manager = reinterpret_cast<CLobbyManager*>(Field<std::uint32_t>(Ptr(Field<std::uint32_t>(self, kShared)), kSharedManager));
+            manager->SetOptionMask(Field<std::uint32_t>(self, kOptionMask));
         } __finally {
             if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 134
-                CallThis(kLockDestroy, Address(lock));
+                reinterpret_cast<framework::CLock*>(lock)->Unlock();
             }
         }
-        CallThis(kLockDestroy, Address(lock));
+        reinterpret_cast<framework::CLock*>(lock)->Unlock();
     }
 
     // The private chat page (0x441520..0x44162e).
@@ -874,7 +880,7 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     }
     AddChild(self, kPrivatePage, self + 0x5d48);
     Enable(self, 0x52d0);
-    CallThis(kSetTooltip, self + 0x52d0, 0x9010fu);
+    reinterpret_cast<ui::CControl*>(self + 0x52d0)->SetTooltipTextId(0x9010fu);
     Enable(self, 0x5738);
     for (const std::int32_t action : {0x5c58, 0x5bc4, 0x5cec}) {
         SetAction(self, action, 0x5f50);
@@ -884,7 +890,7 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     // Step 8.
     CallThis(kGetLobbyPair, static_cast<std::uintptr_t>(g_config.address()), static_cast<std::uint32_t>(self + 0x5e54),
              static_cast<std::uint32_t>(self + 0x5e58));
-    CallThis(kFinish, self);
+    reinterpret_cast<CLobbyDialog*>(self)->LoadBanner();
     return self;
 }
 

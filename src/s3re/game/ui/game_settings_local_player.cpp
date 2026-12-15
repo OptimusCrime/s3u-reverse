@@ -89,7 +89,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-String* __fastcall String_AssignTextOrEmpty(String* self, void*, const char* s);
 // msvc6/wstring.cpp
 bool __fastcall WString_Grow(WString* self, void*, std::uint32_t n, std::uint32_t trim);
 }  // namespace s3re::msvc6
@@ -147,7 +146,6 @@ constexpr std::uintptr_t kFirstClan = 0x004a0cd0;
 constexpr std::uintptr_t kResizeClampLength = 0x00438070;  // WCValOrderedVector<CPlayer>::resize
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;
 constexpr std::uintptr_t kIntVectorInsertAt = 0x00428d10;
-constexpr std::uintptr_t kAssignTextOrEmpty = 0x00413d70;  // std::string::assign_cstr_or_empty
 constexpr std::uintptr_t kWStringGrow = 0x004288a0;
 constexpr std::uintptr_t kHostSetupChanged = 0x0049fea0;    // network (not reimplemented)
 constexpr std::uintptr_t kNetPlayerName = 0x005c0f20;       // the net player's name (netPlayer + 0xc)
@@ -429,8 +427,7 @@ void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type) 
         }
         CopyRaceAndParty(self);
         if (type != kType3) {
-            CallThis(S3RE_CALL(kAssignTextOrEmpty, msvc6::String_AssignTextOrEmpty), &self->text18,
-                     reinterpret_cast<std::uintptr_t>(texts::kEmpty.c_str()));
+            self->text18.AssignTextOrEmpty(texts::kEmpty.c_str());
         }
         self->ping_count = 0;
         self->ping_next = 0;

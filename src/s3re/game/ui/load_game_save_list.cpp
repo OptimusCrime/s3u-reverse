@@ -188,7 +188,7 @@ void JoinInto(String* target, String* joined, const String* left, const char* ri
         msvc6::String_FromSubstr(target, nullptr, joined, 0, kAllChars, &allocator);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(msg::kStringDestroy, joined);
+            joined->Destroy();
         }
     }
 }
@@ -225,7 +225,7 @@ std::uint32_t WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy c
         use(&s);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(msg::kStringDestroy, &s);
+            s.Destroy();
         }
     }
     __try {
@@ -264,7 +264,7 @@ void ReadSave(std::uintptr_t self, std::uintptr_t mapFile, const String* folder,
         reinterpret_cast<fileformats::CMapFile*>(mapFile)->Open(&path, kOpenMode);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(msg::kStringDestroy, &path);
+            path.Destroy();
         }
     }
     EraseThenTidy(&path);
@@ -397,13 +397,13 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, v
             }
         } __finally {
             if (AbnormalTermination()) {
-                CallThis(msg::kStringDestroy, &pattern);
+                pattern.Destroy();
             }
         }
         EraseThenTidy(&pattern);  // state 43
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(msg::kStringDestroy, &folder);
+            folder.Destroy();
         }
     }
     return EraseThenTidy(&folder);  // state 44

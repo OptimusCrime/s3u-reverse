@@ -63,14 +63,12 @@ std::int32_t __cdecl Crt_atoi(const char* text);
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/game_setup_apply_teams.cpp
 std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(std::uintptr_t self, void*);
 // ui/game_setup_read_controls.cpp
@@ -93,7 +91,6 @@ using watcom::PtrVector;
 constexpr std::uintptr_t kReadControls = 0x00488ac0;     // CGameSetupDialog::ReadControls
 constexpr std::uintptr_t kApplyTeamSetup = 0x0048a150;   // CGameSetupDialog::ApplyTeamSetup
 constexpr std::uintptr_t kUpdateControls = 0x00488dc0;   // CGameSetupDialog::UpdateControls
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;       // watcom::PtrVector::IndexCheck
 constexpr std::uintptr_t kSprintf = 0x0061f27e;          // sprintf
 constexpr std::uintptr_t kAtoi = 0x0061f39d;             // atoi
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
@@ -136,7 +133,7 @@ constexpr std::size_t kFormatBytes = 0xd0;  // the original's sprintf buffer
 PtrVector* Vector(std::uintptr_t self, std::size_t offset) { return reinterpret_cast<PtrVector*>(self + offset); }
 
 std::uint32_t& At(PtrVector* v, std::int32_t index) {
-    const std::uint32_t i = CallThis(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index), v, index);
+    const std::uint32_t i = v->Index(index);
     return v->data[i];
 }
 
@@ -176,7 +173,7 @@ void StartEmpty(String* s) {
 // message): built, shown, erased and freed with the original's states.
 void ShowText(std::uintptr_t self, std::uint32_t textId, String* value) {
     const char* text = reinterpret_cast<const char*>(
-        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphics), textId, kAnyRace));
+        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphics))->TextAddress(textId, kAnyRace));
     String message;
     StartEmpty(&message);
     __try {

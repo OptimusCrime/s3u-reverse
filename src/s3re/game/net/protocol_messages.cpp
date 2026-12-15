@@ -375,7 +375,7 @@ std::uint32_t __fastcall Lobby_ResetRecord_603ef0(void* self, void* edx);
 namespace {
 
 std::uint32_t BlockSize(void* block) {
-    return Call(kMemoryBlockSize, block);
+    return reinterpret_cast<framework::CMemoryBlock*>(block)->Size();
 }
 
 std::uint8_t* CheckedAt(void* block, std::uint32_t index) {
@@ -408,7 +408,7 @@ std::uint32_t ReadPos(const std::int32_t* offset) {
 }
 
 void ConstructWithId(void* self, MessageId id, std::uint32_t vtable) {
-    Call(kGenericConstructId, self, static_cast<std::uint32_t>(id));
+    static_cast<framework::CLMGeneric*>(self)->Construct(static_cast<std::uint32_t>(id));
     Generic(self)->vtable = vtable;
 }
 
@@ -492,8 +492,8 @@ S3RE_HOOK(0x006027f0, Lobby_CLMGeneric_Write, decltype(&Lobby_CLMGeneric_Write),
 std::uint32_t __fastcall Lobby_CLMGeneric_Write(framework::CLMGeneric* self, void* /*edx*/, const void* p, std::uint32_t n) {
     const std::uint32_t header = Header(self);
     const auto size = static_cast<std::uint16_t>((header >> 16) + n);
-    Call(kSetHeader, self, (header & 0xFFFF) | (static_cast<std::uint32_t>(size) << 16));
-    return Call(kMemoryBlockAppendBytes, &self->block, Address(p), n);
+    self->SetHeader((header & 0xFFFF) | (static_cast<std::uint32_t>(size) << 16));
+    return self->block.AppendBytes(p, n);
 }
 
 S3RE_HOOK(0x00602830, Lobby_CLMGeneric_WriteString, decltype(&Lobby_CLMGeneric_WriteString), Original_Lobby_CLMGeneric_WriteString,
@@ -589,7 +589,7 @@ std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(void* self, void* /*
             }
         }
         if (size != 0) {
-            Call(kMemoryBlockAppendBytes, &Generic(self)->block, Address(data), size);
+            reinterpret_cast<framework::CMemoryBlock*>(&Generic(self)->block)->AppendBytes(data, size);
         }
     }
     return Address(self);
@@ -610,7 +610,7 @@ S3RE_HOOK(0x00601e60, Lobby_CLMGeneric_ScalarDeletingDestructor, This1Fn,
 
 // Purpose: Destroys a protocol message and frees it when asked (`delete`).
 std::uint32_t __fastcall Lobby_CLMGeneric_ScalarDeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
-    Call(kGenericDestroy, self);
+    static_cast<framework::CLMGeneric*>(self)->Destroy();
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -709,7 +709,7 @@ S3RE_HOOK(0x00603b60, Lobby_CLMOpenConnection_Construct, This1Fn, Original_Lobby
 // (id 255, with a dword).
 std::uint32_t __fastcall Lobby_CLMOpenConnection_Construct(void* self, void* /*edx*/, std::uint32_t value) {
     ConstructWithId(self, MessageId::OpenConnection, vtables::kCLMOpenConnection);
-    Call(kWriteDword, self, value);
+    reinterpret_cast<framework::CLMGeneric*>(self)->WriteDword(value);
     return Address(self);
 }
 
@@ -720,7 +720,7 @@ S3RE_HOOK(0x00603bc0, Lobby_CLMAdjustConnectionTimeout_Construct, This1Fn,
 // timeout (id 254, with the new value).
 std::uint32_t __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(void* self, void* /*edx*/, std::uint32_t value) {
     ConstructWithId(self, MessageId::AdjustConnectionTimeout, vtables::kCLMAdjustConnectionTimeout);
-    Call(kWriteDword, self, value);
+    reinterpret_cast<framework::CLMGeneric*>(self)->WriteDword(value);
     return Address(self);
 }
 
@@ -749,7 +749,7 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(void* self, void* /*edx
                                                          std::uint32_t messageId) {
     ConstructBlockStart(self, key);
     if (messageId != 0) {
-        Call(kBlockAppendMessageId, self, messageId);
+        reinterpret_cast<framework::CLMMessageBlock*>(self)->AppendMessageId(messageId);
     }
     return Address(self);
 }
@@ -762,7 +762,7 @@ S3RE_HOOK(0x00601400, Lobby_CLMMessageBlock_ConstructFromBytes, BlockFromBytesFn
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(void* self, void* /*edx*/, std::uint32_t key,
                                                                   const void* p, std::uint32_t n) {
     ConstructBlockStart(self, key);
-    Call(kMemoryBlockAppendBytes, &MessageBlock(self)->block, Address(p), n);
+    reinterpret_cast<framework::CMemoryBlock*>(&MessageBlock(self)->block)->AppendBytes(p, n);
     return Address(self);
 }
 
@@ -772,8 +772,8 @@ S3RE_HOOK(0x006014b0, Lobby_CLMMessageBlock_Destroy, ThisFn, Original_Lobby_CLMM
 // Purpose: Destructor of a block of protocol messages.
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void* /*edx*/) {
     MessageBlock(self)->vtable = vtables::kCLMMessageBlock;
-    Call(kBlockClear, self);
-    return Call(kMemoryBlockDestroy, &MessageBlock(self)->block);
+    static_cast<framework::CLMMessageBlock*>(self)->Clear();
+    return reinterpret_cast<framework::CMemoryBlock*>(&MessageBlock(self)->block)->Destroy();
 }
 
 S3RE_HOOK(0x006013e0, Lobby_CLMMessageBlock_ScalarDeletingDestructor, This1Fn,
@@ -782,7 +782,7 @@ S3RE_HOOK(0x006013e0, Lobby_CLMMessageBlock_ScalarDeletingDestructor, This1Fn,
 // Purpose: Destroys a block of protocol messages and frees it when asked.
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(void* self, void* /*edx*/,
                                                                         std::uint32_t flags) {
-    Call(kBlockDestroy, self);
+    static_cast<framework::CLMMessageBlock*>(self)->Destroy();
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -798,8 +798,8 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock
     if (self != other) {
         CLMMessageBlock* const to = self;
         const CLMMessageBlock* const from = static_cast<const CLMMessageBlock*>(other);
-        Call(kBlockClear, self);
-        Call(kMemoryBlockAssign, &to->block, Address(&from->block));
+        self->Clear();
+        static_cast<framework::CMemoryBlock*>(&to->block)->Assign(Address(&from->block));
         to->key = from->key;
         to->firstSent = from->firstSent;
         to->resendAt = from->resendAt;
@@ -850,7 +850,7 @@ S3RE_HOOK(0x006017f0, Lobby_CLMMessageBlock_AppendMessage, decltype(&Lobby_CLMMe
 // Purpose: Appends a protocol message to a block of messages to send.
 std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(framework::CLMMessageBlock* self, void* /*edx*/, const void* message) {
     CMemoryBlock* const bytes = Data(const_cast<void*>(message));
-    return Call(kMemoryBlockAppend, &self->block, Address(bytes));
+    return self->block.Append(bytes);
 }
 
 S3RE_HOOK(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId, decltype(&Lobby_CLMMessageBlock_AppendMessageId),
@@ -861,8 +861,8 @@ S3RE_HOOK(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId, decltype(&Lobby_CLM
 std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t id) {
     CLMGeneric message;
     Call(kMessageIdConstruct, &message, id);
-    Call(kBlockAppendMessage, self, Address(&message));
-    return Call(kGenericDestroy, &message);
+    self->AppendMessage(&message);
+    return message.Destroy();
 }
 
 S3RE_HOOK(0x00601d70, Lobby_CLMMessageBlock_FirstMessageId, decltype(&Lobby_CLMMessageBlock_FirstMessageId), Original_Lobby_CLMMessageBlock_FirstMessageId,
@@ -872,18 +872,18 @@ S3RE_HOOK(0x00601d70, Lobby_CLMMessageBlock_FirstMessageId, decltype(&Lobby_CLMM
 // (0 if the block doesn't start with one).
 std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(framework::CLMMessageBlock* self, void* /*edx*/) {
     CLMGeneric first;
-    Call(kGenericConstructEmpty, &first);
+    first.ConstructEmpty();
     void* bytes = &self->block;
     const std::uint32_t size = BlockSize(bytes);
     CLMGeneric parsed;
-    Call(kGenericConstructFromData, &parsed, Address(CheckedAt(bytes, 0)), 0, size);
-    Call(kMemoryBlockAssign, &first.block, Address(&parsed.block));
-    Call(kGenericDestroy, &parsed);
+    parsed.ConstructFromData(CheckedAt(bytes, 0), 0, size);
+    static_cast<framework::CMemoryBlock*>(&first.block)->Assign(Address(&parsed.block));
+    parsed.Destroy();
     std::uint32_t id = 0;
     if ((Call(protocol::kGetId, &first) & 0xFF) == static_cast<std::uint32_t>(MessageId::MessageId)) {
         id = Call(kGetMessageId, &first);
     }
-    Call(kGenericDestroy, &first);
+    first.Destroy();
     return id;
 }
 

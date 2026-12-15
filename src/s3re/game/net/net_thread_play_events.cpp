@@ -26,6 +26,7 @@
 //     MinActivePlayerStep + 300.
 //   EH map 0x675e18: the new block deleted when the constructor throws.
 
+#include "watcom/ptr_vector.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
@@ -126,7 +127,7 @@ void InsertSorted(watcom::VectorBase& v, std::uint32_t element) {
             return;
         }
         const std::uint32_t size = v.capacity + v.grow;
-        if (Call(kPtrVectorResize, Address(&v), size) == 0) {
+        if (reinterpret_cast<watcom::PtrVector*>(&v)->Resize(size) == 0) {
             return;
         }
         if (v.length > size) {

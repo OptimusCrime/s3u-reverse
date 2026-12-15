@@ -429,7 +429,6 @@ constexpr std::uint32_t kPlayerVectorGrow = 5;
 constexpr std::uint32_t kPlayerVectorExceptions = 0x6e;
 // CGameNetSession::OnDestroyPlayer 0x5bcad0 (r18-part5)
 constexpr std::uintptr_t kStringAssignChars = 0x004021c0;   // assign(const char*, n)
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;  // assign(const string&, pos, n)
 constexpr std::uintptr_t kStringFromText = 0x00401a10;      // string(const char*, n)
 constexpr std::uintptr_t kPlayerConstructNamed = 0x005c0bb0;  // CPlayer(id, string, string)
 constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
@@ -1773,8 +1772,8 @@ std::uint32_t __fastcall DirectX_CGameNetSession_OnDestroyPlayer(framework::CGam
         String copy{};
         copy.allocator = allocator;
         copy.Tidy(0);
-        Call(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr), &copy, Ptr(&text), 0, kWholeString);
-        Call(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr), &first, Ptr(&copy), 0, msvc6::detail::Npos());
+        copy.AssignSubstr(&text, 0, kWholeString);
+        first.AssignSubstr(&copy, 0, msvc6::detail::Npos());
         copy.Tidy(1);
         text.Tidy(1);
     }
@@ -1933,7 +1932,7 @@ void AssignShortName(msvc6::String* name) {
         Call(S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars), &local,
              static_cast<std::uint32_t>(texts::kConfiguredInternetConnection.address()),
              msvc6::detail::Length(texts::kConfiguredInternetConnection.c_str()));
-        Call(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr), name, Ptr(&local), 0, msvc6::detail::Npos());
+        name->AssignSubstr(&local, 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
             UnwindCall(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &local);

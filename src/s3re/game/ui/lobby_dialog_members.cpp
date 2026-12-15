@@ -44,6 +44,9 @@
 //              (+0xc8, +0x158, +0x1e8), each assign(local, 0, npos) through
 //              0x401d60. EAX unused (the only caller is 0x442fb0).
 
+#include "game/graphics/gfx_layout.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -181,11 +184,12 @@ void CopyEditText(std::uintptr_t edit, String* result) {
 std::uint32_t __fastcall CLogonStatusDialog_Close(std::uintptr_t self, void*, std::uint32_t command) {
     namespace ls = logon_status;
     Field<std::int32_t>(self, ls::kUnkCC) = -1;
-    CallThis(callee::kDisconnect, Field<std::uintptr_t>(self, ls::kSharedData));
+    reinterpret_cast<MenuSharedData*>(Field<std::uintptr_t>(self, ls::kSharedData))->DisconnectFromLobby();
     GameDebugLog(texts::kSurvived);
-    CallThis(callee::kPostCommand, VirtualBase(self, ls::kVbPtr), command, 0u);
-    const auto text = reinterpret_cast<const char*>(
-        CallThis(callee::kTextAddress, Field<std::uintptr_t>(self, ls::kGraphics), ls::kClosedTextId, 0xffffffffu));
+    reinterpret_cast<ui::CScreenElement*>(VirtualBase(self, ls::kVbPtr))->PostCommand(command, 0u);
+    const auto text =
+        reinterpret_cast<const char*>(reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, ls::kGraphics))
+                                          ->TextAddress(ls::kClosedTextId, 0xffffffffu));
     String argument;
     argument.allocator = 0;  // uninitialized stack in the original; never read
     msvc6::detail::Clear(&argument);
@@ -208,7 +212,8 @@ std::uint32_t __fastcall CLogonStatusDialog_RunDownloadDialog(std::uintptr_t sel
         S3RE_CALL(callee::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
                                                                      ls::kOutOfMemoryLine);
     }
-    const std::uint32_t result = CallThis(callee::kRunModal, Field<std::uintptr_t>(self, ls::kDrawThread), dialog);
+    const std::uint32_t result =
+        reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, ls::kDrawThread))->RunModalDialog(dialog);
     CallThis(callee::kClose, self, result == ls::kModalResult2 ? ls::kCommandAfterResult2 : ls::kCommandOtherwise);
     if (dialog != 0) {
         const std::uintptr_t base = VirtualBase(dialog, ls::kVbPtr);

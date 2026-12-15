@@ -27,6 +27,9 @@
 // byte is never read, so ours uses 0 (docs/reimplementation_notes.md,
 // allocator bytes (b)); the tests record the text without it.
 
+#include "game/framework/framework_layout.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
@@ -120,11 +123,11 @@ void ChangeStateWithEmptyText(std::uintptr_t self, std::uint32_t state) {
     text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
     msvc6::String_Tidy(&text, nullptr, 0);
     alignas(4) std::uint8_t group[zb::kGroupBytes];
-    const std::uint32_t constructed = CallThis(zb::kGroupConstruct, Address(group));
-    CallThis(zb::kChangeState,
-             Field<std::uintptr_t>(Field<std::uintptr_t>(self, zb::kSharedData), zb::kSharedManager), state,
-             constructed, Address(&text));
-    CallThis(zb::kGroupDestroy, Address(group));
+    const std::uint32_t constructed = reinterpret_cast<lobby::Group*>(group)->Construct();
+    reinterpret_cast<CLobbyManager*>(
+        Field<std::uintptr_t>(Field<std::uintptr_t>(self, zb::kSharedData), zb::kSharedManager))
+        ->ChangeState(state, constructed, Address(&text));
+    reinterpret_cast<lobby::Group*>(group)->Destroy();
     // 0x4426a1..0x4426eb: the inlined split of a shared buffer.
     const std::uint32_t npos = g_stringNpos.get();
     if (text.ptr != nullptr) {
@@ -165,16 +168,16 @@ std::uint32_t __fastcall LobbyDialog_OnZoneButton(std::uintptr_t self, void*, st
         }
         ChangeStateWithEmptyText(self, state);
         if (state == zb::kStateGameList) {
-            CallThis(zb::kSetOptionMask,
-                     Field<std::uintptr_t>(Field<std::uintptr_t>(self, zb::kSharedData), zb::kSharedManager),
-                     Field<std::uint32_t>(self, zb::kOptionMask));
+            reinterpret_cast<CLobbyManager*>(
+                Field<std::uintptr_t>(Field<std::uintptr_t>(self, zb::kSharedData), zb::kSharedManager))
+                ->SetOptionMask(Field<std::uint32_t>(self, zb::kOptionMask));
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            CallThis(zb::kLockDestroy, Address(lock));
+            reinterpret_cast<framework::CLock*>(lock)->Unlock();
         }
     }
-    return CallThis(zb::kLockDestroy, Address(lock));
+    return reinterpret_cast<framework::CLock*>(lock)->Unlock();
 }
 
 using ZoneButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t button);
@@ -188,10 +191,10 @@ std::uint32_t __fastcall LobbyDialog_OnLeaveButton(std::uintptr_t self, void*, s
         ChangeStateWithEmptyText(self, zb::kStateLeave);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            CallThis(zb::kLockDestroy, Address(lock));
+            reinterpret_cast<framework::CLock*>(lock)->Unlock();
         }
     }
-    return CallThis(zb::kLockDestroy, Address(lock));
+    return reinterpret_cast<framework::CLock*>(lock)->Unlock();
 }
 
 S3RE_HOOK(0x004427e0, LobbyDialog_OnLeaveButton, ZoneButtonFn, Original_LobbyDialog_OnLeaveButton,

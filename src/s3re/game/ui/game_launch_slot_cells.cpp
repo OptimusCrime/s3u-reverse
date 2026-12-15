@@ -89,26 +89,19 @@ void __fastcall DirkPlayer_Destruct(void* self, void*);
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/lobby_group.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_Byte60(DirkPlayer* self, void*);
 // ui/game_launch_player_row.cpp
 std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, std::uint32_t row);
 // ui/game_settings.cpp
 msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result);
 // ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
-std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);
-std::uint32_t __fastcall GameSettings_TeamCount(GameSettings* self, void*);
 std::uint8_t __fastcall GameSettings_GoodsObjective(const GameSettings* self, void*);
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);
 // ui/game_settings_counts.cpp
-std::uint32_t __fastcall GameSettings_ComputerPlayerCount(GameSettings* self, void*);
-std::uint32_t __fastcall GameSettings_HumanPlayerCount(GameSettings* self, void*);
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void*, const DirkPlayer* from);
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
@@ -258,7 +251,7 @@ struct MessageStyle {
 std::uint32_t ShowTextMessage(std::uintptr_t self, Frame& frame, volatile int& state, std::uint32_t textId,
                               std::uint32_t buttons, int first, const MessageStyle& style) {
     const std::uint32_t text =
-        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData), textId, kAnyVariant);
+        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))->TextAddress(textId, kAnyVariant);
     frame.text.allocator = 0;
     msvc6::String_Tidy(&frame.text, nullptr, 0);
     state = first;
@@ -316,7 +309,7 @@ bool Begin(std::uintptr_t self, Frame& frame, volatile int& state, bool& inLobby
     reinterpret_cast<lobby::Group*>(frame.group)->Construct();
     state = 0;
     if (static_cast<std::uint8_t>(
-            CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), g_gameSettings.address())) == 0) {
+            g_gameSettings.get().FirstSetupHasParty()) == 0) {
         return false;
     }
     frame.lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), SharedData(self)))));
@@ -349,7 +342,7 @@ bool CopySetup(std::uintptr_t self, Frame& frame, volatile int& state, std::uint
     CallThis(S3RE_CALL(kSetupCopy, DirkPlayer_CopyConstruct), frame.local, setup);
     state = 3;
     const std::uint32_t local =
-        CallThis(S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId), g_gameSettings.address());
+        g_gameSettings.get().LocalPlayerId();
     return CallThis(S3RE_CALL(kSetupPlayerId, GetMemberDword10), frame.local) == local;
 }
 
@@ -364,11 +357,11 @@ void UpdateLobby(std::uintptr_t self, Frame& frame, volatile int& state, bool in
         const std::uint32_t map = CallThis(S3RE_CALL(kMapName, GameSettings_MapName), g_gameSettings.address(), name);
         state = lockState + 1;
         const std::uint32_t ladder = CallThis(S3RE_CALL(kOption2A, GameSettings_Option2A), g_gameSettings.address());
-        const std::uint32_t teams = CallThis(S3RE_CALL(kTeamCount, GameSettings_TeamCount), g_gameSettings.address());
+        const std::uint32_t teams = g_gameSettings.get().TeamCount();
         const std::uint32_t computers =
-            CallThis(S3RE_CALL(kComputerCount, GameSettings_ComputerPlayerCount), g_gameSettings.address());
+            g_gameSettings.get().ComputerPlayerCount();
         const std::uint32_t humans =
-            CallThis(S3RE_CALL(kHumanCount, GameSettings_HumanPlayerCount), g_gameSettings.address());
+            g_gameSettings.get().HumanPlayerCount();
         reinterpret_cast<CLobbyManager*>(Field(SharedData(self), kSharedLobbyManager))
             ->UpdateGameGroup(map, humans, computers, teams, ladder);
         state = lockState + 2;
@@ -425,8 +418,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(std::uintptr_t sel
                         SetPlayerType(self, row, kTypeComputer);
                     }
                 } else if (CallThis(S3RE_CALL(kSetupType, GetMemberDword5C), frame.local) == kTypeComputer) {
-                    if (static_cast<std::uint8_t>(CallThis(S3RE_CALL(kSetupByte60, DirkPlayer_Byte60), frame.local)) ==
-                        0) {
+                    if (static_cast<std::uint8_t>(reinterpret_cast<DirkPlayer*>(frame.local)->Byte60()) == 0) {
                         SetPlayerType(self, row, kTypeOpen);
                     }
                 } else if (CallThis(S3RE_CALL(kSetupType, GetMemberDword5C), frame.local) == kTypeHuman) {

@@ -39,6 +39,9 @@
 // address (ours 0; never read); the EH unwinding (funcinfo 0x634a99,
 // states 0..0x1f) of a throwing callee is not mirrored.
 
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/controls_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -152,8 +155,9 @@ std::uintptr_t Element(std::uintptr_t self, std::int32_t offset) {
 // 0x43db92..0x43e013 (per caption): the text in a local string (allocator
 // byte `allocator`), the caption built from it, the local destroyed.
 void ConstructCaption(std::uintptr_t self, int k, std::uint8_t allocator, Rect* local) {
-    const auto text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
-        CallThis(cgd::kTextAddress, Field<std::uintptr_t>(self, cgd::kGraphics), cgd::kCaptionIds[k], cgd::kAllChars)));
+    const auto text = reinterpret_cast<const char*>(
+        static_cast<std::uintptr_t>(reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, cgd::kGraphics))
+                                        ->TextAddress(cgd::kCaptionIds[k], cgd::kAllChars)));
     String caption;
     caption.allocator = allocator;
     msvc6::String_Tidy(&caption, nullptr, 0);
@@ -191,11 +195,12 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void
     if (mostDerived != 0) {
         Field<std::uint32_t>(self, cgd::kElementVbPtr) = vbtables::kCCreateGroupDialog;
         Field<std::uint32_t>(self, cgd::kGroupVbPtr) = vbtables::kCCreateGroupDialog_group;
-        CallThis(cgd::kElementConstruct, self + cgd::kElement);
+        reinterpret_cast<ui::CScreenElement*>(self + cgd::kElement)->Construct();
     }
     // 0x43d9f5..0x43da45: the dialog base with its background.
     std::uint32_t background = 0;  // the original's: the mostDerived argument's slot
-    const std::uint32_t image = CallThis(cgd::kGuiImage, graphics, Address(&background), cgd::kBackground);
+    const std::uint32_t image =
+        reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), cgd::kBackground);
     Rect local{};
     const Rect dialogRect = Scaled(self, &local, 50, 40, 150, 90);
     S3RE_CALL_AS(cgd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, dialogRect,
@@ -250,7 +255,7 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void
 
     // 0x43e152..0x43e1c4: the edits' lengths and slot 6.
     for (int k = 0; k < 3; ++k) {
-        CallThis(cgd::kSetMaxLength, self + cgd::kEdits[k], cgd::kMaxLengths[k]);
+        reinterpret_cast<ui::CEditControl*>(self + cgd::kEdits[k])->SetMaxLength(cgd::kMaxLengths[k]);
         const std::uintptr_t element = Element(self, cgd::kEdits[k]);
         const auto* vtable = reinterpret_cast<const std::uint32_t*>(Field<std::uintptr_t>(element, 0));
         reinterpret_cast<std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t)>(
@@ -258,16 +263,16 @@ std::uintptr_t __fastcall CCreateGroupDialog_Construct(std::uintptr_t self, void
     }
 
     // 0x43e1c7..0x43e29c: the children, the default and cancel buttons.
-    const std::uintptr_t group = self + cgd::kGroupPart;
-    CallThis(cgd::kAddChild, group, Element(self, cgd::kEdits[0]));
-    CallThis(cgd::kAddChild, group, Element(self, cgd::kEdits[1]));
-    CallThis(cgd::kAddChild, group, self + cgd::kCaptions[0]);
-    CallThis(cgd::kAddChild, group, self + cgd::kCaptions[1]);
+    auto* group = reinterpret_cast<ui::CScreenGroup*>(self + cgd::kGroupPart);
+    group->AddChild(Element(self, cgd::kEdits[0]));
+    group->AddChild(Element(self, cgd::kEdits[1]));
+    group->AddChild(self + cgd::kCaptions[0]);
+    group->AddChild(self + cgd::kCaptions[1]);
     for (const std::int32_t button : cgd::kButtons) {
-        CallThis(cgd::kAddChild, group, Element(self, button));
+        group->AddChild(Element(self, button));
     }
-    CallThis(cgd::kSetDefaultButton, self, self + cgd::kButtons[0]);
-    CallThis(cgd::kSetCancelButton, self, self + cgd::kButtons[1]);
+    reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + cgd::kButtons[0]);
+    reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + cgd::kButtons[1]);
     return self;
 }
 

@@ -504,7 +504,7 @@ void Command::SendCommand() {
     c_.Push(kMessageUnwind, message);
     Call(kSendMessage, session_->connection, session_->connectionArg, made, kSendServer);
     c_.Pop();
-    Call(kMessageDestroy, message);
+    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }
 
 void Command::Run() {
@@ -553,18 +553,18 @@ std::uint32_t __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* fr
     Guarded(c, [&] {
         Call(kLockConstruct, lock, session->lock);
         c.Push(kLockDestroy, lock);
-        Call(kGroupDefault, local);
+        reinterpret_cast<lobby::Group*>(local)->Construct();
         c.Push(kGroupDestroy, local);
-        Call(kStringDefault, name, Address(frame + kByte6b));
+        name->Default(frame + kByte6b);
         c.Push(kStringDestroy, name);
         Command command(c, frame, session, group, text);
         command.Run();
         c.Pop();
-        Call(kStringDestroy, name);
+        name->Destroy();
         c.Pop();
         Call(kGroupDestroy, local);
         c.Pop();
-        eax = Call(kLockDestroy, lock);
+        eax = reinterpret_cast<framework::CLock*>(lock)->Unlock();
     });
     return eax;
 }

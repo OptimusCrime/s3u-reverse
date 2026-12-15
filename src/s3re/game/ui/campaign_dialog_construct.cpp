@@ -85,14 +85,9 @@ std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self,
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config.cpp
-msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, msvc6::String* out, std::uint32_t index);
-std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*, std::int32_t kind);
-std::uint32_t __fastcall GameConfig_CampaignMissionCD(GameConfig*, void*, std::int32_t mission);
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_Dword28(const GameConfig* self, void*);
 // framework/game_config_members.cpp
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/briefing_audio.cpp
 void __stdcall Menus_PlayBriefingAudio(const msvc6::String* file);
 // ui/controls.cpp
@@ -327,8 +322,8 @@ void FillView(Builder& b, std::size_t view, std::uint32_t text, int firstState, 
 // variant, the others with any variant.
 std::uint32_t MissionText(std::uintptr_t self, std::uint32_t textId, bool middle) {
     const std::uint32_t variant =
-        middle ? CallThis(S3RE_CALL(kConfigDword28, GameConfig_Dword28), g_config.address()) : kAnyVariant;
-    return CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData), textId, variant);
+        middle ? g_config.get().Dword28() : kAnyVariant;
+    return reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))->TextAddress(textId, variant);
 }
 
 bool HasPath(const String* path) {
@@ -453,7 +448,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
             const std::int32_t current = Int(self, kMission);
             if (current >= 0 && current < kGroupSize) {
                 const std::uint32_t cd =
-                    CallThis(S3RE_CALL(kMissionCD, GameConfig_CampaignMissionCD), g_config.address(), current);
+                    g_config.get().CampaignMissionCD(current);
                 const auto* path = reinterpret_cast<const String*>(CallThis(
                     S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), Field(self, kDrawThread), &frame.chars, cd, 1));
                 state = 27;
@@ -463,12 +458,12 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
                 state = 6;
                 msvc6::String_Tidy(&frame.chars, nullptr, 1);
                 if (haveCD) {
-                    const std::uint32_t kind = CallThis(S3RE_CALL(kMissionCD, GameConfig_CampaignMissionCD),
-                                                        g_config.address(), Int(self, kMission));
-                    const std::uint32_t index =
-                        CallThis(S3RE_CALL(kPathIndex, GameConfig_PathIndexForFileKind), g_config.address(), kind);
-                    const auto* folder = reinterpret_cast<const String*>(CallThis(
-                        S3RE_CALL(kPathString, GameConfig_PathString), g_config.address(), &frame.chars, index));
+                    const std::uint32_t kind =
+                        g_config.get().CampaignMissionCD(Int(self, kMission));
+                    const std::uint32_t index = static_cast<std::uint32_t>(
+                        g_config.get().PathIndexForFileKind(kind));
+                    const auto* folder = reinterpret_cast<const String*>(
+                        g_config.get().PathString(&frame.chars, index));
                     state = 29;
                     using ConcatFn = String*(__fastcall*)(String*, const String*, std::uint32_t);
                     const String* file = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
@@ -490,7 +485,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
             const std::int32_t current = Int(self, kMission);
             if (current >= 2 * kGroupSize && current < 3 * kGroupSize) {
                 const std::uint32_t cd =
-                    CallThis(S3RE_CALL(kMissionCD, GameConfig_CampaignMissionCD), g_config.address(), current);
+                    g_config.get().CampaignMissionCD(current);
                 const auto* path = reinterpret_cast<const String*>(CallThis(
                     S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), Field(self, kDrawThread), &frame.chars, cd, 1));
                 state = 33;
@@ -500,12 +495,12 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
                 state = 6;
                 TidyInline(&frame.chars);
                 if (haveCD) {
-                    const std::uint32_t kind = CallThis(S3RE_CALL(kMissionCD, GameConfig_CampaignMissionCD),
-                                                        g_config.address(), Int(self, kMission));
-                    const std::uint32_t index =
-                        CallThis(S3RE_CALL(kPathIndex, GameConfig_PathIndexForFileKind), g_config.address(), kind);
-                    const auto* folder = reinterpret_cast<const String*>(CallThis(
-                        S3RE_CALL(kPathString, GameConfig_PathString), g_config.address(), &frame.text, index));
+                    const std::uint32_t kind =
+                        g_config.get().CampaignMissionCD(Int(self, kMission));
+                    const std::uint32_t index = static_cast<std::uint32_t>(
+                        g_config.get().PathIndexForFileKind(kind));
+                    const auto* folder = reinterpret_cast<const String*>(
+                        g_config.get().PathString(&frame.text, index));
                     state = 35;
                     using ConcatFn = String*(__fastcall*)(String*, const String*, std::uint32_t);
                     const String* file = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(

@@ -86,8 +86,6 @@
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_manager_members.cpp
-std::uint32_t __fastcall CLobbyManager_CanStartGame(CLobbyManager* self, void*);
-std::uint32_t __fastcall CLobbyManager_CanToggleGameFlag(CLobbyManager* self, void*);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -99,7 +97,6 @@ String* __fastcall String_ConcatChars(String* self, const String* left, const ch
 String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
@@ -118,7 +115,6 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/game_launch_lobby_check.cpp
@@ -126,15 +122,9 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
 // ui/game_launch_player_list.cpp
 std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self, void*);
 // ui/game_settings.cpp
-msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result);
-std::uint32_t __fastcall GameSettings_NgoTimeout(const GameSettings* self, void*);
-std::uint32_t __fastcall GameSettings_RandomMapSize(const GameSettings* self, void*);
-std::uint32_t __fastcall GameSettings_RandomMapSymmetry(const GameSettings* self, void*);
-std::uint32_t __fastcall GameSettings_StartGoods(const GameSettings* self, void*);
 // ui/game_settings_access.cpp
 std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const GameSettings* self, void*);
 // ui/game_settings_load.cpp
-std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);
 // ui/menu_dialog_members.cpp
 std::uint32_t __fastcall GameLaunchDialog_OnCancel(std::uintptr_t self, void*, std::uint32_t);
 // ui/menu_thread_members.cpp
@@ -176,7 +166,6 @@ constexpr std::uintptr_t kSprintf = 0x0061f27e;               // sprintf (cdecl)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;       // Win32::ThrowWin32Error (fastcall)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (fastcall)
 constexpr std::uintptr_t kStringTidy = 0x00402170;            // std::string::_Tidy(built)
-constexpr std::uintptr_t kCompareText = 0x0040a0e0;           // std::string::compare(const char*)
 constexpr std::uintptr_t kConcatChars = 0x00401c70;           // string + const char* (fastcall)
 constexpr std::uintptr_t kConcatChars2 = 0x00437480;          // its twin in GameParams.cpp's unit
 constexpr std::uintptr_t kConcatString = 0x004077f0;          // string + string (fastcall)
@@ -248,13 +237,13 @@ constexpr std::size_t kLabelBufferSize = 2048;  // the original's frame buffer (
 constexpr std::size_t kNumberBufferSize = 112;
 
 
-std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.address()); }
+GameSettings* Settings() { return &g_gameSettings.get(); }
 std::uint32_t Shared(std::uintptr_t self) { return Field(self, kSharedData); }
-bool SettingSet(std::uintptr_t getter) { return (CallThis(getter, Settings()) & 0xff) != 0; }
+bool SettingSet(std::uintptr_t getter) { return (CallThis(getter, reinterpret_cast<std::uintptr_t>(Settings())) & 0xff) != 0; }
 
 const char* TextOf(std::uintptr_t self, std::uint32_t id) {
     return reinterpret_cast<const char*>(
-        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphics), id, kAnyVariant));
+        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphics))->TextAddress(id, kAnyVariant));
 }
 
 void Lock(std::uintptr_t self, framework::CLock* lock) {
@@ -323,19 +312,16 @@ struct NetStatus {
 // The host of a lobby game sees the game flag toggle and the start button
 // only while the lobby manager allows them.
 void ShowHostButtons(std::uintptr_t self) {
-    if ((CallThis(S3RE_CALL(kIsHost, GameSettings_IsHost), Settings()) & 0xff) == 0 ||
-        Byte(Shared(self), kSharedLobbyGame) == 0) {
+    if ((Settings()->IsHost() & 0xff) == 0 || Byte(Shared(self), kSharedLobbyGame) == 0) {
         return;
     }
     const std::uintptr_t toggle = ElementOf(self, kToggleControl);
-    const std::uint32_t canToggle = CallThis(S3RE_CALL(kCanToggleGameFlag, game::ui::CLobbyManager_CanToggleGameFlag),
-                                             Field(Shared(self), kSharedLobbyManager)) &
-                                    0xff;
+    const std::uint32_t canToggle =
+        reinterpret_cast<CLobbyManager*>(Field(Shared(self), kSharedLobbyManager))->CanToggleGameFlag() & 0xff;
     reinterpret_cast<ui::CScreenGroup*>(self + kGroup)->ShowChild(canToggle, toggle);
     const std::uintptr_t start = ElementOf(self, kStartControl);
-    const std::uint32_t canStart = CallThis(S3RE_CALL(kCanStartGame, game::ui::CLobbyManager_CanStartGame),
-                                            Field(Shared(self), kSharedLobbyManager)) &
-                                   0xff;
+    const std::uint32_t canStart =
+        reinterpret_cast<CLobbyManager*>(Field(Shared(self), kSharedLobbyManager))->CanStartGame() & 0xff;
     reinterpret_cast<ui::CScreenGroup*>(self + kGroup)->ShowChild(canStart, start);
 }
 
@@ -456,11 +442,11 @@ void AcknowledgeError(std::uintptr_t self) {
 void ShowRandomMapLabel(std::uintptr_t self) {
     String map{};
     const auto* name =
-        reinterpret_cast<const String*>(CallThis(S3RE_CALL(kMapName, GameSettings_MapName), Settings(), &map));
+        reinterpret_cast<const String*>(Settings()->MapName(&map));
     const char* chars = name->ptr != nullptr ? name->ptr : &g_stringNullBuffer.get()[0];
-    const std::uint32_t symmetry = CallThis(S3RE_CALL(kRandomMapSymmetry, GameSettings_RandomMapSymmetry), Settings());
+    const std::uint32_t symmetry = Settings()->RandomMapSymmetry();
     const char* symmetryText = TextOf(self, (&g_randomMapSymmetryTexts.get()[0])[symmetry]);
-    const std::uint32_t size = CallThis(S3RE_CALL(kRandomMapSize, GameSettings_RandomMapSize), Settings());
+    const std::uint32_t size = Settings()->RandomMapSize();
     const char* title = TextOf(self, kTextMap);
     char buffer[kLabelBufferSize];
     CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kRandomMapLabelFormat.c_str(), title, chars, size,
@@ -479,7 +465,7 @@ void ShowNamedMapLabel(std::uintptr_t self) {
     String joined{};
     String argument{};
     const auto* name =
-        reinterpret_cast<const String*>(CallThis(S3RE_CALL(kMapName, GameSettings_MapName), Settings(), &map));
+        reinterpret_cast<const String*>(Settings()->MapName(&map));
     title.FromChars(TextOf(self, kTextMap), kAll);
     const String* left = S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &title, texts::kSpace.c_str());
     const String* text = S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&joined, left, name);
@@ -494,9 +480,9 @@ void ShowNamedMapLabel(std::uintptr_t self) {
 void ShowMapLabel(std::uintptr_t self) {
     String map{};
     const auto* name =
-        reinterpret_cast<const String*>(CallThis(S3RE_CALL(kMapName, GameSettings_MapName), Settings(), &map));
+        reinterpret_cast<const String*>(Settings()->MapName(&map));
     const bool random =
-        CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), name, texts::kRandomMapPath.c_str()) == 0;
+        static_cast<std::uint32_t>(name->CompareText(texts::kRandomMapPath.c_str())) == 0;
     EraseAndFree(&map);
     if (random) {
         ShowRandomMapLabel(self);
@@ -532,7 +518,7 @@ void ShowTitledLabel(std::uintptr_t self, std::size_t control, std::uint32_t tit
 
 // 0x48f02a: the start goods.
 void ShowGoodsLabel(std::uintptr_t self) {
-    const std::uint32_t goods = CallThis(S3RE_CALL(kStartGoods, GameSettings_StartGoods), Settings());
+    const std::uint32_t goods = Settings()->StartGoods();
     if (goods >= sizeof(kGoodsTexts) / sizeof(kGoodsTexts[0])) {
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
             texts::kInvalidResourceType.c_str(), texts::kNetdialogsFile.c_str(), kInvalidGoodsLine);
@@ -545,7 +531,7 @@ void ShowGoodsLabel(std::uintptr_t self) {
 void ShowTimedObjectiveLabel(std::uintptr_t self) {
     char minutes[kNumberBufferSize];
     CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), minutes, texts::kIntFormat.c_str(),
-              CallThis(S3RE_CALL(kNgoTimeout, GameSettings_NgoTimeout), Settings()));
+              Settings()->NgoTimeout());
     String title{};
     String spaced{};
     String joined{};
@@ -602,7 +588,9 @@ std::uint32_t __fastcall CGameLaunchDialog_OnIdle(std::uintptr_t self, void*, st
     CallThis(S3RE_CALL(kCheckLobbyConnection, CGameLaunchDialog_CheckLobbyConnection), self);
     const std::uintptr_t amazons = ElementOf(self, kAmazonsControl);
     reinterpret_cast<ui::CScreenGroup*>(self + kGroup)
-        ->ShowChild(CallThis(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons), Settings()) & 0xff,
+        ->ShowChild(CallThis(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons),
+                             reinterpret_cast<std::uintptr_t>(Settings())) &
+                        0xff,
                     amazons);
 
     bool refresh = true;

@@ -37,6 +37,8 @@
 // are an uninitialized byte of the original's frame ([esp+0xf]); ours
 // stores 0. The byte is never read (MSVC 6 std::string's empty allocator).
 
+#include "game/framework/netsession_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -134,7 +136,8 @@ S3RE_HOOK(0x00470170, CNetSession_CloseSession, decltype(&CNetSession_CloseSessi
 // Purpose: builds the game's network session object (the DirectPlay
 // session with the game's GUID, its player names and the sync table).
 std::uint32_t __fastcall CNetSession_Construct(net::NetSession* self, void*) {
-    Call1(kGameNetSessionConstruct, reinterpret_cast<std::uintptr_t>(self), static_cast<std::uint32_t>(g_applicationGuid.address()));
+    reinterpret_cast<framework::CGameNetSession*>(self)->Construct(
+        static_cast<std::uint32_t>(g_applicationGuid.address()));
     ResetPlayerFields(self);
     MakeEmpty(&self->long_name);
     MakeEmpty(&self->short_name);
@@ -173,7 +176,7 @@ std::uint32_t __fastcall CNetSession_Destroy(net::NetSession* self, void*) {
     msvc6::String_Tidy(&self->short_name, nullptr, 1);
     EraseAll(&self->long_name);
     msvc6::detail::TidyFreeReturningEax(&self->long_name);
-    return Call0(kGameNetSessionDestruct, reinterpret_cast<std::uintptr_t>(self));
+    return reinterpret_cast<framework::CGameNetSession*>(self)->Destroy();
 }
 
 // Purpose: closes the network session when a multiplayer game is left:
@@ -200,7 +203,7 @@ int CatchDirectPlay(const EXCEPTION_RECORD* record, void** caught) {
 void CloseDirectPlay(net::NetSession* self) {
     void* caught = nullptr;
     __try {
-        Call0(kDPClose, reinterpret_cast<std::uintptr_t>(self));
+        reinterpret_cast<framework::CGameNetSession*>(self)->DPClose();
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
@@ -209,7 +212,7 @@ void CloseDirectPlay(net::NetSession* self) {
 // CloseSession's work under the lock.
 void CloseUnderLock(net::NetSession* self) {
     GameDebugLog(texts::kNetCloseSession);
-    Call0(kSettingsReset, g_gameSettings.address());
+    g_gameSettings.get().Reset();
     ResetPlayerFields(self);
     Call0(kSkipListClear, reinterpret_cast<std::uintptr_t>(&self->sync_list));
     CloseDirectPlay(self);

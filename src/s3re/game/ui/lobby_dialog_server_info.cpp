@@ -28,6 +28,7 @@
 // Known differences (uninitialized stack data): the strings' allocator
 // bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636894).
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "msvc6/string.h"
 #include "game/globals.h"
@@ -141,7 +142,8 @@ void SetCells(std::uintptr_t self, const ServerInfoArgs& a) {
         // every "-") with string(allocator).
         String text;
         BuildText(&text, buffer, known && k < 4 ? EmptyStart::kTidy : EmptyStart::kDefault, TextTemp::kConstruct);
-        CallThis(si::kSetCellText, self + si::kListView, si::kCells[k].line, si::kCells[k].column, Addr(&text));
+        reinterpret_cast<ui::CListView*>(self + si::kListView)
+            ->SetCellText(si::kCells[k].line, si::kCells[k].column, &text);
         EraseAndTidy(&text);
     }
 }
@@ -149,7 +151,7 @@ void SetCells(std::uintptr_t self, const ServerInfoArgs& a) {
 void ShowMessageOfTheDay(std::uintptr_t self, ServerInfoArgs& a) {
     const std::uintptr_t view = self + si::kTextView;
     const std::uintptr_t lines = Addr(a.lines);
-    CallThis(si::kClear, view);
+    reinterpret_cast<ui::CTextView*>(view)->Clear();
     const bool emptyTitle =
         (S3RE_CALL(si::kEqualsText, msvc6::String_EqualsText)(a.title, texts::kEmpty.c_str()) & 0xff) != 0;
     if (emptyTitle && Field<Dword>(lines, si::kVectorCount) == 0) {
@@ -168,7 +170,7 @@ void ShowMessageOfTheDay(std::uintptr_t self, ServerInfoArgs& a) {
         const Dword index = CallThis(si::kIndexCheck, lines, i);
         CallThis(si::kAppendLine, view, index * si::kLineBytes + Field<Dword>(lines, si::kVectorData), 1);
     }
-    CallThis(si::kScrollTo, view, 0);
+    reinterpret_cast<ui::CTextView*>(view)->ScrollTo(0);
 }
 
 const char* TextOrEmpty(const char* text) { return text != nullptr ? text : reinterpret_cast<const char*>(g_stringNullBuffer.get()); }
@@ -212,10 +214,10 @@ S3RE_HOOK(0x00448d20, CLobbyDialog_ShowServerInfo, ShowServerInfoFn, Original_CL
 std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void*, ServerInfoArgs args) {
     SetCells(reinterpret_cast<std::uintptr_t>(self), args);
     if ((args.received & 0xff) == 0) {
-        CallThis(si::kClear, reinterpret_cast<std::uintptr_t>(self) + si::kTextView);
+        self->message_view.Clear();
         String loading;
         BuildText(&loading, texts::kLoadingMessage.c_str(), EmptyStart::kDefault, TextTemp::kConstruct);
-        CallThis(si::kAppendLine, reinterpret_cast<std::uintptr_t>(self) + si::kTextView, Addr(&loading), 1);
+        self->message_view.AppendLine(&loading, 1);
         Destroy(&loading);
     } else if ((args.showMotd & 0xff) != 0) {
         ShowMessageOfTheDay(reinterpret_cast<std::uintptr_t>(self), args);

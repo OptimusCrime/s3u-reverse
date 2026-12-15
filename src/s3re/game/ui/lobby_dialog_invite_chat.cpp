@@ -25,6 +25,9 @@
 // bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635e0b), but
 // for ~CLock of the shared data's lock (struct Lock's destructor).
 
+#include "game/framework/framework_layout.h"
+#include "game/ui/lobby_manager_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
@@ -77,11 +80,11 @@ struct Lock {
     }
     void Release() {
         held = false;
-        CallThis(pc::kLockDestroy, Addr(bytes));
+        reinterpret_cast<framework::CLock*>(bytes)->Unlock();
     }
     ~Lock() {
         if (held) {  // ~CLock on the unwind, as the original's EH states 1 and 14
-            CallThis(pc::kLockDestroy, Addr(bytes));
+            reinterpret_cast<framework::CLock*>(bytes)->Unlock();
         }
     }
     Lock(const Lock&) = delete;
@@ -91,7 +94,7 @@ struct Lock {
 void ShowBox(std::uintptr_t self, const char* text, TextTemp temp, Dword kind) {
     String message;
     BuildText(&message, text, EmptyStart::kTidy, temp);
-    CallThis(pc::kShowMessageBox, Field<Dword>(self, pc::kMenuThread), Addr(&message), kind);
+    reinterpret_cast<menus::CDrawThread*>(Field<Dword>(self, pc::kMenuThread))->ShowMessageBox(Addr(&message), kind);
     EraseAndTidy(&message);
 }
 
@@ -109,8 +112,9 @@ void StartChat(std::uintptr_t self, Dword selected) {
     alignas(4) std::uint8_t player[pc::kPlayerBytes];
     CallThis(pc::kPlayerWithId, Addr(player), Field<Dword>(self, pc::kSelectedPlayer));
     alignas(4) std::uint8_t group[kGroupBytes];
-    const Dword got = CallThis(pc::kGetStateGroup, Field<Dword>(Field<Dword>(self, pc::kSharedData), pc::kSharedManager),
-                               Addr(group), 0);
+    const Dword got =
+        reinterpret_cast<CLobbyManager*>(Field<Dword>(Field<Dword>(self, pc::kSharedData), pc::kSharedManager))
+            ->GetStateGroup(Addr(group), 0);
     CallThis(pc::kOpenPrivateChat, Field<Dword>(Field<Dword>(self, pc::kSharedData), pc::kSharedClient), got,
              Addr(player), 0);
     CallThis(fn::kGroupDestroy, Addr(group));

@@ -109,7 +109,6 @@ std::uint32_t __fastcall MapSelectDialog_GetSelectedMap(std::uintptr_t self, voi
 std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, void*, const msvc6::String* directory,
                                                         const msvc6::String* name, std::uintptr_t map);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_RunModalDialog(menus::CDrawThread* self, void*, std::uint32_t dialog);
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
 std::uint32_t __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
@@ -379,7 +378,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(std::uintptr_t self, void*
     CallThis(S3RE_CALL(kSetCurrentMap, CMapSelectDialog_SetCurrentMap), dialog, Str(self, kFolder), Str(self, kName),
              Field(self, kMapFile));
     const std::uint32_t result =
-        CallThis(S3RE_CALL(kRunModalDialog, MenuDrawThread_RunModalDialog), Field(self, kDrawThread), dialog);
+        reinterpret_cast<menus::CDrawThread*>(Field(self, kDrawThread))->RunModalDialog(dialog);
     CallThis(S3RE_CALL(kGetSelectedMap, MapSelectDialog_GetSelectedMap), dialog, Str(self, kFolder), Str(self, kName),
              self + kSelectedFlag, self + kMapFile);
     if (result == kResultOk) {

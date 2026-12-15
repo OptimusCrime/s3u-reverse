@@ -24,6 +24,8 @@
 //                when found, virtual slot 3 (0) of the edit control's
 //                element (+0x2a60's virtual base) (probably: focus it).
 
+#include "game/ui/controls_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/lobby_dialog_layout.h"
@@ -120,18 +122,20 @@ bool Contains(std::uintptr_t self, std::uintptr_t* element) {
 std::uint32_t __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zone) {
     std::uintptr_t chatPanel = Element(reinterpret_cast<std::uintptr_t>(self), sz::kChatPanel);
     const bool chatShown = Contains(reinterpret_cast<std::uintptr_t>(self), &chatPanel);
-    const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + sz::kZoneGroup;
-    CallThis(sz::kShowChild, group, 1u, Element(reinterpret_cast<std::uintptr_t>(self), sz::kAlwaysShown));
+    auto* group = reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + sz::kZoneGroup);
+    group->ShowChild(1u, Element(reinterpret_cast<std::uintptr_t>(self), sz::kAlwaysShown));
     for (std::size_t k = 0; k < 5; ++k) {
-        CallThis(sz::kShowChild, group, zone == sz::kPanelZones[k] ? 1u : 0u, Element(reinterpret_cast<std::uintptr_t>(self), sz::kZonePanels[k]));
+        group->ShowChild(zone == sz::kPanelZones[k] ? 1u : 0u,
+                         Element(reinterpret_cast<std::uintptr_t>(self), sz::kZonePanels[k]));
     }
     if (zone != sz::kZoneChat) {
         // 0x44808b..0x4481ea: the chat view cleared, the input emptied.
-        CallThis(sz::kViewClear, reinterpret_cast<std::uintptr_t>(self) + sz::kChatView);
+        self->chat_view.Clear();
         msvc6::String text;
         text.allocator = static_cast<std::uint8_t>(zone);
         msvc6::String_Tidy(&text, nullptr, 0);  // (from "" through two empty temporaries)
-        CallThis(sz::kEditSetText, reinterpret_cast<std::uintptr_t>(self) + sz::kChatEdit, reinterpret_cast<std::uintptr_t>(&text));
+        reinterpret_cast<ui::CEditControl*>(reinterpret_cast<std::uintptr_t>(self) + sz::kChatEdit)
+            ->SetText(reinterpret_cast<std::uintptr_t>(&text));
         msvc6::String_Split(&text, nullptr);
         const std::uint32_t npos = g_stringNpos.get();
         const std::uint32_t n = text.len < npos ? text.len : npos;

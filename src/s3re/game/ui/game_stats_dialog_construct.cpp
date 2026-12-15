@@ -87,7 +87,6 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
 // ui/ui_dialog_fonts.cpp
 std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*);
 // ui/ui_group_children.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_columns.cpp
@@ -319,15 +318,14 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
                         : outcome == 0 ? kLostText
                                        : kOtherText);
 
-        const std::uintptr_t list = self + kList;
-        reinterpret_cast<ui::CListView*>(list)->AddColumn(0, 16, 0, 0);
-        reinterpret_cast<ui::CListView*>(list)->AddColumn(5, 16, 0, 0);
-        reinterpret_cast<ui::CListView*>(list)->AddColumn(5, 24, 0, 0);
-        reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(kFirstStatText - 2, 0, 112, 0, 0);
-        reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(kFirstStatText - 1, 7, 80, 0, 0);
+        auto* list = reinterpret_cast<ui::CListView*>(self + kList);
+        list->AddColumn(0, 16, 0, 0);
+        list->AddColumn(5, 16, 0, 0);
+        list->AddColumn(5, 24, 0, 0);
+        list->AddColumnWithTextId(kFirstStatText - 2, 0, 112, 0, 0);
+        list->AddColumnWithTextId(kFirstStatText - 1, 7, 80, 0, 0);
         for (int i = 0; i < 8; ++i) {
-            reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(kFirstStatText + static_cast<std::uint32_t>(i),
-                                                                        7, 64, 0, 0);
+            list->AddColumnWithTextId(kFirstStatText + static_cast<std::uint32_t>(i), 7, 64, 0, 0);
         }
 
         // 0x491d39: the largest value of each statistic over the players
@@ -357,8 +355,8 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
                 continue;
             }
             const std::int32_t row = rows - 1;
-            while (static_cast<std::int32_t>(CallThis(S3RE_CALL(kGetLineCount, CListView_GetLineCount), list)) < rows) {
-                reinterpret_cast<ui::CListView*>(list)->AddLine(LineHeight(self), 0);
+            while (static_cast<std::int32_t>(list->GetLineCount()) < rows) {
+                list->AddLine(LineHeight(self), 0);
             }
             char number[1024];
             std::sprintf(number, texts::kIntFormat.c_str(), rows);  // the original's sprintf 0x61f27e
@@ -367,17 +365,15 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
             state = 11;
             AssignThroughTemporaries(frame, number, state, 12, 13);
             state = 14;
-            reinterpret_cast<ui::CListView*>(list)->SetCellText(row, 0, &frame.text);
+            list->SetCellText(row, 0, &frame.text);
             state = 15;
             msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
             state = 10;
             TidyInline(&frame.text);
-            reinterpret_cast<ui::CListView*>(list)->SetCellFrame(row, 2, kFrameImage,
-                                                                 static_cast<std::uint32_t>(info.stats.team) * 2, 0);
-            reinterpret_cast<ui::CListView*>(list)->SetCellText(row, 3, &info.name);
+            list->SetCellFrame(row, 2, kFrameImage, static_cast<std::uint32_t>(info.stats.team) * 2, 0);
+            list->SetCellText(row, 3, &info.name);
             for (int k = 0; k < kStatistics; ++k) {
-                reinterpret_cast<ui::CListView*>(list)->SetCellProgress(
-                    row, 4 + k, maxima[k], static_cast<std::uint32_t>(info.stats.words()[2 + k]));
+                list->SetCellProgress(row, 4 + k, maxima[k], static_cast<std::uint32_t>(info.stats.words()[2 + k]));
             }
         }
 

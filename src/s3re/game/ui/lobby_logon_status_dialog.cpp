@@ -47,6 +47,9 @@
 // the shared data's lock (~CLock, EH state 7): the members built so far
 // stay undestroyed (the callees throw only on fatal errors).
 
+#include "game/framework/framework_layout.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/net/menu_shared_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -170,7 +173,8 @@ std::uintptr_t Element(std::uintptr_t self, std::int32_t offset) {
 // 0x43a5f5..0x43a642: the dialog base with its background.
 void ConstructDialogBase(std::uintptr_t self, std::uintptr_t graphics) {
     std::uint32_t background = 0;  // the original's: the mostDerived argument's slot
-    const std::uint32_t image = CallThis(lsd::kGuiImage, graphics, Address(&background), lsd::kBackground);
+    const std::uint32_t image =
+        reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), lsd::kBackground);
     Rect local{};
     const std::uint32_t scaled = CallThis(lsd::kScaleRect, self, Address(&local), 50, 40, 150, 90);
     const Rect rect = *reinterpret_cast<const Rect*>(static_cast<std::uintptr_t>(scaled));
@@ -180,9 +184,9 @@ void ConstructDialogBase(std::uintptr_t self, std::uintptr_t graphics) {
 
 // 0x43a939..0x43aa0f: the status text shows text 0x90061.
 void ShowConnectingText(std::uintptr_t self) {
-    const auto text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
-        CallThis(lsd::kTextAddress, Field<std::uintptr_t>(self, lsd::kGraphics), lsd::kConnectingTextId,
-                 lsd::kAllChars)));
+    const auto text = reinterpret_cast<const char*>(
+        static_cast<std::uintptr_t>(reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, lsd::kGraphics))
+                                        ->TextAddress(lsd::kConnectingTextId, lsd::kAllChars)));
     String argument;
     argument.allocator = 0;  // the low byte of its stack address in the original; never read
     msvc6::detail::Clear(&argument);
@@ -207,7 +211,7 @@ std::uintptr_t __fastcall CLogonStatusDialog_Construct(std::uintptr_t self, void
     if (mostDerived != 0) {
         Field<std::uint32_t>(self, lsd::kElementVbPtr) = vbtables::kCLogonStatusDialog;
         Field<std::uint32_t>(self, lsd::kGroupVbPtr) = vbtables::kCLogonStatusDialog_group;
-        CallThis(lsd::kElementConstruct, self + lsd::kElement);
+        reinterpret_cast<ui::CScreenElement*>(self + lsd::kElement)->Construct();
     }
     ConstructDialogBase(self, graphics);
     Field<std::uint32_t>(self, lsd::kSharedData) = sharedData;
@@ -230,12 +234,12 @@ std::uintptr_t __fastcall CLogonStatusDialog_Construct(std::uintptr_t self, void
     Field<std::uint8_t>(self, lsd::kNewPlayer) = newPlayerByte;
     String& nameCopy = Field<String>(self, lsd::kName);
     nameCopy.allocator = newPlayerByte;
-    CallThis(lsd::kTidy, Address(&nameCopy), 0u);
-    CallThis(lsd::kAssignSubstr, Address(&nameCopy), Address(name), 0u, lsd::kAllChars);
+    nameCopy.Tidy(0u);
+    nameCopy.AssignSubstr(name, 0u, lsd::kAllChars);
     String& passwordCopy = Field<String>(self, lsd::kPassword);
     passwordCopy.allocator = newPlayerByte;
     msvc6::detail::Clear(&passwordCopy);
-    CallThis(lsd::kAssignSubstr, Address(&passwordCopy), Address(password), 0u, lsd::kAllChars);
+    passwordCopy.AssignSubstr(password, 0u, lsd::kAllChars);
 
     // 0x43a6fd..0x43a760: the status text and the Cancel button.
     Rect local{};
@@ -267,9 +271,9 @@ std::uintptr_t __fastcall CLogonStatusDialog_Construct(std::uintptr_t self, void
     Field<std::uint32_t>(self, lsd::kPollAction) = static_cast<std::uint32_t>(poll);
 
     // 0x43a7f9..0x43a823: the text's format; the children.
-    CallThis(lsd::kSetFormat, self + lsd::kStatusText, lsd::kTextFormat);
-    CallThis(lsd::kAddChild, self + lsd::kGroupPart, self + lsd::kStatusText);
-    CallThis(lsd::kAddChild, self + lsd::kGroupPart, Element(self, lsd::kCancel));
+    reinterpret_cast<ui::CStaticText*>(self + lsd::kStatusText)->SetFormat(lsd::kTextFormat);
+    reinterpret_cast<ui::CScreenGroup*>(self + lsd::kGroupPart)->AddChild(self + lsd::kStatusText);
+    reinterpret_cast<ui::CScreenGroup*>(self + lsd::kGroupPart)->AddChild(Element(self, lsd::kCancel));
 
     // 0x43a828..0x43a934: under the shared data's lock: the log-on name,
     // the connection, state 1 with its time.
@@ -279,15 +283,15 @@ std::uintptr_t __fastcall CLogonStatusDialog_Construct(std::uintptr_t self, void
     __try {
         msvc6::String_AssignSubstr(&Field<String>(shared, lsd::kSharedLogonName), nullptr, &nameCopy, 0,
                                    g_stringNpos.get());
-        CallThis(lsd::kConnectToLobby, Field<std::uintptr_t>(self, lsd::kSharedData));
+        reinterpret_cast<MenuSharedData*>(Field<std::uintptr_t>(self, lsd::kSharedData))->ConnectToLobby();
         Field<std::int32_t>(self, lsd::kState) = lsd::kStateConnecting;
         Field<std::uint32_t>(self, lsd::kStateTime) = Now();
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 7
-            CallThis(lsd::kLockDestruct, Address(&lock));
+            reinterpret_cast<framework::CLock*>(&lock)->Unlock();
         }
     }
-    CallThis(lsd::kLockDestruct, Address(&lock));
+    reinterpret_cast<framework::CLock*>(&lock)->Unlock();
 
     ShowConnectingText(self);
     return self;

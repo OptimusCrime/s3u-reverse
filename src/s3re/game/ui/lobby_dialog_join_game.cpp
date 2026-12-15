@@ -36,6 +36,12 @@
 // the group and the strings (only out-of-memory could throw); the lock's
 // ~CLock is (EH state 1).
 
+#include "game/framework/framework_layout.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/ui/game_settings_layout.h"
+#include "game/ui/menus_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -103,11 +109,12 @@ constexpr Dword kCdAmazons = 0x10;
 constexpr Dword kCommandJoined = 9;        // PostCommand(9, 0)
 
 void ShowTextMessage(std::uintptr_t self, Dword id) {
-    const Dword text = CallThis(fn4::kTextAddress, Field<Dword>(self, jg::kGraphics), id, kAnyLanguage);
+    const Dword text =
+        reinterpret_cast<gfx::CGraphicsData*>(Field<Dword>(self, jg::kGraphics))->TextAddress(id, kAnyLanguage);
     String message;
     BuildText(&message, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), EmptyStart::kTidy,
               TextTemp::kConstruct);
-    CallThis(fn4::kShowMessageBox, Field<Dword>(self, jg::kMenuThread), Addr(&message), 1);
+    reinterpret_cast<menus::CDrawThread*>(Field<Dword>(self, jg::kMenuThread))->ShowMessageBox(Addr(&message), 1);
     EraseAndTidy(&message);
 }
 
@@ -131,10 +138,11 @@ void Join(std::uintptr_t self, std::uintptr_t game) {
     }
     String text;
     BuildText(&text, texts::kEmpty.c_str(), EmptyStart::kDefault, TextTemp::kConstruct);
-    CallThis(fn4::kRequestJoin, Field<Dword>(self, jg::kSharedData), game, Addr(&text));
+    reinterpret_cast<MenuSharedData*>(Field<Dword>(self, jg::kSharedData))->RequestJoinLobbyGame(game, &text);
     EraseAndTidy(&text);
     const std::uintptr_t vbptr = self + jg::kElementVbPtr;
-    CallThis(fn4::kPostCommand, vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4), kCommandJoined, 0);
+    reinterpret_cast<ui::CScreenElement*>(vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4))
+        ->PostCommand(kCommandJoined, 0);
 }
 
 }  // namespace
@@ -162,18 +170,22 @@ std::uint32_t __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dwor
             busy = Field<std::uint8_t>(self->shared, jg::kSharedBusy) != 0;
         } __finally {
             if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
-                CallThis(fn4::kLockDestroy, Addr(lock));
+                reinterpret_cast<framework::CLock*>(lock)->Unlock();
             }
         }
-        CallThis(fn4::kLockDestroy, Addr(lock));
+        reinterpret_cast<framework::CLock*>(lock)->Unlock();
         const std::uintptr_t g = Addr(game);
-        if (CallThis(fn4::kVersion, g) == g_buildInfo.get()[0] && CallThis(fn4::kRevision, g) == g_buildInfo.get()[1]) {
+        if (reinterpret_cast<const GameConfig*>(static_cast<std::uintptr_t>(g))->LobbyValue68() ==
+                g_buildInfo.get()[0] &&
+            reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(g))->RequestedRace() == g_buildInfo.get()[1]) {
             if ((CallThis(fn4::kGameFlags, g) & kAmazonsGame) != 0 &&
-                (CallThis(fn4::kAmazonsInstalled, g_config.address()) & 0xff) == 0) {
+                (g_config.get().HasAmazons() & 0xff) == 0) {
                 ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextNeedsAmazons);
             } else if ((CallThis(fn4::kGroupFlag80, g) & 0xff) != 0) {
                 ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextGameFull);
-            } else if (CallThis(fn4::kStartGoods, g) == kStartGoodsNeedingId && OwnPlayerHasNoId(reinterpret_cast<std::uintptr_t>(self))) {
+            } else if (reinterpret_cast<const GameSettings*>(static_cast<std::uintptr_t>(g))->StartGoods() ==
+                           kStartGoodsNeedingId &&
+                       OwnPlayerHasNoId(reinterpret_cast<std::uintptr_t>(self))) {
                 ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextNeedsPlayerId);
             } else if (busy) {
                 ShowTextMessage(reinterpret_cast<std::uintptr_t>(self), kTextBusy);

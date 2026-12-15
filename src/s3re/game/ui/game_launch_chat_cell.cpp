@@ -53,8 +53,6 @@ void Crt_OperatorDelete();
 // msvc6/crt_misc.cpp
 std::size_t __cdecl Crt_wcslen(const wchar_t* text);
 // msvc6/wstring.cpp
-std::int32_t __fastcall WString_CompareChars(const WString* self, void*, std::uint32_t pos, std::uint32_t n0,
-                                             const std::uint16_t* s, std::uint32_t count);
 void __fastcall WString_Destroy(WString* self, void* edx);
 }  // namespace s3re::msvc6
 
@@ -65,24 +63,18 @@ namespace s3re::game {
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup_chat.cpp
-msvc6::WString* __fastcall DirkPlayer_ChatLine(DirkPlayer* self, void*, msvc6::WString* result);
 // ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
-std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);
 // ui/ui_edit_setters.cpp
 // ui/ui_list_selection.cpp
-std::uint32_t __fastcall CListView_GetCellEdit(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column);
 // ui/ui_text_getters.cpp
-msvc6::WString* __fastcall CEditControl_GetTextW(ui::CEditControl* self, void*, msvc6::WString* result);
 
 namespace {
 
 using msvc6::WString;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kWCompare = 0x00429980;         // std::wstring::compare_pos_chars
 constexpr std::uintptr_t kWDestroy = 0x00409a50;         // std::wstring::~wstring
 constexpr std::uintptr_t kWcslen = 0x0061fe1b;           // wcslen (cdecl)
 constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
@@ -142,7 +134,7 @@ void ReleaseInline(const WString& s) {
 }
 
 std::uint32_t LocalSetup() {
-    const std::uint32_t id = CallThis(S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId), g_gameSettings.address());
+    const std::uint32_t id = g_gameSettings.get().LocalPlayerId();
     return CallThis(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), g_gameSettings.address(), id);
 }
 
@@ -180,8 +172,8 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(std::uintptr_t self, void*
         state = 0;
         frame.line.Tidy(0);
         state = 1;
-        if (static_cast<std::uint8_t>(CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty),
-                                               g_gameSettings.address())) == 0) {
+        if (static_cast<std::uint8_t>(
+                g_gameSettings.get().FirstSetupHasParty()) == 0) {
             state = 0;
             frame.line.Tidy(1);
             state = -1;
@@ -193,28 +185,29 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(std::uintptr_t self, void*
         frame.lock.Unlock();
         if (netState == kNetStateLaunch || netState == kNetStateLaunchReady) {
             // 0x48d6e4: what the cell holds and the chat line.
-            const std::uint32_t edit =
-                CallThis(S3RE_CALL(kGetCellEdit, CListView_GetCellEdit), self + kPlayerList, row, cell);
+            auto* edit = reinterpret_cast<ui::CEditControl*>(
+                reinterpret_cast<ui::CListView*>(self + kPlayerList)->GetCellEdit(row, cell));
             const auto* text = reinterpret_cast<const WString*>(
-                CallThis(S3RE_CALL(kGetTextW, CEditControl_GetTextW), edit, &frame.temp));
+                edit->GetTextW(&frame.temp));
             state = 2;
             frame.typed.AssignSubstr(text, 0, g_wstringNpos.get());
             state = 1;
             frame.temp.Tidy(1);
             const auto* line = reinterpret_cast<const WString*>(
-                CallThis(S3RE_CALL(kChatLine, DirkPlayer_ChatLine), LocalSetup(), &frame.temp));
+                reinterpret_cast<DirkPlayer*>(LocalSetup())->ChatLine(&frame.temp));
             state = 3;
             frame.line.AssignSubstr(line, 0, g_wstringNpos.get());
             state = 1;
             frame.temp.Tidy(1);
 
-            if (CallThis(S3RE_CALL(kWCompare, msvc6::WString_CompareChars), &frame.line, 0, frame.line.len,
-                         TextOrEmpty(frame.typed), frame.typed.len) != 0) {
+            if (static_cast<std::uint32_t>(
+                    static_cast<msvc6::WString*>(&frame.line)
+                        ->CompareChars(0, frame.line.len, TextOrEmpty(frame.typed), frame.typed.len)) != 0) {
                 // 0x48d7a0: the difference as keys.
                 const std::uint16_t* clearText = &g_setupWideText.get()[0];
                 const std::uint32_t clearLength = CallCdecl(S3RE_CALL(kWcslen, msvc6::Crt_wcslen), clearText);
-                if (CallThis(S3RE_CALL(kWCompare, msvc6::WString_CompareChars), &frame.typed, 0, frame.typed.len,
-                             clearText, clearLength) == 0) {
+                if (static_cast<std::uint32_t>(static_cast<msvc6::WString*>(&frame.typed)
+                                                   ->CompareChars(0, frame.typed.len, clearText, clearLength)) == 0) {
                     TypeKey(kKeyClear);
                 } else if (frame.typed.len > frame.line.len) {
                     for (std::uint32_t i = frame.line.len; i < frame.typed.len; ++i) {
@@ -235,9 +228,9 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(std::uintptr_t self, void*
                     TypeKey(kKeyBackspace);
                 }
                 const auto* shown = reinterpret_cast<const WString*>(
-                    CallThis(S3RE_CALL(kChatLine, DirkPlayer_ChatLine), LocalSetup(), &frame.temp));
+                    reinterpret_cast<DirkPlayer*>(LocalSetup())->ChatLine(&frame.temp));
                 state = 4;
-                reinterpret_cast<ui::CEditControl*>(edit)->SetTextW(shown);
+                edit->SetTextW(shown);
                 ReleaseInline(frame.temp);
             }
         }

@@ -71,9 +71,6 @@ String* __fastcall String_ConcatString(String* self, const String* left, const S
 String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
                                      const std::uint8_t* allocator);
 String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
-std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
-                                            const char* s, std::uint32_t count);
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
@@ -115,8 +112,6 @@ constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::G
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
 S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, CDrawThread_PromptForCD);        // Menus::CDrawThread::PromptForCD(result, kind, b)
-constexpr std::uintptr_t kCompareText = 0x0040a0e0;        // std::string::compare(text)
-constexpr std::uintptr_t kCompareChars = 0x0040a140;       // std::string::compare(pos, n, text, count)
 constexpr std::uintptr_t kStringFromText = 0x00407a50;     // std::string::string(text, allocator)
 constexpr std::uintptr_t kStringSubstr = 0x004078a0;       // std::string::string(x, pos, n, allocator)
 constexpr std::uintptr_t kStringAssign = 0x00401d60;       // std::string::assign(x, pos, n)
@@ -300,7 +295,7 @@ std::uint32_t LoadSavedGame(SetupOkFields* dialog, OkFrame& frame, volatile int&
            reinterpret_cast<const void*>(static_cast<std::uintptr_t>(first)), Ptr(&dialog->mapName));
     state = 8;
     const std::uint32_t result =
-        CallThis(S3RE_CALL(kLoadSaveGame, GameSettings_LoadSaveGame), g_gameSettings.address(), &frame.s4c, 1u);
+        g_gameSettings.get().LoadSaveGame(&frame.s4c, 1u);
     DestroyString(&frame.s4c, state, 9, 9);
     DestroyString(&frame.s3c, state, 10, 10);
     DestroyString(&frame.s5c, state, 11, 0);
@@ -364,7 +359,8 @@ void OkUnderLock(std::uintptr_t self, SetupOkFields* dialog, OkFrame& frame, vol
     const std::uint32_t got =
         CallThis(S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), dialog->drawThread, &frame.s5c, kind, 1u);
     state = 1;
-    const bool answered = CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), got, texts::kEmpty.c_str()) != 0;
+    const bool answered = static_cast<std::uint32_t>(
+                              reinterpret_cast<const msvc6::String*>(got)->CompareText(texts::kEmpty.c_str())) != 0;
     DestroyString(&frame.s5c, state, 2, 0);
     if (!answered) {
         return;
@@ -375,8 +371,9 @@ void OkUnderLock(std::uintptr_t self, SetupOkFields* dialog, OkFrame& frame, vol
     const String* const savedMulti = &g_mapDirSavedMulti;
     const char* const text =
         savedMulti->ptr != nullptr ? savedMulti->ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
-    const bool savedGame = CallThis(S3RE_CALL(kCompareChars, msvc6::String_CompareChars), &dialog->mapFolder, 0u,
-                                    dialog->mapFolder.len, text, savedMulti->len) == 0;
+    const bool savedGame =
+        static_cast<std::uint32_t>(static_cast<msvc6::String*>(&dialog->mapFolder)
+                                       ->CompareChars(0u, dialog->mapFolder.len, text, savedMulti->len)) == 0;
     if (savedGame) {
         if (LoadSavedGame(dialog, frame, state) != 0) {
             return;

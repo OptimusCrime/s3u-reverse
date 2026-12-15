@@ -44,6 +44,8 @@
 // original read its own frame below the theme names (ours: no theme
 // match); the unwinding (funcinfo 0x6381e3) is not mirrored.
 
+#include "msvc6/string.h"
+#include "watcom/ptr_vector.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -189,7 +191,7 @@ Dword FindId(std::uintptr_t self, const Dword* key) {
 
 Dword IdAt(std::uintptr_t self, Dword index) {
     const std::uintptr_t ids = self + up::kIds;
-    const Dword slot = CallThis(up::kIdsIndex, ids, index);
+    const Dword slot = reinterpret_cast<watcom::PtrVector*>(ids)->Index(index);
     return Field<Dword>(Field<Dword>(ids, up::kVecData), 4 * slot);
 }
 
@@ -244,7 +246,7 @@ void UpdateSavegameTexts(std::uintptr_t self, Vector& groups, String* text, Vect
 bool NameIs(std::uintptr_t group, const char* name) {
     String groupName;
     const Dword got = CallThis(up::kGroupName, group, Addr(&groupName));
-    const bool same = CallThis(up::kCompareChars, got, Addr(name)) == 0;
+    const bool same = static_cast<Dword>(reinterpret_cast<const msvc6::String*>(got)->CompareText(name)) == 0;
     EraseAndTidy(&groupName);
     return same;
 }
@@ -254,7 +256,7 @@ template <typename Theme>
 void SwitchToTheme(std::uintptr_t self, Theme theme) {
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
-    CallThis(up::kSwitchGroup, self, theme(), self + up::kThemeGroup, Addr(&empty));
+    reinterpret_cast<CLobbyManager*>(self)->SwitchGroup(theme(), self + up::kThemeGroup, Addr(&empty));
     EraseAndTidy(&empty);
 }
 
@@ -308,7 +310,7 @@ void UpdateMessageThemes(std::uintptr_t self, Vector& groups, Vector& themeGroup
     }
     alignas(4) std::uint8_t keyedText[4 + sizeof(String)];
     Field<Dword>(Addr(keyedText), 0) = key;
-    CallThis(up::kStringCopy, Addr(keyedText) + 4, Addr(text), 0, up::kNone);
+    reinterpret_cast<msvc6::String*>(Addr(keyedText) + 4)->FromSubstrDefault(text, 0, up::kNone);
     CallThis(up::kDictInsert, self + up::kTexts, Addr(keyedText));
     Destroy(reinterpret_cast<String*>(keyedText + 4));
     alignas(4) std::uint8_t keyedLines[4 + up::kVecBytes];

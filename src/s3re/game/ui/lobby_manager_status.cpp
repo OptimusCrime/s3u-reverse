@@ -33,6 +33,7 @@
 // Likewise the dwords +0x78..+0x80 that CGroup() 0x5da750 leaves unset in
 // the group ChangeState gets (ours 0).
 
+#include "game/ui/game_settings_layout.h"
 #include "game/call.h"
 #include "game/ui/lobby_kit.h"
 #include "game/ui/lobby_manager_layout.h"
@@ -133,7 +134,7 @@ void ChangeStateEmpty(std::uintptr_t self, Dword state) {
     FromEmptyText(&text);
     alignas(4) std::uint8_t group[kGroupBytes] = {};  // +0x78..+0x80 stay frame leftovers in the original
     const Dword made = CallThis(fn::kGroupDefault, Addr(group));
-    CallThis(fn::kChangeState, self, state, made, Addr(&text));
+    reinterpret_cast<CLobbyManager*>(self)->ChangeState(state, made, Addr(&text));
     CallThis(fn::kGroupDestroy, Addr(group));
     Destroy(&text);
 }
@@ -174,11 +175,14 @@ std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(CLobbyManager* self, vo
         return taken;
     }
     // The kind is read again for every test, as the original does.
-    if (CallThis(fn::kNetPlayer, message) == kKindGroupFailed && CallThis(fn::kGetMember4, message) == 0) {
+    if (reinterpret_cast<DirkPlayer*>(message)->NetPlayer() == kKindGroupFailed &&
+        CallThis(fn::kGetMember4, message) == 0) {
         OnGroupFailed(reinterpret_cast<std::uintptr_t>(self), message);
-    } else if (CallThis(fn::kNetPlayer, message) == kKindGroupGone && CallThis(fn::kGetMember4, message) != 0) {
+    } else if (reinterpret_cast<DirkPlayer*>(message)->NetPlayer() == kKindGroupGone &&
+               CallThis(fn::kGetMember4, message) != 0) {
         OnGroupGone(reinterpret_cast<std::uintptr_t>(self), message);
-    } else if (CallThis(fn::kNetPlayer, message) == kKindDisconnected && CallThis(fn::kGetMember4, message) != 0) {
+    } else if (reinterpret_cast<DirkPlayer*>(message)->NetPlayer() == kKindDisconnected &&
+               CallThis(fn::kGetMember4, message) != 0) {
         ChangeStateEmpty(reinterpret_cast<std::uintptr_t>(self), kStateOffline);
     }
     return taken;

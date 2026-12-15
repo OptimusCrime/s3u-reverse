@@ -122,7 +122,7 @@ void RemoveOption(std::uintptr_t self, Dword type) {
         TypeGroup group(type, Strings::kFromChars);
         index = CallThis(so::kIndexOf, options, group.get());
     }
-    CallThis(so::kReleaseGroup, self, Element(self, index));
+    reinterpret_cast<CLobbyManager*>(self)->ReleaseGroup(Element(self, index));
     CallThis(so::kRemoveAt, options, index);
 }
 
@@ -160,7 +160,7 @@ void AddOption(std::uintptr_t self, Dword type) {
     BuildEmpty(&name, EmptyStart::kDefault);
     {
         TypeGroup group(type, Strings::kBuilt);
-        CallThis(so::kSetGroup, self, Element(self, index), group.get(), Addr(&name));
+        reinterpret_cast<CLobbyManager*>(self)->SetGroup(Element(self, index), group.get(), Addr(&name));
     }
     EraseAndTidy(&name);
 }

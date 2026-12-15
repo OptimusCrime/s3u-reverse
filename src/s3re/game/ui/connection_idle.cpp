@@ -86,7 +86,6 @@ namespace s3re::watcom {
 // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall NetDialogsVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -101,13 +100,11 @@ game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider
 msvc6::String* __fastcall DirectX_CConnectionShortcut_GetShortName(framework::CConnectionShortcut* self, void*);
 msvc6::String* __fastcall DirectX_CRunningSession_GetName(void* self, void*, msvc6::String* out);
 // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void*);
 // framework/win32_locks.cpp
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_shared_data.cpp
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
                                                                            std::int32_t index);
@@ -118,7 +115,6 @@ std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*,
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, std::uint32_t a, std::uint32_t c);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListBox_GetItems(ui::CListBox* self, void*);
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
 std::uint32_t __fastcall CListBox_AddItem(ui::CListBox* self, void*, std::uintptr_t item, std::uint32_t scrollTo);
@@ -413,8 +409,8 @@ void AppendBuildNote(std::uintptr_t self, Frame& f, volatile int& state) {
     msvc6::String_Tidy(&f.tD8, nullptr, 1);
     msvc6::String_Tidy(&f.tE8, nullptr, 1);
     state = 28;
-    const auto* text = reinterpret_cast<const char*>(CallThis(
-        S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData), kTextOtherBuild, kAnyVariant));
+    const auto* text = reinterpret_cast<const char*>(
+        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))->TextAddress(kTextOtherBuild, kAnyVariant));
     const String* joined = S3RE_CALL(kConcatCstr2, msvc6::String_ConcatChars2)(&f.t98, &f.err, text);
     state = 29;
     f.line.AppendSubstr(joined, 0, msvc6::detail::Npos());
@@ -515,13 +511,13 @@ void FillPlayers(std::uintptr_t self, Frame& f, volatile int& state) {
     reinterpret_cast<ui::CListBox*>(Field(self, kPlayerList))->Clear();
     for (std::uint32_t p = 0; p < Field(Shared(self), kSharedPlayers + kVectorCount); ++p) {
         const std::uint32_t vector = Shared(self) + kSharedPlayers;
-        const std::uint32_t at = CallThis(S3RE_CALL(kPlayerIndex, watcom::PtrVector_Index), vector, p);
-        const std::uint32_t player = Field(Field(vector, kVectorBuffer) + at * 4, 0);
-        const std::uint32_t name = CallThis(S3RE_CALL(kPlayerName, DirectX_CPlayer_GetName), player);
+        const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(vector)->Index(p);
+        auto* player = reinterpret_cast<framework::CPlayer*>(Field(Field(vector, kVectorBuffer) + at * 4, 0));
+        const std::uint32_t name = player->GetName();
         reinterpret_cast<ui::CListBox*>(Field(self, kPlayerList))->AddItem(name, kScrollTo);
     }
-    const std::uint32_t text = CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData),
-                                        Field(Shared(self), kSharedStatusText), kAnyVariant);
+    const std::uint32_t text = reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))
+                                   ->TextAddress(Field(Shared(self), kSharedStatusText), kAnyVariant);
     f.argument = &f.argumentStorage;
     Empty(f.argument);
     state = 32;
@@ -585,7 +581,7 @@ std::uint32_t __fastcall CConnectionDialog_OnIdle(std::uintptr_t self, void*, st
         // 0x47e482
         Lock(self, &f.lockB);
         state = 9;
-        const std::uint32_t items = CallThis(S3RE_CALL(kGetItems, CListBox_GetItems), Field(self, kConnectionList));
+        const std::uint32_t items = reinterpret_cast<ui::CListBox*>(Field(self, kConnectionList))->GetItems();
         if (Field(items, kItemCount) == 0 && Int(Shared(self), kSharedRequestedState) >= 1) {
             FillConnections(self, f);
         }

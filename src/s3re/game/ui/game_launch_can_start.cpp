@@ -57,11 +57,7 @@ std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_Flag54(DirkPlayer* self, void*);
-std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*);
-std::uint32_t __fastcall DirkPlayer_Value58(DirkPlayer* self, void*);
 // ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
@@ -111,15 +107,15 @@ bool CheckPlayers(std::uintptr_t self, std::uintptr_t player) {
     bool ok = true;
     std::int32_t i = 0;
     do {
-        if (i >= static_cast<std::int32_t>(CallThis(S3RE_CALL(kPlayerCount, DirkPlayer_RequestedRace), Settings()))) {
+        if (i >= static_cast<std::int32_t>(reinterpret_cast<DirkPlayer*>(Settings())->RequestedRace())) {
             break;
         }
         CallThis(S3RE_CALL(kPlayerAssign, DirkPlayer_Assign), player,
                  CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), Settings(), i));
-        if (CallThis(S3RE_CALL(kPlayerValue58, DirkPlayer_Value58), player) != 0) {
+        if (reinterpret_cast<DirkPlayer*>(player)->Value58() != 0) {
             ShowText(self, kTextNotSynchronized, msg::HeldBy::kAssign);
             ok = false;
-        } else if ((CallThis(S3RE_CALL(kPlayerFlag54, DirkPlayer_Flag54), player) & 0xff) == 0) {
+        } else if ((reinterpret_cast<DirkPlayer*>(player)->Flag54() & 0xff) == 0) {
             ShowText(self, kTextNotReady, msg::HeldBy::kConstruct);
             ok = false;
         } else if (CallThis(S3RE_CALL(kPlayerDword5C, GetMemberDword5C), player) == 0) {
@@ -152,7 +148,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, voi
         const std::uintptr_t playerAt = reinterpret_cast<std::uintptr_t>(player);
         reinterpret_cast<DirkPlayer*>(playerAt)->Construct();
         __try {
-            if ((CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), Settings()) & 0xff) == 0) {
+            if ((reinterpret_cast<GameSettings*>(Settings())->FirstSetupHasParty() & 0xff) == 0) {
                 ok = false;
             }
             if (Byte(self, kLobbyGame) == 0 && ok) {

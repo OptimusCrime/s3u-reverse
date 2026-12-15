@@ -49,6 +49,10 @@
 // when a callee inside a try block throws is not mirrored (the locals of
 // the whole function and the serial number string around SetTexts are).
 
+#include "game/framework/framework_layout.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
+#include "watcom/ptr_vector.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -224,8 +228,9 @@ struct Locals {
 };
 
 const char* Text(std::uintptr_t self, std::uint32_t id) {
-    return reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
-        CallThis(callee::kTextAddress, Field<std::uintptr_t>(self, poll::kGraphics), id, poll::kAllChars)));
+    return reinterpret_cast<const char*>(
+        static_cast<std::uintptr_t>(reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, poll::kGraphics))
+                                        ->TextAddress(id, poll::kAllChars)));
 }
 
 // `out` (constructed empty) = the text, through two temporaries.
@@ -248,8 +253,8 @@ void AssignTextViaTemporaries(String* out, const char* text) {
 // Shows `message` in a message box of `kind`, then destroys it. Returns
 // the answer.
 std::uint32_t ShowAndDestroy(std::uintptr_t self, String* message, std::uint32_t kind) {
-    const std::uint32_t answer = CallThis(callee::kShowMessageBox, Field<std::uintptr_t>(self, poll::kDrawThread),
-                                          Address(message), kind);
+    const std::uint32_t answer = reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, poll::kDrawThread))
+                                     ->ShowMessageBox(Address(message), kind);
     msvc6::String_Erase(message, nullptr, 0, g_stringNpos.get());
     msvc6::String_Tidy(message, nullptr, 1);
     return answer;
@@ -321,7 +326,7 @@ void CheckTimeout(std::uintptr_t self) {
     }
     ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
     if (Field<std::int32_t>(self, poll::kState) == poll::kConnecting) {
-        CallThis(callee::kLogout, Client(self));
+        reinterpret_cast<lobby::LobbyClient*>(Client(self))->Logout();
     }
     Close(self);
 }
@@ -339,7 +344,7 @@ void AcceptDownload(std::uintptr_t self, Locals* locals, std::uint32_t download)
     }
     const std::uintptr_t ids = shared + poll::kSharedIds;
     if (ids != reinterpret_cast<std::uintptr_t>(&locals->ids)) {
-        CallThis(callee::kIdsResize, ids, 0u);
+        reinterpret_cast<watcom::PtrVector*>(ids)->ResizeClampLength(0u);
         CallThis(callee::kIdsAssign, ids, Address(&locals->ids));
     }
     Field<std::uint32_t>(shared, poll::kSharedDownload) = download;
@@ -349,7 +354,7 @@ void AcceptDownload(std::uintptr_t self, Locals* locals, std::uint32_t download)
 // 0x43af6c..0x43b1cd: the try block of state 1.
 void LogOn(std::uintptr_t self, Locals* locals) {
     std::uint32_t download = 0;  // uninitialized in the original (Login sets it)
-    const std::uint32_t dword28 = CallThis(callee::kDword28, static_cast<std::uintptr_t>(g_config.address()));
+    const std::uint32_t dword28 = g_config.get().Dword28();
     using LoginFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::int32_t, std::uint32_t, std::uint32_t,
                                                VectorBase*, VectorBase*, VectorBase*, std::uint32_t*);
     const std::uint32_t ok = S3RE_CALL_AS(callee::kLogin, LobbyClient_CLobbyClient_GetPatchInfos, LoginFn)(
@@ -466,8 +471,8 @@ void Connect(std::uintptr_t self) {
     case 0: {
         Field<std::int32_t>(self, poll::kState) = poll::kConnected;
         const std::uintptr_t vbptr = self + poll::kVbPtr;
-        const std::uintptr_t element = vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
-        CallThis(callee::kPostCommand, element, poll::kConnectedCommand, 0u);
+        auto* element = reinterpret_cast<ui::CScreenElement*>(vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4));
+        element->PostCommand(poll::kConnectedCommand, 0u);
         SetStatusText(self, poll::kTextConnected);
         return;
     }
@@ -490,9 +495,7 @@ void Connect(std::uintptr_t self) {
     default: {
         GameDebugLog(texts::kLogonResult, result);
         String message;
-        CallThis(callee::kStringFromChars, Address(&message),
-                 static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Text(self, poll::kTextOtherResult))),
-                 poll::kAllChars);
+        message.FromChars(Text(self, poll::kTextOtherResult), poll::kAllChars);
         ShowAndDestroy(self, &message, poll::kBoxOk);
         Close(self);
         return;
@@ -517,7 +520,7 @@ void PollStates(std::uintptr_t self, Locals* locals) {
 
 // 0x43be82..0x43beb6 (and the unwinding): the locals destroyed.
 std::uint32_t DestroyLocals(Locals* locals) {
-    CallThis(callee::kLockDestruct, reinterpret_cast<std::uintptr_t>(&locals->lock));
+    reinterpret_cast<framework::CLock*>(&locals->lock)->Unlock();
     CallThis(callee::kUIntVectorDestruct, reinterpret_cast<std::uintptr_t>(&locals->ids));
     CallThis(callee::kFilesDestruct, reinterpret_cast<std::uintptr_t>(&locals->files));
     return CallThis(callee::kServersDestruct, reinterpret_cast<std::uintptr_t>(&locals->servers));

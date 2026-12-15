@@ -87,25 +87,15 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::r
                                const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 // msvc6/string.cpp
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
-String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_CampaignMissionCD(GameConfig*, void*, std::int32_t mission);
 // framework/game_config_cd.cpp
-msvc6::String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void*, msvc6::String* result,
-                                                         std::int32_t which);
 // framework/game_config_lobby.cpp
-std::uint32_t __fastcall GameConfig_GetLobbyLogin(const GameConfig* self, void*, msvc6::String* a, msvc6::String* b,
-                                                  std::uint8_t* c);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/main_menu_construct.cpp
 std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                               std::uint32_t drawThread, std::uint32_t mostDerived);
@@ -131,7 +121,6 @@ constexpr std::uintptr_t kMainMenuConstruct = 0x00474010;  // CMainMenu::CMainMe
 constexpr std::uintptr_t kSetActualScreen = 0x00494550;    // Menus::CDrawThread::SetActualScreen
 constexpr std::uintptr_t kMissionCD = 0x00413bf0;          // GameConfig::CampaignMissionCD
 constexpr std::uintptr_t kPromptForCD = 0x00497040;        // Menus::CDrawThread::PromptForCD
-constexpr std::uintptr_t kCompareText = 0x0040a0e0;        // std::string::compare_cstr
 constexpr std::uintptr_t kShutdown = 0x00416760;           // Dialog::Shutdown
 constexpr std::uintptr_t kVideoDirectory = 0x00412c30;     // GameConfig::GetCDVideoDirectory
 constexpr std::uintptr_t kConcat = 0x004077f0;             // std::string::string_concat_string (fastcall)
@@ -140,8 +129,6 @@ constexpr std::uintptr_t kPlayVideo = 0x004988d0;          // Menus::priv::CDraw
 constexpr std::uintptr_t kOnVideoFinished = 0x00497c40;    // Menus::CDrawThread::OnVideoFinished
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress
 constexpr std::uintptr_t kSprintf = 0x0061f27e;            // the CRT's sprintf
-constexpr std::uintptr_t kStringFromText = 0x00407a50;     // std::string::string_cstr
-constexpr std::uintptr_t kStringSubstr = 0x004078a0;       // std::string::string_substr
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy(true)
@@ -285,8 +272,8 @@ void PlayCampaignVideo(std::uintptr_t self, Frame& frame, volatile int& state, s
                        const VideoStrings& strings, String* text, String* built, String* copy) {
     Field(self, kMenuState) = kStateVideo;
     CallThis(S3RE_CALL(kShutdown, Dialog_Shutdown), ElementAt(self + kScreenVbPtr));
-    const auto* directory = reinterpret_cast<const String*>(CallThis(
-        S3RE_CALL(kVideoDirectory, GameConfig_GetCDVideoDirectory), g_config.address(), strings.directory, which));
+    const auto* directory = reinterpret_cast<const String*>(
+        g_config.get().GetCDVideoDirectory(strings.directory, which));
     state = strings.first;
     const String* file = S3RE_CALL(kConcat, msvc6::String_ConcatString)(strings.file, directory, &frame.video);
     state = strings.first + 1;
@@ -303,8 +290,8 @@ void PlayCampaignVideo(std::uintptr_t self, Frame& frame, volatile int& state, s
     }
     // 0x496503: the error message.
     reinterpret_cast<menus::CDrawThread*>(self)->OnVideoFinished();
-    const std::uint32_t errorText = CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress),
-                                             Field(self, kResources), kVideoErrorText, kAnyVariant);
+    const std::uint32_t errorText =
+        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kResources))->TextAddress(kVideoErrorText, kAnyVariant);
     CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), frame.text, texts::kVideoErrorFormat.c_str(), errorText, code);
     const int message = strings.first + 4;
     text->allocator = 0;
@@ -312,10 +299,10 @@ void PlayCampaignVideo(std::uintptr_t self, Frame& frame, volatile int& state, s
     state = message;
     const std::uint8_t frameByte = 0;
     const auto* chars = reinterpret_cast<const String*>(
-        CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), built, frame.text, &frameByte));
+        built->FromText(frame.text, &frameByte));
     state = message + 1;
     const auto* copied = reinterpret_cast<const String*>(
-        CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), copy, chars, 0, kAll, &frameByte));
+        copy->FromSubstr(chars, 0, kAll, &frameByte));
     state = message + 2;
     msvc6::String_AssignSubstr(text, nullptr, copied, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(copy, nullptr, 1);
@@ -329,7 +316,7 @@ void PlayCampaignVideo(std::uintptr_t self, Frame& frame, volatile int& state, s
 // After a campaign game: the CD, then the next mission's screen or video.
 void ContinueCampaign(std::uintptr_t self, Frame& frame, volatile int& state) {
     const std::uint32_t cd =
-        CallThis(S3RE_CALL(kMissionCD, GameConfig_CampaignMissionCD), g_config.address(), Mission(self));
+        g_config.get().CampaignMissionCD(Mission(self));
     const auto* path = reinterpret_cast<const String*>(
         CallThis(S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), self, &frame.temp, cd, 1));
     state = 5;
@@ -389,7 +376,7 @@ void ContinueCampaign(std::uintptr_t self, Frame& frame, volatile int& state) {
     } else if (now == 72) {
         SetVideo(frame, videos[6], state, 22);
     }
-    if (CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), &frame.video, empty) == 0) {
+    if (static_cast<std::uint32_t>(frame.video.CompareText(empty)) == 0) {
         SetActualScreen(self, kStateCampaign, 0);
         return;
     }
@@ -425,8 +412,8 @@ std::uint32_t __fastcall CDrawThread_OnGameEnded(std::uintptr_t self, void*, std
         state = 2;
         std::uint8_t extra = 0;  // the original's upper bytes are unwritten frame bytes
         const std::uint8_t online =
-            static_cast<std::uint8_t>(CallThis(S3RE_CALL(kGetLobbyLogin, GameConfig_GetLobbyLogin), g_config.address(),
-                                               &frame.login, &frame.password, &extra));
+            static_cast<std::uint8_t>(reinterpret_cast<const GameConfig*>(g_config.address())
+                                          ->GetLobbyLogin(&frame.login, &frame.password, &extra));
         if (online != 0) {
             // 0x496219: back to the lobby logon.
             frame.allocation = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), kLogonDialogBytes);

@@ -125,14 +125,11 @@ std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*, std::uint3
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_String14(const GameConfig* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/lobby_client.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClient* self, void*, std::uint32_t result);
 // net/lobby_player_records.cpp
@@ -564,7 +561,7 @@ void AddItem(std::uintptr_t self, Frame& frame, volatile int& state, std::uint8_
              int item) {
     const int first = kFirstItemState + item * kItemStates;
     const auto text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
-        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData), textId, kAll)));
+        reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))->TextAddress(textId, kAll)));
     frame.slot14 = Address(text);
     BuildString(&frame.s18, &frame.s38, &frame.s28, text, state, allocator, first);
     state = first + 3;
@@ -798,7 +795,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         Field(self, kGoodsValue) = 0;
         Field(self, kTimeoutValue) = kDefaultTimeout;
         Byte(self, kHasAmazonsFlag) =
-            static_cast<std::uint8_t>(CallThis(S3RE_CALL(kHasAmazons, GameConfig_HasAmazons), g_config.address()));
+            static_cast<std::uint8_t>(g_config.get().HasAmazons());
         Byte(self, kMapNeedsS3) = 0;
         Byte(self, kEconomicWar) = 0;
         Field(self, kLadderMinutes) = kDefaultLadderMinutes;
@@ -819,7 +816,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         BuildString(reinterpret_cast<String*>(self + kMapName), &frame.s38, &frame.s28, texts::kEmpty.c_str(),
                     state, allocator, 48);
         state = 51;
-        const std::uint32_t playerName = CallThis(S3RE_CALL(kConfigString14, GameConfig_String14), g_config.address());
+        const std::uint32_t playerName = g_config.get().String14();
         frame.slot14 = playerName;
         String* const gameName = reinterpret_cast<String*>(self + kGameName);
         gameName->allocator = allocator;
@@ -887,7 +884,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         reinterpret_cast<ui::CControl*>(self + kTimeoutDropdown)->SetTooltipTextId(0x90130);
 
         // 0x4861c1: the up-downs and the team list.
-        CallThis(kUpDownSetValue, self + kTeamCountUpDown, kInitialTeamCount);
+        reinterpret_cast<CUpDown*>(self + kTeamCountUpDown)->SetValue(kInitialTeamCount);
         Field(self, kTeamCountUpDown + kUpDownChange) = static_cast<std::uint32_t>(self + kFunctorTeamCount);
         CallVirtual(ElementAt(self + kTeamCountUpDown + 4), kSlotShow, 1);
         reinterpret_cast<ui::CControl*>(self + kTeamCountUpDown)->SetTooltipTextId(0x90119);
@@ -974,7 +971,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
             add(self + kTimeoutLabel);
             add(ElementOf(self, kTimeoutDropdown));
             if (static_cast<std::uint8_t>(
-                    CallThis(S3RE_CALL(kHasAmazons, GameConfig_HasAmazons), g_config.address())) != 0) {
+                    g_config.get().HasAmazons()) != 0) {
                 add(ElementOf(self, kAmazonsButton));
             }
             add(ElementOf(self, kLadderButton));

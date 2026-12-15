@@ -19,6 +19,9 @@
 // throws (they don't); ours mirrors only ~CLock on the unwind (state 13),
 // not the members' destructors.
 
+#include "game/framework/framework_layout.h"
+#include "game/framework/netsession_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
@@ -73,8 +76,8 @@ void DeleteEvent(std::uint32_t event) {
 }
 
 void DestroyString(msvc6::String* s) {
-    CallThis(kStringErase, s, 0u, msvc6::detail::Npos());
-    CallThis(kStringTidy, s, 1u);
+    s->Erase(0u, msvc6::detail::Npos());
+    s->Tidy(1u);
 }
 
 std::uint32_t DestroyVector(watcom::VectorBase* v, std::uint32_t vtable, std::uintptr_t destructor) {
@@ -98,27 +101,27 @@ std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     CallThis(kLockConstruct, &lock, CallThis(kReturnThis, g_gameSettings.address()));
     __try {
         if (self->online != 0 && self->unlinked == 0) {
-            CallThis(kDisconnectFromLobby, self);
+            self->DisconnectFromLobby();
         }
         DeleteEvent(self->net_to_event);
         DeleteEvent(self->net_from_event);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 13
-            CallThis(kLockDestroy, &lock);
+            reinterpret_cast<framework::CLock*>(&lock)->Unlock();
         }
     }
-    CallThis(kLockDestroy, &lock);
+    reinterpret_cast<framework::CLock*>(&lock)->Unlock();
 
     DestroyVector(&self->uints2bc, kUintVectorVtable, kUintVectorDestroy);
     DestroyVector(&self->strings2a0, kStringVector2a0Vtable, kStringVectorDestroy);
     DestroyVector(&self->strings284, kStringVector284Vtable, kStringVectorDestroy);
-    CallThis(kGroupDestroy, self->lobby_group);
+    reinterpret_cast<lobby::Group*>(self->lobby_group)->Destroy();
     DestroyString(&self->password);
     DestroyString(&self->player_name);
     DestroyString(&self->game_name);
     DestroyString(&self->session_name);
     DestroyString(&self->text_bc);
-    CallThis(kShortcutDestroy, self->shortcut);
+    reinterpret_cast<framework::CConnectionShortcut*>(self->shortcut)->Destroy();
     DestroyVector(&self->players, kPlayerVectorVtable, kPlayerVectorDestroy);
     DestroyVector(&self->sessions, kSessionVectorVtable, kSessionVectorDestroy);
     return DestroyVector(&self->shortcuts, kShortcutVectorVtable, kShortcutVectorDestroy);

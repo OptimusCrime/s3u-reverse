@@ -49,7 +49,6 @@ void* __cdecl Crt_OperatorNew(std::uint32_t size);
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
 // watcom/vector_insert.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
 }  // namespace s3re::watcom
@@ -74,7 +73,6 @@ using watcom::PtrVector;
 constexpr std::uintptr_t kReadControls = 0x00488ac0;          // CGameSetupDialog::ReadControls
 constexpr std::uintptr_t kUpdateGameTypeOptions = 0x004887d0;  // CGameSetupDialog::UpdateGameTypeOptions
 constexpr std::uintptr_t kUpdateControls = 0x00488dc0;         // CGameSetupDialog::UpdateControls
-constexpr std::uintptr_t kResize = 0x00429a00;                 // watcom::PtrVector::resize
 constexpr std::uintptr_t kInsertAt = 0x00428d10;               // watcom::PtrVector::insertAt
 constexpr std::uintptr_t kVectorError = 0x0059f200;            // NoOp (the library's error hook)
 
@@ -106,7 +104,7 @@ std::uint32_t& Word(std::uintptr_t address) { return *reinterpret_cast<std::uint
 
 // resize(n) and the length clamped (0x48705a).
 void ResizeA(PtrVector* v, std::uint32_t n) {
-    if (CallThis(S3RE_CALL(kResize, watcom::PtrVector_Resize), v, n) != 0 && v->length > n) {
+    if (v->Resize(n) != 0 && v->length > n) {
         v->length = n;
     }
 }
@@ -150,7 +148,7 @@ void AppendInline(PtrVector* v, std::uint32_t step, std::uint32_t value) {
             return;
         }
         const std::uint32_t grown = v->capacity + step;
-        if (CallThis(S3RE_CALL(kResize, watcom::PtrVector_Resize), v, grown) == 0) {
+        if (v->Resize(grown) == 0) {
             return;
         }
         if (v->length > grown) {

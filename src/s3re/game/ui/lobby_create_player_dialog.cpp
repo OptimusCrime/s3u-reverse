@@ -36,6 +36,9 @@
 // 0x6346c3, states 0..0xc) of a throwing member constructor is not
 // mirrored.
 
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/controls_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -156,11 +159,12 @@ std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, voi
     if (mostDerived != 0) {
         Field<std::uint32_t>(self, cpd::kElementVbPtr) = vbtables::kCCreatePlayerDialog;
         Field<std::uint32_t>(self, cpd::kGroupVbPtr) = vbtables::kCCreatePlayerDialog_group;
-        CallThis(cpd::kElementConstruct, self + cpd::kElement);
+        reinterpret_cast<ui::CScreenElement*>(self + cpd::kElement)->Construct();
     }
     // 0x43bfe6..0x43c033: the dialog base with its background.
     std::uint32_t background = 0;  // the original's: the mostDerived argument's slot
-    const std::uint32_t image = CallThis(cpd::kGuiImage, graphics, Address(&background), cpd::kBackground);
+    const std::uint32_t image =
+        reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), cpd::kBackground);
     Rect local{};
     const Rect dialogRect = Scaled(self, &local, 50, 40, 150, 90);
     S3RE_CALL_AS(cpd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, dialogRect,
@@ -216,7 +220,7 @@ std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, voi
         if (k != 0) {
             Field<std::uint8_t>(edit, cpd::kEditFlagB) = 1;
         }
-        CallThis(cpd::kSetMaxLength, edit, cpd::kMaxLength);
+        reinterpret_cast<ui::CEditControl*>(edit)->SetMaxLength(cpd::kMaxLength);
         const std::uintptr_t vbptr = edit + cpd::kVbPtr;
         const std::uintptr_t element = vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
         const auto* vtable = reinterpret_cast<const std::uint32_t*>(Field<std::uintptr_t>(element, 0));
@@ -225,17 +229,17 @@ std::uintptr_t __fastcall CCreatePlayerDialog_Construct(std::uintptr_t self, voi
     }
 
     // 0x43c336..0x43c40c: the children, then the default and cancel buttons.
-    const std::uintptr_t group = self + cpd::kGroupPart;
+    auto* group = reinterpret_cast<ui::CScreenGroup*>(self + cpd::kGroupPart);
     for (const std::int32_t edit : cpd::kEdits) {
-        CallThis(cpd::kAddChild, group, Element(self, edit));
+        group->AddChild(Element(self, edit));
     }
     for (const std::int32_t text : cpd::kTexts) {
-        CallThis(cpd::kAddChild, group, self + text);
+        group->AddChild(self + text);
     }
-    CallThis(cpd::kAddChild, group, Element(self, cpd::kOk));
-    CallThis(cpd::kAddChild, group, Element(self, cpd::kCancel));
-    CallThis(cpd::kSetDefaultButton, self, self + cpd::kOk);
-    CallThis(cpd::kSetCancelButton, self, self + cpd::kCancel);
+    group->AddChild(Element(self, cpd::kOk));
+    group->AddChild(Element(self, cpd::kCancel));
+    reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + cpd::kOk);
+    reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + cpd::kCancel);
     return self;
 }
 

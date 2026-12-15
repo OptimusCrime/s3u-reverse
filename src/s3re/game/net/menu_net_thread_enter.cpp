@@ -26,6 +26,7 @@
 // the empty allocator carries no behaviour. CreateLocalPlayer's string
 // arguments are compared without that byte.
 
+#include "game/ui/game_settings_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -101,23 +102,23 @@ std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
 void MakeEmptyString(msvc6::String& result) {
     std::uint8_t allocator = 0;  // the original's is a never-written frame byte
     result = msvc6::String{};
-    Call1(kStringTidy, Word(&result), 0);
+    result.Tidy(0);
     const char* const empty = texts::kEmpty.c_str();
     msvc6::String chars{};
-    Call1(kStringTidy, Word(&chars), 0);
+    chars.Tidy(0);
     chars.AssignChars(empty,
                                                              static_cast<std::uint32_t>(std::strlen(empty)));
     msvc6::String copy;
     const msvc6::String* const made =
         copy.FromSubstr(&chars, 0, 0xffffffffu, &allocator);
     result.AssignSubstr(made, 0, g_stringNpos.get());
-    Call1(kStringTidy, Word(&copy), 1);
-    Call1(kStringTidy, Word(&chars), 1);
+    copy.Tidy(1);
+    chars.Tidy(1);
 }
 
 void DestroyString(msvc6::String& s) {
     s.Erase(0, g_stringNpos.get());
-    Call1(kStringTidy, Word(&s), 1);
+    s.Tidy(1);
 }
 
 }  // namespace
@@ -134,7 +135,7 @@ S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession, EnterSessionFn, Original_Menu
 // to "create" (host) or "join".
 std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) {
     auto* const thread = reinterpret_cast<MenuNetThreadEnterView*>(static_cast<std::uintptr_t>(self));
-    Call1(kBeginNetOperation, thread->shared, 0);
+    reinterpret_cast<MenuSharedData*>(thread->shared)->BeginNetOperation(0);
     Call0(kRefreshShortcuts, self);
     Call0(kSessionCall, thread->session);
     msvc6::String first;
@@ -162,9 +163,8 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) 
     lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
     __try {
         auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
-        shared->net_state = static_cast<std::int32_t>((Call0(kIsHost, g_gameSettings.address()) & 0xff) != 0
-                                                          ? MenuNetState::kCreate
-                                                          : MenuNetState::kJoin);
+        shared->net_state = static_cast<std::int32_t>(
+            (g_gameSettings.get().IsHost() & 0xff) != 0 ? MenuNetState::kCreate : MenuNetState::kJoin);
         shared->requested_state = shared->net_state;
         Call1(kSessionsResize, Word(&shared->sessions), 0);
         shared->sessions.length = 0;
@@ -191,7 +191,7 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) 
         }
     }
     lock.Unlock();
-    return Call1(kEndNetOperation, thread->shared, 0);
+    return reinterpret_cast<MenuSharedData*>(thread->shared)->EndNetOperation(0);
 }
 
 #if S3RE_WITH_TESTS

@@ -17,6 +17,7 @@
 // upper bytes left over from the previous call; ours 0 there (SetChecked
 // reads the low byte).
 
+#include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -75,7 +76,8 @@ S3RE_HOOK(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs, UpdateTabsFn, Original
 // random map and picks the background picture.
 std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(std::uintptr_t self, void*) {
     for (std::uint32_t type = 0; type < 5; ++type) {
-        CallThis(kSetChecked, self + kTabButtons[type], static_cast<std::uint32_t>(MapType(self) == type ? 1 : 0));
+        reinterpret_cast<ButtonFields*>(self + kTabButtons[type])
+            ->SetChecked(static_cast<std::uint32_t>(MapType(self) == type ? 1 : 0));
     }
     const std::uintptr_t random = ElementOf(self, kRandomSettings);
     reinterpret_cast<ui::CScreenGroup*>(self + kGroup)

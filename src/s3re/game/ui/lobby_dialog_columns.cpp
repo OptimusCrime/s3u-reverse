@@ -49,6 +49,8 @@
 //              - LayoutColumns 0x44c020; then, when +0x5ea0 is set,
 //                CDialog::SetDefaultButton 0x427920 (+0x5ea0).
 
+#include "game/ui/controls_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/member_test_kit.h"
@@ -156,11 +158,11 @@ std::uint32_t __fastcall CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
     }
     if (count != 0) {
         const std::int32_t width = (cols::kWidthUnits - count) * 3 / count;
-        const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + cols::kColumnGroup;
+        auto* group = &self->spare_page;
         for (std::int32_t column = 0; column < 3; ++column) {
             const std::uint32_t show = count >= column + 1 ? 1u : 0u;
             for (const std::int32_t part : cols::kParts[column]) {
-                CallThis(cols::kShowChild, group, show, Element(reinterpret_cast<std::uintptr_t>(self), part));
+                group->ShowChild(show, Element(reinterpret_cast<std::uintptr_t>(self), part));
             }
         }
         for (std::int32_t column = 0; column < 3; ++column) {
@@ -172,7 +174,8 @@ std::uint32_t __fastcall CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
             PlacePart(reinterpret_cast<std::uintptr_t>(self), cols::kParts[column][2], barLeft, cols::kBottom, right, cols::kBarBottom);
         }
     }
-    return CallThis(cols::kShowChild, reinterpret_cast<std::uintptr_t>(self) + cols::kOuterGroup, static_cast<std::uint32_t>(count),
+    return reinterpret_cast<ui::CScreenGroup*>(reinterpret_cast<std::uintptr_t>(self) + cols::kOuterGroup)
+        ->ShowChild(static_cast<std::uint32_t>(count),
                     Element(reinterpret_cast<std::uintptr_t>(self), cols::kColumnGroup));
 }
 
@@ -198,9 +201,9 @@ void PlaceElement(std::uintptr_t self, std::int32_t element, std::int32_t left, 
 // (up to five lines high), the chat view, the input line and the buttons
 // beside it, then the side-by-side columns.
 std::uint32_t __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) {
-    const std::uintptr_t group = reinterpret_cast<std::uintptr_t>(self) + chat::kZoneGroup;
+    auto* group = &self->chat_page;
     auto show = [&](std::uint32_t visible, std::uintptr_t element) {
-        CallThis(cols::kShowChild, group, visible, element);
+        group->ShowChild(visible, element);
     };
     show(1, Element(reinterpret_cast<std::uintptr_t>(self), chat::kChatView));
     show(1, Element(reinterpret_cast<std::uintptr_t>(self), chat::kChatEdit));
@@ -221,7 +224,7 @@ std::uint32_t __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) 
         show(0, reinterpret_cast<std::uintptr_t>(self) + chat::kPlain32f8);
     } else {
         const std::uint32_t rows = count > chat::kMaxRows ? chat::kMaxRows : count;
-        const std::uint32_t lines = CallThis(chat::kLineHeight, reinterpret_cast<std::uintptr_t>(self) + chat::kList) * rows;
+        const std::uint32_t lines = self->room_game_list.GetDefaultLineHeight() * rows;
         const std::uint32_t size = (lines + CallThis(chat::kHeaderHeight, reinterpret_cast<std::uintptr_t>(self) + chat::kList) + 11) >> 2;
         top = size + 4;
         show(1, Element(reinterpret_cast<std::uintptr_t>(self), chat::kList));
@@ -249,12 +252,12 @@ std::uint32_t __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) 
     PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kHidden[2], 189, bar, 185, bottom);
     PlacePart(reinterpret_cast<std::uintptr_t>(self), chat::kPart2574, 165, 139, 195, 145);
 
-    CallThis(chat::kLayoutColumns, reinterpret_cast<std::uintptr_t>(self));
+    self->LayoutColumns();
     const std::uint32_t button = Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), chat::kDefaultButton);
     if (button == 0) {
         return 0;
     }
-    return CallThis(chat::kSetDefaultButton, reinterpret_cast<std::uintptr_t>(self), button);
+    return reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(button);
 }
 
 using LayoutChatZoneFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx);

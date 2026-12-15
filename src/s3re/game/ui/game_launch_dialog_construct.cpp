@@ -107,7 +107,6 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self,
 std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void*);
 std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const GameSettings* self, void*);
 // ui/game_settings_load.cpp
-std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t flags,
@@ -451,7 +450,7 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
             list->AddColumn(3, 24, 0, self + kFunctorReady);
             list->SetColumnTooltip(6, 0x900fa);
             if (static_cast<std::uint8_t>(
-                    CallThis(S3RE_CALL(kIsHost, GameSettings_IsHost), g_gameSettings.address())) != 0) {
+                    g_gameSettings.get().IsHost()) != 0) {
                 list->AddColumn(3, 24, 0, self + kFunctorRemove);
                 list->SetColumnTooltip(7, 0x900fb);
                 if (static_cast<std::uint8_t>(
@@ -494,8 +493,7 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
             CallThis(S3RE_CALL(kRandomRaceAmazons, GameSettings_RandomRaceAmazons), g_gameSettings.address()) & 0xff;
         group->ShowChild(show, amazons);
         group->AddChild(self + kCaption2);
-        if (static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsHost, GameSettings_IsHost), g_gameSettings.address())) !=
-                0 &&
+        if (static_cast<std::uint8_t>(g_gameSettings.get().IsHost()) != 0 &&
             Byte(Field(self, kSharedData), kSharedLobbyFlag) == 0) {
             group->AddChild(ElementOf(self, kStartButton));
         }

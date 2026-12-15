@@ -395,8 +395,7 @@ std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*e
     if (handle == 0) {
         ThrowLastError(texts::kThreadNotNull.c_str(), texts::kClassesFile.c_str(), kLineThreadStart);
     }
-    S3RE_CALL_AS(kHandleSet, Win32_CWin32Handle_Set, HandleSetFn)(&thread->waitable.handle, nullptr,
-                                                                  reinterpret_cast<void*>(handle), kOwned);
+    static_cast<framework::CWin32Handle*>(&thread->waitable.handle)->Set(handle, kOwned);
     return g_importResumeThread.get()(reinterpret_cast<void*>(handle));
 }
 

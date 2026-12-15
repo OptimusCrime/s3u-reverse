@@ -26,6 +26,12 @@
 // and never read, so ours uses 0 (docs/reimplementation_notes.md, allocator
 // bytes (b)); the tests record the text without it.
 
+#include "game/framework/framework_layout.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/ui/lobby_manager_layout.h"
+#include "game/ui/menus_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
@@ -118,23 +124,24 @@ std::uint32_t __fastcall LobbyDialog_ShowLobbyMessage(std::uintptr_t self, void*
     __try {
         [&] {
             const std::uintptr_t manager = Field<std::uintptr_t>(shared, mb::kSharedManager);
-            if (CallThis(mb::kGetState, manager) == mb::kStateCheckGroup) {
+            if (reinterpret_cast<framework::CMemoryBlock*>(manager)->Size() == mb::kStateCheckGroup) {
                 alignas(4) std::uint8_t group[mb::kGroupBytes];
-                const std::uint32_t copy = CallThis(mb::kGetStateGroup, manager, Address(group), 0u);
+                const std::uint32_t copy = reinterpret_cast<CLobbyManager*>(manager)->GetStateGroup(Address(group), 0u);
                 const auto ok = static_cast<std::uint8_t>(CallThis(mb::kGroupCheck, copy));
-                CallThis(mb::kGroupDestroy, Address(group));
+                reinterpret_cast<lobby::Group*>(group)->Destroy();
                 if (ok == 0) {
                     return;
                 }
             }
             if (Field<std::uint8_t>(Field<std::uintptr_t>(self, mb::kSharedData), mb::kSharedOnline) == 0) {
                 const std::uintptr_t vbtable = Field<std::uintptr_t>(self, mb::kVbPtr);
-                const std::uintptr_t element = self + mb::kVbPtr + Field<std::int32_t>(vbtable, 4);
-                CallThis(mb::kPostCommand, element, mb::kCommandClose, 0u);
+                auto* element = reinterpret_cast<ui::CScreenElement*>(self + mb::kVbPtr + Field<std::int32_t>(vbtable, 4));
+                element->PostCommand(mb::kCommandClose, 0u);
                 return;
             }
             const auto* source = reinterpret_cast<const char*>(
-                CallThis(mb::kTextAddress, Field<std::uintptr_t>(self, mb::kGraphics), mb::kMessageText, mb::kAnyLanguage));
+                reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, mb::kGraphics))
+                    ->TextAddress(mb::kMessageText, mb::kAnyLanguage));
             msvc6::String text;
             text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
             msvc6::String_Tidy(&text, nullptr, 0);
@@ -152,7 +159,8 @@ std::uint32_t __fastcall LobbyDialog_ShowLobbyMessage(std::uintptr_t self, void*
                 msvc6::String_Tidy(&second, nullptr, 1);
                 ReleaseInline(&first);
             }
-            CallThis(mb::kShowMessageBox, Field<std::uintptr_t>(self, mb::kDrawThread), Address(&text), 1u);
+            reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, mb::kDrawThread))
+                ->ShowMessageBox(Address(&text), 1u);
             // 0x4434fd..0x443547: the inlined split of a shared buffer.
             const std::uint32_t npos = g_stringNpos.get();
             if (text.ptr != nullptr) {
@@ -177,10 +185,10 @@ std::uint32_t __fastcall LobbyDialog_ShowLobbyMessage(std::uintptr_t self, void*
         }();
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            CallThis(mb::kLockDestroy, Address(lock));
+            reinterpret_cast<framework::CLock*>(lock)->Unlock();
         }
     }
-    return CallThis(mb::kLockDestroy, Address(lock));
+    return reinterpret_cast<framework::CLock*>(lock)->Unlock();
 }
 
 using ShowLobbyMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t unused);

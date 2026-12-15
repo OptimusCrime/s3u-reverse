@@ -533,7 +533,7 @@ std::uint32_t __fastcall ToggleChatLogBody(std::uint32_t self, std::uint8_t* fra
         if (erased != 0) {
             S3RE_CALL(kMemmove, msvc6::Crt_memmove)(groupName.ptr, groupName.ptr + erased, groupName.len - erased);
             const std::uint32_t left = groupName.len - erased;
-            if (static_cast<std::uint8_t>(Call(kStringGrow, &groupName, left, 0)) != 0) {
+            if (static_cast<std::uint8_t>(groupName.Grow(left, 0)) != 0) {
                 groupName.Eos(left);
             }
         }

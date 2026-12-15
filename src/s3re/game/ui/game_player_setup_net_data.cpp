@@ -405,7 +405,7 @@ int CompareTake(test::Context& ctx, TakePlayerFn fn, int cases) {
 // Wrong: the race always copied.
 std::uint32_t __fastcall WrongTake(DirkPlayer* self, void* edx, DirkPlayer* other) {
     const std::uint32_t eax = DirkPlayer_TakePlayer(self, edx, other);
-    static_cast<DirkPlayer*>(self)->race = other->race;
+    self->race = other->race;
     return eax;
 }
 

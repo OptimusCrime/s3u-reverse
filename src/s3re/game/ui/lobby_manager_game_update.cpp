@@ -28,6 +28,7 @@
 // the strings' addresses; the test records their contents without the
 // allocator byte.
 
+#include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/lobby_manager_layout.h"
@@ -92,7 +93,8 @@ std::uint32_t __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void
     }
     alignas(4) std::uint8_t info[gu::kGroupInfoBytes];
     const std::uint32_t infoResult = CallThis(gu::kGroupInfoConstruct, Address(info));
-    const std::uint32_t size = CallThis(gu::kBlockSize, CallThis(gu::kGetData, Address(description)));
+    const std::uint32_t size =
+        reinterpret_cast<framework::CMemoryBlock*>(CallThis(gu::kGetData, Address(description)))->Size();
     const std::uint32_t member4 = CallThis(gu::kGetMember4, CallThis(gu::kGetData, Address(description)));
     CallThis(gu::kUpdateGroup, static_cast<std::uintptr_t>(self->client), reinterpret_cast<std::uintptr_t>(self) + gu::kGameGroup, gu::kGameUpdateKind,
              Address(&texts[2]), Address(&texts[1]), Address(&texts[0]), 0u, value, infoResult, member4, size);
@@ -104,7 +106,7 @@ std::uint32_t __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void
         msvc6::String_Erase(&texts[k], nullptr, 0, g_stringNpos.get());
         msvc6::String_Tidy(&texts[k], nullptr, 1);
     }
-    return CallThis(gu::kGenericDestroy, Address(description));
+    return reinterpret_cast<framework::CLMGeneric*>(description)->Destroy();
 }
 
 using UpdateGameGroupFn = std::uint32_t(__fastcall*)(CLobbyManager* self, void* edx, std::uint32_t name,

@@ -54,6 +54,10 @@
 // mirrored (the members built so far stay undestroyed; the callees throw
 // only on fatal errors).
 
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/controls_layout.h"
+#include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -204,7 +208,7 @@ void SetFunctor(std::uintptr_t functor, std::uint32_t vtable, std::uintptr_t sel
 // login name, the second empty.
 void ConstructEdits(std::uintptr_t self) {
     String text;
-    const std::uint32_t loginName = CallThis(lgd::kConfigLoginName, Address(&g_config.get()));
+    const std::uint32_t loginName = g_config.get().String14();
     CallThis(lgd::kStringFromSubstr, Address(&text), loginName, 0u, lgd::kAllChars);
     S3RE_CALL_AS(lgd::kEditConstruct, CEditControl_Construct, EditFn)(self + lgd::kNameEdit, nullptr,
                                                                       Rect{348, 200, 472, 224}, text, 1);
@@ -236,11 +240,12 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
     if (mostDerived != 0) {
         Field<std::uint32_t>(self, lgd::kElementVbPtr) = vbtables::kCLogonDialog;
         Field<std::uint32_t>(self, lgd::kGroupVbPtr) = vbtables::kCLogonDialog_group;
-        CallThis(lgd::kElementConstruct, self + lgd::kElement);
+        reinterpret_cast<ui::CScreenElement*>(self + lgd::kElement)->Construct();
     }
     // 0x438dc5..0x438dfa: the dialog base, full screen, with its background.
     std::uint32_t background = 0;  // the original's: the mostDerived argument's slot
-    const std::uint32_t image = CallThis(lgd::kGuiImage, graphics, Address(&background), lgd::kBackground);
+    const std::uint32_t image =
+        reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), lgd::kBackground);
     S3RE_CALL_AS(lgd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, Rect{0, 0, 800, 600},
                                                                      *reinterpret_cast<const std::uint32_t*>(image), 0);
     const auto prefillByte = static_cast<std::uint8_t>(prefill);
@@ -252,9 +257,9 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
     // 0x438e2b..0x438e5d: two empty strings (allocator: prefill's low byte,
     // as the original reads it).
     Field<String>(self, lgd::kNameString).allocator = prefillByte;
-    CallThis(lgd::kTidy, self + lgd::kNameString, 0u);
+    reinterpret_cast<msvc6::String*>(self + lgd::kNameString)->Tidy(0u);
     Field<String>(self, lgd::kPasswordString).allocator = prefillByte;
-    CallThis(lgd::kTidy, self + lgd::kPasswordString, 0u);
+    reinterpret_cast<msvc6::String*>(self + lgd::kPasswordString)->Tidy(0u);
 
     // 0x438e62..0x438f1a: the title and the two captions.
     Rect rect{220, 150, 580, 200};
@@ -289,25 +294,25 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
     // 0x439184..0x4391e6: the edits' flags and lengths.
     const std::uintptr_t nameEdit = self + lgd::kNameEdit;
     Field<std::uint8_t>(nameEdit, lgd::kEditFlagA) = 1;
-    CallThis(lgd::kSetMaxLength, nameEdit, lgd::kMaxLength);
+    reinterpret_cast<ui::CEditControl*>(nameEdit)->SetMaxLength(lgd::kMaxLength);
     CallElementSlot(Element(self, lgd::kNameEdit), lgd::kSlotEnable, 1);
     const std::uintptr_t passwordEdit = self + lgd::kPasswordEdit;
     Field<std::uint8_t>(passwordEdit, lgd::kEditFlagA) = 1;
-    CallThis(lgd::kSetMaxLength, passwordEdit, lgd::kMaxLength);
+    reinterpret_cast<ui::CEditControl*>(passwordEdit)->SetMaxLength(lgd::kMaxLength);
     Field<std::uint8_t>(passwordEdit, lgd::kEditFlagB) = 1;
     CallElementSlot(Element(self, lgd::kPasswordEdit), lgd::kSlotEnable, 1);
 
     // 0x4391e9..0x439242: the check box; the caller's texts.
     const std::uintptr_t box = self + lgd::kRememberBox;
-    CallThis(lgd::kSetTooltip, box, lgd::kTooltipId);
-    CallThis(lgd::kSetChecked, box, CallThis(lgd::kConfigRemember, Address(&g_config.get())));
+    reinterpret_cast<ui::CControl*>(box)->SetTooltipTextId(lgd::kTooltipId);
+    reinterpret_cast<ButtonFields*>(box)->SetChecked(CallThis(lgd::kConfigRemember, Address(&g_config.get())));
     if (prefillByte != 0) {
-        CallThis(lgd::kEditSetText, nameEdit, Address(name));
-        CallThis(lgd::kEditSetText, passwordEdit, Address(password));
-        CallThis(lgd::kSetChecked, box, remember);
+        reinterpret_cast<ui::CEditControl*>(nameEdit)->SetText(Address(name));
+        reinterpret_cast<ui::CEditControl*>(passwordEdit)->SetText(Address(password));
+        reinterpret_cast<ButtonFields*>(box)->SetChecked(remember);
     }
-    CallThis(lgd::kSetFormat, self + lgd::kTitle, lgd::kTitleFormat);
-    CallThis(lgd::kSetFontType, self + lgd::kTitle, lgd::kTitleFont);
+    reinterpret_cast<ui::CStaticText*>(self + lgd::kTitle)->SetFormat(lgd::kTitleFormat);
+    reinterpret_cast<ui::CStaticText*>(self + lgd::kTitle)->SetFontType(lgd::kTitleFont);
 
     // 0x439261..0x439291: the actions.
     const std::uint32_t logOn = static_cast<std::uint32_t>(self + lgd::kLogOnFunctor);
@@ -320,22 +325,22 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
     Field<std::uint32_t>(self, lgd::kPasswordEdit + lgd::kVbPtr + lgd::kAction) = editAction;
 
     // 0x43927f..0x439387: the children.
-    const std::uintptr_t group = self + lgd::kGroupPart;
-    CallThis(lgd::kAddChild, group, self + lgd::kTitle);
-    CallThis(lgd::kAddChild, group, self + lgd::kNameCaption);
-    CallThis(lgd::kAddChild, group, Element(self, lgd::kNameEdit));
-    CallThis(lgd::kAddChild, group, self + lgd::kPasswordCaption);
-    CallThis(lgd::kAddChild, group, Element(self, lgd::kPasswordEdit));
-    CallThis(lgd::kAddChild, group, Element(self, lgd::kButton370));
-    CallThis(lgd::kAddChild, group, Element(self, lgd::kLogOnButton));
-    CallThis(lgd::kAddChild, group, Element(self, lgd::kButton404));
-    CallThis(lgd::kAddChild, group, Element(self, lgd::kRememberBox));
+    auto* group = reinterpret_cast<ui::CScreenGroup*>(self + lgd::kGroupPart);
+    group->AddChild(self + lgd::kTitle);
+    group->AddChild(self + lgd::kNameCaption);
+    group->AddChild(Element(self, lgd::kNameEdit));
+    group->AddChild(self + lgd::kPasswordCaption);
+    group->AddChild(Element(self, lgd::kPasswordEdit));
+    group->AddChild(Element(self, lgd::kButton370));
+    group->AddChild(Element(self, lgd::kLogOnButton));
+    group->AddChild(Element(self, lgd::kButton404));
+    group->AddChild(Element(self, lgd::kRememberBox));
 
     // 0x43938c..0x4394fb: the focus, the default and cancel buttons, the
     // serial, the stored login.
     CallElementSlot(Element(self, lgd::kNameEdit), lgd::kSlotFocus, 0);
-    CallThis(lgd::kSetDefaultButton, self, self + lgd::kButton370);
-    CallThis(lgd::kSetCancelButton, self, self + lgd::kButton404);
+    reinterpret_cast<ui::CDialog*>(self)->SetDefaultButton(self + lgd::kButton370);
+    reinterpret_cast<ui::CDialog*>(self)->SetCancelButton(self + lgd::kButton404);
     AskSerialAndDrop(self);
     CallThis(lgd::kForgetLogin, self, 0u);
     return self;

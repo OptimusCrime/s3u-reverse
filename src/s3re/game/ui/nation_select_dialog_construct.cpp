@@ -63,9 +63,7 @@ std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self,
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_Dword28(const GameConfig* self, void*);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/controls.cpp
 std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
@@ -367,8 +365,8 @@ void SetUpMode1(Context& c, std::uint32_t graphics) {
     reinterpret_cast<ui::CStaticText*>(self + kCaptions[1])->SetFormat(kCaptionFormat);
     reinterpret_cast<ui::CStaticText*>(self + kCaptions[1])->SetFontType(kCaptionFontType);
     auto text = [&](std::uint32_t id) {
-        const std::uint32_t index = CallThis(S3RE_CALL(kConfigDword28, GameConfig_Dword28), g_config.address());
-        return Text(CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), graphics, id, index));
+        const std::uint32_t index = g_config.get().Dword28();
+        return Text(reinterpret_cast<gfx::CGraphicsData*>(graphics)->TextAddress(id, index));
     };
     SetTextByValue(c, 0x71c, text(0x90126), c.allocator, 78, true);
     SetTextByValue(c, 0x760, text(0x90127), c.allocator, 81, true);
@@ -391,11 +389,11 @@ void SetUpMode2(Context& c, std::uint32_t graphics) {
     reinterpret_cast<ui::CStaticText*>(self + kCaptions[2])->SetFormat(kCaptionFormat);
     reinterpret_cast<ui::CStaticText*>(self + kCaptions[2])->SetFontType(kCaptionFontType);
     SetTextByValue(c, 0x938,
-                   Text(CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), graphics, 0x90164u, kAll)),
+                   Text(reinterpret_cast<gfx::CGraphicsData*>(graphics)->TextAddress(0x90164u, kAll)),
                    c.allocator, 87, false);
     // 0x478978: the allocator bytes from the text pointer (stored in the
     // slot they are read from).
-    const std::uint32_t second = CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), graphics, 0x90165u, kAll);
+    const std::uint32_t second = reinterpret_cast<gfx::CGraphicsData*>(graphics)->TextAddress(0x90165u, kAll);
     SetTextByValue(c, 0x97c, Text(second), static_cast<std::uint8_t>(second), 90, true);
     AddChildren(c, {-0xb6c, -0x550, -0x5d0, 0x938, 0x97c, -0x9c0, -0xa30, 0xb28});
 }

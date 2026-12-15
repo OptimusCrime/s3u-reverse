@@ -66,6 +66,8 @@
 //   write the description first) or by RequestJoinLobbyGame, both of which
 //   overwrite it. The tests mask these bytes.
 
+#include "game/framework/netsession_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
@@ -247,7 +249,7 @@ void UndoString(Undo action, String* s, const PulseFrame& f) {
         break;
     case Undo::kIfBuilt:
         if ((f.flags & 1) != 0) {
-            Call0(kStringDestroy, Addr(s));
+            s->Destroy();
         }
         break;
     default:
@@ -291,7 +293,7 @@ void UnwindOpen(OpenFrame& f, int state) {
     for (int s = state; s >= 0; s = kOpenUnwind[s].parent) {
         const UnwindEntry& e = kOpenUnwind[s];
         if (e.action == Undo::kShortcut) {
-            Call0(kShortcutDestroy, Addr(f.local));
+            reinterpret_cast<framework::CConnectionShortcut*>(f.local)->Destroy();
         } else if (e.action == Undo::kSession) {
             Call0(kSessionDestroy, Addr(f.local));
         } else {
@@ -331,7 +333,7 @@ std::uint32_t RequestOpenConnection(std::uintptr_t self, std::uint32_t providerI
     std::memset(f.local, 0, sizeof(f.local));  // the original's frame leftovers (see the header)
     volatile int state = -1;
     __try {
-        Call0(kLock, self);
+        reinterpret_cast<MenuSharedData*>(self)->Lock();
         const std::uint32_t checked = Call1(kIndexCheck, Addr(&shared.shortcuts), providerIndex);
         if (IsTcpIp(shared.shortcuts.data + (checked << 6))) {
             String name;
@@ -342,7 +344,7 @@ std::uint32_t RequestOpenConnection(std::uintptr_t self, std::uint32_t providerI
             state = 0;
             Call1(kShortcutAssign, Addr(shared.shortcut), made);
             state = -1;
-            Call0(kShortcutDestroy, Addr(f.local));
+            reinterpret_cast<framework::CConnectionShortcut*>(f.local)->Destroy();
             msvc6::String_AssignSubstr(&shared.text_bc, nullptr, address, 0, msvc6::detail::Npos());
         } else {
             const std::uint32_t index = ShortcutIndex(shared.shortcuts, static_cast<std::int32_t>(providerIndex));
@@ -363,7 +365,7 @@ std::uint32_t RequestOpenConnection(std::uintptr_t self, std::uint32_t providerI
             UnwindOpen(f, state);
         }
     }
-    return Call0(kUnlock, self);
+    return reinterpret_cast<MenuSharedData*>(self)->Unlock();
 }
 
 // ---------------------------------------------------------------------------
@@ -395,7 +397,7 @@ void UnwindCreate(CreateFrame& f, int state) {
     for (int s = state; s >= 0; s = kCreateUnwind[s].parent) {
         const UnwindEntry& e = kCreateUnwind[s];
         if (e.action == Undo::kShortcut) {
-            Call0(kShortcutDestroy, Addr(f.local));
+            reinterpret_cast<framework::CConnectionShortcut*>(f.local)->Destroy();
             continue;
         }
         String* const s2 = e.local == kCreateArgument ? f.argument
@@ -435,7 +437,7 @@ std::uint32_t RequestCreateSession(std::uintptr_t self, const String* gameName, 
     f.argument = nullptr;
     volatile int state = -1;
     __try {
-        Call0(kLock, self);
+        reinterpret_cast<MenuSharedData*>(self)->Lock();
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kCreate);
         if (IsTcpIp(Addr(shared.shortcut))) {
             String name;
@@ -446,19 +448,19 @@ std::uint32_t RequestCreateSession(std::uintptr_t self, const String* gameName, 
             state = 3;
             Call1(kShortcutAssign, Addr(shared.shortcut), made);
             state = -1;
-            Call0(kShortcutDestroy, Addr(f.local));
+            reinterpret_cast<framework::CConnectionShortcut*>(f.local)->Destroy();
         }
         msvc6::String_AssignSubstr(&shared.game_name, nullptr, gameName, 0, msvc6::detail::Npos());
         // 0x467a7e: the inlined operator= (assign(x, 0, npos)).
         msvc6::String_AssignSubstr(&shared.password, nullptr, password, 0, msvc6::detail::Npos());
-        Call0(kGroupClear, Addr(shared.lobby_group));
+        reinterpret_cast<lobby::Group*>(shared.lobby_group)->Clear();
         PulseNetThread(shared, f.pulse, FirstCopy::kFromText, state, 4, 7, 8);
     } __finally {
         if (AbnormalTermination()) {
             UnwindCreate(f, state);
         }
     }
-    return Call0(kUnlock, self);
+    return reinterpret_cast<MenuSharedData*>(self)->Unlock();
 }
 
 // ---------------------------------------------------------------------------
@@ -492,7 +494,7 @@ void UnwindJoin(JoinFrame& f, int state) {
     for (int s = state; s >= 0; s = kJoinUnwind[s].parent) {
         const UnwindEntry& e = kJoinUnwind[s];
         if (e.action == Undo::kShortcut) {
-            Call0(kShortcutDestroy, Addr(f.local));
+            reinterpret_cast<framework::CConnectionShortcut*>(f.local)->Destroy();
             continue;
         }
         if (e.action == Undo::kSession) {
@@ -514,7 +516,7 @@ std::uint32_t RequestJoinLobbyGame(std::uintptr_t self, std::uintptr_t game, con
     f.pulse.flags = 0;
     volatile int state = -1;
     __try {
-        Call0(kLock, self);
+        reinterpret_cast<MenuSharedData*>(self)->Lock();
         if (shared.net_state != static_cast<std::int32_t>(MenuNetState::kNone) &&
             shared.net_state != static_cast<std::int32_t>(MenuNetState::kIdle)) {
             __leave;
@@ -531,13 +533,13 @@ std::uint32_t RequestJoinLobbyGame(std::uintptr_t self, std::uintptr_t game, con
         state = 1;
         Call1(kShortcutAssign, Addr(shared.shortcut), made);
         state = 0;
-        Call0(kShortcutDestroy, Addr(f.local));
+        reinterpret_cast<framework::CConnectionShortcut*>(f.local)->Destroy();
         state = 2;
         msvc6::String_Erase(&f.text, nullptr, 0, msvc6::detail::Npos());
         state = -1;
         msvc6::String_Tidy(&f.text, nullptr, 1);
         // 0x467ee1: the session from the game's GUID (written over the text's slot).
-        const std::uint32_t guid = Call1(kGroupGuid, game, Word(&f.text));
+        const std::uint32_t guid = reinterpret_cast<lobby::Group*>(game)->GetBlock54(Word(&f.text));
         Call1(kSessionFromGuid, Addr(f.local), guid);
         auto* const sessionName = reinterpret_cast<String*>(f.local + kDescriptionBytes);
         state = 3;
@@ -557,14 +559,14 @@ std::uint32_t RequestJoinLobbyGame(std::uintptr_t self, std::uintptr_t game, con
             msvc6::String_Tidy(&f.text, nullptr, 1);
         }
         msvc6::String_AssignSubstr(&shared.password, nullptr, password, 0, msvc6::detail::Npos());
-        Call1(kGroupAssign, Addr(shared.lobby_group), static_cast<std::uint32_t>(game));
+        reinterpret_cast<lobby::Group*>(shared.lobby_group)->Assign(static_cast<std::uint32_t>(game));
         PulseNetThread(shared, f.pulse, FirstCopy::kAssignChars, state, 6, 9, 10);
     } __finally {
         if (AbnormalTermination()) {
             UnwindJoin(f, state);
         }
     }
-    return Call0(kUnlock, self);
+    return reinterpret_cast<MenuSharedData*>(self)->Unlock();
 }
 
 }  // namespace

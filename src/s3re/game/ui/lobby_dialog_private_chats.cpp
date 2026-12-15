@@ -23,6 +23,7 @@
 // temporaries and the key; only operator new failing inside the text
 // copies could throw (as in the other lobby dialog members).
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
@@ -108,7 +109,7 @@ void ClearIfFlagged(std::uintptr_t self, int k, std::int32_t index) {
     flag = 0;
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
-    CallThis(fn2::kViewSetText, self + chats::kTextViews[k], Addr(&empty));
+    reinterpret_cast<ui::CTextView*>(self + chats::kTextViews[k])->SetText(&empty);
     EraseAndTidy(&empty);
 }
 

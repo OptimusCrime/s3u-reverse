@@ -73,7 +73,6 @@ using namespace ui::dialog;
 using watcom::PtrVector;
 
 constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;  // Dirk::CMapFile::ReadPartySetup
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;      // watcom::PtrVector::IndexCheck
 constexpr std::uintptr_t kInsertAt = 0x00428d10;        // watcom::PtrVector::insertAt
 
 constexpr std::size_t kMapOwner = 0x31b0;
@@ -100,7 +99,7 @@ constexpr std::uint32_t kSetupFixed = 2;
 PtrVector* Vector(std::uintptr_t self, std::size_t offset) { return reinterpret_cast<PtrVector*>(self + offset); }
 
 std::uint32_t At(PtrVector* v, std::int32_t index) {
-    const std::uint32_t i = CallThis(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index), v, index);
+    const std::uint32_t i = v->Index(index);
     return v->data[i];
 }
 

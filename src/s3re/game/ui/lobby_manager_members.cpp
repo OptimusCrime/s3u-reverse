@@ -92,6 +92,10 @@
 //              nop padding after it): 26 call sites in the lobby code, also
 //              slot 2 of CTextException's vtable (its text)
 
+#include "game/net/lobby_client_layout.h"
+#include "game/ui/controls_layout.h"
+#include "game/ui/screen_element_layout.h"
+#include "watcom/ptr_vector.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
@@ -298,7 +302,7 @@ std::uint32_t __fastcall CLobbyManager_ClearSuspended(CLobbyManager* self, void*
 std::uint32_t __fastcall CLobbyManager_SetGroup(CLobbyManager* self, void*, std::uintptr_t group,
                                                 std::uintptr_t newGroup, std::uint32_t flag) {
     if (static_cast<std::uint8_t>(CallThis(callee::kGroupEquals, group, newGroup)) == 0) {
-        CallThis(callee::kGroupAssign, group, newGroup);
+        reinterpret_cast<lobby::Group*>(group)->Assign(newGroup);
     }
     std::uint32_t eax = CallThis(callee::kGroupIsValid, group);
     if (static_cast<std::uint8_t>(eax) != 0) {
@@ -312,13 +316,13 @@ std::uint32_t __fastcall CLobbyManager_ReleaseGroup(CLobbyManager* self, void*, 
     if (static_cast<std::uint8_t>(CallThis(callee::kGroupIsValid, group)) != 0) {
         CallThis(callee::kLeaveGroup, static_cast<std::uintptr_t>(self->client), group);
     }
-    return CallThis(callee::kGroupClear, group);
+    return reinterpret_cast<lobby::Group*>(group)->Clear();
 }
 
 // Purpose: Leaves a lobby state (lobby, group list, chat, game...):
 // releases the groups that state joined and resets its selection.
 std::uint32_t __fastcall CLobbyManager_LeaveState(CLobbyManager* self, void*, std::uint32_t state) {
-    auto release = [&](std::uintptr_t group) { return CallThis(callee::kReleaseGroup, reinterpret_cast<std::uintptr_t>(self), group); };
+    auto release = [&](std::uintptr_t group) { return self->ReleaseGroup(group); };
     auto resetSelection = [&] {
         self->selected_index = kNone;
         self->selected_key = kNone;
@@ -329,11 +333,11 @@ std::uint32_t __fastcall CLobbyManager_LeaveState(CLobbyManager* self, void*, st
         resetSelection();
         return release(reinterpret_cast<std::uintptr_t>(self) + lm::kLobbyGroup);
     case kStateGroups:
-        CallThis(callee::kGroupAssign, reinterpret_cast<std::uintptr_t>(self) + lm::kSavedGroupB7c, reinterpret_cast<std::uintptr_t>(self) + lm::kGroup258);
+        self->saved_group_b7c.Assign(reinterpret_cast<std::uintptr_t>(self) + lm::kGroup258);
         release(reinterpret_cast<std::uintptr_t>(self) + lm::kGroup258);
         return release(reinterpret_cast<std::uintptr_t>(self) + lm::kGroup13c);
     case kStateChat: {
-        CallThis(callee::kGroupAssign, reinterpret_cast<std::uintptr_t>(self) + lm::kSavedGroupC98, reinterpret_cast<std::uintptr_t>(self) + lm::kChatGroup);
+        self->last_chat_group.Assign(reinterpret_cast<std::uintptr_t>(self) + lm::kChatGroup);
         const std::uint32_t eax = release(reinterpret_cast<std::uintptr_t>(self) + lm::kChatGroup);
         self->start_mode = state;
         return eax;
@@ -380,7 +384,7 @@ std::uint32_t __fastcall CLobbyManager_ChangeState(CLobbyManager* self, void*, s
     if (state == eax) {
         return eax;
     }
-    CallThis(callee::kLeaveState, reinterpret_cast<std::uintptr_t>(self), eax);
+    self->LeaveState(eax);
     return CallThis(callee::kEnterState, reinterpret_cast<std::uintptr_t>(self), state, a, b);
 }
 
@@ -390,8 +394,8 @@ std::uint32_t __fastcall CLobbyManager_SwitchGroup(CLobbyManager* self, void*, s
                                                    std::uintptr_t group, std::uint32_t flag) {
     std::uint32_t eax = CallThis(callee::kGroupEquals, group, newGroup);
     if (static_cast<std::uint8_t>(eax) == 0) {
-        CallThis(callee::kReleaseGroup, reinterpret_cast<std::uintptr_t>(self), group);
-        eax = CallThis(callee::kSetGroup, reinterpret_cast<std::uintptr_t>(self), group, newGroup, flag);
+        self->ReleaseGroup(group);
+        eax = self->SetGroup(group, newGroup, flag);
     }
     return eax;
 }
@@ -411,9 +415,9 @@ std::uintptr_t __fastcall CLobbyManager_GetStateGroup(CLobbyManager* self, void*
     default: break;
     }
     if (group < 0) {
-        CallThis(callee::kGroupDefault, result);
+        reinterpret_cast<lobby::Group*>(result)->Construct();
     } else {
-        CallThis(callee::kGroupCopy, result, reinterpret_cast<std::uintptr_t>(self) + group);
+        reinterpret_cast<lobby::Group*>(result)->Copy(reinterpret_cast<std::uintptr_t>(self) + group);
     }
     return result;
 }
@@ -654,7 +658,7 @@ constexpr std::uint32_t kButtonImages = 0x2002b;
 
 // Purpose: Puts a text into the "create player" dialog's name field.
 std::uint32_t __fastcall CCreatePlayerDialog_SetNameText(std::uintptr_t self, void*, std::uint32_t text) {
-    return CallThis(callee::kEditSetText, self + dlg::kCreatePlayerNameEdit, text);
+    return reinterpret_cast<ui::CEditControl*>(self + dlg::kCreatePlayerNameEdit)->SetText(text);
 }
 
 // Purpose: Cancels the download dialog: closes the FTP transfer if it is
@@ -666,7 +670,7 @@ std::uint32_t __fastcall CDownloadDialog_Cancel(std::uintptr_t self, void*, std:
     }
     const std::uintptr_t vbtable = Field<std::uintptr_t>(self, dlg::kVbPtr);
     const std::uintptr_t element = self + dlg::kVbPtr + Field<std::int32_t>(vbtable, dlg::kVbDisplacement);
-    return CallThis(callee::kPostCommand, element, kCommandCancel, 0u);
+    return reinterpret_cast<ui::CScreenElement*>(element)->PostCommand(kCommandCancel, 0u);
 }
 
 // Purpose: Sets or clears bits in a flag word (only when they change);
@@ -693,7 +697,8 @@ std::uint32_t __stdcall Lobby_SetFlagBits(std::uint32_t* flags, std::uint32_t bi
 // the selected one.
 std::uint32_t __stdcall Lobby_SetButtonPressed(std::uint32_t value, std::uint32_t selected, std::uintptr_t button) {
     constexpr std::uint32_t kAllFrames = 0xffffffffu;
-    return CallThis(callee::kSetImages, button, kButtonImages, value == selected ? 1u : 0u, 1u, kAllFrames);
+    return reinterpret_cast<ui::CImageButton*>(button)->SetImages(kButtonImages, value == selected ? 1u : 0u, 1u,
+                                                                  kAllFrames);
 }
 
 // Purpose: When the lobby's download dialog has finished (its FTP transfer
@@ -712,8 +717,7 @@ std::uint32_t __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, vo
     if (eax != 0) {
         return eax;
     }
-    CallThis(callee::kSetLobbyPair, g_config.address(), self->banner_id,
-             self->banner_second);
+    g_config.get().SetLobbyPair148(self->banner_id, self->banner_second);
     dialog = static_cast<std::uintptr_t>(self->download);
     if (dialog != 0) {
         // The scalar deleting destructor through the virtual base.
@@ -782,7 +786,8 @@ msvc6::String* __fastcall CLobbyManager_GetSelectedText(CLobbyManager* self, voi
         const std::uintptr_t entries = reinterpret_cast<std::uintptr_t>(self) + lm::kEntries;
         const std::uintptr_t list = reinterpret_cast<std::uintptr_t>(self) + lm::kEntryList;
         auto findSelected = [&] {
-            const std::uint32_t index = CallThis(callee::kIndexCheck, entries, static_cast<std::uint32_t>(self->selected_index));
+            const std::uint32_t index =
+                reinterpret_cast<watcom::PtrVector*>(entries)->Index(static_cast<std::uint32_t>(self->selected_index));
             Field<std::uint32_t>(list, lm::kEntryListKey) = Field<std::uint32_t*>(entries, vec::kData)[index];
             return CallThis(callee::kSkipListFind, list, list + lm::kEntryListKey);
         };
@@ -817,7 +822,7 @@ std::uint32_t __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*
     }
     switch (self->state) {
     case kStateGroups:
-        return CallThis(callee::kSwitchGroup, reinterpret_cast<std::uintptr_t>(self), group, reinterpret_cast<std::uintptr_t>(self) + lm::kGroup258, flag);
+        return self->SwitchGroup(group, reinterpret_cast<std::uintptr_t>(self) + lm::kGroup258, flag);
     case kStateGameSetup:
         break;
     default: {
@@ -831,7 +836,8 @@ std::uint32_t __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*
     msvc6::String name;
     name.allocator = static_cast<std::uint8_t>(group);
     msvc6::detail::Clear(&name);
-    CallThis(callee::kSwitchGroup, reinterpret_cast<std::uintptr_t>(self), group, reinterpret_cast<std::uintptr_t>(self) + lm::kGroupA5c, reinterpret_cast<std::uintptr_t>(&name));
+    self->SwitchGroup(group, reinterpret_cast<std::uintptr_t>(self) + lm::kGroupA5c,
+                      reinterpret_cast<std::uintptr_t>(&name));
     msvc6::String_Destroy(&name, nullptr);
     // 0x452301..0x452347: the entry vector emptied, the selection reset.
     const std::uintptr_t entries = reinterpret_cast<std::uintptr_t>(self) + lm::kEntries;

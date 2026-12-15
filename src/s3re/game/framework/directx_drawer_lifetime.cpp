@@ -125,8 +125,7 @@ std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, voi
 // lists, the device and display-mode lists, and registration as g_drawer.
 void* __fastcall DirectX_CGameDrawer_Construct(void* self, void* /*edx*/, void* directDraw) {
     auto* const drawer = static_cast<CGameDrawer*>(self);
-    S3RE_CALL_AS(kDirectDrawConstruct, DirectX_CDirectDraw_Construct, Member1Fn)(
-        self, nullptr, reinterpret_cast<std::uint32_t>(directDraw));
+    static_cast<framework::CDirectDraw*>(self)->Construct(directDraw);
     drawer->window = nullptr;
     S3RE_CALL_AS(kSurfaceListConstruct, watcom::SListConstructor_5b7d40, Member2Fn)(&drawer->surfaces, nullptr, 0, 0);
     drawer->surfaces.vtable = vtables::kWCPtrSList_CSurface;

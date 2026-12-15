@@ -319,7 +319,7 @@ void BuildTestRunText() {
     String message;
     framework::UndoOnUnwind(  // state 16
         [&] {
-            CallThis(kConstructSubstr, &day, &date, 0u, kDateCharacters, &kAllocatorByte);
+            day.FromSubstr(&date, 0u, kDateCharacters, &kAllocatorByte);
             framework::UndoOnUnwind(  // state 17
                 [&] {
                     MakeEmpty(&prefix);
@@ -338,7 +338,7 @@ void BuildTestRunText() {
             EraseAndFreeUnwinding(&day);  // state 24
         },
         [&] { DestroyOnUnwind(&date); });
-    CallThis(kDestroy, &date);
+    date.Destroy();
 }
 
 // 8. (0x40b92f..0x40b9b5)

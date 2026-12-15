@@ -18,6 +18,9 @@
 // the group and the strings (only out-of-memory could throw); the lock's
 // ~CLock is (EH state 1).
 
+#include "game/framework/framework_layout.h"
+#include "game/ui/controls_layout.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
@@ -67,9 +70,9 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dwor
     alignas(4) std::uint8_t lock[0x10];
     CallThis(sc::kLockConstruct, Addr(lock), CallThis(sc::kGetLock, shared));
     __try {
-        const std::uintptr_t manager = Field<Dword>(self->shared, sc::kSharedManager);
+        auto* manager = reinterpret_cast<CLobbyManager*>(Field<Dword>(self->shared, sc::kSharedManager));
         alignas(4) std::uint8_t group[kGroupBytes];
-        const Dword got = CallThis(sc::kGetStateGroup, manager, Addr(group), 0);
+        const Dword got = manager->GetStateGroup(Addr(group), 0);
         const bool inGroup = (CallThis(sc::kGroupByte28, got) & 0xff) != 0;
         CallThis(fn::kGroupDestroy, Addr(group));
         if (inGroup) {
@@ -80,20 +83,20 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dwor
                                        msvc6::detail::Npos());
             EraseAndTidy(&typed);
             if (CallThis(sc::kComparePosChars, Addr(&text), 0, text.len, texts::kEmpty.address(), 0) != 0) {
-                CallThis(sc::kSendGroupChat, Field<Dword>(self->shared, sc::kSharedManager),
-                         Addr(&text));
+                reinterpret_cast<CLobbyManager*>(Field<Dword>(self->shared, sc::kSharedManager))
+                    ->SendGroupChat(Addr(&text));
             }
             String empty;
             BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kAssign);
-            CallThis(sc::kEditSetText, edit, Addr(&empty));
+            reinterpret_cast<ui::CEditControl*>(edit)->SetText(Addr(&empty));
             EraseAndTidy(&empty);
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
-            CallThis(sc::kLockDestroy, Addr(lock));
+            reinterpret_cast<framework::CLock*>(lock)->Unlock();
         }
     }
-    CallThis(sc::kLockDestroy, Addr(lock));
+    reinterpret_cast<framework::CLock*>(lock)->Unlock();
     EraseAndTidy(&text);
     return 0;
 }

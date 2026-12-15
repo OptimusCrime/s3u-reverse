@@ -56,7 +56,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -71,7 +70,6 @@ void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void*, std::uint32_t providerIndex,
                                                                const msvc6::String* address);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListBox_GetSelection(ui::CListBox* self, void*);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
@@ -88,7 +86,6 @@ using ui::message::MessageForm;
 constexpr std::uintptr_t kGetSelection = 0x0041f3a0;      // CListBox::GetSelection
 S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);           // CEditControl::GetText
 S3RE_CODE_CONSTANT std::uintptr_t kOpenConnection = S3RE_CODE(0x00467390, CMenuSharedData_RequestOpenConnection);    // CMenuSharedData::RequestOpenConnection
-constexpr std::uintptr_t kCompareChars = 0x0040a0e0;      // string::compare_cstr
 S3RE_CODE_CONSTANT std::uintptr_t kSetPlayerName = S3RE_CODE(0x00412130, SetStringMember14_412130);     // SetStringMember14_412130 (the string +0x14)
 constexpr std::uintptr_t kPostCommand = 0x00416140;       // CScreenElement::PostCommand
 constexpr std::uintptr_t kGetLock = 0x004672d0;           // CMenuSharedData::GetLock
@@ -124,7 +121,7 @@ std::uint32_t ShowText(std::uintptr_t self, std::uint32_t textId, std::uint32_t 
 bool Busy(std::uintptr_t self) { return Byte(Field(self, kShared), kSharedBusy) != 0; }
 
 std::uint32_t Selection(std::uintptr_t self) {
-    return CallThis(S3RE_CALL(kGetSelection, CListBox_GetSelection), Field(self, kConnectionList));
+    return reinterpret_cast<ui::CListBox*>(Field(self, kConnectionList))->GetSelection();
 }
 
 // `body` while the edit's text is live (~string on unwinding), then the
@@ -220,7 +217,7 @@ std::uint32_t __fastcall CConnectionDialog_OnNewGame(std::uintptr_t self, void*,
     String name;
     bool empty = false;
     WithText(self, kNameEdit, &name, [&] {
-        empty = CallThis(S3RE_CALL(kCompareChars, msvc6::String_CompareText), &name, texts::kEmpty.c_str()) == 0;
+        empty = static_cast<std::uint32_t>(name.CompareText(texts::kEmpty.c_str())) == 0;
     });
     msvc6::String_Tidy(&name, nullptr, 1);
     if (empty) {

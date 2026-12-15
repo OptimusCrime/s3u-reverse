@@ -114,7 +114,7 @@ void SetNewGroup(std::uintptr_t self, const NewGroupCase& c) {
     const Dword entryAt = CallThis(fn::kEntryConstruct, Addr(entry));
     alignas(4) std::uint8_t group[kGroupBytes];
     CallThis(fn::kGroupFull, Addr(group), c.type, 0, Addr(&first), Addr(&second), 0, entryAt, 0, 0);
-    CallThis(es::kSetGroup, self, self + c.slot, Addr(group), Addr(&name));
+    reinterpret_cast<CLobbyManager*>(self)->SetGroup(self + c.slot, Addr(group), Addr(&name));
     CallThis(fn::kGroupDestroy, Addr(group));
     EndString(reinterpret_cast<String*>(entry + kEntryHost), c.entryHost);
     EndString(&first, c.first_);
@@ -178,31 +178,33 @@ std::uint32_t __fastcall CLobbyManager_EnterState(CLobbyManager* self, void*, Dw
                            End::kErase, End::kErase, End::kErase});
         String empty;
         MakeEmpty(&empty, Make::kDefault);
-        CallThis(es::kSetGroup, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + es::kSlotState2b, reinterpret_cast<std::uintptr_t>(self) + es::kGroupB7c, Addr(&empty));
+        self->SetGroup(reinterpret_cast<std::uintptr_t>(self) + es::kSlotState2b,
+                       reinterpret_cast<std::uintptr_t>(self) + es::kGroupB7c, Addr(&empty));
         EraseAndTidy(&empty);
         CallThis(fn::kGroupClear, reinterpret_cast<std::uintptr_t>(self) + es::kLastChatGroup);
         break;
     }
     case 3:
         if ((CallThis(fn::kGroupIsValid, group) & 0xff) != 0) {
-            CallThis(es::kSetGroup, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + es::kSlotChat, group, name);
+            self->SetGroup(reinterpret_cast<std::uintptr_t>(self) + es::kSlotChat, group, name);
             msvc6::String_AssignSubstr(&self->last_chat_name, nullptr,
                                        reinterpret_cast<const String*>(static_cast<std::uintptr_t>(name)), 0,
                                        msvc6::detail::Npos());
         } else {
-            CallThis(es::kSetGroup, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + es::kSlotChat, reinterpret_cast<std::uintptr_t>(self) + es::kLastChatGroup,
-                     reinterpret_cast<std::uintptr_t>(self) + es::kLastChatName);
+            self->SetGroup(reinterpret_cast<std::uintptr_t>(self) + es::kSlotChat,
+                           reinterpret_cast<std::uintptr_t>(self) + es::kLastChatGroup,
+                           reinterpret_cast<std::uintptr_t>(self) + es::kLastChatName);
         }
         break;
     case 4:
         SetNewGroup(reinterpret_cast<std::uintptr_t>(self), {3, es::kSlotState4, Make::kDefault, Make::kDefault, Make::kDefault, End::kDestructor,
                            End::kErase, End::kErase, End::kErase});
-        CallThis(es::kSetOptionMask, reinterpret_cast<std::uintptr_t>(self), self->option_mask);
+        self->SetOptionMask(self->option_mask);
         break;
     case 5: {
         String empty;
         FromEmptyText(&empty);
-        CallThis(es::kSetGroup, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + es::kSlotGame, group, Addr(&empty));
+        self->SetGroup(reinterpret_cast<std::uintptr_t>(self) + es::kSlotGame, group, Addr(&empty));
         EraseAndTidy(&empty);
         if ((CallThis(fn::kGroupIsValid, group) & 0xff) == 0) {
             self->game_flag820 = 0;

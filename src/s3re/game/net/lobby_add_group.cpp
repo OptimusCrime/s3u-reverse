@@ -60,6 +60,8 @@
 // search strings' and the temporaries' allocator bytes are uninitialized
 // frame bytes in the original, 0 in ours (as the other handlers).
 
+#include "game/framework/framework_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/call.h"
 #include "game/net/lobby_group_search.h"
 #include "game/net/lobby_handlers_test.h"
@@ -218,7 +220,9 @@ void AddToParent(Cleanups& c, LobbySession* session, std::uint32_t message, cons
     if (index == kNotFound) {
         Assert(kTidyTemps, texts::kIndexFound, kTidyTemps, kThrowSyncError, h.firstLine);
     }
-    MakeGroup(c, message, h, 0, [&](std::uint32_t made) { Call(kAddVisibleGroup, GroupAt(session, index), made); });
+    MakeGroup(c, message, h, 0, [&](std::uint32_t made) {
+        reinterpret_cast<lobby::Group*>(GroupAt(session, index))->AddVisibleGroup(made);
+    });
 }
 
 // A new top-level group.
@@ -241,7 +245,7 @@ void AddTopLevel(Cleanups& c, LobbySession* session, std::uint32_t message, cons
         c.Push(kGenericUnwind, request);
         Call(kSendMessage, session->connection, session->connectionArg, made, 0);
         c.Pop();
-        Call(kGenericDestroy, request);
+        reinterpret_cast<framework::CLMGeneric*>(request)->Destroy();
     }
     AppendStatus(session, kStatusGroupAdded, Call(kReadGroupId, message));
 }
@@ -258,7 +262,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
     if (index == kNotFound) {
         Assert(kDefaultTemps, texts::kIndexFound, kDefaultTemps, kThrowSyncError, h.firstLine + 28);
     }
-    Call(kGroupAssign, group, GroupAt(session, index));
+    reinterpret_cast<lobby::Group*>(group)->Assign(GroupAt(session, index));
 
     // The member whose address is the sender's.
     std::uint32_t i = 0;
@@ -278,15 +282,15 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
     }
     VectorBase* const players = PlayersOf(group);
     const std::uint32_t at = Call(kPlayerIndexCheck, players, i);
-    Call(kPlayerAssign, player, players->data + at * kPlayerBytes);
+    reinterpret_cast<lobby::Player*>(player)->Assign(players->data + at * kPlayerBytes);
 
     VectorBase* const chats = reinterpret_cast<VectorBase*>(session->privateChats);
     std::uint8_t key[kPrivateChatBytes] = {};
-    Call(kChatFromId, key, Call(kGetMember4, player));
+    reinterpret_cast<lobby::PrivateChat*>(key)->ConstructWithId(Call(kGetMember4, player));
     c.Push(kChatDestroy, key);
     const bool known = Call(kChatsContain, chats, Address(key)) != 0;
     c.Pop();
-    Call(kChatDestroy, key);
+    reinterpret_cast<lobby::PrivateChat*>(key)->Destroy();
     if (known) {
         Assert(kFromChars, texts::kNotPrivateChatsContain, kFromChars, kThrowSyncError, h.firstLine + 41);
     }
@@ -296,7 +300,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
     c.Push(kChatDestroy, chat);
     Call(kChatInsertAt, chats, chats->length, made);
     c.Pop();
-    Call(kChatDestroy, chat);
+    reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
     AppendStatus(session, kStatusPrivateChat, Call(kGetMember4, player));
 }
 
@@ -309,7 +313,7 @@ std::uint32_t HandleAddGroup(void* self, std::uint32_t sender, std::uint32_t mes
     Guarded(c, [&] {
         Call(kPlayerDefault, player);
         c.Push(kPlayerDestroy, player);
-        Call(kGroupDefault, group);
+        reinterpret_cast<lobby::Group*>(group)->Construct();
         c.Push(kGroupDestroy, group);
         if (sender == session->connectionArg) {
             if (Call(kReadParentId, message) != 0) {

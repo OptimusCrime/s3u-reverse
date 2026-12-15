@@ -671,8 +671,8 @@ void RunWithLocals(Frame& f) {
     FtpThreadView* const t = f.thread;
     const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(t);
     const auto displacement = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(t->vbptr))[1];
-    CallThis(kSetPriority, reinterpret_cast<const void*>(base + static_cast<std::uintptr_t>(displacement)),
-             kThreadPriorityAboveNormal);
+    reinterpret_cast<framework::CThread*>(base + static_cast<std::uintptr_t>(displacement))
+        ->SetPriority(kThreadPriorityAboveNormal);
     TryBody(f);
     t->done = 1;
     // file: erase (out of line), then free (state 55: _Tidy_free).
@@ -680,7 +680,7 @@ void RunWithLocals(Frame& f) {
         Erase(&f.file);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kTidyFree, &f.file);
+            f.file.TidyFree();
         }
     }
     Tidy(&f.file);
@@ -696,9 +696,9 @@ std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*) {
     Frame f{};
     f.thread = reinterpret_cast<FtpThreadView*>(reinterpret_cast<std::uintptr_t>(threadPart) - kThreadPart);
     f.state = -1;
-    CallThis(kKeyConstruct, &f.patches);
+    reinterpret_cast<framework::CRegistryKey*>(&f.patches)->Construct();
     __try {
-        CallThis(kKeyConstruct, &f.patch);
+        reinterpret_cast<framework::CRegistryKey*>(&f.patch)->Construct();
         __try {
             const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
             framework::MakeEmpty(&f.folder, allocator);
@@ -708,7 +708,7 @@ std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*) {
                     RunWithLocals(f);
                 } __finally {
                     if (AbnormalTermination()) {
-                        CallThis(kDestroy, &f.file);
+                        static_cast<msvc6::String*>(&f.file)->Destroy();
                     }
                 }
                 // folder: split, erase (inlined), then free (state 56: _Tidy_free).
@@ -716,20 +716,20 @@ std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*) {
                     msvc6::detail::Erase(&f.folder, 0, Npos());
                 } __finally {
                     if (AbnormalTermination()) {
-                        CallThis(kTidyFree, &f.folder);
+                        f.folder.TidyFree();
                     }
                 }
                 Tidy(&f.folder);
             } __finally {
                 if (AbnormalTermination()) {
-                    CallThis(kDestroy, &f.folder);
+                    static_cast<msvc6::String*>(&f.folder)->Destroy();
                 }
             }
         } __finally {
-            CallThis(kKeyDestruct, &f.patch);
+            reinterpret_cast<framework::CRegistryKey*>(&f.patch)->Destroy();
         }
     } __finally {
-        CallThis(kKeyDestruct, &f.patches);
+        reinterpret_cast<framework::CRegistryKey*>(&f.patches)->Destroy();
     }
     return 0;
 }

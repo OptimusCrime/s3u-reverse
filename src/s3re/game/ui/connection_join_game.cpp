@@ -65,7 +65,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
@@ -75,7 +74,6 @@ namespace s3re::game {
 // framework/framework_helpers.cpp
 std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);
 // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
 // framework/string_members.cpp
 void __fastcall DestroyStringMember50_45f060(void* self, void*);
 void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String* x);
@@ -109,7 +107,6 @@ constexpr std::uintptr_t kLockConstruct = 0x0060da00;    // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;      // Win32::CLock::~CLock
 constexpr std::uintptr_t kGetSelection = 0x0041f3a0;     // CListBox::GetSelection
 constexpr std::uintptr_t kHasAmazons = 0x00413bd0;       // GameConfig::HasAmazons
-constexpr std::uintptr_t kCompareChars = 0x0040a0e0;     // string::compare_cstr
 S3RE_CODE_CONSTANT std::uintptr_t kPromptForCd = S3RE_CODE(0x00497040, CDrawThread_PromptForCD);      // Menus::CDrawThread::PromptForCD
 constexpr std::uintptr_t kPulse = 0x0047fc80;            // Win32::CEvent::Pulse
 constexpr std::uintptr_t kPostCommand = 0x00416140;      // CScreenElement::PostCommand
@@ -224,7 +221,7 @@ bool CdPresent(std::uintptr_t self, const std::uint8_t* session) {
         CallThis(S3RE_CALL(kPromptForCd, CDrawThread_PromptForCD), Field(self, kDrawThread), &text, cd, 0u)));
     bool present = false;
     UseThenFree(&text, [&] {
-        present = CallThis(S3RE_CALL(kCompareChars, msvc6::String_CompareText), got, texts::kEmpty.c_str()) != 0;
+        present = static_cast<std::uint32_t>(got->CompareText(texts::kEmpty.c_str())) != 0;
     });
     return present;
 }
@@ -275,13 +272,13 @@ void JoinGame(std::uintptr_t self, std::uint8_t* session) {
         return;
     }
     if (AmazonsGame(session) &&
-        (CallThis(S3RE_CALL(kHasAmazons, GameConfig_HasAmazons), g_config.address()) & 0xff) == 0) {
+        (g_config.get().HasAmazons() & 0xff) == 0) {
         ShowText(self, kTextNoAmazons, kAnyRace);
         return;
     }
     bool empty = false;
     WithName(self, [&](const String* name) {
-        empty = CallThis(S3RE_CALL(kCompareChars, msvc6::String_CompareText), name, texts::kEmpty.c_str()) == 0;
+        empty = static_cast<std::uint32_t>(name->CompareText(texts::kEmpty.c_str())) == 0;
     });
     if (empty) {
         ShowText(self, kTextNoName, kAnyRace);

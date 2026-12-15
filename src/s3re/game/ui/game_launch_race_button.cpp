@@ -52,10 +52,7 @@ std::uint32_t __fastcall GetMemberDword64(void* self, void*);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_SetRequestedRace(DirkPlayer* self, void*, std::uint32_t race);
 // ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
-std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);
 
@@ -93,7 +90,7 @@ struct RaceButton {
 };
 constexpr RaceButton kRaceButtons[] = {{0x68c, kRandomRace}, {0x70c, 0}, {0x78c, 1}, {0x80c, 2}, {0x88c, 3}};
 
-std::uintptr_t Settings() { return g_gameSettings.address(); }
+GameSettings* Settings() { return &g_gameSettings.get(); }
 
 std::uint32_t RaceOf(std::uintptr_t self, std::uint32_t sender) {
     std::uint32_t state = sender;
@@ -134,25 +131,24 @@ S3RE_HOOK(0x0048ddf0, CGameLaunchDialog_OnRaceButton, OnRaceButtonFn, Original_C
 // for that race (or a random one), unless the player's choice is locked;
 // then a message says so.
 std::uint32_t __fastcall CGameLaunchDialog_OnRaceButton(std::uintptr_t self, void*, std::uint32_t sender) {
-    const std::uint32_t party = CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), Settings());
+    const std::uint32_t party = Settings()->FirstSetupHasParty();
     if ((party & 0xff) == 0) {
         return party;
     }
     const std::uint32_t race = RaceOf(self, sender);
-    const std::uint32_t again = CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), Settings());
+    const std::uint32_t again = Settings()->FirstSetupHasParty();
     if ((again & 0xff) == 0) {
         return again;
     }
-    const std::uint32_t local = CallThis(S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId), Settings());
-    if ((CallThis(S3RE_CALL(kRaceLocked, GetMemberByte68),
-                  CallThis(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local)) &
-         0xff) == 0) {
-        return CallThis(S3RE_CALL(kSetRequestedRace, DirkPlayer_SetRequestedRace),
-                        CallThis(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local), race);
+    const std::uint32_t local = Settings()->LocalPlayerId();
+    if ((CallThis(S3RE_CALL(kRaceLocked, GetMemberByte68), Settings()->PlayerSetupById(local)) & 0xff) == 0) {
+        return reinterpret_cast<DirkPlayer*>(
+                   CallThis(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), reinterpret_cast<std::uintptr_t>(Settings()), local))
+            ->SetRequestedRace(race);
     }
     ShowRaceLocked(self, static_cast<std::uint8_t>(sender));
     return CallThis(S3RE_CALL(kGetDword64, GetMemberDword64),
-                    CallThis(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local));
+                    Settings()->PlayerSetupById(local));
 }
 
 #if S3RE_WITH_TESTS

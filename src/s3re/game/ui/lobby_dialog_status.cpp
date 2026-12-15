@@ -32,6 +32,11 @@
 // states) of the strings; only an out-of-memory could throw. The lock's
 // ~CLock is (EH state 0).
 
+#include "game/framework/framework_layout.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/game_settings_layout.h"
+#include "game/ui/menus_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
@@ -90,7 +95,8 @@ constexpr Dword kCommandLeave = 1;  // PostCommand(1, 0)
 void ShowMessage(std::uintptr_t self, const char* text, TextTemp temp) {
     String message;
     BuildText(&message, text, EmptyStart::kTidy, temp);
-    CallThis(fn3::kShowMessageBox, Field<Dword>(self, dlg::kMenuThread), Addr(&message), kMessageBoxOk);
+    reinterpret_cast<menus::CDrawThread*>(Field<Dword>(self, dlg::kMenuThread))
+        ->ShowMessageBox(Addr(&message), kMessageBoxOk);
     EraseAndTidy(&message);
 }
 
@@ -108,10 +114,10 @@ bool TakeMessage(std::uintptr_t self, Dword message) {
         taken = CallThis(fn3::kTakeStatusMessage, Field<Dword>(shared, dlg::kSharedManager), message);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            CallThis(fn3::kLockDestroy, Addr(lock));
+            reinterpret_cast<framework::CLock*>(lock)->Unlock();
         }
     }
-    CallThis(fn3::kLockDestroy, Addr(lock));
+    reinterpret_cast<framework::CLock*>(lock)->Unlock();
     return (taken & 0xff) != 0;
 }
 
@@ -132,7 +138,7 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, 
     CallThis(fn3::kMessageConstruct, Addr(message));
     std::uint8_t result = 1;
     while (TakeMessage(reinterpret_cast<std::uintptr_t>(self), Addr(message))) {
-        const Dword kind = CallThis(fn::kNetPlayer, Addr(message));
+        const Dword kind = reinterpret_cast<DirkPlayer*>(message)->NetPlayer();
         if (kind == kKindGroupRequest) {
             const Dword value = CallThis(fn::kGetMember4, Addr(message));
             if (value == kValueWrongPassword) {
@@ -160,12 +166,13 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, 
             }
         } else if (kind == kKindDisconnected) {
             if (CallThis(fn::kGetMember4, Addr(message)) != 0) {
-                const Dword text =
-                    CallThis(fn3::kTextAddress, self->graphics, kConnectionLostText, kAnyLanguage);
+                const Dword text = reinterpret_cast<gfx::CGraphicsData*>(self->graphics)
+                                       ->TextAddress(kConnectionLostText, kAnyLanguage);
                 ShowMessage(reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kAssign);
                 Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), dlg::kConnectionLost) = 1;
                 result = 0;
-                CallThis(fn3::kPostCommand, Element(reinterpret_cast<std::uintptr_t>(self)), kCommandLeave, 0);
+                reinterpret_cast<ui::CScreenElement*>(Element(reinterpret_cast<std::uintptr_t>(self)))
+                    ->PostCommand(kCommandLeave, 0);
             }
         }
     }

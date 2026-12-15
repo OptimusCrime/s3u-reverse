@@ -625,27 +625,27 @@ enum class StatusText { Stored, Invalid, ConnectionLost };
 void BuildStatusString(Cleanups& c, String* s, const char* text, StatusText how) {
     std::uint8_t allocator = 0;
     s->allocator = allocator;
-    Call(lobby_frames::kStringTidy, s, 0);
+    s->Tidy(0);
     c.Push(lobby_frames::kStringTidyFree, s);
     String first{};
     first.allocator = allocator;
-    Call(lobby_frames::kStringTidy, &first, 0);
-    Call(lobby_frames::kStringAssignChars, &first, Address(text), static_cast<std::uint32_t>(std::strlen(text)));
+    first.Tidy(0);
+    first.AssignChars(text, std::strlen(text));
     c.Push(lobby_frames::kStringTidyFree, &first);
     String second{};
     if (how == StatusText::ConnectionLost) {
         second.allocator = allocator;
-        Call(lobby_frames::kStringTidy, &second, 0);
-        Call(lobby_frames::kStringAssignSubstr, &second, Address(&first), 0, kAllWhole);
+        second.Tidy(0);
+        second.AssignSubstr(&first, 0, kAllWhole);
     } else {
-        Call(lobby_frames::kStringSubstr, &second, Address(&first), 0, kAllWhole, Address(&allocator));
+        second.FromSubstr(&first, 0, kAllWhole, &allocator);
     }
     c.Push(lobby_frames::kStringTidyFree, &second);
-    Call(lobby_frames::kStringAssignSubstr, s, Address(&second), 0, lobby_frames::Npos());
+    s->AssignSubstr(&second, 0, lobby_frames::Npos());
     c.Pop();
-    Call(lobby_frames::kStringTidy, &second, 1);
+    second.Tidy(1);
     c.Pop();
-    Call(lobby_frames::kStringTidy, &first, 1);
+    first.Tidy(1);
 }
 
 void ShowStatusText(Cleanups& c, CLogicThread* self, std::uint32_t id, StatusText how) {
@@ -665,13 +665,13 @@ void ShowStatusText(Cleanups& c, CLogicThread* self, std::uint32_t id, StatusTex
     if (how == StatusText::ConnectionLost) {
         msvc6::detail::Erase(&s, 0, msvc6::detail::Npos());
     } else {
-        Call(lobby_frames::kStringErase, &s, 0, lobby_frames::Npos());
+        s.Erase(0, lobby_frames::Npos());
     }
     c.Pop();
     if (how == StatusText::Invalid) {
         msvc6::String_Tidy(&s, nullptr, 1);  // inlined in the original (the same steps)
     } else {
-        Call(lobby_frames::kStringTidy, &s, 1);
+        s.Tidy(1);
     }
 }
 

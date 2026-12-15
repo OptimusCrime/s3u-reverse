@@ -16,6 +16,9 @@
 //                (0x457030), the game config (g_config) 0x413b70(mask).
 //                EAX: ~CLock's.
 
+#include "game/framework/framework_layout.h"
+#include "game/ui/lobby_manager_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/ui/member_test_kit.h"
@@ -96,7 +99,7 @@ std::uintptr_t Element(std::uintptr_t self, std::int32_t offset) {
 
 void CheckAll(std::uintptr_t self, std::uint32_t check) {
     for (std::int32_t k = 0; k < ob::kBoxCount; ++k) {
-        CallThis(ob::kSetCheck, self + ob::kFirstBox + ob::kBoxStride * k, check);
+        reinterpret_cast<ButtonFields*>(self + ob::kFirstBox + ob::kBoxStride * k)->SetChecked(check);
     }
 }
 
@@ -130,17 +133,16 @@ std::uint32_t __fastcall LobbyDialog_OnOptionBox(std::uintptr_t self, void*, std
     CallThis(ob::kLockConstruct, reinterpret_cast<std::uintptr_t>(lock),
              CallThis(ob::kGetLock, Field<std::uintptr_t>(self, ob::kSharedData)));
     __try {
-        CallThis(ob::kSetOptionMask,
-                 Field<std::uintptr_t>(Field<std::uintptr_t>(self, ob::kSharedData), ob::kSharedManager),
-                 Field<std::uint32_t>(self, ob::kMask));
-        CallThis(ob::kConfigSetOptions, reinterpret_cast<std::uintptr_t>(&g_config.get()),
-                 Field<std::uint32_t>(self, ob::kMask));
+        reinterpret_cast<CLobbyManager*>(
+            Field<std::uintptr_t>(Field<std::uintptr_t>(self, ob::kSharedData), ob::kSharedManager))
+            ->SetOptionMask(Field<std::uint32_t>(self, ob::kMask));
+        g_config.get().SetLobbyValue68(Field<std::uint32_t>(self, ob::kMask));
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            CallThis(ob::kLockDestroy, reinterpret_cast<std::uintptr_t>(lock));
+            reinterpret_cast<framework::CLock*>(lock)->Unlock();
         }
     }
-    return CallThis(ob::kLockDestroy, reinterpret_cast<std::uintptr_t>(lock));
+    return reinterpret_cast<framework::CLock*>(lock)->Unlock();
 }
 
 using OptionBoxFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t element);

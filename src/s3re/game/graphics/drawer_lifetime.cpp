@@ -54,7 +54,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void* __fastcall DirectX_CGameDrawer_Construct(void* self, void*, void* directDraw);  // framework/directx_drawer_lifetime.cpp
 void* __fastcall CGraphicsData_Construct(void* self, void*);  // graphics/gfx_loader.cpp
 void* __fastcall CSoundData_Construct(void* self, void*);  // sound/sound_data.cpp
 
@@ -185,7 +184,7 @@ S3RE_HOOK(0x0042ca00, CDrawer_Destroy, DestroyFn, Original_CDrawer_Destroy, CDra
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.
 void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, void* thread, void* directDraw, std::uint32_t lobby) {
-    S3RE_CALL_AS(kGameDrawerConstruct, DirectX_CGameDrawer_Construct, Member1Fn)(self, nullptr, reinterpret_cast<std::uint32_t>(directDraw));
+    reinterpret_cast<framework::CGameDrawer*>(self)->Construct(directDraw);
     ConstructMembersGuarded(self, thread, lobby);
     return self;
 }

@@ -29,6 +29,11 @@
 // The EH states only unwind on an exception (out of memory); ours has no
 // unwinding (known difference, as the other constructors).
 
+#include "game/framework/framework_layout.h"
+#include "game/framework/netsession_layout.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/ui/lobby_manager_layout.h"
+#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
@@ -102,20 +107,20 @@ void ConstructStepVector(watcom::VectorBase* v, std::uintptr_t construct, std::u
 
 void ConstructString(msvc6::String* s, std::uint8_t allocator) {
     s->allocator = allocator;
-    CallThis(kStringTidy, s, 0u);
+    s->Tidy(0u);
 }
 
 // new(0x14) and the constructor; null when new fails.
 std::uint32_t NewEvent() {
     const std::uint32_t block = CallCdecl(kOperatorNew, kEventBytes);
-    return block != 0 ? CallThis(kEventConstruct, block) : 0;
+    return block != 0 ? reinterpret_cast<framework::CEvent*>(block)->Construct() : 0;
 }
 
 void CheckAndCreate(std::uint32_t event, const char* name, std::int32_t line) {
     if (event == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name, texts::kMenuSharedSourceFile.c_str(), line);
     }
-    CallThis(kEventCreate, event, 0u, 0u, 0u, 0u);
+    reinterpret_cast<framework::CEvent*>(event)->Create(0u, 0u, 0u, 0u);
 }
 
 }  // namespace
@@ -147,7 +152,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     self->error_flag = 0;
     self->unk074 = 0;
     self->status_text = kStatusTextNone;
-    CallThis(kShortcutConstruct, self->shortcut);
+    reinterpret_cast<framework::CConnectionShortcut*>(self->shortcut)->ConstructEmpty();
 
     const auto allocator = static_cast<std::uint8_t>(lobbyClient);  // the reused argument slot's low byte
     ConstructString(&self->text_bc, allocator);
@@ -159,7 +164,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     self->unlinked = 0;
     self->lobby_manager = lobbyManager;
     self->lobby_client = lobbyClient;
-    CallThis(kGroupConstruct, self->lobby_group);
+    reinterpret_cast<lobby::Group*>(self->lobby_group)->Construct();
     ConstructStepVector(&self->strings284, kStringVectorConstruct, kStringVector284Vtable);
     ConstructStepVector(&self->strings2a0, kStringVectorConstruct, kStringVector2a0Vtable);
     CallThis(kUintVectorConstruct, &self->uints2bc, kInitialCapacity, kGrowStep);
@@ -171,11 +176,11 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     CheckAndCreate(self->net_from_event, texts::kLpNetFromEvent.c_str(), kLineNetFromEvent);
 
     if (self->lobby_client != 0 &&
-        static_cast<std::uint8_t>(CallThis(kLobbyIsConnected, self->lobby_client)) != 0) {
-        const std::uint32_t value = CallThis(kConfigPlayerId, g_config.address());
-        CallThis(kLobbyManagerLogon, self->lobby_manager, &self->player_name, value, 0u);
+        static_cast<std::uint8_t>(reinterpret_cast<lobby::LobbyClient*>(self->lobby_client)->IsLoggedIn()) != 0) {
+        const std::uint32_t value = g_config.get().Dword28();
+        reinterpret_cast<CLobbyManager*>(self->lobby_manager)->Start(&self->player_name, value, 0u);
         self->online = 1;
-        CallThis(kGroupReset, self->lobby_group);
+        reinterpret_cast<lobby::Group*>(self->lobby_group)->Clear();
     }
     return self;
 }

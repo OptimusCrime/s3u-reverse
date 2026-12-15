@@ -96,13 +96,11 @@ std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self,
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_String14(const GameConfig* self, void*);
 // framework/win32_locks.cpp
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/controls.cpp
@@ -349,7 +347,7 @@ void BuildText(Context& c, std::uint32_t id, bool textInSlot6c, int s, String* f
                bool substr) {
     Frame& f = c.f;
     const std::uint32_t text =
-        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(c.self, kGraphicsData), id, kAll);
+        reinterpret_cast<gfx::CGraphicsData*>(Field(c.self, kGraphicsData))->TextAddress(id, kAll);
     if (textInSlot6c) {
         f.slot6c = text;
     }
@@ -442,7 +440,7 @@ void NewEdit(Context& c, std::size_t field, bool fromConfig, std::int32_t x, std
         String* argument = &c.f.argument;
         c.f.slot78 = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(argument));
         if (fromConfig) {
-            const std::uint32_t source = CallThis(S3RE_CALL(kString14, GameConfig_String14), g_config.address());
+            const std::uint32_t source = g_config.get().String14();
             CallThis(S3RE_CALL(kStringSubstrDefault, msvc6::String_FromSubstrDefault), argument, source, 0u, kAll);
         } else {
             argument->FromChars(texts::kEmpty.c_str(), kAll);

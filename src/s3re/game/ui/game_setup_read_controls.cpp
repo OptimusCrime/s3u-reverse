@@ -59,7 +59,6 @@ String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
 // watcom/vector_insert.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
 }  // namespace s3re::watcom
@@ -74,7 +73,6 @@ std::uint32_t __fastcall GameSetupDialog_TeamRow(std::uintptr_t, void*, std::uin
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(ButtonFields* self, void*);
 // ui/ui_list_selection.cpp
-std::uint32_t __fastcall CListView_GetCellUpDown(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column);
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
@@ -91,7 +89,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;       // std::string::assign(x, pos, n)
 constexpr std::uintptr_t kTeamRow = 0x00488ab0;            // CGameSetupDialog::TeamRow(team) ret 4
 constexpr std::uintptr_t kGetCellUpDown = 0x00425030;      // CListView::GetCellUpDown(row, column) ret 8
-constexpr std::uintptr_t kResize = 0x00429a00;             // watcom::PtrVector::resize
 constexpr std::uintptr_t kInsertAt = 0x00428d10;           // watcom::PtrVector::insertAt
 constexpr std::uintptr_t kVectorError = 0x0059f200;        // NoOp (the library's error hook)
 
@@ -177,7 +174,7 @@ void AppendInline(PtrVector* v, const std::uint32_t& step, std::uint32_t value) 
             return;
         }
         const std::uint32_t grown = v->capacity + step;
-        if (CallThis(S3RE_CALL(kResize, watcom::PtrVector_Resize), v, grown) == 0) {
+        if (v->Resize(grown) == 0) {
             return;
         }
         if (v->length > grown) {
@@ -234,9 +231,9 @@ void ReadGameName(std::uintptr_t self, SetupSettingsFields* dialog) {
 
 std::uint32_t CellValue(std::uintptr_t self, std::int32_t team, std::uint32_t column) {
     const std::uint32_t row = CallThis(S3RE_CALL(kTeamRow, GameSetupDialog_TeamRow), self, team);
-    const std::uint32_t cell =
-        CallThis(S3RE_CALL(kGetCellUpDown, CListView_GetCellUpDown), self + kTeamList, row, column);
-    return CallThis(kUpDownGetValue, cell);
+    auto* cell =
+        reinterpret_cast<CUpDown*>(reinterpret_cast<ui::CListView*>(self + kTeamList)->GetCellUpDown(row, column));
+    return static_cast<std::uint32_t>(cell->GetValue());
 }
 
 }  // namespace
@@ -260,9 +257,9 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void
         static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), self + kCheck13ac));
     dialog->dropdown14c8 = CallThis(kGetSelectionThunk, self + kDropdown14c8);
     dialog->dropdown1b58 = CallThis(kGetSelectionThunk, self + kDropdown1b58);
-    dialog->teamCount = CallThis(kUpDownGetValue, self + kTeamCountUpDown);
-    dialog->upDown24f8 = CallThis(kUpDownGetValue, self + kUpDown24f8);
-    dialog->upDown2780 = CallThis(kUpDownGetValue, self + kUpDown2780);
+    dialog->teamCount = static_cast<std::uint32_t>(reinterpret_cast<CUpDown*>(self + kTeamCountUpDown)->GetValue());
+    dialog->upDown24f8 = static_cast<std::uint32_t>(reinterpret_cast<CUpDown*>(self + kUpDown24f8)->GetValue());
+    dialog->upDown2780 = static_cast<std::uint32_t>(reinterpret_cast<CUpDown*>(self + kUpDown2780)->GetValue());
 
     ReadGameName(self, dialog);
 

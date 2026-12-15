@@ -19,6 +19,8 @@
 // for ~CLock of the shared data's lock (EH state 22); the assert's throw
 // leaves only the empty text behind (no allocation).
 
+#include "game/framework/framework_layout.h"
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
@@ -101,7 +103,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void
     EraseAndTidy(&typed);
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
-    CallThis(cs::kEditSetText, edit, Addr(&empty));
+    reinterpret_cast<ui::CEditControl*>(edit)->SetText(Addr(&empty));
     EraseAndTidy(&empty);
     if (CallThis(cs::kCompareText, Addr(&text), texts::kEmpty.address()) != 0) {
         alignas(4) std::uint8_t lock[0x10];
@@ -114,10 +116,10 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void
             CallThis(cs::kChatDestroy, Addr(chat));
         } __finally {
             if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 22
-                CallThis(cs::kLockDestroy, Addr(lock));
+                reinterpret_cast<framework::CLock*>(lock)->Unlock();
             }
         }
-        CallThis(cs::kLockDestroy, Addr(lock));
+        reinterpret_cast<framework::CLock*>(lock)->Unlock();
     }
     EraseAndTidy(&text);
     return 0;

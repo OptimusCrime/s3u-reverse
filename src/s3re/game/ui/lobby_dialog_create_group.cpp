@@ -34,6 +34,11 @@
 // read, so ours uses 0 (docs/reimplementation_notes.md, allocator bytes
 // (b)); the tests record the strings without it.
 
+#include "game/framework/framework_layout.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/ui/lobby_manager_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -137,27 +142,29 @@ std::uint32_t __fastcall LobbyDialog_CreateGroup(std::uintptr_t self, void*, std
     EmptyString(&password);
     EmptyString(&text);
     alignas(4) std::uint8_t group[cg::kGroupBytes];
-    CallThis(cg::kGroupConstruct, Address(group));
+    reinterpret_cast<lobby::Group*>(group)->Construct();
     alignas(4) std::uint8_t lock[cg::kLockBytes];
     {
         // 0x44301f..0x443091: group = the manager's group 2, under the lock.
         Lock(self, lock);
         __try {
             alignas(4) std::uint8_t copy[cg::kGroupBytes];
-            const std::uint32_t source = CallThis(cg::kGetStateGroup, Manager(self), Address(copy), cg::kStateGroupIndex);
-            CallThis(cg::kGroupAssign, Address(group), source);
-            CallThis(cg::kGroupDestroy, Address(copy));
+            const std::uint32_t source =
+                reinterpret_cast<CLobbyManager*>(Manager(self))->GetStateGroup(Address(copy), cg::kStateGroupIndex);
+            reinterpret_cast<lobby::Group*>(group)->Assign(source);
+            reinterpret_cast<lobby::Group*>(copy)->Destroy();
         } __finally {
             if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 4
-                CallThis(cg::kLockDestroy, Address(lock));
+                reinterpret_cast<framework::CLock*>(lock)->Unlock();
             }
         }
-        CallThis(cg::kLockDestroy, Address(lock));
+        reinterpret_cast<framework::CLock*>(lock)->Unlock();
     }
     if (static_cast<std::uint8_t>(CallThis(cg::kGroupIsValid, Address(group))) == 0) {
         // 0x4430a7..0x443192: the message box.
         const auto* source = reinterpret_cast<const char*>(
-            CallThis(cg::kTextAddress, Field<std::uintptr_t>(self, cg::kGraphics), cg::kTextNoGroup, cg::kAnyLanguage));
+            reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, cg::kGraphics))
+                ->TextAddress(cg::kTextNoGroup, cg::kAnyLanguage));
         msvc6::String message;
         EmptyString(&message);
         if (source != nullptr) {
@@ -171,7 +178,8 @@ std::uint32_t __fastcall LobbyDialog_CreateGroup(std::uintptr_t self, void*, std
             msvc6::String_Tidy(&second, nullptr, 1);
             msvc6::String_Tidy(&first, nullptr, 1);
         }
-        CallThis(cg::kShowMessageBox, Field<std::uintptr_t>(self, cg::kDrawThread), Address(&message), 1u);
+        reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, cg::kDrawThread))
+            ->ShowMessageBox(Address(&message), 1u);
         msvc6::String_Erase(&message, nullptr, 0, g_stringNpos.get());
         msvc6::String_Tidy(&message, nullptr, 1);
     } else {
@@ -187,17 +195,18 @@ std::uint32_t __fastcall LobbyDialog_CreateGroup(std::uintptr_t self, void*, std
             S3RE_CALL(cg::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
                                                                      cg::kOutOfMemoryLine);
         }
-        if (CallThis(cg::kRunModal, Field<std::uintptr_t>(self, cg::kDrawThread), dialog) == cg::kModalCreate) {
+        if (reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, cg::kDrawThread))
+                ->RunModalDialog(dialog) == cg::kModalCreate) {
             CallThis(cg::kDialogGetTexts, dialog, Address(&name), Address(&password), Address(&text));
             Lock(self, lock);
             __try {
                 CallThis(cg::kCreateGroup, Manager(self), Address(&name), Address(&password), Address(&text));
             } __finally {
                 if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 12
-                    CallThis(cg::kLockDestroy, Address(lock));
+                    reinterpret_cast<framework::CLock*>(lock)->Unlock();
                 }
             }
-            CallThis(cg::kLockDestroy, Address(lock));
+            reinterpret_cast<framework::CLock*>(lock)->Unlock();
         }
         if (dialog != 0) {
             const std::uintptr_t vbtable = Field<std::uintptr_t>(dialog, cg::kDialogVbPtr);
@@ -207,7 +216,7 @@ std::uint32_t __fastcall LobbyDialog_CreateGroup(std::uintptr_t self, void*, std
         }
     }
     // 0x443278..0x44331a: the locals destroyed.
-    CallThis(cg::kGroupDestroy, Address(group));
+    reinterpret_cast<lobby::Group*>(group)->Destroy();
     msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
     msvc6::String_Tidy(&text, nullptr, 1);
     msvc6::String_Erase(&password, nullptr, 0, g_stringNpos.get());

@@ -43,6 +43,8 @@
 //   CGroups (~CGroup 0x5dac50) and group vectors (0x458770) from +0xc98 down
 //   to +0x20; the string at +0x10 (erase, inlined tidy). EAX undefined.
 
+#include "game/net/lobby_client_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -130,8 +132,8 @@ struct Step {
 };
 
 void EraseAndTidy(std::uintptr_t s) {
-    CallThis(callee::kStringErase, s, 0u, msvc6::detail::Npos());
-    CallThis(callee::kStringTidy, s, 1u);
+    reinterpret_cast<msvc6::String*>(s)->Erase(0u, msvc6::detail::Npos());
+    reinterpret_cast<msvc6::String*>(s)->Tidy(1u);
 }
 
 // The inlined _Tidy(true): drops the buffer's reference (frees it when
@@ -154,7 +156,7 @@ void InlineTidy(std::uintptr_t s) {
 
 // The inlined ~string of 0x44f820: erase(0, npos) written out, then _Tidy.
 void InlineStringDestroy(std::uintptr_t s) {
-    CallThis(callee::kStringSplit, s);
+    reinterpret_cast<msvc6::String*>(s)->Split();
     std::uint32_t n = msvc6::detail::Npos();
     const std::uint32_t length = Field<std::uint32_t>(s + kStringLen);
     if (length < n) {
@@ -166,10 +168,10 @@ void InlineStringDestroy(std::uintptr_t s) {
                                                         reinterpret_cast<const void*>(ptr + n), length - n);
         const std::uint32_t newLength = Field<std::uint32_t>(s + kStringLen) - n;
         if (static_cast<std::uint8_t>(CallThis(callee::kStringGrow, s, newLength, 0u)) != 0) {
-            CallThis(callee::kStringEos, s, newLength);
+            reinterpret_cast<msvc6::String*>(s)->Eos(newLength);
         }
     }
-    CallThis(callee::kStringTidy, s, 1u);
+    reinterpret_cast<msvc6::String*>(s)->Tidy(1u);
 }
 
 void DestroyMember(std::uintptr_t self, const Step& step) {
@@ -197,7 +199,7 @@ void DestroyMember(std::uintptr_t self, const Step& step) {
         EraseAndTidy(element);
         return;
     }
-    CallThis(callee::kElementDestroy, element);
+    reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
 }
 
 // The CGroupControl part's destructors (as ui_control_destructors.cpp).
@@ -306,7 +308,7 @@ std::uint32_t __fastcall CLogonStatusDialog_Destroy(std::uintptr_t self, void*) 
         DestroyMember(self, step);
     }
     InlineStringDestroy(self + kLogonStatusInlineString);
-    CallThis(callee::kStringErase, self + kLogonStatusString, 0u, msvc6::detail::Npos());
+    reinterpret_cast<msvc6::String*>(self + kLogonStatusString)->Erase(0u, msvc6::detail::Npos());
     InlineTidy(self + kLogonStatusString);
     const std::uintptr_t strings = self + kLogonStatusStringVector;
     Field<std::uint32_t>(strings) = vtables::kWCVectorBase_String;
@@ -362,17 +364,17 @@ std::uint32_t __fastcall CLobbyManager_Destroy(std::uintptr_t self, void*) {
     CallThis(callee::kChatVectorDestroy, self + lm::kChatMessages);
     EraseAndTidy(self + lm::kText);
     for (const std::int32_t group : lm::kGroupsHigh) {
-        CallThis(callee::kGroupDestroy, self + group);
+        reinterpret_cast<lobby::Group*>(self + group)->Destroy();
     }
     Field<std::uint32_t>(self + lm::kGroupVector804) = vtables::kWCVectorBase_CGroup;
     CallThis(callee::kGroupVectorDestroy, self + lm::kGroupVector804);
-    CallThis(callee::kGroupDestroy, self + lm::kGameGroup);
+    reinterpret_cast<lobby::Group*>(self + lm::kGameGroup)->Destroy();
     Field<std::uint32_t>(self + lm::kGroupVector6c8) = vtables::kWCVectorBase_CGroup;
     CallThis(callee::kGroupVectorDestroy, self + lm::kGroupVector6c8);
     for (const std::int32_t group : lm::kGroupsLow) {
-        CallThis(callee::kGroupDestroy, self + group);
+        reinterpret_cast<lobby::Group*>(self + group)->Destroy();
     }
-    CallThis(callee::kStringErase, self + lm::kName, 0u, msvc6::detail::Npos());
+    reinterpret_cast<msvc6::String*>(self + lm::kName)->Erase(0u, msvc6::detail::Npos());
     InlineTidy(self + lm::kName);
     return 0;  // EAX undefined
 }

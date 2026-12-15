@@ -28,6 +28,11 @@
 // Known differences (uninitialized stack data): the strings' allocator
 // bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636d9b).
 
+#include "game/framework/framework_layout.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/controls_layout.h"
+#include "game/ui/game_settings_layout.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -106,22 +111,23 @@ const char* PtrOrEmpty(const String& s) {
 void SetCell(std::uintptr_t list, Dword line, Dword column, const char* text, TextTemp temp) {
     String cell;
     BuildText(&cell, text, EmptyStart::kTidy, temp);
-    CallThis(gl::kSetCellText, list, line, column, Addr(&cell));
+    reinterpret_cast<ui::CListView*>(list)->SetCellText(line, column, &cell);
     EraseAndTidy(&cell);
 }
 
 void FormatName(std::uintptr_t self, std::uintptr_t games, Dword k, char* buffer) {
     const auto sprintf = reinterpret_cast<SprintfFn>(gl::kSprintf);
     const std::uintptr_t game = Game(games, k);
-    const bool sameVersion = CallThis(gl::kGroupValue68, game) == g_buildInfo[0] &&
-                             CallThis(gl::kGroupValue54, Game(games, k)) ==
-                                 g_buildInfo[1];
+    const bool sameVersion =
+        reinterpret_cast<const GameConfig*>(game)->LobbyValue68() == g_buildInfo[0] &&
+        reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(Game(games, k)))->RequestedRace() == g_buildInfo[1];
     String name;
     if (sameVersion) {
         if ((CallThis(gl::kGroupValue70, Game(games, k)) & 1) != 0) {
             CallThis(gl::kGroupName, Game(games, k), Addr(&name));
             const char* text = PtrOrEmpty(name);
-            const Dword extra = CallThis(gl::kTextAddress, Field<Dword>(self, gl::kGraphics), gl::kTextFull, kAllChars);
+            const Dword extra = reinterpret_cast<gfx::CGraphicsData*>(Field<Dword>(self, gl::kGraphics))
+                                    ->TextAddress(gl::kTextFull, kAllChars);
             sprintf(buffer, texts::kTwoStrings.c_str(), text, reinterpret_cast<const char*>(extra));
         } else {
             CallThis(gl::kGroupName, Game(games, k), Addr(&name));
@@ -150,7 +156,7 @@ void FillGame(std::uintptr_t self, std::uintptr_t list, Dword k) {
         const Dword data = CallThis(gl::kGroupData, dataOf);
         CallThis(gl::kDescriptionFromData, Addr(description), data, size);
     }
-    CallThis(gl::kAddLine, list, gl::kNoLine, 0);
+    reinterpret_cast<ui::CListView*>(list)->AddLine(gl::kNoLine, 0);
     char buffer[1024];
     FormatName(self, games, k, buffer);
     SetCell(list, k, 0, buffer, TextTemp::kConstruct);
@@ -165,36 +171,36 @@ void FillGame(std::uintptr_t self, std::uintptr_t list, Dword k) {
     {
         const std::uintptr_t first = Game(games, k);
         const std::uintptr_t second = Game(games, k);
-        const Dword total = CallThis(gl::kGroupValue7c, first);
+        const Dword total = reinterpret_cast<const GameConfig*>(first)->Dword7C();
         const Dword count = CallThis(gl::kGroupCount, second);
         char players[128];
         sprintf(players, texts::kIntSlashInt.c_str(), count, total);
         SetCell(list, k, 3, players, TextTemp::kConstruct);
     }
-    if (CallThis(gl::kGroupLeague, Game(games, k)) == 0) {
+    if (reinterpret_cast<const GameSettings*>(Game(games, k))->StartGoods() == 0) {
         SetCell(list, k, 4, texts::kEmpty.c_str(), TextTemp::kConstruct);
     }
-    if (CallThis(gl::kGroupLeague, Game(games, k)) == 1) {
+    if (reinterpret_cast<const GameSettings*>(Game(games, k))->StartGoods() == 1) {
         SetCell(list, k, 4, texts::kLeague.c_str(), TextTemp::kAssign);
     }
-    if (CallThis(gl::kGroupLeague, Game(games, k)) == 2) {
+    if (reinterpret_cast<const GameSettings*>(Game(games, k))->StartGoods() == 2) {
         SetCell(list, k, 4, texts::kClanLeague.c_str(), TextTemp::kAssign);
     }
     if ((CallThis(gl::kGroupFlag80, Game(games, k)) & 0xff) != 0) {
-        CallThis(gl::kSetCellTextColor, list, k, 3, gl::kHighlight);
+        reinterpret_cast<ui::CListView*>(list)->SetCellTextColor(k, 3, gl::kHighlight);
     }
-    CallThis(gl::kDescriptionDestroy, Addr(description));
+    reinterpret_cast<framework::CLMGeneric*>(description)->Destroy();
 }
 
 void FillNoGames(std::uintptr_t self, std::uintptr_t list) {
     alignas(4) std::uint8_t group[kGroupBytes];
-    const std::uintptr_t manager = Field<Dword>(Field<Dword>(self, gl::kSharedData), gl::kSharedManager);
-    const Dword got = CallThis(gl::kGetStateGroup, manager, Addr(group), 0);
+    auto* manager = reinterpret_cast<CLobbyManager*>(Field<Dword>(Field<Dword>(self, gl::kSharedData), gl::kSharedManager));
+    const Dword got = manager->GetStateGroup(Addr(group), 0);
     const bool flag = (CallThis(gl::kGroupByte28, got) & 0xff) != 0;
     CallThis(fn::kGroupDestroy, Addr(group));
-    CallThis(gl::kAddLine, list, gl::kNoLine, 0);
-    const Dword text = CallThis(gl::kTextAddress, Field<Dword>(self, gl::kGraphics),
-                                flag ? gl::kTextNoSavedGames : gl::kTextNoGames, kAllChars);
+    reinterpret_cast<ui::CListView*>(list)->AddLine(gl::kNoLine, 0);
+    const Dword text = reinterpret_cast<gfx::CGraphicsData*>(Field<Dword>(self, gl::kGraphics))
+                           ->TextAddress(flag ? gl::kTextNoSavedGames : gl::kTextNoGames, kAllChars);
     SetCell(list, 0, 0, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(text)), TextTemp::kConstruct);
 }
 
@@ -210,7 +216,7 @@ S3RE_HOOK(0x0044aeb0, CLobbyDialog_FillGameList, FillGameListFn, Original_CLobby
 // a number, players and league per game) and keeps the scroll position.
 std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, std::uintptr_t list) {
     auto top = static_cast<std::int32_t>(CallThis(gl::kTopLine, list));
-    CallThis(gl::kRemoveAllLines, list);
+    reinterpret_cast<ui::CListView*>(list)->RemoveAllLines();
     if (self->games.length == 0) {
         FillNoGames(reinterpret_cast<std::uintptr_t>(self), list);
     } else {
@@ -218,15 +224,16 @@ std::uint32_t __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, st
             FillGame(reinterpret_cast<std::uintptr_t>(self), list, k);
         }
     }
-    const auto visible = static_cast<std::int32_t>(CallThis(gl::kVisibleLines, list));
-    if (static_cast<std::int32_t>(CallThis(gl::kLineCount, list)) - visible < top) {
-        const auto visibleAgain = static_cast<std::int32_t>(CallThis(gl::kVisibleLines, list));
-        top = static_cast<std::int32_t>(CallThis(gl::kLineCount, list)) - visibleAgain;
+    const auto visible = static_cast<std::int32_t>(reinterpret_cast<ui::CListView*>(list)->GetFullyVisibleLineCount());
+    if (static_cast<std::int32_t>(reinterpret_cast<ui::CListView*>(list)->GetLineCount()) - visible < top) {
+        const auto visibleAgain =
+            static_cast<std::int32_t>(reinterpret_cast<ui::CListView*>(list)->GetFullyVisibleLineCount());
+        top = static_cast<std::int32_t>(reinterpret_cast<ui::CListView*>(list)->GetLineCount()) - visibleAgain;
     }
     if (top < 0) {
         top = 0;
     }
-    return CallThis(gl::kScrollTo, list, static_cast<Dword>(top));
+    return reinterpret_cast<ui::CListView*>(list)->ScrollTo(static_cast<Dword>(top));
 }
 
 #if S3RE_WITH_TESTS

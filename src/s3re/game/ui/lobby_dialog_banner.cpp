@@ -39,6 +39,7 @@
 // takes the top byte of its own address as allocator byte in the original
 // (Init_5ebfb0); it is only assigned from, so nothing keeps it.
 
+#include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
@@ -192,7 +193,7 @@ void LoadIntoSurface(std::uintptr_t self, Frame& f) {
 
     const std::uintptr_t surface = CallThis(fn::kGetSurface, self + dialog::kBannerSurface);
     alignas(4) std::uint8_t desc[0x6c];  // DDSURFACEDESC; Lock fills it
-    CallThis(fn::kSurfaceLock, surface, 0, Addr(desc), 0);
+    reinterpret_cast<framework::CSurface*>(surface)->Lock(0, desc, 0);
     CopyPixels(Addr(f.bmp), desc);
     const Dword bits = *reinterpret_cast<const Dword*>(desc + kDescSurface);
     if (Unlock(surface, bits) == kSurfaceLost) {

@@ -614,7 +614,7 @@ void AssignString(String* s, std::uint32_t from) {
 
 void MakeEmptyString(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
-    Call1(kTidy, s, 0);
+    s->Tidy(0);
 }
 
 // The entry record: its address part copied, then its dwords
@@ -707,7 +707,7 @@ void CopyGroup(Group* group, const Group* other, volatile std::int32_t* state) {
     CopyVectorMember(group, other, offsetof(Group, vectorD4), kIdsVector, vtables::kWCValSortedVector_uint,
                      kIdsAssign, state, 7);
     *state = 8;
-    Call1(kBlockCopy, group->blockF0, Word(other->blockF0));
+    reinterpret_cast<framework::CMemoryBlock*>(group->blockF0)->Copy(other->blockF0);
     *state = 9;
     CopyVectorMember(group, other, offsetof(Group, vector100), kImagesVector,
                      vtables::kWCValOrderedVector_CImageDescription, kImagesAssign, state, 10);
@@ -802,7 +802,7 @@ void AssignGroup(Group* group, const Group* other) {
     group->settings78[0] = other->settings78[0];
     group->settings78[1] = other->settings78[1];
     group->settings78[2] = other->settings78[2];
-    Call1(kBlockAssign, group->blockF0, Word(other->blockF0));
+    reinterpret_cast<framework::CMemoryBlock*>(group->blockF0)->Assign(Word(other->blockF0));
     for (int i = 0; i < 6; ++i) {
         group->block84[i] = other->block84[i];
     }
@@ -817,30 +817,30 @@ void AssignGroup(Group* group, const Group* other) {
 // from and freed (_Tidy(true) 0x401d20 if the assign throws).
 void AssignFromEmptyLocal(String* target) {
     String local{};  // allocator: an uninitialized byte in the original (the local is freed)
-    Call1(kTidy, &local, 0);
+    local.Tidy(0);
     const char* const empty = texts::kEmpty.c_str();
-    Call2(kAssignChars, &local, Word(empty), msvc6::detail::Length(empty));
+    local.AssignChars(empty, msvc6::detail::Length(empty));
     __try {
         target->AssignSubstr(&local, 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kTidyFree, &local);
+            local.TidyFree();
         }
     }
-    Call1(kTidy, &local, 1);
+    local.Tidy(1);
 }
 
 // A record's host name erased (0x407b10 (0, npos); _Tidy(true) 0x401d20 if
 // that throws) and freed.
 void DestroyHost(String* host) {
     __try {
-        Call2(kStringErase, host, 0, msvc6::detail::Npos());
+        host->Erase(0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kTidyFree, host);
+            host->TidyFree();
         }
     }
-    Call1(kTidy, host, 1);
+    host->Tidy(1);
 }
 
 // The entry assigned from a default CGroupEntry (copied from a local

@@ -20,6 +20,7 @@
 // (states 1..3) during its assign; the text's _Tidy_free (state 4) during
 // the final erase; ours: framework::UndoOnUnwind per state (c5).
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/texts.h"
@@ -111,8 +112,8 @@ void ChatCommandBody(std::uintptr_t self, Dword sender, String* textPtr) {
     } else if (VirtualBase(self + cc::kIgnoreButton + cc::kButtonVbPtr) == sender) {
         AssignText(&text, texts::kChatIgnore.c_str());
     }
-    CallThis(cc::kEditSetText, self + cc::kChatEdit, Addr(&text));
-    CallThis(cc::kSelectLine, self + cc::kPlayerList, cc::kNoLine, 1);
+    reinterpret_cast<ui::CEditControl*>(self + cc::kChatEdit)->SetText(Addr(&text));
+    reinterpret_cast<ui::CListView*>(self + cc::kPlayerList)->SelectLine(cc::kNoLine, 1);
     const std::uintptr_t base = VirtualBase(self + cc::kEditVbPtr);
     CallThis(Field<Dword>(Field<Dword>(base, 0), cc::kFocusSlot), base, 0);
     if (send) {

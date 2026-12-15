@@ -29,6 +29,11 @@
 // ([esp+13h]); it is freed before the function returns and never read, so
 // ours uses 0 (docs/reimplementation_notes.md, allocator bytes (b)).
 
+#include "game/framework/framework_layout.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/ui/lobby_manager_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
@@ -124,7 +129,8 @@ void TextFrom(msvc6::String* text, const char* source, std::uint8_t allocator, s
 
 const char* Text(std::uintptr_t self, std::uint32_t id) {
     return reinterpret_cast<const char*>(
-        CallThis(jg::kTextAddress, Field<std::uintptr_t>(self, jg::kGraphics), id, jg::kAnyLanguage));
+        reinterpret_cast<gfx::CGraphicsData*>(Field<std::uintptr_t>(self, jg::kGraphics))
+            ->TextAddress(id, jg::kAnyLanguage));
 }
 
 }  // namespace
@@ -140,11 +146,12 @@ std::uint32_t __fastcall LobbyDialog_JoinGroupAt(std::uintptr_t self, void*, std
     msvc6::String_Tidy(&password, nullptr, 0);
     if (index != jg::kNoIndex) {
         [&] {
-            if (static_cast<std::uint8_t>(CallThis(jg::kGetFlag80, GroupAt(self, index))) != 0) {
+            if (static_cast<std::uint8_t>(reinterpret_cast<lobby::Group*>(GroupAt(self, index))->GetFlag80()) != 0) {
                 // 0x442e75..0x442f68: the message box.
                 msvc6::String text;
                 TextFrom(&text, Text(self, jg::kTextGroupFull), allocator, allocator);
-                CallThis(jg::kShowMessageBox, Field<std::uintptr_t>(self, jg::kDrawThread), Address(&text), 1u);
+                reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, jg::kDrawThread))
+                    ->ShowMessageBox(Address(&text), 1u);
                 msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
                 if (text.ptr != nullptr) {  // the inlined release
                     auto* count = reinterpret_cast<std::uint8_t*>(text.ptr - 1);
@@ -161,8 +168,8 @@ std::uint32_t __fastcall LobbyDialog_JoinGroupAt(std::uintptr_t self, void*, std
                 msvc6::String text;
                 TextFrom(&text, Text(self, jg::kTextPassword), allocator, 0);
                 const std::uint32_t result =
-                    CallThis(jg::kShowMessageBox3, Field<std::uintptr_t>(self, jg::kDrawThread), Address(&text),
-                             Address(&password), jg::kPasswordBoxKind);
+                    reinterpret_cast<menus::CDrawThread*>(Field<std::uintptr_t>(self, jg::kDrawThread))
+                        ->ShowMessageBox3(Address(&text), Address(&password), jg::kPasswordBoxKind);
                 msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
                 msvc6::String_Tidy(&text, nullptr, 1);
                 if (result != 1) {
@@ -174,15 +181,15 @@ std::uint32_t __fastcall LobbyDialog_JoinGroupAt(std::uintptr_t self, void*, std
             CallThis(jg::kLockConstruct, Address(lock), CallThis(jg::kGetLock, Field<std::uintptr_t>(self, jg::kSharedData)));
             __try {
                 const std::uintptr_t group = GroupAt(self, index);
-                CallThis(jg::kChangeState,
-                         Field<std::uintptr_t>(Field<std::uintptr_t>(self, jg::kSharedData), jg::kSharedManager),
-                         jg::kStateGroup, group, Address(&password));
+                reinterpret_cast<CLobbyManager*>(
+                    Field<std::uintptr_t>(Field<std::uintptr_t>(self, jg::kSharedData), jg::kSharedManager))
+                    ->ChangeState(jg::kStateGroup, group, Address(&password));
             } __finally {
                 if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 6
-                    CallThis(jg::kLockDestroy, Address(lock));
+                    reinterpret_cast<framework::CLock*>(lock)->Unlock();
                 }
             }
-            CallThis(jg::kLockDestroy, Address(lock));
+            reinterpret_cast<framework::CLock*>(lock)->Unlock();
         }();
     }
     msvc6::String_Erase(&password, nullptr, 0, g_stringNpos.get());

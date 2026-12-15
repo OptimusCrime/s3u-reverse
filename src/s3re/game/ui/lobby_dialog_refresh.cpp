@@ -29,6 +29,9 @@
 // Known differences (uninitialized stack data): the strings' allocator
 // bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636a0c).
 
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/controls_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
@@ -130,7 +133,8 @@ Dword FindPlayer(std::uintptr_t self, Dword id) {
 }
 
 void SetTitle(std::uintptr_t self) {
-    const Dword text = CallThis(rf::kTextAddress, Field<Dword>(self, rf::kGraphics), rf::kTitleText, kAllChars);
+    const Dword text = reinterpret_cast<gfx::CGraphicsData*>(Field<Dword>(self, rf::kGraphics))
+                           ->TextAddress(rf::kTitleText, kAllChars);
     String label;
     CallThis(fn::kStringFromChars, Addr(&label), text, kAllChars);
     String spaced;
@@ -149,9 +153,9 @@ void SetTitle(std::uintptr_t self) {
 
 void FillPlayers(std::uintptr_t self) {
     const std::uintptr_t list = self + rf::kPlayerList;
-    CallThis(rf::kRemoveAllLines, list);
+    reinterpret_cast<ui::CListView*>(list)->RemoveAllLines();
     for (Dword i = 0; i < Field<Dword>(self, rf::kPlayerCount); ++i) {
-        CallThis(rf::kAddLine, list, rf::kNone, 0);
+        reinterpret_cast<ui::CListView*>(list)->AddLine(rf::kNone, 0);
         {
             String name;
             CallThis(rf::kSetCellText, list, i, 0, CallThis(rf::kPlayerName, Player(self, i), Addr(&name)));
@@ -163,8 +167,8 @@ void FillPlayers(std::uintptr_t self) {
             EraseAndTidy(&extra);
         }
         if ((CallThis(rf::kPlayerFlags, Player(self, i)) & 1) != 0) {
-            CallThis(rf::kSetCellTextColor, list, i, 0, rf::kHighlight);
-            CallThis(rf::kSetCellTextColor, list, i, 1, rf::kHighlight);
+            reinterpret_cast<ui::CListView*>(list)->SetCellTextColor(i, 0, rf::kHighlight);
+            reinterpret_cast<ui::CListView*>(list)->SetCellTextColor(i, 1, rf::kHighlight);
         }
         if ((CallThis(rf::kPlayerFlags, Player(self, i)) & 1) != 0) {
             String extra;
@@ -172,44 +176,44 @@ void FillPlayers(std::uintptr_t self) {
             const bool bb = CallThis(rf::kCompareText, got, texts::kBb.address()) == 0;
             EraseAndTidy(&extra);
             if (bb) {
-                CallThis(rf::kSetCellTextColor, list, i, 0, rf::kBbHighlight);
-                CallThis(rf::kSetCellTextColor, list, i, 1, rf::kBbHighlight);
+                reinterpret_cast<ui::CListView*>(list)->SetCellTextColor(i, 0, rf::kBbHighlight);
+                reinterpret_cast<ui::CListView*>(list)->SetCellTextColor(i, 1, rf::kBbHighlight);
             }
         }
     }
 }
 
 void PlaceSelection(std::uintptr_t self, Dword selected, Dword firstShown, Dword shownOffset) {
-    const std::uintptr_t list = self + rf::kPlayerList;
+    auto* list = reinterpret_cast<ui::CListView*>(self + rf::kPlayerList);
     const Dword selection = FindPlayer(self, selected);
     Dword top = 0;
-    if (Field<Dword>(self, rf::kPlayerCount) >= CallThis(rf::kVisibleLines, list)) {
+    if (Field<Dword>(self, rf::kPlayerCount) >= list->GetFullyVisibleLineCount()) {
         top = FindPlayer(self, firstShown);
         if (top == rf::kNone) {
             const auto back = static_cast<std::int32_t>(selection - shownOffset);
             top = back < 0 ? 0 : static_cast<Dword>(back);
         }
         const Dword count = Field<Dword>(self, rf::kPlayerCount);
-        if (top >= count - CallThis(rf::kVisibleLines, list)) {
+        if (top >= count - list->GetFullyVisibleLineCount()) {
             const Dword countAgain = Field<Dword>(self, rf::kPlayerCount);
-            top = countAgain - CallThis(rf::kVisibleLines, list);
+            top = countAgain - list->GetFullyVisibleLineCount();
         }
     }
-    CallThis(rf::kScrollTo, list, top);
-    CallThis(rf::kSelectLine, list, selection, 1);
+    list->ScrollTo(top);
+    list->SelectLine(selection, 1);
 }
 
 void AppendMessage(std::uintptr_t self, std::uintptr_t messages, Dword k) {
     const auto message = [&] {
         return Field<Dword>(messages, rf::kVectorData) + CallThis(rf::kMessageIndex, messages, k) * rf::kMessageBytes;
     };
-    const std::uintptr_t view = self + rf::kChatView;
+    auto* view = reinterpret_cast<ui::CTextView*>(self + rf::kChatView);
     if (CallThis(rf::kMessageSender, message()) == 0) {
         String text;
         const Dword got = CallThis(rf::kPlayerName, message(), Addr(&text));
         String line;
         msvc6::String_ConcatCharsLeft(&line, texts::kServerPrefix.c_str(), reinterpret_cast<const String*>(got));
-        CallThis(rf::kAppendLine, view, Addr(&line), 1);
+        view->AppendLine(&line, 1);
         EraseAndTidy(&line);
         EraseAndTidy(&text);
         return;
@@ -229,7 +233,7 @@ void AppendMessage(std::uintptr_t self, std::uintptr_t messages, Dword k) {
     msvc6::String_ConcatChars(&prefix, name, whispered ? texts::kWhispered.c_str() : texts::kColonSpace.c_str());
     String full;
     msvc6::String_ConcatString(&full, &prefix, got);
-    CallThis(rf::kAppendLine, view, Addr(&full), 1);
+    view->AppendLine(&full, 1);
     EraseAndTidy(&full);
     EraseAndTidy(&prefix);
     EraseAndTidy(&who);
@@ -250,14 +254,15 @@ std::uint32_t __fastcall CLobbyDialog_Refresh(std::uintptr_t self, void*, std::u
     const Dword selected = Field<Dword>(self, rf::kSelected);
     const Dword firstShown = Field<Dword>(self, rf::kFirstShown);
     const Dword shownOffset = Field<Dword>(self, rf::kShownOffset);
-    CallThis(rf::kLayoutChatZone, self);
+    reinterpret_cast<CLobbyDialog*>(self)->LayoutChatZone();
     SetTitle(self);
     FillPlayers(self);
     PlaceSelection(self, selected, firstShown, shownOffset);
-    CallThis(rf::kFillGameList, self, self + rf::kGameList);
-    CallThis(rf::kUpdatePrivateChats, self);
+    reinterpret_cast<CLobbyDialog*>(self)->FillGameList(self + rf::kGameList);
+    reinterpret_cast<CLobbyDialog*>(self)->UpdatePrivateChatSlots();
     const Dword chats = Field<Dword>(self, rf::kPrivateChats);
-    CallThis(rf::kSetChecked, self + rf::kPrivateButton, (chats & 0xffffff00u) | (chats != 0 ? 1u : 0u));
+    reinterpret_cast<ButtonFields*>(self + rf::kPrivateButton)
+        ->SetChecked((chats & 0xffffff00u) | (chats != 0 ? 1u : 0u));
     Dword k = 0;
     for (; k < Field<Dword>(messages, rf::kVectorCount); ++k) {
         AppendMessage(self, messages, k);

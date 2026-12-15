@@ -40,6 +40,8 @@
 // in its low byte and register leftovers above (ours zeros); other
 // exceptions than CDirectPlayException* don't unwind.
 
+#include "game/net/lobby_client_layout.h"
+#include "watcom/ptr_vector.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -201,17 +203,17 @@ MenuSharedData* Shared(const MenuNetThreadCreateView* thread) {
 void MakeString(String* s, std::uint8_t allocator) {
     *s = String{};
     s->allocator = allocator;
-    Call1(kStringTidy, Word(s), 0);
+    s->Tidy(0);
 }
 void Assign(String* target, const void* source) { Call3(kStringAssign, Word(target), Word(source), 0, g_stringNpos.get()); }
 // erase(0, npos), _Tidy(true): the destructor as inlined.
 void DestroyString(String* s) {
-    Call2(kStringErase, Word(s), 0, g_stringNpos.get());
-    Call1(kStringTidy, Word(s), 1);
+    s->Erase(0, g_stringNpos.get());
+    s->Tidy(1);
 }
 // erase(0, npos) and the reference released (the other inlined form).
 void ReleaseString(String* s) {
-    Call2(kStringErase, Word(s), 0, g_stringNpos.get());
+    s->Erase(0, g_stringNpos.get());
     if (s->ptr != nullptr) {
         std::uint8_t* const count = reinterpret_cast<std::uint8_t*>(s->ptr) - 1;
         if (*count == 0 || *count == 0xff) {
@@ -279,12 +281,12 @@ std::int32_t OpenGame(const MenuNetThreadCreateView* thread) {
 std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
     alignas(4) std::uint8_t player[kLobbyPlayerBytes] = {};
     const std::uint32_t id = Call0(kPlayerId, Call1(kGetOwnPlayer, shared->lobby_client, Word(player)));
-    Call0(kPlayerDestroy, Word(player));
+    reinterpret_cast<lobby::Player*>(player)->Destroy();
     String text{};
     const std::uint32_t owner = Call1(kGetOwnPlayer, shared->lobby_client, Word(player));
     Assign(name, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Call1(kPlayerName, owner, Word(&text)))));
     DestroyString(&text);
-    Call0(kPlayerDestroy, Word(player));
+    reinterpret_cast<lobby::Player*>(player)->Destroy();
     GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(name));
     return id;
 }
@@ -323,14 +325,14 @@ void LobbyMapName(String* map, std::uint8_t allocator) {
     String chars;
     MakeString(&chars, allocator);
     const char* const backslash = texts::kBackslash.c_str();
-    Call2(kStringAssignChars, Word(&chars), Word(backslash), static_cast<std::uint32_t>(std::strlen(backslash)));
+    chars.AssignChars(backslash, std::strlen(backslash));
     String copy;
     std::uint8_t allocatorByte = allocator;
     const std::uint32_t made = S3RE_CALL_AS(kStringSubstr, msvc6::String_FromSubstr, Member4)(
         Word(&copy), nullptr, Word(&chars), 0, 0xffffffffu, Word(&allocatorByte));
     Assign(&prefix, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
-    Call1(kStringTidy, Word(&copy), 1);
-    Call1(kStringTidy, Word(&chars), 1);
+    copy.Tidy(1);
+    chars.Tidy(1);
     String sum{};
     const std::uint32_t joined =
         S3RE_CALL_AS(kConcatString, msvc6::String_ConcatString, FastString)(
@@ -343,9 +345,10 @@ void LobbyMapName(String* map, std::uint8_t allocator) {
 // 0x461659..0x461872: the lobby game announced (online host).
 void HostLobbyGame(MenuNetThreadCreateView* thread, String* map, const std::uint32_t guid[4],
                    std::uint8_t allocator) {
-    const std::uint32_t manager = Shared(thread)->lobby_manager;
-    if (Call0(kMemoryBlockSize, manager) != kHostedLobbyState1 &&
-        Call0(kMemoryBlockSize, Shared(thread)->lobby_manager) != kHostedLobbyState2) {
+    auto* manager = reinterpret_cast<framework::CMemoryBlock*>(Shared(thread)->lobby_manager);
+    if (manager->Size() != kHostedLobbyState1 &&
+        reinterpret_cast<framework::CMemoryBlock*>(static_cast<std::uintptr_t>(Shared(thread)->lobby_manager))
+                ->Size() != kHostedLobbyState2) {
         return;
     }
     LobbyMapName(map, allocator);
@@ -381,14 +384,14 @@ void PublishCreated(MenuNetThreadCreateView* thread, std::int32_t hr, String* ma
             reinterpret_cast<Member1>(destroy)(entry, nullptr, 1);
         }
     }
-    Call1(kPtrResize, Word(players), 0);
+    reinterpret_cast<watcom::PtrVector*>(players)->Resize(0);
     players->length = 0;
     Shared(thread)->unk074 = thread->local_player;
     Shared(thread)->last_error = hr;
     Shared(thread)->status_text = kStatusCreating;
     if (hr < 0) {
         Call2(kLeaveSession, Word(thread), 1, 1);
-        Call1(kSetNetError, thread->shared, static_cast<std::uint32_t>(hr));
+        reinterpret_cast<MenuSharedData*>(thread->shared)->SetNetError(static_cast<std::uint32_t>(hr));
     } else if (Shared(thread)->online != 0) {
         HostLobbyGame(thread, map, guid, allocator);
     }
@@ -417,7 +420,7 @@ std::uint32_t __fastcall MenuCNetThread_CreateSession(std::uint32_t self, void*,
     MakeString(&lobbyName, allocator);
     std::uint32_t lobbyId = 0;
     GameDebugLog(texts::kNetCreateSessionBegin);
-    Call1(kBeginNetOperation, thread->shared, 0);
+    reinterpret_cast<MenuSharedData*>(thread->shared)->BeginNetOperation(0);
 
     FreshDesc fresh{};
     Call0(kFreshSessionDesc, Word(&fresh));
@@ -429,9 +432,9 @@ std::uint32_t __fastcall MenuCNetThread_CreateSession(std::uint32_t self, void*,
         String text;
         MakeString(&text, allocator);
         const char* const lobbyPassword = texts::kNetLobbyGamePassword.c_str();
-        Call2(kStringAssignChars, Word(&text), Word(lobbyPassword), static_cast<std::uint32_t>(std::strlen(lobbyPassword)));
+        text.AssignChars(lobbyPassword, std::strlen(lobbyPassword));
         Assign(&thread->password, &text);
-        Call1(kStringTidy, Word(&text), 1);
+        text.Tidy(1);
     } else {
         Assign(&thread->password, password);
     }
@@ -445,7 +448,7 @@ std::uint32_t __fastcall MenuCNetThread_CreateSession(std::uint32_t self, void*,
         AddLocalPlayer(thread, playerName, lobbyId, &lobbyName, guid);
     }
     PublishCreated(thread, hr, &map, guid, allocator);
-    Call1(kEndNetOperation, thread->shared, 0);
+    reinterpret_cast<MenuSharedData*>(thread->shared)->EndNetOperation(0);
 
     String result{};
     const auto* const text = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(

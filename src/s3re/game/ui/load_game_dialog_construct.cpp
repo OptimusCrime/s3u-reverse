@@ -45,6 +45,7 @@
 // 1 ~CDialog 0x42a0a0 +0xc4, 0 with the base built ~CScreenElement 0x4156b0
 // +0x914. Ours does the same in a __finally.
 
+#include "game/ui/ui_control_fields.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
@@ -263,8 +264,10 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         Field(self, kSavedGamesFunctor) = static_cast<std::uint32_t>(self + kTabFunctor);
         Field(self, kCampaignsFunctor) = static_cast<std::uint32_t>(self + kTabFunctor);
         const std::uint8_t campaign = Byte(self, kCampaignTab);
-        CallThis(kSetChecked, self + kSavedGamesButton, static_cast<std::uint32_t>(campaign == 0 ? 1 : 0));
-        CallThis(kSetChecked, self + kCampaignsButton, static_cast<std::uint32_t>(Byte(self, kCampaignTab)));
+        reinterpret_cast<ButtonFields*>(self + kSavedGamesButton)
+            ->SetChecked(static_cast<std::uint32_t>(campaign == 0 ? 1 : 0));
+        reinterpret_cast<ButtonFields*>(self + kCampaignsButton)
+            ->SetChecked(static_cast<std::uint32_t>(Byte(self, kCampaignTab)));
 
         auto* group = reinterpret_cast<ui::CScreenGroup*>(self + kGroupPart);
         group->AddChild(ElementOf(self, kSavedGamesButton));

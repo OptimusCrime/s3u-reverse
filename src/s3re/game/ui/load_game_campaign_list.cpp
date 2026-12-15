@@ -56,10 +56,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
-std::uint32_t __fastcall GameConfig_HasMissionCD(const GameConfig* self, void*);
 // framework/game_config_members.cpp
-std::uint32_t __fastcall GameConfig_HasCampaignId(GameConfig* self, void*, std::int32_t id);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/ui_dialog_setters.cpp
@@ -182,17 +179,16 @@ std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(std::uintptr_t self, v
     reinterpret_cast<ui::CListView*>(self + kListView)
         ->AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, 0u);
     ClearMissionVector(self);
-    if ((CallThis(S3RE_CALL(kHasMissionCd, GameConfig_HasMissionCD), g_config.address()) & 0xff) != 0) {
+    if ((g_config.get().HasMissionCD() & 0xff) != 0) {
         missions = kMissionsWithCd;
     }
-    if ((CallThis(S3RE_CALL(kHasAmazons, GameConfig_HasAmazons), g_config.address()) & 0xff) != 0) {
+    if ((g_config.get().HasAmazons() & 0xff) != 0) {
         missions = kMissionsWithAmazons;
     }
     std::int32_t mission = 0;
     std::int32_t row = -1;
     for (; mission < missions; ++mission) {
-        if ((CallThis(S3RE_CALL(kMissionUnlocked, GameConfig_HasCampaignId), g_config.address(), mission) & 0xff) !=
-            0) {
+        if ((g_config.get().HasCampaignId(mission) & 0xff) != 0) {
             ++row;
             AddMission(self, row, &mission);
         }

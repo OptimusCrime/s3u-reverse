@@ -53,23 +53,18 @@ void __cdecl Hooked_DebugLog(const char*, ...);
 // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);
 // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*);
 // ui/game_launch_can_start.cpp
 std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, void*);
 // ui/game_settings_load.cpp
-std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void*);
 // ui/game_settings_players.cpp
-DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 // ui/prompt_for_cd.cpp
 msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
-std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -107,21 +102,19 @@ using DebugLogFn = void(__cdecl*)(const char* format, ...);
 
 // The CD to ask for (see the header).
 std::uint32_t RequiredCd() {
-    if ((CallThis(S3RE_CALL(kIsMultiplayer, GameSettings_IsMultiplayer), g_gameSettings.address()) & 0xff) != 0) {
+    if ((g_gameSettings.get().IsMultiplayer() & 0xff) != 0) {
         return kCdMultiplayer;
     }
     bool amazons = false;
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(CallThis(S3RE_CALL(kPlayerCount, DirkPlayer_RequestedRace),
-                                                                    g_gameSettings.address()));
-         ++i) {
+    for (std::int32_t i = 0;
+         i < static_cast<std::int32_t>(reinterpret_cast<DirkPlayer*>(g_gameSettings.address())->RequestedRace()); ++i) {
         if (CallThis(S3RE_CALL(kSetupRace, GetMemberDword64),
-                     CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), g_gameSettings.address(), i)) ==
+                     g_gameSettings.get().PlayerSetup(i)) ==
             static_cast<std::uint32_t>(Race::Amazon)) {
             amazons = true;
         } else if (CallThis(S3RE_CALL(kSetupRace, GetMemberDword64),
-                            CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), g_gameSettings.address(), i)) ==
-                       kRandomRace &&
-                   (CallThis(S3RE_CALL(kHasAmazons, GameConfig_HasAmazons), g_config.address()) & 0xff) != 0) {
+                            g_gameSettings.get().PlayerSetup(i)) == kRandomRace &&
+                   (g_config.get().HasAmazons() & 0xff) != 0) {
             amazons = true;
         }
     }
@@ -175,8 +168,8 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(std::uintptr_t self, void
         return released;
     }
     if (Byte(self, kLobbyGame) != 0) {
-        return CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), ElementAt(self + kElementVbPtr),
-                        kCommandStartGame, 0u);
+        return reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kElementVbPtr))
+            ->PostCommand(kCommandStartGame, 0u);
     }
     framework::CLock lock{};  // a Win32::CLock
     lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)))));

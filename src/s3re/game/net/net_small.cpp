@@ -120,6 +120,7 @@
 //   ~CThread on the part, operator delete of the object with bit 0. EAX =
 //   the object.
 
+#include "game/net/menu_shared_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_drawer.h"
@@ -610,15 +611,15 @@ std::uint32_t __fastcall MenuCNetThread_OnExit(std::uintptr_t self, void*) {
 // Purpose: Leaves the network session for the menus (net state 6).
 std::uint32_t __fastcall Menu_LeaveSessionState(std::uintptr_t self, void*) {
     const MenuNetThread* const thread = As<MenuNetThread>(self);
-    Call1(kBeginNetOperation, thread->shared, 0);
-    Call0(kNetSession471510, thread->session);
+    reinterpret_cast<MenuSharedData*>(thread->shared)->BeginNetOperation(0);
+    reinterpret_cast<net::NetSession*>(thread->session)->CloseJoining();
     {
         framework::CLock lock{};
         lock.Lock(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Call0(kGetLock, thread->shared))));
         *As<std::uint32_t>(thread->shared + 8) = kSharedStateLeaving;  // raw-ok: CMenuSharedData +8 net state
         lock.Unlock();
     }
-    return Call1(kEndNetOperation, thread->shared, 0);
+    return reinterpret_cast<MenuSharedData*>(thread->shared)->EndNetOperation(0);
 }
 
 // Purpose: Takes the entry with a key out of a waitable list; returns its

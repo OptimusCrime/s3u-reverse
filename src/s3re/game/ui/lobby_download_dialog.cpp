@@ -44,6 +44,9 @@
 // action (a DebugLog inside the inlined resize of servers[0], reached only
 // when that resize runs out of memory).
 
+#include "game/framework/framework_layout.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -296,10 +299,10 @@ void StartDownload(std::uintptr_t self) {
         StartDownloadLocked(self);
     } __finally {
         if (AbnormalTermination()) {  // unwind state 2
-            CallThis(dld::kLockDestruct, Address(&lock));
+            reinterpret_cast<framework::CLock*>(&lock)->Unlock();
         }
     }
-    CallThis(dld::kLockDestruct, Address(&lock));
+    reinterpret_cast<framework::CLock*>(&lock)->Unlock();
 }
 
 void StartDownloadLocked(std::uintptr_t self) {
@@ -357,7 +360,7 @@ std::uintptr_t __fastcall CDownloadDialog_Construct(std::uintptr_t self, void*, 
     if (elementBuilt) {
         Field<std::uint32_t>(self, dld::kElementVbPtr) = vbtables::kCDownloadDialog;
         Field<std::uint32_t>(self, dld::kGroupVbPtr) = vbtables::kCDownloadDialog_group;
-        CallThis(dld::kElementConstruct, self + dld::kElement);
+        reinterpret_cast<ui::CScreenElement*>(self + dld::kElement)->Construct();
     }
     bool dialogBuilt = false;
     __try {
@@ -368,7 +371,7 @@ std::uintptr_t __fastcall CDownloadDialog_Construct(std::uintptr_t self, void*, 
                 CallThis(dld::kDialogDestruct, self + dld::kUnwoundDialog);
             }
             if (elementBuilt) {
-                CallThis(dld::kElementDestruct, self + dld::kElement);
+                reinterpret_cast<ui::CScreenElement*>(self + dld::kElement)->Destroy();
             }
         }
     }
@@ -381,7 +384,8 @@ void ConstructParts(std::uintptr_t self, std::uintptr_t graphics, std::uint32_t 
                     bool* dialogBuilt) {
     // 0x43cb25..0x43cb72: the dialog base with its background.
     std::uint32_t background = 0;  // the original's: a local
-    const std::uint32_t image = CallThis(dld::kGuiImage, graphics, Address(&background), dld::kBackground);
+    const std::uint32_t image =
+        reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), dld::kBackground);
     Rect local{};
     const std::uint32_t scaled = CallThis(dld::kScaleRect, self, Address(&local), 50, 40, 150, 90);
     S3RE_CALL_AS(dld::kDialogConstruct, CDialog_Construct, DialogFn)(
@@ -424,7 +428,7 @@ void ConstructParts(std::uintptr_t self, std::uintptr_t graphics, std::uint32_t 
         return CallThis(dld::kTextConstruct, block, rect, dld::kTextId, dld::kTextFlags);
     });
     Field<std::uint32_t>(self, dld::kText) = text;
-    CallThis(dld::kSetFormat, text, dld::kTextFormat);
+    reinterpret_cast<ui::CStaticText*>(text)->SetFormat(dld::kTextFormat);
 
     // 0x43d02b..0x43d071: the button's actions; the children.
     Field<std::uint32_t>(Field<std::uintptr_t>(self, dld::kButton), dld::kButtonAction8) =
@@ -436,8 +440,8 @@ void ConstructParts(std::uintptr_t self, std::uintptr_t graphics, std::uint32_t 
         const std::uintptr_t vbptr = buttonElement + dld::kVbPtr;
         buttonElement = vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
     }
-    CallThis(dld::kAddChild, self + dld::kGroupPart, buttonElement);
-    CallThis(dld::kAddChild, self + dld::kGroupPart, Field<std::uint32_t>(self, dld::kText));
+    reinterpret_cast<ui::CScreenGroup*>(self + dld::kGroupPart)->AddChild(buttonElement);
+    reinterpret_cast<ui::CScreenGroup*>(self + dld::kGroupPart)->AddChild(Field<std::uint32_t>(self, dld::kText));
 }
 
 }  // namespace

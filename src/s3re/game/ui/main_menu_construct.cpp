@@ -62,6 +62,7 @@
 // ~CStaticText 0x41c580) and the local strings (~string 0x401b60 or
 // _Tidy_free 0x401d20) as the map gives them. Ours the same in a __finally.
 
+#include "game/ui/ui_control_fields.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -96,7 +97,6 @@ std::uint32_t __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self,
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/controls.cpp
 std::uintptr_t __fastcall CTextButton_Construct(std::uintptr_t self, void*, const RECT* rect, const msvc6::String* text,
                                                 std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
@@ -353,9 +353,9 @@ void PutFunctor(std::uintptr_t self, std::size_t offset, std::uint32_t handler) 
 // The option button's text (0x474818..0x474a27 and 0x474a2c..0x474c47):
 // TextAddress's text into a local string, SetText, the string destroyed.
 void SetOptionText(std::uintptr_t self, Frame& frame, volatile int& state, bool on) {
-    const auto* const chars = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
-        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData),
-                 on ? kOptionTextOn : kOptionTextOff, kAnyVariant)));
+    const auto* const chars = reinterpret_cast<const char*>(
+        static_cast<std::uintptr_t>(reinterpret_cast<gfx::CGraphicsData*>(Field(self, kGraphicsData))
+                                        ->TextAddress(on ? kOptionTextOn : kOptionTextOff, kAnyVariant)));
     MakeEmpty(&frame.text);
     const int base = on ? 28 : 33;
     state = base;
@@ -457,7 +457,8 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         StoreDialogVtables(self, vtables::kCMainMenu, vtables::kCMainMenu_group, vtables::kCMainMenu_element,
                            kVtorDispBase);
 
-        CallThis(kSetChecked, self + kOptionButton, Config(kConfigByte189));  // the whole EAX, as the original
+        reinterpret_cast<ButtonFields*>(self + kOptionButton)
+            ->SetChecked(Config(kConfigByte189));  // the whole EAX, as the original
         SetOptionText(self, frame, state, ConfigFlag(kConfigByte189));
 
         // 0x474c4a: the background and the button graphics.

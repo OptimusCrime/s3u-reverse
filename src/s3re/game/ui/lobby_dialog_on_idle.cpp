@@ -63,6 +63,11 @@
 // Evidence (t7): the in-process tests LobbyOnIdle_* below and the emulator
 // spec CLobbyDialog_OnIdle (specs/ui.py).
 
+#include "game/framework/framework_layout.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/controls_layout.h"
+#include "game/ui/lobby_manager_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/call.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
@@ -276,7 +281,7 @@ std::uintptr_t Manager(std::uintptr_t self) { return Field<Dword>(Shared(self), 
 void TakeLock(std::uintptr_t self, Lock& lock) {
     CallThis(oi::kLockConstruct, Addr(lock), CallThis(oi::kGetLock, Shared(self)));
 }
-void ReleaseLock(Lock& lock) { CallThis(oi::kLockDestroy, Addr(lock)); }
+void ReleaseLock(Lock& lock) { reinterpret_cast<framework::CLock*>(lock)->Unlock(); }
 
 // dst = src (a Watcom vector's resize(0) and assign) unless the same object.
 void AssignVector(std::uintptr_t dst, Dword src, std::uint32_t resize, std::uint32_t assign) {
@@ -296,7 +301,7 @@ void DestroyTemp(std::uint8_t* temp, std::uint32_t vtable, std::uint32_t destruc
 template <typename Use>
 void WithStateGroup(std::uintptr_t self, Dword which, Use use) {
     alignas(4) std::uint8_t group[kGroupBytes];
-    const Dword copy = CallThis(oi::kGetStateGroup, Manager(self), Addr(group), which);
+    const Dword copy = reinterpret_cast<CLobbyManager*>(Manager(self))->GetStateGroup(Addr(group), which);
     use(copy);
     CallThis(fn::kGroupDestroy, Addr(group));
 }
@@ -331,8 +336,8 @@ void TakeSelectedStrings(std::uintptr_t self, Locals& l, std::uint32_t vtable, s
 // ---------------------------------------------------------------------------
 
 void TakeServerState(std::uintptr_t self, Locals& l) {  // 0x446744
-    l.selectionChanged = (CallThis(oi::kTakeSelectionChanged, Manager(self)) & 0xff) != 0;
-    l.found = (CallThis(oi::kFindSelectedEntry, Manager(self)) & 0xff) != 0;
+    l.selectionChanged = (reinterpret_cast<CLobbyManager*>(Manager(self))->TakeSelectionChanged() & 0xff) != 0;
+    l.found = (reinterpret_cast<CLobbyManager*>(Manager(self))->FindSelectedEntry() & 0xff) != 0;
     TakeSelectedText(self, l);
     TakeSelectedStrings(self, l, vtables::kWCOrderedVectorBase_String, oi::kStringsDestroy);
     WithStateGroup(self, oi::kGroupMain, [&](Dword group) {
@@ -363,7 +368,7 @@ void TakeZonesState(std::uintptr_t self, Locals& l) {  // 0x446935
 void TakeChatState(std::uintptr_t self, Locals& l) {  // 0x446a31
     {
         alignas(4) std::uint8_t temp[oi::kVectorBytes];
-        const Dword got = CallThis(oi::kTakeChatMessages, Manager(self), Addr(temp));
+        const Dword got = reinterpret_cast<CLobbyManager*>(Manager(self))->TakeChatMessages(Addr(temp));
         AssignVector(Addr(l.messages), got, oi::kMessagesResize, oi::kMessagesAssign);
         DestroyTemp(temp, vtables::kWCOrderedVectorBase_CChatMessage, oi::kMessagesDestroy);
     }
@@ -400,12 +405,13 @@ void TakeGroupInfoState(std::uintptr_t self, Locals& l) {  // 0x446c9a
     CopyGroupVector(self, oi::kGroupFirst, oi::kGroups);
     WithStateGroup(self, oi::kGroupSecond,
                    [&](Dword group) { l.groupValid = (CallThis(fn::kGroupIsValid, group) & 0xff) != 0; });
-    l.found = (CallThis(oi::kFindSelectedEntry, Manager(self)) & 0xff) != 0;
-    l.selectionChanged = (CallThis(oi::kTakeSelectionChanged, Manager(self)) & 0xff) != 0;
-    Field<Dword>(self, oi::kSelectionPosition) = CallThis(oi::kGetSelectionPosition, Manager(self));
+    l.found = (reinterpret_cast<CLobbyManager*>(Manager(self))->FindSelectedEntry() & 0xff) != 0;
+    l.selectionChanged = (reinterpret_cast<CLobbyManager*>(Manager(self))->TakeSelectionChanged() & 0xff) != 0;
+    Field<Dword>(self, oi::kSelectionPosition) =
+        reinterpret_cast<CLobbyManager*>(Manager(self))->GetSelectionPosition();
     TakeSelectedText(self, l);
     TakeSelectedStrings(self, l, vtables::kWCVectorBase_String, oi::kStringsDestroyBase);
-    CallThis(oi::kGetSelection, Manager(self), Addr(&l.selectionIndex), Addr(&l.selectionCount));
+    reinterpret_cast<CLobbyManager*>(Manager(self))->GetSelection(&l.selectionIndex, &l.selectionCount);
 }
 
 void TakeManagerState(std::uintptr_t self, Locals& l) {
@@ -413,7 +419,7 @@ void TakeManagerState(std::uintptr_t self, Locals& l) {
     TakeLock(self, lock);
     __try {
         l.error = CallThis(fn::kGetMember8, Manager(self));
-        l.state = CallThis(oi::kManagerState, Manager(self));
+        l.state = reinterpret_cast<framework::CMemoryBlock*>(Manager(self))->Size();
         switch (l.state) {
         case oi::kStateServer: TakeServerState(self, l); break;
         case oi::kStateZones: TakeZonesState(self, l); break;
@@ -438,12 +444,13 @@ void ShowLobbyError(std::uintptr_t self, Dword error) {
     S3RE_CALL_AS(oi::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kLobbyErrorFormat.c_str(), error);
     String message;
     BuildText(&message, buffer, EmptyStart::kTidy, TextTemp::kConstruct);
-    CallThis(oi::kShowMessageBox, Field<Dword>(self, oi::kMenuThread), Addr(&message), oi::kMessageBoxOk);
+    reinterpret_cast<menus::CDrawThread*>(Field<Dword>(self, oi::kMenuThread))
+        ->ShowMessageBox(Addr(&message), oi::kMessageBoxOk);
     EraseAndTidy(&message);
     Lock lock;
     TakeLock(self, lock);
     __try {
-        CallThis(oi::kClearSuspended, Manager(self));
+        reinterpret_cast<CLobbyManager*>(Manager(self))->ClearSuspended();
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 36
             ReleaseLock(lock);
@@ -493,15 +500,15 @@ void SelectGroup(std::uintptr_t list, std::uintptr_t vector, std::uint8_t* group
             selected = line;
         }
     }
-    CallThis(oi::kSelectLine, list, selected, oi::kSelectAndShow);
+    reinterpret_cast<ui::CListView*>(list)->SelectLine(selected, oi::kSelectAndShow);
 }
 
 void FillZoneList(std::uintptr_t self, Locals& l) {  // 0x4470d1
     const std::uintptr_t list = self + oi::kZoneList;
     const std::uintptr_t zones = self + oi::kZones;
-    CallThis(oi::kRemoveAllLines, list);
+    reinterpret_cast<ui::CListView*>(list)->RemoveAllLines();
     for (Dword i = 0; i < Field<Dword>(zones, oi::kVectorCount); ++i) {
-        CallThis(oi::kAddLine, list, oi::kNone, 0);
+        reinterpret_cast<ui::CListView*>(list)->AddLine(oi::kNone, 0);
         SetGroupCell(list, zones, i, 0, oi::kGroupName);
         SetGroupCell(list, zones, i, 1, oi::kGroupText);
     }
@@ -511,24 +518,24 @@ void FillZoneList(std::uintptr_t self, Locals& l) {  // 0x4470d1
 void FillChannelList(std::uintptr_t self, Locals& l) {  // 0x447220
     const std::uintptr_t list = self + oi::kChannelList;
     const std::uintptr_t channels = self + oi::kChannels;
-    CallThis(oi::kRemoveAllLines, list);
+    reinterpret_cast<ui::CListView*>(list)->RemoveAllLines();
     for (Dword i = 0; i < Field<Dword>(channels, oi::kVectorCount); ++i) {
         char buffer[oi::kBufferBytes];
         using SprintfFn = int(__cdecl*)(char*, const char*, ...);
         S3RE_CALL_AS(oi::kSprintf, msvc6::Crt_sprintf, SprintfFn)(
             buffer, texts::kIntFormat.c_str(), CallThis(oi::kGroupMemberCount, GroupAt(channels, i)));
-        CallThis(oi::kAddLine, list, oi::kNone, 0);
+        reinterpret_cast<ui::CListView*>(list)->AddLine(oi::kNone, 0);
         SetGroupCell(list, channels, i, 0, oi::kGroupName);
         {
             String members;
             BuildText(&members, buffer, EmptyStart::kTidy, TextTemp::kAssign);
-            CallThis(oi::kSetCellText, list, i, 1, Addr(&members));
+            reinterpret_cast<ui::CListView*>(list)->SetCellText(i, 1, &members);
             EraseAndTidy(&members);
         }
         SetGroupCell(list, channels, i, 2, oi::kGroupText);
         if ((CallThis(oi::kGroupFlag80, GroupAt(channels, i)) & 0xff) != 0) {
             for (Dword column = 0; column < 3; ++column) {
-                CallThis(oi::kSetCellTextColor, list, i, column, oi::kFlaggedColour);
+                reinterpret_cast<ui::CListView*>(list)->SetCellTextColor(i, column, oi::kFlaggedColour);
             }
         }
     }
@@ -544,7 +551,8 @@ void SetCaption(std::uintptr_t self, const char* text) {
 }
 
 const char* Text(std::uintptr_t self, Dword id) {
-    const Dword address = CallThis(oi::kTextAddress, Field<Dword>(self, oi::kGraphics), id, kAllChars);
+    const Dword address =
+        reinterpret_cast<gfx::CGraphicsData*>(Field<Dword>(self, oi::kGraphics))->TextAddress(id, kAllChars);
     return reinterpret_cast<const char*>(static_cast<std::uintptr_t>(address));
 }
 
@@ -568,22 +576,22 @@ void DescribeSelection(std::uintptr_t self, Locals& l) {
 }
 
 void ShowGroupInfoPage(std::uintptr_t self, Locals& l) {  // 0x447527
-    CallThis(oi::kFillGroupList, self, self + oi::kGroupList, self + oi::kGroups);
+    reinterpret_cast<CLobbyDialog*>(self)->FillGroupList(self + oi::kGroupList, self + oi::kGroups);
     const std::uintptr_t view = self + oi::kInfoView;
     if (!l.groupValid) {
-        CallThis(oi::kClearView, view);
+        reinterpret_cast<ui::CTextView*>(view)->Clear();
         SetCaption(self, Text(self, oi::kNoGroupText));
         return;
     }
     if (!l.found) {
-        CallThis(oi::kClearView, view);
+        reinterpret_cast<ui::CTextView*>(view)->Clear();
         SetCaption(self, Text(self, oi::kNoSelectionText));
         return;
     }
     if (!l.selectionChanged) {
         return;
     }
-    CallThis(oi::kClearView, view);
+    reinterpret_cast<ui::CTextView*>(view)->Clear();
     const bool noText = CallThis(oi::kCompareChars, Addr(&l.text), 0, l.text.len, texts::kEmpty.address(), 0) == 0;
     if (noText && Field<Dword>(Addr(l.strings), oi::kVectorCount) == 0) {
         SetCaption(self, Text(self, oi::kNothingSelectedText));
@@ -595,7 +603,7 @@ void ShowGroupInfoPage(std::uintptr_t self, Locals& l) {  // 0x447527
         const Dword line = Field<Dword>(Addr(l.strings), oi::kVectorData) + index * oi::kStringBytes;
         CallThis(oi::kAppendLine, view, line, 1);
     }
-    CallThis(oi::kScrollView, view, 0);
+    reinterpret_cast<ui::CTextView*>(view)->ScrollTo(0);
 }
 
 void ShowPage(std::uintptr_t self, Locals& l) {
@@ -605,8 +613,8 @@ void ShowPage(std::uintptr_t self, Locals& l) {
         FillZoneList(self, l);
         FillChannelList(self, l);
         break;
-    case oi::kStateChat: CallThis(oi::kRefresh, self, Addr(l.messages)); break;
-    case oi::kStateGameList: CallThis(oi::kFillGameList, self, self + oi::kGameList); break;
+    case oi::kStateChat: reinterpret_cast<CLobbyDialog*>(self)->Refresh(Addr(l.messages)); break;
+    case oi::kStateGameList: reinterpret_cast<CLobbyDialog*>(self)->FillGameList(self + oi::kGameList); break;
     case oi::kStateGroupInfo: ShowGroupInfoPage(self, l); break;
     default: break;
     }
@@ -676,14 +684,14 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uin
     if (l.error != 0) {
         ShowLobbyError(reinterpret_cast<std::uintptr_t>(self), l.error);
     }
-    CallThis(oi::kSetZone, reinterpret_cast<std::uintptr_t>(self), l.state);
-    if ((CallThis(oi::kProcessStatusMessages, reinterpret_cast<std::uintptr_t>(self)) & 0xff) == 0) {
+    self->SetZone(l.state);
+    if ((self->ProcessStatusMessages() & 0xff) == 0) {
         // The lobby was left (0x446fbb).
         EraseAndTidy(&l.banner.name);
         Field<Dword>(Addr(l.strings), 0) = vtables::kWCOrderedVectorBase_String;
         CallThis(oi::kStringsDestroy, Addr(l.strings));
     } else {
-        CallThis(oi::kCloseDownloadDialog, reinterpret_cast<std::uintptr_t>(self));
+        self->CloseDownloadDialog();
         ShowPage(reinterpret_cast<std::uintptr_t>(self), l);
         RedrawElement(reinterpret_cast<std::uintptr_t>(self));
         EraseAndTidy(&l.banner.name);

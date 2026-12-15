@@ -229,7 +229,7 @@ void BuildPlayerText(Player* player, const String* text, std::uint8_t allocator,
         S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy)(player->address, nullptr, address);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kStringDestroy, &player->text1c);
+            static_cast<msvc6::String*>(&player->text1c)->Destroy();
         }
     }
 }
@@ -242,7 +242,7 @@ void BuildPlayerStrings(Player* player, const String* name, const String* text, 
         BuildPlayerText(player, text, allocator, address);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kStringDestroy, &player->name);
+            static_cast<msvc6::String*>(&player->name)->Destroy();
         }
     }
 }
@@ -264,7 +264,7 @@ void DestroyAddressParameter(SocketAddressRecord* address) {
         EraseAll(&address->host);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kTidyFree, &address->host);
+            address->host.TidyFree();
         }
     }
     CallTidy(&address->host, 1);
@@ -277,7 +277,7 @@ void CopyPlayerRest(Player* player, const Player* other) {
         S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy)(player->address, nullptr, other->address);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kStringDestroy, &player->text1c);
+            static_cast<msvc6::String*>(&player->text1c)->Destroy();
         }
     }
 }
@@ -291,7 +291,7 @@ void DescribeAndDrop(void* self) {
         EraseAll(&local);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kTidyFree, &local);
+            local.TidyFree();
         }
     }
     ReleaseInline(&local);
@@ -314,7 +314,7 @@ void DestroyErrorText(ClientError* error) {
         msvc6::detail::Clear(&error->text);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kTidyFree, &error->text);
+            error->text.TidyFree();
             Call0(kObjectDestroy, error);
         }
     }
@@ -333,13 +333,13 @@ void AssignThroughCopies(String* result, const char* buffer) {
             CallAssignSubstr(result, &copy);
         } __finally {
             if (AbnormalTermination()) {
-                Call0(kTidyFree, &copy);
+                copy.TidyFree();
             }
         }
         ReleaseInline(&copy);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kTidyFree, &local);
+            local.TidyFree();
         }
     }
     ReleaseInline(&local);
@@ -385,7 +385,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* /*e
         CopyPlayerRest(player, source);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kStringDestroy, &player->name);
+            static_cast<msvc6::String*>(&player->name)->Destroy();
         }
     }
     player->unk50 = source->unk50;
@@ -487,7 +487,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClientError_Describe(void* self, void
         AssignThroughCopies(out, buffer);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kTidyFree, out);
+            out->TidyFree();
         }
     }
     return result;

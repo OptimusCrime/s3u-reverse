@@ -40,6 +40,7 @@
 //   allocation failure could); ours does not mirror that path, as for
 //   CLobbyManager::Start.
 
+#include "game/net/lobby_client_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -125,7 +126,7 @@ std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(
 // uninitialized frame byte in the original (see the header).
 void TidyEmpty(std::uintptr_t string) {
     *reinterpret_cast<std::uint8_t*>(string) = 0;  // raw-ok: std::string's allocator byte
-    CallThis(ctor::kStringTidy, string, 0u);
+    reinterpret_cast<msvc6::String*>(string)->Tidy(0u);
 }
 
 // 0x45071e..0x450793 / 0x4507b2..0x450827: `target` = "" through two
@@ -139,14 +140,14 @@ void AssignEmptyThroughTemporaries(msvc6::String* target, std::uint8_t* firstAll
     const std::uint32_t copied =
         CallThis(ctor::kStringSubstr, Address(&copy), built, 0u, ctor::kAllChars, Address(secondAllocator));
     CallThis(ctor::kStringAssign, Address(target), copied, 0u, g_stringNpos.get());
-    CallThis(ctor::kStringTidy, Address(&copy), 1u);
-    CallThis(ctor::kStringTidy, Address(&fromText), 1u);
+    copy.Tidy(1u);
+    fromText.Tidy(1u);
 }
 
 // An inlined destructor of a local string: erase(0, npos), _Tidy(true).
 void DestroyString(std::uintptr_t string) {
-    CallThis(ctor::kStringErase, string, 0u, g_stringNpos.get());
-    CallThis(ctor::kStringTidy, string, 1u);
+    reinterpret_cast<msvc6::String*>(string)->Erase(0u, g_stringNpos.get());
+    reinterpret_cast<msvc6::String*>(string)->Tidy(1u);
 }
 
 // A Watcom vector: its base constructor (10, 5), then its vtable.
@@ -179,8 +180,8 @@ std::uintptr_t __fastcall CLobbyManager_Construct(std::uintptr_t self, void*, st
     // 0x45082c..0x450859: the lobby group from a default entry.
     alignas(4) std::uint8_t entry[ctor::kEntryBytes];
     const std::uint32_t builtEntry = CallThis(ctor::kEntryConstruct, Address(entry));
-    CallThis(ctor::kGroupFull, self + ctor::kLobbyGroup, ctor::kLobbyGroupId, 0u, Address(&second), Address(&first),
-             0u, builtEntry, 0u, 0u);
+    reinterpret_cast<lobby::Group*>(self + ctor::kLobbyGroup)
+        ->ConstructFull(ctor::kLobbyGroupId, 0u, Address(&second), Address(&first), 0u, builtEntry, 0u, 0u);
     // 0x45085e..0x4508e4: the entry's host string and the locals destroyed.
     DestroyString(Address(entry) + ctor::kEntryHost);
     DestroyString(Address(&second));
@@ -188,14 +189,14 @@ std::uintptr_t __fastcall CLobbyManager_Construct(std::uintptr_t self, void*, st
 
     // 0x4508e9..0x4509f1: the groups and the two group vectors.
     for (const std::int32_t offset : ctor::kGroups) {
-        CallThis(ctor::kGroupConstruct, self + offset);
+        reinterpret_cast<lobby::Group*>(self + offset)->Construct();
     }
     ConstructVector(self, ctor::kGroupVector, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
     Field<std::uint32_t>(self, ctor::kOptionMask) = 0;
-    CallThis(ctor::kGroupConstruct, self + ctor::kGameGroup);
+    reinterpret_cast<lobby::Group*>(self + ctor::kGameGroup)->Construct();
     ConstructVector(self, ctor::kGameGroupVector, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
     for (const std::int32_t offset : ctor::kLateGroups) {
-        CallThis(ctor::kGroupConstruct, self + offset);
+        reinterpret_cast<lobby::Group*>(self + offset)->Construct();
     }
 
     // 0x4509f6..0x450aa9: the text, the chat messages, the entry lists.

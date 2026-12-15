@@ -73,7 +73,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CDrawer_ShowTextScreen(CDrawer* self, void*, void* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
-watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings* self, void*, watcom::VectorBase* result);  // ui/game_settings_ids.cpp
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 
 namespace {
@@ -146,7 +145,7 @@ void DestroyIds(VectorBase* ids) {
 
 bool HasPlayer(std::uint32_t index) {
     VectorBase ids;
-    S3RE_CALL_AS(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1, ThisArgFn)(Settings(), nullptr, reinterpret_cast<std::uintptr_t>(&ids));
+    reinterpret_cast<GameSettings*>(Settings())->SortedPlayerIdsOfType1(&ids);
     const bool more = index < ids.length;
     DestroyIds(&ids);
     return more;
@@ -155,7 +154,7 @@ bool HasPlayer(std::uint32_t index) {
 // 0x42e04d..0x42e119: message += the name of player `index` + "\n".
 void AppendPlayerName(String* message, std::uint32_t index) {
     VectorBase ids;
-    S3RE_CALL_AS(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1, ThisArgFn)(Settings(), nullptr, reinterpret_cast<std::uintptr_t>(&ids));
+    reinterpret_cast<GameSettings*>(Settings())->SortedPlayerIdsOfType1(&ids);
     const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&ids)->Index(index);
     const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data + at * 4));
     auto* setup = reinterpret_cast<lobby::Group*>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetupById(id));

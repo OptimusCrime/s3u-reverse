@@ -18,6 +18,7 @@
 //                (LobbyDialogs.cpp line 0x908, ThrowAssertmentFailed
 //                0x6119b0).
 
+#include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -138,8 +139,8 @@ std::uint32_t __fastcall LobbyDialog_OpenPrivateChat(std::uintptr_t self, void*,
     for (std::int32_t k = 0; k < 3; ++k) {
         if (Field<std::uint32_t>(self, pc::kSlots + 4 * k) == pc::kFree) {
             Field<std::uint32_t>(self, pc::kSlots + 4 * k) = player;
-            CallThis(pc::kSetText, self + pc::kTextViews[k],
-                     reinterpret_cast<std::uintptr_t>(&texts[static_cast<std::uint8_t>(waiting)]));
+            reinterpret_cast<ui::CTextView*>(self + pc::kTextViews[k])
+                ->SetText(&texts[static_cast<std::uint8_t>(waiting)]);
             Field<std::uint8_t>(self, pc::kSlotWaiting + k) = static_cast<std::uint8_t>(waiting) == 0 ? 1 : 0;
             placed = true;
             break;

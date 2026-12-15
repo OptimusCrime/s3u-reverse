@@ -81,7 +81,6 @@ String* __fastcall String_ConcatChars(String* self, const String* left, const ch
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
 void __fastcall String_Destroy(String* self, void*);
 // msvc6/string_search.cpp
-std::int32_t __fastcall String_CompareString(const String* self, void*, const String* other);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -121,7 +120,6 @@ using namespace ui::dialog;
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string
 constexpr std::uintptr_t kConcatCstr = 0x00401c70;      // operator+(const string&, const char*) (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;    // operator+(const string&, const string&) (fastcall)
-constexpr std::uintptr_t kCompareString = 0x00441690;   // std::string::compare(const string&)
 constexpr std::uintptr_t kSortedConstruct = 0x004993f0;  // WCValSortedVector<String> base (capacity, grow)
 constexpr std::uintptr_t kSortedDestroy = 0x0044c980;    // ~WCValSortedVector<String>
 constexpr std::uintptr_t kLongConstruct = 0x00499580;    // WCOrderedVectorBase<long> (capacity, grow)
@@ -364,7 +362,8 @@ bool NamedAfterItsGame(std::uintptr_t found, std::uint32_t i, std::uint32_t guid
     WithTextString(&guid, text, [&] {
         Concat(&file, &guid, texts::kMultiplayerSaveExtension.c_str());
         UseThenFree(&file, [&] {
-            same = CallThis(S3RE_CALL(kCompareString, msvc6::String_CompareString), StringAt(found, i), &file) == 0;
+            same = static_cast<std::uint32_t>(
+                       reinterpret_cast<const msvc6::String*>(StringAt(found, i))->Compare(&file)) == 0;
         });
     });
     EraseAndFree(&guid);

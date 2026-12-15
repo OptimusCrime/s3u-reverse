@@ -25,6 +25,7 @@
 // returns and the byte is never read, so ours uses 0
 // (docs/reimplementation_notes.md, allocator bytes (b)).
 
+#include "game/net/lobby_client_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/lobby_manager_layout.h"
@@ -91,9 +92,9 @@ std::uint32_t __fastcall CLobbyManager_Start(CLobbyManager* self, void*, const m
     msvc6::String_Tidy(&text, nullptr, 0);
     // 0x451027..0x45105e: ChangeState(1, group, &text) with a default group.
     alignas(4) std::uint8_t group[start::kGroupBytes];
-    const std::uint32_t constructed = CallThis(start::kGroupConstruct, reinterpret_cast<std::uintptr_t>(group));
-    CallThis(start::kChangeState, reinterpret_cast<std::uintptr_t>(self), start::kStateLobby, constructed, reinterpret_cast<std::uintptr_t>(&text));
-    CallThis(start::kGroupDestroy, reinterpret_cast<std::uintptr_t>(group));
+    const std::uint32_t constructed = reinterpret_cast<lobby::Group*>(group)->Construct();
+    self->ChangeState(start::kStateLobby, constructed, reinterpret_cast<std::uintptr_t>(&text));
+    reinterpret_cast<lobby::Group*>(group)->Destroy();
     // 0x451063..0x4510d2: an inlined text.erase(0, npos), then the text freed.
     msvc6::String_Split(&text, nullptr);
     std::uint32_t count = g_stringNpos.get();

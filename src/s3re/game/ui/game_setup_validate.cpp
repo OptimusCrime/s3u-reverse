@@ -74,7 +74,6 @@ std::uint32_t __fastcall CheckMapChecksum(void*, void*, const msvc6::String* map
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -83,14 +82,12 @@ namespace s3re::msvc6 {
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
 String* __fastcall String_FromChars(String* self, void*, const char* s, std::uint32_t n);
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
-std::uint32_t __fastcall CMapFile_GetChecksum(game::fileformats::CMapFile* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
@@ -108,8 +105,6 @@ using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kReadControls = 0x00488ac0;     // CGameSetupDialog::ReadControls (ours)
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;       // watcom::PtrVector::IndexCheck (ours)
-constexpr std::uintptr_t kCompareText = 0x0040a0e0;      // std::string::compare(const char*) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kCompareChars = S3RE_CODE(0x0040a140, String_CompareChars);     // std::string::compare(pos, n, s, count) (ours)
 constexpr std::uintptr_t kConcatCstr = 0x00401c70;       // operator+(const string&, const char*) (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;     // operator+(const string&, const string&) (fastcall)
@@ -160,7 +155,7 @@ VectorBase* Vector(std::uintptr_t self, std::size_t offset) { return reinterpret
 
 // &data[IndexCheck(i)] (the data pointer read after the check).
 std::int32_t* Element(VectorBase* v, std::uint32_t i) {
-    const std::uint32_t index = CallThis(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index), v, i);
+    const std::uint32_t index = reinterpret_cast<watcom::PtrVector*>(v)->Index(i);
     return reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(v->data)) + index;
 }
 
@@ -180,19 +175,20 @@ void Show(std::uintptr_t self, std::uint32_t textId) {
 }
 
 std::int32_t CompareChars(String* s, const char* text, std::uint32_t count) {
-    return static_cast<std::int32_t>(CallThis(kCompareChars, s, 0u, s->len, text, count));
+    return static_cast<std::int32_t>(
+        static_cast<std::uint32_t>(static_cast<const msvc6::String*>(s)->CompareChars(0u, s->len, text, count)));
 }
 
 bool HasNoGameName(std::uintptr_t self) {
     String* name = At(self, kGameName);
-    if (CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), name, texts::kEmpty.c_str()) == 0) {
+    if (static_cast<std::uint32_t>(name->CompareText(texts::kEmpty.c_str())) == 0) {
         return true;
     }
     const char* defaultName =
         reinterpret_cast<const char*>(CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
                                                Field(self, kGraphics), kTextDefaultName, msg::kAnyRace));
     if (defaultName != nullptr) {
-        return CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), name, defaultName) == 0;
+        return static_cast<std::uint32_t>(name->CompareText(defaultName)) == 0;
     }
     return CompareChars(name, texts::kEmpty.c_str(), 0) == 0;
 }
@@ -219,7 +215,7 @@ bool LadderMapRejected(std::uintptr_t self) {
         String* path = BuildPath(self, &second, &first);
         __try {
             notRandom =
-                CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), path, texts::kRandomMapPath.c_str()) != 0;
+                static_cast<std::uint32_t>(path->CompareText(texts::kRandomMapPath.c_str())) != 0;
         } __finally {
             if (AbnormalTermination()) {
                 msg::TidyFree(&first);
@@ -240,7 +236,7 @@ bool LadderMapRejected(std::uintptr_t self) {
         String* path = BuildPath(self, &first, &second);
         __try {
             const std::uint32_t checksum =
-                CallThis(S3RE_CALL(kGetChecksum, CMapFile_GetChecksum), Field(self, kMapFile));
+                reinterpret_cast<fileformats::CMapFile*>(Field(self, kMapFile))->GetChecksum();
             std::uint32_t unusedThis = 0;
             rejected = (CallThis(S3RE_CALL(kCheckMapChecksum, game::ui::CheckMapChecksum), &unusedThis, path, checksum,
                                  kKnownMapKind) &
@@ -326,7 +322,7 @@ void ShowEconomicWar(std::uintptr_t self) {
         CallThis(S3RE_CALL(msg::kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), &message,
                  msg::kMessageBoxOk);
     } __finally {
-        CallThis(msg::kStringDestroy, &message);
+        message.Destroy();
     }
 }
 

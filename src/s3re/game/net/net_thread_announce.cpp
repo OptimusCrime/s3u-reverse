@@ -54,6 +54,7 @@
 //   EH states: the new blocks of CRequestType / CStatusMessage / the pair
 //   are deleted when their constructors throw (as ours).
 
+#include "watcom/ptr_vector.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
@@ -198,7 +199,7 @@ void InsertAt(watcom::VectorBase* v, std::int32_t index, std::uint32_t value) {
             return;
         }
         const std::uint32_t size = v->capacity + v->grow;
-        if (Call(kPtrVectorResize, Address(v), size) == 0) {
+        if (reinterpret_cast<watcom::PtrVector*>(v)->Resize(size) == 0) {
             return;
         }
         if (v->length > size) {
@@ -262,7 +263,7 @@ bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uin
     bool missed = false;
     if (entry != 0) {
         const std::uint32_t sent = Call(kSendTime, entry);
-        Call(kPingReceived, Address(self), self->host_index, self->now - sent);
+        self->OnPingTimeReceived(self->host_index, self->now - sent);
         std::uint32_t value = entry;
         Call(kPtrVectorInsertAt, Address(&view->requests_sorted), view->requests_sorted.length, Address(&value));
     } else {
@@ -369,7 +370,7 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
     acknowledge[4] = packet[kPacketSender];
     acknowledge[5] = packet[kPacketSequence];
     if (self->is_host != 0) {
-        Call(kOnNetAcknowledge, Address(self), Address(acknowledge), self->local_index);
+        self->OnNetAcknowledge(acknowledge, self->local_index);
         return msvc6::GameOperatorDelete(acknowledge);
     }
     const std::uint32_t pair = NewObject(kPairBytes, kSetPair, Address(acknowledge), ExecuteStepOf(packet));
