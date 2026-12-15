@@ -686,7 +686,8 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   buttons: the map selection's (back to the main menu: the setup dialog
   that opened it closes too), the setup dialog's (main menu), the launch
   dialog's; the script ends after the last one, `--exit-after-seconds`
-  ends the run.
+  ends the run (so
+  always pass `--seconds`: it idles in the main menu until then).
 - **The game's `-record` / `-play` (event file, coverage round
   2026-12-14):** `check_scripted.py NAME -- <launcher args> -- -record`
   writes `siedler3.evt` into the game folder (the working directory;
@@ -1213,3 +1214,10 @@ recording is `replay-check/recording.s3rec` next to the DLL).
   compatibility layer); the DLL reads `S3RE_TEST_FILTER` and
   `S3RE_SKIP_HOOKS` with the wide API (fixed 2026-12-06; before that a
   long filter ran every test).
+
+## Windows Firewall prompts
+
+Windows asks once per program path, so new builds and LAN guest copies ask
+again. `tools/allow_firewall.ps1`, run by the user in a PowerShell opened as
+administrator, adds rules for all of them (local network only; `-List`
+shows them, `-Remove` deletes them).
