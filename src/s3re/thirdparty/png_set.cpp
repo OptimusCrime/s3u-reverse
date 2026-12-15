@@ -315,6 +315,7 @@ void __cdecl png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, st
     info->valid |= kPngInfoTrns;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -462,5 +463,6 @@ S3RE_TEST(PngSetters_ComparisonDetectsWrongImplementation) {
                    12000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

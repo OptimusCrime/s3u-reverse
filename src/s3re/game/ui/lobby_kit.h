@@ -7,6 +7,7 @@
 // "empty string" constructions and, for the tests (test/scene.h), a
 // recorder for the strings and groups the code hands to faked callees.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -38,21 +39,21 @@ constexpr std::uint32_t kEntryHost = 0x14;    // CGroupEntry's host string
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined copies
 
 namespace fn {
-constexpr std::uint32_t kStringFromChars = 0x00401a10;  // std::string(const char*, n)
-constexpr std::uint32_t kStringDestroy = 0x00401b60;    // ~string
-constexpr std::uint32_t kEntryConstruct = 0x005e3aa0;   // Lobby::CGroupEntry::CGroupEntry
-constexpr std::uint32_t kGroupFull = 0x005da8a0;        // LobbyClient::CGroup::CGroup_full
-constexpr std::uint32_t kGroupDefault = 0x005da750;     // LobbyClient::CGroup::CGroup
-constexpr std::uint32_t kGroupDestroy = 0x005dac50;     // LobbyClient::CGroup::~CGroup
-constexpr std::uint32_t kGroupAssign = 0x005db590;      // LobbyClient::CGroup::operator=
-constexpr std::uint32_t kGroupClear = 0x005dadf0;       // LobbyClient::CGroup::Clear
-constexpr std::uint32_t kGroupIsValid = 0x005da3a0;     // Lobby_HasField4 (id != 0)
-constexpr std::uint32_t kGroupEquals = 0x00606ac0;      // Lobby::EqualField4 (same id)
-constexpr std::uint32_t kGetMember4 = 0x00618250;       // Folded_GetMember4
-constexpr std::uint32_t kGetMember8 = 0x00451100;       // Folded_GetMember8
-constexpr std::uint32_t kNetPlayer = 0x0049fbb0;        // Dirk::CPlayer::NetPlayer (+0)
-constexpr std::uint32_t kChangeState = 0x004520e0;      // CLobbyManager::ChangeState
-constexpr std::uint32_t kLeaveGroup = 0x005dd520;       // CLobbyClient::LeaveGroup
+S3RE_CODE_CONSTANT std::uint32_t kStringFromChars = S3RE_CODE(0x00401a10, String_FromChars);  // std::string(const char*, n)
+S3RE_CODE_CONSTANT std::uint32_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);    // ~string
+S3RE_CODE_CONSTANT std::uint32_t kEntryConstruct = S3RE_CODE(0x005e3aa0, Lobby_CGroupEntry_Construct);   // Lobby::CGroupEntry::CGroupEntry
+S3RE_CODE_CONSTANT std::uint32_t kGroupFull = S3RE_CODE(0x005da8a0, LobbyClient_CGroup_ConstructFull);        // LobbyClient::CGroup::CGroup_full
+S3RE_CODE_CONSTANT std::uint32_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);     // LobbyClient::CGroup::CGroup
+S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);     // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uint32_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);      // LobbyClient::CGroup::operator=
+S3RE_CODE_CONSTANT std::uint32_t kGroupClear = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);       // LobbyClient::CGroup::Clear
+S3RE_CODE_CONSTANT std::uint32_t kGroupIsValid = S3RE_CODE(0x005da3a0, Lobby_HasField4_5da3a0);     // Lobby_HasField4 (id != 0)
+S3RE_CODE_CONSTANT std::uint32_t kGroupEquals = S3RE_CODE(0x00606ac0, Lobby_EqualField4);      // Lobby::EqualField4 (same id)
+S3RE_CODE_CONSTANT std::uint32_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);       // Folded_GetMember4
+S3RE_CODE_CONSTANT std::uint32_t kGetMember8 = S3RE_CODE(0x00451100, Folded_GetMember8);       // Folded_GetMember8
+S3RE_CODE_CONSTANT std::uint32_t kNetPlayer = S3RE_CODE(0x0049fbb0, DirkPlayer_NetPlayer);        // Dirk::CPlayer::NetPlayer (+0)
+S3RE_CODE_CONSTANT std::uint32_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);      // CLobbyManager::ChangeState
+S3RE_CODE_CONSTANT std::uint32_t kLeaveGroup = S3RE_CODE(0x005dd520, LobbyClient_CLobbyClient_LeaveGroup);       // CLobbyClient::LeaveGroup
 }  // namespace fn
 
 inline Dword Addr(const void* p) { return static_cast<Dword>(reinterpret_cast<std::uintptr_t>(p)); }

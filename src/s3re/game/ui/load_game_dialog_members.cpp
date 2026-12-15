@@ -49,8 +49,8 @@ namespace {
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
-constexpr std::uintptr_t kFillCampaignList = 0x0047ad90;  // CLoadGameDialog::FillCampaignList
-constexpr std::uintptr_t kFillSaveGameList = 0x0047b1d0;  // CLoadGameDialog::FillSaveGameList
+S3RE_CODE_CONSTANT std::uintptr_t kFillCampaignList = S3RE_CODE(0x0047ad90, CLoadGameDialog_FillCampaignList);  // CLoadGameDialog::FillCampaignList
+S3RE_CODE_CONSTANT std::uintptr_t kFillSaveGameList = S3RE_CODE(0x0047b1d0, CLoadGameDialog_FillSaveGameList);  // CLoadGameDialog::FillSaveGameList
 constexpr std::uintptr_t kFillList = 0x0047a7b0;          // CLoadGameDialog::FillList (ours)
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;       // __RTDynamicCast (CRT, cdecl)
 constexpr std::uintptr_t kButtonIsChecked = 0x0041a9a0;   // CButton::IsChecked (ours)
@@ -123,6 +123,7 @@ std::uint32_t __fastcall LoadGameDialog_OnTabButton(std::uintptr_t self, void*, 
 S3RE_HOOK(0x0047a7d0, LoadGameDialog_OnTabButton, Member1, Original_LoadGameDialog_OnTabButton,
           LoadGameDialog_OnTabButton);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the dialog at kThis in a random buffer,
 // the tab flag 0, 1 or random; both fill members recording stubs.
@@ -235,5 +236,6 @@ S3RE_TEST(LoadGameDialogMembers_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongFillList, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

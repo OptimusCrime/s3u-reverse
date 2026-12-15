@@ -25,6 +25,7 @@
 // Every hook needs a row in re/functions.csv with a matching hook column;
 // `python tools/inventory.py check` enforces this.
 
+#include "game/call.h"
 #include "game/globals.h"
 
 #include <atomic>
@@ -178,10 +179,23 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
 
 }  // namespace s3re::hooks
 
+// What the `original` pointer of a hook holds before Detours makes it a
+// trampoline: the original's address. The direct build (S3RE_DIRECT_CALLS,
+// only run by the host) has no original code, so there it is our
+// replacement (tooling calls a few functions through this pointer), and
+// null for a tooling hook, which calls it only in original mode.
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+#define S3RE_DETAIL_ORIGINAL(FnType, address, replacement) reinterpret_cast<FnType>(&replacement)
+#define S3RE_DETAIL_ORIGINAL_ONLY(FnType, address) nullptr
+#else
+#define S3RE_DETAIL_ORIGINAL(FnType, address, replacement) reinterpret_cast<FnType>(address)
+#define S3RE_DETAIL_ORIGINAL_ONLY(FnType, address) reinterpret_cast<FnType>(address)
+#endif
+
 // Registers `installed` (the function Detours redirects to) for the hook;
 // `stats` is its call statistics or nullptr.
 #define S3RE_DETAIL_HOOK(address, name, kind, FnType, original, installed, stats)  \
-    FnType original = reinterpret_cast<FnType>(address);                            \
+    FnType original = S3RE_DETAIL_ORIGINAL_ONLY(FnType, address);                   \
     static ::s3re::hooks::HookRegistrar s3re_hook_registrar_##name{                 \
         #name, address, kind, reinterpret_cast<void**>(&original),                  \
         reinterpret_cast<void*>(installed), stats}
@@ -189,7 +203,8 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
 // Same, behind the counting thunk: `replacement` is registered too, for the
 // entry stub that also counts direct calls (CallStats::ran).
 #define S3RE_DETAIL_HOOK_THUNK(address, name, kind, FnType, original, replacement)  \
-    FnType original = reinterpret_cast<FnType>(address);                             \
+    S3RE_EXPORT_CODE(address, &replacement);                                         \
+    FnType original = S3RE_DETAIL_ORIGINAL(FnType, address, replacement);            \
     static ::s3re::hooks::HookRegistrar s3re_hook_registrar_##name{                  \
         #name, address, kind, reinterpret_cast<void**>(&original),                   \
         reinterpret_cast<void*>(&::s3re::hooks::detail::Counting<FnType, &replacement>::Call), \
@@ -197,9 +212,10 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
         ::s3re::hooks::Counted::Thunk, reinterpret_cast<void*>(&replacement)}
 
 // Same, for a hook counted by a stub (Counted::Stub: whether it was called).
-#define S3RE_DETAIL_HOOK_STUB(address, name, kind, FnType, original, installed)    \
+#define S3RE_DETAIL_HOOK_STUB(address, name, kind, FnType, original, initial, installed) \
+    S3RE_EXPORT_CODE(address, installed);                                           \
     static ::s3re::hooks::CallStats s3re_hook_stats_##name;                         \
-    FnType original = reinterpret_cast<FnType>(address);                            \
+    FnType original = initial;                                                      \
     static ::s3re::hooks::HookRegistrar s3re_hook_registrar_##name{                 \
         #name, address, kind, reinterpret_cast<void**>(&original),                  \
         reinterpret_cast<void*>(installed), &s3re_hook_stats_##name,                \
@@ -226,7 +242,7 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
 // their caller with _ReturnAddress(), which a thunk would change.
 #define S3RE_HOOK_ALWAYS(address, name, FnType, original, replacement)             \
     S3RE_DETAIL_HOOK_STUB(address, name, ::s3re::hooks::HookKind::ReplacedAlways, \
-                          FnType, original, &replacement)
+                          FnType, original, S3RE_DETAIL_ORIGINAL_ONLY(FnType, address), &replacement)
 
 // An unverified reimplementation whose hook also provides tooling (c4:
 // Menus::CDrawThread::Update and --load-save): installed in every mode like
@@ -236,7 +252,7 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
 // unverified. Counted by a stub, like S3RE_HOOK_ALWAYS.
 #define S3RE_HOOK_UNVERIFIED_ALWAYS(address, name, FnType, original, replacement)  \
     S3RE_DETAIL_HOOK_STUB(address, name, ::s3re::hooks::HookKind::ReplacedAlways, \
-                          FnType, original, &replacement)
+                          FnType, original, S3RE_DETAIL_ORIGINAL_ONLY(FnType, address), &replacement)
 
 // A replacement with a register calling convention (a __declspec(naked)
 // thunk: _allshl takes EDX:EAX and CL, _ftol ST(0)), which a counting thunk
@@ -244,7 +260,7 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
 // called or not), which leaves registers, flags and stack alone.
 #define S3RE_HOOK_NAKED(address, name, FnType, original, replacement)              \
     S3RE_DETAIL_HOOK_STUB(address, name, ::s3re::hooks::HookKind::Replaced, FnType, \
-                          original, &replacement)
+                          original, S3RE_DETAIL_ORIGINAL(FnType, address, replacement), &replacement)
 
 // Same, for a wrapper that observes the original (for example logs its
 // arguments) and then calls it. Not a reimplementation. Not counted.

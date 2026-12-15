@@ -44,10 +44,10 @@ HDC __fastcall CScreenElement_GetClippedDC(std::uintptr_t, void*, std::uint32_t 
 
 namespace s3re::game::ui::gdi {
 
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error (ours)
-constexpr std::uintptr_t kSurfaceCheckResult = 0x005bf2e0;  // DirectX::CSurface::CheckResult (ours)
-constexpr std::uintptr_t kDialogSurface = 0x00416870;       // Dialog::Surface (ours)
-constexpr std::uintptr_t kDialogFont = 0x004168a0;          // Dialog::Font (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kThrowWin32Error = S3RE_CODE(0x00610de0, Win32_ThrowWin32Error);  // Win32::ThrowWin32Error (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSurfaceCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);  // DirectX::CSurface::CheckResult (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kDialogSurface = S3RE_CODE(0x00416870, Dialog_Surface);       // Dialog::Surface (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kDialogFont = S3RE_CODE(0x004168a0, Dialog_Font);          // Dialog::Font (ours)
 constexpr std::uintptr_t kDialogColor = 0x004168b0;         // Dialog::Color (ours)
 constexpr std::uintptr_t kElementReleaseDC = 0x00416080;    // CScreenElement::ReleaseDC (ours)
 constexpr std::uintptr_t kGetClippedDC = 0x00415cd0;        // CScreenElement::GetClippedDC

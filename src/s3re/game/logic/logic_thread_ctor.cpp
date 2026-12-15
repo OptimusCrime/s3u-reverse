@@ -94,9 +94,9 @@ namespace {
 
 constexpr std::uintptr_t kGameThreadConstruct = 0x005b5f60;      // DirectX::CGameThread::CGameThread
 constexpr std::uintptr_t kEhVectorConstructor = 0x0061ff7f;      // CRT `eh vector constructor iterator' (stdcall)
-constexpr std::uintptr_t kStringConstruct = 0x00523540;          // std::string::string()
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;            // std::string::~string
-constexpr std::uintptr_t kMessageLineDestroy = 0x00409a50;       // the message line's destructor
+S3RE_CODE_CONSTANT std::uintptr_t kStringConstruct = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);          // std::string::string()
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);            // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, WString_Destroy);       // the message line's destructor
 constexpr std::uintptr_t kObjectConstruct = 0x00610320;          // Win32::CObject::CObject (verified)
 constexpr std::uintptr_t kWaitableListConstruct = 0x0053ea60;    // WCIsvSListBase<WCNIsvSLink<CWin32Waitable>> (verified)
 constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;           // Win32::CTimer::CTimer(int)
@@ -151,9 +151,9 @@ namespace {
 
 constexpr std::uintptr_t kEhVectorDestructor = 0x0061f18a;  // CRT `eh vector destructor iterator' (stdcall)
 constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;   // DirectX::CGameThread::~CGameThread (CWin32Handle part)
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;       // Win32::CObject::~CObject
-constexpr std::uintptr_t kWaitableBagDestroy = 0x00463020;  // ~CWin32WaitableBag<CWin32Waitable>
-constexpr std::uintptr_t kWStringDestroy = 0x00409a50;      // the chat wstring's / a message line's destructor
+S3RE_CODE_CONSTANT std::uintptr_t kObjectDestroy = S3RE_CODE(0x00610330, Win32_CObject_Destroy);       // Win32::CObject::~CObject
+S3RE_CODE_CONSTANT std::uintptr_t kWaitableBagDestroy = S3RE_CODE(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor);  // ~CWin32WaitableBag<CWin32Waitable>
+S3RE_CODE_CONSTANT std::uintptr_t kWStringDestroy = S3RE_CODE(0x00409a50, WString_Destroy);      // the chat wstring's / a message line's destructor
 constexpr std::size_t kHandlePart = 4;                      // the CWin32Handle part (~CGameThread's `this`)
 
 using VectorDestructFn = void(__stdcall*)(void* first, std::uint32_t size, std::uint32_t count,
@@ -280,6 +280,7 @@ CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the original and ours on two buffers of random bytes; the base
 // constructors, the iterator and the timer constructor are stubs that
@@ -551,5 +552,6 @@ S3RE_TEST(CLogicThread_Construct_ComparisonDetectsWrongImplementation) {
     g_throwAt = -1;
     g_timerFails = false;
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

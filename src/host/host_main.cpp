@@ -21,6 +21,12 @@
 //      address and ends the process. Then its HostRun does the C runtime's
 //      startup our way and calls WinMain.
 //
+// The direct build (S3RE_DIRECT_CALLS, docs/standalone_plan.md stage 3)
+// needs none of those addresses: there the image is a block of memory
+// wherever Windows puts it (S3RE_HOST_BLOCK tells s3re.dll), our functions
+// and data are s3re.dll's own, and the reserved range 0x400000..0x7ed000
+// stays inaccessible, so that any use of an original address faults at once.
+//
 // Started by `s3re_launcher --host` (same options as for S3.EXE); the
 // environment variable S3RE_HOST_IMAGE names the S3.EXE to read. Started by
 // hand (s3re_host.exe [S3.EXE arguments]), it finds the game folder itself
@@ -52,6 +58,32 @@ constexpr std::uintptr_t kImageEnd = 0x007ed000;  // SizeOfImage 0x3ed000
 #pragma bss_seg(".s3img")
 unsigned char g_imageRange[0x00700000];
 #pragma bss_seg()
+
+// Where the image goes: its own addresses, or in the direct build a block.
+std::uint8_t* g_image = reinterpret_cast<std::uint8_t*>(kImageBase);
+
+// The place of S3.EXE's address `address` in the image.
+std::uint8_t* InImage(std::uintptr_t address) {
+    return g_image + (address - kImageBase);
+}
+
+bool PrepareImageRange() {
+    DWORD old = 0;
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    g_image = static_cast<std::uint8_t*>(
+        VirtualAlloc(nullptr, kImageEnd - kImageBase, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+    if (g_image == nullptr) {
+        return false;
+    }
+    wchar_t text[16];
+    std::swprintf(text, 16, L"%x", static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(g_image)));
+    SetEnvironmentVariableW(L"S3RE_HOST_BLOCK", text);
+    return VirtualProtect(reinterpret_cast<void*>(kImageBase), kImageEnd - kImageBase, PAGE_NOACCESS, &old) != 0;
+#else
+    return VirtualProtect(reinterpret_cast<void*>(kImageBase), kImageEnd - kImageBase, PAGE_EXECUTE_READWRITE,
+                          &old) != 0;
+#endif
+}
 
 FILE* g_log = nullptr;
 
@@ -224,13 +256,13 @@ bool LoadImageData(const std::wstring& path, const std::string& expectedSha256) 
         }
         at += range.bytes;
     }
-    std::memset(reinterpret_cast<void*>(kImageBase), 0, kImageEnd - kImageBase);
+    std::memset(g_image, 0, kImageEnd - kImageBase);
     at = sizeof(header);
     for (std::uint32_t k = 0; k < header.ranges; ++k) {
         ImageDataRange range;
         std::memcpy(&range, file.data() + at, sizeof(range));
         at += sizeof(range);
-        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(range.address)), file.data() + at,
+        std::memcpy(InImage(range.address), file.data() + at,
                     range.bytes);
         at += range.bytes;
     }
@@ -252,7 +284,7 @@ bool MapImage(const std::vector<std::uint8_t>& file) {
         kImageBase + nt->OptionalHeader.SizeOfImage != kImageEnd) {
         return false;
     }
-    auto* image = reinterpret_cast<std::uint8_t*>(kImageBase);
+    auto* image = g_image;
     std::memcpy(image, file.data(), nt->OptionalHeader.SizeOfHeaders);
     const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(nt);
     for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++section) {
@@ -270,7 +302,7 @@ bool ResolveImports(const std::wstring& gameDir) {
     const bool gogInmm = Environment(L"S3RE_GOG_INMM") == L"1";
     s3re::host_exe::CdAudioSetup(gameDir, &Log);
     Log("s3re_host: CD music from %s", gogInmm ? "GOG's _INMM.dll" : "MUSIC\\TrackNN.ogg (our cdaudio device)");
-    const auto* base = reinterpret_cast<const std::uint8_t*>(kImageBase);
+    const std::uint8_t* const base = g_image;
     const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(
         base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
     const IMAGE_DATA_DIRECTORY& directory = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
@@ -295,7 +327,7 @@ bool ResolveImports(const std::wstring& gameDir) {
         }
         const auto* names = reinterpret_cast<const IMAGE_THUNK_DATA32*>(
             base + (entry->OriginalFirstThunk != 0 ? entry->OriginalFirstThunk : entry->FirstThunk));
-        auto* slots = reinterpret_cast<IMAGE_THUNK_DATA32*>(kImageBase + entry->FirstThunk);
+        auto* slots = reinterpret_cast<IMAGE_THUNK_DATA32*>(g_image + entry->FirstThunk);
         for (; names->u1.AddressOfData != 0; ++names, ++slots) {
             FARPROC function = nullptr;
             if (IMAGE_SNAP_BY_ORDINAL32(names->u1.Ordinal)) {
@@ -350,10 +382,8 @@ int main() {
     }();
     SetEnvironmentVariableW(L"S3RE_HOST_SHA256", std::wstring(expected.begin(), expected.end()).c_str());
 
-    DWORD old = 0;
-    if (!VirtualProtect(reinterpret_cast<void*>(kImageBase), kImageEnd - kImageBase, PAGE_EXECUTE_READWRITE,
-                        &old)) {
-        return Fail("VirtualProtect of the image range failed");
+    if (!PrepareImageRange()) {
+        return Fail("no memory for S3.EXE's image");
     }
     const std::wstring dataPath = ImageDataPath(selfDir);
     if (LoadImageData(dataPath, expected)) {
@@ -379,7 +409,7 @@ int main() {
     if (!ResolveImports(DirectoryOf(imagePath))) {
         return 1;
     }
-    Log("s3re_host: S3.EXE's image is in place at 0x%08x", static_cast<unsigned>(kImageBase));
+    Log("s3re_host: S3.EXE's image is in place at %p", g_image);
 
     SetEnvironmentVariableW(L"S3RE_HOST", L"1");
     HMODULE dll = LoadLibraryW((selfDir + L"\\s3re.dll").c_str());

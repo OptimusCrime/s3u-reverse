@@ -88,6 +88,7 @@ S3RE_HOOK(0x0051d570, CGameData_FindFreeId4096, FindFreeIdFn, Original_CGameData
 S3RE_HOOK(0x0051c040, CGameData_FindFreeId8192, FindFreeIdFn, Original_CGameData_FindFreeId8192,
           CGameData_FindFreeId8192);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -160,5 +161,6 @@ S3RE_TEST(CGameData_FindFreeId8192_MatchesOriginal) {
     CompareFindFreeId(ctx, kIds8192, Original_CGameData_FindFreeId8192,
                       &CGameData_FindFreeId8192, 1000);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

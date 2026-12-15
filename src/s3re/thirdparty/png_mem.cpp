@@ -151,6 +151,7 @@ PngInfo* __cdecl png_create_info_struct(PngStruct* png) {
     return info;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -264,5 +265,6 @@ S3RE_TEST(PngMemory_AllocatorsMatchOriginal) {
         FreeBlock(f);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

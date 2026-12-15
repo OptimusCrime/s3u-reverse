@@ -117,20 +117,20 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960; // Win32::ThrowOutOfMem
 constexpr std::uintptr_t kEventCreate = 0x0060c530;      // Win32::CEvent::Create(security, manual, state, name)
 constexpr std::uintptr_t kReadSettings = 0x0040d700;     // GameConfig::ReadSettings
 constexpr std::uintptr_t kMbsrchr = 0x0061f783;          // _mbsrchr (CRT)
-constexpr std::uintptr_t kConstructSubstr = 0x004078a0;  // string(x, pos, n, alloc)
+S3RE_CODE_CONSTANT std::uintptr_t kConstructSubstr = S3RE_CODE(0x004078a0, String_FromSubstr);  // string(x, pos, n, alloc)
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;     // assign(x, pos, n)
 constexpr std::uintptr_t kErase = 0x00407b10;            // erase(pos, n)
 constexpr std::uintptr_t kTidy = 0x00402170;             // _Tidy(built)
 constexpr std::uintptr_t kConcat = 0x004077f0;           // string_concat_string (fastcall)
-constexpr std::uintptr_t kDestroy = 0x00401b60;          // ~string
+S3RE_CODE_CONSTANT std::uintptr_t kDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // ~string
 constexpr std::uintptr_t kTidyFree = 0x00401d20;         // _Tidy_free (_Tidy(true))
 constexpr std::uintptr_t kFromText = 0x00407a50;         // string(const char*, alloc)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uintptr_t kParseThreadCommandLine = 0x00405e50;  // CConsoleThread::ParseCommandLine
 constexpr std::uintptr_t kParseConfigCommandLine = 0x00410da0;  // GameConfig::ParseCommandLine
-constexpr std::uintptr_t kTime = 0x0061f6a7;             // time (CRT)
-constexpr std::uintptr_t kLocaltime = 0x0061f547;        // localtime (CRT)
-constexpr std::uintptr_t kAsctime = 0x0061f455;          // asctime (CRT)
+S3RE_CODE_CONSTANT std::uintptr_t kTime = S3RE_CODE(0x0061f6a7, HostCrt_Time);             // time (CRT)
+S3RE_CODE_CONSTANT std::uintptr_t kLocaltime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // localtime (CRT)
+S3RE_CODE_CONSTANT std::uintptr_t kAsctime = S3RE_CODE(0x0061f455, HostCrt_Asctime);          // asctime (CRT)
 constexpr std::uintptr_t kSetPriority = 0x0060e9d0;      // Win32::CThread::SetPriority
 constexpr std::uintptr_t kConsoleMember409270 = 0x00409270;
 constexpr std::uintptr_t kConsoleMember406420 = 0x00406420;
@@ -395,6 +395,7 @@ std::uint32_t __fastcall CConsoleThread_OnStart(std::uint8_t* base, void*) {
 using OnStartFn = std::uint32_t(__fastcall*)(std::uint8_t* base, void* edx);
 S3RE_HOOK(0x0040b3f0, CConsoleThread_OnStart, OnStartFn, Original_CConsoleThread_OnStart, CConsoleThread_OnStart);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the thread object in the scene (its vbtable, a
 // command line of random text or none), every callee a recording stub
@@ -687,5 +688,6 @@ S3RE_TEST(ConsoleOnStart_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnStart, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

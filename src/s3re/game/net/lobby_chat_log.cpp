@@ -140,7 +140,7 @@ using TidyEaxFn = std::uint32_t(__fastcall*)(msvc6::String* self, void* edx, std
 
 using namespace lobby_handlers;
 
-constexpr std::uintptr_t kChatInsertAt = 0x00458ad0;     // WCValOrderedVector<CChatMessage>::insertAt (index, &msg)
+S3RE_CODE_CONSTANT std::uintptr_t kChatInsertAt = S3RE_CODE(0x00458ad0, ChatMessageVector_InsertAt);     // WCValOrderedVector<CChatMessage>::insertAt (index, &msg)
 constexpr std::uintptr_t kChatIndexCheck = 0x0044ddb0;   // WCValOrderedVector<CChatMessage>::base_index_check
 constexpr std::uintptr_t kChatRemoveAt = 0x005e0ab0;     // WCValOrderedVector<CChatMessage>::removeAt (as LobbyRecord20)
 constexpr std::uintptr_t kChatBareResize = 0x0044e980;   // WCValVector<CChatMessage>::bare_resize
@@ -148,17 +148,17 @@ constexpr std::uintptr_t kErrorHook = 0x0059f200;        // the Watcom error hoo
 constexpr std::uintptr_t kGetId = 0x00618250;            // Folded_GetMember4 (the message's group id)
 constexpr std::uintptr_t kGetSender = 0x00451100;        // Folded_GetMember8 (the message's sender id)
 constexpr std::uintptr_t kIsWhispered = 0x005dc4d0;      // CChatMessage::GetUnk1c (bit 0: whispered)
-constexpr std::uintptr_t kGroupGetName = 0x005db130;     // CGroup::GetName (hidden result)
-constexpr std::uintptr_t kTextGetName = 0x005da3b0;      // CPlayer::GetName (hidden result; also the message's text)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupGetName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);     // CGroup::GetName (hidden result)
+S3RE_CODE_CONSTANT std::uintptr_t kTextGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);      // CPlayer::GetName (hidden result; also the message's text)
 constexpr std::uintptr_t kGroupPlayers = 0x005db530;     // CGroup::GetVector9c
 constexpr std::uintptr_t kPlayersIndexCheck = 0x0044d200;  // WCValOrderedVector<CPlayer>::base_index_check
 constexpr std::uintptr_t kPlayerWithId = 0x005d9ec0;     // CPlayer::CPlayer_id
 constexpr std::uintptr_t kChatConstruct = 0x005dc210;    // CChatMessage::CChatMessage
-constexpr std::uintptr_t kChatDestroy = 0x005dc350;      // CChatMessage::~CChatMessage
+S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);      // CChatMessage::~CChatMessage
 constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;
 constexpr std::uintptr_t kSprintf = 0x0061f27e;          // the CRT's sprintf
 constexpr std::uintptr_t kStringSplit = 0x004020a0;      // _Split
-constexpr std::uintptr_t kStringGrow = 0x00401f80;       // _Grow(n, trim)
+S3RE_CODE_CONSTANT std::uintptr_t kStringGrow = S3RE_CODE(0x00401f80, String_Grow);       // _Grow(n, trim)
 constexpr std::uintptr_t kStringEos = 0x00401f60;        // _Eos(n)
 constexpr std::uintptr_t kMemmove = 0x0061e860;          // the CRT's memmove
 // The CRT's clock (platform library).
@@ -171,7 +171,7 @@ constexpr std::uintptr_t kStreamOpen = 0x0061cdba;       // ofstream::open(name,
 constexpr std::uintptr_t kStreamPut = 0x0061c4f0;        // ostream::put(char)
 constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;    // ostream::operator<<(const char*)
 constexpr std::uintptr_t kApplyManipulator = 0x004063f0; // ostream_ApplyManipulator
-constexpr std::uintptr_t kFlushManipulator = 0x00406410; // flush(ostream&)
+S3RE_CODE_CONSTANT std::uintptr_t kFlushManipulator = S3RE_CODE(0x00406410, ostream_Flush); // flush(ostream&)
 
 constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kChatBytes = 0x20;
@@ -563,6 +563,7 @@ std::uint32_t __fastcall ToggleChatLogBody(std::uint32_t self, std::uint8_t* fra
     return eax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a random session in the scene kit's scene: up to 3 groups (names at
 // +8) of up to 3 players (names at +0xc), both vectors with the kit's
@@ -865,5 +866,6 @@ S3RE_TEST(LobbyToggleChatLog_ComparisonDetectsWrongImplementation) {
             "toggle chat log", &InvokeToggle);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

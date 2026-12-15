@@ -167,6 +167,7 @@ VectorBase* __fastcall Lobby_CLMIdList_GetIds(void* self, void* /*edx*/, VectorB
 
 S3RE_HOOK(0x005e9b70, Lobby_CLMIdList_GetIds, GetIdsFn, Original_Lobby_CLMIdList_GetIds, Lobby_CLMIdList_GetIds);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h heap): a message at scene 0x100 whose block (+4:
 // CMemoryBlock {vtable, data, reserved, used}) holds a buffer at 0x400: the
@@ -249,5 +250,6 @@ S3RE_TEST(LobbyGetIds_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongGetIds, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

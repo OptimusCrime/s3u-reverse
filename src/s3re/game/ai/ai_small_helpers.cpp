@@ -224,6 +224,7 @@ std::uint32_t __fastcall BLACK_BOARD_AGENT_DeleteThis(void* self, void* /*edx*/)
     return reinterpret_cast<ThisValueFn>(vtable[agent_slot::kDeletingDestructor])(self, nullptr, kDeleteMemory);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -519,5 +520,6 @@ S3RE_TEST(AiDeleteThis_ComparisonDetectsWrongImplementation) {
     CompareDeleteThis(quiet, &WrongDeleteThis, 100);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

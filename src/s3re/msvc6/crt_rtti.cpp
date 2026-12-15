@@ -398,6 +398,7 @@ void* __fastcall BadTypeid_Construct(void* self, void* /*edx*/, const char* what
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests. Three kinds of input, each run through the original and ours:
 //  - the game's own RTTI: every vtable of S3.EXE (found by scanning .rdata
@@ -741,5 +742,6 @@ S3RE_TEST(BadTypeid_MatchOriginal) {
         destroy(b, nullptr);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

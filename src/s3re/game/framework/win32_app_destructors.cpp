@@ -104,12 +104,12 @@ namespace {
 constexpr std::uintptr_t kObjectDestroy = 0x00610330;       // Win32::CObject::~CObject
 constexpr std::uintptr_t kObjectDestroyThunk = 0x005befd0;  // jmp ~CObject (the CMessageQueue part)
 constexpr std::uintptr_t kThreadDestroy = 0x0060dff0;       // Win32::CThread::~CThread
-constexpr std::uintptr_t kGameAppDestroy = 0x005b53d0;
-constexpr std::uintptr_t kGameAppDrawDestroy = 0x005b59d0;
-constexpr std::uintptr_t kDirectXApplicationDestroy = 0x005b53c0;  // add ecx,-4; jmp ~CWindowedApp
-constexpr std::uintptr_t kMessagedThreadDestroy = 0x0060f340;
-constexpr std::uintptr_t kWindowedAppDestroy = 0x0060f7c0;
-constexpr std::uintptr_t kApplicationDestroy = 0x0060ed50;  // Win32::CApplication::~CApplication
+S3RE_CODE_CONSTANT std::uintptr_t kGameAppDestroy = S3RE_CODE(0x005b53d0, DirectX_CGameApp_Destructor);
+S3RE_CODE_CONSTANT std::uintptr_t kGameAppDrawDestroy = S3RE_CODE(0x005b59d0, DirectX_CGameAppDraw_Destructor);
+S3RE_CODE_CONSTANT std::uintptr_t kDirectXApplicationDestroy = S3RE_CODE(0x005b53c0, AdjustorThunk_5b53c0);  // add ecx,-4; jmp ~CWindowedApp
+S3RE_CODE_CONSTANT std::uintptr_t kMessagedThreadDestroy = S3RE_CODE(0x0060f340, Win32_CMessagedThread_Destructor);
+S3RE_CODE_CONSTANT std::uintptr_t kWindowedAppDestroy = S3RE_CODE(0x0060f7c0, Win32_CWindowedApp_Destructor);
+S3RE_CODE_CONSTANT std::uintptr_t kApplicationDestroy = S3RE_CODE(0x0060ed50, Win32_CApplication_Destroy);  // Win32::CApplication::~CApplication
 constexpr std::uintptr_t kListGet = 0x0060b500;             // WCIsvSListBase::get
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
 constexpr std::uintptr_t kListBaseDestroy = 0x0060b5a0;     // ~WCIsvListBase
@@ -416,6 +416,7 @@ std::uintptr_t __fastcall Win32_CApplication_DeletingDestructor(void* self, void
     return VirtualBaseDeletingDestructor(self, flags, 0x14, kApplicationDestroy, 0);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -727,5 +728,6 @@ S3RE_TEST(Win32AppDestructors_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

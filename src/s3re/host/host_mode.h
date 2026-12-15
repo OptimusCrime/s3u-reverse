@@ -7,6 +7,8 @@
 // get host versions (S3RE_HOST_CRT), and HostRun starts the game the way
 // the C runtime's startup did.
 
+#include "game/call.h"
+
 #include <cstdint>
 #include <vector>
 
@@ -28,7 +30,14 @@ struct Jump {
 // `int 3` and is sent on by the breakpoint handler. Any other `int 3`
 // reached means original code we don't provide: it is logged with its
 // address and the process ends.
+//
+// The direct build (S3RE_DIRECT_CALLS) calls our functions directly and has
+// no code range: the jumps become the table CodeTarget looks up, for the
+// function pointers in S3.EXE's data (host/data_relocation.cpp).
 bool InstallJumps(std::vector<Jump> jumps);
+
+// Direct build: our function for the original one at `address`, or 0.
+std::uintptr_t CodeTarget(std::uintptr_t address);
 
 // A C runtime function of S3.EXE (status `platform`: not reimplemented,
 // the injected build runs the original) that the host provides on top of
@@ -40,6 +49,7 @@ struct CrtRegistrar {
 }  // namespace s3re::host
 
 #define S3RE_HOST_CRT(address, name, function) \
+    S3RE_EXPORT_CODE(address, &function); \
     static ::s3re::host::CrtRegistrar s3re_host_crt_##name{#name, address, reinterpret_cast<void*>(&function)}
 
 // The C runtime's startup (WinMainCRTStartup 0x621bc6) for the host:

@@ -732,6 +732,7 @@ std::uint32_t __fastcall Point16_Add(void* self, void* /*edx*/, std::uint32_t ou
     return out;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1068,5 +1069,6 @@ S3RE_TEST(GfxImages_ComparisonDetectsWrongImplementation) {
     CompareImages(probe, true, 30);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -293,6 +293,7 @@ S3RE_HOOK(0x00412b00, GameConfig_PathString, ConfigPathStringFn, Original_GameCo
 S3RE_HOOK(0x00411fd0, GameConfig_SerialCheckDigit, ConfigCheckDigitFn, Original_GameConfig_SerialCheckDigit,
           GameConfig_SerialCheckDigit);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -603,5 +604,6 @@ S3RE_TEST(GameConfig_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

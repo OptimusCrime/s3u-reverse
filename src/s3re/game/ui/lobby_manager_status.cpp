@@ -33,6 +33,7 @@
 // Likewise the dwords +0x78..+0x80 that CGroup() 0x5da750 leaves unset in
 // the group ChangeState gets (ours 0).
 
+#include "game/call.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -47,7 +48,7 @@ namespace {
 
 using namespace lobby;
 
-constexpr std::uint32_t kTakeStatusMessage = 0x005dd530;  // CLobbyClient::TakeStatusMessage
+S3RE_CODE_CONSTANT std::uint32_t kTakeStatusMessage = S3RE_CODE(0x005dd530, LobbyClient_CLobbyClient_TakeStatusMessage);  // CLobbyClient::TakeStatusMessage
 
 constexpr std::uint32_t kStateChat = 3;  // CLobbyManager states
 constexpr std::uint32_t kStateGame = 5;
@@ -182,6 +183,7 @@ std::uint32_t __fastcall CLobbyManager_TakeStatusMessage(std::uintptr_t self, vo
     return taken;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the manager at scene +0x400 (state 0..6, mostly 3
 // or 5; the chat and game groups' ids random or 0), the message at +0x40.
@@ -300,5 +302,6 @@ S3RE_TEST(LobbyTakeStatusMessage_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongTakeStatus, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

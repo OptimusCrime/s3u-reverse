@@ -148,6 +148,7 @@ S3RE_HOOK(0x0046a070, CNetThreadBase_SetConnections, SetConnectionsFn, Original_
           CNetThreadBase_SetConnections);
 S3RE_HOOK(0x0046a090, CNetThreadBase_OnStart, OnStartFn, Original_CNetThreadBase_OnStart, CNetThreadBase_OnStart);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the thread at kThis in a random buffer;
 // the CGameThread members, SetPriority, PostThreadMessage, operator delete,
@@ -271,5 +272,6 @@ S3RE_TEST(NetThreadBase_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

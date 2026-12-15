@@ -13,14 +13,15 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Coverage round done (user decision 2026-12-14):** whole-game coverage
-91.34% -> 92.45% of all code (15,820 functions identical in a whole-game
-check; `python tools/progress.py`). The user's 93-94% was not reached in
-the time box: most of what is left is dead in practice (see the session
-entry). **Next:** stage 3 again (fill our data copies from the data file
-instead of the mapped image, `standalone_deps.py` texts vs variables, then
-real C++ variables), then Stage 4 (idiomatic C++,
-`docs/standalone_plan.md`).
+**Stage 3: the direct build uses no S3.EXE address any more
+(2026-12-15).** 0x400000..0x7ed000 is inaccessible while the game runs;
+replay, savegame, random map and menus are identical to the original
+(`docs/standalone_plan.md`, stage 3 step 6). **Next:** the rest of stage
+3: real C++ variables and tables instead of offsets into the copies of
+S3.EXE's sections (`standalone_deps.py`: texts vs variables first), LAN,
+lobby and fault checks on the direct build, one executable instead of
+host + DLL; then Stage 4 (idiomatic C++). Whole-game coverage is 92.45%
+(round done 2026-12-14; what is left is mostly dead in practice).
 
 **Session 72 (2026-12-11): whole-game coverage 74.5% -> 91.3%** of the
 bytes identical in a whole-game check (`python tools/progress.py`;
@@ -76,11 +77,9 @@ and savegame identical. **Step 5 (constant tables and texts), parts 1
 and 2 done (2026-12-14):** .rdata copied too (`g_ourRdata`), texts and
 tables mapped, the 15,102 pointers inside both copies relocated
 (`tools/data_pointers.py`, `host/data_relocation.cpp`); with S3.EXE's
-data made inaccessible (`S3RE_HOST_GUARD_DATA=1`) replay, savegame and
-random map are identical to the original. **Next:** fill the copies
-from the data file instead of the mapped image (stage 3's data file),
-teach `standalone_deps.py` texts vs variables, then real C++
-variables; details in `docs/todo/known-differences.md`. **User decisions 2026-12-12** (`docs/standalone_plan.md`
+data made inaccessible replay, savegame and
+random map are identical to the original. Details of what is left:
+`docs/todo/known-differences.md`. **User decisions 2026-12-12** (`docs/standalone_plan.md`
 "Decisions"): lobby game in the host first, then stage 3; `_INMM.dll`
 replaced by our own winmm/CD-music playback in stage 3; vtables
 mechanical first; `s3re_image.dat` is in `%LOCALAPPDATA%\s3re\` (done). Coverage leftovers in the game code are
@@ -163,6 +162,25 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-15 (77): no image range
+
+- **The direct build runs without S3.EXE's addresses** (stage 3 step 6,
+  `docs/standalone_plan.md`): about 1,100 function addresses used as data
+  became `S3RE_CODE` (`game/call.h`, `tools/code_addresses.py`), tests are
+  left out of that build (`S3RE_WITH_TESTS`), the host puts the image in a
+  block anywhere and keeps the function list as a table instead of writing
+  jumps. Direct build vs original: REPLAY OK (3,000 ticks), SAVE CHECK
+  OK, RANDOM MAP CHECK OK, MENU CHECK PASS (4 scripts).
+- **The injected build is the same machine code** but for four functions
+  (`run.py --changed`: 4 of 16,620 specs, all pass).
+- Found on the way: the span tables g_shadeSpans / g_maskedSpans were
+  missing from the relocated pointers (typed as integers); MSVC casts the
+  address instead of the value of a constexpr variable bound to a
+  reference template parameter (`S3RE_CODE_PARAM`).
+- Builds compile in parallel (`/MP`): 12+ minutes -> about 70 s.
+- Check scripts: `--build x86-direct/Release` takes the original's side
+  from the normal build; `check_menus.py` / `check_scripted.py --host`.
 
 ### 2026-12-14 (76): coverage round
 
@@ -295,37 +313,3 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   (also unguarded). Injected build: emulator `--changed` nothing
   changed; full Debug `--test` 2282/2282. The replay's "live command
   differs" lines are the known AI header byte 3 (re/computer_players.md).
-
-### 2026-12-12 (74): decisions, lobby game in the host
-
-- User decisions for the standalone exe (docs/standalone_plan.md
-  "Decisions"): lobby in the host, then stage 3; replace `_INMM.dll`
-  now; vtables mechanical first; data file in the user profile.
-- `check_multiplayer.py --lobby --standalone --against-original` (2
-  players, 1,500 ticks, Release): PASS, ours = original.
-- `s3re_image.dat` now in `%LOCALAPPDATA%\s3re\` (`S3RE_IMAGE_DATA`
-  overrides; an existing file next to the host still wins for
-  development builds); written under a temporary name and renamed.
-- Stage 3 step 1 ("calls"): `S3RE_CALL` / `S3RE_CALL_AS` (game/call.h;
-  the injected build still calls the address, so tests and emulator are
-  unchanged), preset `x86-direct`, `tools/call_lint.py` (in inventory
-  check; `--who`, `--left`), `--build x86-direct/Release` in the check
-  scripts. Round d1..d5 (ui 2,769 / net 2,177 / framework+sound 1,167 /
-  ai+graphics+logic 1,328 / libraries+simulation 1,283 sites), all
-  merged; each agent: both presets build, lint, filtered `--test`,
-  emulator `--changed` 0 mismatches (d5's emulator run caught a real
-  change: `rand() % 8` became unsigned through the replacement's return
-  type, fixed). After merging d5+d3+d2: direct build in the host REPLAY
-  OK and SAVE CHECK OK against the original; after all five, REPLAY OK
-  again. `standalone_deps.py --build x86-direct/Release`, game code,
-  original functions: 3,986 distinct / 45,761 uses (before the pilot,
-  injected build) -> 3,761 / 26,650 (much of the rest is test code inside
-  game files, counted as game, and the leftovers in the backlog).
-  Release-only test failures (34, also before the round) went to the
-  backlog.
-- `_INMM.dll` replaced in the host (src/host/cd_audio.cpp, stb_vorbis):
-  same MCI calls as GOG's DLL in a menu-started game, probe output
-  identical (`s3re_cdaudio_probe`). Found: the game reads MM_MCINOTIFY's
-  device id as its flags (wParam/lParam swapped in CCDAudio's window
-  procedure), so the id must be 257 like GOG's.
-

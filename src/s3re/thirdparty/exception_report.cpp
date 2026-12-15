@@ -384,6 +384,7 @@ int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data, const char
 
 }  // namespace s3re::thirdparty
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the original and ours with the same scripted Windows functions
 // (import slots patched; wvsprintfA, wsprintfA, lstrlenA, lstrcpyA and the
@@ -759,3 +760,4 @@ S3RE_TEST(ExceptionReport_ComparisonDetectsWrongImplementation) {
 }
 
 }  // namespace s3re::thirdparty
+#endif  // S3RE_WITH_TESTS

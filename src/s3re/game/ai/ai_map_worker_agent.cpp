@@ -617,6 +617,7 @@ void __fastcall T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, void* /
 
 }  // namespace s3re::game
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1018,3 +1019,4 @@ S3RE_TEST(AiMapWorkerAgent_ComparisonDetectsWrongImplementation) {
 }
 
 }  // namespace s3re::game
+#endif  // S3RE_WITH_TESTS

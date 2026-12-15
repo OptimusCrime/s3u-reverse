@@ -577,6 +577,7 @@ std::uint32_t __fastcall GameSettings_RemoteSetup(
     return (eax & 0xffffff00u) | (ok ? 1u : 0u);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Test (scene kit, test/scene.h): the settings at kSettings in the scene
 // (random bytes, a random map name string, the player vector's length);
@@ -803,5 +804,6 @@ S3RE_TEST(GameSettingsRemoteSetup_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongRemoteSetup, 3000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

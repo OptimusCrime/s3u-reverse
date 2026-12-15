@@ -84,7 +84,7 @@ std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module);  // frame
 namespace {
 
 constexpr std::uintptr_t kSetSeTranslator = 0x00622a47;   // the CRT's _set_se_translator
-constexpr std::uintptr_t kSeTranslator = 0x00610380;      // throws Win32::CStructuredException
+S3RE_CODE_CONSTANT std::uintptr_t kSeTranslator = S3RE_CODE(0x00610380, Win32_TranslateStructuredException);      // throws Win32::CStructuredException
 constexpr std::uintptr_t kThreadOnStartThunk = 0x0060e5d0;  // jmp CThread::OnStart
 constexpr std::uintptr_t kEventSet = 0x0042cf80;          // Win32::CEvent::Set
 constexpr std::uintptr_t kMessageQueueRun = 0x0060d6b0;   // Win32::CMessageQueue::Run
@@ -274,6 +274,7 @@ std::uint64_t __fastcall Win32_CApplication_ChecksumCode(void* self, void* /*edx
         module, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -533,5 +534,6 @@ S3RE_TEST(Win32AppStart_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

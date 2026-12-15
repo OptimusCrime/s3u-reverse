@@ -961,6 +961,7 @@ S3RE_HOOK(0x0051b770, CGameData_UnblockTile, BlockTileFn, Original_CGameData_Unb
 S3RE_HOOK(0x0051b5d0, CGameData_SetOwnerOfFreeTile, SetOwnerFn, Original_CGameData_SetOwnerOfFreeTile,
           CGameData_SetOwnerOfFreeTile);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1850,5 +1851,6 @@ S3RE_TEST(CGameData_UnblockCastleTiles_ComparisonDetectsWrongImplementation) {
     CompareUnblockCastleTiles(probe, &WrongUnblockCastleTiles, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -1276,6 +1276,7 @@ S3RE_HOST_CRT(0x0061fe44, iswctype, HostCrt_Iswctype);
 S3RE_HOST_CRT(0x006256cf, _isctype, HostCrt_Isctype);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the original (at its address, with the original C runtime of the
 // injected build) against the host versions on the same inputs. Both read
@@ -1821,5 +1822,6 @@ S3RE_TEST(HostCrtLocale_ComparisonDetectsWrongImplementation) {
     CompareMultiByteLocales(probe4, wrong);
     S3RE_EXPECT(probe4.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

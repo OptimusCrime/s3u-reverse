@@ -942,6 +942,7 @@ S3RE_HOOK(0x004d9250, CGameData_CrushBuilding, CrushFn, Original_CGameData_Crush
 S3RE_HOOK(0x004d97b0, CGameData_DestroyBuildingAt, TileFn, Original_CGameData_DestroyBuildingAt,
           CGameData_DestroyBuildingAt);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1855,5 +1856,6 @@ S3RE_TEST(CGameData_DestroyBuildingAt_ComparisonDetectsWrongImplementation) {
     CompareDestroyBuildingAt(probe, &WrongDestroyBuildingAt, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

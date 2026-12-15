@@ -109,7 +109,7 @@ inline std::uint32_t __fastcall FakeWait(MessageQueue* queue, void*, std::uint32
         static FakeTimeout object;
         static FakeTimeout* thrown;
         thrown = &object;
-        constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
+        S3RE_CODE_CONSTANT std::uintptr_t kCxxThrowException = S3RE_CODE(0x0061f027, Crt_CxxThrowException);
         const std::uintptr_t kTimeoutPointerThrowInfo = throw_info::kCTimeoutPointer;
         using ThrowFn = void(__stdcall*)(void* object, const void* info);
         S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown, reinterpret_cast<const void*>(kTimeoutPointerThrowInfo));

@@ -337,6 +337,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_OnIdle(void* self, void* /*ed
     return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -629,5 +630,6 @@ S3RE_TEST(LobbyHelperThreadLifetime_ComparisonDetectsWrongImplementation) {
 }
 
 #undef S3RE_OP
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

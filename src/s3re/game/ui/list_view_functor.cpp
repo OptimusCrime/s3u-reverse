@@ -54,6 +54,7 @@ using InvokeFn = std::uint32_t(__fastcall*)(ListViewFunctor* self, void* edx, st
                                             std::uint32_t c);
 S3RE_HOOK(0x00499120, CListViewFunctor_Invoke, InvokeFn, Original_CListViewFunctor_Invoke, CListViewFunctor_Invoke);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the functor at kThis, its dialog at
 // kDialog with a vbtable of random entries in the buffer, the member a
@@ -117,5 +118,6 @@ S3RE_TEST(ListViewFunctor_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongInvoke, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

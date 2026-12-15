@@ -67,8 +67,8 @@ std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*);  // fra
 namespace {
 
 constexpr std::uintptr_t kVectorDestructorIterator = 0x0061f18a;  // CRT `eh vector destructor iterator` (stdcall)
-constexpr std::uintptr_t kMessageLineDestroy = 0x00409a50;
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;              // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, WString_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);              // std::string::~string
 constexpr std::uintptr_t kListGet = 0x0060b500;                    // WCIsvSListBase::get(index)
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
 constexpr std::uintptr_t kNoOp = 0x0059f200;
@@ -211,6 +211,7 @@ S3RE_HOOK(0x0053c7a0, CLogicThread_DeletingDestroy, DeletingDestroyFn, Original_
           CLogicThread_DeletingDestroy);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random thread images in one static buffer (both runs use the same
 // addresses), with fake objects after the thread: the timer, the world and
@@ -377,5 +378,6 @@ S3RE_TEST(CLogicThread_Destructors_ComparisonDetectsWrongImplementation) {
     CompareLogicThreadDestructors(probe, false, &WrongDestroy, &CLogicThread_DeletingDestroy, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

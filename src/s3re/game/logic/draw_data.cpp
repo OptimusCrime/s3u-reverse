@@ -131,6 +131,7 @@ DrawData* __fastcall WrongDrawDataConstruct(DrawData* self, void* edx) {
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the original and ours run on the same block (a game-heap block of
 // DrawData's size, refilled with the same random bytes before each run, so
@@ -209,5 +210,6 @@ S3RE_TEST(String_EmptyHighByteAllocator_ComparisonDetectsWrongImplementation) {
     CompareStringEmpty(probe, &WrongStringEmpty, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

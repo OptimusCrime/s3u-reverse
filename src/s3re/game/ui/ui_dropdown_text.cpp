@@ -186,6 +186,7 @@ std::uint32_t __fastcall CDropdown_OnListSelect(std::uintptr_t self, void*, std:
 S3RE_HOOK(0x00418b40, CEditControl_SetText, SetTextFn, Original_CEditControl_SetText, CEditControl_SetText);
 S3RE_HOOK(0x00422670, CDropdown_OnListSelect, OnListSelectFn, Original_CDropdown_OnListSelect, CDropdown_OnListSelect);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h)
 // ---------------------------------------------------------------------------
@@ -322,5 +323,6 @@ S3RE_TEST(UiDropdownText_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

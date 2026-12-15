@@ -23,6 +23,7 @@
 // lobby_manager_status.cpp). Not mirrored: the unwinding (funcinfo of
 // 0x638967; only out-of-memory can throw).
 
+#include "game/call.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -48,11 +49,11 @@ constexpr Dword kFlagToClear = 0x1000;
 constexpr std::uint32_t kGroupInfoBytes = 0x88;
 constexpr std::uint32_t kGroupInfoHost = 0x14;
 
-constexpr std::uint32_t kCreateGroup = 0x005dd610;  // CLobbyClient::CreateGroup
-constexpr std::uint32_t kUpdateGroup = 0x005dd5d0;  // CLobbyClient::UpdateGroup
-constexpr std::uint32_t kGroupFlags = 0x0049d8f0;   // GetMemberDword2C
-constexpr std::uint32_t kGroupInfo = 0x005e2d20;    // Lobby::CGroupInfo::CGroupInfo
-constexpr std::uint32_t kListInsert = 0x00458a20;   // WCValSortedVector<CGroup>::insert
+S3RE_CODE_CONSTANT std::uint32_t kCreateGroup = S3RE_CODE(0x005dd610, LobbyClient_CLobbyClient_CreateGroup);  // CLobbyClient::CreateGroup
+S3RE_CODE_CONSTANT std::uint32_t kUpdateGroup = S3RE_CODE(0x005dd5d0, LobbyClient_CLobbyClient_UpdateGroup);  // CLobbyClient::UpdateGroup
+S3RE_CODE_CONSTANT std::uint32_t kGroupFlags = S3RE_CODE(0x0049d8f0, GetMemberDword2C);   // GetMemberDword2C
+S3RE_CODE_CONSTANT std::uint32_t kGroupInfo = S3RE_CODE(0x005e2d20, Lobby_CGroupInfo_Construct);    // Lobby::CGroupInfo::CGroupInfo
+S3RE_CODE_CONSTANT std::uint32_t kListInsert = S3RE_CODE(0x00458a20, LobbyGroupVector_Insert);   // WCValSortedVector<CGroup>::insert
 }  // namespace sg
 
 enum class Make { kTidy, kDefault, kFromChars };
@@ -153,6 +154,7 @@ std::uint32_t __fastcall CLobbyManager_StartGame(std::uintptr_t self, void*, Dwo
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the manager in a separate buffer (client +4 a scene
 // address); the mask: no option bit, or a lowest bit 0..8 with random
@@ -275,5 +277,6 @@ S3RE_TEST(LobbyStartGame_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongStartGame, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

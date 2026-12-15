@@ -78,9 +78,9 @@ constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;  // CLobbySession::IsCo
 constexpr std::uintptr_t kGetId = 0x00618250;             // Folded_GetMember4 (the object's +4)
 constexpr std::uintptr_t kConnectionSend = 0x00606ff0;    // the connection's send (arg, message, 0)
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
-constexpr std::uintptr_t kUpdateGroupConstruct = 0x005ea320;  // Lobby::CLMUpdateGroup (10 arguments)
-constexpr std::uintptr_t kRemoveGroupConstruct = 0x005e4900;  // Lobby::CLMRemoveGroupFromGroup (2)
-constexpr std::uintptr_t kGameStatusConstruct = 0x005ec280;   // Lobby::CLMGameStatus (6)
+S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroupConstruct = S3RE_CODE(0x005ea320, Lobby_CLMUpdateGroup_Construct);  // Lobby::CLMUpdateGroup (10 arguments)
+S3RE_CODE_CONSTANT std::uintptr_t kRemoveGroupConstruct = S3RE_CODE(0x005e4900, Lobby_CLMRemoveGroupFromGroup_Construct);  // Lobby::CLMRemoveGroupFromGroup (2)
+S3RE_CODE_CONSTANT std::uintptr_t kGameStatusConstruct = S3RE_CODE(0x005ec280, Lobby_CLMGameStatus_Construct);   // Lobby::CLMGameStatus (6)
 constexpr std::uint32_t kMessageBytes = 0x14;
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
@@ -191,6 +191,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_SendGameStatus(void* self, vo
     });
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -390,5 +391,6 @@ S3RE_TEST(LobbySessionSend_ComparisonDetectsWrongImplementation) {
 }
 
 #undef S3RE_OP
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

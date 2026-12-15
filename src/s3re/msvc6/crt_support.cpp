@@ -57,13 +57,13 @@ const auto CrtOnexit = S3RE_CALL(0x0061e794, HostOnexit);  // _onexit
 const auto Atexit = S3RE_CALL(0x0061e812, Crt_atexit);
 
 // The SEH runtime's routines _longjmp calls (platform), by address.
-const std::uint32_t kGlobalUnwind2 = 0x0061ee7c;    // __global_unwind2(registration)
-const std::uint32_t kCheckJumpCookie = 0x0062a9c1;  // checks the buffer's 'VC20' cookie is readable
-const std::uint32_t kLocalUnwind2 = 0x0061eebe;     // __local_unwind2(registration, try level)
-const std::uint32_t kNlgNotify = 0x0061ef52;        // _NLG_Notify (EAX = target)
+const std::uint32_t kGlobalUnwind2 = S3RE_CODE(0x0061ee7c, HostGlobalUnwind2);    // __global_unwind2(registration)
+const std::uint32_t kCheckJumpCookie = S3RE_CODE(0x0062a9c1, HostIsReadable);  // checks the buffer's 'VC20' cookie is readable
+const std::uint32_t kLocalUnwind2 = S3RE_CODE(0x0061eebe, HostLocalUnwind2);     // __local_unwind2(registration, try level)
+const std::uint32_t kNlgNotify = S3RE_CODE(0x0061ef52, HostNlgNotify);        // _NLG_Notify (EAX = target)
 
-constexpr std::uintptr_t kDebugLogReturn = 0x00428720;  // DebugLog: a bare `ret`
-constexpr std::uintptr_t kEmptyReturn = 0x0061e6e2;     // a bare `ret` after 0x61e6d6
+S3RE_CODE_CONSTANT std::uintptr_t kDebugLogReturn = S3RE_CODE(0x00428720, Hooked_DebugLog);  // DebugLog: a bare `ret`
+S3RE_CODE_CONSTANT std::uintptr_t kEmptyReturn = S3RE_CODE(0x0061e6e2, HostEmptyDestructor);  // a bare `ret` after 0x61e6d6
 
 }  // namespace
 
@@ -214,6 +214,7 @@ __declspec(naked) void Crt_longjmp() {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests.
 // atexit and the two registrations: run original and ours, take each
@@ -557,5 +558,6 @@ S3RE_TEST(CrtSupport_ComparisonDetectsWrongImplementation) {
     wrong.longjmp = reinterpret_cast<LongjmpFn>(&WrongLongjmp);
     expectCaught(wrong);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

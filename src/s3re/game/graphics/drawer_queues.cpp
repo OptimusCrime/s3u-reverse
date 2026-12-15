@@ -279,6 +279,7 @@ S3RE_HOOK(0x004d7bd0, CDrawer_DrawStatisticsBar, DrawerPixelsFn, Original_CDrawe
           CDrawer_DrawStatisticsBar);
 S3RE_HOOK(0x004d6950, CDrawer_DrawGlyphRow, DrawerPixelsFn, Original_CDrawer_DrawGlyphRow, CDrawer_DrawGlyphRow);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -505,5 +506,6 @@ S3RE_TEST(CDrawer_DrawGlyphRow_ComparisonDetectsWrongImplementation) {
     ComparePixels(probe, Original_CDrawer_DrawGlyphRow, &WrongGlyphRow, true, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

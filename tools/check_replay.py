@@ -194,6 +194,7 @@ def main():
 
     bin_dir = build_dirs.bin_dir(args.build)
     launcher = os.path.join(bin_dir, "s3re_launcher.exe")
+    original_launcher, original_dir = build_dirs.launchers(args.build)[1]
     if not os.path.exists(launcher):
         print(f"launcher not found: {launcher} (build first)")
         return 2
@@ -244,15 +245,15 @@ def main():
         original_extra = ["--replay-commands", recording, "--original", *input_args, *dump_args]
 
         def run_original():
-            trace = run_game(launcher, bin_dir, args, original_extra)
-            log = open(os.path.join(bin_dir, "s3re.log"), encoding="utf-8",
+            trace = run_game(original_launcher, original_dir, args, original_extra)
+            log = open(os.path.join(original_dir, "s3re.log"), encoding="utf-8",
                        errors="replace").read() if trace else ""
             return trace, log
 
         if dump_args:
             args.no_cache = True  # the dumps come from the original run itself
-        key = trace_cache.make_key("replay", bin_dir, game_lock.game_dir(), recording,
-                                   game_command(launcher, args, original_extra)[1:])
+        key = trace_cache.make_key("replay", original_dir, game_lock.game_dir(), recording,
+                                   game_command(original_launcher, args, original_extra)[1:])
         trace, cached, cache_ok = trace_cache.reference(args, key, args.ticks, run_original, work)
         if trace is None:
             return 2

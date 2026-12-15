@@ -17,8 +17,8 @@ namespace s3re::msvc6 {
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 void Crt_OperatorDelete();
 
-inline constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-inline constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
+inline S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);
+inline S3RE_CODE_CONSTANT std::uintptr_t kOperatorDelete = S3RE_CODE(0x0061e4ef, Crt_OperatorDelete);
 
 inline void* GameOperatorNew(std::uint32_t size) {
     return S3RE_CALL(kOperatorNew, Crt_OperatorNew)(size);

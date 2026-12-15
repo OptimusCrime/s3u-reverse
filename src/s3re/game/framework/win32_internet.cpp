@@ -172,7 +172,7 @@ constexpr std::uintptr_t kHandleDestroyThunk = 0x00464de0;  // jmp ~CInternetHan
 constexpr std::uintptr_t kClose = 0x00618580;              // CInternetHandle::Close
 constexpr std::uintptr_t kAttach = 0x006187e0;             // CInternetHandle::Attach
 constexpr std::uintptr_t kFtpSessionConstruct = 0x00619110;  // CFTPSession::CFTPSession
-constexpr std::uintptr_t kStatusCallbackThunk = 0x00618a30;  // the INTERNET_STATUS_CALLBACK (stdcall, 5 arguments)
+S3RE_CODE_CONSTANT std::uintptr_t kStatusCallbackThunk = S3RE_CODE(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk);  // the INTERNET_STATUS_CALLBACK (stdcall, 5 arguments)
 constexpr std::uintptr_t kHandleOnStatusCallback = 0x00618a20;  // CInternetHandle::OnStatusCallback (slot 1)
 constexpr std::uint32_t kStatusResponseReceived = 0x29;  // INTERNET_STATUS_RESPONSE_RECEIVED (41)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
@@ -605,6 +605,7 @@ S3RE_HOOK(0x00619560, Win32_CFTPSession_OnStatusCallback, FtpStatusCallbackFn,
           Original_Win32_CFTPSession_OnStatusCallback, Win32_CFTPSession_OnStatusCallback);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests. Each case runs the original (Original_* trampoline) and ours on
 // the same random memory: one static buffer (guards, the object, a second
@@ -1203,5 +1204,6 @@ S3RE_TEST(Win32FtpSessionOnStatusCallback_ComparisonDetectsWrongImplementation) 
     CompareFtpStatus(probe, &WrongFtpStatus, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

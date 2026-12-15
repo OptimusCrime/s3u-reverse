@@ -82,6 +82,7 @@ std::uint32_t __fastcall ChatMessageVector_Index(VectorBase* self, void* /*edx*/
     return ElementAddress(self, 0);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a vector with random fields and a fake vtable (slot 1 recorded);
 // resize is a recording stub that fails or succeeds (then changes data and
@@ -183,5 +184,6 @@ S3RE_TEST(WatcomChatVectorIndex_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareChat(probe, &WrongChatIndex, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

@@ -458,6 +458,7 @@ std::uint32_t __fastcall AI_FindFisheryWorkArea(const layout::Building* building
 }
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -723,5 +724,6 @@ S3RE_TEST(AiWorkAreaFinders_ComparisonDetectsWrongImplementation) {
     CompareFinders(quiet, keys, 300);
     S3RE_EXPECT(quiet.failures() == 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

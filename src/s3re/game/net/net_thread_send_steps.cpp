@@ -243,6 +243,7 @@ std::uint32_t __fastcall CNetThread_SendStepMessages(std::uint32_t self, void*) 
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -375,5 +376,6 @@ S3RE_TEST(NetSendStepMessages_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareAll(probe, &WrongClamp, 3000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

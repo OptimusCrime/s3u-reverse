@@ -532,21 +532,22 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
 - **Step 5 (constant tables and texts), parts 1 and 2, 2026-12-14:** our
   copy of .rdata, texts and tables mapped; the pointers inside both
   copies relocated (tools/data_pointers.py, host/data_relocation.cpp);
-  checked with S3.EXE's data made inaccessible (`S3RE_HOST_GUARD_DATA=1`;
-  docs/standalone_plan.md). Left:
-  - the copies are still filled from the image as the host mapped it,
-    not from the data file;
-  - 13 code pointers keep S3.EXE's address (starts the host's breakpoint
-    handler dispatches: too close to the next start for a jump);
+  since 2026-12-15 (step 6) S3.EXE's address range is not used at all
+  (docs/standalone_plan.md). Left:
+  - 8 code pointers keep S3.EXE's address (C runtime startup functions
+    we don't provide; the host skips them);
   - pointers into the middle of functions (the exception tables' catch
     blocks, about 12,000 words) are not relocated: dead code;
   - win32_thread_execute.cpp's `kHandlers` (catch table with type
     descriptors) is no longer `constinit` and gets a dynamic initializer
-    in the direct build (runs at DLL load, before any game code);
-  - the guard is a manual check (environment variable), not part of the
-    check scripts.
-- **Addresses as data** (cleanup stacks, callbacks, function tables) and
-  **virtual calls**: step 3 (vtables) and later.
+    in the direct build (runs at DLL load, before any game code).
+- **Step 6 (no image range), 2026-12-15.** Left:
+  - about 50 files whose tests are mixed with the code or unmarked are
+    not wrapped in `#if S3RE_WITH_TESTS` (they compile in the direct
+    build, unused): wrap them when a file is touched, or split the tests
+    into `*_tests.cpp`;
+  - not run on the direct build without the image yet: LAN and lobby
+    games, the fault and focus-loss checks (`check_scripted.py --host`).
 - **Release-only test failures:** 34 in-process tests fail in the Release
   build (before and after the round: HostEh, PngGamma, DirectDrawDevices,
   SurfaceCopy, lobby readers, EventQueueOverflow, ...) and pass in Debug

@@ -89,14 +89,14 @@ namespace {
 using namespace lobby_frames;
 
 constexpr std::uintptr_t kUdpConstruct = 0x005edfd0;   // Lobby::CUDPSession::CUDPSession
-constexpr std::uintptr_t kUdpDestroy = 0x005ee0e0;     // Lobby::CUDPSession::~CUDPSession
+S3RE_CODE_CONSTANT std::uintptr_t kUdpDestroy = S3RE_CODE(0x005ee0e0, Lobby_CUDPSession_Destroy);     // Lobby::CUDPSession::~CUDPSession
 constexpr std::uintptr_t kIfstreamConstruct = 0x0061ccc8;  // IOS_sub_61ccc8 (an ifstream, (1))
-constexpr std::uintptr_t kIfstreamDestroy = 0x00411520;    // ifstream::vbase_destructor
-constexpr std::uintptr_t kGuardConstruct = 0x0060d650;     // Win32::CCriticalSection::CCriticalSection
+S3RE_CODE_CONSTANT std::uintptr_t kIfstreamDestroy = S3RE_CODE(0x00411520, IfstreamCompleteDestructor);    // ifstream::vbase_destructor
+S3RE_CODE_CONSTANT std::uintptr_t kGuardConstruct = S3RE_CODE(0x0060d650, Win32_CCriticalSection_Construct);     // Win32::CCriticalSection::CCriticalSection
 constexpr std::uintptr_t kSocketOpen = 0x005ee280;         // Lobby::CUDPSession::Open (port)
 constexpr std::uintptr_t kErrorCode = 0x00613900;          // GetMemberDword18 (CSocketError's code)
-constexpr std::uintptr_t kProtocolConstruct = 0x00606e00;  // Lobby::CLobbyProtocol::CLobbyProtocol
-constexpr std::uintptr_t kHelperConstruct = 0x005c43c0;    // LobbyClient::priv::CHelperThread::CHelperThread
+S3RE_CODE_CONSTANT std::uintptr_t kProtocolConstruct = S3RE_CODE(0x00606e00, Lobby_CLobbyProtocol_Construct);  // Lobby::CLobbyProtocol::CLobbyProtocol
+S3RE_CODE_CONSTANT std::uintptr_t kHelperConstruct = S3RE_CODE(0x005c43c0, LobbyClient_CHelperThread_Construct);    // LobbyClient::priv::CHelperThread::CHelperThread
 constexpr std::uintptr_t kThreadStart = 0x0060f390;        // Win32::CMessagedThread::Start
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall, line)
 constexpr std::uintptr_t kDebugLog = 0x00428720;
@@ -160,19 +160,19 @@ struct Member {
     std::uintptr_t destroy;
 };
 
-const Member kAddresses60{0x60, 0x005ddf90, Form::CapacityGrow, vtables::kWCValOrderedVector_CSocketAddress, 0x005dd8a0};
-const Member kStrings84{0x84, 0x00428c10, Form::Bare, vtables::kWCValSortedVector_String, 0x0044c980};
-const Member kStringsA0{0xa0, 0x00414510, Form::CapacityGrow, vtables::kWCValOrderedVector_String, 0x00409d50};
-const Member kIdsBC{0xbc, 0x0044ce10, Form::CapacityGrow, vtables::kUIntVector, 0x0044caa0};
-const Member kServersDC{0xdc, 0x005de010, Form::CapacityGrow, vtables::kWCValOrderedVector_CServerData, 0x005dd9c0};
-const Member kAddressesF8{0xf8, 0x005ddf90, Form::CapacityGrow, vtables::kWCValOrderedVector_CSocketAddress, 0x005dd8a0};
-const Member kGroups{0x11c, 0x00458500, Form::CapacityGrow, vtables::kWCValSortedVector_CGroup, 0x0044c580};
-const Member kPrivateChats{0x138, 0x005df8d0, Form::Bare, vtables::kWCValOrderedVector_CPrivateChat, 0x0044cb20};
-const Member kChatMessages{0x154, 0x0044ce90, Form::CapacityGrow, vtables::kWCValOrderedVector_CChatMessage, 0x0044cbe0};
-const Member kIds170{0x170, 0x0044ce10, Form::CapacityGrow, vtables::kWCValSortedVector_uint, 0x00457a10};
-const Member kStatusMessages{kStatusQueue, 0x005de110, Form::None, vtables::kWCQueue_CStatusMessage, 0x005ddaf0};
-const Member kStrings1b8{0x1b8, 0x00414510, Form::CapacityGrow, vtables::kWCValOrderedVector_String, 0x00409d50};
-const Member kChatMessages230{0x230, 0x0044ce90, Form::CapacityGrow, vtables::kWCValOrderedVector_CChatMessage, 0x0044cbe0};
+const Member kAddresses60{0x60, S3RE_CODE(0x005ddf90, VectorConstructor_5ddf90), Form::CapacityGrow, vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0)};
+const Member kStrings84{0x84, S3RE_CODE(0x00428c10, BareVectorConstructor_428c10), Form::Bare, vtables::kWCValSortedVector_String, S3RE_CODE(0x0044c980, StringVectorDestructor_44c980)};
+const Member kStringsA0{0xa0, S3RE_CODE(0x00414510, VectorConstructor_414510), Form::CapacityGrow, vtables::kWCValOrderedVector_String, S3RE_CODE(0x00409d50, StringVectorDestructor_409d50)};
+const Member kIdsBC{0xbc, S3RE_CODE(0x0044ce10, VectorConstructor_44ce10), Form::CapacityGrow, vtables::kUIntVector, S3RE_CODE(0x0044caa0, VectorDestructor_44caa0)};
+const Member kServersDC{0xdc, S3RE_CODE(0x005de010, VectorConstructor_5de010), Form::CapacityGrow, vtables::kWCValOrderedVector_CServerData, S3RE_CODE(0x005dd9c0, ElementVectorDestructor_5dd9c0)};
+const Member kAddressesF8{0xf8, S3RE_CODE(0x005ddf90, VectorConstructor_5ddf90), Form::CapacityGrow, vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0)};
+const Member kGroups{0x11c, S3RE_CODE(0x00458500, VectorConstructor_458500), Form::CapacityGrow, vtables::kWCValSortedVector_CGroup, S3RE_CODE(0x0044c580, ElementVectorDestructor_44c580)};
+const Member kPrivateChats{0x138, S3RE_CODE(0x005df8d0, BareVectorConstructor_5df8d0), Form::Bare, vtables::kWCValOrderedVector_CPrivateChat, S3RE_CODE(0x0044cb20, ElementVectorDestructor_44cb20)};
+const Member kChatMessages{0x154, S3RE_CODE(0x0044ce90, VectorConstructor_44ce90), Form::CapacityGrow, vtables::kWCValOrderedVector_CChatMessage, S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0)};
+const Member kIds170{0x170, S3RE_CODE(0x0044ce10, VectorConstructor_44ce10), Form::CapacityGrow, vtables::kWCValSortedVector_uint, S3RE_CODE(0x00457a10, VectorDestructor_457a10)};
+const Member kStatusMessages{kStatusQueue, S3RE_CODE(0x005de110, IsvListConstructor_5de110), Form::None, vtables::kWCQueue_CStatusMessage, S3RE_CODE(0x005ddaf0, SListDestructor_5ddaf0)};
+const Member kStrings1b8{0x1b8, S3RE_CODE(0x00414510, VectorConstructor_414510), Form::CapacityGrow, vtables::kWCValOrderedVector_String, S3RE_CODE(0x00409d50, StringVectorDestructor_409d50)};
+const Member kChatMessages230{0x230, S3RE_CODE(0x0044ce90, VectorConstructor_44ce90), Form::CapacityGrow, vtables::kWCValOrderedVector_CChatMessage, S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0)};
 
 // A field of the session under construction (raw-ok: the constructor
 // writes the whole 0x24c-byte object, laid out in the comment above).
@@ -371,6 +371,7 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the constructor on a random 0x24c-byte block in the scene kit's
 // scene. Stubs: every member's constructor (a random word at the member)
@@ -525,5 +526,6 @@ S3RE_TEST(LobbySessionConstruct_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbySession_Construct, &WrongConstruct, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

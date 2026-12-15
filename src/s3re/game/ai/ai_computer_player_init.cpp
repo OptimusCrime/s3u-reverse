@@ -231,6 +231,7 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
     self->area = kNoArea;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -470,5 +471,6 @@ S3RE_TEST(AiComputerPlayerInit_ComparisonDetectsWrongImplementation) {
     CompareInit(quiet, {&CComputerPlayer_Construct, &WrongInit}, 100);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -281,6 +281,7 @@ std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(std::uintptr_t self, vo
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog's team
 // fields and the two vectors in the scene (their blocks in the scene or
@@ -364,5 +365,6 @@ S3RE_TEST(GameSetupApplyTeams_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongApplyTeams, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

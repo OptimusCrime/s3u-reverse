@@ -176,6 +176,7 @@ S3RE_HOOK(0x0053f580, CLogicThread_StartMusic, StartMusicFn, Original_CLogicThre
           CLogicThread_StartMusic);
 S3RE_HOOK(0x0053f5c0, CLogicThread_StopMusic, MusicFn, Original_CLogicThread_StopMusic, CLogicThread_StopMusic);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random thread images with small music fields, the installed CD and
 // the music switch (g_config +0x5e) random; CCDAudio Play/Stop are recording
@@ -280,5 +281,6 @@ S3RE_TEST(CLogicThread_Music_ComparisonDetectsWrongImplementation) {
     CompareMusic(probe, &WrongPlayNextMusicTrack, &CLogicThread_StartMusic, &CLogicThread_StopMusic, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

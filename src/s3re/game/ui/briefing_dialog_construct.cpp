@@ -268,6 +268,7 @@ std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, 
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): every callee a recording stub;
 // GuiImagePointer writes a value to its result and returns it, ScaleBy4
@@ -421,5 +422,6 @@ S3RE_TEST(BriefingDialog_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

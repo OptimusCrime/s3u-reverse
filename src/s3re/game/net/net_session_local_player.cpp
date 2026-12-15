@@ -202,6 +202,7 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(std::uintptr_t self, void
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -314,5 +315,6 @@ S3RE_TEST(NetSessionLocalPlayer_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongCreateLocalPlayer, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

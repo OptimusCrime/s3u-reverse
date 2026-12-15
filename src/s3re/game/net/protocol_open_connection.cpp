@@ -224,6 +224,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_OnOpenConnection(void* self, void*
 S3RE_HOOK(0x00609600, Lobby_CLobbyProtocol_OnOpenConnection, OnOpenConnectionFn,
           Original_Lobby_CLobbyProtocol_OnOpenConnection, Lobby_CLobbyProtocol_OnOpenConnection);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h heap): a CLobbyProtocol at scene 0x100 (random), its
 // player index (the real WCValOrderedVector<CPlayerIndex> vtable: the real
@@ -329,5 +330,6 @@ S3RE_TEST(LobbyOpenConnection_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnOpenConnection, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

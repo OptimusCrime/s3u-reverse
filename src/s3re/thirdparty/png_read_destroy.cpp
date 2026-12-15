@@ -163,6 +163,7 @@ void __cdecl png_destroy_read_struct(PngStruct** pngPtr, PngInfo** infoPtr, PngI
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -326,5 +327,6 @@ S3RE_TEST(PngReadDestroy_ComparisonDetectsWrongImplementation) {
     CompareDestroy(probe, {&png_info_destroy, &WrongReadDestroy, &png_destroy_read_struct}, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

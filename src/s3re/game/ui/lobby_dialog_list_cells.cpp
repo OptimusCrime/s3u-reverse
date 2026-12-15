@@ -85,7 +85,7 @@ constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
 constexpr std::uintptr_t kVectorError = 0x0059f200;    // NoOp (the library's error hook)
 constexpr std::uintptr_t kGroupsResize = 0x0044d4e0;   // WCValVector<CGroup>::bare_resize
-constexpr std::uintptr_t kJoinStateGroup = 0x00452160; // CLobbyManager::JoinStateGroup
+S3RE_CODE_CONSTANT std::uintptr_t kJoinStateGroup = S3RE_CODE(0x00452160, CLobbyManager_JoinStateGroup); // CLobbyManager::JoinStateGroup
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;  // ~string
 constexpr std::uintptr_t kStringTidyFree = 0x00401d20; // string::_Tidy_free
 
@@ -252,6 +252,7 @@ std::uint32_t __fastcall CLobbyDialog_OnGroupListCell(std::uintptr_t self, void*
     return OnListCell(self, kGroups, kKindGroup, index);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in a buffer
 // of its own (compared too), the shared data in the scene, the vectors'
@@ -351,5 +352,6 @@ S3RE_TEST(LobbyListCells_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOnRoomListCell, Original_CLobbyDialog_OnRoomListCell, kRooms, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

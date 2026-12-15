@@ -158,6 +158,7 @@ def main():
 
     bin_dir = build_dirs.bin_dir(args.build)
     launcher = os.path.join(bin_dir, "s3re_launcher.exe")
+    original_launcher, original_dir = build_dirs.launchers(args.build)[1]
     if not os.path.exists(launcher):
         print(f"launcher not found: {launcher} (build first)")
         return 2
@@ -189,11 +190,11 @@ def main():
         for index, (label, extra) in enumerate(runs):
             extra = extra + fast + dump
             if args.against_original and index == 0:
-                key = trace_cache.make_key("save", bin_dir, game_lock.game_dir(), save,
-                                           game_command(launcher, save, args.ticks, extra)[1:])
+                key = trace_cache.make_key("save", original_dir, game_lock.game_dir(), save,
+                                           game_command(original_launcher, save, args.ticks, extra)[1:])
                 trace, cached, cache_ok = trace_cache.reference(
                     args, key, args.ticks,
-                    lambda: run_game(launcher, bin_dir, save, args.ticks, extra, label), work)
+                    lambda: run_game(original_launcher, original_dir, save, args.ticks, extra, label), work)
                 if not cache_ok:
                     print("SAVE CHECK FAILED (the original's trace differs from the cached one)")
                     return 1

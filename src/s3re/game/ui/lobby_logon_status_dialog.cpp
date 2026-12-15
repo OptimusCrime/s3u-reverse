@@ -79,25 +79,25 @@ namespace {
 using msvc6::String;
 
 namespace lsd {
-constexpr std::uint32_t kElementConstruct = 0x00415610;  // CScreenElement::CScreenElement()
-constexpr std::uint32_t kGuiImage = 0x005fac70;          // CGraphicsData::GuiImagePointer(out, id)
-constexpr std::uint32_t kScaleRect = 0x0044c450;         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
+S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);  // CScreenElement::CScreenElement()
+S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);          // CGraphicsData::GuiImagePointer(out, id)
+S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
 constexpr std::uint32_t kDialogConstruct = 0x00427850;   // CDialog::CDialog(rect, background, mostDerived)
-constexpr std::uint32_t kBareVector = 0x00428c10;        // WCBareVectorBase<String>(capacity)
-constexpr std::uint32_t kTidy = 0x00402170;              // std::string::_Tidy(built)
-constexpr std::uint32_t kAssignSubstr = 0x00401d60;      // std::string::assign(x, pos, n)
-constexpr std::uint32_t kTextConstruct = 0x0041c680;     // CStaticText::CStaticText_textId(&rect, id, flags)
-constexpr std::uint32_t kButtonConstruct = 0x0041b640;   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
-constexpr std::uint32_t kSetFormat = 0x0041ca50;         // CStaticText::SetFormat
-constexpr std::uint32_t kAddChild = 0x00416f10;          // CScreenGroup::AddChild
-constexpr std::uint32_t kGetLock = 0x004672d0;           // CMenuSharedData::GetLock
-constexpr std::uint32_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock(section)
-constexpr std::uint32_t kLockDestruct = 0x0060da20;      // Win32::CLock::~CLock
-constexpr std::uint32_t kConnectToLobby = 0x004676e0;    // CMenuSharedData::ConnectToLobby
-constexpr std::uint32_t kTextAddress = 0x005faaa0;       // CGraphicsData::TextAddress(id, n)
+S3RE_CODE_CONSTANT std::uint32_t kBareVector = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);        // WCBareVectorBase<String>(capacity)
+S3RE_CODE_CONSTANT std::uint32_t kTidy = S3RE_CODE(0x00402170, String_Tidy);              // std::string::_Tidy(built)
+S3RE_CODE_CONSTANT std::uint32_t kAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);      // std::string::assign(x, pos, n)
+S3RE_CODE_CONSTANT std::uint32_t kTextConstruct = S3RE_CODE(0x0041c680, CStaticText_ConstructTextId);     // CStaticText::CStaticText_textId(&rect, id, flags)
+S3RE_CODE_CONSTANT std::uint32_t kButtonConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kSetFormat = S3RE_CODE(0x0041ca50, CStaticText_SetFormat);         // CStaticText::SetFormat
+S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);           // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);     // Win32::CLock::CLock(section)
+S3RE_CODE_CONSTANT std::uint32_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);      // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uint32_t kConnectToLobby = S3RE_CODE(0x004676e0, CMenuSharedData_ConnectToLobby);    // CMenuSharedData::ConnectToLobby
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);       // CGraphicsData::TextAddress(id, n)
 constexpr std::uint32_t kStaticSetText = 0x0041c810;     // CStaticText::SetText(string by value)
-constexpr std::uint32_t kOnPoll = 0x0043adb0;            // CLogonStatusDialog::OnPoll (the poll functor's member)
-constexpr std::uint32_t kCloseOne = 0x0043ada0;          // Close(1) (the Cancel functor's member)
+S3RE_CODE_CONSTANT std::uint32_t kOnPoll = S3RE_CODE(0x0043adb0, CLogonStatusDialog_OnPoll);            // CLogonStatusDialog::OnPoll (the poll functor's member)
+S3RE_CODE_CONSTANT std::uint32_t kCloseOne = S3RE_CODE(0x0043ada0, CLogonStatusDialog_OnCancel);          // Close(1) (the Cancel functor's member)
 
 constexpr std::int32_t kElementVbPtr = 0x4;
 constexpr std::int32_t kGroupPart = 0x38;
@@ -301,6 +301,7 @@ using LogonStatusConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, 
 S3RE_HOOK(0x0043a5a0, CLogonStatusDialog_Construct, LogonStatusConstructFn, Original_CLogonStatusDialog_Construct,
           CLogonStatusDialog_Construct);
 
+#if S3RE_WITH_TESTS
 // ---- tests: the scene kit (test/scene.h; heap, logs); every callee a
 // logging stub except the string members (ours, on the scene heap).
 
@@ -495,5 +496,6 @@ S3RE_TEST(LobbyLogonStatusDialog_ComparisonDetectsWrongImplementation) {
     ConstructCompare(probe, &WrongConstruct, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

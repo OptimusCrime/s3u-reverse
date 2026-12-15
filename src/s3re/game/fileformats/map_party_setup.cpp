@@ -185,6 +185,7 @@ std::uint32_t __fastcall CMapFile_ReadPartySetup(CMapFile* self, void* /*edx*/, 
     return (released & 0xFFFFFF00u) | 1;  // AL = true
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: GetChunk and ReleaseChunk replaced by stubs that hand out fixed
 // chunk buffers (chunk 1 with a slot count of -2..24, mostly 1..20; chunk 3
@@ -339,5 +340,6 @@ S3RE_TEST(MapPartySetup_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongReadPartySetup, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

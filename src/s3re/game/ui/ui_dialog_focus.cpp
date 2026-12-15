@@ -39,6 +39,7 @@
 //   start without one, nothing. AL = 1 for Tab, Enter and Escape, 0 for any
 //   other key (upper bytes left over: mask 0xff).
 
+#include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/ui_message_views.h"
 #include "game/ui/member_test_kit.h"
@@ -57,9 +58,9 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, Slot, Thiscall0/1, InlineIndex, DynamicCast
 
-constexpr std::uintptr_t kControlSetEnabled = 0x00418810;  // CControl::SetEnabled (ours)
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;    // watcom::PtrVector::resize (ours)
-constexpr std::uintptr_t kButtonClick = 0x0041a9b0;        // CButton::Click (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kControlSetEnabled = S3RE_CODE(0x00418810, CControl_SetEnabled);  // CControl::SetEnabled (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);    // watcom::PtrVector::resize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kButtonClick = S3RE_CODE(0x0041a9b0, CButton_Click);        // CButton::Click (ours)
 
 constexpr std::int32_t kGroupChildren = 0x44;  // CScreenGroup's child vector
 constexpr std::uint32_t kSetEnabledSlot = 0x00;
@@ -191,6 +192,7 @@ S3RE_HOOK(0x0041a680, CGroupControl_SetEnabled, SetEnabledFn, Original_CGroupCon
           CGroupControl_SetEnabled);
 S3RE_HOOK(0x00427940, CDialog_OnKeyDown, DialogKeyFn, Original_CDialog_OnKeyDown, CDialog_OnKeyDown);
 
+#if S3RE_WITH_TESTS
 // Tests (game/ui/member_test_kit.h): `this` at kThis, the child vector
 // (fake vtable: its slot 1 and 3 are recording stubs; slot 3's index output
 // is written by the effect) with 0..4 children among fake objects at
@@ -378,5 +380,6 @@ S3RE_TEST(UiDialogFocus_ComparisonDetectsWrongImplementation) {
         ctx.Fail(__FILE__, __LINE__, "  wrong SetEnabled / OnKeyDown not caught");
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

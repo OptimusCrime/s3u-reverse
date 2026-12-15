@@ -60,6 +60,7 @@ std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* 
     return CrtStrftimeWithNames(buffer, max, format, time, nullptr);  // null: the current locale's names
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random formats of all conversions (with '#') and literal text
 // over random and out-of-range times, into buffers that are sometimes too
@@ -138,5 +139,6 @@ S3RE_TEST(CrtStrftime_ComparisonDetectsWrongImplementation) {
     CompareStrftime(probe, &WrongCrtStrftime, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

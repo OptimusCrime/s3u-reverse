@@ -141,6 +141,7 @@ S3RE_HOOK(0x0050de90, CGameData_MoveSettlerToBuildingTileA, IndexFn,
 S3RE_HOOK(0x0050df40, CGameData_MoveSettlerToBuildingTileB, IndexFn,
           Original_CGameData_MoveSettlerToBuildingTileB, CGameData_MoveSettlerToBuildingTileB);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -242,5 +243,6 @@ S3RE_TEST(CGameData_MoveSettlerToBuildingTileB_MatchesOriginal) {
     Compare(ctx, Original_CGameData_MoveSettlerToBuildingTileB,
             &CGameData_MoveSettlerToBuildingTileB, Arg::Settler, false, true, 120);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

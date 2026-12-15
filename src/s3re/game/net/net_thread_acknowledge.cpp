@@ -152,6 +152,7 @@ std::uint32_t __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, con
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(packet)));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the thread at kThis in a random
 // buffer; 0..6 pending packets (objects in the buffer whose data share the
@@ -291,5 +292,6 @@ S3RE_TEST(NetThreadAcknowledge_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongAcknowledge, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

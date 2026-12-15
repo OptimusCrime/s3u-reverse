@@ -255,6 +255,7 @@ S3RE_HOOK(0x00499620, WCIterExcept_Destroy, BaseDestructorFn, Original_WCIterExc
 S3RE_HOOK(0x00423a10, WCSkipNonTempBase_Destroy, BaseDestructorFn, Original_WCSkipNonTempBase_Destroy,
           WCSkipNonTempBase_Destroy);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random objects and arguments, every instantiation; the bytes and
 // EAX.
@@ -495,5 +496,6 @@ S3RE_TEST(WatcomListIteratorConstructors_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

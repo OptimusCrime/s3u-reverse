@@ -155,6 +155,7 @@ void __cdecl png_set_error_fn(PngStruct* png, void* errorPtr, void* errorFn, voi
     png->warning_fn = warningFn;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -280,5 +281,6 @@ S3RE_TEST(PngError_ComparisonDetectsWrongImplementation) {
                   4000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

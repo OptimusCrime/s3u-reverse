@@ -140,33 +140,33 @@ using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 using msvc6::String;
 
 constexpr std::uintptr_t kElementConstruct = 0x00415610;       // CScreenElement::CScreenElement() (ours)
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;         // CScreenElement::~CScreenElement (ours)
-constexpr std::uintptr_t kElementSetRect = 0x004156e0;         // CScreenElement::SetRect (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);         // CScreenElement::~CScreenElement (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kElementSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);         // CScreenElement::SetRect (ours)
 constexpr std::uintptr_t kGroupControlConstruct = 0x0041a5a0;  // CGroupControl::CGroupControl (ours)
-constexpr std::uintptr_t kGroupControlDestroy = 0x0041e210;    // CGroupControl::~CGroupControl (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupControlDestroy = S3RE_CODE(0x0041e210, CGroupControl_Destroy);    // CGroupControl::~CGroupControl (ours)
 constexpr std::uintptr_t kStaticTextConstruct = 0x0041c3e0;    // CStaticText::CStaticText (ours)
-constexpr std::uintptr_t kStaticTextDestroy = 0x0041c580;      // CStaticText::~CStaticText (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStaticTextDestroy = S3RE_CODE(0x0041c580, CStaticText_Destroy);      // CStaticText::~CStaticText (ours)
 constexpr std::uintptr_t kImageButtonConstruct = 0x0041abe0;   // CImageButton::CImageButton (ours)
-constexpr std::uintptr_t kImageButtonDestroy = 0x0041e270;     // CImageButton::vbase_destructor (ours)
-constexpr std::uintptr_t kGroupAddChild = 0x00416f10;          // CScreenGroup::AddChild (ours)
-constexpr std::uintptr_t kGroupSetFlag1F = 0x00417be0;         // CScreenGroup::SetFlag1F (ours)
-constexpr std::uintptr_t kUpDownUpdateText = 0x00422c20;       // CUpDown::UpdateText (ours)
-constexpr std::uintptr_t kUpDownOnButton = 0x00422e50;         // CUpDown::OnButtonClicked (ours)
-constexpr std::uintptr_t kLineHeight = 0x004168d0;             // Dialog::GetLineHeight
-constexpr std::uintptr_t kColumnVectorConstruct = 0x00429080;  // WCBareVectorBase<CColumn>(capacity) (ours)
-constexpr std::uintptr_t kLineVectorConstruct = 0x00429410;    // WCBareVectorBase<CLine>(capacity) (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kImageButtonDestroy = S3RE_CODE(0x0041e270, CompleteDestructor_41e270);     // CImageButton::vbase_destructor (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupSetFlag1F = S3RE_CODE(0x00417be0, CScreenGroup_SetFlag1F);         // CScreenGroup::SetFlag1F (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kUpDownUpdateText = S3RE_CODE(0x00422c20, CUpDown_UpdateText);       // CUpDown::UpdateText (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kUpDownOnButton = S3RE_CODE(0x00422e50, CUpDown_OnButtonClicked);         // CUpDown::OnButtonClicked (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004168d0, Dialog_GetLineHeight);             // Dialog::GetLineHeight
+S3RE_CODE_CONSTANT std::uintptr_t kColumnVectorConstruct = S3RE_CODE(0x00429080, BareVectorConstructor_429080);  // WCBareVectorBase<CColumn>(capacity) (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineVectorConstruct = S3RE_CODE(0x00429410, BareVectorConstructor_429410);    // WCBareVectorBase<CLine>(capacity) (ours)
 constexpr std::uintptr_t kSkipListConstruct = 0x0060b9f0;      // WCSkipNonTempBase::WCSkipNonTempBase (ours)
-constexpr std::uintptr_t kColumnVectorDestroy = 0x00427fe0;    // ~WCValOrderedVector<CColumn> (ours)
-constexpr std::uintptr_t kLineVectorDestroy = 0x00428070;      // ~WCValOrderedVector<CLine> (ours)
-constexpr std::uintptr_t kCellsDestroy = 0x00428120;           // ~WCValSkipListDict<int, CScreenElement*> (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kColumnVectorDestroy = S3RE_CODE(0x00427fe0, ElementVectorDestructor_427fe0);    // ~WCValOrderedVector<CColumn> (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineVectorDestroy = S3RE_CODE(0x00428070, ElementVectorDestructor_428070);      // ~WCValOrderedVector<CLine> (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kCellsDestroy = S3RE_CODE(0x00428120, SkipListDestructor_428120);           // ~WCValSkipListDict<int, CScreenElement*> (ours)
 constexpr std::uintptr_t kScrollBarConstruct = 0x0041df70;     // CVScrollBar::CVScrollBar
-constexpr std::uintptr_t kScrollBarDestroy = 0x0041eff0;       // CVScrollBar::vbase_destructor (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kScrollBarDestroy = S3RE_CODE(0x0041eff0, CompleteDestructor_41eff0);       // CVScrollBar::vbase_destructor (ours)
 constexpr std::uintptr_t kScreenGroupConstruct = 0x00416c70;   // CScreenGroup::CScreenGroup (ours)
-constexpr std::uintptr_t kScreenGroupDestroy = 0x00423850;     // CScreenGroup::vbase_destructor (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kScreenGroupDestroy = S3RE_CODE(0x00423850, CompleteDestructor_423850);     // CScreenGroup::vbase_destructor (ours)
 constexpr std::uintptr_t kLayoutLines = 0x004252c0;            // CListView::LayoutLines (ours)
-constexpr std::uintptr_t kListViewOnScroll = 0x004271e0;       // CListView::OnScrollBarMoved
-constexpr std::uintptr_t kListViewOnCell = 0x00427240;         // CListView::OnCellClicked (ours)
-constexpr std::uintptr_t kScrollBarOnButton = 0x0041e410;      // the scroll bar's button callback (a missed start)
+S3RE_CODE_CONSTANT std::uintptr_t kListViewOnScroll = S3RE_CODE(0x004271e0, CListView_OnScrollBarMoved);       // CListView::OnScrollBarMoved
+S3RE_CODE_CONSTANT std::uintptr_t kListViewOnCell = S3RE_CODE(0x00427240, CListView_OnCellClicked);         // CListView::OnCellClicked (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kScrollBarOnButton = S3RE_CODE(0x0041e410, CVScrollBar_OnButtonClicked);      // the scroll bar's button callback (a missed start)
 
 constexpr std::int32_t kGroupPart = 0x38;         // the CScreenGroup base
 constexpr std::int32_t kGroupPartVbPtr = 0x3c;
@@ -627,6 +627,7 @@ S3RE_HOOK(0x0041df70, CVScrollBar_Construct, ScrollBarConstructFn, Original_CVSc
           CVScrollBar_Construct);
 S3RE_HOOK(0x00423540, CListView_Construct, ListViewConstructFn, Original_CListView_Construct, CListView_Construct);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the object at kThis (random bytes);
 // every callee a recording stub. The base and member constructors make
@@ -913,5 +914,6 @@ S3RE_TEST(UiControlConstructors_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

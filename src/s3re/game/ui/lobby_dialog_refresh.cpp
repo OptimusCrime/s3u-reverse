@@ -78,30 +78,30 @@ constexpr Dword kHighlight = 0xff00;  // raw-ok: a colour
 constexpr Dword kBbHighlight = 0xff3300;  // raw-ok: a colour
 constexpr Dword kNone = 0xffffffffu;
 
-constexpr std::uint32_t kLayoutChatZone = 0x0044bb50;
-constexpr std::uint32_t kAppendLine = 0x00420a40;  // CTextView::AppendLine
-constexpr std::uint32_t kTextAddress = 0x005faaa0;
+S3RE_CODE_CONSTANT std::uint32_t kLayoutChatZone = S3RE_CODE(0x0044bb50, CLobbyDialog_LayoutChatZone);
+S3RE_CODE_CONSTANT std::uint32_t kAppendLine = S3RE_CODE(0x00420a40, CTextView_AppendLine);  // CTextView::AppendLine
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
 constexpr std::uint32_t kSetStaticText = 0x0041c810;
-constexpr std::uint32_t kRemoveAllLines = 0x00423a70;
-constexpr std::uint32_t kAddLine = 0x004240f0;
-constexpr std::uint32_t kSetCellText = 0x004245c0;
-constexpr std::uint32_t kSetCellTextColor = 0x00424780;
-constexpr std::uint32_t kVisibleLines = 0x00424570;
-constexpr std::uint32_t kScrollTo = 0x00425110;
-constexpr std::uint32_t kSelectLine = 0x00425090;
-constexpr std::uint32_t kPlayerIndex = 0x0044d200;
-constexpr std::uint32_t kPlayerName = 0x005da3b0;     // also the messages' text
-constexpr std::uint32_t kPlayerString1c = 0x00613910;
-constexpr std::uint32_t kPlayerFlags = 0x005da4f0;
-constexpr std::uint32_t kPlayerWithId = 0x005d9ec0;
-constexpr std::uint32_t kPlayerDestroy = 0x005da200;
-constexpr std::uint32_t kCompareText = 0x0040a0e0;
-constexpr std::uint32_t kFillGameList = 0x0044aeb0;
-constexpr std::uint32_t kUpdatePrivateChats = 0x0044a590;
-constexpr std::uint32_t kSetChecked = 0x0041aa20;
-constexpr std::uint32_t kMessageIndex = 0x0044ddb0;
-constexpr std::uint32_t kMessageSender = 0x00451100;
-constexpr std::uint32_t kMessageFlags = 0x005dc4d0;
+S3RE_CODE_CONSTANT std::uint32_t kRemoveAllLines = S3RE_CODE(0x00423a70, CListView_RemoveAllLines);
+S3RE_CODE_CONSTANT std::uint32_t kAddLine = S3RE_CODE(0x004240f0, CListView_AddLine);
+S3RE_CODE_CONSTANT std::uint32_t kSetCellText = S3RE_CODE(0x004245c0, CListView_SetCellText);
+S3RE_CODE_CONSTANT std::uint32_t kSetCellTextColor = S3RE_CODE(0x00424780, CListView_SetCellTextColor);
+S3RE_CODE_CONSTANT std::uint32_t kVisibleLines = S3RE_CODE(0x00424570, CListView_GetFullyVisibleLineCount);
+S3RE_CODE_CONSTANT std::uint32_t kScrollTo = S3RE_CODE(0x00425110, CListView_ScrollTo);
+S3RE_CODE_CONSTANT std::uint32_t kSelectLine = S3RE_CODE(0x00425090, CListView_SelectLine);
+S3RE_CODE_CONSTANT std::uint32_t kPlayerIndex = S3RE_CODE(0x0044d200, LobbyPlayerVector_FixIndex);
+S3RE_CODE_CONSTANT std::uint32_t kPlayerName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);     // also the messages' text
+S3RE_CODE_CONSTANT std::uint32_t kPlayerString1c = S3RE_CODE(0x00613910, GetMemberString1c);
+S3RE_CODE_CONSTANT std::uint32_t kPlayerFlags = S3RE_CODE(0x005da4f0, LobbyClient_CPlayer_GetUnk50);
+S3RE_CODE_CONSTANT std::uint32_t kPlayerWithId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);
+S3RE_CODE_CONSTANT std::uint32_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);
+S3RE_CODE_CONSTANT std::uint32_t kFillGameList = S3RE_CODE(0x0044aeb0, CLobbyDialog_FillGameList);
+S3RE_CODE_CONSTANT std::uint32_t kUpdatePrivateChats = S3RE_CODE(0x0044a590, CLobbyDialog_UpdatePrivateChatSlots);
+S3RE_CODE_CONSTANT std::uint32_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);
+S3RE_CODE_CONSTANT std::uint32_t kMessageIndex = S3RE_CODE(0x0044ddb0, LobbyChatMessageVector_FixIndex);
+S3RE_CODE_CONSTANT std::uint32_t kMessageSender = S3RE_CODE(0x00451100, Folded_GetMember8);
+S3RE_CODE_CONSTANT std::uint32_t kMessageFlags = S3RE_CODE(0x005dc4d0, LobbyClient_CChatMessage_GetUnk1c);
 }  // namespace rf
 
 std::uintptr_t Player(std::uintptr_t self, Dword i) {
@@ -263,6 +263,7 @@ std::uint32_t __fastcall CLobbyDialog_Refresh(std::uintptr_t self, void*, std::u
     return Field<Dword>(messages, rf::kVectorCount);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a separate buffer: 0..4 players
 // (records in the scene: flags +0x50 random; the vector's vtable a scene
@@ -466,5 +467,6 @@ S3RE_TEST(LobbyRefresh_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongRefresh, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

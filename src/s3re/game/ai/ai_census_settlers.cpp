@@ -246,6 +246,7 @@ std::uint32_t __stdcall AI_UninitializedFillPtrs(std::uint32_t* first, std::uint
     return at;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -418,5 +419,6 @@ S3RE_TEST(AiCensusSettlers_ComparisonDetectsWrongImplementation) {
     CompareCountSettlers(quiet, &WrongCountSettlers, 2000);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

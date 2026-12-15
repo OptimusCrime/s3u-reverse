@@ -39,6 +39,7 @@ using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, con
 
 S3RE_HOOK(0x0041b810, CTextButton_SetText, SetTextFn, Original_CTextButton_SetText, CTextButton_SetText);
 
+#if S3RE_WITH_TESTS
 // Tests (game/ui/member_test_kit.h): the button at kThis with its element
 // behind the vbptr; its text and the new one (sometimes the same object,
 // sometimes sharing a buffer) with their characters in the buffer (count
@@ -121,5 +122,6 @@ S3RE_TEST(UiTextButtonText_ComparisonDetectsWrongImplementation) {
         ctx.Fail(__FILE__, __LINE__, "  wrong SetText not caught");
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

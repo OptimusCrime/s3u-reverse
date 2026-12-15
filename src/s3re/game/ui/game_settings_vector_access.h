@@ -20,7 +20,7 @@
 
 namespace s3re::game {
 
-template <std::uint32_t ElementSize, std::uintptr_t CopyConstruct, std::uintptr_t Destruct>
+template <std::uint32_t ElementSize, S3RE_CODE_PARAM CopyConstruct, S3RE_CODE_PARAM Destruct>
 std::uintptr_t InlinedVectorAt(watcom::VectorBase* vector, std::int32_t index) {
     using CopyFn = void*(__fastcall*)(void* self, void* edx, const void* from);
     using DestroyFn = void(__fastcall*)(void* self, void* edx);
@@ -71,7 +71,7 @@ std::uintptr_t InlinedVectorAt(watcom::VectorBase* vector, std::int32_t index) {
 // out-of-line resize(1) (0x437d00 / 0x437820 / 0x4382a0 / 0x438070, by the
 // element type): when that returns 0, element 0 of the old block; with
 // `ClampLength`, a length above 1 afterwards becomes 1 (never: it is 0).
-template <std::uint32_t ElementSize, std::uintptr_t Resize, bool ClampLength>
+template <std::uint32_t ElementSize, S3RE_CODE_PARAM Resize, bool ClampLength>
 std::uintptr_t InlinedVectorAtResize(watcom::VectorBase* vector, std::int32_t index) {
     using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t length);
     using NotifyFn = void(__fastcall*)(void* self, void* edx, std::uint32_t argument);

@@ -322,6 +322,7 @@ S3RE_HOOK(0x0060aea0, LobbyMessageBlockVector_InsertAt, VectorInsertFn, Original
 S3RE_HOOK(0x0060b0c0, LobbyMessageVector_CopyPart, VectorCopyFn, Original_LobbyMessageVector_CopyPart,
           LobbyMessageVector_CopyPart);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the vector at scene 0x100, a source vector at 0x200,
 // their blocks at 0x400 / 0x800 (elements with the scene's fake thiscall
@@ -478,5 +479,6 @@ S3RE_TEST(WatcomProtocolVectors_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, true, 600) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

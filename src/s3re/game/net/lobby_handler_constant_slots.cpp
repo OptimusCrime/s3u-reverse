@@ -43,6 +43,7 @@ S3RE_HOOK_NAKED(0x005eec30, CLMMessageHandler_vf01, NakedFn, Original_CLMMessage
 S3RE_HOOK_NAKED(0x005eec40, CLMMessageHandler_vf02, NakedFn, Original_CLMMessageHandler_vf02,
                 CLMMessageHandler_vf02);
 
+#if S3RE_WITH_TESTS
 // Tests (test/raw_call.h): random ECX, EDX, EAX, flags and stack
 // arguments; EAX, ECX, EDX, the flags and the bytes popped compared.
 
@@ -66,5 +67,6 @@ S3RE_TEST(LobbyHandlerConstantSlots_ComparisonDetectsWrongImplementation) {
     test::CompareTinyFunctions(probe, wrong);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

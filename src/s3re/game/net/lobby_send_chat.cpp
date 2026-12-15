@@ -96,7 +96,7 @@ namespace {
 using namespace lobby_handlers;
 
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock(section)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;       // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);       // Win32::CLock::~CLock
 constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;
 constexpr std::uintptr_t kGroupDefault = 0x005da750;      // LobbyClient::CGroup::CGroup
 constexpr std::uintptr_t kToUpperCopy = 0x00444580;       // Lobby_ToUpperCopy (hidden result)
@@ -111,12 +111,12 @@ constexpr std::uintptr_t kGetId = 0x00618250;             // Folded_GetMember4
 constexpr std::uintptr_t kChatMessageConstruct = 0x005e2ad0;  // Lobby::CLMChatMessage2
 constexpr std::uintptr_t kPlayerAddress = 0x005da4e0;     // LobbyClient::CPlayer::GetAddress
 constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendMessage
-constexpr std::uintptr_t kMessageUnwind = 0x00434680;
+S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
 constexpr std::uintptr_t kChatConstruct = 0x005dc210;     // LobbyClient::CChatMessage::CChatMessage
-constexpr std::uintptr_t kChatDestroy = 0x005dc350;       // LobbyClient::CChatMessage::~CChatMessage
+S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);       // LobbyClient::CChatMessage::~CChatMessage
 constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;    // CLobbySession: a chat message received or sent
-constexpr std::uintptr_t kRunChatCommand = 0x005c67a0;    // CLobbySession: "/" commands
+S3RE_CODE_CONSTANT std::uintptr_t kRunChatCommand = S3RE_CODE(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand);    // CLobbySession: "/" commands
 
 constexpr std::uint32_t kFindGroupExact = 0;  // the groups' slot 3 mode used here
 constexpr std::uint32_t kPlayerBytes = 0x54;
@@ -292,6 +292,7 @@ std::uint32_t __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* f
     return eax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a random session in the scene kit's scene; its groups with the
 // kit's logging vtable (slot 3 finds one time in two); the text a random
@@ -440,5 +441,6 @@ S3RE_TEST(LobbySendChatMessage_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbySession_SendChatMessage, &WrongSendChatMessage, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

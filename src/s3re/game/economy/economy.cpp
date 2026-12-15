@@ -594,6 +594,7 @@ S3RE_HOOK(0x004dacd0, CGameData_RequestSettlerForBuilding, RequestFn, Original_C
 S3RE_HOOK(0x005052c0, CGameData_DispatchPileCarrier, PileFn, Original_CGameData_DispatchPileCarrier,
           CGameData_DispatchPileCarrier);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -955,5 +956,6 @@ S3RE_TEST(CGameData_DispatchPileCarrier_ComparisonDetectsWrongImplementation) {
     CompareDispatch(probe, &WrongDispatchPileCarrier, 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

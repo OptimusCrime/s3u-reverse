@@ -90,6 +90,7 @@ void __cdecl zlib_zcfree(void* /*opaque*/, void* block) {
     S3RE_CALL_AS(calls::kFree, msvc6::HostCrt_Free, calls::FreeFn)(block);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -175,5 +176,6 @@ S3RE_TEST(ZlibAllocator_MatchOriginal) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

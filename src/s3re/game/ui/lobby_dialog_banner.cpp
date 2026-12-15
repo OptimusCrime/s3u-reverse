@@ -91,17 +91,17 @@ constexpr std::uint32_t kLobbyPairText = 0x5e5c;  // std::string
 }  // namespace dialog
 
 namespace fn {
-constexpr std::uint32_t kAnyBmpConstruct = 0x005a4350;    // CAnyBmp::CAnyBmp
-constexpr std::uint32_t kAnyBmpDestroy = 0x005a43e0;      // CAnyBmp::~CAnyBmp
-constexpr std::uint32_t kPngDecoderConstruct = 0x005a45c0;
-constexpr std::uint32_t kPngDecoderDestroy = 0x005a4600;
-constexpr std::uint32_t kMakeBmpFromFile = 0x005a4a00;    // CPicDecoder::MakeBmpFromFile
-constexpr std::uint32_t kGetSurface = 0x0041df30;         // CStaticSurface::GetSurface
-constexpr std::uint32_t kSurfaceLock = 0x005bf050;        // DirectX::CSurface::Lock
-constexpr std::uint32_t kCheckResult = 0x005bf2e0;        // DirectX::CSurface::CheckResult
-constexpr std::uint32_t kTextExceptionCopy = 0x005a42c0;  // CTextException(const CTextException&)
-constexpr std::uint32_t kTextExceptionDestroy = 0x005a4330;
-constexpr std::uint32_t kLobbyPairInit = 0x005ebfb0;      // Lobby::Init_5ebfb0
+S3RE_CODE_CONSTANT std::uint32_t kAnyBmpConstruct = S3RE_CODE(0x005a4350, CAnyBmp_Construct);    // CAnyBmp::CAnyBmp
+S3RE_CODE_CONSTANT std::uint32_t kAnyBmpDestroy = S3RE_CODE(0x005a43e0, CAnyBmp_Destroy);      // CAnyBmp::~CAnyBmp
+S3RE_CODE_CONSTANT std::uint32_t kPngDecoderConstruct = S3RE_CODE(0x005a45c0, CPNGDecoder_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kPngDecoderDestroy = S3RE_CODE(0x005a4600, CPNGDecoder_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kMakeBmpFromFile = S3RE_CODE(0x005a4a00, CPicDecoder_MakeBmpFromFile);    // CPicDecoder::MakeBmpFromFile
+S3RE_CODE_CONSTANT std::uint32_t kGetSurface = S3RE_CODE(0x0041df30, CStaticSurface_GetSurface);         // CStaticSurface::GetSurface
+S3RE_CODE_CONSTANT std::uint32_t kSurfaceLock = S3RE_CODE(0x005bf050, DirectX_CSurface_Lock);        // DirectX::CSurface::Lock
+S3RE_CODE_CONSTANT std::uint32_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);        // DirectX::CSurface::CheckResult
+S3RE_CODE_CONSTANT std::uint32_t kTextExceptionCopy = S3RE_CODE(0x005a42c0, CTextException_CopyConstruct);  // CTextException(const CTextException&)
+S3RE_CODE_CONSTANT std::uint32_t kTextExceptionDestroy = S3RE_CODE(0x005a4330, CTextException_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kLobbyPairInit = S3RE_CODE(0x005ebfb0, Lobby_Init_5ebfb0);      // Lobby::Init_5ebfb0
 }  // namespace fn
 
 constexpr std::uint32_t kBannerBpp = 32;
@@ -279,6 +279,7 @@ void __fastcall CLobbyDialog_LoadBanner(std::uintptr_t self, void*) {
     LoadBanner(self, f);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a separate buffer (its fields lie past
 // the scene), the CSurface at scene +0x100 (its IDirectDrawSurface a FakeCom
@@ -434,5 +435,6 @@ S3RE_TEST(LobbyLoadBanner_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongLoadBanner, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

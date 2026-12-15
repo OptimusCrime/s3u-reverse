@@ -73,6 +73,7 @@ std::uint32_t __fastcall MessageBox_OnOk(std::uintptr_t self, void*, std::uint32
 using OnOkFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
 S3RE_HOOK(0x00492d40, MessageBox_OnOk, OnOkFn, Original_MessageBox_OnOk, MessageBox_OnOk);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in the scene, the input field 0 or a
 // scene address, the caller's string a random string in the scene (its
@@ -174,5 +175,6 @@ S3RE_TEST(MessageBoxOnOk_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnOk, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

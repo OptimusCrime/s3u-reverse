@@ -113,19 +113,19 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uintptr_t kGroupDefault = 0x005da750;         // LobbyClient::CGroup::CGroup
-constexpr std::uintptr_t kGroupAssign = 0x005db590;          // CGroup::operator=
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);         // LobbyClient::CGroup::CGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);          // CGroup::operator=
 constexpr std::uintptr_t kGroupPlayers = 0x005db530;         // CGroup::GetVector9c (its players)
 constexpr std::uintptr_t kPlayerFromId = 0x005d9ec0;         // LobbyClient::CPlayer::CPlayer_id
-constexpr std::uintptr_t kPlayerAssign = 0x005da500;         // CPlayer::operator=
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerAssign = S3RE_CODE(0x005da500, LobbyClient_CPlayer_Assign);         // CPlayer::operator=
 constexpr std::uintptr_t kChatDefault = 0x005dc4e0;          // LobbyClient::CPrivateChat::CPrivateChat
 constexpr std::uintptr_t kChatFromId = 0x005dc5f0;           // CPrivateChat(id)
-constexpr std::uintptr_t kChatDestroy = 0x005dc6f0;          // ~CPrivateChat
+S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);          // ~CPrivateChat
 constexpr std::uintptr_t kChatFind = 0x005dfbe0;             // WCValSortedVector<CPrivateChat>::Find
 constexpr std::uintptr_t kChatAddress = 0x005dc770;          // CPrivateChat::GetUnk178Address
 constexpr std::uintptr_t kChatPartner = 0x005dc760;          // CPrivateChat::GetPartner (+0x120)
 constexpr std::uintptr_t kMessageConstruct = 0x005dc210;     // LobbyClient::CChatMessage::CChatMessage
-constexpr std::uintptr_t kMessageDestroy = 0x005dc350;       // ~CChatMessage
+S3RE_CODE_CONSTANT std::uintptr_t kMessageDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);       // ~CChatMessage
 constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;       // CLobbySession::AddChatMessage
 constexpr std::uintptr_t kGetMember4 = 0x00618250;           // Folded_GetMember4 (a player's id)
 constexpr std::uint32_t kPlayerBytes = 0x54;
@@ -142,8 +142,8 @@ struct ChatHandler {
     bool swapIds = false;      // the wrong implementation of the tests
 };
 
-constexpr ChatHandler kChatMessage{0x005e22f0, 0x005e2540, 0x005e2790, 0, 1701};
-constexpr ChatHandler kChatMessage2{0x005e9b60, 0x005eb160, 0x005e2b50, 0x005eb180, 1733};
+S3RE_CODE_CONSTANT ChatHandler kChatMessage{S3RE_CODE(0x005e22f0, Lobby_CLMMessage11_GetDword4), S3RE_CODE(0x005e2540, Lobby_CLMMessage11_GetDword8), S3RE_CODE(0x005e2790, Lobby_CLMMessage11_GetTextC), 0, 1701};
+S3RE_CODE_CONSTANT ChatHandler kChatMessage2{S3RE_CODE(0x005e9b60, Lobby_ReadMessageDword), S3RE_CODE(0x005eb160, Lobby_ReadMessageDword4), S3RE_CODE(0x005e2b50, Lobby_CLMChatMessage2_GetText), S3RE_CODE(0x005eb180, Lobby_ReadMessageDword8), 1733};
 
 constexpr GroupSearch kJoinedSearch{kTidyTemps, kTidyTemps, kContainsMode, true};
 constexpr GroupSearch kCopySearch{kTidyTemps, kDefaultTemps, kFindGroupMode, false};
@@ -351,6 +351,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_OnChatMessage2(void* self, vo
     return HandleChat(self, sender, message, kChatMessage2);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the handler on a random session in the scene kit's scene (self =
 // scene +0x48). The groups (+0x11c), the private chats (+0x138), the ignore
@@ -525,5 +526,6 @@ S3RE_TEST(LobbyChatReceived_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbySession_OnChatMessage2, &WrongChatMessage2, kChatMessage2, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

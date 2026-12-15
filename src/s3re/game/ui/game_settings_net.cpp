@@ -85,6 +85,7 @@ S3RE_HOOK(0x00437430, GameSettings_SavedTickAndSeed, Member2, Original_GameSetti
 S3RE_HOOK(0x004382a0, TeamVector_ResizeClampLength, Member1, Original_TeamVector_ResizeClampLength,
           TeamVector_ResizeClampLength);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the object at kThis in a random buffer.
 // ---------------------------------------------------------------------------
@@ -167,5 +168,6 @@ S3RE_TEST(GameSettingsNet_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

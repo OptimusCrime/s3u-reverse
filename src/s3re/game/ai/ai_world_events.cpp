@@ -640,6 +640,7 @@ std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void* /*self*/, void* /*
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -959,5 +960,6 @@ S3RE_TEST(AiWorldEvents_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

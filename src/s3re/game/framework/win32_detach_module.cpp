@@ -190,6 +190,7 @@ std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
     return static_cast<std::uint32_t>(result);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -348,5 +349,6 @@ S3RE_TEST(DetachModule_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareDetach(probe, &WrongDetachModule, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

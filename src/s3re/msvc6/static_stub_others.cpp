@@ -268,6 +268,7 @@ std::uint32_t __fastcall CThread_ExecuteVbase(std::uint8_t* self, void* /*edx*/)
 }
 S3RE_HOOK(0x0060f000, CThread_ExecuteVbase, VbaseExecuteFn, Original_CThread_ExecuteVbase, CThread_ExecuteVbase);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 //
@@ -598,5 +599,6 @@ S3RE_TEST(StaticOtherStubs_ComparisonDetectsWrongImplementation) {
     ExpectCaught(ctx, [](test::Context& probe) { CompareVbase(probe, true); });
     ExpectCaught(ctx, [](test::Context& probe) { ComparePlayerInfoDestroy(probe, true); });
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

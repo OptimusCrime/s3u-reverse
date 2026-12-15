@@ -125,6 +125,7 @@ std::uint32_t __fastcall CNetSession_SendTypedKeys(std::uintptr_t self, void*, c
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(message.recipients.data)));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the session at kThis in a random
 // buffer, the keys vector and its block in the buffer, operator new/delete
@@ -220,5 +221,6 @@ S3RE_TEST(NetSessionSendKeys_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongSend, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

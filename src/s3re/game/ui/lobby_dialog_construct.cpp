@@ -101,56 +101,56 @@ namespace {
 using msvc6::String;
 
 namespace lobby {
-constexpr std::uint32_t kElementConstruct = 0x00415610;   // CScreenElement::CScreenElement()
-constexpr std::uint32_t kGuiImage = 0x005fac70;           // CGraphicsData::GuiImagePointer(out, id)
-constexpr std::uint32_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress(id, n)
-constexpr std::uint32_t kScaleRect = 0x0044c450;          // Lobby_ScaleBy4_44c450(out, l, t, r, b)
+S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);   // CScreenElement::CScreenElement()
+S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);           // CGraphicsData::GuiImagePointer(out, id)
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);        // CGraphicsData::TextAddress(id, n)
+S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);          // Lobby_ScaleBy4_44c450(out, l, t, r, b)
 constexpr std::uint32_t kDialogConstruct = 0x00427850;    // CDialog::CDialog(rect, background, mostDerived)
-constexpr std::uint32_t kGroupConstruct = 0x00416c70;     // CScreenGroup::CScreenGroup(&rect, a)
-constexpr std::uint32_t kImageConstruct = 0x0041d7a0;     // CStaticImage::CStaticImage(&rect, image)
-constexpr std::uint32_t kSurfaceConstruct = 0x0041dd60;   // CStaticSurface::CStaticSurface(&rect)
-constexpr std::uint32_t kTextViewConstruct = 0x00420510;  // CTextView::CTextView(&rect, a, b)
-constexpr std::uint32_t kListViewConstruct = 0x00423540;  // CListView::CListView(&rect, a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kGroupConstruct = S3RE_CODE(0x00416c70, CScreenGroup_Construct);     // CScreenGroup::CScreenGroup(&rect, a)
+S3RE_CODE_CONSTANT std::uint32_t kImageConstruct = S3RE_CODE(0x0041d7a0, CStaticImage_Construct);     // CStaticImage::CStaticImage(&rect, image)
+S3RE_CODE_CONSTANT std::uint32_t kSurfaceConstruct = S3RE_CODE(0x0041dd60, CStaticSurface_Construct);   // CStaticSurface::CStaticSurface(&rect)
+S3RE_CODE_CONSTANT std::uint32_t kTextViewConstruct = S3RE_CODE(0x00420510, CTextView_Construct);  // CTextView::CTextView(&rect, a, b)
+S3RE_CODE_CONSTANT std::uint32_t kListViewConstruct = S3RE_CODE(0x00423540, CListView_Construct);  // CListView::CListView(&rect, a, b, c)
 constexpr std::uint32_t kListBoxConstruct = 0x0041ea20;   // CListBox::CListBox(rect, a, b)
-constexpr std::uint32_t kTextButtonIdConstruct = 0x0041b640;  // CTextButton::CTextButton_textId(&rect, id, a, b, c)
-constexpr std::uint32_t kTextButtonConstruct = 0x0041b470;    // CTextButton::CTextButton(&rect, &text, a, b, c)
-constexpr std::uint32_t kStaticTextIdConstruct = 0x0041c680;  // CStaticText::CStaticText_textId(&rect, id, flags)
-constexpr std::uint32_t kStaticTextConstruct = 0x0041c3e0;    // CStaticText::CStaticText(&rect, &text, flags)
-constexpr std::uint32_t kImageButtonConstruct = 0x0041abe0;   // CImageButton::CImageButton(&rect, 6 values)
-constexpr std::uint32_t kAnimatedButtonConstruct = 0x0041b0a0;  // CAnimatedButton::CAnimatedButton(&rect, 6 values)
+S3RE_CODE_CONSTANT std::uint32_t kTextButtonIdConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);  // CTextButton::CTextButton_textId(&rect, id, a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kTextButtonConstruct = S3RE_CODE(0x0041b470, CTextButton_Construct);    // CTextButton::CTextButton(&rect, &text, a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kStaticTextIdConstruct = S3RE_CODE(0x0041c680, CStaticText_ConstructTextId);  // CStaticText::CStaticText_textId(&rect, id, flags)
+S3RE_CODE_CONSTANT std::uint32_t kStaticTextConstruct = S3RE_CODE(0x0041c3e0, CStaticText_Construct);    // CStaticText::CStaticText(&rect, &text, flags)
+S3RE_CODE_CONSTANT std::uint32_t kImageButtonConstruct = S3RE_CODE(0x0041abe0, CImageButton_Construct);   // CImageButton::CImageButton(&rect, 6 values)
+S3RE_CODE_CONSTANT std::uint32_t kAnimatedButtonConstruct = S3RE_CODE(0x0041b0a0, CAnimatedButton_Construct);  // CAnimatedButton::CAnimatedButton(&rect, 6 values)
 constexpr std::uint32_t kEditConstruct = 0x00418820;      // CEditControl::CEditControl(rect, string, mostDerived)
-constexpr std::uint32_t kStringFromCString = 0x00401a10;  // std::string(const char*, n)
-constexpr std::uint32_t kStringDestroy = 0x00401b60;      // std::string::~string
-constexpr std::uint32_t kStringTidyFree = 0x00401d20;     // std::string::_Tidy_free
-constexpr std::uint32_t kStringAssignSubstr = 0x00401d60;  // std::string::assign(s, pos, n)
-constexpr std::uint32_t kStringGrow = 0x00401f80;         // std::string::_Grow(n, trim)
-constexpr std::uint32_t kStringSplit = 0x004020a0;        // std::string::_Split
-constexpr std::uint32_t kStringTidy = 0x00402170;         // std::string::_Tidy(built)
-constexpr std::uint32_t kStringAssignChars = 0x004021c0;  // std::string::assign(const char*, n)
+S3RE_CODE_CONSTANT std::uint32_t kStringFromCString = S3RE_CODE(0x00401a10, String_FromChars);  // std::string(const char*, n)
+S3RE_CODE_CONSTANT std::uint32_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
+S3RE_CODE_CONSTANT std::uint32_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy_free
+S3RE_CODE_CONSTANT std::uint32_t kStringAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);  // std::string::assign(s, pos, n)
+S3RE_CODE_CONSTANT std::uint32_t kStringGrow = S3RE_CODE(0x00401f80, String_Grow);         // std::string::_Grow(n, trim)
+S3RE_CODE_CONSTANT std::uint32_t kStringSplit = S3RE_CODE(0x004020a0, String_Split);        // std::string::_Split
+S3RE_CODE_CONSTANT std::uint32_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);         // std::string::_Tidy(built)
+S3RE_CODE_CONSTANT std::uint32_t kStringAssignChars = S3RE_CODE(0x004021c0, String_AssignChars);  // std::string::assign(const char*, n)
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint32_t kMemmove = 0x0061e860;
-constexpr std::uint32_t kLobbyInit = 0x005ebfb0;          // Lobby::Init_5ebfb0
-constexpr std::uint32_t kLobbyValue68 = 0x00413b60;       // GameConfig::LobbyValue68
-constexpr std::uint32_t kGetLobbyPair = 0x00413b80;       // GameConfig::GetLobbyPair148(a, b)
-constexpr std::uint32_t kAddColumn = 0x00423ab0;          // CListView::AddColumn(a, width, b, c)
-constexpr std::uint32_t kAddColumnText = 0x00423d30;      // CListView::AddColumnWithTextId(id, a, width, b, c)
-constexpr std::uint32_t kColumnTooltip = 0x00423fe0;      // CListView::SetColumnTooltip(column, id)
-constexpr std::uint32_t kAddLine = 0x004240f0;            // CListView::AddLine(height, a)
-constexpr std::uint32_t kSetCellText = 0x004245c0;        // CListView::SetCellText(row, column, &text)
-constexpr std::uint32_t kCellText = 0x00424f10;           // CListView::GetCellStaticText(row, column)
-constexpr std::uint32_t kSetFormat = 0x0041ca50;          // CStaticText::SetFormat
-constexpr std::uint32_t kSetFontType = 0x0041ca60;        // CStaticText::SetFontType
-constexpr std::uint32_t kSetTooltip = 0x00418330;         // CControl::SetTooltipTextId
-constexpr std::uint32_t kSetStringMember = 0x004181f0;    // SetStringMember10_4181f0(&text)
-constexpr std::uint32_t kSetMaxLength = 0x00418e50;       // CEditControl::SetMaxLength
-constexpr std::uint32_t kSetMaxLines = 0x00420d40;        // CTextView::SetMaxLines
-constexpr std::uint32_t kSetChecked = 0x0041aa20;         // CButton::SetChecked(bool)
-constexpr std::uint32_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
-constexpr std::uint32_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
-constexpr std::uint32_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
-constexpr std::uint32_t kSetOptionMask = 0x00457030;      // CLobbyManager::SetOptionMask
-constexpr std::uint32_t kFinish = 0x004489d0;             // Lobby_sub_4489d0
+S3RE_CODE_CONSTANT std::uint32_t kLobbyInit = S3RE_CODE(0x005ebfb0, Lobby_Init_5ebfb0);          // Lobby::Init_5ebfb0
+S3RE_CODE_CONSTANT std::uint32_t kLobbyValue68 = S3RE_CODE(0x00413b60, GameConfig_LobbyValue68);       // GameConfig::LobbyValue68
+S3RE_CODE_CONSTANT std::uint32_t kGetLobbyPair = S3RE_CODE(0x00413b80, GameConfig_GetLobbyPair148);       // GameConfig::GetLobbyPair148(a, b)
+S3RE_CODE_CONSTANT std::uint32_t kAddColumn = S3RE_CODE(0x00423ab0, CListView_AddColumn);          // CListView::AddColumn(a, width, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kAddColumnText = S3RE_CODE(0x00423d30, CListView_AddColumnWithTextId);      // CListView::AddColumnWithTextId(id, a, width, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kColumnTooltip = S3RE_CODE(0x00423fe0, CListView_SetColumnTooltip);      // CListView::SetColumnTooltip(column, id)
+S3RE_CODE_CONSTANT std::uint32_t kAddLine = S3RE_CODE(0x004240f0, CListView_AddLine);            // CListView::AddLine(height, a)
+S3RE_CODE_CONSTANT std::uint32_t kSetCellText = S3RE_CODE(0x004245c0, CListView_SetCellText);        // CListView::SetCellText(row, column, &text)
+S3RE_CODE_CONSTANT std::uint32_t kCellText = S3RE_CODE(0x00424f10, CListView_GetCellStaticText);           // CListView::GetCellStaticText(row, column)
+S3RE_CODE_CONSTANT std::uint32_t kSetFormat = S3RE_CODE(0x0041ca50, CStaticText_SetFormat);          // CStaticText::SetFormat
+S3RE_CODE_CONSTANT std::uint32_t kSetFontType = S3RE_CODE(0x0041ca60, CStaticText_SetFontType);        // CStaticText::SetFontType
+S3RE_CODE_CONSTANT std::uint32_t kSetTooltip = S3RE_CODE(0x00418330, CControl_SetTooltipTextId);         // CControl::SetTooltipTextId
+S3RE_CODE_CONSTANT std::uint32_t kSetStringMember = S3RE_CODE(0x004181f0, SetStringMember10_4181f0);    // SetStringMember10_4181f0(&text)
+S3RE_CODE_CONSTANT std::uint32_t kSetMaxLength = S3RE_CODE(0x00418e50, CEditControl_SetMaxLength);       // CEditControl::SetMaxLength
+S3RE_CODE_CONSTANT std::uint32_t kSetMaxLines = S3RE_CODE(0x00420d40, CTextView_SetMaxLines);        // CTextView::SetMaxLines
+S3RE_CODE_CONSTANT std::uint32_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);         // CButton::SetChecked(bool)
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);            // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);      // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);        // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uint32_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);      // CLobbyManager::SetOptionMask
+S3RE_CODE_CONSTANT std::uint32_t kFinish = S3RE_CODE(0x004489d0, CLobbyDialog_LoadBanner);             // Lobby_sub_4489d0
 
 constexpr std::int32_t kElementVbPtr = 0x4;
 constexpr std::int32_t kGroupPart = 0x38;
@@ -570,14 +570,14 @@ const std::uint32_t kFunctorB = vtables::kCLobbyDialog_functor2;
 const std::uint32_t kFunctorC = vtables::kCLobbyDialog_functor2b;
 
 const FunctorSpec kFunctors[] = {
-    {0x5ea8, kFunctorA, 0x4465e0}, {0x5ec0, kFunctorA, 0x4424a0}, {0x5ed8, kFunctorA, 0x4427c0},
-    {0x5ef0, kFunctorA, 0x4427e0}, {0x5f08, kFunctorA, 0x442fb0}, {0x5f20, kFunctorA, 0x443340},
-    {0x5f38, kFunctorA, 0x443de0}, {0x5f50, kFunctorA, 0x445f90}, {0x5f68, kFunctorB, 0x442a30},
-    {0x5f80, kFunctorB, 0x442c90}, {0x5f98, kFunctorB, 0x4435f0}, {0x5fb0, kFunctorC, 0x4449a0},
-    {0x5fc8, kFunctorB, 0x4440d0}, {0x5fe0, kFunctorB, 0x4447a0}, {0x5ff8, kFunctorB, 0x445d30},
-    {0x6010, kFunctorA, 0x444b40}, {0x6028, kFunctorA, 0x444f50}, {0x6040, kFunctorA, 0x445700},
-    {0x6058, kFunctorA, 0x443d10}, {0x6070, kFunctorA, 0x445bf0}, {0x6088, kFunctorA, 0x4453d0},
-    {0x60a0, kFunctorA, 0x446270},
+    {0x5ea8, kFunctorA, S3RE_CODE(0x004465e0, CLobbyDialog_OnIdle)}, {0x5ec0, kFunctorA, S3RE_CODE(0x004424a0, LobbyDialog_OnZoneButton)}, {0x5ed8, kFunctorA, S3RE_CODE(0x004427c0, CLobbyDialog_OnExitButton)},
+    {0x5ef0, kFunctorA, S3RE_CODE(0x004427e0, LobbyDialog_OnLeaveButton)}, {0x5f08, kFunctorA, S3RE_CODE(0x00442fb0, LobbyDialog_CreateGroup)}, {0x5f20, kFunctorA, S3RE_CODE(0x00443340, LobbyDialog_ShowLobbyMessage)},
+    {0x5f38, kFunctorA, S3RE_CODE(0x00443de0, CLobbyDialog_OnSendChat)}, {0x5f50, kFunctorA, S3RE_CODE(0x00445f90, CLobbyDialog_OnMoveSelectionButton)}, {0x5f68, kFunctorB, S3RE_CODE(0x00442a30, CLobbyDialog_OnRoomListCell)},
+    {0x5f80, kFunctorB, S3RE_CODE(0x00442c90, LobbyDialog_JoinGroupAt)}, {0x5f98, kFunctorB, S3RE_CODE(0x004435f0, CLobbyDialog_OnJoinGame)}, {0x5fb0, kFunctorC, S3RE_CODE(0x004449a0, CLobbyDialog_OnChatPlayerSelection)},
+    {0x5fc8, kFunctorB, S3RE_CODE(0x004440d0, CLobbyDialog_OnChatPlayerCell)}, {0x5fe0, kFunctorB, S3RE_CODE(0x004447a0, CLobbyDialog_OnChatPlayerSelected)}, {0x5ff8, kFunctorB, S3RE_CODE(0x00445d30, CLobbyDialog_OnGroupListCell)},
+    {0x6010, kFunctorA, S3RE_CODE(0x00444b40, LobbyDialog_OnOptionBox)}, {0x6028, kFunctorA, S3RE_CODE(0x00444f50, CLobbyDialog_OnPrivateChatButton)}, {0x6040, kFunctorA, S3RE_CODE(0x00445700, CLobbyDialog_OnPrivateChatSend)},
+    {0x6058, kFunctorA, S3RE_CODE(0x00443d10, CLobbyDialog_OnEditActivated)}, {0x6070, kFunctorA, S3RE_CODE(0x00445bf0, CLobbyDialog_OnClosePrivateChat)}, {0x6088, kFunctorA, S3RE_CODE(0x004453d0, CLobbyDialog_OnPrivateChatInvite)},
+    {0x60a0, kFunctorA, S3RE_CODE(0x00446270, CLobbyDialog_OnChatCommandButton)},
 };
 
 // A button's action (or a list's handler): the functor's address.
@@ -895,6 +895,7 @@ using LobbyConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* 
 S3RE_HOOK(0x0043e800, CLobbyDialog_Construct, LobbyConstructFn, Original_CLobbyDialog_Construct,
           CLobbyDialog_Construct);
 
+#if S3RE_WITH_TESTS
 // ---- tests (game/ui/member_test_kit.h's recording stubs on a buffer of
 // our own: the object is 0x60c0 bytes). The string functions run for real
 // on a bump heap (operator new / delete replaced); the controls' string
@@ -1181,5 +1182,6 @@ S3RE_TEST(LobbyDialogConstruct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareConstruct(probe, &WrongConstruct, 50) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

@@ -191,6 +191,7 @@ S3RE_HOOK(0x004df7d0, CGameData_SetBuildingFlag08, BuildingFn,
 S3RE_HOOK(0x004df850, CGameData_SetBuildingFlag10, BuildingFn,
           Original_CGameData_SetBuildingFlag10, CGameData_SetBuildingFlag10);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -325,5 +326,6 @@ S3RE_TEST(CGameData_SetBuildingFlag08_ComparisonDetectsWrongImplementation) {
 S3RE_TEST(CGameData_SetBuildingFlag10_MatchesOriginal) {
     CompareBuildingFlag(ctx, Original_CGameData_SetBuildingFlag10, &CGameData_SetBuildingFlag10, 20000);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

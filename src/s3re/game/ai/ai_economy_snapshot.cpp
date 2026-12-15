@@ -193,6 +193,7 @@ std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* /*
     return 0;  // EAX: not used by the caller (0x567890)
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -361,5 +362,6 @@ S3RE_TEST(AiEconomySnapshot_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

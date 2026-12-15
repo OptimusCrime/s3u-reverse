@@ -32,7 +32,7 @@ void HostCrt_Free();
 namespace {
 
 constexpr std::uintptr_t kNhMalloc = 0x00621796;
-constexpr std::uintptr_t kFree = 0x00621b7e;
+S3RE_CODE_CONSTANT std::uintptr_t kFree = S3RE_CODE(0x00621b7e, HostCrt_Free);
 
 // free's address for the naked thunk (constant-initialized data).
 std::uintptr_t g_freeTarget = kFree;
@@ -80,6 +80,7 @@ __declspec(naked) void Crt_OperatorDelete() {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random sizes (0, small, the small-block heap's limit, large, above
 // 0xffffffe0: null without calling the handler); each block from one
@@ -166,5 +167,6 @@ S3RE_TEST(CrtHeap_ComparisonDetectsWrongImplementation) {
     CompareHeap(probe2, &Crt_OperatorNew, &Crt_Malloc, &WrongCrtDelete);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

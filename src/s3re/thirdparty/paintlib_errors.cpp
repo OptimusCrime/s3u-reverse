@@ -112,6 +112,7 @@ void __cdecl CPNGDecoder_PngError(void*, const char* message) {
 
 S3RE_HOOK(0x005a4970, CPNGDecoder_PngError, PngErrorFn, Original_CPNGDecoder_PngError, CPNGDecoder_PngError);
 
+#if S3RE_WITH_TESTS
 // Tests: random codes and texts (up to 200 characters, with '%' signs that
 // the trace's fprintf reads as conversions: only "%%"), trace level below or
 // at / above 0, trace file null or a temporary file (removed afterwards).
@@ -264,5 +265,6 @@ S3RE_TEST(PaintlibRaiseError_ComparisonDetectsWrongImplementation) {
     CompareRaise(probe2, &OriginalPngErrorAdapter, &WrongPngErrorAdapter, 50);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

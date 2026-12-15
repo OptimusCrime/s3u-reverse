@@ -74,7 +74,7 @@ constexpr std::uintptr_t kSetDword2C = 0x004120c0;      // GameConfig::SetDword2
 constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;   // ostream::operator<<(const char*) (MSVCIRT)
 constexpr std::uintptr_t kStreamPut = 0x0061c4f0;       // ostream::put(char) (MSVCIRT)
 constexpr std::uintptr_t kApplyManipulator = 0x004063f0;  // ostream_ApplyManipulator (ours)
-constexpr std::uintptr_t kFlushManipulator = 0x00406410;  // flush(ostream&)
+S3RE_CODE_CONSTANT std::uintptr_t kFlushManipulator = S3RE_CODE(0x00406410, ostream_Flush);  // flush(ostream&)
 constexpr std::uintptr_t kExit = 0x0061f097;            // exit (CRT)
 constexpr std::uintptr_t kConstructEmpty = 0x00407880;  // string(alloc) (ours)
 constexpr std::uintptr_t kConstructText = 0x00407a50;   // string(const char*, alloc) (ours)
@@ -185,6 +185,7 @@ using ParseFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 S3RE_HOOK(0x00405e50, CConsoleThread_ParseCommandLine, ParseFn, Original_CConsoleThread_ParseCommandLine,
           CConsoleThread_ParseCommandLine);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the thread in the scene with a command line of
 // random options (and near misses, junk, or none) but -help: exit does not
@@ -327,5 +328,6 @@ S3RE_TEST(ConsoleCommandLine_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongParse, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

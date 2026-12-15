@@ -68,7 +68,7 @@ constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock
 constexpr std::uintptr_t kMoveSelection = 0x00457330;   // CLobbyManager::MoveSelection
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kThrowAssert = 0x006119b0;     // Win32::ThrowAssertmentFailed
 
 constexpr std::size_t kDrawThread = 0xc0;
@@ -139,6 +139,7 @@ std::uint32_t __fastcall CLobbyDialog_OnMoveSelectionButton(std::uintptr_t self,
     return ShowCantMove(self, static_cast<std::uint8_t>(sender));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in a buffer
 // of its own (compared too), the three buttons' vbptrs leading to scene
@@ -256,5 +257,6 @@ S3RE_TEST(LobbyMoveSelectionButton_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOnMoveSelection, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

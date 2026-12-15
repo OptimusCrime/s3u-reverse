@@ -128,46 +128,46 @@ using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uintptr_t kElementConstruct = 0x00415610;     // CScreenElement::CScreenElement()
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;       // CScreenElement::~CScreenElement
+S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);       // CScreenElement::~CScreenElement
 constexpr std::uintptr_t kDialogConstruct = 0x00427850;      // CDialog::CDialog(rect, background, mostDerived)
-constexpr std::uintptr_t kDialogDestroy = 0x0042a0a0;        // CDialog::~CDialog
+S3RE_CODE_CONSTANT std::uintptr_t kDialogDestroy = S3RE_CODE(0x0042a0a0, CDialog_Destroy);        // CDialog::~CDialog
 constexpr std::uintptr_t kGuiImage = 0x005fac70;             // CGraphicsData::GuiImagePointer(out, id)
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;          // CGraphicsData::TextAddress(id, variant)
 constexpr std::uintptr_t kScaleBy4 = 0x0044c450;             // Lobby_ScaleBy4(out, l, t, r, b)
 constexpr std::uintptr_t kTextIdButton = 0x0041b640;         // CTextButton::CTextButton (text id)
 constexpr std::uintptr_t kTextButton = 0x0041b470;           // CTextButton::CTextButton (string)
-constexpr std::uintptr_t kButtonDestroy = 0x00439520;        // ~CTextButton
+S3RE_CODE_CONSTANT std::uintptr_t kButtonDestroy = S3RE_CODE(0x00439520, CompleteDestructor_439520);        // ~CTextButton
 constexpr std::uintptr_t kStaticTextConstruct = 0x0041c3e0;  // CStaticText::CStaticText (string)
-constexpr std::uintptr_t kStaticTextDestroy = 0x0041c580;    // ~CStaticText
+S3RE_CODE_CONSTANT std::uintptr_t kStaticTextDestroy = S3RE_CODE(0x0041c580, CStaticText_Destroy);    // ~CStaticText
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;        // CStaticText::SetText (string by value)
 constexpr std::uintptr_t kButtonSetText = 0x0041b810;        // CTextButton::SetText(const string*)
-constexpr std::uintptr_t kSetChecked = 0x0041aa20;           // CButton::SetChecked
+S3RE_CODE_CONSTANT std::uintptr_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);           // CButton::SetChecked
 constexpr std::uintptr_t kSetGfxFile = 0x0041acb0;           // CImageButton::SetGfxFile
 constexpr std::uintptr_t kSetImages = 0x0041acc0;            // CImageButton::SetImages
 constexpr std::uintptr_t kSetStyle = 0x0041b960;             // CTextButton::SetStyle
 constexpr std::uintptr_t kAddChild = 0x00416f10;             // CScreenGroup::AddChild
 constexpr std::uintptr_t kShowChild = 0x00417090;            // CScreenGroup::ShowChild(show, element)
 constexpr std::uintptr_t kSetCancelButton = 0x00427930;      // CDialog::SetCancelButton
-constexpr std::uintptr_t kConfigByte189 = 0x00414030;        // GetMemberByte189 (on g_config)
-constexpr std::uintptr_t kConfigDword28 = 0x004120a0;        // GameConfig::Dword28
-constexpr std::uintptr_t kHasMissionCD = 0x00413bc0;        // GameConfig::HasMissionCD
-constexpr std::uintptr_t kHasAmazons = 0x00413bd0;    // GameConfig::HasAmazons
-constexpr std::uintptr_t kGfxGroup61 = 0x00413be0;           // GameConfig::GfxGroup61
-constexpr std::uintptr_t kConfigByte15A = 0x00414020;        // GameConfig::Byte15A
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;        // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;       // std::string::_Tidy(true)
+S3RE_CODE_CONSTANT std::uintptr_t kConfigByte189 = S3RE_CODE(0x00414030, GetMemberByte189);        // GetMemberByte189 (on g_config)
+S3RE_CODE_CONSTANT std::uintptr_t kConfigDword28 = S3RE_CODE(0x004120a0, GameConfig_Dword28);        // GameConfig::Dword28
+S3RE_CODE_CONSTANT std::uintptr_t kHasMissionCD = S3RE_CODE(0x00413bc0, GameConfig_HasMissionCD);        // GameConfig::HasMissionCD
+S3RE_CODE_CONSTANT std::uintptr_t kHasAmazons = S3RE_CODE(0x00413bd0, GameConfig_HasAmazons);    // GameConfig::HasAmazons
+S3RE_CODE_CONSTANT std::uintptr_t kGfxGroup61 = S3RE_CODE(0x00413be0, GameConfig_GfxGroup61);           // GameConfig::GfxGroup61
+S3RE_CODE_CONSTANT std::uintptr_t kConfigByte15A = S3RE_CODE(0x00414020, GameConfig_Byte15A);        // GameConfig::Byte15A
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);        // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy(true)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;              // the CRT's sprintf
 
 // The handlers of the member functors.
-constexpr std::uint32_t kOnTutorial = 0x004753c0;
-constexpr std::uint32_t kOnCampaign = 0x00475a20;
-constexpr std::uint32_t kOnOption = 0x00475640;
-constexpr std::uint32_t kOnHelp = 0x004763c0;
-constexpr std::uint32_t kOnCredits = 0x00476770;
-constexpr std::uint32_t kOnSinglePlayer = 0x00475e40;
-constexpr std::uint32_t kOnLan = 0x00475e70;
-constexpr std::uint32_t kOn4760b0 = 0x004760b0;
-constexpr std::uint32_t kNoOp = 0x00582530;  // NoOp_ret4
+S3RE_CODE_CONSTANT std::uint32_t kOnTutorial = S3RE_CODE(0x004753c0, MainMenu_OnTutorialButton);
+S3RE_CODE_CONSTANT std::uint32_t kOnCampaign = S3RE_CODE(0x00475a20, MainMenu_OnCampaignButton);
+S3RE_CODE_CONSTANT std::uint32_t kOnOption = S3RE_CODE(0x00475640, MainMenu_OnOptionButton);
+S3RE_CODE_CONSTANT std::uint32_t kOnHelp = S3RE_CODE(0x004763c0, MainMenu_OnHelpButton);
+S3RE_CODE_CONSTANT std::uint32_t kOnCredits = S3RE_CODE(0x00476770, MainMenu_OnCredits);
+S3RE_CODE_CONSTANT std::uint32_t kOnSinglePlayer = S3RE_CODE(0x00475e40, MainMenu_OnSinglePlayerButton);
+S3RE_CODE_CONSTANT std::uint32_t kOnLan = S3RE_CODE(0x00475e70, MainMenu_OnLanButton);
+S3RE_CODE_CONSTANT std::uint32_t kOn4760b0 = S3RE_CODE(0x004760b0, MainMenu_OnInternetButton);
+S3RE_CODE_CONSTANT std::uint32_t kNoOp = S3RE_CODE(0x00582530, NoOp_ret4);  // NoOp_ret4
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
@@ -239,7 +239,7 @@ struct FrameUnwind {
 
 // funcinfo 0x676aa8. In states 39 and 40 (the version string) the temporaries
 // are `copy` (esp+0x38) and `chars` (esp+0x14), in that order.
-constexpr FrameUnwind kUnwindMap[] = {
+S3RE_CODE_CONSTANT FrameUnwind kUnwindMap[] = {
     {-1, kObject, kElementDestroy, kElement},              // 0 (with the base flag)
     {0, kObject, kDialogDestroy, kDialogEnd},              // 1
     {1, kObject, kButtonDestroy, kTutorialButton},         // 2
@@ -563,6 +563,7 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene, every callee a recording stub (strings recorded by contents, the
@@ -708,5 +709,6 @@ S3RE_TEST(MainMenuConstruct_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

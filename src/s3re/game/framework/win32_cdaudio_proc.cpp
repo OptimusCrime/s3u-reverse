@@ -151,6 +151,7 @@ using WindowProcFn = std::uint32_t(__stdcall*)(std::uint32_t hwnd, std::uint32_t
 S3RE_HOOK(0x00615bd0, Win32_CCDAudio_CallbackWindowProc, WindowProcFn, Original_Win32_CCDAudio_CallbackWindowProc,
           Win32_CCDAudio_CallbackWindowProc);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the dictionary members, DoPlay / DoStop / GetTrackCount and the
 // two imports are recording stubs; find / base_insert return a fake node
@@ -336,5 +337,6 @@ S3RE_TEST(CDAudioWindowProc_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareWindowProc(probe, &WrongCallbackWindowProc, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

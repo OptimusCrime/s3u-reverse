@@ -863,6 +863,7 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(void* self, void* /*e
     return CallSlot(player->agents[AsNote(self)->handler], agent_slot::kExecute, Address(self));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1841,5 +1842,6 @@ S3RE_TEST(AiNoteTree_ComparisonDetectsWrongImplementation) {
     probe([](NoteTreeFunctions& f) { f.startBest = &WrongStartBestBuilding; });
     probe([](NoteTreeFunctions& f) { f.addNote = &WrongAddNote; });
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

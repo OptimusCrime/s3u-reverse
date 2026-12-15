@@ -162,6 +162,7 @@ std::uint32_t __fastcall CNetSession_SendAliveToPlayers(std::uintptr_t self, voi
     return S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&ids, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the session at kThis in a random
 // buffer; the ids fetched (a block of 0..10 ids in the buffer, some equal
@@ -301,5 +302,6 @@ S3RE_TEST(NetSessionSendAlive_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongSendAlive, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

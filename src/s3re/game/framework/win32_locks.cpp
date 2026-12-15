@@ -74,6 +74,7 @@ std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void* /*edx*/) {
     return S3RE_CALL_AS(kLeave, Win32_CCriticalSection_Leave, MemberFn)(static_cast<CLock*>(self)->section, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the two imports point at fakes that log the section and return a
 // value made from it; the original and ours run on copies of a lock.
@@ -184,5 +185,6 @@ S3RE_TEST(Win32Locks_ComparisonDetectsWrongImplementation) {
                  200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -181,6 +181,7 @@ std::uint32_t __fastcall CNetThread_SendToPlayerMask(std::uint32_t self, void*, 
     return DestroyIntVector(ids);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -298,5 +299,6 @@ S3RE_TEST(NetSendToPlayerMask_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareAll(probe, &WrongSize, 1500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

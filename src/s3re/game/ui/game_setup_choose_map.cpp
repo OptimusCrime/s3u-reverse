@@ -411,6 +411,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(std::uintptr_t self, void*
     return CallThis(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene (its element through a vbptr, the graphics object, the folder
@@ -586,5 +587,6 @@ S3RE_TEST(GameSetupOnChooseMap_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnChooseMap, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

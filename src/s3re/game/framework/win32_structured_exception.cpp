@@ -138,8 +138,8 @@ constexpr std::uintptr_t kStrstreambufStr = 0x0061d7dd;      // strstreambuf::st
 constexpr std::uintptr_t kOstrstreamDestroy = 0x0061db5c;    // ostrstream::~ostrstream
 constexpr std::uintptr_t kIosDestroy = 0x0061cb9e;           // ios::~ios
 constexpr std::uintptr_t kMtLock = 0x0061d1b5;               // _mtlock (cdecl)
-constexpr std::uintptr_t kIosLock = 0x00411490;              // ios::lock, an out-of-line cdecl copy
-constexpr std::uintptr_t kIosUnlock = 0x004114b0;            // ios::unlock, the same
+S3RE_CODE_CONSTANT std::uintptr_t kIosLock = S3RE_CODE(0x00411490, Ios_Lock);              // ios::lock, an out-of-line cdecl copy
+S3RE_CODE_CONSTANT std::uintptr_t kIosUnlock = S3RE_CODE(0x004114b0, Ios_Unlock);            // ios::unlock, the same
 
 constexpr std::uint32_t kBufferSize = 0x4000;  // Describe's stack buffer
 constexpr std::uint32_t kModeOut = 2;          // ios::out
@@ -453,6 +453,7 @@ void* __fastcall CTrace_CopyConstruct(void* self, void* /*edx*/, const void* /*o
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -893,5 +894,6 @@ S3RE_TEST(Win32StructuredException_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CompareTrivialCopies(probe, &WrongObjectCopy, &CTrace_CopyConstruct, 20) > 0);
     S3RE_EXPECT(CompareOstrstreamDtor(probe, &WrongOstrstreamDestructor, 20) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

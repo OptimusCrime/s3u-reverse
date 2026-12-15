@@ -308,11 +308,11 @@ using lobby_frames::Cleanups;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kChatVectorBase = 0x0044ce90;     // WCVectorBase<CChatMessage>(capacity, grow)
-constexpr std::uintptr_t kChatVectorDestroy = 0x0044cbe0;  // ~WCValOrderedVector<CChatMessage>
+S3RE_CODE_CONSTANT std::uintptr_t kChatVectorDestroy = S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0);  // ~WCValOrderedVector<CChatMessage>
 constexpr std::uintptr_t kChatVectorResize = 0x0044e4c0;   // WCValVector<CChatMessage>::resize
 constexpr std::uintptr_t kChatVectorAssign = 0x0044e480;   // WCValVector<CChatMessage>::operator=
 constexpr std::uintptr_t kChatBareDestroy = 0x0044dd10;    // ~WCBareVectorBase<CChatMessage>
-constexpr std::uintptr_t kChatSkipDestroy = 0x00423a10;    // ~WCSkipNonTempBase (the bare base's unwind funclet)
+S3RE_CODE_CONSTANT std::uintptr_t kChatSkipDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);    // ~WCSkipNonTempBase (the bare base's unwind funclet)
 constexpr std::uintptr_t kChatIndexCheck = 0x0044ddb0;     // base_index_check
 constexpr std::uintptr_t kChatIndex = 0x005415b0;          // WCValOrderedVector<CChatMessage>::index
 constexpr std::uintptr_t kTakeChatMessages = 0x00454170;   // CLobbyManager::TakeChatMessages (hidden result)
@@ -321,7 +321,7 @@ constexpr std::uintptr_t kMessageText = 0x005da3b0;        // CPlayer::GetName (
 constexpr std::uintptr_t kConcatLeft = 0x005418a0;         // std::wstring::concat_wcs_left (cdecl)
 constexpr std::uintptr_t kErrorHook = 0x0059f200;          // the Watcom containers' (empty) error hook
 constexpr std::uintptr_t kIsLoggedIn = 0x005dd3a0;         // LobbyClient::CLobbyClient::IsLoggedIn (AL)
-constexpr std::uintptr_t kWideDestroy = 0x00409a50;        // ~wstring
+S3RE_CODE_CONSTANT std::uintptr_t kWideDestroy = S3RE_CODE(0x00409a50, WString_Destroy);        // ~wstring
 constexpr std::uint32_t kChatCapacity = 10;
 constexpr std::uint32_t kChatGrow = 5;
 constexpr std::uint32_t kChatMessageBytes = 0x20;
@@ -418,7 +418,7 @@ void PollChat(Cleanups& c, CLogicThread* self) {
 
 // --- SendGameStatusToLobby -------------------------------------------------
 
-constexpr std::uintptr_t kStatusVectorDestroy = 0x00541690;  // ~WCValSortedVector<CGamePlayerStatus>
+S3RE_CODE_CONSTANT std::uintptr_t kStatusVectorDestroy = S3RE_CODE(0x00541690, VectorDestructor_541690);  // ~WCValSortedVector<CGamePlayerStatus>
 constexpr std::uintptr_t kStatusInsertAt = 0x005419f0;       // WCValSortedVector<CGamePlayerStatus>::insertAt
 constexpr std::uintptr_t kClearPlayerStatus = 0x005ec1e0;    // Lobby::ZeroSixDwords (the record)
 constexpr std::uintptr_t kPlayerSetup = 0x004351e0;          // GameSettings::PlayerSetup (player)
@@ -793,6 +793,7 @@ void __fastcall CLogicThread_SendGameStatusToLobby(CLogicThread* self, void*, st
     lobby_frames::Guarded(c, [&] { SendStatus(c, self, static_cast<std::uint8_t>(force)); });
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1320,5 +1321,6 @@ S3RE_TEST(LogicLobbyStatus_ComparisonDetectsWrongImplementation) {
     CompareStatus(probe, &WrongStatus, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

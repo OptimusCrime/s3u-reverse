@@ -306,6 +306,7 @@ using OnCampaignButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*
 S3RE_HOOK(0x00475a20, MainMenu_OnCampaignButton, OnCampaignButtonFn, Original_MainMenu_OnCampaignButton,
           MainMenu_OnCampaignButton);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the menu in the scene with the four vbptrs (to
 // tables in the scene); the sender one of the three buttons' elements or
@@ -431,5 +432,6 @@ S3RE_TEST(MainMenuCampaign_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnCampaignButton, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

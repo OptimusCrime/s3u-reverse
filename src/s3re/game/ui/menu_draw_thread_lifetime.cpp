@@ -267,6 +267,7 @@ S3RE_HOOK(0x00492f50, MenusDrawThread_Construct, ConstructFn, Original_MenusDraw
           MenusDrawThread_Construct);
 S3RE_HOOK(0x00493140, MenusDrawThread_Destroy, Member0, Original_MenusDrawThread_Destroy, MenusDrawThread_Destroy);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the thread object at kObject in a
 // random buffer, its vbptr (+0x58) leading to a vbtable with displacement
@@ -417,5 +418,6 @@ S3RE_TEST(MenusDrawThreadLifetime_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

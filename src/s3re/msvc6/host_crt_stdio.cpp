@@ -470,6 +470,7 @@ S3RE_HOST_CRT(0x0062839f, _filbuf, HostCrt_Filbuf);
 S3RE_HOST_CRT(0x0062c1af, _ungetc_lk, HostCrt_UngetcLocked);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the original stdio (with the injected build's original C runtime)
 // and the host versions on the same files in a temporary folder. The FILE
@@ -850,5 +851,6 @@ S3RE_TEST(HostCrtStdio_ComparisonDetectsWrongImplementation) {
     CompareStringFiles(probe3, wrongString);
     S3RE_EXPECT(probe3.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

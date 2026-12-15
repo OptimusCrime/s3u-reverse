@@ -313,6 +313,7 @@ using OnTutorialButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*
 S3RE_HOOK(0x004753c0, MainMenu_OnTutorialButton, OnTutorialButtonFn, Original_MainMenu_OnTutorialButton,
           MainMenu_OnTutorialButton);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the menu in the scene (vbptr +4 to a table in the
 // scene). Recording stubs (test/callee_stub.h) for every callee but the
@@ -420,5 +421,6 @@ S3RE_TEST(MainMenuTutorial_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnTutorialButton, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

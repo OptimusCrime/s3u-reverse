@@ -53,20 +53,20 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kBeginNetOperation = 0x00468270;  // CMenuSharedData::BeginNetOperation
-constexpr std::uintptr_t kEndNetOperation = 0x004682a0;    // CMenuSharedData::EndNetOperation
-constexpr std::uintptr_t kRefreshShortcuts = 0x00460120;   // Menus::CNetThread::RefreshConnectionShortcuts
-constexpr std::uintptr_t kSessionCall = 0x00470160;        // Net_CallSession5bb910
+S3RE_CODE_CONSTANT std::uintptr_t kBeginNetOperation = S3RE_CODE(0x00468270, CMenuSharedData_BeginNetOperation);  // CMenuSharedData::BeginNetOperation
+S3RE_CODE_CONSTANT std::uintptr_t kEndNetOperation = S3RE_CODE(0x004682a0, CMenuSharedData_EndNetOperation);    // CMenuSharedData::EndNetOperation
+S3RE_CODE_CONSTANT std::uintptr_t kRefreshShortcuts = S3RE_CODE(0x00460120, MenuCNetThread_RefreshConnectionShortcuts);   // Menus::CNetThread::RefreshConnectionShortcuts
+S3RE_CODE_CONSTANT std::uintptr_t kSessionCall = S3RE_CODE(0x00470160, Net_CallSession5bb910);        // Net_CallSession5bb910
 constexpr std::uintptr_t kCreateLocalPlayer = 0x00470250;  // CNetSession::CreateLocalPlayer
-constexpr std::uintptr_t kNewLink = 0x00463b50;            // WCPtrListBase::base_new_link
-constexpr std::uintptr_t kListInsert = 0x0060b430;         // WCIsvList::insert
-constexpr std::uintptr_t kEmptyHook = 0x0059f200;          // NoOp
-constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
-constexpr std::uintptr_t kIsHost = 0x004318a0;             // GameSettings::IsHost
-constexpr std::uintptr_t kSessionsResize = 0x00463510;     // WCBareVectorBase<CRunningSession>::resize
-constexpr std::uintptr_t kStringTidy = 0x00402170;         // std::string::_Tidy(built)
+S3RE_CODE_CONSTANT std::uintptr_t kNewLink = S3RE_CODE(0x00463b50, WCPtrListBase_NewLink);            // WCPtrListBase::base_new_link
+S3RE_CODE_CONSTANT std::uintptr_t kListInsert = S3RE_CODE(0x0060b430, WCIsvList_Insert);         // WCIsvList::insert
+S3RE_CODE_CONSTANT std::uintptr_t kEmptyHook = S3RE_CODE(0x0059f200, NoOp);          // NoOp
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);            // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);      // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);        // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kIsHost = S3RE_CODE(0x004318a0, GameSettings_IsHost);             // GameSettings::IsHost
+S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);     // WCBareVectorBase<CRunningSession>::resize
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);         // std::string::_Tidy(built)
 constexpr std::uintptr_t kStringAssignChars = 0x004021c0;  // std::string::assign(ptr, n)
 constexpr std::uintptr_t kStringSubstr = 0x004078a0;       // string(x, pos, n, allocator&)
 constexpr std::uintptr_t kStringAssign = 0x00401d60;       // std::string::assign(x, pos, n)
@@ -199,6 +199,7 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) 
     return Call1(kEndNetOperation, thread->shared, 0);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -288,5 +289,6 @@ S3RE_TEST(MenuNetThreadEnter_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareAll(probe, &WrongRequest, 2000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

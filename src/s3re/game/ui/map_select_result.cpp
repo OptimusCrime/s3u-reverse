@@ -163,6 +163,7 @@ using GetSelectedMapFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* e
 S3RE_HOOK(0x00481e90, MapSelectDialog_GetSelectedMap, GetSelectedMapFn, Original_MapSelectDialog_GetSelectedMap,
           MapSelectDialog_GetSelectedMap);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog at scene 0x100 (its strings random, the
 // name argument sometimes the member itself), the type 0..3, the flag
@@ -281,5 +282,6 @@ S3RE_TEST(MapSelectResult_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongGetSelectedMap, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

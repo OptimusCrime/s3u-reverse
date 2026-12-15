@@ -110,6 +110,7 @@ std::uint32_t PtrVector_At(PtrVector* self, std::int32_t index) {
     return *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(self->data) + 4u * i);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -273,5 +274,6 @@ S3RE_TEST(PtrVector_ComparisonDetectsWrongImplementation) {
     ComparePtrVector(probe, &CallWrong, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

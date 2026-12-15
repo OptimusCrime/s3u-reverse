@@ -101,6 +101,7 @@ std::uint32_t __fastcall CGameData_FinishInitialising(CGameData* world, void*) {
 S3RE_HOOK(0x004fce90, CGameData_FinishInitialising, WorldFn, Original_CGameData_FinishInitialising,
           CGameData_FinishInitialising);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -201,5 +202,6 @@ S3RE_TEST(CGameData_FinishInitialising_ComparisonDetectsWrongImplementation) {
     CompareFinishInitialising(probe, &WrongFinishInitialising, 10);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

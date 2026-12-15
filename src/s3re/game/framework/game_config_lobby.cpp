@@ -85,6 +85,7 @@ S3RE_HOOK(0x00412380, GameConfig_SetLobbyLogin, SetLoginFn, Original_GameConfig_
 S3RE_HOOK(0x004125c0, GameConfig_GetLobbyLogin, GetLoginFn, Original_GameConfig_GetLobbyLogin,
           GameConfig_GetLobbyLogin);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a configuration of random bytes whose strings (+4, +0x9c, +0xac)
 // and two outside strings get random texts, some of them sharing one buffer
@@ -287,5 +288,6 @@ S3RE_TEST(GameConfigLobby_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CompareLogin(probe, {&GameConfig_SetSerial, &WrongSetLobbyLogin, &GameConfig_GetLobbyLogin}, 1000) >
                 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

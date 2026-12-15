@@ -130,6 +130,7 @@ def main():
 
     bin_dir = build_dirs.bin_dir(args.build)
     launcher = os.path.join(bin_dir, "s3re_launcher.exe")
+    original_launcher, original_dir = build_dirs.launchers(args.build)[1]
     if not os.path.exists(launcher):
         print(f"launcher not found: {launcher} (build first)")
         return 2
@@ -150,15 +151,16 @@ def main():
             extra = extra + (["--fast"] if args.fast else [])
 
             def run(label=label, extra=extra):
-                return run_game(launcher, bin_dir, f"{size},{symmetry}", args.seed,
+                where = (original_launcher, original_dir) if "--original" in extra else (launcher, bin_dir)
+                return run_game(*where, f"{size},{symmetry}", args.seed,
                                 args.ticks, args.map, extra, label)
 
             if args.against_original and label == "original":
                 # The original's trace comes from the cache when it has it
                 # (tools/trace_cache.py; random maps have no input file).
                 key = trace_cache.make_key(
-                    "random-map", bin_dir, game_lock.game_dir(), None,
-                    game_command(launcher, f"{size},{symmetry}", args.seed, args.ticks,
+                    "random-map", original_dir, game_lock.game_dir(), None,
+                    game_command(original_launcher, f"{size},{symmetry}", args.seed, args.ticks,
                                  args.map, extra)[1:])
                 trace, cached, cache_ok = trace_cache.reference(args, key, args.ticks, run, work)
                 if not cache_ok:

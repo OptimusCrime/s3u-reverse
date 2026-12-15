@@ -615,6 +615,7 @@ void* __fastcall AI_SiteTree_begin(void* self, void* /*edx*/, std::uint32_t* out
     return out;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1148,5 +1149,6 @@ S3RE_TEST(AiHelpers25_ComparisonDetectsWrongImplementation) {
     CompareAi25(probe, wrong, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

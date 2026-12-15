@@ -359,6 +359,7 @@ std::uint32_t __cdecl png_get_PLTE(PngStruct* png, const PngInfo* info, void** p
     return kPngInfoPlte;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -559,5 +560,6 @@ S3RE_TEST(PngCore_ComparisonDetectsWrongImplementation) {
                 20000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

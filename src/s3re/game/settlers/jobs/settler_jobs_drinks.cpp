@@ -913,6 +913,7 @@ JobResult RunDrinkJobs(SettlerContext& ctx) {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (harness: settler_jobs_test.h)
 // ---------------------------------------------------------------------------
@@ -1206,5 +1207,6 @@ S3RE_TEST(CGameData_UpdateSettlers_Drinks_ComparisonDetectsWrongCursor) {
     testing::CompareUpdateSettlers(probe, &WrongFieldCursor, DrinkFamily(), 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::settler_jobs

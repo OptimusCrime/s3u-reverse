@@ -70,6 +70,7 @@ String* __fastcall LobbyClient_CGroup_GetAddressText(Group* self, void* /*edx*/,
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Test: a CGroup-sized buffer of random bytes whose entry address has an
 // empty host name (no lookup) and a random family/port/IPv4 address; the
@@ -158,5 +159,6 @@ S3RE_TEST(LobbyGroupAddressText_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongAddressText, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::lobby

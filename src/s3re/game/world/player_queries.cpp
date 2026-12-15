@@ -166,6 +166,7 @@ S3RE_HOOK(0x00507f10, CGameData_FindPlayerByField0C, FindPlayerFn,
 S3RE_HOOK(0x004ffd60, GoodAllowedForRace, RaceTypeFn, Original_GoodAllowedForRace,
           GoodAllowedForRace);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -333,5 +334,6 @@ S3RE_TEST(CGameData_LogPlayerLandResources_ComparisonDetectsWrongImplementation)
     CompareLandSurvey(probe, &WrongLogPlayerLandResources, 5);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -162,11 +162,11 @@ constexpr std::uintptr_t kSetCursor = 0x00497d20;        // Menus::CDrawThread::
 constexpr std::uintptr_t kListClear = 0x0041f1e0;        // CListBox::Clear
 constexpr std::uintptr_t kListAddItem = 0x0041f250;      // CListBox::AddItem(const String*, 0)
 constexpr std::uintptr_t kListScrollTo = 0x00420d60;     // CTextView::ScrollTo
-constexpr std::uintptr_t kFindFirst = 0x006210de;        // _findfirst
-constexpr std::uintptr_t kFindNext = 0x006211ab;         // _findnext
+S3RE_CODE_CONSTANT std::uintptr_t kFindFirst = S3RE_CODE(0x006210de, HostCrt_FindFirst);        // _findfirst
+S3RE_CODE_CONSTANT std::uintptr_t kFindNext = S3RE_CODE(0x006211ab, HostCrt_FindNext);         // _findnext
 constexpr std::uintptr_t kFindClose = 0x00621273;        // _findclose
-constexpr std::uintptr_t kLocaltime = 0x0061f547;        // localtime
-constexpr std::uintptr_t kStrftime = 0x0062082c;         // strftime
+S3RE_CODE_CONSTANT std::uintptr_t kLocaltime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // localtime
+S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);         // strftime
 
 constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kMapList = 0x4d8;
@@ -538,6 +538,7 @@ std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene (its two name vectors empty WCValOrderedVector<String>s, the
@@ -722,5 +723,6 @@ S3RE_TEST(MapSelectFillList_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongFillMapList, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -86,6 +86,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_Main(void* self, void* /*edx*
     return S3RE_CALL(kRunWithIdle, Win32_CMessageQueue_RunWithIdle)(VirtualBase(self, kMessageQueueBase), nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -170,5 +171,6 @@ S3RE_TEST(LobbyHelperThread_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CHelperThread_OnStart, &WrongOnStart, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

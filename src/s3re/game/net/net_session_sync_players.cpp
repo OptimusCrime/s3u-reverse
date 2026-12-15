@@ -294,6 +294,7 @@ std::uint32_t __fastcall CNetSession_SyncPlayerList(std::uintptr_t self, void*, 
                                                                       nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the session at kThis in a random
 // buffer. Real: the sorted vectors (constructor, find, insertAt, removeAt,
@@ -479,6 +480,7 @@ S3RE_TEST(NetSessionSyncPlayers_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongSync, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 
 }  // namespace s3re::game

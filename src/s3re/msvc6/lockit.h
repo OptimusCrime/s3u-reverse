@@ -23,8 +23,8 @@ namespace s3re::msvc6 {
 void* __fastcall HostCrt_LockitEnter(void* self, void* edx);
 void __fastcall HostCrt_LockitLeave(void* self, void* edx);
 
-inline constexpr std::uintptr_t kLockitEnter = 0x0061e6e3;  // std::_Lockit::_Lockit (thiscall)
-inline constexpr std::uintptr_t kLockitLeave = 0x0061e77f;  // std::_Lockit::~_Lockit (thiscall)
+inline S3RE_CODE_CONSTANT std::uintptr_t kLockitEnter = S3RE_CODE(0x0061e6e3, HostCrt_LockitEnter);  // std::_Lockit::_Lockit (thiscall)
+inline S3RE_CODE_CONSTANT std::uintptr_t kLockitLeave = S3RE_CODE(0x0061e77f, HostCrt_LockitLeave);  // std::_Lockit::~_Lockit (thiscall)
 
 // RAII like the original's local `_Lockit _Lk;`.
 class GameLockit {

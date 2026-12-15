@@ -162,6 +162,7 @@ std::uint32_t __fastcall LobbyPairVector_InsertAt2(VectorBase* self, void* /*edx
     return InsertPair(self, index, value, S3RE_CALL_AS(kPairBareResize2, LobbyPairVector_BareResize, ResizeFn));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a vector (random fields) with a block of 6 elements whose strings
 // are built with random texts and counts (no buffer, unshared, shared,
@@ -348,5 +349,6 @@ S3RE_TEST(ServerDataVectorInsert_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_ServerDataVector_InsertAt, &WrongInsert, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

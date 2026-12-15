@@ -312,6 +312,7 @@ std::uint32_t __fastcall CDrawThread_FetchDrawData(void* self, void* /*edx*/) {
     return kFetchContinuation;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a thread image (random bytes; vtable slot 4 a recording fake), the
 // callees as recording stubs (the drawer's constructor may throw, the
@@ -643,5 +644,6 @@ S3RE_TEST(CDrawThread_FetchDrawData_ComparisonDetectsWrongImplementation) {
     Compare(probe, Target::FetchDrawData, wrong, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

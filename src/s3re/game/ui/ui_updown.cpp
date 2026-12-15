@@ -169,6 +169,7 @@ std::uint32_t __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, s
     return S3RE_CALL(kSetValue, CUpDown_SetValue)(self, nullptr, value);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -410,5 +411,6 @@ S3RE_TEST(CUpDown_UpdateText_ComparisonDetectsWrongImplementation) {
     CompareUpdateText(probe, &WrongUpdateText, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

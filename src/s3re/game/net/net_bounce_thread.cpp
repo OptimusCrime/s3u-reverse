@@ -353,6 +353,7 @@ std::uint32_t __fastcall CNetBounceThread_Step(std::uint32_t self, void*) {
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -569,5 +570,6 @@ S3RE_TEST(NetBounceThread_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

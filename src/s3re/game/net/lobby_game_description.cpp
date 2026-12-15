@@ -124,6 +124,7 @@ S3RE_HOOK(0x00450560, CLMGameDescription_ConstructFromData, FromDataFn, Original
 S3RE_HOOK(0x00450590, CLMGameDescription_GetName, GetNameFn, Original_CLMGameDescription_GetName,
           CLMGameDescription_GetName);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: both constructors run by the original and ours on objects with the
 // same random bytes and arguments (names random texts, some without a
@@ -267,5 +268,6 @@ S3RE_TEST(LobbyGameDescription_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CompareDescriptions(probe2, &CLMGameDescription_Construct, &CLMGameDescription_ConstructFromData, 500,
                                     &WrongGetName) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

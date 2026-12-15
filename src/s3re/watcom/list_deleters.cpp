@@ -78,6 +78,7 @@ void __fastcall ValListDelete_5dfe40(const ValListObject* self, void*, void* lin
 S3RE_HOOK(0x00429000, ValListDelete_429000, ListDeleteFn, Original_ValListDelete_429000, ValListDelete_429000);
 S3RE_HOOK(0x005dfe40, ValListDelete_5dfe40, ListDeleteFn, Original_ValListDelete_5dfe40, ValListDelete_5dfe40);
 
+#if S3RE_WITH_TESTS
 // Tests: lists with a recording deallocator or none (then a block from
 // operator new, freed by the function), links null or not. Compared: the
 // deallocator's calls (link offset, size). (The link destructor is the
@@ -157,5 +158,6 @@ S3RE_TEST(WatcomValListDelete_ComparisonDetectsWrongImplementation) {
     CompareListDelete(probe, {Original_ValListDelete_429000, &WrongListDelete, 0x429000}, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

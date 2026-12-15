@@ -122,8 +122,8 @@ using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>::WCValVector
-constexpr std::uintptr_t kOrderedVectorDestroy = 0x00437570;  // ~WCValOrderedVector<int>
-constexpr std::uintptr_t kBareVectorDestroy = 0x00423a10;     // ~WCBareVectorBase (int)
+S3RE_CODE_CONSTANT std::uintptr_t kOrderedVectorDestroy = S3RE_CODE(0x00437570, VectorDestructor_437570);  // ~WCValOrderedVector<int>
+S3RE_CODE_CONSTANT std::uintptr_t kBareVectorDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);     // ~WCBareVectorBase (int)
 constexpr std::uintptr_t kIntVectorBaseDestroy = 0x00414590;  // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kInsertAt = 0x00428d10;        // insertAt(index, const int*)
 constexpr std::uintptr_t kVectorNoOp = 0x0059f200;      // the empty error hook
@@ -133,8 +133,8 @@ constexpr std::uintptr_t kConcatCstr = 0x00401c70;      // operator+(const strin
 constexpr std::uintptr_t kConcatString = 0x004077f0;    // operator+(const string&, const string&) (fastcall)
 constexpr std::uintptr_t kStringFromText = 0x00407a50;  // string(const char*, const allocator&)
 constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // std::string::_Tidy(true)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
 constexpr std::uintptr_t kMapClose = 0x004a5f40;        // Dirk::CMapFile::Close
 constexpr std::uintptr_t kMapMemoryOnly = 0x004a60c0;   // Dirk::CMapFile::SetMemoryOnly
 constexpr std::uintptr_t kMapOpen = 0x004a5c80;         // Dirk::CMapFile::Open
@@ -142,8 +142,8 @@ constexpr std::uintptr_t kMapGetChunk = 0x004a60f0;     // Dirk::CMapFile::GetCh
 constexpr std::uintptr_t kMapReleaseChunk = 0x004a6310;  // Dirk::CMapFile::ReleaseChunk
 constexpr std::uintptr_t kMapChecksum = 0x004a6a30;     // Dirk::CMapFile::GetChecksum
 constexpr std::uintptr_t kRand = 0x0061f802;            // rand
-constexpr std::uintptr_t kLocaltime = 0x0061f547;       // localtime
-constexpr std::uintptr_t kStrftime = 0x0062082c;        // strftime
+S3RE_CODE_CONSTANT std::uintptr_t kLocaltime = S3RE_CODE(0x0061f547, HostCrt_Localtime);       // localtime
+S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);        // strftime
 constexpr std::uintptr_t kAmazons = 0x00413bd0;         // GameConfig::HasAmazons
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
 constexpr std::uintptr_t kClearList = 0x0041f1e0;       // CListBox::Clear
@@ -204,9 +204,9 @@ struct FrameUnwind {
     Slot slot;
     std::uintptr_t destroy;
 };
-constexpr std::uintptr_t D = kStringDestroy;
-constexpr std::uintptr_t T = kStringTidyFree;
-constexpr FrameUnwind kUnwind[] = {
+S3RE_CODE_CONSTANT std::uintptr_t D = kStringDestroy;
+S3RE_CODE_CONSTANT std::uintptr_t T = kStringTidyFree;
+S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
     {-1, kFirst, kOrderedVectorDestroy}, {0, kSecond, kOrderedVectorDestroy}, {1, kT20, T},   // 0..2
     {1, kT5c, D}, {3, kT20, D}, {3, kT20, T}, {1, kT5c, T},                                  // 3..6
     {1, kArg, T}, {7, kT4c, T}, {8, kT3c, T},                                                // 7..9
@@ -557,6 +557,7 @@ std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(std::uintptr_t self, v
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog's strings
 // and the map file's chunks in the scene; the CMapFile members, rand,
@@ -704,5 +705,6 @@ S3RE_TEST(MapSelectOpenMap_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOpenMap, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

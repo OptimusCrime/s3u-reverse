@@ -25,6 +25,25 @@
 // type is not the one they are called with (naked functions declared
 // without parameters, variadic thunks).
 //
+// An original function's address used as a value (a destructor on a cleanup
+// stack, a callback, a table of functions):
+//
+//   S3RE_CODE_CONSTANT std::uintptr_t kDestroyString = S3RE_CODE(0x00401b60, String_Destroy);
+//
+// The injected build keeps the address, a constant expression as before.
+// In the direct build it is our replacement's address, read from the
+// variable its registration defines (S3RE_EXPORT_CODE below), so the
+// function needs no declaration here; its name is for the reader and
+// checked by call_lint.py. The variables are declared in the generated
+// game/code_addresses.h (`python tools/code_addresses.py gen`, run after
+// adding an S3RE_CODE of a new address). They are constant-initialized, so
+// constants and tables made from them are right in any initialization order.
+// A template that takes such a constant as an argument declares the
+// parameter `S3RE_CODE_PARAM Address`: the value in the injected build, a
+// reference to the constant in the direct build, where it is no constant
+// expression. (Not a reference in both: for a constexpr variable MSVC then
+// casts the variable's address instead of its value to the function type.)
+//
 // `tools/call_lint.py` (part of `inventory.py check`) checks every
 // S3RE_CALL: the address must be one that `function` is registered for
 // (S3RE_HOOK*, S3RE_HOST_CRT). Tests that call an original on purpose
@@ -33,9 +52,20 @@
 #include <cstdint>
 
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+#include "game/code_addresses.h"
+#define S3RE_CODE_CONSTANT const
+#define S3RE_CODE_PARAM const std::uintptr_t&
+#define S3RE_CODE(address, function) (s3re_code_##address)
+// In the registration macros (hooks.h, host/host_mode.h).
+#define S3RE_EXPORT_CODE(address, pointer) \
+    extern "C" extern const std::uintptr_t s3re_code_##address = reinterpret_cast<std::uintptr_t>(pointer)
 #define S3RE_CALL(address, function) (&function)
 #define S3RE_CALL_AS(address, function, FnType) (reinterpret_cast<FnType>(&function))
 #else
+#define S3RE_CODE_CONSTANT constexpr
+#define S3RE_CODE_PARAM std::uintptr_t
+#define S3RE_CODE(address, function) (static_cast<std::uintptr_t>(address))
+#define S3RE_EXPORT_CODE(address, pointer) static_assert(true)
 #define S3RE_CALL(address, function) \
     (reinterpret_cast<decltype(&function)>(static_cast<std::uintptr_t>(address)))
 #define S3RE_CALL_AS(address, function, FnType) (reinterpret_cast<FnType>(static_cast<std::uintptr_t>(address)))

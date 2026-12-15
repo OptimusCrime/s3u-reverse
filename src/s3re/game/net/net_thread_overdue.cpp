@@ -170,6 +170,7 @@ std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(std::uint32_t self, void
     return (eax & 0xffffff00u) | (overdue ? 1u : 0u);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -259,5 +260,6 @@ S3RE_TEST(NetCheckPlayersOverdue_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareAll(probe, &WrongSelf, 5000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

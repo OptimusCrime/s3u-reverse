@@ -256,6 +256,14 @@ std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...) {
     return Spawn(kOverlay, path, &arg0);
 }
 
+// Purpose: fflush of the old iostreams' stdout and stderr, only called for
+// a stream with ios::stdio set, which the game never sets. The host has no
+// MSVC 6.0 stdio, so there is nothing to write out.
+std::int32_t __cdecl HostCrt_Fflush(void* /*file*/) {
+    return 0;
+}
+
+S3RE_HOST_CRT(0x00622ac7, fflush, HostCrt_Fflush);
 S3RE_HOST_CRT(0x0061f2d0, rename, HostCrt_Rename);
 S3RE_HOST_CRT(0x0061f874, _access, HostCrt_Access);
 S3RE_HOST_CRT(0x00621556, _mkdir, HostCrt_Mkdir);
@@ -265,6 +273,7 @@ S3RE_HOST_CRT(0x00621273, _findclose, HostCrt_FindClose);
 S3RE_HOST_CRT(0x00620814, _spawnl, HostCrt_Spawnl);
 S3RE_HOST_CRT(0x0061f2fe, _execl, HostCrt_Execl);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the originals (injected build) and the host versions on the same
 // temporary folders; errno and _doserrno of each side's own thread data.
@@ -569,5 +578,6 @@ S3RE_TEST(HostCrtFiles_ComparisonDetectsWrongImplementation) {
     CompareFiles(probe2, wrong, false);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

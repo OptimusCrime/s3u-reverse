@@ -91,15 +91,15 @@ constexpr std::uint32_t kSignal = 1;
 constexpr std::uint32_t kWholeString = 0xffffffff;
 
 // Callees by address.
-constexpr std::uintptr_t kOption2a = 0x00435aa0;            // GameSettings +0x2a (NewGame arg 2) -> AL
+S3RE_CODE_CONSTANT std::uintptr_t kOption2a = S3RE_CODE(0x00435aa0, GameSettings_Option2A);            // GameSettings +0x2a (NewGame arg 2) -> AL
 constexpr std::uintptr_t kSprintf = 0x0061f27e;
-constexpr std::uintptr_t kStringFromCstr = 0x00401a10;      // (text, n) ret 8
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // ~string()
-constexpr std::uintptr_t kStringEmpty = 0x00523540;         // string() (allocator byte from this)
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;  // (src, pos, n) ret 0xc
+S3RE_CODE_CONSTANT std::uintptr_t kStringFromCstr = S3RE_CODE(0x00401a10, String_FromChars);      // (text, n) ret 8
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // ~string()
+S3RE_CODE_CONSTANT std::uintptr_t kStringEmpty = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);         // string() (allocator byte from this)
+S3RE_CODE_CONSTANT std::uintptr_t kStringAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);  // (src, pos, n) ret 0xc
 constexpr std::uintptr_t kStringConcatCstr = 0x00401c70;    // fastcall (ECX this, EDX left, right text) ret 4
 constexpr std::uintptr_t kStringConcatString = 0x004077f0;  // fastcall (ECX this, EDX left, right string) ret 4
-constexpr std::uintptr_t kStringAssignText = 0x00413d70;    // (text, or "" when null) ret 4
+S3RE_CODE_CONSTANT std::uintptr_t kStringAssignText = S3RE_CODE(0x00413d70, String_AssignTextOrEmpty);    // (text, or "" when null) ret 4
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;        // (ECX = out wstring, EDX = string)
 
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) {

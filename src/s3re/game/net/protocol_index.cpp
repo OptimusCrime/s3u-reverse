@@ -155,9 +155,9 @@ struct GenericValue {
 };
 #pragma pack(pop)
 
-constexpr std::uintptr_t kMemoryBlockDestroy = 0x00600e70;
-constexpr std::uintptr_t kPlayerProtocolDestroy = 0x00604120;
-constexpr std::uintptr_t kLobbyProtocolDestroy = 0x00606ef0;
+S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockDestroy = S3RE_CODE(0x00600e70, Lobby_MemoryBlock_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerProtocolDestroy = S3RE_CODE(0x00604120, Lobby_CPlayerProtocol_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kLobbyProtocolDestroy = S3RE_CODE(0x00606ef0, Lobby_CLobbyProtocol_Destroy);
 constexpr std::uintptr_t kPlayerIndexConstruct = 0x006065f0;
 constexpr std::uintptr_t kPlayerIndexDestroy = 0x00606950;
 constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;
@@ -463,6 +463,7 @@ std::uint32_t __fastcall Lobby_AssignTemporaryGeneric(void* /*self*/, void* /*ed
     return S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&value, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the object at scene 0x100 (its vectors' vtables the
 // scene's fake thiscall one: slot 1 and the find, slot 3, recorded; the find
@@ -709,5 +710,6 @@ S3RE_TEST(LobbyProtocolIndex_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, true, 800) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

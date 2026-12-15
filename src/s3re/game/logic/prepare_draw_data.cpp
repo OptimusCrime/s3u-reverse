@@ -99,22 +99,22 @@ using S = SettlerType;
 
 // Callees (all verified replacements; called through their S3.EXE
 // addresses).
-constexpr std::uintptr_t kConfigDword74 = 0x00412300;        // GameConfig getter of +0x74 (thiscall)
-constexpr std::uintptr_t kTakeDrawRequest = 0x0051f0b0;      // CLogicThread, () -> non-zero: requested
-constexpr std::uintptr_t kDrawDataConstruct = 0x00523480;    // DrawData::DrawData, () -> this
+S3RE_CODE_CONSTANT std::uintptr_t kConfigDword74 = S3RE_CODE(0x00412300, GameSettings_StartGoods);        // GameConfig getter of +0x74 (thiscall)
+S3RE_CODE_CONSTANT std::uintptr_t kTakeDrawRequest = S3RE_CODE(0x0051f0b0, CLogicThread_TakeDrawRequest);      // CLogicThread, () -> non-zero: requested
+S3RE_CODE_CONSTANT std::uintptr_t kDrawDataConstruct = S3RE_CODE(0x00523480, DrawData_Construct);    // DrawData::DrawData, () -> this
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (fastcall what, file; line)
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;   // std::string::assign(x, pos, n)
-constexpr std::uintptr_t kWStringAssignCopy = 0x00523a40;    // std::wstring::assign_copy(x)
-constexpr std::uintptr_t kMessageLineAssign = 0x00523330;    // MessageLine::Assign(x)
-constexpr std::uintptr_t kCollectVisible = 0x00544390;       // MapEffects::CollectVisible (8 arguments)
+S3RE_CODE_CONSTANT std::uintptr_t kStringAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);   // std::string::assign(x, pos, n)
+S3RE_CODE_CONSTANT std::uintptr_t kWStringAssignCopy = S3RE_CODE(0x00523a40, WString_AssignCopy);    // std::wstring::assign_copy(x)
+S3RE_CODE_CONSTANT std::uintptr_t kMessageLineAssign = S3RE_CODE(0x00523330, MessageLine_Assign);    // MessageLine::Assign(x)
+S3RE_CODE_CONSTANT std::uintptr_t kCollectVisible = S3RE_CODE(0x00544390, MapEffects_CollectVisible);       // MapEffects::CollectVisible (8 arguments)
 constexpr std::uintptr_t kTypeAllowedForRace = 0x004ffd60;   // GoodAllowedForRace(race, good), stdcall -> AL
-constexpr std::uintptr_t kCountClass0 = 0x0050e750;          // CGameData::CountAreaSettlersOfClass0(area)
-constexpr std::uintptr_t kCountOfType = 0x0050e820;          // CGameData::CountAreaSettlersOfType(area, type)
-constexpr std::uintptr_t kCountListNear = 0x0050e8f0;        // CGameData::CountListSettlersNear(first, distance, x, y, region)
-constexpr std::uintptr_t kBuildStatisticsChart = 0x004ff550; // CGameData::BuildStatisticsChart(player, good)
-constexpr std::uintptr_t kCheckBuildingSite = 0x004d99e0;    // CGameData::CheckBuildingSite(x, y, mode, player, 0) -> AL
-constexpr std::uintptr_t kSettlerStartHealth = 0x00510470;   // CGameData::SettlerStartHealth(settler) -> AL
-constexpr std::uintptr_t kPublishDrawData = 0x0051f0e0;      // CLogicThread::PublishDrawData()
+S3RE_CODE_CONSTANT std::uintptr_t kCountClass0 = S3RE_CODE(0x0050e750, CGameData_CountAreaSettlersOfClass0);          // CGameData::CountAreaSettlersOfClass0(area)
+S3RE_CODE_CONSTANT std::uintptr_t kCountOfType = S3RE_CODE(0x0050e820, CGameData_CountAreaSettlersOfType);          // CGameData::CountAreaSettlersOfType(area, type)
+S3RE_CODE_CONSTANT std::uintptr_t kCountListNear = S3RE_CODE(0x0050e8f0, CGameData_CountListSettlersNear);        // CGameData::CountListSettlersNear(first, distance, x, y, region)
+S3RE_CODE_CONSTANT std::uintptr_t kBuildStatisticsChart = S3RE_CODE(0x004ff550, CGameData_BuildStatisticsChart); // CGameData::BuildStatisticsChart(player, good)
+S3RE_CODE_CONSTANT std::uintptr_t kCheckBuildingSite = S3RE_CODE(0x004d99e0, CGameData_CheckBuildingSite);    // CGameData::CheckBuildingSite(x, y, mode, player, 0) -> AL
+S3RE_CODE_CONSTANT std::uintptr_t kSettlerStartHealth = S3RE_CODE(0x00510470, CGameData_SettlerStartHealth);   // CGameData::SettlerStartHealth(settler) -> AL
+S3RE_CODE_CONSTANT std::uintptr_t kPublishDrawData = S3RE_CODE(0x0051f0e0, CLogicThread_PublishDrawData);      // CLogicThread::PublishDrawData()
 
 constexpr std::uint32_t kDrawDataBytes = sizeof(DrawDataView);  // 0xc7720
 constexpr std::uint32_t kDrawDataCheckLine = 127;    // ThrowOutOfMemory's line (0x51f1a3 push 7Fh)
@@ -153,7 +153,7 @@ static_assert(sizeof(DrawMessageLine) == sizeof(MessageLine));
 
 // ---------------------------------------------------------------- helpers
 
-template <std::uintptr_t Address, typename... Args>
+template <S3RE_CODE_PARAM Address, typename... Args>
 std::uint32_t CallOn(const void* self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(Address)(self, nullptr, static_cast<std::uint32_t>(args)...);

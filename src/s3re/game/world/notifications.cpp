@@ -230,15 +230,15 @@ constexpr std::int32_t kMarkerOffsetX = 3;  // the marker effect's end tile, rel
 constexpr std::int32_t kMarkerOffsetY = 6;
 
 namespace callee {
-constexpr std::uintptr_t kScreenCenterTileX = 0x005158f0;
-constexpr std::uintptr_t kScreenCenterTileY = 0x00515980;
-constexpr std::uintptr_t kCenterCameraOnTile = 0x0051b560;
-constexpr std::uintptr_t kTileScreenX = 0x00519610;
-constexpr std::uintptr_t kTileScreenY = 0x00519640;
+S3RE_CODE_CONSTANT std::uintptr_t kScreenCenterTileX = S3RE_CODE(0x005158f0, CGameData_ScreenCenterTileX);
+S3RE_CODE_CONSTANT std::uintptr_t kScreenCenterTileY = S3RE_CODE(0x00515980, CGameData_ScreenCenterTileY);
+S3RE_CODE_CONSTANT std::uintptr_t kCenterCameraOnTile = S3RE_CODE(0x0051b560, CGameData_CenterCameraOnTile);
+S3RE_CODE_CONSTANT std::uintptr_t kTileScreenX = S3RE_CODE(0x00519610, CGameData_TileScreenX);
+S3RE_CODE_CONSTANT std::uintptr_t kTileScreenY = S3RE_CODE(0x00519640, CGameData_TileScreenY);
 constexpr std::uintptr_t kSpawnMarker = 0x005450d0;  // MapEffects::Spawn_5450d0, ECX = the effect table
 }  // namespace callee
 
-template <std::uintptr_t Address, typename... Args>
+template <S3RE_CODE_PARAM Address, typename... Args>
 std::uint32_t Call(CGameData* world, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(Address)(world, nullptr, static_cast<std::uint32_t>(args)...);

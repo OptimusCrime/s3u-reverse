@@ -122,17 +122,17 @@ constexpr std::uint32_t kFindSlot = 3;
 constexpr std::uintptr_t kSortedStringsConstruct = 0x00414510;  // WCValSortedVector<String>(capacity, grow)
 constexpr std::uintptr_t kSortedStringsEmpty = 0x004993f0;      // its base (capacity, grow) for the result
 constexpr std::uintptr_t kSortedStringsAssign = 0x0044cf10;     // operator=
-constexpr std::uintptr_t kSortedStringsDestroy = 0x005df310;    // ~WCValSortedVector<String>
-constexpr std::uintptr_t kSortedStringsUnwind = 0x0044c980;     // the EH map's destructor
+S3RE_CODE_CONSTANT std::uintptr_t kSortedStringsDestroy = S3RE_CODE(0x005df310, StringVectorDestructor_5df310);    // ~WCValSortedVector<String>
+S3RE_CODE_CONSTANT std::uintptr_t kSortedStringsUnwind = S3RE_CODE(0x0044c980, StringVectorDestructor_44c980);     // the EH map's destructor
 constexpr std::uintptr_t kStringsInsertAt = 0x004148a0;         // WC...Vector<String>::insertAt(index, &value)
 constexpr std::uintptr_t kStringsConstruct = 0x00457ea0;        // WCValOrderedVector<String>(capacity, grow)
 constexpr std::uintptr_t kStringsCopy = 0x00409c40;             // its copy constructor
 constexpr std::uintptr_t kStringsDestroy = 0x0040a280;          // ~WCValOrderedVector<String> (the base part)
-constexpr std::uintptr_t kStringsUnwind = 0x00409d50;           // the EH map's destructor
+S3RE_CODE_CONSTANT std::uintptr_t kStringsUnwind = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);           // the EH map's destructor
 constexpr std::uintptr_t kIdsConstruct = 0x00466110;            // WCValOrderedVector<unsigned>(capacity, grow)
 constexpr std::uintptr_t kIdsInsertAt = 0x00428d10;             // insertAt(index, &value)
 constexpr std::uintptr_t kIdsCopy = 0x005f3e40;                 // its copy constructor
-constexpr std::uintptr_t kIdsDestroy = 0x0044caa0;              // its destructor (also the EH map's)
+S3RE_CODE_CONSTANT std::uintptr_t kIdsDestroy = S3RE_CODE(0x0044caa0, VectorDestructor_44caa0);              // its destructor (also the EH map's)
 
 constexpr std::int32_t kSortedSizeLine = 1215;
 constexpr std::int32_t kTextsSizeLine = 1237;
@@ -375,6 +375,7 @@ std::uint32_t __fastcall GetEntryIdsBody(std::uint32_t message, std::uint8_t* fr
     return Address(result);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h heap; everything real: the message members, the
 // strings, the vectors, ThrowDataError): a message at scene 0x100 whose
@@ -485,5 +486,6 @@ S3RE_TEST(LobbyMessage18Lists_ComparisonDetectsWrongImplementation) {
     Compare(probe2, Original_Lobby_CLMMessage18_GetSortedTexts, reinterpret_cast<ReaderFn>(&Lobby_CLMMessage18_GetEntryTexts), "wrong", 300);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

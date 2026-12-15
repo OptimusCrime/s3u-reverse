@@ -1128,6 +1128,7 @@ std::uint32_t __fastcall CScreenGroup_FillBackground_429e50(void* self, void* /*
     return CScreenGroup_FillBackground(self, nullptr, surface, rect);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1812,5 +1813,6 @@ S3RE_TEST(CStaticControl_Construct_MatchesOriginal) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

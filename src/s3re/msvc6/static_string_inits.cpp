@@ -296,6 +296,7 @@ void __cdecl StaticInit_7e0cc8() { ConcatInit(S3RE_DATA(0x7e0cc8), S3RE_DATA(0x7
 S3RE_HOOK(0x0055f050, StaticInit_7e0cc8, StaticInitFn, Original_StaticInit_7e0cc8, StaticInit_7e0cc8);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: every initializer run as original and as ours, on the real strings
 // (each leaves a new buffer behind and doesn't free the old one, so running
@@ -479,5 +480,6 @@ S3RE_TEST(StaticConcatInits_ComparisonDetectsWrongImplementation) {
     CompareInits(probe, &WrongInit);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

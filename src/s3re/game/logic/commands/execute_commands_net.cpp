@@ -77,7 +77,7 @@ struct WideString {
 };
 static_assert(sizeof(WideString) == 16);
 
-constexpr std::uintptr_t kCrushBuilding = 0x004d9250;
+S3RE_CODE_CONSTANT std::uintptr_t kCrushBuilding = S3RE_CODE(0x004d9250, CGameData_CrushBuilding);
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;  // CGraphicsData: text by id
 constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kStringFromChars = 0x00401a10;
@@ -88,15 +88,15 @@ constexpr std::uintptr_t kShowMessage = 0x0051e440;     // thiscall on the threa
 constexpr std::uintptr_t kPlayerSetup = 0x004351e0;     // thiscall on g_gameSettings (player)
 constexpr std::uintptr_t kPlayerName = 0x005db260;      // thiscall (std::string* out) -> out
 constexpr std::uintptr_t kCStr = 0x00411fc0;            // std::string::c_str
-constexpr std::uintptr_t kGameOverFor = 0x00540500;     // thiscall on the thread (0)
-constexpr std::uintptr_t kUpdatePlayers = 0x005411b0;   // thiscall on the thread
+S3RE_CODE_CONSTANT std::uintptr_t kGameOverFor = S3RE_CODE(0x00540500, CLogicThread_SendGameStatusToLobby);     // thiscall on the thread (0)
+S3RE_CODE_CONSTANT std::uintptr_t kUpdatePlayers = S3RE_CODE(0x005411b0, CLogicThread_CheckLobbyConnections);   // thiscall on the thread
 constexpr std::uintptr_t kNewComputerPlayer = 0x00550900;  // CComputerPlayer::CComputerPlayer
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // fastcall (text, file, line)
 constexpr std::uintptr_t kSyncDump = 0x004ff6d0;        // thiscall on the world (start, end, kind)
-constexpr std::uintptr_t kSaveStart = 0x0050ac40;       // thiscall on the thread (1, 0) -> bool
-constexpr std::uintptr_t kSaveCommit = 0x0050af70;      // thiscall on the thread -> bool
-constexpr std::uintptr_t kSaveRollBack = 0x0050b3c0;    // thiscall on the thread -> bool
+S3RE_CODE_CONSTANT std::uintptr_t kSaveStart = S3RE_CODE(0x0050ac40, CLogicThread_SaveGameToSlot);       // thiscall on the thread (1, 0) -> bool
+S3RE_CODE_CONSTANT std::uintptr_t kSaveCommit = S3RE_CODE(0x0050af70, CLogicThread_CommitMultiplayerSave);      // thiscall on the thread -> bool
+S3RE_CODE_CONSTANT std::uintptr_t kSaveRollBack = S3RE_CODE(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave);    // thiscall on the thread -> bool
 constexpr std::uintptr_t kGetApp = 0x0053ba50;          // returns g_app
 constexpr std::uintptr_t kPostAppMessage = 0x0060f480;  // thiscall on app + 0xc (message, 0, 0)
 
@@ -604,6 +604,7 @@ void NetLagReport(Run& run) {
 
 }  // namespace s3re::game::commands
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (execute_commands_test.h): only this file's commands and messages.
 // The UI and lobby callees are replaced by recorders that log what they get
@@ -949,3 +950,4 @@ S3RE_TEST(CLogicThread_ExecuteCommands_Net_ComparisonDetectsWrongImplementation)
 }
 
 }  // namespace s3re::game::commands
+#endif  // S3RE_WITH_TESTS

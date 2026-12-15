@@ -257,6 +257,7 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
     return valid;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: g_gameFolder points at %TEMP%\s3re-slotinfo-test\ whose Save folder
 // holds copies of the user's savegames (Settlers3Ultimate\Save, read only)
@@ -457,5 +458,6 @@ S3RE_TEST(CLogicThread_ReadSaveSlotInfo_ComparisonDetectsWrongImplementation) {
     CompareSlots(probe, &WrongDate);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

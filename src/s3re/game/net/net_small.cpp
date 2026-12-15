@@ -182,15 +182,15 @@ namespace {
 
 using net::NetThread;
 
-constexpr std::uintptr_t kNetThreadDestroy = 0x0046a3c0;        // CNetThread::~CNetThread
-constexpr std::uintptr_t kBounceThreadDestroy = 0x0046f640;     // CNetBounceThread::~CNetBounceThread
-constexpr std::uintptr_t kMenuNetThreadDestroy = 0x0045f170;    // Menus::CNetThread::~CNetThread
+S3RE_CODE_CONSTANT std::uintptr_t kNetThreadDestroy = S3RE_CODE(0x0046a3c0, CNetThread_Destroy);        // CNetThread::~CNetThread
+S3RE_CODE_CONSTANT std::uintptr_t kBounceThreadDestroy = S3RE_CODE(0x0046f640, CNetBounceThread_Destroy);     // CNetBounceThread::~CNetBounceThread
+S3RE_CODE_CONSTANT std::uintptr_t kMenuNetThreadDestroy = S3RE_CODE(0x0045f170, MenuCNetThread_Destroy);    // Menus::CNetThread::~CNetThread
 constexpr std::uintptr_t kNetSessionDestroy = 0x0046fad0;       // CNetSession::~CNetSession
-constexpr std::uintptr_t kGameThreadOnExit = 0x005b6470;        // DirectX::CGameThread::OnExit (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGameThreadOnExit = S3RE_CODE(0x005b6470, DirectX_CGameThread_OnExit);        // DirectX::CGameThread::OnExit (ours)
 constexpr std::uintptr_t kEventFileSetHeader = 0x0049ded0;      // CEventFile::SetHeaderValue (ours)
 constexpr std::uintptr_t kEventFileClose = 0x0049dda0;          // CEventFile::Close (ours)
 constexpr std::uintptr_t kNetUpdate46e290 = 0x0046e290;         // CNetThread::UpdatePlayerPresence 0x46e290
-constexpr std::uintptr_t kMessageQueuePush = 0x004309c0;        // MessageQueue::Push (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kMessageQueuePush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);        // MessageQueue::Push (ours)
 constexpr std::uintptr_t kSetMemberByte7CToOne = 0x005b7160;    // (ours)
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;             // __RTDynamicCast (CRT, cdecl)
 constexpr std::uintptr_t kPlayerSetupById = 0x00435390;         // GameSettings::PlayerSetupById (ours)
@@ -201,26 +201,26 @@ constexpr std::uintptr_t kNetPlayerOfId = 0x00471590;           // NetPlayerOfId
 constexpr std::uintptr_t kSendKillPlayer = 0x00471800;          // CNetSession_SendKillPlayer (ours, below)
 constexpr std::uintptr_t kSession5bb910 = 0x005bb910;           // Net_sub_5bb910 (network code)
 constexpr std::uintptr_t kSkipBaseInsert = 0x0060bbe0;          // WCSkipNonTempBase::base_insert
-constexpr std::uintptr_t kNetVectorAssignBase = 0x00473120;     // Net_sub_473120
-constexpr std::uintptr_t kMenuVectorAssignBase = 0x00463dd0;    // Menu_sub_463dd0
-constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;     // WCIsvSListBase::clearAndDestroy (ours)
-constexpr std::uintptr_t kTimerStop = 0x0060d3e0;               // Win32::CTimer::Stop (ours)
-constexpr std::uintptr_t kBeginNetOperation = 0x00468270;       // CMenuSharedData::BeginNetOperation (ours)
-constexpr std::uintptr_t kEndNetOperation = 0x004682a0;         // CMenuSharedData::EndNetOperation (ours)
-constexpr std::uintptr_t kGetLock = 0x004672d0;                 // CMenuSharedData::GetLock (ours)
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;           // Win32::CLock::CLock (ours)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;             // Win32::CLock::~CLock (ours)
-constexpr std::uintptr_t kNetSession471510 = 0x00471510;        // CNetSession::CloseJoining
-constexpr std::uintptr_t kListGet = 0x0060b500;                 // WCIsvSListBase::get (ours)
-constexpr std::uintptr_t kWaitableIsSame = 0x0060c500;          // Win32::CWin32Waitable::IsSame (ours)
-constexpr std::uintptr_t kBareResize463510 = 0x00463510;        // Menu_sub_463510
-constexpr std::uintptr_t kGetMemberDword10 = 0x0049f4d0;        // (ours)
-constexpr std::uintptr_t kGetMember4 = 0x00618250;              // Folded_GetMember4 (ours)
-constexpr std::uintptr_t kInternetHandleClose = 0x00618580;     // Win32::CInternetHandle::Close
-constexpr std::uintptr_t kFtpThreadDestroy = 0x00466280;        // Menus::priv::CFTPThread::~CFTPThread
-constexpr std::uintptr_t kJmpThunk5befd0 = 0x005befd0;          // JmpThunk_5befd0
-constexpr std::uintptr_t kThreadDestroy = 0x0060dff0;           // Win32::CThread::~CThread (ours)
-constexpr std::uintptr_t kCombinedStep = 0x0046dc60;            // CNetThread::MinActivePlayerStep (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kNetVectorAssignBase = S3RE_CODE(0x00473120, ConnectionShortcutVector_CopyPart);     // Net_sub_473120
+S3RE_CODE_CONSTANT std::uintptr_t kMenuVectorAssignBase = S3RE_CODE(0x00463dd0, RunningSessionVector_CopyPart);    // Menu_sub_463dd0
+S3RE_CODE_CONSTANT std::uintptr_t kListClearAndDestroy = S3RE_CODE(0x0060b560, WCIsvSListBase_ClearAndDestroy);     // WCIsvSListBase::clearAndDestroy (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kTimerStop = S3RE_CODE(0x0060d3e0, Win32_CTimer_Stop);               // Win32::CTimer::Stop (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kBeginNetOperation = S3RE_CODE(0x00468270, CMenuSharedData_BeginNetOperation);       // CMenuSharedData::BeginNetOperation (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kEndNetOperation = S3RE_CODE(0x004682a0, CMenuSharedData_EndNetOperation);         // CMenuSharedData::EndNetOperation (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);                 // CMenuSharedData::GetLock (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);           // Win32::CLock::CLock (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);             // Win32::CLock::~CLock (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kNetSession471510 = S3RE_CODE(0x00471510, CNetSession_CloseJoining);        // CNetSession::CloseJoining
+S3RE_CODE_CONSTANT std::uintptr_t kListGet = S3RE_CODE(0x0060b500, WCIsvSListBase_Get);                 // WCIsvSListBase::get (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kWaitableIsSame = S3RE_CODE(0x0060c500, Win32_CWin32Waitable_IsSame);          // Win32::CWin32Waitable::IsSame (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kBareResize463510 = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);        // Menu_sub_463510
+S3RE_CODE_CONSTANT std::uintptr_t kGetMemberDword10 = S3RE_CODE(0x0049f4d0, GetMemberDword10);        // (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);              // Folded_GetMember4 (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kInternetHandleClose = S3RE_CODE(0x00618580, Win32_CInternetHandle_Close);     // Win32::CInternetHandle::Close
+S3RE_CODE_CONSTANT std::uintptr_t kFtpThreadDestroy = S3RE_CODE(0x00466280, CFTPThread_Destroy);        // Menus::priv::CFTPThread::~CFTPThread
+S3RE_CODE_CONSTANT std::uintptr_t kJmpThunk5befd0 = S3RE_CODE(0x005befd0, JmpThunk_5befd0);          // JmpThunk_5befd0
+S3RE_CODE_CONSTANT std::uintptr_t kThreadDestroy = S3RE_CODE(0x0060dff0, Win32_CThread_Destroy);           // Win32::CThread::~CThread (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kCombinedStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);            // CNetThread::MinActivePlayerStep (ours)
 
 constexpr std::int32_t kStatusIntervalMs = 2500;   // CNetThread_PostStatus's minimum interval
 constexpr std::uint32_t kStatusDwords = 22;        // its message (0x58 bytes)
@@ -823,6 +823,7 @@ S3RE_HOOK(0x004653d0, Menu_FtpCloseHandle, Member0, Original_Menu_FtpCloseHandle
 S3RE_HOOK(0x00466240, CFTPThread_ScalarDeletingDestructor, Member1, Original_CFTPThread_ScalarDeletingDestructor,
           CFTPThread_ScalarDeletingDestructor);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the object at kThis in a random buffer,
 // callees recording stubs, pointer arguments into the buffer. Compared: EAX
@@ -1277,5 +1278,6 @@ S3RE_TEST(NetSmall_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

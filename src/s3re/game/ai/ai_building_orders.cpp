@@ -166,6 +166,7 @@ std::uint32_t __fastcall AI_SetForestersWorking(const std::uint16_t* area, const
     return end;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -395,5 +396,6 @@ S3RE_TEST(AiBuildingOrders_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

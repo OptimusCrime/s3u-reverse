@@ -97,6 +97,7 @@ S3RE_HOOK(0x00411490, Ios_Lock, IosLockFn, Original_Ios_Lock, Ios_Lock);
 S3RE_HOOK(0x004114b0, Ios_Unlock, IosLockFn, Original_Ios_Unlock, Ios_Unlock);
 S3RE_HOOK(0x004114d0, Ios_Setf, IosSetfFn, Original_Ios_Setf, Ios_Setf);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -186,5 +187,6 @@ S3RE_TEST(OldIostream_ComparisonDetectsWrongImplementation) {
     test::Context quiet2("wrong", 4, true);
     S3RE_EXPECT(!CompareIos(quiet2, {&Ios_Unlock, &Ios_Unlock, &Ios_Setf}, 3000));
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

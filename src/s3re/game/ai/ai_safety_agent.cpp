@@ -239,6 +239,7 @@ std::uint32_t __fastcall T_SAFETY_AGENT_Run(SafetyAgent* self, void* /*edx*/) {
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -430,5 +431,6 @@ S3RE_TEST(AiSafetyAgent_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

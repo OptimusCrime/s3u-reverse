@@ -88,10 +88,10 @@ constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;      // ostream::operator<
 constexpr std::uintptr_t kStreamPutInt = 0x0061cc17;       // ostream::operator<<(int)
 constexpr std::uintptr_t kStreamPut = 0x0061c4f0;          // ostream::put(char)
 constexpr std::uintptr_t kApplyManipulator = 0x004063f0;   // ostream_ApplyManipulator (ours)
-constexpr std::uintptr_t kFlushManipulator = 0x00406410;   // flush(ostream&)
-constexpr std::uintptr_t kIosLock = 0x00411490;            // ios::lock (cdecl, ours)
-constexpr std::uintptr_t kIosUnlock = 0x004114b0;          // ios::unlock (cdecl, ours)
-constexpr std::uintptr_t kIosSetf = 0x004114d0;            // ios::setf(f, mask) (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kFlushManipulator = S3RE_CODE(0x00406410, ostream_Flush);   // flush(ostream&)
+S3RE_CODE_CONSTANT std::uintptr_t kIosLock = S3RE_CODE(0x00411490, Ios_Lock);            // ios::lock (cdecl, ours)
+S3RE_CODE_CONSTANT std::uintptr_t kIosUnlock = S3RE_CODE(0x004114b0, Ios_Unlock);          // ios::unlock (cdecl, ours)
+S3RE_CODE_CONSTANT std::uintptr_t kIosSetf = S3RE_CODE(0x004114d0, Ios_Setf);            // ios::setf(f, mask) (ours)
 constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT)
 
 constexpr std::uint32_t kNotFound = 0xffffffffu;
@@ -276,6 +276,7 @@ using ParseFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const St
 S3RE_HOOK(0x00410da0, GameConfig_ParseCommandLine, ParseFn, Original_GameConfig_ParseCommandLine,
           GameConfig_ParseCommandLine);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the configuration and the command line string in the
 // scene; lines of random switches, near misses, map names (quoted, unquoted,
@@ -385,5 +386,6 @@ S3RE_TEST(ConfigCommandLine_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongParse, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

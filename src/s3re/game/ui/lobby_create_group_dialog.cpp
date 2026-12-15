@@ -73,21 +73,21 @@ namespace {
 using msvc6::String;
 
 namespace cgd {
-constexpr std::uint32_t kElementConstruct = 0x00415610;  // CScreenElement::CScreenElement()
-constexpr std::uint32_t kGuiImage = 0x005fac70;          // CGraphicsData::GuiImagePointer(out, id)
-constexpr std::uint32_t kScaleRect = 0x0044c450;         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
+S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);  // CScreenElement::CScreenElement()
+S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);          // CGraphicsData::GuiImagePointer(out, id)
+S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
 constexpr std::uint32_t kDialogConstruct = 0x00427850;   // CDialog::CDialog(rect, background, mostDerived)
-constexpr std::uint32_t kStringFromCString = 0x00401a10;  // std::string(const char*, n)
+S3RE_CODE_CONSTANT std::uint32_t kStringFromCString = S3RE_CODE(0x00401a10, String_FromChars);  // std::string(const char*, n)
 constexpr std::uint32_t kEditConstruct = 0x00418820;     // CEditControl::CEditControl(rect, string, mostDerived)
-constexpr std::uint32_t kTextAddress = 0x005faaa0;       // CGraphicsData::TextAddress(id, n)
-constexpr std::uint32_t kTextConstruct = 0x0041c3e0;     // CStaticText::CStaticText(&rect, const string&, flags)
-constexpr std::uint32_t kButtonConstruct = 0x0041b640;   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
-constexpr std::uint32_t kSetMaxLength = 0x00418e50;      // CEditControl::SetMaxLength
-constexpr std::uint32_t kAddChild = 0x00416f10;          // CScreenGroup::AddChild
-constexpr std::uint32_t kSetDefaultButton = 0x00427920;  // CDialog::SetDefaultButton
-constexpr std::uint32_t kSetCancelButton = 0x00427930;   // CDialog::SetCancelButton
-constexpr std::uint32_t kMember43e510 = 0x0043e510;      // functor member (+0x500; probably OK)
-constexpr std::uint32_t kMember43e770 = 0x0043e770;      // functor member (+0x518)
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);       // CGraphicsData::TextAddress(id, n)
+S3RE_CODE_CONSTANT std::uint32_t kTextConstruct = S3RE_CODE(0x0041c3e0, CStaticText_Construct);     // CStaticText::CStaticText(&rect, const string&, flags)
+S3RE_CODE_CONSTANT std::uint32_t kButtonConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kSetMaxLength = S3RE_CODE(0x00418e50, CEditControl_SetMaxLength);      // CEditControl::SetMaxLength
+S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
+S3RE_CODE_CONSTANT std::uint32_t kSetDefaultButton = S3RE_CODE(0x00427920, CDialog_SetDefaultButton);  // CDialog::SetDefaultButton
+S3RE_CODE_CONSTANT std::uint32_t kSetCancelButton = S3RE_CODE(0x00427930, CDialog_SetCancelButton);   // CDialog::SetCancelButton
+S3RE_CODE_CONSTANT std::uint32_t kMember43e510 = S3RE_CODE(0x0043e510, CCreateGroupDialog_OnConfirm);      // functor member (+0x500; probably OK)
+S3RE_CODE_CONSTANT std::uint32_t kMember43e770 = S3RE_CODE(0x0043e770, CCreateGroupDialog_OnThirdButton);      // functor member (+0x518)
 
 constexpr std::int32_t kElementVbPtr = 0x4;
 constexpr std::int32_t kGroupPart = 0x38;
@@ -277,6 +277,7 @@ using CreateGroupConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, 
 S3RE_HOOK(0x0043d9a0, CCreateGroupDialog_Construct, CreateGroupConstructFn, Original_CCreateGroupDialog_Construct,
           CCreateGroupDialog_Construct);
 
+#if S3RE_WITH_TESTS
 // ---- tests: the scene kit (test/scene.h) with the dialog stubs
 // (dialog_scene_stubs.h); the string members are ours, on the scene heap.
 
@@ -358,5 +359,6 @@ S3RE_TEST(LobbyCreateGroupDialog_ComparisonDetectsWrongImplementation) {
     ConstructCompare(probe, &WrongConstruct, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

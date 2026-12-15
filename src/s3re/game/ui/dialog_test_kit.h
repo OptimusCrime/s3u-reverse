@@ -42,9 +42,9 @@ namespace s3re::game::ui::dialogtest {
 
 namespace scene = test::scene;
 
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (real)
-constexpr std::uintptr_t kGuiImage = 0x005fac70;          // CGraphicsData::GuiImagePointer
-constexpr std::uintptr_t kScaleBy4 = 0x0044c450;          // Lobby_ScaleBy4
+S3RE_CODE_CONSTANT std::uintptr_t kThrowOutOfMemory = S3RE_CODE(0x00610960, Win32_ThrowOutOfMemory);  // Win32::ThrowOutOfMemory (real)
+S3RE_CODE_CONSTANT std::uintptr_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);          // CGraphicsData::GuiImagePointer
+S3RE_CODE_CONSTANT std::uintptr_t kScaleBy4 = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);          // Lobby_ScaleBy4
 
 struct Control {
     int calls = 0;

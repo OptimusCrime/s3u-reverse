@@ -470,6 +470,7 @@ S3RE_HOOK(0x00545b90, MapEffects_SpawnProjectile, Spawn10Fn, Original_MapEffects
 S3RE_HOOK(0x00544630, MapEffects_Spawn_544630, Spawn8Fn, Original_MapEffects_Spawn_544630, MapEffects_Spawn_544630);
 S3RE_HOOK(0x005449f0, MapEffects_Spawn_5449f0, Spawn8Fn, Original_MapEffects_Spawn_5449f0, MapEffects_Spawn_5449f0);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -669,5 +670,6 @@ S3RE_TEST(MapEffects_PackageB_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -700,6 +700,7 @@ void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*) {
 S3RE_HOOK(0x004e7810, CGameData_UpdateEnvironment, UpdateFn, Original_CGameData_UpdateEnvironment,
           CGameData_UpdateEnvironment);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -978,5 +979,6 @@ S3RE_TEST(CGameData_UpdateEnvironment_ComparisonDetectsWrongImplementation) {
     CompareEnvironment(probe, &WrongUpdateEnvironment, 60);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

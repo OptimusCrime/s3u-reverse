@@ -76,7 +76,7 @@ constexpr std::uintptr_t kClearMouseSurface = 0x00469310;   // Dirk::CMouseSurfa
 constexpr std::uintptr_t kSurfaceLock = 0x005bf050;         // DirectX::CSurface::Lock(rect, desc, flags) ret 0Ch
 constexpr std::uintptr_t kNegate = 0x005fdad0;              // Point16::Negate(out) ret 4
 constexpr std::uintptr_t kDrawSprite = 0x005fadb0;          // GfxDword::DrawSprite(desc, pos, clip, brightness, fraction) ret 14h
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;         // DirectX::CSurface::CheckResult(hr, where) ret 8
+S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);         // DirectX::CSurface::CheckResult(hr, where) ret 8
 
 constexpr std::uint32_t kCursorAnimation = 0x20014;   // GFX group 2, animation list 0x14: the cursor images
 constexpr std::uint32_t kSurfaceLost = 0x887601c2;    // DDERR_SURFACELOST
@@ -218,6 +218,7 @@ using MenuDrawerSetCursorFn = decltype(&MenuDrawer_SetCursor);
 S3RE_HOOK(0x004986b0, MenuDrawer_SetCursor, MenuDrawerSetCursorFn, Original_MenuDrawer_SetCursor,
           MenuDrawer_SetCursor);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the drawer, its mouse
 // surface (its IDirectDrawSurface a scene FakeCom: Unlock recorded, its
@@ -348,5 +349,6 @@ S3RE_TEST(MenuDrawerSetCursor_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongSetCursor, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -111,7 +111,7 @@ constexpr std::uintptr_t kShowChild = 0x00417090;            // CScreenGroup::Sh
 constexpr std::uintptr_t kShortcutConstruct = 0x005ba300;    // CConnectionShortcut::CConnectionShortcut
 constexpr std::uintptr_t kShortcutAssign = 0x005ba9c0;       // CConnectionShortcut::operator=
 constexpr std::uintptr_t kShortcutDestroy = 0x005ba7b0;      // CConnectionShortcut::~CConnectionShortcut
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;      // Win32::ThrowWin32Error
+S3RE_CODE_CONSTANT std::uintptr_t kThrowWin32Error = S3RE_CODE(0x00610de0, Win32_ThrowWin32Error);      // Win32::ThrowWin32Error
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;        // ~string
 
 constexpr std::size_t kShared = 0xc0;
@@ -308,6 +308,7 @@ using ProviderSelectedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*
 S3RE_HOOK(0x0047db90, CConnectionDialog_OnProviderSelected, ProviderSelectedFn,
           Original_CConnectionDialog_OnProviderSelected, CConnectionDialog_OnProviderSelected);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h; as
 // connection_search_new_game.cpp): the dialog and its shared data in the
@@ -433,5 +434,6 @@ S3RE_TEST(ConnectionProviderSelected_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnProviderSelected, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

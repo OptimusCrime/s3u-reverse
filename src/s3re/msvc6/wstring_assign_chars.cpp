@@ -85,6 +85,7 @@ using WStringAssignCharsFn = WString*(__fastcall*)(WString* self, void* edx, con
 
 S3RE_HOOK(0x004a0f50, WString_AssignChars, WStringAssignCharsFn, Original_WString_AssignChars, WString_AssignChars);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the string and the source characters in one buffer, set up alike
 // for the original and ours; _Tidy and _Copy are recording stubs (the copy
@@ -196,5 +197,6 @@ S3RE_TEST(WStringAssignChars_ComparisonDetectsWrongImplementation) {
         ctx.Fail(__FILE__, __LINE__, "  wrong assign not caught");
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

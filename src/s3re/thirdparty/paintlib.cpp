@@ -486,6 +486,7 @@ std::uint32_t __fastcall CDataSource_Release(void* self, void* /*edx*/) {
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -823,5 +824,6 @@ S3RE_TEST(Paintlib_FreeingMatchOriginal) {
     }
     g_paintlibTraceFile = savedTrace;
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

@@ -45,6 +45,7 @@ std::uint32_t __fastcall CGameData_CountOtherPileClaims(CGameData* world, void*,
 S3RE_HOOK(0x00510800, CGameData_CountOtherPileClaims, ClaimsFn, Original_CGameData_CountOtherPileClaims,
           CGameData_CountOtherPileClaims);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -94,4 +95,5 @@ S3RE_TEST(CGameData_CountOtherPileClaims_ComparisonDetectsWrongImplementation) {
     CompareClaims(probe, &WrongCountOtherPileClaims, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 }  // namespace s3re::game

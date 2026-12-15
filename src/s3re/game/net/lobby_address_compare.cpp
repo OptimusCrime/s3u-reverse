@@ -145,6 +145,7 @@ std::uint32_t __fastcall Lobby_CSocketAddress_Less(const void* self, void* /*edx
     return a.port < b.port ? 1 : 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random records with strings from a small alphabet (often equal or
 // prefixes of each other, sometimes empty or without a buffer) and
@@ -263,5 +264,6 @@ S3RE_TEST(LobbyAddressCompare_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(Compare(probe, wrong[0], wrong[1], wrong[2], 500) > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

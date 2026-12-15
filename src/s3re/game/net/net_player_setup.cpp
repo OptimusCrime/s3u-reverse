@@ -395,6 +395,7 @@ S3RE_HOOK(0x0049f5a0, DirkPlayer_RequestParty, This1Fn, Original_DirkPlayer_Requ
 S3RE_HOOK(0x0049fae0, DirkPlayer_AddPing, This1Fn, Original_DirkPlayer_AddPing, DirkPlayer_AddPing);
 S3RE_HOOK(0x0049fb20, DirkPlayer_PingBars, ThisFn, Original_DirkPlayer_PingBars, DirkPlayer_PingBars);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the object at kThis in a random buffer;
 // the stream calls, SendSetup and the game-settings members recording stubs
@@ -641,5 +642,6 @@ S3RE_TEST(NetPlayerSetup_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

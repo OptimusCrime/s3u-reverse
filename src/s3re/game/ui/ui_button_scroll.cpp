@@ -102,12 +102,12 @@ using Message = ControlMessage;
 
 
 constexpr std::uintptr_t kElementRect = 0x004156d0;        // CScreenElement::Rect (ours)
-constexpr std::uintptr_t kElementSetRect = 0x004156e0;     // CScreenElement::SetRect (ours)
-constexpr std::uintptr_t kElementKillFocus = 0x00415bd0;   // CScreenElement::KillFocus (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kElementSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);     // CScreenElement::SetRect (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kElementKillFocus = S3RE_CODE(0x00415bd0, CScreenElement_KillFocus);   // CScreenElement::KillFocus (ours)
 constexpr std::uintptr_t kElementSlot25 = 0x00415c90;      // CScreenElement::vf25 (`xor al, al`)
-constexpr std::uintptr_t kGroupDraw = 0x00417480;          // CScreenGroup::Draw (ours)
-constexpr std::uintptr_t kControlOnLButtonDown = 0x00418380;  // CControl::OnLButtonDown (ours)
-constexpr std::uintptr_t kControlOnMouseLeave = 0x004184e0;   // CControl::OnMouseLeave (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDraw = S3RE_CODE(0x00417480, CScreenGroup_Draw);          // CScreenGroup::Draw (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kControlOnLButtonDown = S3RE_CODE(0x00418380, CControl_OnLButtonDown);  // CControl::OnLButtonDown (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kControlOnMouseLeave = S3RE_CODE(0x004184e0, CControl_OnMouseLeave);   // CControl::OnMouseLeave (ours)
 constexpr std::uintptr_t kButtonIsPressed = 0x0041a990;    // CButton::IsPressed (ours)
 constexpr std::uintptr_t kButtonClick = 0x0041a9b0;        // CButton::Click (ours)
 constexpr std::uintptr_t kDropdownOnArrowClicked = 0x00422590;  // CDropdown::OnArrowClicked (ours)
@@ -406,6 +406,7 @@ S3RE_HOOK(0x00422770, CDropdown_OnFocusChanged, ElementArgFn, Original_CDropdown
           CDropdown_OnFocusChanged);
 S3RE_HOOK(0x004227d0, CDropdown_Draw, ElementDrawFn, Original_CDropdown_Draw, CDropdown_Draw);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -841,5 +842,6 @@ S3RE_TEST(UiButtonScroll_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -36,6 +36,7 @@
 // the group and the strings (only out-of-memory could throw); the lock's
 // ~CLock is (EH state 1).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
@@ -67,24 +68,24 @@ constexpr std::uint32_t kPlayerBytes = 0x60;    // a CPlayer, generously
 }  // namespace jg
 
 namespace fn4 {
-constexpr std::uint32_t kGetLock = 0x004672d0;
-constexpr std::uint32_t kLockConstruct = 0x0060da00;
-constexpr std::uint32_t kLockDestroy = 0x0060da20;
-constexpr std::uint32_t kFixIndex = 0x0044d600;      // WCValOrderedVector<CGroup>::base_index_check
-constexpr std::uint32_t kVersion = 0x00413b60;       // folded getter +0x68
-constexpr std::uint32_t kRevision = 0x0049f540;      // folded getter +0x6c
-constexpr std::uint32_t kGameFlags = 0x0049dec0;     // folded getter +0x70
-constexpr std::uint32_t kAmazonsInstalled = 0x00413bd0;  // GameConfig::HasAmazons
-constexpr std::uint32_t kGroupFlag80 = 0x005db520;   // CGroup::GetFlag80
-constexpr std::uint32_t kStartGoods = 0x00412300;    // folded getter +0x74
-constexpr std::uint32_t kGetOwnPlayer = 0x005dd3b0;  // CLobbyClient::GetOwnPlayer
-constexpr std::uint32_t kPlayerDestroy = 0x005da200;
-constexpr std::uint32_t kTextAddress = 0x005faaa0;
-constexpr std::uint32_t kShowMessageBox = 0x00496d50;
-constexpr std::uint32_t kPromptForCD = 0x00497040;   // Menus::CDrawThread::PromptForCD
-constexpr std::uint32_t kCompareText = 0x0040a0e0;   // std::string::compare(const char*)
-constexpr std::uint32_t kRequestJoin = 0x00467e00;   // CMenuSharedData::RequestJoinLobbyGame
-constexpr std::uint32_t kPostCommand = 0x00416140;
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kFixIndex = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);      // WCValOrderedVector<CGroup>::base_index_check
+S3RE_CODE_CONSTANT std::uint32_t kVersion = S3RE_CODE(0x00413b60, GameConfig_LobbyValue68);       // folded getter +0x68
+S3RE_CODE_CONSTANT std::uint32_t kRevision = S3RE_CODE(0x0049f540, DirkPlayer_RequestedRace);      // folded getter +0x6c
+S3RE_CODE_CONSTANT std::uint32_t kGameFlags = S3RE_CODE(0x0049dec0, GetMemberDword70);     // folded getter +0x70
+S3RE_CODE_CONSTANT std::uint32_t kAmazonsInstalled = S3RE_CODE(0x00413bd0, GameConfig_HasAmazons);  // GameConfig::HasAmazons
+S3RE_CODE_CONSTANT std::uint32_t kGroupFlag80 = S3RE_CODE(0x005db520, LobbyClient_CGroup_GetFlag80);   // CGroup::GetFlag80
+S3RE_CODE_CONSTANT std::uint32_t kStartGoods = S3RE_CODE(0x00412300, GameSettings_StartGoods);    // folded getter +0x74
+S3RE_CODE_CONSTANT std::uint32_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);  // CLobbyClient::GetOwnPlayer
+S3RE_CODE_CONSTANT std::uint32_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);
+S3RE_CODE_CONSTANT std::uint32_t kPromptForCD = S3RE_CODE(0x00497040, CDrawThread_PromptForCD);   // Menus::CDrawThread::PromptForCD
+S3RE_CODE_CONSTANT std::uint32_t kCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);   // std::string::compare(const char*)
+S3RE_CODE_CONSTANT std::uint32_t kRequestJoin = S3RE_CODE(0x00467e00, CMenuSharedData_RequestJoinLobbyGame);   // CMenuSharedData::RequestJoinLobbyGame
+S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);
 }  // namespace fn4
 
 // Text ids (CGraphicsData::TextAddress).
@@ -185,6 +186,7 @@ std::uint32_t __fastcall CLobbyDialog_OnJoinGame(std::uintptr_t self, void*, Dwo
     return CallThis(fn::kGroupDestroy, Addr(game));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a separate buffer (game list of 0..3
 // fake groups in the buffer: only their +0x68..+0x80 matter, the build's
@@ -349,5 +351,6 @@ S3RE_TEST(LobbyOnJoinGame_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOnJoinGame, 600) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

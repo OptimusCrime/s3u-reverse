@@ -188,6 +188,7 @@ std::uint32_t __fastcall AI_MineSuccessPercent(const std::uint16_t* id) {
     return finds * kPercent / digs;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -364,5 +365,6 @@ S3RE_TEST(AiBuildingQueries_ComparisonDetectsWrongImplementation) {
     probe([](BuildingQueries& f) { f.first = &WrongFirstBuilding; });
     probe([](BuildingQueries& f) { f.mineSuccess = &WrongMineSuccess; });
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

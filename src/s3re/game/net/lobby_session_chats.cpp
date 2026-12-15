@@ -518,6 +518,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_LeaveGroup(void* self, void* 
     return S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -827,5 +828,6 @@ S3RE_TEST(LobbySessionChats_ComparisonDetectsWrongImplementation) {
     Compare(probe4, Op::Leave, reinterpret_cast<void*>(&WrongLeave), 300);
     S3RE_EXPECT(probe4.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

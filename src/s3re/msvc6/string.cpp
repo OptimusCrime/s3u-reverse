@@ -878,6 +878,7 @@ std::int32_t __fastcall String_CompareText(const String* self, void* /*edx*/, co
     return String_CompareChars(self, nullptr, 0, 0xFFFFFFFFu, s, Length(s));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1514,5 +1515,6 @@ S3RE_TEST(String_CopyFaultingText_ComparisonDetectsWrongImplementation) {
     CompareCopyFaultingText(probe, &CopyWithoutCatch, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

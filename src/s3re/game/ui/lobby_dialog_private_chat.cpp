@@ -63,9 +63,9 @@ constexpr std::uint32_t kStringCount = 2;
 
 constexpr std::uint32_t kVectorConstruct = 0x0061ff7f;  // eh_vector_constructor_iterator (stdcall)
 constexpr std::uint32_t kVectorDestroy = 0x0061f18a;    // eh_vector_destructor_iterator (stdcall)
-constexpr std::uint32_t kStringEmpty = 0x00523540;      // std::string::string_empty
-constexpr std::uint32_t kStringDestroy = 0x00401b60;    // std::string::~string
-constexpr std::uint32_t kSetText = 0x00420890;          // CTextView::SetText
+S3RE_CODE_CONSTANT std::uint32_t kStringEmpty = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);      // std::string::string_empty
+S3RE_CODE_CONSTANT std::uint32_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);    // std::string::~string
+S3RE_CODE_CONSTANT std::uint32_t kSetText = S3RE_CODE(0x00420890, CTextView_SetText);          // CTextView::SetText
 constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
@@ -159,6 +159,7 @@ using OpenPrivateChatFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* 
 S3RE_HOOK(0x0044aba0, LobbyDialog_OpenPrivateChat, OpenPrivateChatFn, Original_LobbyDialog_OpenPrivateChat,
           LobbyDialog_OpenPrivateChat);
 
+#if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
@@ -253,5 +254,6 @@ S3RE_TEST(LobbyOpenPrivateChat_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareOpenPrivateChat(probe, &WrongOpenPrivateChat, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

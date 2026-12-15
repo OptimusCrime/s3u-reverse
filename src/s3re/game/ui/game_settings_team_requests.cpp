@@ -134,8 +134,8 @@ constexpr std::uintptr_t kTeamIndexCheck = 0x00437e20;    // WCValSortedVector<C
 constexpr std::uintptr_t kSetupIndexCheck = 0x00437950;   // WCValOrderedVector<CPlayer>::IndexCheck
 constexpr std::uintptr_t kIntIndexCheck = 0x00428ee0;     // watcom::PtrVector::IndexCheck
 constexpr std::uintptr_t kTeamPlayerIds = 0x004a07b0;     // Dirk::CTeam::PlayerIds
-constexpr std::uintptr_t kDestroyIdsSorted = 0x004145f0;  // ~WCBareVectorBase<int> (after WCSortedVectorBase)
-constexpr std::uintptr_t kDestroyIds = 0x00414590;        // ~WCBareVectorBase<int> (after WCVectorBase)
+S3RE_CODE_CONSTANT std::uintptr_t kDestroyIdsSorted = S3RE_CODE(0x004145f0, VectorDestructor_4145f0);  // ~WCBareVectorBase<int> (after WCSortedVectorBase)
+S3RE_CODE_CONSTANT std::uintptr_t kDestroyIds = S3RE_CODE(0x00414590, WCIntVector_Destroy);        // ~WCBareVectorBase<int> (after WCVectorBase)
 constexpr std::uintptr_t kRequestedParty = 0x0049dec0;    // GetMemberDword70
 constexpr std::uintptr_t kParty = 0x0049f590;             // GetMemberDword14
 constexpr std::uintptr_t kRequestStamp = 0x00412300;      // folded getter of +0x74
@@ -147,7 +147,7 @@ constexpr std::uintptr_t kMissingFreeSlots = 0x004a0890;  // Dirk::CTeam::Missin
 constexpr std::uintptr_t kTakePlayer = 0x0049ff00;        // Dirk::CPlayer::TakePlayer
 constexpr std::uintptr_t kAddWaitingPlayer = 0x004a0ad0;  // Dirk::CTeam::AddWaitingPlayer
 constexpr std::uintptr_t kPlaceWaitingPlayers = 0x004a0af0;  // Dirk::CTeam::PlaceWaitingPlayers
-constexpr std::uintptr_t kTeamResize = 0x004382a0;        // WCValSortedVector<CTeam>::resize_clamp_length
+S3RE_CODE_CONSTANT std::uintptr_t kTeamResize = S3RE_CODE(0x004382a0, TeamVector_ResizeClampLength);        // WCValSortedVector<CTeam>::resize_clamp_length
 constexpr std::uintptr_t kRequestSlotInfos = 0x00437060;  // GameSettings::RequestSlotInfos
 constexpr std::uintptr_t kOrderedIntDestroy = 0x00437570;  // ~WCValOrderedVector<int> (unwinding)
 constexpr std::uintptr_t kSortedIntDestroy = 0x004143b0;   // ~WCValSortedVector<int> (unwinding)
@@ -505,6 +505,7 @@ std::uint32_t __fastcall GameSettings_ResolveTeamRequests(GameSettings* self, vo
     return resolver.Run();
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Test (scene kit, test/scene.h): the settings at kSettings in the scene,
 // 1..4 teams (CTeam records, their id vectors with up to 4 ids in the
@@ -665,5 +666,6 @@ S3RE_TEST(GameSettingsTeamRequests_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongResolve, 3000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -285,7 +285,7 @@ constexpr std::uintptr_t kProtocolClose = 0x00608ea0;     // Lobby::CLobbyProtoc
 constexpr std::uintptr_t kStringTidy = 0x00402170;        // std::string::_Tidy(bool)
 constexpr std::uintptr_t kStringAssignText = 0x004021c0;  // std::string::assign(const char*, n)
 constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;  // std::string::assign(const string&, pos, n)
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;    // std::string::_Tidy(true), out of line
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);    // std::string::_Tidy(true), out of line
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // WCValVector<String>::resize
 constexpr std::uintptr_t kVectorDcResize = 0x005df470;    // Lobby_sub_5df470 (the +0xdc vector's resize)
 constexpr std::uintptr_t kAddressesResize = 0x005deca0;   // Lobby_sub_5deca0 (bare resize, CSocketAddress)
@@ -297,7 +297,7 @@ constexpr std::uintptr_t kGetId = 0x00618250;               // Folded_GetMember4
 constexpr std::uintptr_t kPlayerGetName = 0x005da3b0;       // LobbyClient::CPlayer::GetName (hidden result)
 constexpr std::uintptr_t kPlayerGetAddress = 0x005da4e0;    // LobbyClient::CPlayer::GetAddress
 constexpr std::uintptr_t kAddPlayerConstruct = 0x005e4e10;  // Lobby::CLMAddPlayerToGroup (5 arguments)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~string (the EH map's)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // std::string::~string (the EH map's)
 constexpr std::uintptr_t kStringGrow = 0x00401f80;          // std::string::_Grow(n, trim), AL
 constexpr std::uintptr_t kStringEos = 0x00401f60;           // std::string::_Eos(n)
 constexpr std::uintptr_t kMemmove = 0x0061e860;             // the CRT's memmove (cdecl)
@@ -1007,6 +1007,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Logon(void* self, void* /*edx
     return session->logonRetval;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1365,5 +1366,6 @@ S3RE_TEST(LobbySessionLogout_ComparisonDetectsWrongImplementation) {
     Compare(probe6, Op::Logon, reinterpret_cast<void*>(&WrongLogon), 300);
     S3RE_EXPECT(probe6.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

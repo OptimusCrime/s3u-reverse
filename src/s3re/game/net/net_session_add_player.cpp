@@ -120,11 +120,11 @@ constexpr std::uintptr_t kSendKillPlayer = 0x00471800;      // CNetSession::Send
 constexpr std::uintptr_t kSkipListFind = 0x0060bab0;        // WCSkipNonTempBase::base_find
 constexpr std::uintptr_t kSkipListRemove = 0x0060be20;      // WCSkipNonTempBase::base_remove
 constexpr std::uintptr_t kAttachNetPlayer = 0x00434690;     // GameSettings::AttachNetPlayerToSlot(player)
-constexpr std::uintptr_t kIsSavegame = 0x004373c0;          // GameSettings::IsSavegame (AL)
+S3RE_CODE_CONSTANT std::uintptr_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);          // GameSettings::IsSavegame (AL)
 constexpr std::uintptr_t kAddNetPlayer = 0x004342a0;        // GameSettings::AddNetPlayer(player, slot) (AL)
 constexpr std::uintptr_t kRandomMapParams = 0x00436f80;     // GameSettings::RandomMapParams(5 out dwords)
-constexpr std::uintptr_t kOption2A = 0x00435aa0;            // GameSettings::Option2A (AL)
-constexpr std::uintptr_t kByClan = 0x00435ab0;              // GameSettings::ByClan (AL)
+S3RE_CODE_CONSTANT std::uintptr_t kOption2A = S3RE_CODE(0x00435aa0, GameSettings_Option2A);            // GameSettings::Option2A (AL)
+S3RE_CODE_CONSTANT std::uintptr_t kByClan = S3RE_CODE(0x00435ab0, GameSettings_ByClan);              // GameSettings::ByClan (AL)
 constexpr std::uintptr_t kTeamCount = 0x00435660;           // GameSettings::TeamCount (AL)
 constexpr std::uintptr_t kStartGoods = 0x00412300;          // GameSettings::StartGoods (AL)
 constexpr std::uintptr_t kRequestedRace = 0x0049f540;       // Dirk::CPlayer::RequestedRace (on the settings)
@@ -134,8 +134,8 @@ constexpr std::uintptr_t kMapChecksum = 0x004a6a30;         // Dirk::CMapFile::G
 constexpr std::uintptr_t kGameGuid = 0x00437400;            // GameSettings::GameGuid(out) -> out
 constexpr std::uintptr_t kSavedTickAndSeed = 0x00437430;    // GameSettings::SavedTickAndSeed(tick*, seed*)
 constexpr std::uintptr_t kValueC8 = 0x00436f70;             // GameSettings::ValueC8 (AL)
-constexpr std::uintptr_t kRandomRaceAmazons = 0x00437450;   // GameSettings::RandomRaceAmazons (AL)
-constexpr std::uintptr_t kGoodsObjective = 0x00437460;      // GameSettings::GoodsObjective (AL)
+S3RE_CODE_CONSTANT std::uintptr_t kRandomRaceAmazons = S3RE_CODE(0x00437450, GameSettings_RandomRaceAmazons);   // GameSettings::RandomRaceAmazons (AL)
+S3RE_CODE_CONSTANT std::uintptr_t kGoodsObjective = S3RE_CODE(0x00437460, GameSettings_GoodsObjective);      // GameSettings::GoodsObjective (AL)
 constexpr std::uintptr_t kNgoTimeout = 0x00437470;          // GameSettings::NgoTimeout (AL)
 
 constexpr std::uint32_t kAllPlayers = 0xffffffffu;  // SendKillPlayer's "to everyone" / AddNetPlayer's any slot
@@ -394,6 +394,7 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(std::uint32_t self, void*, s
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the scene kit. The session at kThis, the joining player at kJoining,
 // the DirectPlay wrapper a fake object (scene::ThisVtable; its Send logs a
@@ -566,5 +567,6 @@ S3RE_TEST(NetSessionAddPlayer_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareAdd(probe, &WrongOnCreatePlayer, 1000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -64,14 +64,14 @@ namespace {
 // register at each call is the original's).
 const std::uintptr_t kGetSystemTimeImport = g_importGetSystemTime.address();
 const std::uintptr_t kMessageBoxAImport = g_importMessageBoxA.address();
-const std::uintptr_t kExit = 0x0061f097;                    // exit (CRT)
-const std::uintptr_t kSetlocale = 0x00620001;               // setlocale (CRT)
-const std::uintptr_t kConsoleThreadConstruct = 0x004043d0;  // CConsoleThread::CConsoleThread (verified)
-const std::uintptr_t kExecuteThroughVbase = 0x0060f000;     // Win32::CThread::Execute via the vbase (verified)
-const std::uintptr_t kWaitableDestroy = 0x0060bfe0;         // Win32::CWin32Waitable::~CWin32Waitable (verified)
-const std::uintptr_t kGameAppDrawDestroy = 0x005b59d0;      // DirectX::CGameAppDraw::~CGameAppDraw (verified)
-const std::uintptr_t kObjectDestroy = 0x00610330;           // Win32::CObject::~CObject (verified)
-const std::uintptr_t kThreadDestroy = 0x0060dff0;           // Win32::CThread::~CThread (verified)
+const std::uintptr_t kExit = S3RE_CODE(0x0061f097, HostExit);                    // exit (CRT)
+const std::uintptr_t kSetlocale = S3RE_CODE(0x00620001, HostCrt_Setlocale);               // setlocale (CRT)
+const std::uintptr_t kConsoleThreadConstruct = S3RE_CODE(0x004043d0, CConsoleThread_Construct);  // CConsoleThread::CConsoleThread (verified)
+const std::uintptr_t kExecuteThroughVbase = S3RE_CODE(0x0060f000, CThread_ExecuteVbase);     // Win32::CThread::Execute via the vbase (verified)
+const std::uintptr_t kWaitableDestroy = S3RE_CODE(0x0060bfe0, Win32_CWin32Waitable_Destroy);         // Win32::CWin32Waitable::~CWin32Waitable (verified)
+const std::uintptr_t kGameAppDrawDestroy = S3RE_CODE(0x005b59d0, DirectX_CGameAppDraw_Destructor);      // DirectX::CGameAppDraw::~CGameAppDraw (verified)
+const std::uintptr_t kObjectDestroy = S3RE_CODE(0x00610330, Win32_CObject_Destroy);           // Win32::CObject::~CObject (verified)
+const std::uintptr_t kThreadDestroy = S3RE_CODE(0x0060dff0, Win32_CThread_Destroy);           // Win32::CThread::~CThread (verified)
 const std::uintptr_t kRefusalText = texts::kYear2038Refusal.address();
 const std::uintptr_t kRefusalCaption = texts::kTheSettlers3.address();
 const std::uintptr_t kLocaleName = texts::kLocaleAnsiCodePage.address();
@@ -159,6 +159,11 @@ int WINAPI Hooked_WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandL
     S3RE_LOG("WinMain returned %d", result);
     return result;
 }
+
+}  // namespace
+
+#if S3RE_WITH_TESTS
+namespace {
 
 // ---------------------------------------------------------------------------
 // Tests (s5)
@@ -394,5 +399,6 @@ S3RE_TEST(WinMain_ComparisonDetectsWrongImplementation) {
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(CompareWinMain(probe2, &WrongYearWinMain, 200) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

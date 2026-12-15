@@ -113,15 +113,15 @@ namespace {
 
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;   // std::string::assign(x, pos, n)
 constexpr std::uintptr_t kAssignChars = 0x004021c0;    // std::string::assign(const char*, n)
-constexpr std::uintptr_t kTidy = 0x00402170;           // std::string::_Tidy(built)
-constexpr std::uintptr_t kTidyFree = 0x00401d20;       // std::string::_Tidy(true), out of line
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;  // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kTidy = S3RE_CODE(0x00402170, String_Tidy);           // std::string::_Tidy(built)
+S3RE_CODE_CONSTANT std::uintptr_t kTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy(true), out of line
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);  // std::string::~string
 constexpr std::uintptr_t kAddressCopy = 0x005ecd50;    // Lobby::CSocketAddress(const CSocketAddress&)
-constexpr std::uintptr_t kAddressDestroy = 0x00411980; // the by-value address's destructor (its +0x14 string)
+S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980); // the by-value address's destructor (its +0x14 string)
 constexpr std::uintptr_t kAddressAssign = 0x005ed590;  // the address record's operator=
 constexpr std::uintptr_t kRunTimeErrorConstruct = 0x00614c60;  // Win32::CRunTimeError(text, mostDerived)
-constexpr std::uintptr_t kRunTimeErrorDestroy = 0x005b93c0;    // Win32::CRunTimeError::~CRunTimeError
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;          // Win32::CObject::~CObject
+S3RE_CODE_CONSTANT std::uintptr_t kRunTimeErrorDestroy = S3RE_CODE(0x005b93c0, Win32_CRunTimeError_Destroy);    // Win32::CRunTimeError::~CRunTimeError
+S3RE_CODE_CONSTANT std::uintptr_t kObjectDestroy = S3RE_CODE(0x00610330, Win32_CObject_Destroy);          // Win32::CObject::~CObject
 constexpr std::uintptr_t kDescribe = 0x005d9cc0;               // CLobbyClientError::Describe
 constexpr std::uintptr_t kSprintf = 0x0061f27e;                // sprintf (the game's CRT)
 constexpr std::uint32_t kDescribeBytes = 0x400;
@@ -188,7 +188,7 @@ void Unwind(std::uint8_t* object, const UnwindAction* table, std::int32_t state)
 }
 
 // ~CPlayer's unwind states (0x64b5ee).
-constexpr UnwindAction kPlayerDestroyUnwind[] = {
+S3RE_CODE_CONSTANT UnwindAction kPlayerDestroyUnwind[] = {
     {0x0c, kStringDestroy, -1},  // 0
     {0x1c, kStringDestroy, 0},   // 1
     {0x40, kTidyFree, 1},        // 2
@@ -495,6 +495,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClientError_Describe(void* self, void
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -806,5 +807,6 @@ S3RE_TEST(LobbyPlayerRecords_ComparisonDetectsWrongImplementation) {
 }
 
 #undef S3RE_OP
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

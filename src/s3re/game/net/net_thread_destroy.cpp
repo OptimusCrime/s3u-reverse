@@ -282,6 +282,7 @@ std::uint32_t __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
     return S3RE_CALL(kNetThreadBaseDestroy, CNetThreadBase_Destroy)(handle, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -436,5 +437,6 @@ S3RE_TEST(NetThreadDestroy_ComparisonDetectsWrongImplementation) {
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe2, &WrongDestroyLog, 200) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

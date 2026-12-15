@@ -132,6 +132,7 @@ std::uint32_t __fastcall CMapSelectDialog_OnMapSelected(std::uintptr_t self, voi
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene, its name vector's buffer a scene array of strings (empty or
@@ -242,5 +243,6 @@ S3RE_TEST(MapSelectMapSelected_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnMapSelected, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

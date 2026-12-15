@@ -92,31 +92,31 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uintptr_t kReadParentId = 0x005e9b60;  // Lobby::ReadMessageDword
-constexpr std::uintptr_t kReadGroupId = 0x005eb160;   // Lobby::ReadMessageDword4
-constexpr std::uintptr_t kReadFlags = 0x005eb180;     // Lobby::ReadMessageDword8
-constexpr std::uintptr_t kEntryCopy = 0x005e3af0;     // Lobby::CGroupEntry::CGroupEntry_copy
-constexpr std::uintptr_t kEntryHostDestroy = 0x00455170;  // the received entry's unwind (its +0x14 string)
-constexpr std::uintptr_t kGroupDefault = 0x005da750;      // LobbyClient::CGroup::CGroup
-constexpr std::uintptr_t kGroupAssign = 0x005db590;       // CGroup::operator=
-constexpr std::uintptr_t kGroupPlayers = 0x005db530;      // CGroup::GetVector9c (its players)
-constexpr std::uintptr_t kAddVisibleGroup = 0x005db880;   // CGroup::AddVisibleGroup
-constexpr std::uintptr_t kGroupInsertAt = 0x004591f0;     // WCValOrderedVector<CGroup>::insertAt (index, group)
-constexpr std::uintptr_t kPlayerIndexCheck = 0x0044d200;  // WCValOrderedVector<CPlayer>::base_index_check
-constexpr std::uintptr_t kPlayerAddress = 0x005da4e0;     // CPlayer::GetAddress (+0x2c)
-constexpr std::uintptr_t kAddressEqual = 0x005ed220;      // Lobby::CSocketAddress::operator== (AL)
-constexpr std::uintptr_t kPlayerAssign = 0x005da500;      // CPlayer::operator=
-constexpr std::uintptr_t kGetMember4 = 0x00618250;        // Folded_GetMember4 (a player's id)
-constexpr std::uintptr_t kChatFromId = 0x005dc5f0;        // CPrivateChat(id)
-constexpr std::uintptr_t kChatConstruct = 0x005dc570;     // CPrivateChat(&group, &player, address, 0)
-constexpr std::uintptr_t kChatDestroy = 0x005dc6f0;       // ~CPrivateChat
-constexpr std::uintptr_t kChatsContain = 0x005dfba0;      // WCValSortedVector<CPrivateChat>::contains
-constexpr std::uintptr_t kChatInsertAt = 0x005df950;      // WCValOrderedVector<CPrivateChat>::InsertAt (index, chat)
-constexpr std::uintptr_t kAnswerPlayer = 0x00608c90;      // Lobby::CLobbyProtocol::AnswerPlayer
-constexpr std::uintptr_t kImageListConstruct = 0x005ebf50;  // Lobby::CLMGetImageList::CLMGetImageList(group id)
-constexpr std::uintptr_t kGenericUnwind = 0x00434680;       // the EH map's ~CLMGeneric (a jump to 0x602190)
-constexpr std::uintptr_t kGenericDestroy = 0x00602190;      // Lobby::CLMGeneric::~CLMGeneric
-constexpr std::uintptr_t kSendMessage = 0x00606ff0;         // Lobby::CLobbyProtocol::SendMessage (to, message, 0)
+S3RE_CODE_CONSTANT std::uintptr_t kReadParentId = S3RE_CODE(0x005e9b60, Lobby_ReadMessageDword);  // Lobby::ReadMessageDword
+S3RE_CODE_CONSTANT std::uintptr_t kReadGroupId = S3RE_CODE(0x005eb160, Lobby_ReadMessageDword4);   // Lobby::ReadMessageDword4
+S3RE_CODE_CONSTANT std::uintptr_t kReadFlags = S3RE_CODE(0x005eb180, Lobby_ReadMessageDword8);     // Lobby::ReadMessageDword8
+S3RE_CODE_CONSTANT std::uintptr_t kEntryCopy = S3RE_CODE(0x005e3af0, Lobby_CGroupEntry_Copy);     // Lobby::CGroupEntry::CGroupEntry_copy
+S3RE_CODE_CONSTANT std::uintptr_t kEntryHostDestroy = S3RE_CODE(0x00455170, DestroyStringMember14_455170);  // the received entry's unwind (its +0x14 string)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);      // LobbyClient::CGroup::CGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);       // CGroup::operator=
+S3RE_CODE_CONSTANT std::uintptr_t kGroupPlayers = S3RE_CODE(0x005db530, LobbyClient_CGroup_GetVector9c);      // CGroup::GetVector9c (its players)
+S3RE_CODE_CONSTANT std::uintptr_t kAddVisibleGroup = S3RE_CODE(0x005db880, LobbyClient_CGroup_AddVisibleGroup);   // CGroup::AddVisibleGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGroupInsertAt = S3RE_CODE(0x004591f0, LobbyGroupVector_InsertAt);     // WCValOrderedVector<CGroup>::insertAt (index, group)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerIndexCheck = S3RE_CODE(0x0044d200, LobbyPlayerVector_FixIndex);  // WCValOrderedVector<CPlayer>::base_index_check
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerAddress = S3RE_CODE(0x005da4e0, LobbyClient_CPlayer_GetAddress);     // CPlayer::GetAddress (+0x2c)
+S3RE_CODE_CONSTANT std::uintptr_t kAddressEqual = S3RE_CODE(0x005ed220, Lobby_CSocketAddress_Equal);      // Lobby::CSocketAddress::operator== (AL)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerAssign = S3RE_CODE(0x005da500, LobbyClient_CPlayer_Assign);      // CPlayer::operator=
+S3RE_CODE_CONSTANT std::uintptr_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);        // Folded_GetMember4 (a player's id)
+S3RE_CODE_CONSTANT std::uintptr_t kChatFromId = S3RE_CODE(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId);        // CPrivateChat(id)
+S3RE_CODE_CONSTANT std::uintptr_t kChatConstruct = S3RE_CODE(0x005dc570, LobbyClient_CPrivateChat_ConstructFrom);     // CPrivateChat(&group, &player, address, 0)
+S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);       // ~CPrivateChat
+S3RE_CODE_CONSTANT std::uintptr_t kChatsContain = S3RE_CODE(0x005dfba0, SortedVector_Contains_5dfba0);      // WCValSortedVector<CPrivateChat>::contains
+S3RE_CODE_CONSTANT std::uintptr_t kChatInsertAt = S3RE_CODE(0x005df950, PrivateChatVector_InsertAt);      // WCValOrderedVector<CPrivateChat>::InsertAt (index, chat)
+S3RE_CODE_CONSTANT std::uintptr_t kAnswerPlayer = S3RE_CODE(0x00608c90, Lobby_CLobbyProtocol_AnswerPlayer);      // Lobby::CLobbyProtocol::AnswerPlayer
+S3RE_CODE_CONSTANT std::uintptr_t kImageListConstruct = S3RE_CODE(0x005ebf50, Lobby_CLMGetImageList_Construct);  // Lobby::CLMGetImageList::CLMGetImageList(group id)
+S3RE_CODE_CONSTANT std::uintptr_t kGenericUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);       // the EH map's ~CLMGeneric (a jump to 0x602190)
+S3RE_CODE_CONSTANT std::uintptr_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);      // Lobby::CLMGeneric::~CLMGeneric
+S3RE_CODE_CONSTANT std::uintptr_t kSendMessage = S3RE_CODE(0x00606ff0, Lobby_CLobbyProtocol_SendMessage);         // Lobby::CLobbyProtocol::SendMessage (to, message, 0)
 constexpr std::uintptr_t kStatusConstruct = 0x005dc820;     // CStatusMessage(category, code, value)
 constexpr std::uintptr_t kStatusAppend = 0x005dfef0;        // WCValSList<CStatusMessage>::append
 constexpr std::uint32_t kPlayerBytes = 0x54;
@@ -144,9 +144,9 @@ struct AddGroupHandler {
     bool wrongTopLevelFlag = false;  // the wrong implementation of the tests
 };
 
-constexpr AddGroupHandler kAddGroup{0x005e3340, 0x005e2fc0, 0x005e2e90, 0x005e3660, 0x005e3880,
+S3RE_CODE_CONSTANT AddGroupHandler kAddGroup{S3RE_CODE(0x005e3340, Lobby_CLMAddGroupToGroup_GetGroup), S3RE_CODE(0x005e2fc0, Lobby_CLMAddGroupToGroup_GetText2), S3RE_CODE(0x005e2e90, Lobby_CLMAddGroupToGroup_GetText1), S3RE_CODE(0x005e3660, Lobby_CLMAddGroupToGroup_GetValue), S3RE_CODE(0x005e3880, Lobby_CLMAddGroupToGroup_GetData),
                                     true, kDefaultTemps, 1789};
-constexpr AddGroupHandler kAddGroup2{0x005e4160, 0x005e3de0, 0x005e3cb0, 0x005e44c0, 0x005e46e0,
+S3RE_CODE_CONSTANT AddGroupHandler kAddGroup2{S3RE_CODE(0x005e4160, Lobby_CLMAddGroupToGroup2_GetGroup), S3RE_CODE(0x005e3de0, Lobby_CLMAddGroupToGroup2_GetText2), S3RE_CODE(0x005e3cb0, Lobby_CLMAddGroupToGroup2_GetText1), S3RE_CODE(0x005e44c0, Lobby_CLMAddGroupToGroup2_GetValue), S3RE_CODE(0x005e46e0, Lobby_CLMAddGroupToGroup2_GetData),
                                      false, kFromChars, 1855};
 
 void Assert(const StringRecipe& fileRecipe, const GameText& condition, const StringRecipe& conditionRecipe,
@@ -358,6 +358,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup2(void* self
     return HandleAddGroup(self, sender, message, kAddGroup2);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the handler on a random session in the scene kit's scene (self =
 // scene +0x48); the groups (+0x11c, the kit's logging vtable: slot 3 finds
@@ -558,5 +559,6 @@ S3RE_TEST(LobbyAddGroup_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbySession_OnAddGroupToGroup2, &WrongAddGroup, kAddGroup2, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

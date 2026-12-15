@@ -208,7 +208,7 @@ constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;    // WCIsvSListBase
 constexpr std::uintptr_t kTimerStop = 0x0060d3e0;              // Win32::CTimer::Stop (ours)
 constexpr std::uintptr_t kDialogShutdown = 0x00416760;         // Dialog::Shutdown (ours)
 constexpr std::uintptr_t kGameDrawThreadOnExit = 0x005b6670;   // DirectX::CGameDrawThread::OnExit (ours)
-constexpr std::uintptr_t kDrawerConstruct = 0x00497d50;        // Menus::priv::CDrawer::CDrawer (ours, below)
+S3RE_CODE_CONSTANT std::uintptr_t kDrawerConstruct = S3RE_CODE(0x00497d50, MenuDrawer_Construct);        // Menus::priv::CDrawer::CDrawer (ours, below)
 constexpr std::uintptr_t kVideoFinished = 0x00497c40;          // Menus::CDrawThread::OnVideoFinished (ours, below)
 constexpr std::uintptr_t kElementVf12 = 0x00415c80;            // CScreenElement::vf12
 constexpr std::uintptr_t kRequestStop = 0x005b64f0;            // DirectX::CGameThread::RequestStop (ours)
@@ -217,13 +217,13 @@ constexpr std::uintptr_t kIsCDPresent = 0x00497020;            // Menus::CDrawTh
 constexpr std::uintptr_t kExitMenus = 0x00496c90;              // Menus::CDrawThread::ExitMenus (ours, below)
 constexpr std::uintptr_t kSettingsReset = 0x00433810;          // GameSettings::Reset (ours)
 constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;          // GameSettings::IsMultiplayer (ours)
-constexpr std::uintptr_t kMainMenuConstruct = 0x00474010;      // Menus::priv::CMainMenu::CMainMenu
-constexpr std::uintptr_t kLobbyDialogConstruct = 0x0043e800;   // Menus::priv::CLobbyDialog::CLobbyDialog
-constexpr std::uintptr_t kConnectionConstruct = 0x0047bf20;    // Menus::priv::CConnectionDialog::CConnectionDialog
-constexpr std::uintptr_t kGameSetupConstruct = 0x00484410;     // Menus::priv::CGameSetupDialog::CGameSetupDialog
-constexpr std::uintptr_t kGameLaunchConstruct = 0x0048b8d0;    // Menus::priv::CGameLaunchDialog::CGameLaunchDialog
-constexpr std::uintptr_t kNationSelectConstruct = 0x00476f10;  // Menus::priv::CNationSelectDialog::CNationSelectDialog
-constexpr std::uintptr_t kMessageBoxConstruct = 0x004927e0;    // Menus::priv::CMessageBox::CMessageBox
+S3RE_CODE_CONSTANT std::uintptr_t kMainMenuConstruct = S3RE_CODE(0x00474010, CMainMenu_Construct);      // Menus::priv::CMainMenu::CMainMenu
+S3RE_CODE_CONSTANT std::uintptr_t kLobbyDialogConstruct = S3RE_CODE(0x0043e800, CLobbyDialog_Construct);   // Menus::priv::CLobbyDialog::CLobbyDialog
+S3RE_CODE_CONSTANT std::uintptr_t kConnectionConstruct = S3RE_CODE(0x0047bf20, CConnectionDialog_Construct);    // Menus::priv::CConnectionDialog::CConnectionDialog
+S3RE_CODE_CONSTANT std::uintptr_t kGameSetupConstruct = S3RE_CODE(0x00484410, CGameSetupDialog_Construct);     // Menus::priv::CGameSetupDialog::CGameSetupDialog
+S3RE_CODE_CONSTANT std::uintptr_t kGameLaunchConstruct = S3RE_CODE(0x0048b8d0, CGameLaunchDialog_Construct);    // Menus::priv::CGameLaunchDialog::CGameLaunchDialog
+S3RE_CODE_CONSTANT std::uintptr_t kNationSelectConstruct = S3RE_CODE(0x00476f10, CNationSelectDialog_Construct);  // Menus::priv::CNationSelectDialog::CNationSelectDialog
+S3RE_CODE_CONSTANT std::uintptr_t kMessageBoxConstruct = S3RE_CODE(0x004927e0, CMessageBox_Construct);    // Menus::priv::CMessageBox::CMessageBox
 constexpr std::uintptr_t kQueuePop = 0x00430980;               // MessageQueue::Pop (ours)
 constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;      // Win32::CMessagedThread::PostThreadMessage (ours)
 constexpr std::uintptr_t kPushModal = 0x00417920;              // CScreenGroup::PushModal (ours)
@@ -1009,6 +1009,7 @@ S3RE_HOOK(0x00498690, MenuDrawer_RestoreSurfaces, Member0, Original_MenuDrawer_R
           MenuDrawer_RestoreSurfaces);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the thread at kThis in a random buffer
 // (its vtable and the CScreen's fake, the CScreen's vbptr +0x58 leading to
@@ -1374,5 +1375,6 @@ S3RE_TEST(MenuThreadMembers_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

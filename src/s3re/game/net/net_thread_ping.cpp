@@ -239,6 +239,7 @@ std::uint32_t __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, s
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the thread at kThis in a random
 // buffer with rings that are empty, partly or fully filled (count 1..30);
@@ -367,5 +368,6 @@ S3RE_TEST(NetThreadPing_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongPing, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

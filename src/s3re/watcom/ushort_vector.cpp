@@ -52,6 +52,7 @@ UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase*
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: on random objects with n 0..64: the objects' bytes (the data
 // pointers only as null or not) and EAX; the blocks are freed again.
@@ -96,5 +97,6 @@ S3RE_TEST(WCBareVectorBase_UShort_Construct_ComparisonDetectsWrongImplementation
     CompareConstruct(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

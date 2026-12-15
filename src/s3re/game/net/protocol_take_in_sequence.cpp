@@ -157,6 +157,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(void* selfPtr, voi
 S3RE_HOOK(0x00605a40, Lobby_CPlayerProtocol_TakeInSequence, TakeInSequenceFn,
           Original_Lobby_CPlayerProtocol_TakeInSequence, Lobby_CPlayerProtocol_TakeInSequence);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the protocol at scene 0x100; both vectors with the
 // fake thiscall vtable (slot 3 records and returns 0/1 by the run's Rng,
@@ -250,5 +251,6 @@ S3RE_TEST(LobbyTakeInSequence_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongTake, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

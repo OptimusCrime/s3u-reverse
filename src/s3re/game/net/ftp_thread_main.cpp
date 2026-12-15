@@ -148,8 +148,8 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kKeyConstruct = 0x00616430;   // Win32::CRegistryKey::CRegistryKey
-constexpr std::uintptr_t kKeyDestruct = 0x00616490;    // Win32::CRegistryKey::~CRegistryKey
+S3RE_CODE_CONSTANT std::uintptr_t kKeyConstruct = S3RE_CODE(0x00616430, Win32_CRegistryKey_Construct);   // Win32::CRegistryKey::CRegistryKey
+S3RE_CODE_CONSTANT std::uintptr_t kKeyDestruct = S3RE_CODE(0x00616490, Win32_CRegistryKey_Destroy);    // Win32::CRegistryKey::~CRegistryKey
 constexpr std::uintptr_t kKeyCreate = 0x006164a0;      // Win32::CRegistryKey::Create
 constexpr std::uintptr_t kKeyClose = 0x00616b20;       // Win32::CRegistryKey::Close
 constexpr std::uintptr_t kKeyHandle = 0x00618250;      // Folded_GetMember4 (the HKEY)
@@ -157,12 +157,12 @@ constexpr std::uintptr_t kQueryDword = 0x00617c40;     // Win32::CRegistryKey::Q
 constexpr std::uintptr_t kSetDword = 0x00618000;       // Win32::CRegistryKey::SetDword
 constexpr std::uintptr_t kSetString = 0x00617eb0;      // Win32::CRegistryKey::SetString (a string by value)
 constexpr std::uintptr_t kSubKeyCount = 0x006171f0;    // Win32::CRegistryKey::GetSubKeyCount
-constexpr std::uintptr_t kSetPriority = 0x0060e9d0;    // Win32::CThread::SetPriority
+S3RE_CODE_CONSTANT std::uintptr_t kSetPriority = S3RE_CODE(0x0060e9d0, Win32_CThread_SetPriority);    // Win32::CThread::SetPriority
 constexpr std::uintptr_t kOpen = 0x00618a90;           // Win32::CInternetConnection::Open
 constexpr std::uintptr_t kFtpConnect = 0x00618cf0;     // Win32::CInternetConnection::FTPConnect (by value)
 constexpr std::uintptr_t kHandleAssign = 0x006187c0;   // Win32::CInternetHandle::operator=
 constexpr std::uintptr_t kHandleDestroy = 0x00618560;  // Win32::CInternetHandle::~CInternetHandle
-constexpr std::uintptr_t kHandleDestroyThunk = 0x00464de0;  // JmpThunk_464de0 (the unwind action)
+S3RE_CODE_CONSTANT std::uintptr_t kHandleDestroyThunk = S3RE_CODE(0x00464de0, JmpThunk_464de0);  // JmpThunk_464de0 (the unwind action)
 constexpr std::uintptr_t kHandleClose = 0x00618580;    // Win32::CInternetHandle::Close
 constexpr std::uintptr_t kGetFile = 0x00619140;        // Win32::CFTPSession::GetFile
 constexpr std::uintptr_t kSessionDword10 = 0x0049f4d0;  // GetMemberDword10 (the session's +0x10)
@@ -177,8 +177,8 @@ constexpr std::uintptr_t kConcatString = 0x004077f0;   // std::string::string_co
 constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;  // std::string::string_concat_cstr_left (fastcall)
 constexpr std::uintptr_t kCompareText = 0x0040a0e0;    // std::string::compare_cstr
 constexpr std::uintptr_t kCStr = 0x00411fc0;           // std::string::c_str
-constexpr std::uintptr_t kTidyFree = 0x00401d20;       // std::string::_Tidy_free (unwind actions)
-constexpr std::uintptr_t kDestroy = 0x00401b60;        // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy_free (unwind actions)
+S3RE_CODE_CONSTANT std::uintptr_t kDestroy = S3RE_CODE(0x00401b60, String_Destroy);        // std::string::~string
 constexpr std::uintptr_t kSprintf = 0x0061f27e;        // sprintf (CRT)
 
 constexpr std::uint32_t kHkeyLocalMachine = 0x80000002u;
@@ -756,6 +756,7 @@ std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*) {
 using FtpMainFn = std::uint32_t(__fastcall*)(void* threadPart, void* edx);
 S3RE_HOOK(0x00465520, CFTPThread_Main, FtpMainFn, Original_CFTPThread_Main, CFTPThread_Main);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the registry, internet and thread members, ThrowWin32Error and the
 // directory imports are recording fakes answering from the case's seed and
@@ -1114,5 +1115,6 @@ S3RE_TEST(FtpThreadMain_ComparisonDetectsWrongImplementation) {
     FtpMainCompare(probe, &WrongMain, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

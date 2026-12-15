@@ -90,9 +90,9 @@ constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::Fir
 constexpr std::uintptr_t kGetLock = 0x004672d0;             // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;       // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;         // Win32::CLock::~CLock
-constexpr std::uintptr_t kIsHost = 0x004318a0;              // GameSettings::IsHost
-constexpr std::uintptr_t kIsSavegame = 0x004373c0;          // GameSettings::IsSavegame
-constexpr std::uintptr_t kOption2A = 0x00435aa0;            // GameSettings::Option2A
+S3RE_CODE_CONSTANT std::uintptr_t kIsHost = S3RE_CODE(0x004318a0, GameSettings_IsHost);              // GameSettings::IsHost
+S3RE_CODE_CONSTANT std::uintptr_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);          // GameSettings::IsSavegame
+S3RE_CODE_CONSTANT std::uintptr_t kOption2A = S3RE_CODE(0x00435aa0, GameSettings_Option2A);            // GameSettings::Option2A
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kPlayerIdForRow = 0x004916d0;      // CGameLaunchDialog::PlayerIdForRow
@@ -257,6 +257,7 @@ using OnTeamCellFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, 
 S3RE_HOOK(0x0048d9e0, CGameLaunchDialog_OnTeamCell, OnTeamCellFn, Original_CGameLaunchDialog_OnTeamCell,
           CGameLaunchDialog_OnTeamCell);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in the scene, its shared data in the
 // scene with the state 4, 5 or random; the row random. Recording stubs for
@@ -392,5 +393,6 @@ S3RE_TEST(GameLaunchTeamCell_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnTeamCell, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

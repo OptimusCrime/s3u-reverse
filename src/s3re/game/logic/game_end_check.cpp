@@ -1269,6 +1269,7 @@ std::uint8_t __fastcall CLogicThread_CheckGameEnd(CLogicThread* self, void*) {
 S3RE_HOOK(0x00511c50, CLogicThread_CheckGameEnd, CheckGameEndFn, Original_CLogicThread_CheckGameEnd,
           CLogicThread_CheckGameEnd);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1599,4 +1600,5 @@ S3RE_TEST(CLogicThread_CheckGameEnd_ComparisonDetectsWrongImplementation) {
     CompareCheckGameEnd(probe, &WrongCheckGameEnd, 1500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 }  // namespace s3re::game

@@ -89,10 +89,10 @@ constexpr std::uint32_t kThreadBaseEntry = 1;  // the helper thread's vbtable en
 constexpr std::uintptr_t kGroupsClear = 0x0044d4e0;     // on the group vector at +0x11c (0)
 constexpr std::uintptr_t kSectionDestroy = 0x0060d660;  // Win32::CCriticalSection::~CCriticalSection
 constexpr std::uintptr_t kSession5ee520 = 0x005ee520;   // a Lobby::CUDPSession member (closes the socket?)
-constexpr std::uintptr_t kUdpSessionDestroy = 0x005ee0e0;  // Lobby::CUDPSession::~CUDPSession
+S3RE_CODE_CONSTANT std::uintptr_t kUdpSessionDestroy = S3RE_CODE(0x005ee0e0, Lobby_CUDPSession_Destroy);  // Lobby::CUDPSession::~CUDPSession
 constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase(pos, n)
 constexpr std::uintptr_t kStringTidy = 0x00402170;      // std::string::_Tidy(free)
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // the string's unwind action
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // the string's unwind action
 constexpr std::uintptr_t kStreamDestroy = 0x0061cd79;   // the stream at +0x1e0: its destructor ...
 constexpr std::uintptr_t kIosDestroy = 0x0061cb9e;      // ... and ios::~ios
 constexpr std::uint32_t kGroupsCountOffset = 0x14;      // the group vector's count (from its start)
@@ -158,23 +158,23 @@ constexpr std::int32_t kStateTextTidy = 11;
 constexpr std::int32_t kStateDone = -1;
 
 const Member kMembersBeforeStream[] = {
-    {14, 0x230, vtables::kWCOrderedVectorBase_CChatMessage, 0x0044de40},
+    {14, 0x230, vtables::kWCOrderedVectorBase_CChatMessage, S3RE_CODE(0x0044de40, ElementVectorDestructor_44de40)},
 };
 const Member kMembersBeforeText[] = {
-    {12, 0x1b8, vtables::kWCOrderedVectorBase_String, 0x0044cf50},
+    {12, 0x1b8, vtables::kWCOrderedVectorBase_String, S3RE_CODE(0x0044cf50, StringVectorDestructor_44cf50)},
 };
 const Member kMembersAfterText[] = {
-    {10, 0x18c, vtables::kWCValSList_CStatusMessage, 0x005dfe80},
-    {9, 0x170, vtables::kWCSortedVectorBase_uint, 0x005de270},
-    {8, 0x154, vtables::kWCOrderedVectorBase_CChatMessage, 0x0044de40},
-    {7, 0x138, vtables::kWCOrderedVectorBase_CPrivateChat, 0x0044db90},
-    {6, 0x11c, vtables::kWCValSortedVector_CGroup, 0x00458980},
-    {5, 0xf8, vtables::kWCValOrderedVector_CSocketAddress, 0x005df1a0},
-    {4, 0xdc, vtables::kWCValOrderedVector_CServerData, 0x005df7a0},
-    {3, 0xbc, vtables::kUIntVector, 0x00466190},
-    {2, 0xa0, vtables::kStringVector, 0x0040a280},
-    {1, 0x84, vtables::kWCValSortedVector_String, 0x005df310},
-    {0, 0x60, vtables::kWCValOrderedVector_CSocketAddress, 0x005df1a0},
+    {10, 0x18c, vtables::kWCValSList_CStatusMessage, S3RE_CODE(0x005dfe80, SListDestructor_5dfe80)},
+    {9, 0x170, vtables::kWCSortedVectorBase_uint, S3RE_CODE(0x005de270, VectorDestructor_5de270)},
+    {8, 0x154, vtables::kWCOrderedVectorBase_CChatMessage, S3RE_CODE(0x0044de40, ElementVectorDestructor_44de40)},
+    {7, 0x138, vtables::kWCOrderedVectorBase_CPrivateChat, S3RE_CODE(0x0044db90, ElementVectorDestructor_44db90)},
+    {6, 0x11c, vtables::kWCValSortedVector_CGroup, S3RE_CODE(0x00458980, ElementVectorDestructor_458980)},
+    {5, 0xf8, vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005df1a0, ElementVectorDestructor_5df1a0)},
+    {4, 0xdc, vtables::kWCValOrderedVector_CServerData, S3RE_CODE(0x005df7a0, ElementVectorDestructor_5df7a0)},
+    {3, 0xbc, vtables::kUIntVector, S3RE_CODE(0x00466190, VectorDestructor_466190)},
+    {2, 0xa0, vtables::kStringVector, S3RE_CODE(0x0040a280, StringVectorDestructor_40a280)},
+    {1, 0x84, vtables::kWCValSortedVector_String, S3RE_CODE(0x005df310, StringVectorDestructor_5df310)},
+    {0, 0x60, vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005df1a0, ElementVectorDestructor_5df1a0)},
 };
 
 // The unwind table: per state, the member's out-of-line destructor and the
@@ -185,23 +185,23 @@ struct UnwindAction {
     std::int32_t previous;
 };
 
-constexpr UnwindAction kUnwind[] = {
+S3RE_CODE_CONSTANT UnwindAction kUnwind[] = {
     {0x000, kUdpSessionDestroy, -1},  // 0
-    {0x060, 0x005dd8a0, 0},           // 1  ~WCValOrderedVector<CSocketAddress>
-    {0x084, 0x0044c980, 1},           // 2  ~WCValSortedVector<String>
-    {0x0a0, 0x00409d50, 2},           // 3  ~WCValOrderedVector<String>
-    {0x0bc, 0x0044caa0, 3},           // 4  ~WCValOrderedVector<unsigned int>
-    {0x0dc, 0x005dd9c0, 4},           // 5  ~WCValOrderedVector<CServerData>
-    {0x0f8, 0x005dd8a0, 5},           // 6  ~WCValOrderedVector<CSocketAddress>
-    {0x11c, 0x0044c580, 6},           // 7  ~WCValSortedVector<CGroup>
-    {0x138, 0x0044cb20, 7},           // 8  ~WCValOrderedVector<CPrivateChat>
-    {0x154, 0x0044cbe0, 8},           // 9  ~WCValOrderedVector<CChatMessage>
-    {0x170, 0x00457a10, 9},           // 10 ~WCValSortedVector<unsigned int>
-    {0x18c, 0x005ddaf0, 10},          // 11 ~WCQueue<CStatusMessage>
-    {0x1a8, 0x00401b60, 11},          // 12 ~string
-    {0x1b8, 0x00409d50, 12},          // 13 ~WCValOrderedVector<String>
-    {0x1d8, 0x00411520, 13},          // 14 the stream (ifstream::vbase_destructor)
-    {0x230, 0x0044cbe0, 14},          // 15 ~WCValOrderedVector<CChatMessage>
+    {0x060, S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0), 0},           // 1  ~WCValOrderedVector<CSocketAddress>
+    {0x084, S3RE_CODE(0x0044c980, StringVectorDestructor_44c980), 1},           // 2  ~WCValSortedVector<String>
+    {0x0a0, S3RE_CODE(0x00409d50, StringVectorDestructor_409d50), 2},           // 3  ~WCValOrderedVector<String>
+    {0x0bc, S3RE_CODE(0x0044caa0, VectorDestructor_44caa0), 3},           // 4  ~WCValOrderedVector<unsigned int>
+    {0x0dc, S3RE_CODE(0x005dd9c0, ElementVectorDestructor_5dd9c0), 4},           // 5  ~WCValOrderedVector<CServerData>
+    {0x0f8, S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0), 5},           // 6  ~WCValOrderedVector<CSocketAddress>
+    {0x11c, S3RE_CODE(0x0044c580, ElementVectorDestructor_44c580), 6},           // 7  ~WCValSortedVector<CGroup>
+    {0x138, S3RE_CODE(0x0044cb20, ElementVectorDestructor_44cb20), 7},           // 8  ~WCValOrderedVector<CPrivateChat>
+    {0x154, S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0), 8},           // 9  ~WCValOrderedVector<CChatMessage>
+    {0x170, S3RE_CODE(0x00457a10, VectorDestructor_457a10), 9},           // 10 ~WCValSortedVector<unsigned int>
+    {0x18c, S3RE_CODE(0x005ddaf0, SListDestructor_5ddaf0), 10},          // 11 ~WCQueue<CStatusMessage>
+    {0x1a8, S3RE_CODE(0x00401b60, String_Destroy), 11},          // 12 ~string
+    {0x1b8, S3RE_CODE(0x00409d50, StringVectorDestructor_409d50), 12},          // 13 ~WCValOrderedVector<String>
+    {0x1d8, S3RE_CODE(0x00411520, IfstreamCompleteDestructor), 13},          // 14 the stream (ifstream::vbase_destructor)
+    {0x230, S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0), 14},          // 15 ~WCValOrderedVector<CChatMessage>
     {0x1a8, kStringTidyFree, 11},     // 16 the string's _Tidy(true)
 };
 
@@ -310,6 +310,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(void* self, void* /*e
     return S3RE_CALL(kUdpSessionDestroy, Lobby_CUDPSession_Destroy)(object, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -573,5 +574,6 @@ S3RE_TEST(LobbySessionLifetime_ComparisonDetectsWrongImplementation) {
             1500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

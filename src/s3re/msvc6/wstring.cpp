@@ -837,6 +837,7 @@ WString* __cdecl WString_Concat(WString* result, const WString* left, const WStr
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: operator delete replaced by a recording stub (the freed address,
 // relative to the case's buffer, and EAX fixed by the call); wide strings
@@ -1569,5 +1570,6 @@ S3RE_TEST(WString_CopyFaultingText_ComparisonDetectsWrongImplementation) {
     CompareCopyFaultingText(probe, &CopyWithoutCatch, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

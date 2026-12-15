@@ -56,23 +56,23 @@ namespace {
 using ui::dialog::CallCdecl;
 using ui::dialog::CallThis;
 
-constexpr std::uintptr_t kShortcutVectorConstruct = 0x004683b0;  // WCBareVectorBase<CConnectionShortcut>(n)
-constexpr std::uintptr_t kSessionVectorConstruct = 0x00462cf0;   // WCBareVectorBase<CRunningSession>(n, step)
-constexpr std::uintptr_t kPlayerVectorConstruct = 0x00468330;      // WCBareVectorBase<void*>(n, step)
-constexpr std::uintptr_t kShortcutConstruct = 0x005ba300;        // DirectX::CConnectionShortcut::CConnectionShortcut
-constexpr std::uintptr_t kStringTidy = 0x00402170;               // std::string::_Tidy(built)
-constexpr std::uintptr_t kSessionDescConstruct = 0x005bb040;     // the session description's constructor
-constexpr std::uintptr_t kGroupConstruct = 0x005da750;           // LobbyClient::CGroup::CGroup
-constexpr std::uintptr_t kStringVectorConstruct = 0x00428c10;    // WCBareVectorBase<String>(n)
-constexpr std::uintptr_t kUintVectorConstruct = 0x0044ce10;      // WCBareVectorBase<unsigned int>(n, step)
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kEventConstruct = 0x0060c510;           // Win32::CEvent::CEvent
-constexpr std::uintptr_t kEventCreate = 0x0060c530;              // Win32::CEvent::Create(security, manual, state, name)
+S3RE_CODE_CONSTANT std::uintptr_t kShortcutVectorConstruct = S3RE_CODE(0x004683b0, BareVectorConstructor_4683b0);  // WCBareVectorBase<CConnectionShortcut>(n)
+S3RE_CODE_CONSTANT std::uintptr_t kSessionVectorConstruct = S3RE_CODE(0x00462cf0, VectorConstructor_462cf0);   // WCBareVectorBase<CRunningSession>(n, step)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerVectorConstruct = S3RE_CODE(0x00468330, VectorConstructor_468330);      // WCBareVectorBase<void*>(n, step)
+S3RE_CODE_CONSTANT std::uintptr_t kShortcutConstruct = S3RE_CODE(0x005ba300, DirectX_CConnectionShortcut_ConstructEmpty);        // DirectX::CConnectionShortcut::CConnectionShortcut
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);               // std::string::_Tidy(built)
+S3RE_CODE_CONSTANT std::uintptr_t kSessionDescConstruct = S3RE_CODE(0x005bb040, NetSession_Init_5bb040);     // the session description's constructor
+S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);           // LobbyClient::CGroup::CGroup
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorConstruct = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);    // WCBareVectorBase<String>(n)
+S3RE_CODE_CONSTANT std::uintptr_t kUintVectorConstruct = S3RE_CODE(0x0044ce10, VectorConstructor_44ce10);      // WCBareVectorBase<unsigned int>(n, step)
+S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);
+S3RE_CODE_CONSTANT std::uintptr_t kEventConstruct = S3RE_CODE(0x0060c510, Win32_CEvent_Construct);           // Win32::CEvent::CEvent
+S3RE_CODE_CONSTANT std::uintptr_t kEventCreate = S3RE_CODE(0x0060c530, Win32_CEvent_Create);              // Win32::CEvent::Create(security, manual, state, name)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (fastcall text, file; line)
-constexpr std::uintptr_t kLobbyIsConnected = 0x005dd3a0;         // the lobby client's connected test (AL)
-constexpr std::uintptr_t kConfigPlayerId = 0x004120a0;           // GameConfig::Dword28 (no argument) on g_config
-constexpr std::uintptr_t kLobbyManagerLogon = 0x00450e60;        // CLobbyManager::Start(name, value, offline) ret 0xc
-constexpr std::uintptr_t kGroupReset = 0x005dadf0;               // LobbyClient::CGroup reset
+S3RE_CODE_CONSTANT std::uintptr_t kLobbyIsConnected = S3RE_CODE(0x005dd3a0, LobbyClient_CLobbyClient_IsLoggedIn);         // the lobby client's connected test (AL)
+S3RE_CODE_CONSTANT std::uintptr_t kConfigPlayerId = S3RE_CODE(0x004120a0, GameConfig_Dword28);           // GameConfig::Dword28 (no argument) on g_config
+S3RE_CODE_CONSTANT std::uintptr_t kLobbyManagerLogon = S3RE_CODE(0x00450e60, CLobbyManager_Start);        // CLobbyManager::Start(name, value, offline) ret 0xc
+S3RE_CODE_CONSTANT std::uintptr_t kGroupReset = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);               // LobbyClient::CGroup reset
 
 const std::uint32_t kShortcutVectorVtable = vtables::kConnectionShortcutVector;
 const std::uint32_t kSessionVectorVtable = vtables::kWCValSortedVector_CRunningSession;
@@ -180,6 +180,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h; b3-part4; run and passed 2026-12-09, t6): the
 // object at kThis in a random buffer; every callee a recording stub
@@ -269,5 +270,6 @@ S3RE_TEST(MenuSharedConstruct_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongConstruct, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

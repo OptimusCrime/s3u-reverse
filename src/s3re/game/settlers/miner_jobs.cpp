@@ -351,6 +351,7 @@ std::uint32_t __fastcall CGameData_MinerJobEnter(CGameData* world, void*, std::u
 S3RE_HOOK(0x004f9a00, CGameData_MinerJobEnter, SettlerFn, Original_CGameData_MinerJobEnter, CGameData_MinerJobEnter);
 S3RE_HOOK(0x004faa70, CGameData_TileSlope, TileSlopeFn, Original_CGameData_TileSlope, CGameData_TileSlope);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -621,5 +622,6 @@ S3RE_TEST(CGameData_TileSlope_ComparisonDetectsWrongImplementation) {
     CompareTileSlope(probe, &WrongTileSlope, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -41,7 +41,7 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kSetChecked = 0x0041aa20;  // CButton::SetChecked
+S3RE_CODE_CONSTANT std::uintptr_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);  // CButton::SetChecked
 constexpr std::uintptr_t kShowChild = 0x00417090;   // CDialogGroup::ShowChild
 constexpr std::uintptr_t kGuiImage = 0x005fac70;    // CGraphicsData::GuiImagePointer
 
@@ -101,6 +101,7 @@ std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(std::uintptr_t self,
     return at;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene with the two elements' vbptrs; the map name a random string
@@ -198,5 +199,6 @@ S3RE_TEST(MapSelectTypeTabs_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongUpdateTabs, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -531,6 +531,7 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(void* self, void* /
     return (report & 0xffff0000u) | kWorkOnNoteResult;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1026,5 +1027,6 @@ S3RE_TEST(AiLocalWareWorkOnNote_ComparisonDetectsWrongImplementation) {
     CompareWorkOnNote(quiet, &WrongWorkOnNote, 500);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

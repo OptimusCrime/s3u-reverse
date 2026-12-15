@@ -833,6 +833,7 @@ S3RE_HOOK(0x0044cc80, LobbyPrivateChatEquivalent, EquivalentFn, Original_LobbyPr
 S3RE_HOOK(0x0044cd00, LobbyCFunctor1_Invoke, RecordFn, Original_LobbyCFunctor1_Invoke, LobbyCFunctor1_Invoke);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): everything lives in the kit's buffer.
 // The vector at kThis, a second one ("from") at kFrom; their blocks at
@@ -1346,5 +1347,6 @@ S3RE_TEST(LobbyRecordVectors_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(!CompareAll(probe, wrong, 600));
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

@@ -44,38 +44,38 @@ namespace {
 using B = BuildingType;
 
 // The conditions (thiscall on the agent), by their S3.EXE addresses.
-constexpr std::uintptr_t kWoodcutter = 0x00567e00;
-constexpr std::uintptr_t kStonecutter = 0x00568420;
-constexpr std::uintptr_t kSawmill = 0x00568250;
-constexpr std::uintptr_t kForester = 0x005682b0;
+S3RE_CODE_CONSTANT std::uintptr_t kWoodcutter = S3RE_CODE(0x00567e00, T_ECONOMY_AGENT_ConsiderWoodcutter);
+S3RE_CODE_CONSTANT std::uintptr_t kStonecutter = S3RE_CODE(0x00568420, T_ECONOMY_AGENT_ConsiderStonecutter);
+S3RE_CODE_CONSTANT std::uintptr_t kSawmill = S3RE_CODE(0x00568250, T_ECONOMY_AGENT_ConsiderSawmill);
+S3RE_CODE_CONSTANT std::uintptr_t kForester = S3RE_CODE(0x005682b0, T_ECONOMY_AGENT_ConsiderForester);
 constexpr std::uintptr_t kResidences = 0x00568890;
-constexpr std::uintptr_t kCoalMine = 0x00568bc0;
-constexpr std::uintptr_t kIronMine = 0x00568d80;
-constexpr std::uintptr_t kIronSmelter = 0x00568f40;
-constexpr std::uintptr_t kToolsmith = 0x00569160;
-constexpr std::uintptr_t kWeaponsmith = 0x005691b0;
-constexpr std::uintptr_t kFishery = 0x005693c0;
-constexpr std::uintptr_t kFarm = 0x00569430;
-constexpr std::uintptr_t kMill = 0x00569490;
-constexpr std::uintptr_t kBakery = 0x005694f0;
-constexpr std::uintptr_t kWaterworks = 0x005695e0;
-constexpr std::uintptr_t kPigFarm = 0x00569520;
-constexpr std::uintptr_t kSlaughterhouse = 0x00569590;
-constexpr std::uintptr_t kBarracks = 0x00569640;
-constexpr std::uintptr_t kGoldMine = 0x005696d0;
-constexpr std::uintptr_t kGoldSmelter = 0x00569860;
-constexpr std::uintptr_t kStorehouse = 0x00569900;
-constexpr std::uintptr_t kHospital = 0x005699d0;
-constexpr std::uintptr_t kCharcoalBurner = 0x00569b00;
-constexpr std::uintptr_t kDrinkBuilding = 0x00569d20;
-constexpr std::uintptr_t kSmallTemple = 0x00569b30;
-constexpr std::uintptr_t kLargeTemple = 0x00569c00;
-constexpr std::uintptr_t kGemMine = 0x00569a00;
-constexpr std::uintptr_t kSulfurMine = 0x00569a30;
-constexpr std::uintptr_t kPowderMaker = 0x00569aa0;
-constexpr std::uintptr_t kRiceFarm = 0x00569330;
-constexpr std::uintptr_t kApiary = 0x00569c90;
-constexpr std::uintptr_t kNoOp = 0x0059f200;  // types without a condition
+S3RE_CODE_CONSTANT std::uintptr_t kCoalMine = S3RE_CODE(0x00568bc0, T_ECONOMY_AGENT_ConsiderCoalMine);
+S3RE_CODE_CONSTANT std::uintptr_t kIronMine = S3RE_CODE(0x00568d80, T_ECONOMY_AGENT_ConsiderIronMine);
+S3RE_CODE_CONSTANT std::uintptr_t kIronSmelter = S3RE_CODE(0x00568f40, T_ECONOMY_AGENT_ConsiderIronSmelter);
+S3RE_CODE_CONSTANT std::uintptr_t kToolsmith = S3RE_CODE(0x00569160, T_ECONOMY_AGENT_ConsiderToolsmith);
+S3RE_CODE_CONSTANT std::uintptr_t kWeaponsmith = S3RE_CODE(0x005691b0, T_ECONOMY_AGENT_ConsiderWeaponsmith);
+S3RE_CODE_CONSTANT std::uintptr_t kFishery = S3RE_CODE(0x005693c0, T_ECONOMY_AGENT_ConsiderFishery);
+S3RE_CODE_CONSTANT std::uintptr_t kFarm = S3RE_CODE(0x00569430, T_ECONOMY_AGENT_ConsiderFarm);
+S3RE_CODE_CONSTANT std::uintptr_t kMill = S3RE_CODE(0x00569490, T_ECONOMY_AGENT_ConsiderMill);
+S3RE_CODE_CONSTANT std::uintptr_t kBakery = S3RE_CODE(0x005694f0, T_ECONOMY_AGENT_ConsiderBakery);
+S3RE_CODE_CONSTANT std::uintptr_t kWaterworks = S3RE_CODE(0x005695e0, T_ECONOMY_AGENT_ConsiderWaterworks);
+S3RE_CODE_CONSTANT std::uintptr_t kPigFarm = S3RE_CODE(0x00569520, T_ECONOMY_AGENT_ConsiderPigFarm);
+S3RE_CODE_CONSTANT std::uintptr_t kSlaughterhouse = S3RE_CODE(0x00569590, T_ECONOMY_AGENT_ConsiderSlaughterhouse);
+S3RE_CODE_CONSTANT std::uintptr_t kBarracks = S3RE_CODE(0x00569640, T_ECONOMY_AGENT_ConsiderBarracks);
+S3RE_CODE_CONSTANT std::uintptr_t kGoldMine = S3RE_CODE(0x005696d0, T_ECONOMY_AGENT_ConsiderGoldMine);
+S3RE_CODE_CONSTANT std::uintptr_t kGoldSmelter = S3RE_CODE(0x00569860, T_ECONOMY_AGENT_ConsiderGoldSmelter);
+S3RE_CODE_CONSTANT std::uintptr_t kStorehouse = S3RE_CODE(0x00569900, T_ECONOMY_AGENT_ConsiderStorehouse);
+S3RE_CODE_CONSTANT std::uintptr_t kHospital = S3RE_CODE(0x005699d0, T_ECONOMY_AGENT_ConsiderHospital);
+S3RE_CODE_CONSTANT std::uintptr_t kCharcoalBurner = S3RE_CODE(0x00569b00, T_ECONOMY_AGENT_ConsiderCharcoalBurner);
+S3RE_CODE_CONSTANT std::uintptr_t kDrinkBuilding = S3RE_CODE(0x00569d20, T_ECONOMY_AGENT_ConsiderDrinkBuilding);
+S3RE_CODE_CONSTANT std::uintptr_t kSmallTemple = S3RE_CODE(0x00569b30, T_ECONOMY_AGENT_ConsiderSmallTemple);
+S3RE_CODE_CONSTANT std::uintptr_t kLargeTemple = S3RE_CODE(0x00569c00, T_ECONOMY_AGENT_ConsiderLargeTemple);
+S3RE_CODE_CONSTANT std::uintptr_t kGemMine = S3RE_CODE(0x00569a00, T_ECONOMY_AGENT_ConsiderGemMine);
+S3RE_CODE_CONSTANT std::uintptr_t kSulfurMine = S3RE_CODE(0x00569a30, T_ECONOMY_AGENT_ConsiderSulfurMine);
+S3RE_CODE_CONSTANT std::uintptr_t kPowderMaker = S3RE_CODE(0x00569aa0, T_ECONOMY_AGENT_ConsiderPowderMaker);
+S3RE_CODE_CONSTANT std::uintptr_t kRiceFarm = S3RE_CODE(0x00569330, T_ECONOMY_AGENT_ConsiderRiceFarm);
+S3RE_CODE_CONSTANT std::uintptr_t kApiary = S3RE_CODE(0x00569c90, T_ECONOMY_AGENT_ConsiderApiary);
+S3RE_CODE_CONSTANT std::uintptr_t kNoOp = S3RE_CODE(0x0059f200, NoOp);  // types without a condition
 
 struct Condition {
     B type;
@@ -84,12 +84,12 @@ struct Condition {
 
 // 0x56a1a8..0x56a510, in the original's order (the residences' entry
 // 0x56a228 is checked separately: it needs all three types free).
-constexpr Condition kCommonBefore[] = {
+S3RE_CODE_CONSTANT Condition kCommonBefore[] = {
     {B::Woodcutter, kWoodcutter}, {B::Stonecutter, kStonecutter}, {B::Sawmill, kSawmill},
     {B::Forester, kForester},
 };
 constexpr B kResidenceTypes[] = {B::SmallResidence, B::MediumResidence, B::LargeResidence};
-constexpr Condition kCommonAfter[] = {
+S3RE_CODE_CONSTANT Condition kCommonAfter[] = {
     {B::CoalMine, kCoalMine},       {B::IronMine, kIronMine},     {B::IronSmelter, kIronSmelter},
     {B::Toolsmith, kToolsmith},     {B::Weaponsmith, kWeaponsmith}, {B::Fishery, kFishery},
     {B::Farm, kFarm},               {B::Mill, kMill},             {B::Bakery, kBakery},
@@ -99,20 +99,20 @@ constexpr Condition kCommonAfter[] = {
     {B::Harbour, kNoOp},            {B::Shipyard, kNoOp},         {B::Marketplace, kNoOp},
 };
 // The races' own buildings (jump table 0x56a830).
-constexpr Condition kRoman[] = {
+S3RE_CODE_CONSTANT Condition kRoman[] = {
     {B::CharcoalBurner, kCharcoalBurner}, {B::Vineyard, kDrinkBuilding}, {B::SmallTemple, kSmallTemple},
     {B::LargeTemple, kLargeTemple},       {B::CatapultWorkshop, kNoOp},
 };
-constexpr Condition kEgyptian[] = {
+S3RE_CODE_CONSTANT Condition kEgyptian[] = {
     {B::GemMine, kGemMine},  {B::Brewery, kDrinkBuilding}, {B::Sphinx, kSmallTemple},
     {B::Pyramid, kLargeTemple}, {B::BallistaWorkshop, kNoOp},
 };
-constexpr Condition kAsian[] = {
+S3RE_CODE_CONSTANT Condition kAsian[] = {
     {B::SulfurMine, kSulfurMine},   {B::PowderMaker, kPowderMaker}, {B::RiceFarm, kRiceFarm},
     {B::Distillery, kDrinkBuilding}, {B::SmallPagoda, kSmallTemple}, {B::Pyramid, kLargeTemple},
     {B::CannonWorkshop, kNoOp},
 };
-constexpr Condition kAmazon[] = {
+S3RE_CODE_CONSTANT Condition kAmazon[] = {
     {B::AmazonSulfurMine, kSulfurMine}, {B::Meadery, kDrinkBuilding},       {B::Laboratory, kNoOp},
     {B::Apiary, kApiary},               {B::AmazonSmallTemple, kSmallTemple}, {B::AmazonLargeTemple, kLargeTemple},
     {B::LargeGong, kNoOp},
@@ -167,6 +167,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* /*ed
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -271,5 +272,6 @@ S3RE_TEST(AiConsiderBuildings_ComparisonDetectsWrongImplementation) {
     CompareConsider(quiet, &WrongConsider, 1000);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

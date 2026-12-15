@@ -18,6 +18,7 @@
 // the group and the strings (only out-of-memory could throw); the lock's
 // ~CLock is (EH state 1).
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
@@ -37,15 +38,15 @@ namespace sc {
 constexpr std::uint32_t kSharedData = 0xc8;
 constexpr std::uint32_t kSharedManager = 0x164;
 constexpr std::uint32_t kChatEdit = 0x2a5c;  // CEditControl
-constexpr std::uint32_t kGetLock = 0x004672d0;
-constexpr std::uint32_t kLockConstruct = 0x0060da00;
-constexpr std::uint32_t kLockDestroy = 0x0060da20;
-constexpr std::uint32_t kGetStateGroup = 0x00452390;  // CLobbyManager::GetStateGroup
-constexpr std::uint32_t kGroupByte28 = 0x004373c0;    // folded getter: AL = byte +0x28
-constexpr std::uint32_t kEditGetText = 0x00418a10;
-constexpr std::uint32_t kEditSetText = 0x00418b40;
-constexpr std::uint32_t kComparePosChars = 0x0040a140;  // compare(pos, n, const char*, count)
-constexpr std::uint32_t kSendGroupChat = 0x00454140;    // CLobbyManager::SendGroupChat
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);  // CLobbyManager::GetStateGroup
+S3RE_CODE_CONSTANT std::uint32_t kGroupByte28 = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);    // folded getter: AL = byte +0x28
+S3RE_CODE_CONSTANT std::uint32_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);
+S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
+S3RE_CODE_CONSTANT std::uint32_t kComparePosChars = S3RE_CODE(0x0040a140, String_CompareChars);  // compare(pos, n, const char*, count)
+S3RE_CODE_CONSTANT std::uint32_t kSendGroupChat = S3RE_CODE(0x00454140, CLobbyManager_SendGroupChat);    // CLobbyManager::SendGroupChat
 }  // namespace sc
 
 }  // namespace
@@ -96,6 +97,7 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(std::uintptr_t self, void*, Dwo
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a separate buffer, the shared data at
 // scene +0x100 (manager +0x164). Faked: the lock, GetStateGroup (writes the
@@ -234,5 +236,6 @@ S3RE_TEST(LobbyOnSendChat_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOnSendChat, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

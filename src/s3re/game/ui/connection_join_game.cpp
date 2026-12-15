@@ -104,15 +104,15 @@ using ui::message::MessageForm;
 
 constexpr std::uintptr_t kSessionDefault = 0x005bb040;   // CRunningSession() (NetSession::Init_5bb040)
 constexpr std::uintptr_t kSessionDestroy = 0x0045f060;   // ~CRunningSession (DestroyStringMember50_45f060)
-constexpr std::uintptr_t kGetText = 0x00418a10;          // CEditControl::GetText
-constexpr std::uintptr_t kSetPlayerName = 0x00412130;    // SetStringMember14_412130 (the string +0x14)
+S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);          // CEditControl::GetText
+S3RE_CODE_CONSTANT std::uintptr_t kSetPlayerName = S3RE_CODE(0x00412130, SetStringMember14_412130);    // SetStringMember14_412130 (the string +0x14)
 constexpr std::uintptr_t kGetLock = 0x004672d0;          // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;    // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;      // Win32::CLock::~CLock
 constexpr std::uintptr_t kGetSelection = 0x0041f3a0;     // CListBox::GetSelection
 constexpr std::uintptr_t kHasAmazons = 0x00413bd0;       // GameConfig::HasAmazons
 constexpr std::uintptr_t kCompareChars = 0x0040a0e0;     // string::compare_cstr
-constexpr std::uintptr_t kPromptForCd = 0x00497040;      // Menus::CDrawThread::PromptForCD
+S3RE_CODE_CONSTANT std::uintptr_t kPromptForCd = S3RE_CODE(0x00497040, CDrawThread_PromptForCD);      // Menus::CDrawThread::PromptForCD
 constexpr std::uintptr_t kPulse = 0x0047fc80;            // Win32::CEvent::Pulse
 constexpr std::uintptr_t kPostCommand = 0x00416140;      // CScreenElement::PostCommand
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;    // ~string
@@ -329,6 +329,7 @@ using JoinGameFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, st
 S3RE_HOOK(0x0047f480, CConnectionDialog_OnJoinGame, JoinGameFn, Original_CConnectionDialog_OnJoinGame,
           CConnectionDialog_OnJoinGame);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h; as
 // connection_search_new_game.cpp): the dialog and its shared data in the
@@ -467,5 +468,6 @@ S3RE_TEST(ConnectionJoinGame_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnJoinGame, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -197,6 +197,7 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
     ++reinterpret_cast<AiPlayerData*>(self->data)->steps_since_expansion;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -455,5 +456,6 @@ S3RE_TEST(AiComputerPlayerStep_ComparisonDetectsWrongImplementation) {
     CompareStep(quiet, &WrongStep, 500);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

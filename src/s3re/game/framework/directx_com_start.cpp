@@ -159,6 +159,7 @@ std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/
     return static_cast<const ApplicationView*>(self)->active;
 }
 
+#if S3RE_WITH_TESTS
 // --- Differential tests ----------------------------------------------------
 // GetModuleHandleA, GetProcAddress, CoInitialize and GetLastError are fake
 // imports (their IAT slots patched), CoInitializeEx the fake GetProcAddress
@@ -305,5 +306,6 @@ S3RE_TEST(DirectXComStart_ComparisonDetectsWrongImplementation) {
                             &DirectX_CApplication_IsActive},
                            400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

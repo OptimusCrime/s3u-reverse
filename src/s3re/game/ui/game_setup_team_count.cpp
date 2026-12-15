@@ -205,6 +205,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(std::uintptr_t self
     return CallThis(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog's team
 // fields and the two vectors in the scene (blocks in the scene, lengths,
@@ -295,5 +296,6 @@ S3RE_TEST(GameSetupTeamCount_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnTeamCountChanged, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -424,6 +424,7 @@ S3RE_HOOK(0x004fee00, CGameData_CountDownTimers, NoArgFn, Original_CGameData_Cou
 S3RE_HOOK(0x00510770, CGameData_AddPileClaim, PositionFn,
           Original_CGameData_AddPileClaim, CGameData_AddPileClaim);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -779,5 +780,6 @@ S3RE_TEST(CGameData_AddPileClaim_MatchesOriginal) {
     });
     cursor = saved;
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

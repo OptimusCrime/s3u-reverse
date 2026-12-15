@@ -262,6 +262,7 @@ std::uint32_t __fastcall AI_WrappedPos_Advance(WrappedPos* self, void* /*edx*/, 
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -452,5 +453,6 @@ S3RE_TEST(AiWrappedPos_ComparisonDetectsWrongImplementation) {
     probe([](WrappedPosFns& f) { f.wrapCoords = &WrongWrapCoords; });
     probe([](WrappedPosFns& f) { f.advance = &WrongAdvance; });
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -65,10 +65,10 @@ constexpr std::int32_t kVbPtr = 4;
 constexpr std::int32_t kSlotFind = 3;         // the container's find (3 arguments)
 constexpr std::int32_t kSlotFocus = 3;        // the element's slot 3 (1 argument)
 
-constexpr std::uint32_t kShowChild = 0x00417090;    // CScreenGroup::ShowChild(show, element)
-constexpr std::uint32_t kViewClear = 0x00420730;    // CTextView::Clear
-constexpr std::uint32_t kEditSetText = 0x00418b40;  // CEditControl::SetText(const string&)
-constexpr std::uint32_t kSetButtonPressed = 0x00447ec0;  // Lobby_SetButtonPressed (stdcall)
+S3RE_CODE_CONSTANT std::uint32_t kShowChild = S3RE_CODE(0x00417090, CScreenGroup_ShowChild);    // CScreenGroup::ShowChild(show, element)
+S3RE_CODE_CONSTANT std::uint32_t kViewClear = S3RE_CODE(0x00420730, CTextView_Clear);    // CTextView::Clear
+S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);  // CEditControl::SetText(const string&)
+S3RE_CODE_CONSTANT std::uint32_t kSetButtonPressed = S3RE_CODE(0x00447ec0, Lobby_SetButtonPressed);  // Lobby_SetButtonPressed (stdcall)
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace sz
@@ -165,6 +165,7 @@ using SetZoneFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 
 S3RE_HOOK(0x00447f00, CLobbyDialog_SetZone, SetZoneFn, Original_CLobbyDialog_SetZone, CLobbyDialog_SetZone);
 
+#if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
@@ -277,5 +278,6 @@ S3RE_TEST(LobbySetZone_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareSetZone(probe, &WrongSetZone, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

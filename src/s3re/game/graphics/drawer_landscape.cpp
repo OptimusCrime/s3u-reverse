@@ -647,6 +647,7 @@ void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDat
     QueueMarkers(d);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random cells, draw-data fields and arguments; every callee replaced
 // by a recording stub (the getters write values derived from their
@@ -852,5 +853,6 @@ S3RE_TEST(CDrawer_QueueLandscapeObject_ComparisonDetectsWrongImplementation) {
     CompareQueueLandscapeObject(probe, &WrongQueueLandscapeObject, 20000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

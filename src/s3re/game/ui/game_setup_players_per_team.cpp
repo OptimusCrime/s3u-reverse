@@ -186,6 +186,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(std::uintptr_t
     return CallThis(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog's fields in
 // the scene, the two senders' vbptrs leading to scene elements (the sender
@@ -305,5 +306,6 @@ S3RE_TEST(GameSetupPlayersPerTeam_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnPlayersPerTeamChanged, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -19,9 +19,11 @@
 // function the game reaches has a host version (S3RE_HOST_CRT) on top of
 // today's C runtime.
 
+#include "game/call.h"
 #include "host/host_mode.h"
 #include "host/data_relocation.h"
 #include "host/image_data.h"
+#include "host/our_data.h"
 
 #include "game/global_access.h"
 #include "game/globals.h"
@@ -47,7 +49,7 @@ std::uint64_t __fastcall Win32_ChecksumBlock(const std::uint32_t* data, std::uin
 namespace s3re::host {
 namespace {
 
-constexpr std::uintptr_t kCodeStart = 0x00401000;
+constexpr std::uintptr_t kCodeStart = 0x00401000;  // raw-ok: the bounds of .text, not a function
 constexpr std::uintptr_t kCodeEnd = 0x00655000;  // raw-ok: end of .text (VirtualSize 0x2537f6 rounded up)
 constexpr std::size_t kJumpSize = 5;
 constexpr std::uint8_t kJumpRel32Opcode = 0xE9;
@@ -67,6 +69,15 @@ std::vector<Crt>& CrtRegistry() {
 // Starts that keep their `int 3` (too close to the next start for a jump),
 // sorted by address, and where they go.
 std::vector<Jump> g_dispatch;
+
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+constexpr bool kDirectBuild = true;
+#else
+constexpr bool kDirectBuild = false;
+#endif
+
+// Direct build: every function we provide, sorted by original address.
+std::vector<Jump> g_functions;
 
 bool InCode(std::uintptr_t address) {
     return address >= kCodeStart && address < kCodeEnd;
@@ -106,7 +117,8 @@ void LogException(const EXCEPTION_RECORD* record) {
             constexpr std::uint32_t kDataStart = 0x00655000;  // raw-ok: S3.EXE's .rdata, where its texts begin
             constexpr std::uint32_t kDataEnd = 0x007ed000;    // raw-ok: the end of its image
             for (int k = 0; k < 8; ++k) {
-                const bool inData = (pointee[k] >= kDataStart && pointee[k] < kDataEnd) || game::InOurData(pointee[k]);
+                const bool inData = (!kDirectBuild && pointee[k] >= kDataStart && pointee[k] < kDataEnd) ||
+                                    game::InOurData(pointee[k]);
                 if (inData && !IsBadStringPtrA(reinterpret_cast<const char*>(pointee[k]), 64)) {
                     S3RE_LOG("host:   +%02x -> \"%.60s\"", k * 4, reinterpret_cast<const char*>(pointee[k]));
                 }
@@ -129,6 +141,17 @@ LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
     }
     if (record->ExceptionCode != EXCEPTION_BREAKPOINT) {
         LogException(record);
+        if (kDirectBuild && InCode(reinterpret_cast<std::uintptr_t>(record->ExceptionAddress))) {
+            // An original function's address called: the direct build has none.
+            const auto called = reinterpret_cast<std::uintptr_t>(record->ExceptionAddress);
+            const auto it = std::lower_bound(g_functions.begin(), g_functions.end(), called,
+                                             [](const Jump& jump, std::uintptr_t a) { return jump.address < a; });
+            S3RE_LOG("host: S3.EXE code address called: 0x%08x %s", static_cast<unsigned>(called),
+                     it != g_functions.end() && it->address == called ? it->name : "(not provided)");
+            const auto* const stack = reinterpret_cast<const std::uint32_t*>(info->ContextRecord->Esp);
+            S3RE_LOG("host:   the caller's return address: 0x%08x", stack[0]);
+            TerminateProcess(GetCurrentProcess(), record->ExceptionCode);  // nothing can go on from here
+        }
         const auto* stack = reinterpret_cast<const std::uint32_t*>(info->ContextRecord->Esp);
         for (int k = 0; k < 64; ++k) {
             if (InCode(stack[k]) || (stack[k] >= 0x10000000 && stack[k] < 0x70000000)) {
@@ -157,13 +180,15 @@ LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
 
 // ---------------------------------------------------------------------------
 // S3.EXE's module in the host. Code that reads the image (the code
-// checksum, the PE headers) gets 0x400000 from GetModuleHandleA(NULL) as in
-// the original; the program's path is S3.EXE's (CConsoleThread::OnStart
-// takes the game folder from it); resources asked of 0x400000 come from
+// checksum, the PE headers) gets the image's address from
+// GetModuleHandleA(NULL): 0x400000 as in the original, or in the direct
+// build the host's block (host/our_data.h); the program's path is S3.EXE's (CConsoleThread::OnStart
+// takes the game folder from it); resources asked of it come from
 // S3.EXE loaded as a resource-only module. These replace S3.EXE's import
 // slots, which our code calls through.
 
-constexpr std::uintptr_t kImageBase = 0x00400000;  // raw-ok: S3.EXE's image base, not a world offset
+constexpr std::uintptr_t kPreferredBase = 0x00400000;  // raw-ok: S3.EXE's image base, not a world offset
+[[maybe_unused]] constexpr std::size_t kImageBytes = 0x003ed000;  // raw-ok: its SizeOfImage
 
 std::string& ImagePath() {
     static std::string path;
@@ -177,11 +202,11 @@ void* ResourceModule() {
 }
 
 bool IsImage(const void* module) {
-    return module == nullptr || reinterpret_cast<std::uintptr_t>(module) == kImageBase;
+    return module == nullptr || reinterpret_cast<std::uintptr_t>(module) == ImageBase();
 }
 
 void* __stdcall HostGetModuleHandleA(const char* name) {
-    return name == nullptr ? reinterpret_cast<void*>(kImageBase) : GetModuleHandleA(name);
+    return name == nullptr ? reinterpret_cast<void*>(ImageBase()) : GetModuleHandleA(name);
 }
 
 // GetModuleFileNameA's contract: the path truncated to size - 1 characters
@@ -217,7 +242,7 @@ void* __stdcall HostLoadCursorA(void* instance, const char* name) {
 }
 
 // DirectInputCreateA checks that its instance is a loaded module, which
-// 0x400000 isn't in the host: the game's DirectInput start (CDirectInput,
+// S3.EXE's image isn't in the host: the game's DirectInput start (CDirectInput,
 // framework/directx_input.cpp, through GetProcAddress) gets this wrapper,
 // which passes the host's own module instead.
 using DirectInputCreateFn = std::int32_t(__stdcall*)(void* instance, std::uint32_t version, void** out,
@@ -266,13 +291,14 @@ struct KeptRange {
 
 std::vector<KeptRange> KeptCodeRanges() {
     return {
-        {game::g_mouseObjectFormats.address(), sizeof(game::g_mouseObjectFormats.get())},
-        {game::g_mouseDataFormat.address(), sizeof(game::g_mouseDataFormat.get())},
+        {game::g_mouseObjectFormats.original(), sizeof(game::g_mouseObjectFormats.get())},
+        {game::g_mouseDataFormat.original(), sizeof(game::g_mouseDataFormat.get())},
     };
 }
 
+// `address` is S3.EXE's; its bytes are read from the mapped image.
 void AppendRange(std::vector<std::uint8_t>& out, std::uintptr_t address, std::size_t bytes) {
-    const auto* data = reinterpret_cast<const std::uint8_t*>(address);
+    const auto* data = reinterpret_cast<const std::uint8_t*>(ImageBase() + (address - kPreferredBase));
     while (bytes > 0 && data[bytes - 1] == 0) {
         --bytes;  // the host zero-fills the range first
     }
@@ -296,7 +322,7 @@ void WriteImageDataIfAsked() {
     }
     char sha[80] = {};
     const DWORD shaLength = GetEnvironmentVariableA("S3RE_HOST_SHA256", sha, sizeof(sha));
-    const auto* base = reinterpret_cast<const std::uint8_t*>(kImageBase);
+    const auto* base = reinterpret_cast<const std::uint8_t*>(ImageBase());
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
     const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(base + dos->e_lfanew);
     ImageDataHeader header = {};
@@ -306,14 +332,14 @@ void WriteImageDataIfAsked() {
         std::memcpy(header.sha256, sha, sizeof(header.sha256));
     }
     std::vector<std::uint8_t> ranges;
-    AppendRange(ranges, reinterpret_cast<std::uintptr_t>(base), nt->OptionalHeader.SizeOfHeaders);
+    AppendRange(ranges, kPreferredBase, nt->OptionalHeader.SizeOfHeaders);
     const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(nt);
     for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++section) {
-        const std::uintptr_t start = reinterpret_cast<std::uintptr_t>(base) + section->VirtualAddress;
+        const std::uintptr_t start = kPreferredBase + section->VirtualAddress;
         if (start == kCodeStart) {
             header.codeStart = static_cast<std::uint32_t>(start);
             header.codeSize = section->Misc.VirtualSize;
-            header.codeChecksum = game::Win32_ChecksumBlock(reinterpret_cast<const std::uint32_t*>(start),
+            header.codeChecksum = game::Win32_ChecksumBlock(reinterpret_cast<const std::uint32_t*>(base + section->VirtualAddress),
                                                             section->Misc.VirtualSize, 0, 0);
             continue;
         }
@@ -359,6 +385,43 @@ CrtRegistrar::CrtRegistrar(const char* name, std::uintptr_t address, void* funct
     CrtRegistry().push_back({name, address, function});
 }
 
+std::uintptr_t CodeTarget(std::uintptr_t address) {
+    const auto it = std::lower_bound(g_functions.begin(), g_functions.end(), address,
+                                     [](const Jump& jump, std::uintptr_t a) { return jump.address < a; });
+    return it != g_functions.end() && it->address == address ? reinterpret_cast<std::uintptr_t>(it->target) : 0;
+}
+
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+namespace {
+
+// The direct build after its jump table is known: the pointers in our copies
+// of S3.EXE's data, and the host's image block closed but for the headers,
+// which the game reads as its module's.
+void StartWithoutImage() {
+    WriteImageDataIfAsked();
+    AddVectoredExceptionHandler(1, OnBreakpoint);
+    PatchImports();
+    RelocateOurData();
+    // The mouse object formats' GUID pointers (the other words are sizes
+    // and flags).
+    std::uint32_t words[game::kCodeDataBytes / 4];
+    std::memcpy(words, game::g_ourCodeData, sizeof(words));
+    for (std::uint32_t& word : words) {
+        word = static_cast<std::uint32_t>(game::OurDataAddress(word));
+    }
+    std::memcpy(game::g_ourCodeData, words, sizeof(words));
+    DWORD old = 0;
+    const bool closed = ImageBase() != kPreferredBase &&
+                        VirtualProtect(reinterpret_cast<void*>(ImageBase() + (kCodeStart - kPreferredBase)),
+                                       kImageBytes - (kCodeStart - kPreferredBase), PAGE_NOACCESS, &old) != 0;
+    S3RE_LOG("host: direct build: %u functions, none at S3.EXE's addresses; its image block at 0x%08x %s",
+             static_cast<unsigned>(g_functions.size()), static_cast<unsigned>(ImageBase()),
+             closed ? "closed (headers kept)" : "NOT closed");
+}
+
+}  // namespace
+#endif
+
 bool InstallJumps(std::vector<Jump> jumps) {
     for (const Crt& crt : CrtRegistry()) {
         jumps.push_back({crt.name, crt.address, crt.function});
@@ -371,6 +434,11 @@ bool InstallJumps(std::vector<Jump> jumps) {
             return false;
         }
     }
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    g_functions = std::move(jumps);
+    StartWithoutImage();
+    return true;
+#else
     auto* code = reinterpret_cast<std::uint8_t*>(kCodeStart);
     DWORD old = 0;
     VirtualProtect(code, kCodeEnd - kCodeStart, PAGE_EXECUTE_READWRITE, &old);
@@ -410,20 +478,11 @@ bool InstallJumps(std::vector<Jump> jumps) {
     FlushInstructionCache(GetCurrentProcess(), nullptr, 0);
     AddVectoredExceptionHandler(1, OnBreakpoint);
     PatchImports();
-    RelocateOurData();
-    // The kept data in the code section points into .rdata (the mouse
-    // object formats' GUIDs): to our copy (direct build; standalone stage
-    // 3, step 5). Its words are sizes, flags and those pointers.
-    for (const KeptRange& k : kept) {
-        auto* const words = reinterpret_cast<std::uint32_t*>(k.address);
-        for (std::size_t i = 0; i < k.bytes / 4; ++i) {
-            words[i] = static_cast<std::uint32_t>(game::OurDataAddress(words[i]));
-        }
-    }
     S3RE_LOG("host: code section filled with int 3; %u jumps, %u starts sent on by the breakpoint handler "
              "(%u host C runtime functions)",
              written, static_cast<unsigned>(g_dispatch.size()), static_cast<unsigned>(CrtRegistry().size()));
     return true;
+#endif
 }
 
 }  // namespace s3re::host
@@ -442,7 +501,7 @@ using s3re::game::g_crtTerminators;
 
 constexpr std::uint8_t kJumpOpcode = 0xE9;  // jmp rel32
 
-constexpr std::uintptr_t kWinMain = 0x0045a120;
+S3RE_CODE_CONSTANT std::uintptr_t kWinMain = S3RE_CODE(0x0045a120, Hooked_WinMain);
 
 // Whether the host runs something at this address: one of our functions
 // (the direct-call build's tables name them), a jump or a dispatched start
@@ -451,6 +510,9 @@ bool Provided(std::uintptr_t address) {
     if (!s3re::host::InCode(address)) {
         return true;
     }
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    return false;
+#else
     const auto* code = reinterpret_cast<const std::uint8_t*>(address);
     if (*code == kJumpOpcode) {
         return true;
@@ -461,6 +523,7 @@ bool Provided(std::uintptr_t address) {
         }
     }
     return false;
+#endif
 }
 
 // One run of _initterm 0x61f170 over a table: calls each non-null entry

@@ -155,19 +155,19 @@ struct SurfaceObject {
 #pragma pack(pop)
 
 constexpr std::uintptr_t kElementRect = 0x004156d0;         // CScreenElement::Rect (ours)
-constexpr std::uintptr_t kSurfaceBlt = 0x005bf0c0;          // DirectX::CSurface::DDBlt (ours)
-constexpr std::uintptr_t kSurfaceBltFast = 0x005bf130;      // DirectX::CSurface::DDBltFast (ours)
-constexpr std::uintptr_t kSurfaceCheckResult = 0x005bf2e0;  // DirectX::CSurface::CheckResult (ours)
-constexpr std::uintptr_t kGroupFillBackground = 0x00417460;  // CScreenGroup::FillBackground (ours)
-constexpr std::uintptr_t kGroupDraw = 0x00417480;           // CScreenGroup::Draw (ours)
-constexpr std::uintptr_t kPixelFormat = 0x00416880;         // Dialog::PixelFormat (ours)
-constexpr std::uintptr_t kDialogSurface = 0x00416870;       // Dialog::Surface (ours)
-constexpr std::uintptr_t kDialogFont = 0x004168a0;          // Dialog::Font (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSurfaceBlt = S3RE_CODE(0x005bf0c0, DirectX_CSurface_DDBlt);          // DirectX::CSurface::DDBlt (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSurfaceBltFast = S3RE_CODE(0x005bf130, DirectX_CSurface_DDBltFast);      // DirectX::CSurface::DDBltFast (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSurfaceCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);  // DirectX::CSurface::CheckResult (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupFillBackground = S3RE_CODE(0x00417460, CScreenGroup_FillBackground);  // CScreenGroup::FillBackground (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDraw = S3RE_CODE(0x00417480, CScreenGroup_Draw);           // CScreenGroup::Draw (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kPixelFormat = S3RE_CODE(0x00416880, Dialog_PixelFormat);         // Dialog::PixelFormat (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kDialogSurface = S3RE_CODE(0x00416870, Dialog_Surface);       // Dialog::Surface (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kDialogFont = S3RE_CODE(0x004168a0, Dialog_Font);          // Dialog::Font (ours)
 constexpr std::uintptr_t kCompareChars = 0x0040a140;        // std::string::compare(pos, n, s, count) (ours)
-constexpr std::uintptr_t kStaticTextConstruct = 0x0041c3e0;  // CStaticText::CStaticText (ours)
-constexpr std::uintptr_t kStaticTextSetFontType = 0x0041ca60;  // CStaticText::SetFontType (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (ours)
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;         // the game's operator new
+S3RE_CODE_CONSTANT std::uintptr_t kStaticTextConstruct = S3RE_CODE(0x0041c3e0, CStaticText_Construct);  // CStaticText::CStaticText (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStaticTextSetFontType = S3RE_CODE(0x0041ca60, CStaticText_SetFontType);  // CStaticText::SetFontType (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kThrowOutOfMemory = S3RE_CODE(0x00610960, Win32_ThrowOutOfMemory);    // Win32::ThrowOutOfMemory (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);         // the game's operator new
 constexpr std::uintptr_t kRtTypeid = 0x0061f911;            // __RTtypeid (CRT)
 constexpr std::uintptr_t kTypeInfoEqual = 0x0061f00c;       // type_info::operator== (CRT)
 
@@ -447,6 +447,7 @@ S3RE_HOOK(0x00420340, CListBox_FillBackground, FillBackgroundFn, Original_CListB
 S3RE_HOOK(0x004232f0, CProgressBar_Draw, ProgressDrawFn, Original_CProgressBar_Draw, CProgressBar_Draw);
 S3RE_HOOK(0x00418550, CControl_ShowTooltip, ShowTooltipFn, Original_CControl_ShowTooltip, CControl_ShowTooltip);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -904,5 +905,6 @@ S3RE_TEST(UiGdiMembers_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

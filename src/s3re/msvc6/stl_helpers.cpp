@@ -50,6 +50,7 @@ void __fastcall Construct8(std::uint32_t* to, const std::uint32_t* from) {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random blocks, overlapping moves both ways, lengths 0..64; null and
 // real destinations. Compared: EAX and the buffers.
@@ -97,5 +98,6 @@ S3RE_TEST(StlHelpers_ComparisonDetectsWrongImplementation) {
     CompareHelpers(probe, &CharTraits_Move, &WrongConstruct8, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

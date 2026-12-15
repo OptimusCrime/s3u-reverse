@@ -135,6 +135,7 @@ S3RE_HOOK(0x004a04d0, CTeam_Destroy, TeamDestructorFn, Original_CTeam_Destroy, C
 S3RE_HOOK(0x004a05a0, CTeam_Less, TeamLessFn, Original_CTeam_Less, CTeam_Less);
 S3RE_HOOK(0x0049f100, DirkPlayer_Equal, PlayerEqualFn, Original_DirkPlayer_Equal, DirkPlayer_Equal);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -328,5 +329,6 @@ S3RE_TEST(CTeam_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

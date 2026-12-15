@@ -410,6 +410,7 @@ String* __fastcall Menu_FtpResponseText(std::uintptr_t self, void*, String* resu
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -719,5 +720,6 @@ S3RE_TEST(MenuNetThreadLists_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(CompareText(probe, &WrongText, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

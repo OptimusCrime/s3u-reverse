@@ -404,11 +404,11 @@ constexpr std::uintptr_t kGameRemoteClear = 0x005bd9f0;
 constexpr std::uintptr_t kGameRemoteDestroy = 0x005bd980;
 constexpr std::uintptr_t kSessionGetPlayer = 0x005bd080;
 constexpr std::uintptr_t kSessionSystemMessage = 0x005bcdc0;
-constexpr std::uintptr_t kResizeIndex = 0x005bdcb0;
+S3RE_CODE_CONSTANT std::uintptr_t kResizeIndex = S3RE_CODE(0x005bdcb0, DirectX_CGameNetSession_ResizeIndex);
 constexpr std::uintptr_t kIndexDeletePlayer = 0x005bd240;
-constexpr std::uintptr_t kShortcutConstruct = 0x005ba380;      // CConnectionShortcut(provider, data, size, name, flags)
+S3RE_CODE_CONSTANT std::uintptr_t kShortcutConstruct = S3RE_CODE(0x005ba380, DirectX_CConnectionShortcut_Construct);      // CConnectionShortcut(provider, data, size, name, flags)
 constexpr std::uintptr_t kShortcutCopyConstruct = 0x005ba5f0;
-constexpr std::uintptr_t kPlayerListResize = 0x00429a00;       // WCBareVectorBase<CPlayer*>::resize
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerListResize = S3RE_CODE(0x00429a00, PtrVector_Resize);       // WCBareVectorBase<CPlayer*>::resize
 constexpr std::uintptr_t kDPEnumConnections = 0x005c0890;      // (application GUID*, callback, context, flags)
 constexpr std::uintptr_t kDirectPlayExceptionConstruct = 0x005bfdb0;  // CDirectPlayException(hr, where, 1)
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;             // _CxxThrowException (stdcall)
@@ -422,11 +422,11 @@ constexpr std::uintptr_t kExceptionCode = 0x00613900;          // GetMemberDword
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uint32_t kEnumPlayersCallback = 0x005bc5f0;
-constexpr std::uint32_t kEnumSessionsCallback = 0x005bc580;
+S3RE_CODE_CONSTANT std::uint32_t kEnumPlayersCallback = S3RE_CODE(0x005bc5f0, DirectX_CGameNetSession_IndexSessionPlayer);
+S3RE_CODE_CONSTANT std::uint32_t kEnumSessionsCallback = S3RE_CODE(0x005bc580, DirectX_CGameNetSession_MatchSession);
 constexpr std::uint32_t kDPErrNotLobbied = 0x8877042Eu;      // DPERR_NOTLOBBIED
 constexpr std::uint32_t kDPErrUnavailable = 0x887700FAu;     // DPERR_UNAVAILABLE (a connection that cannot be used)
-constexpr std::uint32_t kCollectConnectionCallback = 0x005bc1a0;
+S3RE_CODE_CONSTANT std::uint32_t kCollectConnectionCallback = S3RE_CODE(0x005bc1a0, DirectX_CGameNetSession_CollectConnection);
 constexpr std::uint32_t kEnumConnectionsFlags = 1;           // DPCONNECTION_DIRECTPLAY
 constexpr std::uint32_t kEnumSessionsAsync = 0x10;           // DPENUMSESSIONS_ASYNC
 // CDirectPlay::EnumSessions 0x5bbd60 (r18-part5)
@@ -435,7 +435,7 @@ constexpr std::uintptr_t kRunningSessionsCopyPart = 0x00463dd0;
 constexpr std::uintptr_t kRunningSessionsDestroy = 0x004629a0;    // ~WCValSortedVector<CRunningSession>
 constexpr std::uintptr_t kRunningSessionsBareDestroy = 0x005bde60;  // ~WCBareVectorBase<CRunningSession>
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;              // std::string::~string
-constexpr std::uint32_t kCollectSessionCallback = 0x005bc310;
+S3RE_CODE_CONSTANT std::uint32_t kCollectSessionCallback = S3RE_CODE(0x005bc310, DirectX_CDirectPlay_CollectSession);
 constexpr std::uint32_t kRunningSessionsCapacity = 10;
 constexpr std::uint32_t kRunningSessionsGrow = 5;
 constexpr std::uint32_t kRunningSessionBytes = 0x60;
@@ -449,7 +449,7 @@ constexpr std::uintptr_t kPlayerVectorBareDestroy = 0x005bdf70;  // ~WCBareVecto
 constexpr std::uintptr_t kPlayerVectorInsertAt = 0x00428d10;
 constexpr std::uintptr_t kIndexFixIndex = 0x004729a0;          // the index's checked operator[]
 constexpr std::uintptr_t kRunningSessionGetInstance = 0x005bb200;
-constexpr std::uint32_t kCollectPlayerCallback = 0x005bc770;
+S3RE_CODE_CONSTANT std::uint32_t kCollectPlayerCallback = S3RE_CODE(0x005bc770, DirectX_CGameNetSession_CollectPlayer);
 constexpr std::uint32_t kEnumPlayersSession = 0x80;            // DPENUMPLAYERS_SESSION
 constexpr std::uint32_t kPlayerVectorCapacity = 10;
 constexpr std::uint32_t kPlayerVectorGrow = 5;
@@ -2418,6 +2418,7 @@ S3RE_HOOK(0x005bbb00, DirectX_CGameNetSession_GetConnections, GetConnectionsFn,
           Original_DirectX_CGameNetSession_GetConnections, DirectX_CGameNetSession_GetConnections);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: each case runs one member through the original and ours on the
 // same scene (test/scene.h). The session, its vectors and the players live
@@ -3140,5 +3141,6 @@ S3RE_TEST(DirectXGameNetSession_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, true, 600) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

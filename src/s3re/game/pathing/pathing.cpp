@@ -1544,6 +1544,7 @@ S3RE_HOOK(0x004a4050, Pathing_FollowRightWall, SettlerStateFn, Original_Pathing_
 S3RE_HOOK(0x004a3ab0, Pathing_PlanLine, SettlerStateFn, Original_Pathing_PlanLine, Pathing_PlanLine);
 S3RE_HOOK(0x004a1ee0, Pathing_FindPath, FindPathFn, Original_Pathing_FindPath, Pathing_FindPath);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -2385,5 +2386,6 @@ S3RE_TEST(Pathing_Routes_ComparisonDetectsWrongImplementation) {
     CompareRouteFns(probe2, wrongPlan, 1500);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

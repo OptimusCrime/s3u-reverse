@@ -85,10 +85,10 @@ using namespace ui::dialog;
 using msvc6::String;
 using watcom::PtrVector;
 
-constexpr std::uintptr_t kGetSelectionThunk = 0x00422110;  // adjustor thunk to CListBox::GetSelection
+S3RE_CODE_CONSTANT std::uintptr_t kGetSelectionThunk = S3RE_CODE(0x00422110, AdjustorThunk_422110);  // adjustor thunk to CListBox::GetSelection
 constexpr std::uintptr_t kIsChecked = 0x0041a9a0;          // CButton::IsChecked
-constexpr std::uintptr_t kUpDownGetValue = 0x00422b80;     // CUpDown::GetValue
-constexpr std::uintptr_t kGetText = 0x00418a10;            // CEditControl::GetText(result)
+S3RE_CODE_CONSTANT std::uintptr_t kUpDownGetValue = S3RE_CODE(0x00422b80, CUpDown_GetValue);     // CUpDown::GetValue
+S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);            // CEditControl::GetText(result)
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;       // std::string::assign(x, pos, n)
 constexpr std::uintptr_t kTidy = 0x00402170;               // std::string::_Tidy(built)
 constexpr std::uintptr_t kTidyBuilt = 0x00401d20;          // std::string::_Tidy(true), no argument (unwind)
@@ -290,6 +290,7 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h; b3-part4): the dialog's settings fields, the two vectors and the name
 // string in the scene; every control getter, TeamRow and GetCellUpDown are
@@ -397,5 +398,6 @@ S3RE_TEST(GameSetupReadControls_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongReadControls, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -189,6 +189,7 @@ void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int
 S3RE_HOOK(0x005474e0, CGameData_SpawnSpellEffects, SpawnSpellFn, Original_CGameData_SpawnSpellEffects,
           CGameData_SpawnSpellEffects);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -255,5 +256,6 @@ S3RE_TEST(CGameData_SpawnSpellEffects_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongSpawnSpellEffects, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

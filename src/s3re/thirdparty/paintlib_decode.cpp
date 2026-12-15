@@ -67,6 +67,7 @@
 // string matches).
 // EAX is not used by the callers.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -178,27 +179,27 @@ constexpr std::int32_t kErrorTraceLevel = 0;
 constexpr std::size_t kMessageBytes = 256;
 
 // libpng and PaintLib functions DoDecode calls (cdecl unless noted).
-constexpr std::uintptr_t kPngCreateReadStruct = 0x005a5030;
-constexpr std::uintptr_t kPngCreateInfoStruct = 0x005a4f30;
-constexpr std::uintptr_t kPngReadInfo = 0x005a5180;
-constexpr std::uintptr_t kPngGetIhdr = 0x005a9990;
-constexpr std::uintptr_t kPngGetPlte = 0x005a9a80;
-constexpr std::uintptr_t kPngSetGrayToRgb = 0x005a6210;
-constexpr std::uintptr_t kPngSetExpand = 0x005a6200;
-constexpr std::uintptr_t kPngSetBgr = 0x005a5dc0;
-constexpr std::uintptr_t kPngSetFiller = 0x005a5e20;
-constexpr std::uintptr_t kPngSetStrip16 = 0x005a61f0;
-constexpr std::uintptr_t kPngSetPacking = 0x005a5dd0;
-constexpr std::uintptr_t kPngReadImage = 0x005a5890;
-constexpr std::uintptr_t kPngReadEnd = 0x005a58f0;
-constexpr std::uintptr_t kPngDestroyReadStruct = 0x005a5b00;
-constexpr std::uintptr_t kPaintlibPngError = 0x005a4970;   // PaintLib's error callback (throws)
-constexpr std::uintptr_t kPaintlibPngWarning = 0x0059f200;  // a NoOp
-constexpr std::uintptr_t kPaintlibPngRead = 0x005a4610;     // PaintLib's read callback
+S3RE_CODE_CONSTANT std::uintptr_t kPngCreateReadStruct = S3RE_CODE(0x005a5030, png_create_read_struct);
+S3RE_CODE_CONSTANT std::uintptr_t kPngCreateInfoStruct = S3RE_CODE(0x005a4f30, png_create_info_struct);
+S3RE_CODE_CONSTANT std::uintptr_t kPngReadInfo = S3RE_CODE(0x005a5180, png_read_info);
+S3RE_CODE_CONSTANT std::uintptr_t kPngGetIhdr = S3RE_CODE(0x005a9990, png_get_IHDR);
+S3RE_CODE_CONSTANT std::uintptr_t kPngGetPlte = S3RE_CODE(0x005a9a80, png_get_PLTE);
+S3RE_CODE_CONSTANT std::uintptr_t kPngSetGrayToRgb = S3RE_CODE(0x005a6210, png_set_gray_to_rgb);
+S3RE_CODE_CONSTANT std::uintptr_t kPngSetExpand = S3RE_CODE(0x005a6200, png_set_expand);
+S3RE_CODE_CONSTANT std::uintptr_t kPngSetBgr = S3RE_CODE(0x005a5dc0, png_set_bgr);
+S3RE_CODE_CONSTANT std::uintptr_t kPngSetFiller = S3RE_CODE(0x005a5e20, png_set_filler);
+S3RE_CODE_CONSTANT std::uintptr_t kPngSetStrip16 = S3RE_CODE(0x005a61f0, png_set_strip_16);
+S3RE_CODE_CONSTANT std::uintptr_t kPngSetPacking = S3RE_CODE(0x005a5dd0, png_set_packing);
+S3RE_CODE_CONSTANT std::uintptr_t kPngReadImage = S3RE_CODE(0x005a5890, png_read_image);
+S3RE_CODE_CONSTANT std::uintptr_t kPngReadEnd = S3RE_CODE(0x005a58f0, png_read_end);
+S3RE_CODE_CONSTANT std::uintptr_t kPngDestroyReadStruct = S3RE_CODE(0x005a5b00, png_destroy_read_struct);
+S3RE_CODE_CONSTANT std::uintptr_t kPaintlibPngError = S3RE_CODE(0x005a4970, CPNGDecoder_PngError);   // PaintLib's error callback (throws)
+S3RE_CODE_CONSTANT std::uintptr_t kPaintlibPngWarning = S3RE_CODE(0x0059f200, NoOp);  // a NoOp
+S3RE_CODE_CONSTANT std::uintptr_t kPaintlibPngRead = S3RE_CODE(0x005a4610, CPNGDecoder_ReadData);     // PaintLib's read callback
 constexpr std::uintptr_t kCalcDestBpp = 0x005a4cc0;         // CPicDecoder::CalcDestBPP (thiscall)
-constexpr std::uintptr_t kCFileSourceConstruct = 0x005a9b90;  // thiscall
-constexpr std::uintptr_t kCTextExceptionConstruct = 0x005a4230;  // thiscall (code, text)
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
+S3RE_CODE_CONSTANT std::uintptr_t kCFileSourceConstruct = S3RE_CODE(0x005a9b90, CFileSource_Construct);  // thiscall
+S3RE_CODE_CONSTANT std::uintptr_t kCTextExceptionConstruct = S3RE_CODE(0x005a4230, CTextException_Construct);  // thiscall (code, text)
+S3RE_CODE_CONSTANT std::uintptr_t kCxxThrowException = S3RE_CODE(0x0061f027, Crt_CxxThrowException);
 constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kFopen = 0x00621543;
 constexpr std::uintptr_t kFclose = 0x00621459;
@@ -472,6 +473,7 @@ void __fastcall CPicDecoder_MakeBmpFromFile(PicDecoder* self, void* /*edx*/, con
     DeleteSource(source);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests. Both functions run once as the original and once as ours, on the
 // same inputs, with their callees replaced by recording stubs (a jump over
@@ -1073,5 +1075,6 @@ S3RE_TEST(PaintlibMakeBmpFromFile_ComparisonDetectsWrongImplementation) {
     CompareFile(probe, &WrongMakeBmpFromFile, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

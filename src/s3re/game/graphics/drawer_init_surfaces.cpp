@@ -139,6 +139,7 @@ std::uint32_t __fastcall CDrawer_ShowTextScreen(void* self, void* /*edx*/, void*
 }
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the surface's IDirectDrawSurface is a fake (GetDC writes a DC and
 // returns scripted results, ReleaseDC too), the GDI imports test::FakeGdi
@@ -297,5 +298,6 @@ S3RE_TEST(ShowTextScreen_ComparisonDetectsWrongImplementation) {
     CompareShow(probe, &WrongShowTextScreen, 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

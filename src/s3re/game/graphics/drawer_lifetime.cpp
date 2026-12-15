@@ -197,6 +197,7 @@ std::uint32_t __fastcall CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
     return S3RE_CALL(kGameDrawerDestroy, DirectX_CGameDrawer_Destroy_5b6d70)(self, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a random drawer image; CGameDrawer's constructor / destructor,
 // the CGraphicsData / CSoundData constructors and ApplyScreenLayout are
@@ -416,5 +417,6 @@ S3RE_TEST(CDrawer_Destroy_ComparisonDetectsWrongImplementation) {
     Compare(probe, false, nullptr, &WrongDestroy, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

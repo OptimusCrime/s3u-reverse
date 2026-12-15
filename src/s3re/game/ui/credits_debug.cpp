@@ -81,7 +81,7 @@ constexpr std::uintptr_t kDebugPrintLine = 0x0059e700;
 constexpr std::uintptr_t kDebugPrint2 = 0x0059e720;
 constexpr std::uintptr_t kDebugPrintFileLine = 0x0059e730;
 constexpr std::uintptr_t kDescribeException = 0x0059f200;  // empty (NoOp)
-constexpr std::uintptr_t kTimerFire = 0x0059f230;
+S3RE_CODE_CONSTANT std::uintptr_t kTimerFire = S3RE_CODE(0x0059f230, cmy_impuls_Timer_Fire);
 constexpr std::uintptr_t kSprintf = 0x0061f27e;  // the CRT's sprintf
 constexpr std::uintptr_t kFclose = 0x00621459;   // the CRT's fclose
 constexpr std::size_t kFileLineBuffer = 128;
@@ -240,6 +240,7 @@ std::uint32_t __fastcall Credits_FileHandle_Destroy(void** self, void* /*edx*/) 
     return static_cast<std::uint32_t>(S3RE_CALL_AS(kFclose, msvc6::HostCrt_Fclose, int(__cdecl*)(void*))(file));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: OutputDebugStringA's import goes to a recorder (the texts are
 // compared); the timer's owner is a fake object whose virtual records the
@@ -461,5 +462,6 @@ S3RE_TEST(CreditsFileHandle_ComparisonDetectsWrongImplementation) {
     CompareFileHandle(quiet, &WrongFileHandle, 500);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

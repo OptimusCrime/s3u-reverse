@@ -358,6 +358,7 @@ std::uint32_t __fastcall DirkPlayer_SendSetup(std::uintptr_t self, void*) {
     return S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -565,5 +566,6 @@ S3RE_TEST(NetPlayerSetupChat_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(Compare(probe, wrong, 6000) > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

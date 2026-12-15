@@ -79,20 +79,20 @@ constexpr std::uint32_t kModalCreate = 2;        // RunModalDialog's result: cre
 constexpr std::int32_t kOutOfMemoryLine = 0x51c;
 constexpr std::size_t kLockBytes = 0x10;
 
-constexpr std::uint32_t kGroupConstruct = 0x005da750;  // LobbyClient::CGroup::CGroup
-constexpr std::uint32_t kGroupDestroy = 0x005dac50;    // LobbyClient::CGroup::~CGroup
-constexpr std::uint32_t kGroupAssign = 0x005db590;     // LobbyClient::CGroup::operator=
-constexpr std::uint32_t kGroupIsValid = 0x005da3a0;    // Lobby_HasField4_5da3a0
-constexpr std::uint32_t kGetStateGroup = 0x00452390;   // CLobbyManager::GetStateGroup
-constexpr std::uint32_t kCreateGroup = 0x004542c0;     // the lobby manager's 0x4542c0 (three strings)
-constexpr std::uint32_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock
-constexpr std::uint32_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
-constexpr std::uint32_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock
-constexpr std::uint32_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
-constexpr std::uint32_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
-constexpr std::uint32_t kRunModal = 0x00496cd0;        // Menus::CDrawThread::RunModalDialog
-constexpr std::uint32_t kDialogConstruct = 0x0043d9a0;  // CCreateGroupDialog::CCreateGroupDialog
-constexpr std::uint32_t kDialogGetTexts = 0x0043e2c0;   // CCreateGroupDialog::GetTexts
+S3RE_CODE_CONSTANT std::uint32_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);  // LobbyClient::CGroup::CGroup
+S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uint32_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);     // LobbyClient::CGroup::operator=
+S3RE_CODE_CONSTANT std::uint32_t kGroupIsValid = S3RE_CODE(0x005da3a0, Lobby_HasField4_5da3a0);    // Lobby_HasField4_5da3a0
+S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);   // CLobbyManager::GetStateGroup
+S3RE_CODE_CONSTANT std::uint32_t kCreateGroup = S3RE_CODE(0x004542c0, CLobbyManager_CreateGame);     // the lobby manager's 0x4542c0 (three strings)
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);         // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);   // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);     // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);     // CGraphicsData::TextAddress
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uint32_t kRunModal = S3RE_CODE(0x00496cd0, MenuDrawThread_RunModalDialog);        // Menus::CDrawThread::RunModalDialog
+S3RE_CODE_CONSTANT std::uint32_t kDialogConstruct = S3RE_CODE(0x0043d9a0, CCreateGroupDialog_Construct);  // CCreateGroupDialog::CCreateGroupDialog
+S3RE_CODE_CONSTANT std::uint32_t kDialogGetTexts = S3RE_CODE(0x0043e2c0, CCreateGroupDialog_GetTexts);   // CCreateGroupDialog::GetTexts
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
@@ -232,6 +232,7 @@ using CreateGroupFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx,
 S3RE_HOOK(0x00442fb0, LobbyDialog_CreateGroup, CreateGroupFn, Original_LobbyDialog_CreateGroup,
           LobbyDialog_CreateGroup);
 
+#if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
@@ -390,5 +391,6 @@ S3RE_TEST(LobbyCreateGroup_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareCreateGroup(probe, &WrongCreateGroup, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

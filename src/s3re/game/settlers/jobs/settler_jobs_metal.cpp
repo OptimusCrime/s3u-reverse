@@ -666,6 +666,7 @@ JobResult RunMetalJobs(SettlerContext& ctx) {
 
 }  // namespace s3re::game::settler_jobs
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: every metal job against the original UpdateSettlers (harness in
 // settler_jobs_test.h), with the work buildings, piles, door-tile areas,
@@ -901,3 +902,4 @@ S3RE_TEST(CGameData_UpdateSettlers_Metal_ComparisonDetectsWrongGoldPoints) {
 }
 
 }  // namespace s3re::game
+#endif  // S3RE_WITH_TESTS

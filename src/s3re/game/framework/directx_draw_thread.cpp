@@ -322,6 +322,7 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(void* self, void* /*
     return S3RE_CALL_AS(kGameThreadOnActivate, DirectX_CGameThread_OnActivate, Member1Fn)(self, nullptr, active);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a thread image (random bytes; its vtable a recording fake whose
 // slots 12 and 13 may throw, slot 12 may set the drawer), a fake drawer
@@ -647,5 +648,6 @@ S3RE_TEST(DirectX_CGameDrawThread_Step_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(DirectX_CGameDrawThread_OnActivate_MatchesOriginal) { Compare(ctx, Target::OnActivate, kOurs, 300); }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -49,6 +49,7 @@
 //              - LayoutColumns 0x44c020; then, when +0x5ea0 is set,
 //                CDialog::SetDefaultButton 0x427920 (+0x5ea0).
 
+#include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -81,9 +82,9 @@ constexpr std::int32_t kBarWidth = 6;     // part 3's width (part 2 ends 6 befor
 constexpr std::int32_t kTop = 75;
 constexpr std::int32_t kBottom = 139;
 constexpr std::int32_t kBarBottom = 145;
-constexpr std::uint32_t kShowChild = 0x00417090;  // CScreenGroup::ShowChild(show, element)
-constexpr std::uint32_t kScaleRect = 0x0044c450;  // Lobby_ScaleBy4_44c450(out, left, top, right, bottom)
-constexpr std::uint32_t kSetRect = 0x004156e0;    // CScreenElement::SetRect(rect)
+S3RE_CODE_CONSTANT std::uint32_t kShowChild = S3RE_CODE(0x00417090, CScreenGroup_ShowChild);  // CScreenGroup::ShowChild(show, element)
+S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);  // Lobby_ScaleBy4_44c450(out, left, top, right, bottom)
+S3RE_CODE_CONSTANT std::uint32_t kSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);    // CScreenElement::SetRect(rect)
 }  // namespace cols
 
 namespace chat {
@@ -103,10 +104,10 @@ constexpr std::int32_t kListCount = 0x5dd8;
 constexpr std::int32_t kCompact = 0x5e2c;      // nonzero: the chat ends higher
 constexpr std::int32_t kDefaultButton = 0x5ea0;
 constexpr std::uint32_t kMaxRows = 5;
-constexpr std::uint32_t kLineHeight = 0x004245b0;   // CListView::GetDefaultLineHeight
-constexpr std::uint32_t kHeaderHeight = 0x00424590;  // CListView::GetHeaderHeight
-constexpr std::uint32_t kLayoutColumns = 0x0044c020;  // CLobbyDialog::LayoutColumns
-constexpr std::uint32_t kSetDefaultButton = 0x00427920;  // CDialog::SetDefaultButton
+S3RE_CODE_CONSTANT std::uint32_t kLineHeight = S3RE_CODE(0x004245b0, CListView_GetDefaultLineHeight);   // CListView::GetDefaultLineHeight
+S3RE_CODE_CONSTANT std::uint32_t kHeaderHeight = S3RE_CODE(0x00424590, CListView_GetHeaderHeight);  // CListView::GetHeaderHeight
+S3RE_CODE_CONSTANT std::uint32_t kLayoutColumns = S3RE_CODE(0x0044c020, CLobbyDialog_LayoutColumns);  // CLobbyDialog::LayoutColumns
+S3RE_CODE_CONSTANT std::uint32_t kSetDefaultButton = S3RE_CODE(0x00427920, CDialog_SetDefaultButton);  // CDialog::SetDefaultButton
 }  // namespace chat
 
 template <typename T>
@@ -260,6 +261,7 @@ using LayoutChatZoneFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* e
 S3RE_HOOK(0x0044bb50, CLobbyDialog_LayoutChatZone, LayoutChatZoneFn, Original_CLobbyDialog_LayoutChatZone,
           CLobbyDialog_LayoutChatZone);
 
+#if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
@@ -456,5 +458,6 @@ S3RE_TEST(LobbyLayoutColumns_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareLayout(probe, &WrongLayout, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

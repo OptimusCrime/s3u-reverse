@@ -129,14 +129,14 @@ constexpr std::uintptr_t kAskSerial = 0x00439540;            // Lobby_AskSerial 
 constexpr std::uintptr_t kEditGetText = 0x00418a10;          // CEditControl::GetText (string by value)
 constexpr std::uintptr_t kIsChecked = 0x0041a9a0;            // CButton::IsChecked
 constexpr std::uintptr_t kCompare = 0x0040a140;              // std::string::compare(pos, n, s, n2)
-constexpr std::uintptr_t kCreatePlayerDialog = 0x0043bf90;   // CCreatePlayerDialog::CCreatePlayerDialog
+S3RE_CODE_CONSTANT std::uintptr_t kCreatePlayerDialog = S3RE_CODE(0x0043bf90, CCreatePlayerDialog_Construct);   // CCreatePlayerDialog::CCreatePlayerDialog
 constexpr std::uintptr_t kSetNameText = 0x0043c440;          // CCreatePlayerDialog::SetNameText
 constexpr std::uintptr_t kGetTexts = 0x0043c460;             // CCreatePlayerDialog::GetTexts
 constexpr std::uintptr_t kRunModalDialog = 0x00496cd0;       // Menus::CDrawThread::RunModalDialog
 constexpr std::uintptr_t kSetString14 = 0x00412130;          // SetStringMember14_412130 (the config's login name)
 constexpr std::uintptr_t kSetByte24 = 0x00412280;            // GameConfig::SetByte24
 constexpr std::uintptr_t kSetLobbyLogin = 0x00412380;        // GameConfig::SetLobbyLogin
-constexpr std::uintptr_t kLogonStatusDialog = 0x0043a5a0;    // CLogonStatusDialog::CLogonStatusDialog
+S3RE_CODE_CONSTANT std::uintptr_t kLogonStatusDialog = S3RE_CODE(0x0043a5a0, CLogonStatusDialog_Construct);    // CLogonStatusDialog::CLogonStatusDialog
 constexpr std::uintptr_t kPostCommand = 0x00416140;          // CScreenElement::PostCommand
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (fastcall name, file; line)
 
@@ -282,6 +282,7 @@ using LogOnFn = void(__fastcall*)(void* self, void* edx, std::uint32_t arg);
 S3RE_HOOK(0x0043a130, CLogonDialog_LogOn, LogOnFn, Original_CLogonDialog_LogOn, CLogonDialog_LogOn);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: every callee is a recording stub (Lobby_AskSerial and
 // RunModalDialog too) answering from the scene kit's Rng; the dialogs'
@@ -506,5 +507,6 @@ S3RE_TEST(LobbyLogOn_ComparisonDetectsWrongImplementation) {
     LogOnCompare(probe, &WrongLogOn, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

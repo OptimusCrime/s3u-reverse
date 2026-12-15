@@ -88,6 +88,7 @@ std::uint32_t __fastcall MainMenu_OnCredits(std::uintptr_t self, void*, std::uin
 using OnCreditsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
 S3RE_HOOK(0x00476770, MainMenu_OnCredits, OnCreditsFn, Original_MainMenu_OnCredits, MainMenu_OnCredits);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the menu in the scene, PromptForCD a stub building
 // a random answer on the fake heap (no buffer, an empty or a short text;
@@ -183,5 +184,6 @@ S3RE_TEST(MainMenuCredits_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnCredits, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

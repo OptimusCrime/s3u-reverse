@@ -466,6 +466,7 @@ void* __fastcall CRegistryValueInfo_Construct(void* self, void* /*edx*/, String 
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -749,5 +750,6 @@ S3RE_TEST(StringMembers_ComparisonDetectsWrongImplementation) {
     CompareMembers(probe, wrong, 20000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

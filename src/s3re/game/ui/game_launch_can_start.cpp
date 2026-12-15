@@ -173,6 +173,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, voi
     return (eax & 0xffffff00u) | (ok ? 1u : 0u);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene. Recording stubs for every callee (the locals' constructors and
@@ -259,5 +260,6 @@ S3RE_TEST(GameLaunchCanStart_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongCanStartGame, Original_CGameLaunchDialog_CanStartGame, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

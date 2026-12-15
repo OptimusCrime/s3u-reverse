@@ -58,9 +58,9 @@ constexpr std::int32_t kMinWindowBits = 8;
 constexpr std::int32_t kMaxWindowBits = 15;
 constexpr std::uint32_t kStreamSize = sizeof(ZStream);
 
-constexpr std::uintptr_t kZcalloc = 0x005b1520;
-constexpr std::uintptr_t kZcfree = 0x005b1540;
-constexpr std::uintptr_t kAdler32 = 0x005b13f0;
+S3RE_CODE_CONSTANT std::uintptr_t kZcalloc = S3RE_CODE(0x005b1520, zlib_zcalloc);
+S3RE_CODE_CONSTANT std::uintptr_t kZcfree = S3RE_CODE(0x005b1540, zlib_zcfree);
+S3RE_CODE_CONSTANT std::uintptr_t kAdler32 = S3RE_CODE(0x005b13f0, zlib_adler32);
 constexpr std::uintptr_t kInflateCodesFree = 0x005b2340;
 constexpr std::uintptr_t kInflateBlocksReset = 0x005b0520;
 constexpr std::uintptr_t kInflateBlocksNew = 0x005b05a0;
@@ -302,6 +302,7 @@ std::int32_t __cdecl zlib_inflateInit_(ZStream* z, const char* version, std::int
     return S3RE_CALL(kInflateInit2, zlib_inflateInit2_)(z, kDefaultWindowBits, version, streamSize);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -496,5 +497,6 @@ S3RE_TEST(ZlibInflateSetup_ComparisonDetectsWrongImplementation) {
                  1500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

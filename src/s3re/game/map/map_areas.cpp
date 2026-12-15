@@ -138,6 +138,7 @@ S3RE_HOOK(0x004ddfe0, CGameData_SetAreaBuildingSlotA, BuildingSlotFn,
 S3RE_HOOK(0x004de040, CGameData_SetAreaBuildingSlotB, BuildingSlotFn,
           Original_CGameData_SetAreaBuildingSlotB, CGameData_SetAreaBuildingSlotB);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -261,5 +262,6 @@ S3RE_TEST(CGameData_SetAreaBuildingSlotB_ComparisonDetectsWrongImplementation) {
                         2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

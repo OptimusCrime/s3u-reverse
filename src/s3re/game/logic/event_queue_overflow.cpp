@@ -115,6 +115,7 @@ String* __fastcall CEventQueueOverflow_Describe(void* self, void* /*edx*/, Strin
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: an object with guard bytes (random bytes), a message string without
 // a buffer or with one (count byte 0, shared, frozen; lengths 0..40), the
@@ -309,5 +310,6 @@ S3RE_TEST(EventQueueOverflow_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

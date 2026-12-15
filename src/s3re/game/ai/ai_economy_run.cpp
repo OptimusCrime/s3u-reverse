@@ -63,8 +63,8 @@ constexpr std::uintptr_t kPromoteSoldiers = 0x0056a0f0;      // T_ECONOMY_AGENT:
 constexpr std::uintptr_t kAdjustSoldierShares = 0x0056a840;  // T_ECONOMY_AGENT::AdjustSoldierShares
 constexpr std::uintptr_t kUpdateShortages = 0x0056aa60;      // T_ECONOMY_AGENT::UpdateMaterialShortages
 constexpr std::uintptr_t kHasBasicEconomy = 0x005720b0;      // AI::HasBasicEconomy (cdecl)
-constexpr std::uintptr_t kEmergencyWood = 0x00573670;        // COMP_EmergencyPowersActWood (fastcall)
-constexpr std::uintptr_t kEmergencyStone = 0x00573560;       // COMP_EmergencyPowersActStone (fastcall)
+S3RE_CODE_CONSTANT std::uintptr_t kEmergencyWood = S3RE_CODE(0x00573670, COMP_EmergencyPowersActWood);        // COMP_EmergencyPowersActWood (fastcall)
+S3RE_CODE_CONSTANT std::uintptr_t kEmergencyStone = S3RE_CODE(0x00573560, COMP_EmergencyPowersActStone);       // COMP_EmergencyPowersActStone (fastcall)
 
 constexpr std::uint32_t kRunsBetweenActions = 14;  // past player number + 14 runs
 constexpr std::uint32_t kStageColumns = 5;         // the stock tables' row length (race * 5 + stage)
@@ -146,6 +146,7 @@ void __fastcall T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void
                    offsetof(AiPlayerData, short_of_stone), kEmergencyStone);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the callees are recording stubs (the agent steps and HasBasicEconomy
 // through CalleeStubs; the two emergencies through ScopedJump, recording
@@ -308,5 +309,6 @@ S3RE_TEST(AiEconomyRun_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

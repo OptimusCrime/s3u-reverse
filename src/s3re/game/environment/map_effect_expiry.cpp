@@ -83,6 +83,7 @@ void __fastcall MapEffects_ExpireSome(MapEffectTable* self, void*, std::uint32_t
 S3RE_HOOK(0x005440c0, MapEffect_IsExpired, IsExpiredFn, Original_MapEffect_IsExpired, MapEffect_IsExpired);
 S3RE_HOOK(0x00545d40, MapEffects_ExpireSome, ExpireFn, Original_MapEffects_ExpireSome, MapEffects_ExpireSome);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -174,5 +175,6 @@ S3RE_TEST(MapEffects_ExpireSome_ComparisonDetectsWrongImplementation) {
     CompareExpire(probe, &WrongExpireSome, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

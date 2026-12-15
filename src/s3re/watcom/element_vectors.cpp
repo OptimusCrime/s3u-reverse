@@ -63,6 +63,7 @@
 //     (these three call ~string's erase(0, npos) or _Split out of line instead
 //     of inlining it; the effect is the same)
 
+#include "game/call.h"
 #include "watcom/vector_base.h"
 
 #include "game/vtables.h"
@@ -95,12 +96,12 @@ std::uint32_t DestroyVirtualElementVector(VectorBase* self, std::uint32_t vtable
     });
 }
 
-constexpr std::uintptr_t kDestroyColumn = 0x004275e0;  // CListView::CColumn::~CColumn
-constexpr std::uintptr_t kDestroyLine = 0x004277d0;    // CListView::CLine::~CLine
+S3RE_CODE_CONSTANT std::uintptr_t kDestroyColumn = S3RE_CODE(0x004275e0, CColumn_Destroy);  // CListView::CColumn::~CColumn
+S3RE_CODE_CONSTANT std::uintptr_t kDestroyLine = S3RE_CODE(0x004277d0, CLine_Destroy);    // CListView::CLine::~CLine
 constexpr std::uint32_t kColumnSize = 0x20;
 constexpr std::uint32_t kLineSize = 0x14;
 
-template <std::uintptr_t Destroy>
+template <S3RE_CODE_PARAM Destroy>
 std::uint32_t DestroyDirectElementVector(VectorBase* self, std::uint32_t vtable, std::uint32_t elementSize) {
     return DestroyVector(self, vtable, vt::kWCExcept, elementSize, [](std::uint32_t element) {
         reinterpret_cast<void(__fastcall*)(std::uint32_t, void*)>(Destroy)(element, nullptr);
@@ -369,6 +370,7 @@ S3RE_HOOK(0x005e0170, ElementVectorDestructor_5e0170, ElementVectorDestructorFn,
 S3RE_HOOK(0x005b7ac0, ElementVectorDestructor_5b7ac0, ElementVectorDestructorFn,
           Original_ElementVectorDestructor_5b7ac0, ElementVectorDestructor_5b7ac0);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random objects with a block from the game's operator new (or
 // none), filled -2..6. The block's elements point at a fake vtable whose
@@ -652,5 +654,6 @@ S3RE_TEST(WatcomElementVectorDestructors_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

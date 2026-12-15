@@ -103,8 +103,8 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uintptr_t kGetResult = 0x005e1e30;      // Lobby::CLMResult::GetDword4
-constexpr std::uintptr_t kGetResultValue = 0x005e2080;  // Lobby::CLMResult::GetDword8
+S3RE_CODE_CONSTANT std::uintptr_t kGetResult = S3RE_CODE(0x005e1e30, Lobby_CLMResult_GetDword4);      // Lobby::CLMResult::GetDword4
+S3RE_CODE_CONSTANT std::uintptr_t kGetResultValue = S3RE_CODE(0x005e2080, Lobby_CLMResult_GetDword8);  // Lobby::CLMResult::GetDword8
 constexpr std::uintptr_t kChatIndexCheck = 0x0044db00;  // WCValOrderedVector<CPrivateChat>::base_index_check
 constexpr std::uintptr_t kChatAddress = 0x005dc770;     // CPrivateChat::GetUnk178Address
 constexpr std::uintptr_t kChatAccepted = 0x005dc750;    // CPrivateChat::IsFlag174 (AL)
@@ -112,7 +112,7 @@ constexpr std::uintptr_t kChatAccept = 0x005dc800;      // CPrivateChat::SetFlag
 constexpr std::uintptr_t kChatPartner = 0x005dc760;     // CPrivateChat::GetPartner (+0x120, a CPlayer)
 constexpr std::uintptr_t kGetMember4 = 0x00618250;      // Folded_GetMember4 (a player's id)
 constexpr std::uintptr_t kChatFromId = 0x005dc5f0;      // CPrivateChat(id)
-constexpr std::uintptr_t kChatDestroy = 0x005dc6f0;     // ~CPrivateChat
+S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);     // ~CPrivateChat
 constexpr std::uintptr_t kChatsIndex = 0x005dfca0;      // WCValSortedVector<CPrivateChat>::index
 constexpr std::uintptr_t kStatusConstruct = 0x005dc820;  // CStatusMessage(category, code, value)
 constexpr std::uintptr_t kStatusAppend = 0x005dfef0;     // WCValSList<CStatusMessage>::append
@@ -366,6 +366,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_OnResult(void* self, void* /*
     return Handle(self, sender, message, Options{});
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the handler on a random session in the scene kit's scene (self =
 // scene +0x48); the private chats (+0x138, records at 0x1800; the sender is
@@ -518,5 +519,6 @@ S3RE_TEST(LobbyResult_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbySession_OnResult, &WrongResult, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -257,6 +257,7 @@ S3RE_HOOK(0x005ec960, Lobby_Winsock_sendto, Wrap6, Original_Lobby_Winsock_sendto
 S3RE_HOOK(0x005ec990, Lobby_Winsock_recvfrom, Wrap6, Original_Lobby_Winsock_recvfrom, Lobby_Winsock_recvfrom);
 S3RE_HOOK(0x005ec9c0, Lobby_Winsock_select, Wrap5, Original_Lobby_Winsock_select, Lobby_Winsock_select);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests.
 //
@@ -595,5 +596,6 @@ S3RE_TEST(WinsockLoader_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(CompareWrappers(probe, table, 3000) > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

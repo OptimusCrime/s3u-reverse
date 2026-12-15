@@ -87,12 +87,12 @@ struct PlayerHandler {
     std::uintptr_t readLast;      // GetCount2 (vf11)
 };
 
-constexpr PlayerHandler kAddPlayer{Shape::AddPlayer, 1936, kDefaultTemps, 1939, 0x005e4ed0, 0x005e5120,
-                                   0x005e5370, 0x005e55f0, 0, 0, 0};
-constexpr PlayerHandler kMessage37{Shape::Message37, 1950, kDefaultTemps, 1953, 0x005e5940, 0x005e5b90,
-                                   0x005e5de0, 0x005e6060, 0x005e6740, 0x005e6550, 0};
-constexpr PlayerHandler kMessage38{Shape::Message38, 1964, kTidyTemps, 1967, 0x005e6920, 0x005e6b70,
-                                   0x005e6dc0, 0x005e7040, 0x005e7720, 0x005e7530, 0x005e7900};
+S3RE_CODE_CONSTANT PlayerHandler kAddPlayer{Shape::AddPlayer, 1936, kDefaultTemps, 1939, S3RE_CODE(0x005e4ed0, Lobby_CLMAddPlayerToGroup_GetDword4), S3RE_CODE(0x005e5120, Lobby_CLMAddPlayerToGroup_GetDword8),
+                                   S3RE_CODE(0x005e5370, Lobby_CLMAddPlayerToGroup_GetAddress), S3RE_CODE(0x005e55f0, Lobby_CLMAddPlayerToGroup_GetText), 0, 0, 0};
+S3RE_CODE_CONSTANT PlayerHandler kMessage37{Shape::Message37, 1950, kDefaultTemps, 1953, S3RE_CODE(0x005e5940, Lobby_CLMMessage37_GetDword4), S3RE_CODE(0x005e5b90, Lobby_CLMMessage37_GetDword8),
+                                   S3RE_CODE(0x005e5de0, Lobby_CLMMessage37_GetAddress), S3RE_CODE(0x005e6060, Lobby_CLMMessage37_GetText1), S3RE_CODE(0x005e6740, Lobby_CLMMessage37_GetText3), S3RE_CODE(0x005e6550, Lobby_CLMMessage37_GetCount), 0};
+S3RE_CODE_CONSTANT PlayerHandler kMessage38{Shape::Message38, 1964, kTidyTemps, 1967, S3RE_CODE(0x005e6920, Lobby_CLMMessage38_GetDword4), S3RE_CODE(0x005e6b70, Lobby_CLMMessage38_GetDword8),
+                                   S3RE_CODE(0x005e6dc0, Lobby_CLMMessage38_GetAddress), S3RE_CODE(0x005e7040, Lobby_CLMMessage38_GetText1), S3RE_CODE(0x005e7720, Lobby_CLMMessage38_GetText3), S3RE_CODE(0x005e7530, Lobby_CLMMessage38_GetCount), S3RE_CODE(0x005e7900, Lobby_CLMMessage38_GetCount2)};
 
 // The player made from the message and inserted into group `index`.
 std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, std::uint32_t message, std::uint32_t index,
@@ -215,6 +215,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_OnMessage38(void* self, void*
     return HandlePlayerToGroup(self, sender, message, kMessage38);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the handler on a random session in the scene kit's scene (self =
 // scene +0x48); the groups vector at +0x11c with the kit's logging vtable
@@ -386,5 +387,6 @@ S3RE_TEST(LobbyGroupPlayers_ComparisonDetectsWrongImplementation) {
             300);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

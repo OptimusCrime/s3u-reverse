@@ -221,6 +221,7 @@ using RenameMapsFn = void(__fastcall*)(void* self, void* edx);
 S3RE_HOOK(0x00406420, CConsoleThread_RenameOldMultiplayerMaps, RenameMapsFn,
           Original_CConsoleThread_RenameOldMultiplayerMaps, CConsoleThread_RenameOldMultiplayerMaps);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: rename and sprintf are recording fakes (rename answers 0, -1, 13
 // or another code from the case's seed and the call's index; sprintf logs
@@ -364,5 +365,6 @@ S3RE_TEST(ConsoleMapRenaming_ComparisonDetectsWrongImplementation) {
     RenameCompare(probe, &WrongRenameMaps, 50);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

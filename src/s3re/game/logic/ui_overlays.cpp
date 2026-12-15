@@ -223,6 +223,7 @@ S3RE_HOOK(0x00523840, CLogicThread_DrawWorkAreaOverlay, WorkAreaFn, Original_CLo
 S3RE_HOOK(0x005236b0, CLogicThread_DrawBuildingRouteOverlay, RouteFn, Original_CLogicThread_DrawBuildingRouteOverlay,
           CLogicThread_DrawBuildingRouteOverlay);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -449,5 +450,6 @@ S3RE_TEST(CLogicThread_DrawWorkAreaOverlay_ComparisonDetectsWrongImplementation)
     CompareWorkArea(probe, &WrongDrawWorkAreaOverlay, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

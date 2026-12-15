@@ -141,6 +141,7 @@ __declspec(naked) void __cdecl Crt_sscanf() {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: formats with %d %i %u %x %X %o %c %s %p %e %f %g %%, flags, widths,
 // precisions, '*' and long / short modifiers over random integers, doubles
@@ -309,5 +310,6 @@ S3RE_TEST(CrtFormat_ComparisonDetectsWrongImplementation) {
                               reinterpret_cast<SscanfFn>(&Crt_sscanf)}, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

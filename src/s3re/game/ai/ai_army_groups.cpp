@@ -706,6 +706,7 @@ void __fastcall AI_Army_AssignIdleUnits(AiGroupOrders* self, void* /*edx*/, std:
     } while (any);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1159,5 +1160,6 @@ S3RE_TEST(AiArmyConstructors_MatchOriginal) {
     std::memcpy(&g_aiHunterVectors.get(), savedVectors.data(), savedVectors.size());
     std::memcpy(&g_aiCatapultHuntSteps.get(), savedMarker.data(), savedMarker.size());
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

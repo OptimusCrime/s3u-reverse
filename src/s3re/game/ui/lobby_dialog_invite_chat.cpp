@@ -25,6 +25,7 @@
 // bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635e0b), but
 // for ~CLock of the shared data's lock (struct Lock's destructor).
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
@@ -51,18 +52,18 @@ constexpr int kSlots = 3;
 constexpr Dword kNone = 0xffffffffu;
 constexpr std::uint32_t kPlayerBytes = 0x54;  // sizeof(LobbyClient::CPlayer)
 
-constexpr std::uint32_t kPlayerDefault = 0x005d9e20;  // CPlayer()
-constexpr std::uint32_t kPlayerWithId = 0x005d9ec0;   // CPlayer(id)
-constexpr std::uint32_t kPlayerAssign = 0x005da500;
-constexpr std::uint32_t kPlayerDestroy = 0x005da200;
-constexpr std::uint32_t kGetOwnPlayer = 0x005dd3b0;
-constexpr std::uint32_t kOpenPrivateChat = 0x005dd650;  // CLobbyClient::OpenPrivateChat
-constexpr std::uint32_t kGetStateGroup = 0x00452390;
-constexpr std::uint32_t kAddChatSlot = 0x0044aba0;      // LobbyDialog_OpenPrivateChat
-constexpr std::uint32_t kGetLock = 0x004672d0;
-constexpr std::uint32_t kLockConstruct = 0x0060da00;
-constexpr std::uint32_t kLockDestroy = 0x0060da20;
-constexpr std::uint32_t kShowMessageBox = 0x00496d50;
+S3RE_CODE_CONSTANT std::uint32_t kPlayerDefault = S3RE_CODE(0x005d9e20, LobbyClient_CPlayer_Construct);  // CPlayer()
+S3RE_CODE_CONSTANT std::uint32_t kPlayerWithId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);   // CPlayer(id)
+S3RE_CODE_CONSTANT std::uint32_t kPlayerAssign = S3RE_CODE(0x005da500, LobbyClient_CPlayer_Assign);
+S3RE_CODE_CONSTANT std::uint32_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);
+S3RE_CODE_CONSTANT std::uint32_t kOpenPrivateChat = S3RE_CODE(0x005dd650, LobbyClient_CLobbyClient_OpenPrivateChat);  // CLobbyClient::OpenPrivateChat
+S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);
+S3RE_CODE_CONSTANT std::uint32_t kAddChatSlot = S3RE_CODE(0x0044aba0, LobbyDialog_OpenPrivateChat);      // LobbyDialog_OpenPrivateChat
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);
 constexpr Dword kBoxOk = 1;
 constexpr Dword kBoxQuestion = 2;  // probably a yes/no box
 }  // namespace pc
@@ -161,6 +162,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(std::uintptr_t self, v
     return CallThis(pc::kPlayerDestroy, Addr(own));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a separate buffer (selected -1, one
 // of the slots' ids, the own player's id or random; slots -1 or random),
@@ -285,5 +287,6 @@ S3RE_TEST(LobbyOnPrivateChatButton_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOnPrivateChatButton, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

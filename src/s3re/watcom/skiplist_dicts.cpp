@@ -301,6 +301,7 @@ S3RE_HOOK(0x0045d580, SkipListDestructor_45d580, SkipListDestroyFn, Original_Ski
 S3RE_HOOK(0x005ffc80, SoundEffectDictIter_KeyValue, IterPairFn, Original_SoundEffectDictIter_KeyValue,
           SoundEffectDictIter_KeyValue);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: each destructor on a random 0x90-byte object with clear, the error
 // hook and ~CDirectSoundBuffer replaced by recording stubs (clear returns a
@@ -447,5 +448,6 @@ S3RE_TEST(SoundSkipLists_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

@@ -150,7 +150,7 @@ using net::NetThread;
 
 constexpr std::uintptr_t kLocalPlayerHasMessages = 0x005c1440;  // DirectX::CLocalPlayer::HasMessages (ours)
 constexpr std::uintptr_t kWaitTime = 0x0040d0e0;                // App::WaitTime (ours; ECX = the kind)
-constexpr std::uintptr_t kBagWaitFor = 0x00463100;              // CWin32WaitableBag<CWin32Waitable>::WaitFor
+S3RE_CODE_CONSTANT std::uintptr_t kBagWaitFor = S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor);              // CWin32WaitableBag<CWin32Waitable>::WaitFor
 constexpr std::uintptr_t kReceivePackets = 0x0046ada0;          // ours, below
 constexpr std::uintptr_t kProcessLogicMessages = 0x0046ac80;    // ours, below
 constexpr std::uintptr_t kPlayEventsFromFile = 0x0046b080;      // CNetThread::PlayEventsFromFile
@@ -524,6 +524,7 @@ S3RE_HOOK(0x0046b010, CNetThread_ReportBadPacket, Member1, Original_CNetThread_R
           CNetThread_ReportBadPacket);
 S3RE_HOOK(0x0046bfe0, CNetThread_FillPingInfo, Member1, Original_CNetThread_FillPingInfo, CNetThread_FillPingInfo);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the thread at kThis in a random buffer,
 // callees recording stubs. Compared: EAX where defined, the calls (with the
@@ -920,5 +921,6 @@ S3RE_TEST(NetThreadStep_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

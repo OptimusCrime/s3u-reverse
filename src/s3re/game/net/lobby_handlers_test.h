@@ -20,8 +20,8 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 namespace s3re::game::lobby_handlers::testing {
 
 inline constexpr std::uint32_t kMessageAt = 0x3000;
-inline constexpr std::uintptr_t kThrowDataErrorAddress = 0x005ffcc0;
-inline constexpr std::uintptr_t kThrowSyncErrorAddress = 0x00600170;
+inline S3RE_CODE_CONSTANT std::uintptr_t kThrowDataErrorAddress = S3RE_CODE(0x005ffcc0, Lobby_ThrowDataError);
+inline S3RE_CODE_CONSTANT std::uintptr_t kThrowSyncErrorAddress = S3RE_CODE(0x00600170, Lobby_ThrowSyncError);
 
 inline std::uint32_t g_calls = 0;
 inline std::uint32_t g_throwAt = 0;
@@ -30,7 +30,7 @@ inline void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return s
 
 inline void ThrowGameException() {
     g_throwAt = 0;
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
+    S3RE_CODE_CONSTANT std::uintptr_t kCxxThrowException = S3RE_CODE(0x0061f027, Crt_CxxThrowException);
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);

@@ -260,6 +260,7 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self, void
     return eax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the scene kit (test/scene.h; operator new / delete on its heap, the
 // vector code runs). The thread at kThis; GameSettings' id list a stub that
@@ -400,5 +401,6 @@ S3RE_TEST(NetThreadSilentPlayers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongReport, 1000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

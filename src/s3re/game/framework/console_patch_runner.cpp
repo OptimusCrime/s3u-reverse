@@ -641,6 +641,7 @@ using RunPatchesFn = void(__fastcall*)(void* self, void* edx);
 S3RE_HOOK(0x00407c30, CConsoleThread_RunPatches, RunPatchesFn, Original_CConsoleThread_RunPatches,
           CConsoleThread_RunPatches);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the registry key members, DeleteDonePatchKeys, ThrowWin32Error,
 // sprintf, _execl, exit and the Windows imports are recording fakes that
@@ -987,5 +988,6 @@ S3RE_TEST(ConsolePatchRunner_ComparisonDetectsWrongImplementation) {
     PatchRunnerCompare(probe, &WrongRunPatches, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

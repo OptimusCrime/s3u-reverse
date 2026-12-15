@@ -36,7 +36,7 @@ using namespace ai;
 namespace {
 
 constexpr std::uintptr_t kEhVectorDestructor = 0x0061f18a;
-constexpr std::uintptr_t kListDestructor = 0x005591e0;
+S3RE_CODE_CONSTANT std::uintptr_t kListDestructor = S3RE_CODE(0x005591e0, AI_AreaList_Destruct);
 
 }  // namespace
 
@@ -85,6 +85,7 @@ std::uint32_t __cdecl AI_CEvaLand_Release() {
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -189,5 +190,6 @@ S3RE_TEST(AiEvaLand_ComparisonDetectsWrongImplementation) {
     CompareEvaLand(probe, &AI_CEvaLand_Destroy, &WrongRelease, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

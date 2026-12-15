@@ -120,8 +120,8 @@ enum LobbyMessageId : std::uint32_t {
 };
 
 constexpr std::uintptr_t kPlayerStatusIndex = 0x005f4610;       // GamePlayerStatusIndex (ours)
-constexpr std::uintptr_t kPlayerStatusResize = 0x005f4740;      // GamePlayerStatusResize (ours)
-constexpr std::uintptr_t kPlayerStatusBareResize = 0x005f4830;  // GamePlayerStatusBareResize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerStatusResize = S3RE_CODE(0x005f4740, GamePlayerStatusResize);      // GamePlayerStatusResize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerStatusBareResize = S3RE_CODE(0x005f4830, GamePlayerStatusBareResize);  // GamePlayerStatusBareResize (ours)
 
 // Lobby::CGamePlayerStatus (0x18 bytes; the six dwords the message sends).
 #pragma pack(push, 1)
@@ -456,6 +456,7 @@ S3RE_HOOK(0x005e4e10, Lobby_CLMAddPlayerToGroup_Construct, AddPlayerFn, Original
 S3RE_HOOK(0x005ea320, Lobby_CLMUpdateGroup_Construct, UpdateGroupFn, Original_Lobby_CLMUpdateGroup_Construct,
           Lobby_CLMUpdateGroup_Construct);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: each constructor run by the original and ours on objects with the
 // same random bytes, with the same random dword arguments and strings
@@ -648,5 +649,6 @@ S3RE_TEST(LobbyMessages_ComparisonDetectsWrongImplementation) {
     runners[4] = &RunWrongChatCommand;
     S3RE_EXPECT(CompareMessages(probe, runners, static_cast<int>(std::size(runners)), 3000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

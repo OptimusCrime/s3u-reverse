@@ -51,15 +51,15 @@ constexpr std::uint32_t kButtonVbPtr = 0x4;
 constexpr std::int32_t kInvalidSenderLine = 1625;
 constexpr std::uint32_t kChatBytes = 0x17c;
 
-constexpr std::uint32_t kGetLock = 0x004672d0;
-constexpr std::uint32_t kLockConstruct = 0x0060da00;
-constexpr std::uint32_t kLockDestroy = 0x0060da20;
-constexpr std::uint32_t kEditGetText = 0x00418a10;
-constexpr std::uint32_t kEditSetText = 0x00418b40;
-constexpr std::uint32_t kCompareText = 0x0040a0e0;
-constexpr std::uint32_t kChatConstruct = 0x005dc5f0;  // CPrivateChat(id)
-constexpr std::uint32_t kChatDestroy = 0x005dc6f0;
-constexpr std::uint32_t kSendPrivateChat = 0x005dd6b0;  // CLobbyClient::SendPrivateChatMessage
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);
+S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
+S3RE_CODE_CONSTANT std::uint32_t kCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);
+S3RE_CODE_CONSTANT std::uint32_t kChatConstruct = S3RE_CODE(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId);  // CPrivateChat(id)
+S3RE_CODE_CONSTANT std::uint32_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kSendPrivateChat = S3RE_CODE(0x005dd6b0, LobbyClient_CLobbyClient_SendPrivateChatMessage);  // CLobbyClient::SendPrivateChatMessage
 constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed
 }  // namespace cs
 
@@ -122,6 +122,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(std::uintptr_t self, voi
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a separate buffer (the three buttons'
 // vbptrs lead to vbtables in the buffer; slot ids random), the shared data
@@ -240,5 +241,6 @@ S3RE_TEST(LobbyOnPrivateChatSend_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOnPrivateChatSend, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

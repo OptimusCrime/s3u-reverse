@@ -253,6 +253,7 @@ std::uint32_t __cdecl AI_CountPlayersTakingPart() {
     return count;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -388,5 +389,6 @@ S3RE_TEST(AiAgents_ComparisonDetectsWrongImplementation) {
     probe([](AgentFunctions& f) { f.count = &WrongCount; });
     probe([](AgentFunctions& f) { f.constructors[3] = f.constructors[0]; });
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

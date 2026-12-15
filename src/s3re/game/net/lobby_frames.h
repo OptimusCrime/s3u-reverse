@@ -29,6 +29,7 @@
 // (docs/reimplementation_notes.md, "Uninitialized stack data"); each
 // function says where such a byte can be seen.
 
+#include "game/call.h"
 #include "msvc6/string.h"
 
 #include <windows.h>
@@ -93,19 +94,19 @@ auto Call(R(__fastcall* fn)(Self, void*, Params...), const void* self, Args... a
 }
 
 // The string members.
-inline constexpr std::uintptr_t kStringTidy = 0x00402170;          // _Tidy(bool)
-inline constexpr std::uintptr_t kStringTidyFree = 0x00401d20;      // _Tidy(true), out of line
-inline constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // ~string
-inline constexpr std::uintptr_t kStringDefault = 0x00407880;       // string(const allocator&)
-inline constexpr std::uintptr_t kStringFromText = 0x00407a50;      // string(const char*, const allocator&)
-inline constexpr std::uintptr_t kStringFromChars = 0x00401a10;     // string(const char*, n)
-inline constexpr std::uintptr_t kStringSubstr = 0x004078a0;        // string(const string&, pos, n, alloc)
-inline constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;  // assign(const string&, pos, n)
-inline constexpr std::uintptr_t kStringAssignChars = 0x004021c0;   // assign(const char*, n)
-inline constexpr std::uintptr_t kStringErase = 0x00407b10;         // erase(pos, n)
+inline S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);          // _Tidy(bool)
+inline S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);      // _Tidy(true), out of line
+inline S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // ~string
+inline S3RE_CODE_CONSTANT std::uintptr_t kStringDefault = S3RE_CODE(0x00407880, String_Default);       // string(const allocator&)
+inline S3RE_CODE_CONSTANT std::uintptr_t kStringFromText = S3RE_CODE(0x00407a50, String_FromText);      // string(const char*, const allocator&)
+inline S3RE_CODE_CONSTANT std::uintptr_t kStringFromChars = S3RE_CODE(0x00401a10, String_FromChars);     // string(const char*, n)
+inline S3RE_CODE_CONSTANT std::uintptr_t kStringSubstr = S3RE_CODE(0x004078a0, String_FromSubstr);        // string(const string&, pos, n, alloc)
+inline S3RE_CODE_CONSTANT std::uintptr_t kStringAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);  // assign(const string&, pos, n)
+inline S3RE_CODE_CONSTANT std::uintptr_t kStringAssignChars = S3RE_CODE(0x004021c0, String_AssignChars);   // assign(const char*, n)
+inline S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);         // erase(pos, n)
 
-inline constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;  // Lobby::ThrowDataError (fastcall, line)
-inline constexpr std::uintptr_t kThrowSyncError = 0x00600170;  // Lobby::ThrowSyncError (fastcall, line)
+inline S3RE_CODE_CONSTANT std::uintptr_t kThrowDataError = S3RE_CODE(0x005ffcc0, Lobby_ThrowDataError);  // Lobby::ThrowDataError (fastcall, line)
+inline S3RE_CODE_CONSTANT std::uintptr_t kThrowSyncError = S3RE_CODE(0x00600170, Lobby_ThrowSyncError);  // Lobby::ThrowSyncError (fastcall, line)
 
 inline std::uint32_t Npos() { return msvc6::detail::Npos(); }
 
@@ -281,9 +282,9 @@ T* FrameAt(std::uint8_t* frame, std::size_t offset) {
 
 // --- lobby messages (Lobby::CLMGeneric) ---------------------------------------------
 
-inline constexpr std::uintptr_t kMessageGetSize = 0x006021b0;  // CLMGeneric::GetSize()
-inline constexpr std::uintptr_t kMessageGetData = 0x00602580;  // CLMGeneric::GetData() (its CMemoryBlock)
-inline constexpr std::uintptr_t kBlockCheckedAt = 0x00600f10;  // CMemoryBlock::CheckedAt(offset)
+inline S3RE_CODE_CONSTANT std::uintptr_t kMessageGetSize = S3RE_CODE(0x006021b0, Lobby_CLMGeneric_GetSize);  // CLMGeneric::GetSize()
+inline S3RE_CODE_CONSTANT std::uintptr_t kMessageGetData = S3RE_CODE(0x00602580, Lobby_CLMGeneric_GetData);  // CLMGeneric::GetData() (its CMemoryBlock)
+inline S3RE_CODE_CONSTANT std::uintptr_t kBlockCheckedAt = S3RE_CODE(0x00600f10, Lobby_MemoryBlock_CheckedAt);  // CMemoryBlock::CheckedAt(offset)
 
 inline std::uint32_t MessageSize(std::uint32_t message) { return Call(kMessageGetSize, message); }
 // The address of the message's byte at `offset` (GetData, then CheckedAt).

@@ -391,6 +391,7 @@ void __fastcall CGameData_BuildingDone(CGameData* world, void*, std::uint32_t bu
 
 S3RE_HOOK(0x004dbc50, CGameData_BuildingDone, BuildingDoneFn, Original_CGameData_BuildingDone, CGameData_BuildingDone);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -520,5 +521,6 @@ S3RE_TEST(CGameData_BuildingDone_ComparisonDetectsWrongImplementation) {
     CompareBuildingDone(probe, &WrongBuildingDone, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

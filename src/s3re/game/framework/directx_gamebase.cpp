@@ -71,8 +71,8 @@ static_assert(offsetof(GameThreadView, stopResult) == 0x3c);
 
 constexpr std::uintptr_t kEnter = 0x0060d670;       // Win32::CCriticalSection::Enter
 constexpr std::uintptr_t kLeave = 0x0060d680;       // Win32::CCriticalSection::Leave
-constexpr std::uintptr_t kEventSet = 0x0042cf80;    // Win32::CEvent::Set
-constexpr std::uintptr_t kEventReset = 0x00523110;  // Win32::CEvent::Reset
+S3RE_CODE_CONSTANT std::uintptr_t kEventSet = S3RE_CODE(0x0042cf80, Win32_CEvent_Set);    // Win32::CEvent::Set
+S3RE_CODE_CONSTANT std::uintptr_t kEventReset = S3RE_CODE(0x00523110, Win32_CEvent_Reset);  // Win32::CEvent::Reset
 constexpr std::uintptr_t kGetTimeout = 0x005b8c10;  // DirectX::GetTimeout(ECX kind)
 constexpr std::uint32_t kRequestQuit = 1;
 constexpr std::uint32_t kRequestActivation = 2;

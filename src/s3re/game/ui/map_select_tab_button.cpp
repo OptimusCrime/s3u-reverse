@@ -115,6 +115,7 @@ std::uint32_t __fastcall CMapSelectDialog_OnTabButton(std::uintptr_t self, void*
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene (the guard byte set now and then), its directory string random
@@ -252,5 +253,6 @@ S3RE_TEST(MapSelectTabButton_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnTabButton, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

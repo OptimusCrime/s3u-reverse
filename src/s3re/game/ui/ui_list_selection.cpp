@@ -242,6 +242,7 @@ S3RE_HOOK(0x00425090, CListView_SelectLine, SelectFn, Original_CListView_SelectL
 S3RE_HOOK(0x0041f3b0, CListBox_SetSelection, SelectFn, Original_CListBox_SetSelection, CListBox_SetSelection);
 S3RE_HOOK(0x0041f4f0, CListBox_SelectString, SelectFn, Original_CListBox_SelectString, CListBox_SelectString);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h)
 // ---------------------------------------------------------------------------
@@ -414,5 +415,6 @@ S3RE_TEST(UiListSelection_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

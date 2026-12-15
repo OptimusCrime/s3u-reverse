@@ -183,6 +183,7 @@ S3RE_HOOK(0x0042ce90, CDrawer_SetDisplayMode, SetDisplayModeFn, Original_CDrawer
 S3RE_HOOK(0x004c7490, CDrawer_ChangeDisplayMode, ChangeDisplayModeFn, Original_CDrawer_ChangeDisplayMode,
           CDrawer_ChangeDisplayMode);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a drawer image with a recording vtable (slots 5 and 11 log their
 // argument and return a scripted value); DDGetDisplayMode and
@@ -403,5 +404,6 @@ S3RE_TEST(CDrawer_ChangeDisplayMode_ComparisonDetectsWrongImplementation) {
     CompareDisplayMode(probe, true, nullptr, &WrongChangeDisplayMode, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

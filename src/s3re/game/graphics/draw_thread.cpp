@@ -45,6 +45,7 @@ std::uint32_t __fastcall CDrawThread_SignalFrameDone(void* self, void* /*edx*/) 
     return S3RE_CALL(kEventSet, Win32_CEvent_Set)(static_cast<DrawThreadView*>(self)->frame_done, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: CEvent::Set stubbed (records its ECX, returns a value of it).
 // ---------------------------------------------------------------------------
@@ -98,5 +99,6 @@ S3RE_TEST(DrawThreadSignal_ComparisonDetectsWrongImplementation) {
     CompareSignal(probe, &WrongSignalFrameDone, 50);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

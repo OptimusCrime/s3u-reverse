@@ -416,6 +416,7 @@ std::uint32_t __fastcall CNetThread_UpdatePlayerPresence(std::uint32_t self, voi
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the scene kit (operator new / delete on its heap). The thread at
 // kThis with 0..6 pending packets (objects at kPackets, their data at
@@ -587,5 +588,6 @@ S3RE_TEST(NetThreadPlayerPresence_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongPresence, 1000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

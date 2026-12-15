@@ -40,6 +40,7 @@
 //   allocation failure could); ours does not mirror that path, as for
 //   CLobbyManager::Start.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -88,20 +89,20 @@ constexpr std::uint32_t kLobbyGroupId = 1;      // CGroup_full's first argument
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the substring copy's length -1
 
 // Callees.
-constexpr std::uint32_t kStringTidy = 0x00402170;        // std::string::_Tidy(bool)
-constexpr std::uint32_t kStringFromCString = 0x00407a50;  // std::string(const char*, const allocator&)
-constexpr std::uint32_t kStringSubstr = 0x004078a0;      // std::string(const string&, pos, n, const allocator&)
-constexpr std::uint32_t kStringAssign = 0x00401d60;      // std::string::assign(const string&, pos, n)
-constexpr std::uint32_t kStringErase = 0x00407b10;       // std::string::erase(pos, n)
-constexpr std::uint32_t kEntryConstruct = 0x005e3aa0;    // Lobby::CGroupEntry::CGroupEntry
-constexpr std::uint32_t kGroupFull = 0x005da8a0;         // LobbyClient::CGroup::CGroup_full (8 arguments)
-constexpr std::uint32_t kGroupConstruct = 0x005da750;    // LobbyClient::CGroup::CGroup()
-constexpr std::uint32_t kGroupVectorBase = 0x00458500;   // WCVectorBase<CGroup>(10, 5)
-constexpr std::uint32_t kChatVectorBase = 0x0044ce90;    // WCVectorBase<CChatMessage>(10, 5)
-constexpr std::uint32_t kUIntVectorBase = 0x0044ce10;    // WCVectorBase<unsigned>(10, 5)
-constexpr std::uint32_t kSkipListBase = 0x00458030;      // WCSkipListBase<KeyVal<unsigned, String>>(3, 8, 0)
-constexpr std::uint32_t kStringEmpty = 0x00523540;       // std::string::string_empty
-constexpr std::uint32_t kTextListsConstruct = 0x00457c10;  // WCValSkipListDict<unsigned, WCValOrderedVector<String>>(3, 8)
+S3RE_CODE_CONSTANT std::uint32_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);        // std::string::_Tidy(bool)
+S3RE_CODE_CONSTANT std::uint32_t kStringFromCString = S3RE_CODE(0x00407a50, String_FromText);  // std::string(const char*, const allocator&)
+S3RE_CODE_CONSTANT std::uint32_t kStringSubstr = S3RE_CODE(0x004078a0, String_FromSubstr);      // std::string(const string&, pos, n, const allocator&)
+S3RE_CODE_CONSTANT std::uint32_t kStringAssign = S3RE_CODE(0x00401d60, String_AssignSubstr);      // std::string::assign(const string&, pos, n)
+S3RE_CODE_CONSTANT std::uint32_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);       // std::string::erase(pos, n)
+S3RE_CODE_CONSTANT std::uint32_t kEntryConstruct = S3RE_CODE(0x005e3aa0, Lobby_CGroupEntry_Construct);    // Lobby::CGroupEntry::CGroupEntry
+S3RE_CODE_CONSTANT std::uint32_t kGroupFull = S3RE_CODE(0x005da8a0, LobbyClient_CGroup_ConstructFull);         // LobbyClient::CGroup::CGroup_full (8 arguments)
+S3RE_CODE_CONSTANT std::uint32_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);    // LobbyClient::CGroup::CGroup()
+S3RE_CODE_CONSTANT std::uint32_t kGroupVectorBase = S3RE_CODE(0x00458500, VectorConstructor_458500);   // WCVectorBase<CGroup>(10, 5)
+S3RE_CODE_CONSTANT std::uint32_t kChatVectorBase = S3RE_CODE(0x0044ce90, VectorConstructor_44ce90);    // WCVectorBase<CChatMessage>(10, 5)
+S3RE_CODE_CONSTANT std::uint32_t kUIntVectorBase = S3RE_CODE(0x0044ce10, VectorConstructor_44ce10);    // WCVectorBase<unsigned>(10, 5)
+S3RE_CODE_CONSTANT std::uint32_t kSkipListBase = S3RE_CODE(0x00458030, SkipListConstructor_458030);      // WCSkipListBase<KeyVal<unsigned, String>>(3, 8, 0)
+S3RE_CODE_CONSTANT std::uint32_t kStringEmpty = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);       // std::string::string_empty
+S3RE_CODE_CONSTANT std::uint32_t kTextListsConstruct = S3RE_CODE(0x00457c10, SkipDictConstructor_457c10);  // WCValSkipListDict<unsigned, WCValOrderedVector<String>>(3, 8)
 
 constexpr std::size_t kEntryBytes = 0x48;     // Lobby::CGroupEntry (room)
 constexpr std::int32_t kEntryHost = 0x14;     // its host string
@@ -217,6 +218,7 @@ using ConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, 
 S3RE_HOOK(0x004506c0, CLobbyManager_Construct, ConstructFn, Original_CLobbyManager_Construct,
           CLobbyManager_Construct);
 
+#if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
@@ -278,5 +280,6 @@ S3RE_TEST(LobbyManagerConstruct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareConstruct(probe, &WrongConstruct, 30) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

@@ -174,6 +174,7 @@ std::uint32_t __fastcall MainMenu_OnHelpButton(std::uintptr_t self, void*, std::
 using OnHelpButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t sender);
 S3RE_HOOK(0x004763c0, MainMenu_OnHelpButton, OnHelpButtonFn, Original_MainMenu_OnHelpButton, MainMenu_OnHelpButton);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the menu in the scene with the two buttons' vbptrs;
 // the sender either button's element or random. ShellExecuteExA and
@@ -290,5 +291,6 @@ S3RE_TEST(MainMenuHelp_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnHelpButton, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

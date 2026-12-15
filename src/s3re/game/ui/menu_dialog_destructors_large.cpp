@@ -147,22 +147,22 @@ using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using DeleteFn = void(__cdecl*)(std::uint32_t block);
 
-constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;   // CScreenGroup::~CScreenGroup (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kScreenGroupDestroy = S3RE_CODE(0x00416da0, CScreenGroup_Destroy);   // CScreenGroup::~CScreenGroup (ours)
 constexpr std::uintptr_t kControlDestroy = 0x004180a0;       // CControl::~CControl (ours)
 constexpr std::uintptr_t kButtonDestroy = 0x0041a900;        // CButton::~CButton (ours)
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;       // CScreenElement::~CScreenElement (ours)
-constexpr std::uintptr_t kListViewDestroy = 0x00423870;      // CListView::~CListView (ours)
-constexpr std::uintptr_t kListBoxDestroy = 0x00421fc0;       // CListBox::~CListBox (ours)
-constexpr std::uintptr_t kEditControlDestroy = 0x00421f50;   // CEditControl::~CEditControl (ours)
-constexpr std::uintptr_t kDropdownDestroy = 0x0042b380;      // CDropdown::~CDropdown (ours)
-constexpr std::uintptr_t kUpDownDestroy = 0x0042b100;        // CUpDown::~CUpDown (ours)
-constexpr std::uintptr_t kTextButtonDestroy = 0x0042ab70;    // CTextButton::~CTextButton (ours)
-constexpr std::uintptr_t kStaticTextDestroy = 0x0041c580;    // CStaticText::~CStaticText (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);       // CScreenElement::~CScreenElement (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kListViewDestroy = S3RE_CODE(0x00423870, CListView_Destroy);      // CListView::~CListView (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kListBoxDestroy = S3RE_CODE(0x00421fc0, CListBox_Destroy);       // CListBox::~CListBox (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kEditControlDestroy = S3RE_CODE(0x00421f50, CEditControl_Destroy);   // CEditControl::~CEditControl (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kDropdownDestroy = S3RE_CODE(0x0042b380, CDropdown_Destroy);      // CDropdown::~CDropdown (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kUpDownDestroy = S3RE_CODE(0x0042b100, CUpDown_Destroy);        // CUpDown::~CUpDown (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kTextButtonDestroy = S3RE_CODE(0x0042ab70, CTextButton_Destroy);    // CTextButton::~CTextButton (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStaticTextDestroy = S3RE_CODE(0x0041c580, CStaticText_Destroy);    // CStaticText::~CStaticText (ours)
 constexpr std::uintptr_t kScrollBarDestroy = 0x0041f010;     // CVScrollBar::~CVScrollBar (ours)
 constexpr std::uintptr_t kGroupControlDestroy = 0x0041e210;  // CGroupControl::~CGroupControl (ours)
-constexpr std::uintptr_t kTextButtonVbase = 0x00439520;      // CTextButton::vbase_destructor (ours)
-constexpr std::uintptr_t kButtonVbase = 0x00476ef0;          // CButton::vbase_destructor (ours)
-constexpr std::uintptr_t kEditControlVbase = 0x00421f30;     // CEditControl::vbase_destructor (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kTextButtonVbase = S3RE_CODE(0x00439520, CompleteDestructor_439520);      // CTextButton::vbase_destructor (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kButtonVbase = S3RE_CODE(0x00476ef0, CompleteDestructor_476ef0);          // CButton::vbase_destructor (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kEditControlVbase = S3RE_CODE(0x00421f30, CompleteDestructor_421f30);     // CEditControl::vbase_destructor (ours)
 constexpr std::uintptr_t kStopBriefingAudio = 0x004979e0;    // Menus::StopBriefingAudio
 constexpr std::uintptr_t kStringTidy = 0x00402170;           // std::string::_Tidy (ours)
 constexpr std::uintptr_t kStringErase = 0x00407b10;          // std::string::erase (ours)
@@ -330,7 +330,7 @@ constexpr Member TextView(std::uintptr_t offset) { return {Kind::TextView, offse
 constexpr Member Only(std::uintptr_t offset, std::uintptr_t destructor) { return {Kind::Only, offset, destructor}; }
 
 // ~CMapSelectDialog 0x48180a..0x481ab3, after the vectors.
-constexpr Member kMapSelectMembers[] = {
+S3RE_CODE_CONSTANT Member kMapSelectMembers[] = {
     Control(0x140, kListBoxDestroy),
     Static(0x5cc), Static(0x610), Static(0x654), Static(0x698), Static(0x6dc),
     Control(0x6fc, kScreenGroupDestroy),
@@ -346,7 +346,7 @@ constexpr Member kMapSelectMembers[] = {
 };
 
 // ~CGameSetupDialog 0x486a5c..0x486e7c, after the containers.
-constexpr Member kGameSetupMembers[] = {
+S3RE_CODE_CONSTANT Member kGameSetupMembers[] = {
     Control(0x218, kTextButtonDestroy), Control(0x2ac, kTextButtonDestroy),
     Control(0x340, kListViewDestroy),
     Static(0x920), Control(0x940, kUpDownDestroy),
@@ -366,7 +366,7 @@ constexpr Member kGameSetupMembers[] = {
 };
 
 // ~CMainMenu 0x49a7f0..0x49a9ea.
-constexpr Member kMainMenuMembers[] = {
+S3RE_CODE_CONSTANT Member kMainMenuMembers[] = {
     ErasedStatic(0x120),
     TextButton(0x140), TextButton(0x1d4),
     Control(0x268, kTextButtonDestroy), Control(0x2fc, kTextButtonDestroy),
@@ -378,7 +378,7 @@ constexpr Member kMainMenuMembers[] = {
 };
 
 // ~CNationSelectDialog 0x49ad2a..0x49af1b.
-constexpr Member kNationSelectMembers[] = {
+S3RE_CODE_CONSTANT Member kNationSelectMembers[] = {
     ButtonAt(0x24),
     Static(0xb8), Static(0xfc), Static(0x140),
     ButtonAt(0x160), ButtonAt(0x1d0),
@@ -391,7 +391,7 @@ constexpr Member kNationSelectMembers[] = {
 };
 
 // ~CGameLaunchDialog 0x49bd00..0x49bf00.
-constexpr Member kGameLaunchMembers[] = {
+S3RE_CODE_CONSTANT Member kGameLaunchMembers[] = {
     ErasedStatic(0x168), ErasedStatic(0x1ac), ErasedStatic(0x1f0), ErasedStatic(0x234),
     Control(0x254, kTextButtonDestroy), Control(0x2e8, kTextButtonDestroy),
     TextButton(0x37c),
@@ -413,7 +413,7 @@ std::uint32_t __fastcall CampaignDialog_Destroy(std::uintptr_t self, void*) {
     if (mission() >= kSecondCampaignStart && mission() < kSecondCampaignStart + kFirstCampaignMissions) {
         Call0(S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio), Dword(self - kCampaignAudio));
     }
-    constexpr Member members[] = {
+    S3RE_CODE_CONSTANT Member members[] = {
         ErasedTextButton(0x40), ErasedTextButton(0xd4), Only(0x170, kElementDestroy), TextView(0x190), TextView(0x5e8),
     };
     DestroyMembers(self, members);
@@ -579,7 +579,7 @@ std::uint32_t __fastcall ConnectionDialog_Destroy(std::uintptr_t self, void*) {
     }
     ReleaseNetThread(self);
     DestroySessionList(self - kConnectionSessions);
-    constexpr Member members[] = {ErasedStatic(0x134), Only(0x158, kElementDestroy)};
+    S3RE_CODE_CONSTANT Member members[] = {ErasedStatic(0x134), Only(0x158, kElementDestroy)};
     DestroyMembers(self, members);
     return DestroyGroupControl(self - 0x16c);
 }
@@ -594,6 +594,7 @@ S3RE_HOOK(0x0049ad10, NationSelectDialog_Destroy, Member0, Original_NationSelect
 S3RE_HOOK(0x0049bcf0, GameLaunchDialog_Destroy, Member0, Original_GameLaunchDialog_Destroy,
           GameLaunchDialog_Destroy);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): `this` at kBigThis in a random buffer
 // (the dialogs reach 0x3348 bytes below it), the vbptrs of the dialogs that
@@ -826,5 +827,6 @@ S3RE_TEST(MenuDialogDestructorsLarge_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

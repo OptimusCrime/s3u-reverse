@@ -110,6 +110,9 @@ PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, v
 S3RE_HOOK(0x005a5030, png_create_read_struct, CreateReadStructFn, Original_png_create_read_struct,
           png_create_read_struct);
 
+static S3RE_CODE_CONSTANT std::uintptr_t kCreateStruct = S3RE_CODE(0x005aa000, png_create_struct);
+static S3RE_CODE_CONSTANT std::uintptr_t kSetjmp3 = S3RE_CODE(0x00621d18, Crt_setjmp3);
+
 // Purpose: Creates libpng's read state for one PNG decode (PaintLib's PNG
 // decoder, the lobby's banner), with the recovery point png_error jumps
 // back to.
@@ -121,8 +124,7 @@ __declspec(naked) PngStruct* __cdecl png_create_read_struct(const char* /*versio
         push ecx                        // [ebp-4] the png_struct (read from memory after a longjmp)
         push esi                        // saved as in the original (the same frame layout)
         push 1                          // kPngStructPng
-        mov eax, 0x005aa000             // png_create_struct
-        call eax
+        call dword ptr [kCreateStruct]
         add esp, 4
         mov dword ptr [ebp-4], eax
         test eax, eax
@@ -134,8 +136,7 @@ __declspec(naked) PngStruct* __cdecl png_create_read_struct(const char* /*versio
     created:
         push 0                          // setjmp(png->jmpbuf): the jump buffer is at +0
         push eax
-        mov eax, 0x00621d18             // _setjmp3
-        call eax
+        call dword ptr [kSetjmp3]
         add esp, 8
         test eax, eax
         je set_up
@@ -160,6 +161,7 @@ __declspec(naked) PngStruct* __cdecl png_create_read_struct(const char* /*versio
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the original and ours called from one call instruction with the
 // same registers and stack (so their jump buffers agree but for the return
@@ -473,5 +475,6 @@ S3RE_TEST(PngCreateReadStruct_ComparisonDetectsWrongImplementation) {
     CompareCreate(probe, &WrongCreateReadStruct, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

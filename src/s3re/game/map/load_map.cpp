@@ -813,6 +813,7 @@ void __fastcall CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* fil
 using LoadMapFn = void(__fastcall*)(CGameData* world, void* edx, CMapFile* file, const std::uint32_t* slotToPlayer);
 S3RE_HOOK(0x004fd540, CGameData_LoadMap, LoadMapFn, Original_CGameData_LoadMap, CGameData_LoadMap);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -883,5 +884,6 @@ S3RE_TEST(CGameData_PrepareLoadedTerrain_ComparisonDetectsWrongImplementation) {
     ComparePrepareTerrain(probe, &WrongPrepareLoadedTerrain, 30);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

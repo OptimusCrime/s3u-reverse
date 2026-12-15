@@ -88,8 +88,8 @@ namespace {
 constexpr std::uintptr_t kGuiImagePointerAt = 0x005faca0;  // CGraphicsData::GuiImagePointerAt(out, id, index)
 constexpr std::uintptr_t kPoint16 = 0x005fdab0;            // Point16::Point16(x, y)
 constexpr std::uintptr_t kDrawGuiImage = 0x005f64c0;       // GfxDword::DrawGuiImage(desc, pos, clip, brightness)
-constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;   // CGraphicsData::AnimationPointer(out, id)
-constexpr std::uintptr_t kListImageChecked = 0x004b19c0;   // GfxDword::ListImageChecked(out, index)
+S3RE_CODE_CONSTANT std::uintptr_t kAnimationPointer = S3RE_CODE(0x005faaf0, CGraphicsData_AnimationPointer);   // CGraphicsData::AnimationPointer(out, id)
+S3RE_CODE_CONSTANT std::uintptr_t kListImageChecked = S3RE_CODE(0x004b19c0, GfxDword_ListImageChecked_4b19c0);   // GfxDword::ListImageChecked(out, index)
 constexpr std::uintptr_t kDrawSprite = 0x005fadb0;         // GfxDword::DrawSprite(desc, pos*, clip*, brightness, fraction)
 constexpr std::uintptr_t kClearTextRect = 0x004d65e0;
 constexpr std::uintptr_t kBlitTextRect = 0x004d6740;
@@ -327,7 +327,7 @@ namespace {
 
 constexpr std::uintptr_t kPalettePointer = 0x005fac10;      // CGraphicsData::PalettePointer(id, 0xff)
 constexpr std::uintptr_t kColourAnimationPointer = 0x005fab50;
-constexpr std::uintptr_t kListImage = 0x005fc5a0;
+S3RE_CODE_CONSTANT std::uintptr_t kListImage = S3RE_CODE(0x005fc5a0, GfxDword_ListImage);
 constexpr std::uintptr_t kDrawColorIndexed = 0x005fc5f0;
 constexpr std::uint32_t kPlayerColours = 0x10000;   // raw-ok: palette ids 0x10000 + colour
 constexpr std::uint32_t kAnyPalette = 0xff;

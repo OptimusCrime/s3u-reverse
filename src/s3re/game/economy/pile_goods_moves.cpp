@@ -367,6 +367,7 @@ S3RE_HOOK(0x00505820, CGameData_TakeGoodFromPile, PileFn, Original_CGameData_Tak
 S3RE_HOOK(0x005061b0, CGameData_SetPileGood, SetPileGoodFn, Original_CGameData_SetPileGood, CGameData_SetPileGood);
 S3RE_HOOK(0x005046b0, CGameData_DropGoodNear, DropGoodNearFn, Original_CGameData_DropGoodNear, CGameData_DropGoodNear);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -757,5 +758,6 @@ S3RE_TEST(CGameData_DropGoodNear_ComparisonDetectsWrongImplementation) {
     CompareDropGoodNear(probe, &WrongDropGoodNear, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

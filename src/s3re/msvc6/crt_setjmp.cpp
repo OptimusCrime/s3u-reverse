@@ -83,6 +83,7 @@ __declspec(naked) void Crt_setjmp3() {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: both called from one call instruction with the same registers and
 // stack (so the saved registers, stack pointer and return address agree),
@@ -174,5 +175,6 @@ S3RE_TEST(CrtSetjmp_ComparisonDetectsWrongImplementation) {
     CompareSetjmp(probe, reinterpret_cast<SetjmpFn>(&WrongCrtSetjmp3));
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

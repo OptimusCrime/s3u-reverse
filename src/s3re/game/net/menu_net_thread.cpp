@@ -151,10 +151,10 @@ constexpr std::uintptr_t kMenu460e80 = 0x00460e80;           // Menus::CNetThrea
 constexpr std::uintptr_t kSessionPoll = 0x004715b0;          // CNetSession::SendAliveToPlayers (ours)
 constexpr std::uintptr_t kStringErase = 0x00407b10;          // std::string::erase (ours)
 constexpr std::uintptr_t kStringTidy = 0x00402170;           // std::string::_Tidy (ours)
-constexpr std::uintptr_t kUIntVectorDestroy = 0x00458590;    // ~WCBareVectorBase<unsigned int> (ours)
-constexpr std::uintptr_t kStringVectorDestroy = 0x00414770;  // ~WCBareVectorBase<String> (ours)
-constexpr std::uintptr_t kInternetHandleDestroy = 0x00618560;  // Win32::CInternetHandle::~CInternetHandle (ours)
-constexpr std::uintptr_t kMessagedThreadDestroy = 0x0060f340;  // Win32::CMessagedThread::~CMessagedThread (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kUIntVectorDestroy = S3RE_CODE(0x00458590, WCUIntVector_Destroy);    // ~WCBareVectorBase<unsigned int> (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00414770, StringVectorDestructor_414770);  // ~WCBareVectorBase<String> (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kInternetHandleDestroy = S3RE_CODE(0x00618560, Win32_CInternetHandle_Destroy);  // Win32::CInternetHandle::~CInternetHandle (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kMessagedThreadDestroy = S3RE_CODE(0x0060f340, Win32_CMessagedThread_Destructor);  // Win32::CMessagedThread::~CMessagedThread (ours)
 
 
 constexpr std::uint32_t kTimerBytes = 0x30;
@@ -439,6 +439,7 @@ S3RE_HOOK(0x004625e0, MenuCNetThread_PollSession, Member0, Original_MenuCNetThre
 S3RE_HOOK(0x0045ffd0, RunningSession_Copy, Member1, Original_RunningSession_Copy, RunningSession_Copy);
 S3RE_HOOK(0x00466280, CFTPThread_Destroy, Member0, Original_CFTPThread_Destroy, CFTPThread_Destroy);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the object at kThis in a random buffer,
 // callees recording stubs; the strings empty or sharing buffers in the test
@@ -704,5 +705,6 @@ S3RE_TEST(MenuNetThread_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

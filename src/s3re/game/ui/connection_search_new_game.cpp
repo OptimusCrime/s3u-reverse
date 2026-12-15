@@ -87,10 +87,10 @@ using ui::message::HeldBy;
 using ui::message::MessageForm;
 
 constexpr std::uintptr_t kGetSelection = 0x0041f3a0;      // CListBox::GetSelection
-constexpr std::uintptr_t kGetText = 0x00418a10;           // CEditControl::GetText
-constexpr std::uintptr_t kOpenConnection = 0x00467390;    // CMenuSharedData::RequestOpenConnection
+S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);           // CEditControl::GetText
+S3RE_CODE_CONSTANT std::uintptr_t kOpenConnection = S3RE_CODE(0x00467390, CMenuSharedData_RequestOpenConnection);    // CMenuSharedData::RequestOpenConnection
 constexpr std::uintptr_t kCompareChars = 0x0040a0e0;      // string::compare_cstr
-constexpr std::uintptr_t kSetPlayerName = 0x00412130;     // SetStringMember14_412130 (the string +0x14)
+S3RE_CODE_CONSTANT std::uintptr_t kSetPlayerName = S3RE_CODE(0x00412130, SetStringMember14_412130);     // SetStringMember14_412130 (the string +0x14)
 constexpr std::uintptr_t kPostCommand = 0x00416140;       // CScreenElement::PostCommand
 constexpr std::uintptr_t kGetLock = 0x004672d0;           // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock
@@ -242,6 +242,7 @@ std::uint32_t __fastcall CConnectionDialog_OnNewGame(std::uintptr_t self, void*,
     return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene, its shared data in the scene (busy now and then, net state 1 or
@@ -386,5 +387,6 @@ S3RE_TEST(ConnectionSearchNewGame_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnNewGame, Original_CConnectionDialog_OnNewGame, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

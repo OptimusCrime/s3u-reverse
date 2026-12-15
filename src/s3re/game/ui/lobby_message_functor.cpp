@@ -108,6 +108,7 @@ std::uint32_t __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std:
 using FunctorFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
 S3RE_HOOK(0x00439f40, Lobby_ShowMessage90159, FunctorFn, Original_Lobby_ShowMessage90159, Lobby_ShowMessage90159);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the owner in the scene, TextAddress a stub
 // returning null or a random text in the scene (empty or not),
@@ -207,5 +208,6 @@ S3RE_TEST(LobbyMessageFunctor_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongFunctor, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

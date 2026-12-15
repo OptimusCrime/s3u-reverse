@@ -80,11 +80,11 @@ using msvc6::String;
 constexpr std::uintptr_t kListClear = 0x00423a20;       // CListView::Clear (ours)
 constexpr std::uintptr_t kListAddColumn = 0x00423d30;   // CListView::AddColumnWithTextId (ours)
 constexpr std::uintptr_t kListAddRow = 0x004240f0;      // CListView::AddLine (ours)
-constexpr std::uintptr_t kListSetCell = 0x004245c0;     // CListView::SetCellText (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kListSetCell = S3RE_CODE(0x004245c0, CListView_SetCellText);     // CListView::SetCellText (ours)
 constexpr std::uintptr_t kHasMissionCd = 0x00413bc0;    // GameConfig::HasMissionCD (ours)
 constexpr std::uintptr_t kHasAmazons = 0x00413bd0;      // GameConfig::HasAmazons (ours)
 constexpr std::uintptr_t kMissionUnlocked = 0x00413ee0; // GameConfig::HasCampaignId (ours): mission i unlocked
-constexpr std::uintptr_t kVectorInsert = 0x00428d10;    // watcom::PtrVector::insertAt (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kVectorInsert = S3RE_CODE(0x00428d10, WordVectorInsertAt);    // watcom::PtrVector::insertAt (ours)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;         // the CRT's sprintf
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string (ours)
 
@@ -204,6 +204,7 @@ std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(std::uintptr_t self, v
     return static_cast<std::uint32_t>(mission);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene (the vector's data a scene address or null). Recording stubs: the
@@ -298,5 +299,6 @@ S3RE_TEST(LoadGameCampaignList_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongFillCampaignList, Original_CLoadGameDialog_FillCampaignList, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

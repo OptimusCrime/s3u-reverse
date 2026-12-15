@@ -86,30 +86,30 @@ namespace {
 using msvc6::String;
 
 namespace dld {
-constexpr std::uint32_t kElementConstruct = 0x00415610;  // CScreenElement::CScreenElement()
-constexpr std::uint32_t kGuiImage = 0x005fac70;          // CGraphicsData::GuiImagePointer(out, id)
-constexpr std::uint32_t kScaleRect = 0x0044c450;         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
+S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);  // CScreenElement::CScreenElement()
+S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);          // CGraphicsData::GuiImagePointer(out, id)
+S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
 constexpr std::uint32_t kDialogConstruct = 0x00427850;   // CDialog::CDialog(rect, background, mostDerived)
-constexpr std::uint32_t kGetLock = 0x004672d0;           // CMenuSharedData::GetLock
-constexpr std::uint32_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock(section)
-constexpr std::uint32_t kLockDestruct = 0x0060da20;      // Win32::CLock::~CLock
-constexpr std::uint32_t kDialogDestruct = 0x0042a0a0;    // CDialog::~CDialog (unwinding)
-constexpr std::uint32_t kElementDestruct = 0x004156b0;   // CScreenElement::~CScreenElement (unwinding)
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);           // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);     // Win32::CLock::CLock(section)
+S3RE_CODE_CONSTANT std::uint32_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);      // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uint32_t kDialogDestruct = S3RE_CODE(0x0042a0a0, CDialog_Destroy);    // CDialog::~CDialog (unwinding)
+S3RE_CODE_CONSTANT std::uint32_t kElementDestruct = S3RE_CODE(0x004156b0, CScreenElement_Destroy);   // CScreenElement::~CScreenElement (unwinding)
 constexpr std::int32_t kUnwoundDialog = 0xc4;             // what the unwinding destroys as the CDialog
-constexpr std::uint32_t kErrorHook = 0x0059f200;         // the Watcom containers' (empty) error hook
-constexpr std::uint32_t kResize44e340 = 0x0044e340;      // WCValVector<String>::resize (no length clamp)
-constexpr std::uint32_t kResize40a580 = 0x0040a580;      // WCValVector<String>::resize (clamps the length)
-constexpr std::uint32_t kStringCopy = 0x00408cc0;        // std::string(x, pos, n)
-constexpr std::uint32_t kStringDestroy = 0x0044e300;     // String's scalar deleting destructor (flags)
-constexpr std::uint32_t kFtpThreadConstruct = 0x00464a10;  // CFTPThread::CFTPThread
+S3RE_CODE_CONSTANT std::uint32_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);         // the Watcom containers' (empty) error hook
+S3RE_CODE_CONSTANT std::uint32_t kResize44e340 = S3RE_CODE(0x0044e340, LobbyStringVector_Resize_44e340);      // WCValVector<String>::resize (no length clamp)
+S3RE_CODE_CONSTANT std::uint32_t kResize40a580 = S3RE_CODE(0x0040a580, StringVector_Resize);      // WCValVector<String>::resize (clamps the length)
+S3RE_CODE_CONSTANT std::uint32_t kStringCopy = S3RE_CODE(0x00408cc0, String_FromSubstrDefault);        // std::string(x, pos, n)
+S3RE_CODE_CONSTANT std::uint32_t kStringDestroy = S3RE_CODE(0x0044e300, ScalarDeletingDestructor_44e300);     // String's scalar deleting destructor (flags)
+S3RE_CODE_CONSTANT std::uint32_t kFtpThreadConstruct = S3RE_CODE(0x00464a10, CFTPThread_ConstructFiles);  // CFTPThread::CFTPThread
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall name, file; line)
-constexpr std::uint32_t kThreadStart = 0x0060f390;       // Win32::CMessagedThread::Start(parent)
-constexpr std::uint32_t kButtonConstruct = 0x0041b640;   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
-constexpr std::uint32_t kTextConstruct = 0x0041c680;     // CStaticText::CStaticText_textId(&rect, id, flags)
-constexpr std::uint32_t kSetFormat = 0x0041ca50;         // CStaticText::SetFormat
-constexpr std::uint32_t kAddChild = 0x00416f10;          // CScreenGroup::AddChild
-constexpr std::uint32_t kMember43d1e0 = 0x0043d1e0;      // functor member (+0xd8)
-constexpr std::uint32_t kMember43d1a0 = 0x0043d1a0;      // functor member (+0xf0)
+S3RE_CODE_CONSTANT std::uint32_t kThreadStart = S3RE_CODE(0x0060f390, Win32_CMessagedThread_Start);       // Win32::CMessagedThread::Start(parent)
+S3RE_CODE_CONSTANT std::uint32_t kButtonConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kTextConstruct = S3RE_CODE(0x0041c680, CStaticText_ConstructTextId);     // CStaticText::CStaticText_textId(&rect, id, flags)
+S3RE_CODE_CONSTANT std::uint32_t kSetFormat = S3RE_CODE(0x0041ca50, CStaticText_SetFormat);         // CStaticText::SetFormat
+S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
+S3RE_CODE_CONSTANT std::uint32_t kMember43d1e0 = S3RE_CODE(0x0043d1e0, CDownloadDialog_OnPoll);      // functor member (+0xd8)
+S3RE_CODE_CONSTANT std::uint32_t kMember43d1a0 = S3RE_CODE(0x0043d1a0, CDownloadDialog_Cancel);      // functor member (+0xf0)
 
 constexpr std::int32_t kElementVbPtr = 0x4;
 constexpr std::int32_t kGroupPart = 0x38;
@@ -449,6 +449,7 @@ using DownloadConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, voi
 S3RE_HOOK(0x0043cad0, CDownloadDialog_Construct, DownloadConstructFn, Original_CDownloadDialog_Construct,
           CDownloadDialog_Construct);
 
+#if S3RE_WITH_TESTS
 // ---- tests: the scene kit (test/scene.h) with the dialog stubs
 // (dialog_scene_stubs.h); the string members and the vector resizes are
 // ours, on the scene heap; the FTP thread's constructor, the lock and the
@@ -646,5 +647,6 @@ S3RE_TEST(LobbyDownloadDialog_ComparisonDetectsWrongImplementation) {
     ConstructCompare(probe, &WrongConstruct, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

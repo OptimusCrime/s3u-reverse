@@ -118,7 +118,7 @@ constexpr std::uintptr_t kReadControls = 0x00488ac0;       // CGameSetupDialog::
 constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
-constexpr std::uintptr_t kPromptForCD = 0x00497040;        // Menus::CDrawThread::PromptForCD(result, kind, b)
+S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, CDrawThread_PromptForCD);        // Menus::CDrawThread::PromptForCD(result, kind, b)
 constexpr std::uintptr_t kCompareText = 0x0040a0e0;        // std::string::compare(text)
 constexpr std::uintptr_t kCompareChars = 0x0040a140;       // std::string::compare(pos, n, text, count)
 constexpr std::uintptr_t kStringErase = 0x00407b10;        // std::string::erase(pos, n)
@@ -129,11 +129,11 @@ constexpr std::uintptr_t kStringAssign = 0x00401d60;       // std::string::assig
 constexpr std::uintptr_t kConcatString = 0x004077f0;       // operator+(string, string) (fastcall result, left; right)
 constexpr std::uintptr_t kConcatText = 0x00401c70;         // operator+(string, text) (fastcall result, left; text)
 constexpr std::uintptr_t kStringFromTextN = 0x00401a10;    // std::string::string(text, n)
-constexpr std::uintptr_t kLoadSaveGame = 0x00432b00;       // GameSettings::LoadSaveGame(path, b)
+S3RE_CODE_CONSTANT std::uintptr_t kLoadSaveGame = S3RE_CODE(0x00432b00, GameSettings_LoadSaveGame);       // GameSettings::LoadSaveGame(path, b)
 constexpr std::uintptr_t kNewGame = 0x00431ab0;            // GameSettings::NewGame (13 arguments)
 constexpr std::uintptr_t kIsSavegame = 0x004373c0;         // GameSettings::IsSavegame
-constexpr std::uintptr_t kRequestCreateSessionTcp = 0x00467c80;  // CMenuSharedData::RequestCreateSessionTCP
-constexpr std::uintptr_t kRequestCreateSession = 0x00467900;     // CMenuSharedData::RequestCreateSession
+S3RE_CODE_CONSTANT std::uintptr_t kRequestCreateSessionTcp = S3RE_CODE(0x00467c80, CMenuSharedData_RequestCreateSessionTCP);  // CMenuSharedData::RequestCreateSessionTCP
+S3RE_CODE_CONSTANT std::uintptr_t kRequestCreateSession = S3RE_CODE(0x00467900, CMenuSharedData_RequestCreateSession);     // CMenuSharedData::RequestCreateSession
 constexpr std::uintptr_t kPostCommand = 0x00416140;        // CScreenElement::PostCommand(command, b)
 
 constexpr std::uint32_t kPromptLadder = 10;
@@ -437,6 +437,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnOk(std::uintptr_t self, void*, std::
     return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &frame.lock);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h; b3-part4): the dialog's fields in the scene (the map folder "Save\Multi"
 // or another text, the ladder flag, the checks), its element through a
@@ -598,5 +599,6 @@ S3RE_TEST(GameSetupOk_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnOk, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

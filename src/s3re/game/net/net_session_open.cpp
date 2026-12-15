@@ -167,6 +167,7 @@ std::uint32_t __fastcall CNetSession_OpenGame(std::uint32_t self, void*, std::ui
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, Word(&desc), kOpenJoin);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -262,5 +263,6 @@ S3RE_TEST(NetSessionOpen_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOpenGame, 4000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

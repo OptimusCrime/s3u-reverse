@@ -500,6 +500,7 @@ std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(std::uint32_t self, 
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -721,5 +722,6 @@ S3RE_TEST(MenuNetThreadSessions_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareAll(probe, &WrongStatus, 2000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

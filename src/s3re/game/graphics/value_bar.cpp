@@ -129,6 +129,7 @@ void __fastcall Render_DrawValueBar(void* target, void* /*edx*/, std::uint32_t l
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the original and ours draw the same bar into two pixel buffers
 // (drawing objects of their own, the drawing origin and pixel format set
@@ -226,5 +227,6 @@ S3RE_TEST(Render_DrawValueBar_ComparisonDetectsWrongImplementation) {
     CompareBars(probe, &WrongDrawValueBar, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

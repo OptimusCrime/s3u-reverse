@@ -220,6 +220,7 @@ void __fastcall Win32_CWindowedApp_Start(void* /*self*/, void* /*edx*/) {
     Assert(texts::kApplicationsAreRun, texts::kClassesFile, kLineWindowedAppStart);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -380,5 +381,6 @@ S3RE_TEST(Win32AppMembers_ComparisonDetectsWrongImplementation) {
     Compare(probe, wrong, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

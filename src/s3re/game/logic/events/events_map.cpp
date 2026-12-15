@@ -112,8 +112,8 @@ constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 // Callees by address.
 constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uintptr_t kStringFromCstr = 0x00401a10;
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;
+S3RE_CODE_CONSTANT std::uintptr_t kStringFromCstr = S3RE_CODE(0x00401a10, String_FromChars);
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;  // (ECX = out wstring, EDX = string)
 
 Building& BuildingAt(CGameData* world, std::int32_t n) {

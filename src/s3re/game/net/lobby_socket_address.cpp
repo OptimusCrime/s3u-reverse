@@ -382,6 +382,7 @@ S3RE_HOOK(0x005ec200, Lobby_CGamePlayerStatus_Equal, EqualFn, Original_Lobby_CGa
 S3RE_HOOK(0x005ec250, Lobby_CGamePlayerStatus_Less, EqualFn, Original_Lobby_CGamePlayerStatus_Less,
           Lobby_CGamePlayerStatus_Less);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests. The WinSock pointers are recording fakes for htons/htonl (the
 // loader's flags set, so it does nothing); the callees of other groups
@@ -673,5 +674,6 @@ S3RE_TEST(LobbySocketAddress_ComparisonDetectsWrongImplementation) {
     calls[8] = &CallWrongGroupEntryCopy;
     S3RE_EXPECT(Compare(probe, calls, static_cast<int>(std::size(calls)), 3000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

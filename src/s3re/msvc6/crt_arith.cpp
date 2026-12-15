@@ -160,6 +160,7 @@ __declspec(naked) void __cdecl Crt_ftol() {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random 64-bit operands (often small, signs mixed, edge values:
 // 0, 1, -1, the minimum, the maximum, powers of two, divisors with a
@@ -355,5 +356,6 @@ S3RE_TEST(CrtArith_ComparisonDetectsWrongImplementation) {
     CompareRegisterHelpers(probe2, &Crt_allshl, &WrongFtol, 2000);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

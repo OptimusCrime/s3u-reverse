@@ -168,6 +168,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void* /*edx*/, 
     return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(senders->data))[index];
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a session whose sender list has a fake vtable (slot 3 records its
 // calls (the key's value normalized: the argument, "a new copy", or the
@@ -351,5 +352,6 @@ S3RE_TEST(LobbyUDPSenders_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongAddSender, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

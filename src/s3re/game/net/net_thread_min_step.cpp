@@ -119,6 +119,7 @@ std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) 
     return lowest;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the thread at kThis in a random
 // buffer; the ids fetched (a block of 0..12 ids below 20 in the buffer),
@@ -221,5 +222,6 @@ S3RE_TEST(NetThreadMinStep_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongMinStep, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

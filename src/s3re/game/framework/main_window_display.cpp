@@ -245,6 +245,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void*, std
     return reinterpret_cast<std::uintptr_t>(result);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: LoadCursorA, SetCursor and GetLastError are recording fakes
 // (LoadCursorA fails about one call in five: the VERIFY throws, caught),
@@ -519,5 +520,6 @@ S3RE_TEST(MainWindowGameCursor_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareGameCursor(probe, &WrongGameCursor, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

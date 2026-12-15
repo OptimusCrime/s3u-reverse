@@ -139,8 +139,8 @@ constexpr std::uintptr_t kWideEos = 0x00428880;         // std::wstring::_Eos (o
 constexpr std::uintptr_t kCopyWords = 0x00418fb0;       // UI_CopyWords (ours)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;  // the game's operator delete
 constexpr std::uintptr_t kWideAssignRepeat = 0x00428610;  // std::wstring::assign(n, c) (ours)
-constexpr std::uintptr_t kIswctype = 0x0061fe44;        // the CRT's iswctype
-constexpr std::uintptr_t kIswascii = 0x0061fe38;        // the CRT's iswascii
+S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswctype);        // the CRT's iswctype
+S3RE_CODE_CONSTANT std::uintptr_t kIswascii = S3RE_CODE(0x0061fe38, HostCrt_Iswascii);        // the CRT's iswascii
 constexpr std::uintptr_t kNotifyRejected = 0x0041a570;  // CEditControl::NotifyRejectedChar (ours)
 
 using OperatorDeleteFn = void(__cdecl*)(void* block);

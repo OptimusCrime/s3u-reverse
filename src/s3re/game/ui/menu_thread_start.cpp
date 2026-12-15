@@ -380,6 +380,7 @@ using MenuDrawThreadOnStartFn = decltype(&MenuDrawThread_OnStart);
 S3RE_HOOK(0x004932e0, MenuDrawThread_OnStart, MenuDrawThreadOnStartFn, Original_MenuDrawThread_OnStart,
           MenuDrawThread_OnStart);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the thread in the
 // scene (its CScreen part with the scene's thiscall vtable, slot 0
@@ -543,5 +544,6 @@ S3RE_TEST(MenuDrawThreadOnStart_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnStart, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

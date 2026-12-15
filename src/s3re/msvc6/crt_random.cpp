@@ -48,6 +48,7 @@ std::uint32_t __cdecl Crt_rand() {
     return (data->holdrand >> 16) & kRandMax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random seeds, then a few rand() calls each, alternating the
 // original and ours from the same seed; compared: every value and the
@@ -102,5 +103,6 @@ S3RE_TEST(CrtRandom_ComparisonDetectsWrongImplementation) {
     CompareRandom(probe, &Crt_srand, &WrongRand, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

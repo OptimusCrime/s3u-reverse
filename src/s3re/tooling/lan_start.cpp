@@ -96,6 +96,7 @@
 // this touches the logic thread or the world, so it cannot change the
 // simulation's results; activation changes are logged ("stay-active:").
 
+#include "game/call.h"
 #include "tooling/lan_start.h"
 
 #include "game/globals.h"
@@ -132,36 +133,36 @@ using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 
-constexpr std::uintptr_t kButtonClick = 0x0041a9b0;         // CButton::Click
-constexpr std::uintptr_t kEditSetText = 0x00418b40;         // CEditControl::SetText(const string&)
-constexpr std::uintptr_t kVideoFinished = 0x00497c40;       // Menus::CDrawThread::OnVideoFinished
-constexpr std::uintptr_t kListSetSelection = 0x0041f3b0;    // CListBox::SetSelection(index, ensureVisible)
-constexpr std::uintptr_t kGetServiceProvider = 0x005bac80;  // CConnectionShortcut::GetServiceProvider
-constexpr std::uintptr_t kOnProviderSelected = 0x0047db90;  // CConnectionDialog::OnProviderSelected
-constexpr std::uintptr_t kOnGameSelected = 0x0047ecc0;      // CConnectionDialog::OnGameSelected
-constexpr std::uintptr_t kOnReadyCell = 0x0048d930;         // CGameLaunchDialog::OnReadyCell(column, row, c)
+S3RE_CODE_CONSTANT std::uintptr_t kButtonClick = S3RE_CODE(0x0041a9b0, CButton_Click);         // CButton::Click
+S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);         // CEditControl::SetText(const string&)
+S3RE_CODE_CONSTANT std::uintptr_t kVideoFinished = S3RE_CODE(0x00497c40, MenuDrawThread_OnVideoFinished);       // Menus::CDrawThread::OnVideoFinished
+S3RE_CODE_CONSTANT std::uintptr_t kListSetSelection = S3RE_CODE(0x0041f3b0, CListBox_SetSelection);    // CListBox::SetSelection(index, ensureVisible)
+S3RE_CODE_CONSTANT std::uintptr_t kGetServiceProvider = S3RE_CODE(0x005bac80, DirectX_CConnectionShortcut_GetServiceProvider);  // CConnectionShortcut::GetServiceProvider
+S3RE_CODE_CONSTANT std::uintptr_t kOnProviderSelected = S3RE_CODE(0x0047db90, CConnectionDialog_OnProviderSelected);  // CConnectionDialog::OnProviderSelected
+S3RE_CODE_CONSTANT std::uintptr_t kOnGameSelected = S3RE_CODE(0x0047ecc0, CConnectionDialog_OnGameSelected);      // CConnectionDialog::OnGameSelected
+S3RE_CODE_CONSTANT std::uintptr_t kOnReadyCell = S3RE_CODE(0x0048d930, CGameLaunchDialog_OnReadyCell);         // CGameLaunchDialog::OnReadyCell(column, row, c)
 // The setup dialog's team list (CListView +0x2a08; ReadControls 0x488ac0
 // reads it): per team row (TeamRow(i)) the players up-down in column 1, the
 // computers among them in column 2; the team count +0x31cc. NewGame makes
 // a team's last `computers` players computer players.
-constexpr std::uintptr_t kTeamRow = 0x00488ab0;        // CGameSetupDialog::TeamRow(i)
-constexpr std::uintptr_t kGetCellUpDown = 0x00425030;  // CListView::GetCellUpDown(line, column)
-constexpr std::uintptr_t kUpDownGetValue = 0x00422b80;  // CUpDown::GetValue
-constexpr std::uintptr_t kUpDownSetValue = 0x00422b90;  // CUpDown::SetValue(v) (clamped)
+S3RE_CODE_CONSTANT std::uintptr_t kTeamRow = S3RE_CODE(0x00488ab0, GameSetupDialog_TeamRow);        // CGameSetupDialog::TeamRow(i)
+S3RE_CODE_CONSTANT std::uintptr_t kGetCellUpDown = S3RE_CODE(0x00425030, CListView_GetCellUpDown);  // CListView::GetCellUpDown(line, column)
+S3RE_CODE_CONSTANT std::uintptr_t kUpDownGetValue = S3RE_CODE(0x00422b80, CUpDown_GetValue);  // CUpDown::GetValue
+S3RE_CODE_CONSTANT std::uintptr_t kUpDownSetValue = S3RE_CODE(0x00422b90, CUpDown_SetValue);  // CUpDown::SetValue(v) (clamped)
 constexpr std::uint32_t kSetupTeamList = 0x2a08;
 constexpr std::uint32_t kSetupTeamCount = 0x31cc;
 constexpr std::uint32_t kColumnPlayers = 1;
 constexpr std::uint32_t kColumnComputers = 2;
-constexpr std::uintptr_t kPlayerIdForRow = 0x004916d0;      // CGameLaunchDialog::PlayerIdForRow(row)
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;         // GameSettings::PlayerSetup(index) -> Dirk::CPlayer*
-constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
-constexpr std::uintptr_t kPlayerCount = 0x0049f540;         // folded getter +0x6c: the player count on GameSettings
-constexpr std::uintptr_t kPlayerOwner = 0x0049f4d0;         // GetMemberDword10: Dirk::CPlayer +0x10
-constexpr std::uintptr_t kPlayerValue58 = 0x0049f4e0;       // Dirk::CPlayer::Value58 (0: synchronized)
-constexpr std::uintptr_t kPlayerReady = 0x0049f600;         // Dirk::CPlayer::Flag54 (AL; 1 unless local)
-constexpr std::uintptr_t kPlayerFilled = 0x0049f350;        // GetMemberDword5C (0: an open slot)
-constexpr std::uintptr_t kPlayerParty = 0x0049f590;         // GetMemberDword14: Dirk::CPlayer +0x14 (its team)
-constexpr std::uintptr_t kAppIsActive = 0x005b8c40;         // DirectX::CApplication::IsActive (AL)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerIdForRow = S3RE_CODE(0x004916d0, GameLaunchDialog_PlayerIdForRow);      // CGameLaunchDialog::PlayerIdForRow(row)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerSetup = S3RE_CODE(0x004351e0, GameSettings_PlayerSetup);         // GameSettings::PlayerSetup(index) -> Dirk::CPlayer*
+S3RE_CODE_CONSTANT std::uintptr_t kLocalPlayerId = S3RE_CODE(0x00434cb0, GameSettings_LocalPlayerId);       // GameSettings::LocalPlayerId
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerCount = S3RE_CODE(0x0049f540, DirkPlayer_RequestedRace);         // folded getter +0x6c: the player count on GameSettings
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerOwner = S3RE_CODE(0x0049f4d0, GetMemberDword10);         // GetMemberDword10: Dirk::CPlayer +0x10
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerValue58 = S3RE_CODE(0x0049f4e0, DirkPlayer_Value58);       // Dirk::CPlayer::Value58 (0: synchronized)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerReady = S3RE_CODE(0x0049f600, DirkPlayer_Flag54);         // Dirk::CPlayer::Flag54 (AL; 1 unless local)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerFilled = S3RE_CODE(0x0049f350, GetMemberDword5C);        // GetMemberDword5C (0: an open slot)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerParty = S3RE_CODE(0x0049f590, GetMemberDword14);         // GetMemberDword14: Dirk::CPlayer +0x14 (its team)
+S3RE_CODE_CONSTANT std::uintptr_t kAppIsActive = S3RE_CODE(0x005b8c40, DirectX_CApplication_IsActive);         // DirectX::CApplication::IsActive (AL)
 
 constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateVideo = 10;
@@ -443,8 +444,8 @@ void AddHumanPlayers(LanState& s, std::uintptr_t dialog) {
 // the close-slot cell twice (OnCloseSlotCell 0x48cfd0: open -> closed ->
 // open) and the remove-player cell twice (OnRemovePlayerCell 0x48c8b0:
 // open -> computer -> open). The player types are logged before and after.
-constexpr std::uintptr_t kOnCloseSlotCell = 0x0048cfd0;     // CGameLaunchDialog::OnCloseSlotCell(column, row, c)
-constexpr std::uintptr_t kOnRemovePlayerCell = 0x0048c8b0;  // CGameLaunchDialog::OnRemovePlayerCell(column, row, c)
+S3RE_CODE_CONSTANT std::uintptr_t kOnCloseSlotCell = S3RE_CODE(0x0048cfd0, CGameLaunchDialog_OnCloseSlotCell);     // CGameLaunchDialog::OnCloseSlotCell(column, row, c)
+S3RE_CODE_CONSTANT std::uintptr_t kOnRemovePlayerCell = S3RE_CODE(0x0048c8b0, CGameLaunchDialog_OnRemovePlayerCell);  // CGameLaunchDialog::OnRemovePlayerCell(column, row, c)
 constexpr std::uint32_t kLaunchRaceRomans = 0x70c;          // embedded race button (CGameLaunchDialog 0x48b8d0)
 
 void LogSlotTypes(std::uintptr_t dialog, const char* when) {
@@ -540,7 +541,7 @@ bool GuestCells(LanState& s, std::uintptr_t dialog) {
 // way. A team moves a player only into an open slot: the host's
 // --lan-open-slot gives team 0 one. Then it types 120 characters into its
 // chat cell (real input). True while it acts or waits.
-constexpr std::uintptr_t kOnTeamCell = 0x0048d9e0;  // CGameLaunchDialog::OnTeamCell(column, row, c)
+S3RE_CODE_CONSTANT std::uintptr_t kOnTeamCell = S3RE_CODE(0x0048d9e0, CGameLaunchDialog_OnTeamCell);  // CGameLaunchDialog::OnTeamCell(column, row, c)
 
 std::uint32_t RowParty(std::uintptr_t dialog, std::uint32_t row) {
     const std::uint32_t player = Call1(kPlayerIdForRow, dialog, row);

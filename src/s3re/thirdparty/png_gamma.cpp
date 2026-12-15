@@ -58,6 +58,7 @@
 // stay bit-identical), and the conversion is the game's _ftol 0x61fe98
 // (64-bit truncation, low dword kept).
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -88,8 +89,8 @@ S3RE_HOOK(0x005a6220, png_init_read_transformations, PngBuildGammaTableFn, Origi
 
 namespace {
 
-constexpr std::uintptr_t kPow = 0x00621da0;   // the CRT's x87 pow (_CIpow: base in ST(1), exponent in ST(0))
-constexpr std::uintptr_t kFtol = 0x0061fe98;  // __ftol
+S3RE_CODE_CONSTANT std::uintptr_t kPow = S3RE_CODE(0x00621da0, HostPow);  // the CRT's x87 pow (_CIpow: base in ST(1), exponent in ST(0))
+S3RE_CODE_CONSTANT std::uintptr_t kFtol = S3RE_CODE(0x0061fe98, Crt_ftol);  // __ftol
 constexpr std::uintptr_t kBuildGammaTable = 0x005a93d0;
 
 constexpr std::uint32_t kPngShift = 0x0008;
@@ -490,6 +491,7 @@ void __cdecl png_build_gamma_table(PngStruct* png) {
     }
 }
 
+#if S3RE_WITH_TESTS
 // --- tests ------------------------------------------------------------------------
 //
 // Both functions run on a png_struct in a test world, the original's and
@@ -782,5 +784,6 @@ S3RE_TEST(PngGamma_ComparisonDetectsWrongImplementation) {
     CompareInitReadTransformations(probe2, &WrongInitReadTransformations, 20000);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

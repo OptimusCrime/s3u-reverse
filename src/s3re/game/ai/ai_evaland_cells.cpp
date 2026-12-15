@@ -612,6 +612,7 @@ std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid() {
     return end;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1044,6 +1045,7 @@ S3RE_TEST(AiCellQueries_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 
 }  // namespace s3re::game

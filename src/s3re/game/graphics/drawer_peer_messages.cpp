@@ -237,6 +237,7 @@ void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/,
     msvc6::String_Destroy(&message, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: every callee is a recording stub with scripted results (the same
 // script for both runs): IsMultiplayer, Option2A, TextAddress (a text of
@@ -411,5 +412,6 @@ S3RE_TEST(ShowPeerConnectionMessages_ComparisonDetectsWrongImplementation) {
     ComparePeer(probe, &WrongShowPeerConnectionMessages, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

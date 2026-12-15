@@ -121,8 +121,8 @@ constexpr std::uintptr_t kShowMessageBox = 0x00496d50;   // Menus::CDrawThread::
 constexpr std::uintptr_t kProtectCD = 0x005b2f70;        // ProtectCD_RunEmbeddedCheck (stdcall)
 constexpr std::uintptr_t kPathString = 0x00412b00;       // GameConfig::PathString
 constexpr std::uintptr_t kStringFromChars = 0x00401a10;  // std::string::string_from_cstr
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;    // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;   // std::string::_Tidy(true)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);    // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);   // std::string::_Tidy(true)
 
 constexpr std::size_t kGraphicsData = 0xf4;     // CDrawThread: CGraphicsData*
 constexpr std::size_t kEmbeddedChecked = 0x148;  // CDrawThread: the embedded check passed (byte)
@@ -456,6 +456,7 @@ String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, String* r
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the draw thread and the
 // result in the scene; the CD search (FindCDByValue, FindCDDrive), the copy
@@ -631,5 +632,6 @@ S3RE_TEST(PromptForCD_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongPromptForCD, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

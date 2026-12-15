@@ -634,6 +634,7 @@ void __fastcall ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std:
     *rle = p;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -924,5 +925,6 @@ S3RE_TEST(GfxBlitRle16_ComparisonDetectsWrongImplementation) {
     CompareBlitters(probe, wrong, 3000, false);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

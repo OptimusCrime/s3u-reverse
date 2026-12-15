@@ -55,7 +55,7 @@ struct CDAudioWindowFields {
 static_assert(offsetof(CDAudioWindowFields, window) == 0x0c);
 
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kWindowProc = 0x00615bd0;  // the callback window's procedure (original)
+S3RE_CODE_CONSTANT std::uintptr_t kWindowProc = S3RE_CODE(0x00615bd0, Win32_CCDAudio_CallbackWindowProc);  // the callback window's procedure (original)
 constexpr std::uint32_t kLineRegisterClass = 104;  // Win32\cdaudio.cpp
 constexpr std::uint32_t kLineCreateWindow = 107;
 
@@ -129,6 +129,7 @@ void __fastcall Win32_CCDAudio_CreateCallbackWindow(CDAudioWindowFields* self, v
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -258,5 +259,6 @@ S3RE_TEST(CDAudioWindow_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareWindows(probe, &WrongCreateCallbackWindow, 200) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

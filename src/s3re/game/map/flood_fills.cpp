@@ -635,6 +635,7 @@ S3RE_HOOK(0x0051caf0, CGameData_SplitTileByte10Region, SplitFn, Original_CGameDa
 S3RE_HOOK(0x0051c080, CGameData_SplitWord16RegionsAround, MergeFn, Original_CGameData_SplitWord16RegionsAround,
           CGameData_SplitWord16RegionsAround);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1398,5 +1399,6 @@ S3RE_TEST(CGameData_SplitWord16RegionsAround_MatchesOriginal) {
                      SetUpLabelledRegions(ctx, worlds, size, RegionField::kWord16);
                  }, Unlabelled::kCall);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

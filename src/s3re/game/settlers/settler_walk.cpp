@@ -1196,6 +1196,7 @@ using WalkFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint
 
 S3RE_HOOK(0x00500860, CGameData_WalkSettler, WalkFn, Original_CGameData_WalkSettler, CGameData_WalkSettler);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1686,5 +1687,6 @@ S3RE_TEST(CGameData_WalkSettler_ComparisonDetectsWrongShip) {
     CompareWalkSettler(probe, &WrongWalkSettlerShip, 4000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

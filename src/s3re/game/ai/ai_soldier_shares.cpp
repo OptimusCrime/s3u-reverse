@@ -96,6 +96,7 @@ void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* /*
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: SendChangeToolSettings stubbed (it records the four bytes it is
 // given); the area records in a zeroed world.
@@ -189,5 +190,6 @@ S3RE_TEST(AiSoldierShares_ComparisonDetectsWrongImplementation) {
     CompareShares(quiet, &WrongShares, 4000);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

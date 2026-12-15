@@ -125,14 +125,14 @@ namespace {
 using menus::CDrawThread;
 using msvc6::String;
 
-constexpr std::uintptr_t kMainMenuConstruct = 0x00474010;      // Menus::priv::CMainMenu::CMainMenu
-constexpr std::uintptr_t kCampaignConstruct = 0x00478b90;      // Menus::priv::CCampaignDialog::CCampaignDialog
-constexpr std::uintptr_t kLoadGameConstruct = 0x0047a320;      // Menus::priv::CLoadGameDialog::CLoadGameDialog
-constexpr std::uintptr_t kCreditsConstruct = 0x004923d0;       // Menus::priv::CCreditsDialog::CCreditsDialog
-constexpr std::uintptr_t kCampaignEndConstruct = 0x00476d60;   // Menus::priv::CCampaignEndDialog::CCampaignEndDialog
+S3RE_CODE_CONSTANT std::uintptr_t kMainMenuConstruct = S3RE_CODE(0x00474010, CMainMenu_Construct);      // Menus::priv::CMainMenu::CMainMenu
+S3RE_CODE_CONSTANT std::uintptr_t kCampaignConstruct = S3RE_CODE(0x00478b90, CCampaignDialog_Construct);      // Menus::priv::CCampaignDialog::CCampaignDialog
+S3RE_CODE_CONSTANT std::uintptr_t kLoadGameConstruct = S3RE_CODE(0x0047a320, CLoadGameDialog_Construct);      // Menus::priv::CLoadGameDialog::CLoadGameDialog
+S3RE_CODE_CONSTANT std::uintptr_t kCreditsConstruct = S3RE_CODE(0x004923d0, CCreditsDialog_Construct);       // Menus::priv::CCreditsDialog::CCreditsDialog
+S3RE_CODE_CONSTANT std::uintptr_t kCampaignEndConstruct = S3RE_CODE(0x00476d60, CCampaignEndDialog_Construct);   // Menus::priv::CCampaignEndDialog::CCampaignEndDialog
 constexpr std::uintptr_t kBriefingConstruct = 0x00479de0;      // Menus::priv::CBriefingDialog::CBriefingDialog
-constexpr std::uintptr_t kConnectionConstruct = 0x0047bf20;    // Menus::priv::CConnectionDialog::CConnectionDialog
-constexpr std::uintptr_t kLobbyDialogConstruct = 0x0043e800;   // Menus::priv::CLobbyDialog::CLobbyDialog
+S3RE_CODE_CONSTANT std::uintptr_t kConnectionConstruct = S3RE_CODE(0x0047bf20, CConnectionDialog_Construct);    // Menus::priv::CConnectionDialog::CConnectionDialog
+S3RE_CODE_CONSTANT std::uintptr_t kLobbyDialogConstruct = S3RE_CODE(0x0043e800, CLobbyDialog_Construct);   // Menus::priv::CLobbyDialog::CLobbyDialog
 constexpr std::uintptr_t kCampaignMissionCD = 0x00413bf0;      // GameConfig::CampaignMissionCD
 constexpr std::uintptr_t kPromptForCD = 0x00497040;            // Menus::CDrawThread::PromptForCD
 constexpr std::uintptr_t kAssertFailed = 0x006119b0;           // Win32::ThrowAssertmentFailed
@@ -588,8 +588,8 @@ std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(std::uintptr_t self, 
 
 namespace {
 
-constexpr std::uintptr_t kNationSelectConstruct = 0x00476f10;  // Menus::priv::CNationSelectDialog::CNationSelectDialog
-constexpr std::uintptr_t kGameSetupConstruct = 0x00484410;     // Menus::priv::CGameSetupDialog::CGameSetupDialog
+S3RE_CODE_CONSTANT std::uintptr_t kNationSelectConstruct = S3RE_CODE(0x00476f10, CNationSelectDialog_Construct);  // Menus::priv::CNationSelectDialog::CNationSelectDialog
+S3RE_CODE_CONSTANT std::uintptr_t kGameSetupConstruct = S3RE_CODE(0x00484410, CGameSetupDialog_Construct);     // Menus::priv::CGameSetupDialog::CGameSetupDialog
 constexpr std::uintptr_t kLogonConstruct = 0x00438d70;         // Menus::priv::CLogonDialog::CLogonDialog
 constexpr std::uintptr_t kDialogShutdown = 0x00416760;         // Dialog::Shutdown
 constexpr std::uintptr_t kVideoDirectory = 0x00412c30;         // GameConfig::GetCDVideoDirectory
@@ -802,6 +802,7 @@ S3RE_HOOK(0x004955b0, MenuDrawThread_OnGameLaunchResult, MessageFn, Original_Men
 
 }  // namespace s3re::game
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h, as menu_thread_members.cpp): the thread
 // at kThis in a random buffer with fake vtables (the thread's, the CScreen's
@@ -1109,3 +1110,4 @@ S3RE_TEST(MenuThreadScreens_ComparisonDetectsWrongImplementation) {
 }
 
 }  // namespace s3re::game
+#endif  // S3RE_WITH_TESTS

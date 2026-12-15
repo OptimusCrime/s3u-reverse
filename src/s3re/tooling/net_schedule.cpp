@@ -31,6 +31,7 @@
 // The issuing step is 16 bits on the wire; the host extends it with its
 // last_step's high bits.
 
+#include "game/call.h"
 #include "game/net/net_thread_layout.h"
 #include "hooks.h"
 #include "log.h"
@@ -62,7 +63,7 @@ namespace {
 
 using game::net::NetThread;
 
-constexpr std::uintptr_t kMinActivePlayerStep = 0x0046dc60;  // CNetThread::MinActivePlayerStep() (ours or the original)
+S3RE_CODE_CONSTANT std::uintptr_t kMinActivePlayerStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);  // CNetThread::MinActivePlayerStep() (ours or the original)
 constexpr std::uint32_t kOutgoing = 0x160;                   // WCPtrVector<CRequestType>: requests to send
 constexpr std::uint32_t kQueued = 0x17c;                     // the same while TTP is refused
 constexpr std::uint32_t kRequestOfType = 4;                  // CRequestType +4: the request

@@ -231,6 +231,7 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
 S3RE_HOOK(0x005dccb0, LobbyClient_CLobbyClient_GetLobbyServerNames, GetNamesFn,
           Original_LobbyClient_CLobbyClient_GetLobbyServerNames, LobbyClient_GetLobbyServerNames);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h heap): the client at scene 0x100 with 0..7 servers
 // (records at 0x600); the session's GetLobbyServer returns its result
@@ -321,5 +322,6 @@ S3RE_TEST(LobbyServerNames_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongNames, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

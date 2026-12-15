@@ -738,6 +738,7 @@ std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(void* /*self*/, void* /*
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): a CPlayerProtocol at scene 0x100 with random bytes
 // (state 0..8, +0x244 / +0x194 small, the dictionary's head and first node
@@ -1022,5 +1023,6 @@ S3RE_TEST(LobbyProtocolPlayerState_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, true, 600) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

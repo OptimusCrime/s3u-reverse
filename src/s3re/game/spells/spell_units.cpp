@@ -532,6 +532,7 @@ S3RE_HOOK(0x0054a540, CGameData_SpellGatherUnits, Spell4Fn, Original_CGameData_S
 S3RE_HOOK(0x0054a1e0, CGameData_SpellDisarmBowmen, Spell3Fn, Original_CGameData_SpellDisarmBowmen,
           CGameData_SpellDisarmBowmen);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -740,5 +741,6 @@ S3RE_TEST(CGameData_SpellGatherUnits_MatchesOriginal) {
 S3RE_TEST(CGameData_SpellDisarmBowmen_MatchesOriginal) {
     CompareSpell3(ctx, Original_CGameData_SpellDisarmBowmen, &CGameData_SpellDisarmBowmen, 200);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

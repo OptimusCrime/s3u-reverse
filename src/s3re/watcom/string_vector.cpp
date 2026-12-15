@@ -353,6 +353,7 @@ S3RE_HOOK(0x004583d0, StringVectorDestructor_4583d0, StringVectorDestructorFn,
 S3RE_HOOK(0x00459550, StringVectorDestructor_459550, StringVectorDestructorFn,
           Original_StringVectorDestructor_459550, StringVectorDestructor_459550);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -809,5 +810,6 @@ S3RE_TEST(StringVector_Resize_ComparisonDetectsWrongImplementation) {
     CompareResize(probe, &WrongResize, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

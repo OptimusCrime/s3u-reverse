@@ -162,6 +162,7 @@ void __fastcall CGameData_DumpTableToFile(CGameData* world, void* /*edx*/, const
     S3RE_CALL_AS(kFclose, msvc6::HostCrt_Fclose, FcloseFn)(file);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random worlds (small maps, random tiles and high-water marks), a
 // table of 0..400 random bytes in the world, kinds 0..8 with random upper
@@ -247,5 +248,6 @@ S3RE_TEST(CGameData_DumpTableToFile_ComparisonDetectsWrongImplementation) {
     CompareDump(probe, &WrongDump, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

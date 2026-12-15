@@ -104,8 +104,8 @@ constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::P
 constexpr std::uintptr_t kLoadSaveGame = 0x00432b00;        // GameSettings::LoadSaveGame
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;      // std::string::_Tidy(true)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);      // std::string::_Tidy(true)
 constexpr std::uintptr_t kCompareText = 0x0040a0e0;         // std::string::compare(const char*)
 constexpr std::uintptr_t kConcatString = 0x004077f0;        // string(left + right) (__fastcall helper)
 
@@ -317,6 +317,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in the scene with its two vectors (four
 // names as random strings, four campaign numbers around the CD limits);
@@ -488,5 +489,6 @@ S3RE_TEST(LoadGameOnEntryChosen_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnEntryChosen, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

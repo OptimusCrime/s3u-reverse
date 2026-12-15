@@ -148,6 +148,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(void* s
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -266,5 +267,6 @@ S3RE_TEST(LobbyChatPartner_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongPartner, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

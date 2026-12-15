@@ -349,7 +349,7 @@ std::uint32_t __fastcall Win32_CWindowBase_Destroy(void* self, void* /*edx*/) {
 namespace {
 
 constexpr std::uintptr_t kBeginThreadEx = 0x0062279a;  // the CRT's _beginthreadex
-constexpr std::uintptr_t kThreadProcedure = 0x0060ec20;  // Win32::CThread's thread procedure
+S3RE_CODE_CONSTANT std::uintptr_t kThreadProcedure = S3RE_CODE(0x0060ec20, Win32_CThread_ThreadProcedure);  // Win32::CThread's thread procedure
 constexpr std::uint32_t kThreadStackSize = 0x1000;
 constexpr std::uint32_t kCreateSuspended = 4;   // CREATE_SUSPENDED
 constexpr std::int32_t kShowWindow = 5;          // SW_SHOW

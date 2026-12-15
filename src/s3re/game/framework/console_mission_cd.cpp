@@ -388,6 +388,7 @@ using InstallMissionFn = void(__fastcall*)(void* self, void* edx);
 S3RE_HOOK(0x00409270, CConsoleThread_InstallMissionCDGraphics, InstallMissionFn,
           Original_CConsoleThread_InstallMissionCDGraphics, CConsoleThread_InstallMissionCDGraphics);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: every callee is a recording fake whose answers come from the
 // case's seed and the call's index (ScopedJump for the game's functions,
@@ -640,5 +641,6 @@ S3RE_TEST(ConsoleMissionCD_ComparisonDetectsWrongImplementation) {
     MissionCompare(probe, &WrongInstallMission, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

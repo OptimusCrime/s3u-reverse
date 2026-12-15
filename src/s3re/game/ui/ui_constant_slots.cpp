@@ -108,6 +108,7 @@ S3RE_HOOK_NAKED(0x0045c390, CSiedlerMainWindow_vf25, NakedFn, Original_CSiedlerM
                 CSiedlerMainWindow_vf25);
 S3RE_HOOK_NAKED(0x00495fa0, CDrawThread_vf24, NakedFn, Original_CDrawThread_vf24, CDrawThread_vf24);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/raw_call.h): random ECX, EDX, EAX, flags and stack
 // arguments; EAX, ECX, EDX, the flags and the bytes popped compared.
@@ -166,5 +167,6 @@ S3RE_TEST(UiConstantSlots_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

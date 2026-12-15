@@ -124,6 +124,7 @@ std::uint32_t __fastcall CDrawer_DoFlip(CDrawer* self, void* /*edx*/) {
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -271,5 +272,6 @@ S3RE_TEST(CDrawer_DoFlip_ComparisonDetectsWrongImplementation) {
     CompareFlip(probe, &WrongDoFlip, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

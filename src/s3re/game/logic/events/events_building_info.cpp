@@ -151,8 +151,8 @@ constexpr std::int32_t kRaces = 4;
 
 // Callees by address.
 constexpr std::uintptr_t kSprintf = 0x0061f27e;
-constexpr std::uintptr_t kStringFromCstr = 0x00401a10;  // (text, n)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;
+S3RE_CODE_CONSTANT std::uintptr_t kStringFromCstr = S3RE_CODE(0x00401a10, String_FromChars);  // (text, n)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;    // (ECX = out wstring, EDX = text)
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 

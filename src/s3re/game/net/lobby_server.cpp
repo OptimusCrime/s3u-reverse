@@ -171,6 +171,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyServer_Destroy(void* self, void* /*ed
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -440,5 +441,6 @@ S3RE_TEST(LobbyServer_ComparisonDetectsWrongImplementation) {
     CompareDestroy(probe2, &WrongDestroy, 300);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

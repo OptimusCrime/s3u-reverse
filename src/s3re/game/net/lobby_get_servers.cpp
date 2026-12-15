@@ -76,12 +76,12 @@ struct ServerData {  // Lobby::CLMLobbyServerList::CServerData
 static_assert(sizeof(ServerData) == 0x20);
 
 constexpr std::uintptr_t kStringEmpty = 0x00523540;       // std::string::string_empty
-constexpr std::uintptr_t kServerDataDestroy = 0x005e1b10;  // ~CServerData
+S3RE_CODE_CONSTANT std::uintptr_t kServerDataDestroy = S3RE_CODE(0x005e1b10, DestroyStringMembers10And00_5e1b10);  // ~CServerData
 constexpr std::uintptr_t kServersConstruct = 0x005f3f40;   // WCOrderedVectorBase<CServerData>(capacity, grow)
 constexpr std::uintptr_t kServersInsertAt = 0x005f40f0;    // insertAt(index, &value)
 constexpr std::uintptr_t kServersAssign = 0x005f40b0;      // operator=
-constexpr std::uintptr_t kServersBareDestroy = 0x005df7a0;  // ~WCBareVectorBase<CServerData>
-constexpr std::uintptr_t kServersUnwind = 0x005dd9c0;      // the EH map's destructor
+S3RE_CODE_CONSTANT std::uintptr_t kServersBareDestroy = S3RE_CODE(0x005df7a0, ElementVectorDestructor_5df7a0);  // ~WCBareVectorBase<CServerData>
+S3RE_CODE_CONSTANT std::uintptr_t kServersUnwind = S3RE_CODE(0x005dd9c0, ElementVectorDestructor_5dd9c0);      // the EH map's destructor
 
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
@@ -179,6 +179,7 @@ std::uint32_t __fastcall GetServersBody(std::uint32_t message, std::uint8_t* fra
     return Address(result);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h heap; everything real): a message at scene 0x100
 // whose block holds the header and 0..5 pairs of texts (an odd text count
@@ -260,5 +261,6 @@ S3RE_TEST(LobbyGetServers_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongGetServers, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

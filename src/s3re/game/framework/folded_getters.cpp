@@ -151,6 +151,7 @@ S3RE_HOOK(0x0049fed0, DirkPlayer_SavedValues, SavedValuesFn, Original_DirkPlayer
 S3RE_HOOK(0x0049f510, GetMemberDword64, GetterFn, Original_GetMemberDword64, GetMemberDword64);
 S3RE_HOOK(0x00414030, GetMemberByte189, GetterFn, Original_GetMemberByte189, GetMemberByte189);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -246,5 +247,6 @@ S3RE_TEST(DirkPlayer_SavedValues_ComparisonDetectsWrongImplementation) {
     CompareSavedValues(probe, &WrongSavedValues);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

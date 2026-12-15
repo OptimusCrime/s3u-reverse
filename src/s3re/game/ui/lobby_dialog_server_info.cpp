@@ -79,21 +79,21 @@ constexpr std::uint32_t kThreadBytes = 0xd8;
 constexpr std::int32_t kOutOfMemoryLine = 2139;
 
 constexpr std::uint32_t kSprintf = 0x0061f27e;
-constexpr std::uint32_t kSetCellText = 0x004245c0;
-constexpr std::uint32_t kClear = 0x00420730;
-constexpr std::uint32_t kAppendLine = 0x00420a40;
-constexpr std::uint32_t kScrollTo = 0x00420d60;
+S3RE_CODE_CONSTANT std::uint32_t kSetCellText = S3RE_CODE(0x004245c0, CListView_SetCellText);
+S3RE_CODE_CONSTANT std::uint32_t kClear = S3RE_CODE(0x00420730, CTextView_Clear);
+S3RE_CODE_CONSTANT std::uint32_t kAppendLine = S3RE_CODE(0x00420a40, CTextView_AppendLine);
+S3RE_CODE_CONSTANT std::uint32_t kScrollTo = S3RE_CODE(0x00420d60, CTextView_ScrollTo);
 constexpr std::uint32_t kEqualsText = 0x00444710;  // fastcall (string*, const char*)
-constexpr std::uint32_t kInsertAt = 0x004148a0;    // WCValOrderedVector<string>::insertAt
-constexpr std::uint32_t kIndexCheck = 0x00428c80;
-constexpr std::uint32_t kVectorDestroy = 0x00409d50;
-constexpr std::uint32_t kImageEquals = 0x005ebfd0;
+S3RE_CODE_CONSTANT std::uint32_t kInsertAt = S3RE_CODE(0x004148a0, StringVector_InsertAt);    // WCValOrderedVector<string>::insertAt
+S3RE_CODE_CONSTANT std::uint32_t kIndexCheck = S3RE_CODE(0x00428c80, WCValOrderedVector_String_IndexCheck);
+S3RE_CODE_CONSTANT std::uint32_t kVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);
+S3RE_CODE_CONSTANT std::uint32_t kImageEquals = S3RE_CODE(0x005ebfd0, Lobby_CImageDescription_Equal);
 constexpr std::uint32_t kDebugLog = 0x00428720;
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
-constexpr std::uint32_t kFtpThread = 0x00464df0;  // CFTPThread::CFTPThread
+S3RE_CODE_CONSTANT std::uint32_t kFtpThread = S3RE_CODE(0x00464df0, CFTPThread_ConstructFile);  // CFTPThread::CFTPThread
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;
-constexpr std::uint32_t kStartThread = 0x0060f390;  // Win32::CMessagedThread::Start
-constexpr std::uint32_t kAssignBanner = 0x004499e0;
+S3RE_CODE_CONSTANT std::uint32_t kStartThread = S3RE_CODE(0x0060f390, Win32_CMessagedThread_Start);  // Win32::CMessagedThread::Start
+S3RE_CODE_CONSTANT std::uint32_t kAssignBanner = S3RE_CODE(0x004499e0, AssignTwoDwordsAndString_4499e0);
 constexpr std::uint32_t kAppVirtualBase = 4;  // g_app's vbptr
 constexpr std::uint32_t kVectorData = 8;
 constexpr std::uint32_t kVectorCount = 0x14;
@@ -228,6 +228,7 @@ std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(std::uintptr_t self, void*,
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a separate buffer (the shown banner
 // id 0..2, second 0..1, name null; the download 0 or set). The arguments
@@ -418,5 +419,6 @@ S3RE_TEST(LobbyShowServerInfo_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongShowServerInfo, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

@@ -93,7 +93,7 @@ constexpr std::uintptr_t kClearMouseSurface = 0x00469310;   // Dirk::CMouseSurfa
 constexpr std::uintptr_t kSurfaceLock = 0x005bf050;         // DirectX::CSurface::Lock(rect, desc, flags) ret 0Ch
 constexpr std::uintptr_t kNegate = 0x005fdad0;              // Point16::Negate(out) ret 4
 constexpr std::uintptr_t kDrawSprite = 0x005fadb0;          // GfxDword::DrawSprite(desc, pos, clip, brightness, fraction) ret 14h
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;         // DirectX::CSurface::CheckResult(hr, where) ret 8
+S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);         // DirectX::CSurface::CheckResult(hr, where) ret 8
 constexpr std::uintptr_t kGameDrawerRestoreSurfaces = 0x005b72e0;  // DirectX::CGameDrawer::RestoreSurfaces() ret
 constexpr std::uintptr_t kGameDrawerReleaseSurfaces = 0x005b7170;  // DirectX::CGameDrawer::ReleaseSurfaces(keep) ret 4
 constexpr std::uintptr_t kGraphicsClose = 0x005fa690;       // CGraphicsData::Close() ret
@@ -309,6 +309,7 @@ std::uint32_t __fastcall CDrawer_SetConfiguredDisplayMode(CDrawer* self, void* /
         0, 0);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a drawer image (random bytes, with the fields these functions read
 // chosen per case); the callees are recording stubs (their stack-address
@@ -701,5 +702,6 @@ S3RE_TEST(CDrawer_CreateSurfaces_MatchesOriginal) { Compare(ctx, Target::CreateS
 S3RE_TEST(CDrawer_SetConfiguredDisplayMode_MatchesOriginal) {
     Compare(ctx, Target::SetConfiguredDisplayMode, kOurs, 200);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

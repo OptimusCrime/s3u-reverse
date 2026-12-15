@@ -96,6 +96,7 @@ S3RE_HOOK(0x0054b2b0, CGameData_PayForSpell, PayFn, Original_CGameData_PayForSpe
 S3RE_HOOK(0x0054b240, CGameData_HasManaForSpell, HasManaFn, Original_CGameData_HasManaForSpell,
           CGameData_HasManaForSpell);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -202,5 +203,6 @@ S3RE_TEST(CGameData_HasManaForSpell_ComparisonDetectsWrongImplementation) {
     CompareHasMana(probe, &WrongHasManaForSpell, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

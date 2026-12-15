@@ -451,6 +451,7 @@ S3RE_HOOK(0x0054aa40, CGameData_SpellGoodsBan, Spell4Fn, Original_CGameData_Spel
 S3RE_HOOK(0x0054acd0, CGameData_SpellGoodsSummon, Spell4Fn, Original_CGameData_SpellGoodsSummon,
           CGameData_SpellGoodsSummon);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -624,5 +625,6 @@ S3RE_TEST(CGameData_SpellGoodsSummon_ComparisonDetectsWrongImplementation) {
     CompareSpell4(probe, Original_CGameData_SpellGoodsSummon, &WrongSpellGoodsSummon, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

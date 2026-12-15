@@ -174,6 +174,7 @@ S3RE_HOOK(0x00430780, CEventQueue_Construct, ConstructFn, Original_CEventQueue_C
 S3RE_HOOK(0x004308e0, CEventQueue_Destroy, DestroyFn, Original_CEventQueue_Destroy, CEventQueue_Destroy);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (the UI's game/ui/member_test_kit.h): the queue at kThis (random
 // bytes), every callee a recording stub (operator new null now and then:
@@ -298,5 +299,6 @@ S3RE_TEST(EventQueueLifetime_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

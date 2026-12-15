@@ -193,6 +193,7 @@ std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(std::uint32_t self, void
     return DestroyLocal(servers);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -316,5 +317,6 @@ S3RE_TEST(MenuSharedConnectToLobby_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(CompareAll(probe, wrong, 1000) > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

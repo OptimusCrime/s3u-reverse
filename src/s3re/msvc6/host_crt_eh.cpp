@@ -153,11 +153,11 @@ constexpr std::uintptr_t kFree = 0x00621b7e;  // free (heap; the host's own in h
 
 // Called by address from the naked copies (so that a hook, or the host's
 // jump, at the address applies, as for the original's call).
-const std::uint32_t kTypeInfoDestroy = 0x0061efc7;      // type_info::~type_info
-const std::uint32_t kOperatorDeleteCall = 0x0061e4ef;   // operator delete
-const std::uint32_t kExceptionCopy = 0x00621600;        // exception::exception(const exception&)
-const std::uint32_t kExceptionDestroy = 0x0062164a;     // exception::~exception
-const std::uint32_t kExceptionDestroyThunk = 0x0061f90c;
+const std::uint32_t kTypeInfoDestroy = S3RE_CODE(0x0061efc7, HostTypeInfoDestroy);      // type_info::~type_info
+const std::uint32_t kOperatorDeleteCall = S3RE_CODE(0x0061e4ef, Crt_OperatorDelete);   // operator delete
+const std::uint32_t kExceptionCopy = S3RE_CODE(0x00621600, Exception_Copy);        // exception::exception(const exception&)
+const std::uint32_t kExceptionDestroy = S3RE_CODE(0x0062164a, Exception_Destroy);     // exception::~exception
+const std::uint32_t kExceptionDestroyThunk = S3RE_CODE(0x0061f90c, HostExceptionDestroyThunk);
 const std::uint32_t kNonRttiObjectVtable = game::vtables::kNonRttiObject;
 const std::uint32_t kBadTypeidVtable = game::vtables::kBadTypeid;
 const std::uint32_t kBadCastVtable = game::vtables::kBadCast;
@@ -307,11 +307,11 @@ namespace {
 
 using test::Context;
 
-constexpr std::uintptr_t kOriginalCxxFrameHandler = 0x0061ec26;
-constexpr std::uintptr_t kOriginalGlobalUnwind2 = 0x0061ee7c;
-constexpr std::uintptr_t kOriginalLocalUnwind2 = 0x0061eebe;
-constexpr std::uintptr_t kOriginalNlgNotify = 0x0061ef52;
-constexpr std::uintptr_t kOriginalIsReadable = 0x0062a9c1;
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalCxxFrameHandler = S3RE_CODE(0x0061ec26, HostCxxFrameHandler);
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalGlobalUnwind2 = S3RE_CODE(0x0061ee7c, HostGlobalUnwind2);
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalLocalUnwind2 = S3RE_CODE(0x0061eebe, HostLocalUnwind2);
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalNlgNotify = S3RE_CODE(0x0061ef52, HostNlgNotify);
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalIsReadable = S3RE_CODE(0x0062a9c1, HostIsReadable);
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;  // verified (ours in the injected build)
 constexpr std::uintptr_t kSetSeTranslator = 0x00622a47;    // the game's _set_se_translator (verified)
 constexpr std::uintptr_t kMalloc = 0x00621784;
@@ -840,15 +840,15 @@ void CompareUnwinding(Context& ctx) {
 
 // --- the exception classes ----------------------------------------------------
 
-constexpr std::uintptr_t kOriginalTypeInfoDestroy = 0x0061efc7;
-constexpr std::uintptr_t kOriginalTypeInfoDeleting = 0x0061eff0;
-constexpr std::uintptr_t kOriginalNonRttiCopy = 0x0061f8dc;
-constexpr std::uintptr_t kOriginalBadTypeidCopy = 0x0061f8f4;
-constexpr std::uintptr_t kOriginalDestroyThunk = 0x0061f90c;
-constexpr std::uintptr_t kOriginalRttiErrorDeleting = 0x0061fb1f;
-constexpr std::uintptr_t kOriginalBadCastCopy = 0x0061fb3b;
-constexpr std::uintptr_t kOriginalExceptionDeleting = 0x006215a7;
-constexpr std::uintptr_t kOriginalWhat = 0x00621660;
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalTypeInfoDestroy = S3RE_CODE(0x0061efc7, HostTypeInfoDestroy);
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalTypeInfoDeleting = S3RE_CODE(0x0061eff0, HostTypeInfoDeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalNonRttiCopy = S3RE_CODE(0x0061f8dc, HostNonRttiObjectCopy);
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalBadTypeidCopy = S3RE_CODE(0x0061f8f4, HostBadTypeidCopy);
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalDestroyThunk = S3RE_CODE(0x0061f90c, HostExceptionDestroyThunk);
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalRttiErrorDeleting = S3RE_CODE(0x0061fb1f, HostRttiErrorDeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalBadCastCopy = S3RE_CODE(0x0061fb3b, HostBadCastCopy);
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalExceptionDeleting = S3RE_CODE(0x006215a7, HostExceptionDeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kOriginalWhat = S3RE_CODE(0x00621660, HostExceptionWhat);
 
 #pragma pack(push, 1)
 struct ExceptionObject {

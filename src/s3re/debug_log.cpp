@@ -108,7 +108,9 @@ bool Format(char* buffer, std::size_t size, const char* format, va_list args) {
 
 // Return-address candidates above our frame (dword before is a call rel32).
 // Stops at the end of the committed stack (a new thread's stack is short).
-void LogCallers(const std::uint32_t* stack) {
+// The direct build has no original code, so no such callers either.
+void LogCallers([[maybe_unused]] const std::uint32_t* stack) {
+#if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
     MEMORY_BASIC_INFORMATION info{};
     if (VirtualQuery(stack, &info, sizeof(info)) == 0) {
         return;
@@ -129,6 +131,7 @@ void LogCallers(const std::uint32_t* stack) {
     if (found > 0) {
         S3RE_LOG("DebugLog:   stack:%s", text);
     }
+#endif
 }
 
 }  // namespace
@@ -271,6 +274,7 @@ void SetDebugLogCapture(std::vector<DebugLogCall>* calls) {
     g_capture = calls;
 }
 
+#if S3RE_WITH_TESTS
 // --- Tests (s5) ---
 //
 // DebugLog against the original `ret`: both are called from a naked harness
@@ -407,5 +411,6 @@ S3RE_TEST(DebugLog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareDebugLog(probe, reinterpret_cast<const void*>(&WrongDebugLog), 50) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

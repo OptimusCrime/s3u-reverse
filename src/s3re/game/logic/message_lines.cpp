@@ -162,7 +162,7 @@ std::uint32_t __fastcall CLogicThread_ChatInputKey(CLogicThread* self, void*, st
 using MessageLineAssignFn = MessageLine*(__fastcall*)(MessageLine* self, void* edx, const MessageLine* x);
 using ChatInputCharFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t character);
 
-constexpr std::uintptr_t kIswctype = 0x0061fe44;      // the CRT's iswctype(c, mask)
+S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswctype);      // the CRT's iswctype(c, mask)
 constexpr std::uintptr_t kAssignRepeat = 0x00428610;  // std::wstring::assign(n, c)
 constexpr std::uintptr_t kWideConcat = 0x00429600;    // operator+(const wstring&, const wstring&), cdecl
 constexpr std::uint32_t kPrintable = 0x157;           // _ALPHA | _DIGIT | _PUNCT | _BLANK
@@ -211,6 +211,7 @@ S3RE_HOOK(0x0051e160, CLogicThread_ChatInputKey, ChatInputKeyFn, Original_CLogic
 S3RE_HOOK(0x0051e2e0, CLogicThread_ChatInputChar, ChatInputCharFn, Original_CLogicThread_ChatInputChar,
           CLogicThread_ChatInputChar);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random thread images whose message lines and chat text hold
 // strings on the game heap (shared, frozen or own buffers), random texts
@@ -495,5 +496,6 @@ S3RE_TEST(MessageLine_Assign_ComparisonDetectsWrongImplementation) {
     CompareMessages(probe, 2, &CLogicThread_ShowMessage, &CLogicThread_ChatInputKey, 500, &WrongMessageLineAssign);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

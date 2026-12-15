@@ -115,25 +115,25 @@ using watcom::PtrVector;
 constexpr std::uintptr_t kStringVectorConstruct = 0x00414510;  // WCValVector<String>(capacity, grow)
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;     // WCValVector<String>::resize
 constexpr std::uintptr_t kStringInsertAt = 0x004148a0;         // WCValOrderedVector<String>::insertAt
-constexpr std::uintptr_t kStringVectorDestroy = 0x00409d50;    // ~WCValOrderedVector<String> (EH)
-constexpr std::uintptr_t kBareVectorDestroy = 0x00423a10;      // ~WCBareVectorBase (EH)
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);    // ~WCValOrderedVector<String> (EH)
+S3RE_CODE_CONSTANT std::uintptr_t kBareVectorDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);      // ~WCBareVectorBase (EH)
 constexpr std::uintptr_t kVectorNoOp = 0x0059f200;             // the empty error hook
 constexpr std::uintptr_t kStringDestroyFlags = 0x0044e300;     // String's deleting destructor (flags)
 constexpr std::uintptr_t kIterConstruct = 0x00499600;  // WCSkipListIterBase<...>(dict)
-constexpr std::uintptr_t kIterDestroy = 0x00499620;    // ~WCIterExcept (EH)
+S3RE_CODE_CONSTANT std::uintptr_t kIterDestroy = S3RE_CODE(0x00499620, WCIterExcept_Destroy);    // ~WCIterExcept (EH)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;  // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterValue = 0x00499e40;      // WCValSkipListDictIter<int, String>::value
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;    // CGraphicsData::TextAddress
 constexpr std::uintptr_t kStringFromText = 0x00407a50;  // string(const char*, const allocator&)
 constexpr std::uintptr_t kAssignCharsN = 0x004021c0;    // std::string::assign(const char*, n)
 constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // std::string::_Tidy(true)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
 constexpr std::uintptr_t kSetSelection = 0x00422120;    // CDropdown::SetSelection
 constexpr std::uintptr_t kSetItems = 0x004221d0;        // CDropdown::SetItems
-constexpr std::uintptr_t kSetChecked = 0x0041aa20;      // CButton::SetChecked
-constexpr std::uintptr_t kSetValue = 0x00422b90;        // CUpDown::SetValue
-constexpr std::uintptr_t kSetRange = 0x00422bf0;        // CUpDown::SetRange
+S3RE_CODE_CONSTANT std::uintptr_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);      // CButton::SetChecked
+S3RE_CODE_CONSTANT std::uintptr_t kSetValue = S3RE_CODE(0x00422b90, CUpDown_SetValue);        // CUpDown::SetValue
+S3RE_CODE_CONSTANT std::uintptr_t kSetRange = S3RE_CODE(0x00422bf0, CUpDown_SetRange);        // CUpDown::SetRange
 constexpr std::uintptr_t kEditSetText = 0x00418b40;     // CEditControl::SetText
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
 constexpr std::uintptr_t kRemoveAllLines = 0x00423a70;  // CListView::RemoveAllLines
@@ -219,13 +219,13 @@ struct FrameUnwind {
     Slot slot;
     std::uintptr_t destroy;
 };
-constexpr std::uintptr_t D = kStringDestroy;
-constexpr std::uintptr_t T = kStringTidyFree;
+S3RE_CODE_CONSTANT std::uintptr_t D = kStringDestroy;
+S3RE_CODE_CONSTANT std::uintptr_t T = kStringTidyFree;
 // A text block's five states from `s`: t1c, the first and second
 // temporaries, then t1c (destroyed, tidied).
 #define S3RE_TEXT_BLOCK(s, first, second) \
     {1, kT1c, T}, {s, first, T}, {s + 1, second, T}, {1, kT1c, D}, { 1, kT1c, T }
-constexpr FrameUnwind kUnwind[] = {
+S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
     {-1, kItems, kStringVectorDestroy},  // 0
     {0, kIter, kIterDestroy},            // 1
     S3RE_TEXT_BLOCK(2, kT3c, kT2c),      // 2..6
@@ -522,6 +522,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, vo
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog's fields,
 // its two team vectors (blocks in the scene) and its strings in the scene;
@@ -705,5 +706,6 @@ S3RE_TEST(GameSetupUpdateControls_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongUpdateControls, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

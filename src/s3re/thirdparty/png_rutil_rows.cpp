@@ -448,6 +448,7 @@ void __cdecl png_read_start_row(PngStruct* png) {
     png->flags |= kPngFlagRowInit;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -580,5 +581,6 @@ void __cdecl WrongFinishRow(PngStruct* png) {
     png_read_finish_row(png);
     png->zstream.avail_out = 1;
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

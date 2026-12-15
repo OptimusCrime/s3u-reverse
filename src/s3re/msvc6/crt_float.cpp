@@ -185,6 +185,7 @@ std::int32_t __cdecl Crt_mbsnbicoll(const char* a, const char* b, std::uint32_t 
     return result - 2;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: values and formats for _cfltcvt (e E f g G and others, precisions
 // 0..20, edges, infinities, NaN) into guarded buffers; texts of numbers
@@ -408,5 +409,6 @@ S3RE_TEST(CrtFloat_ComparisonDetectsWrongImplementation) {
     CompareFloat(probe2, wrong, 2000);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

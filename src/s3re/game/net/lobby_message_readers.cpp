@@ -91,14 +91,14 @@ constexpr std::uintptr_t kReadDword = 0x00602e20;          // Lobby::CLMGeneric:
 constexpr std::uintptr_t kReadString = 0x00602af0;         // Lobby::CLMGeneric::ReadString(result, &cursor)
 constexpr std::uintptr_t kGetText = 0x005e9fc0;            // Lobby::CLMMessage21::GetText(result)
 constexpr std::uintptr_t kStringErase = 0x00407b10;        // std::string::erase(pos, n)
-constexpr std::uintptr_t kImageVectorConstruct = 0x005ddf10;  // WCVectorBase<CImageDescription>(capacity, grow)
+S3RE_CODE_CONSTANT std::uintptr_t kImageVectorConstruct = S3RE_CODE(0x005ddf10, VectorConstructor_5ddf10);  // WCVectorBase<CImageDescription>(capacity, grow)
 constexpr std::uintptr_t kImageVectorDestroy = 0x005de5e0;    // ~WCBareVectorBase<CImageDescription>
-constexpr std::uintptr_t kImageVectorCopy = 0x005e07b0;       // its base copy
+S3RE_CODE_CONSTANT std::uintptr_t kImageVectorCopy = S3RE_CODE(0x005e07b0, LobbyImageVector_CopyPart);       // its base copy
 constexpr std::uintptr_t kImageVectorInsertAt = 0x005f4390;   // its insertAt
 constexpr std::uintptr_t kImageInit = 0x005ebfb0;             // Lobby::Init_5ebfb0 (CImageDescription())
-constexpr std::uintptr_t kStringVectorConstruct = 0x00414510;  // WCVectorBase<String>(capacity, grow)
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorConstruct = S3RE_CODE(0x00414510, VectorConstructor_414510);  // WCVectorBase<String>(capacity, grow)
 constexpr std::uintptr_t kStringVectorDestroy = 0x00414770;    // ~WCBareVectorBase<String>
-constexpr std::uintptr_t kStringVectorCopy = 0x0040a380;       // its base copy
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorCopy = S3RE_CODE(0x0040a380, StringVector_BaseCopy);       // its base copy
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;   // WCValOrderedVector<String>::insertAt
 
 constexpr std::uint32_t kFirstField = 4;  // the cursor's start (after the message header's id)
@@ -281,6 +281,7 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(void* self, void* /*edx*/, 
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: messages built from random fields (CLMGeneric's block: a header
 // dword, a first dword the readers skip, then for the image list n and n records of two dwords and a
@@ -421,5 +422,6 @@ S3RE_TEST(LobbyMessageReaders_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &Lobby_CLMImageList_GetImageList, &WrongTextList, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

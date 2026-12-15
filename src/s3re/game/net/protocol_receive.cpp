@@ -801,6 +801,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_ReceiveData(void* self, void* /*ed
 S3RE_HOOK(0x006075b0, Lobby_CLobbyProtocol_ReceiveData, ReceiveDataFn, Original_Lobby_CLobbyProtocol_ReceiveData,
           Lobby_CLobbyProtocol_ReceiveData);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h heap). A CLobbyProtocol at scene 0x100 whose listener
 // (+0x3c) is an object at 0x180 with the recording thiscall vtable (slots 1
@@ -1320,5 +1321,6 @@ S3RE_TEST(LobbyReceiveData_ComparisonDetectsWrongImplementation) {
     CompareReceive(probe, &WrongReceiveData, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

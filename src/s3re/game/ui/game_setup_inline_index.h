@@ -29,9 +29,9 @@ std::uint32_t __fastcall PtrVector_ResizeClampLength(PtrVector* self, void*, std
 
 namespace s3re::game::ui::setup {
 
-constexpr std::uintptr_t kResize = 0x00429a00;        // watcom::PtrVector::resize
-constexpr std::uintptr_t kResizeClamp = 0x00437fe0;   // watcom::PtrVector::resize_437fe0
-constexpr std::uintptr_t kVectorError = 0x0059f200;   // NoOp (the library's error hook)
+S3RE_CODE_CONSTANT std::uintptr_t kResize = S3RE_CODE(0x00429a00, PtrVector_Resize);        // watcom::PtrVector::resize
+S3RE_CODE_CONSTANT std::uintptr_t kResizeClamp = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);   // watcom::PtrVector::resize_437fe0
+S3RE_CODE_CONSTANT std::uintptr_t kVectorError = S3RE_CODE(0x0059f200, NoOp);   // NoOp (the library's error hook)
 constexpr int kLengthChangedSlot = 1;                 // vtable slot 4: "length changed" (0)
 
 // resize_437fe0 (clamps the length itself) or resize followed by an

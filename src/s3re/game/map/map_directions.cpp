@@ -99,6 +99,7 @@ using DirectionFromDeltaFn = std::uint32_t(__stdcall*)(std::int32_t dx, std::int
 S3RE_HOOK(0x005037f0, DirectionFromDelta, DirectionFromDeltaFn, Original_DirectionFromDelta,
           DirectionFromDelta);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -224,5 +225,6 @@ S3RE_TEST(NextDirection_ComparisonDetectsWrongImplementation) {
     CompareTurn(probe, Original_NextDirection, &WrongNextDirection, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

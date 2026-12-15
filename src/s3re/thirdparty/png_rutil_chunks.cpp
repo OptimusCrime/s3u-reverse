@@ -623,6 +623,7 @@ void __cdecl png_handle_unknown(PngStruct* png, PngInfo* info, std::uint32_t len
 void __cdecl png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count);
 extern SetTextFn Original_png_set_text;
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -955,5 +956,6 @@ S3RE_TEST(PngChunkHandlers_ComparisonDetectsWrongImplementation) {
     CompareHandlers(probe, wrong, &png_set_text, 8000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

@@ -801,6 +801,7 @@ void __cdecl png_do_dither(PngRowInfo* info, std::uint8_t* row, const std::uint8
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -955,5 +956,6 @@ S3RE_TEST(PngRowTransforms_ComparisonDetectsWrongImplementation) {
                 14000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

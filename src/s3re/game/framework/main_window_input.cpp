@@ -138,12 +138,12 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kMessageQueuePush = 0x004309c0;          // MessageQueue::Push (verified)
+S3RE_CODE_CONSTANT std::uintptr_t kMessageQueuePush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);          // MessageQueue::Push (verified)
 constexpr std::uintptr_t kMainWindowOnDestroy = 0x006100d0;       // Win32::CMainWindow::OnDestroy
 constexpr std::uintptr_t kDirectXOnActivateApp = 0x005b9000;      // DirectX::CDirectXMainWindow::OnActivateApp
 constexpr std::uintptr_t kGameMainWindowProc = 0x005b5ea0;        // DirectX::CGameMainWindow::WindowProc
-constexpr std::uintptr_t kDIAcquire = 0x005b9f90;                 // DirectX::CDirectInputDevice::DIAcquire
-constexpr std::uintptr_t kDIUnacquire = 0x005b9fb0;               // DirectX::CDirectInputDevice::DIUnacquire
+S3RE_CODE_CONSTANT std::uintptr_t kDIAcquire = S3RE_CODE(0x005b9f90, DirectX_CDirectInputDevice_DIAcquire);                 // DirectX::CDirectInputDevice::DIAcquire
+S3RE_CODE_CONSTANT std::uintptr_t kDIUnacquire = S3RE_CODE(0x005b9fb0, DirectX_CDirectInputDevice_DIUnacquire);               // DirectX::CDirectInputDevice::DIUnacquire
 constexpr std::uintptr_t kClipOnRightDown = 0x0045cf20;           // ClipCursorToPoint (below)
 constexpr std::uintptr_t kClipOnRightUp = 0x0045d2a0;             // ReleaseCursorClip (below)
 constexpr std::uintptr_t kEventSet = 0x0042cf80;                  // Win32::CEvent::Set (verified)
@@ -585,6 +585,7 @@ S3RE_HOOK(0x0045d2a0, CSiedlerMainWindow_ReleaseCursorClip, ClipFn, Original_CSi
 S3RE_HOOK(0x0045c700, CSiedlerMainWindow_SetSoftwareCursor, SetSoftwareCursorFn,
           Original_CSiedlerMainWindow_SetSoftwareCursor, CSiedlerMainWindow_SetSoftwareCursor);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -957,5 +958,6 @@ S3RE_TEST(MainWindowInput_ComparisonDetectsWrongImplementation) {
                               CSiedlerMainWindow_OnMouseMove, CSiedlerMainWindow_OnChar},
                              800) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

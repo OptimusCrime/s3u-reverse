@@ -37,6 +37,7 @@
 // idle: state = kind + race, extra tiles 0xff. Then a UI refresh for the
 // local player in the building menu on special menus 14..16.
 
+#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/globals.h"
@@ -54,8 +55,8 @@ using layout::Building;
 using layout::Trade;
 using layout::Tile;
 
-constexpr std::uintptr_t kDrawBuildingRouteOverlay = 0x005236b0;  // ECX = the thread
-constexpr std::uintptr_t kReleaseBuildingExtraTiles = 0x004dda10;
+S3RE_CODE_CONSTANT std::uintptr_t kDrawBuildingRouteOverlay = S3RE_CODE(0x005236b0, CLogicThread_DrawBuildingRouteOverlay);  // ECX = the thread
+S3RE_CODE_CONSTANT std::uintptr_t kReleaseBuildingExtraTiles = S3RE_CODE(0x004dda10, CGameData_ReleaseBuildingExtraTiles);
 
 constexpr std::uint16_t kNoPoint = 0xffff;
 constexpr std::uint16_t kNoDirection = 0xffff;
@@ -342,6 +343,7 @@ void SetWorkshopProduction(Run& run) {
 
 }  // namespace s3re::game::commands
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: commands 0x12 and 0x13 (execute_commands_test.h).
 // ---------------------------------------------------------------------------
@@ -559,3 +561,4 @@ S3RE_TEST(CLogicThread_ExecuteCommands_Trade_ComparisonDetectsWrongImplementatio
 }
 
 }  // namespace s3re::game::commands
+#endif  // S3RE_WITH_TESTS

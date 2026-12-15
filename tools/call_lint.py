@@ -1,6 +1,7 @@
-"""Checks the S3RE_CALL sites (src/s3re/game/call.h; standalone stage 3).
+"""Checks the S3RE_CALL and S3RE_CODE sites (src/s3re/game/call.h; standalone
+stage 3).
 
-Every `S3RE_CALL(address, function)` must name a function that is
+Every `S3RE_CALL(address, function)` and `S3RE_CODE(address, function)` must name a function that is
 registered for that address: an argument of a registration macro
 (`S3RE_HOOK*`, `S3RE_HOST_CRT`, or any other `S3RE_*(0x..., ...)` macro
 whose first argument is the address). `address` is a hex literal or a
@@ -33,9 +34,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 
-CALL_RE = re.compile(r"S3RE_CALL(?:_AS)?\(\s*([^,()]+?)\s*,\s*([A-Za-z_][\w:]*)\s*[,)]")
-REGISTRATION_RE = re.compile(r"\b(S3RE_[A-Z0-9_]+)\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
-CONSTANT_RE = re.compile(r"\b(k[A-Z]\w*)\s*=\s*(0x[0-9a-fA-F]+)\b")
+CALL_RE = re.compile(r"S3RE_(?:CALL(?:_AS)?|CODE)\(\s*([^,()]+?)\s*,\s*([A-Za-z_][\w:]*)\s*[,)]")
+REGISTRATION_RE = re.compile(r"\b(S3RE_(?!CODE\b|CALL\b|CALL_AS\b)[A-Z0-9_]+)\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
+CONSTANT_RE = re.compile(r"\b(k[A-Z]\w*)\s*=\s*(?:S3RE_CODE\(\s*)?(0x[0-9a-fA-F]+)\b")
 IDENT_RE = re.compile(r"[A-Za-z_]\w*")
 # Calls of an original by address that are left: a cast of a literal or a
 # k-constant to a function type, immediately called.
@@ -65,8 +66,6 @@ def scan():
     sites = collections.defaultdict(list)
     for path, text in texts.items():
         for m in REGISTRATION_RE.finditer(text):
-            if m.group(1) in ("S3RE_CALL", "S3RE_CALL_AS"):
-                continue
             idents = IDENT_RE.findall(m.group(3))
             registered[int(m.group(2), 16)].update(idents)
             sites[int(m.group(2), 16)].append((m.group(1), idents, os.path.relpath(path, ROOT)))

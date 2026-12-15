@@ -91,6 +91,7 @@ using ConstructFn = void*(__fastcall*)(void* self, void* edx);
 S3RE_HOOK(0x006182c0, Win32_CWininetLoader_Construct, ConstructFn, Original_Win32_CWininetLoader_Construct,
           Win32_CWininetLoader_Construct);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: LoadLibraryA and GetProcAddress replaced in S3.EXE's import table by
 // recording fakes (the module and each address null in some cases, by the
@@ -228,5 +229,6 @@ S3RE_TEST(WininetLoader_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareLoader(probe, &WrongLoader, 3000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

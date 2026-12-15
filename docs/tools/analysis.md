@@ -87,6 +87,11 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   defined in a `.cpp`: move those to a header first. A wrong declaration
   would fail to link in the direct-call build (`x86-direct`). Each
   generated header says how to regenerate it.
+- **Function addresses as data** (standalone stage 3, step 6): `python
+  tools/code_addresses.py gen` after adding an `S3RE_CODE(address,
+  function)` of a new address writes `game/code_addresses.h`;
+  `inventory.py check` fails if it is out of date, and call_lint.py checks
+  that the function is the one registered at the address.
 - **Our vtables** (standalone stage 3, step 3): `python
   tools/vtable_tables.py gen` (after a change to `game/vtables.h`'s
   `S3RE_VTABLE` lines, re/classes.json or a slot's replacement) writes
@@ -100,8 +105,9 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   copies), `check` fails if it is out of date. Rerun `gen` after a change
   to re/globals.csv (types: char/integer arrays are pointer-free),
   re/functions.csv (new function starts) or re/classes.json. Check a
-  change with a host run under `S3RE_HOST_GUARD_DATA=1` (S3.EXE's data
-  inaccessible: a missed pointer faults; docs/standalone_plan.md, step 5).
+  change with a host run of the direct build (S3.EXE's addresses are
+  inaccessible there: a missed pointer faults; docs/standalone_plan.md,
+  step 6).
 
 ## Function inventory
 

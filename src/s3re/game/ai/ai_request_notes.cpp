@@ -208,7 +208,7 @@ namespace {
 constexpr std::uintptr_t kNoteInit = 0x005823e0;         // BLACK_BOARD_NOTE::Init (thiscall)
 constexpr std::uintptr_t kSetSize = 0x005970f0;          // AI::WrappedPos::SetSize (thiscall)
 constexpr std::uintptr_t kSetPosition = 0x005970c0;      // AI::WrappedPos::SetPosition (thiscall)
-constexpr std::uintptr_t kSiteKindOf = 0x0058ed70;       // AI_SiteKindOf (fastcall)
+S3RE_CODE_CONSTANT std::uintptr_t kSiteKindOf = S3RE_CODE(0x0058ed70, AI_SiteKindOf);       // AI_SiteKindOf (fastcall)
 constexpr std::uint8_t kMilitarySite = 3;                // AI_SiteKindOf's kind for military buildings
 constexpr std::uint16_t kNoValue = 0xffff;
 
@@ -291,6 +291,7 @@ void* __fastcall RequestNote_DeletingDestroy(void* self, void* /*edx*/, std::uin
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -469,5 +470,6 @@ S3RE_TEST(AiRequestNotes_ComparisonDetectsWrongImplementation) {
     probe([](RequestFunctions& f) { f.agents[2] = &WrongAgentKind; });
     probe([](RequestFunctions& f) { f.doBuildInit = &HOUSE_REQUEST_NOTE_Init; });  // type 2 instead of 4
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

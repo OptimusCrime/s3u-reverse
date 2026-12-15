@@ -121,9 +121,9 @@ using framework::CHResult;
 using msvc6::String;
 
 constexpr std::uintptr_t kObjectDestroy = 0x00610330;  // Win32::CObject::~CObject
-constexpr std::uintptr_t kCHResultDescribe = 0x006134d0;
-constexpr std::uintptr_t kCMMExceptionDescribe = 0x00613cd0;
-constexpr std::uintptr_t kCMCIExceptionDescribe = 0x00614250;
+S3RE_CODE_CONSTANT std::uintptr_t kCHResultDescribe = S3RE_CODE(0x006134d0, Win32_CHResult_Describe);
+S3RE_CODE_CONSTANT std::uintptr_t kCMMExceptionDescribe = S3RE_CODE(0x00613cd0, Win32_CMMException_Describe);
+S3RE_CODE_CONSTANT std::uintptr_t kCMCIExceptionDescribe = S3RE_CODE(0x00614250, Win32_CMCIException_Describe);
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
 constexpr std::uintptr_t kCHResultCtor = 0x00613220;
@@ -131,8 +131,8 @@ constexpr std::uintptr_t kCTimeoutCtor = 0x00615120;
 constexpr std::uintptr_t kCMMExceptionCtor = 0x00613a40;
 constexpr std::uintptr_t kCMCIExceptionCtor = 0x00613fc0;
 constexpr std::uintptr_t kItoa = 0x00621380;
-constexpr std::uintptr_t kUltoa = 0x006213aa;
-constexpr std::uintptr_t kSprintf = 0x0061f27e;
+S3RE_CODE_CONSTANT std::uintptr_t kUltoa = S3RE_CODE(0x006213aa, Crt_ultoa);
+S3RE_CODE_CONSTANT std::uintptr_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);
 constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 // Object sizes the throwers allocate.

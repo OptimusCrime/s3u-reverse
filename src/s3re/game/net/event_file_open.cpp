@@ -254,6 +254,7 @@ using EventFileOpenFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* ed
                                                    std::uint32_t mode);
 S3RE_HOOK(0x0049db10, CEventFile_Open, EventFileOpenFn, Original_CEventFile_Open, CEventFile_Open);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (b3-part3; run and passed 2026-12-09, t6): the event file at kThis in a
 // random buffer (game/ui/member_test_kit.h), its istream vbtable pointing
@@ -387,5 +388,6 @@ S3RE_TEST(EventFileOpen_ComparisonDetectsWrongImplementation) {
     CompareOpen(probe, &WrongOpen, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -381,6 +381,7 @@ S3RE_HOOK(0x0049b650, LoadGameDialog_Destroy, Member0, Original_LoadGameDialog_D
 S3RE_HOOK(0x0049b980, ConnectionDialog_ScalarDeletingDestructor, Member1,
           Original_ConnectionDialog_ScalarDeletingDestructor, ConnectionDialog_ScalarDeletingDestructor);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): `this` at kThis in a random buffer, the
 // vbptrs and owned objects pointing into it, every member destructor a
@@ -574,5 +575,6 @@ S3RE_TEST(MenuDialogDestructors_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

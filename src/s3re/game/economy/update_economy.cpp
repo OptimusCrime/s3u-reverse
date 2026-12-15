@@ -1461,6 +1461,7 @@ std::uint32_t __fastcall CGameData_UpdateEconomy(CGameData* world, void*) {
 S3RE_HOOK(0x004e05e0, CGameData_UpdateEconomy, UpdateEconomyFn, Original_CGameData_UpdateEconomy,
           CGameData_UpdateEconomy);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1993,5 +1994,6 @@ S3RE_TEST(CGameData_UpdateEconomy_ComparisonDetectsWrongImplementation) {
     CompareUpdateEconomy(probe, &WrongUpdateEconomy, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

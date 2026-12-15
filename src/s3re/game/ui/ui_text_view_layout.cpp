@@ -227,6 +227,7 @@ S3RE_HOOK(0x00420d90, CTextView_UpdateLayout, UpdateLayoutFn, Original_CTextView
 S3RE_HOOK(0x00421bb0, CTextView_OnResized, OnResizedFn, Original_CTextView_OnResized, CTextView_OnResized);
 S3RE_HOOK(0x004203f0, CListBox_OnLButtonDown, OnLButtonDownFn, Original_CListBox_OnLButtonDown, CListBox_OnLButtonDown);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h)
 // ---------------------------------------------------------------------------
@@ -364,5 +365,6 @@ S3RE_TEST(UiTextViewLayout_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -23,6 +23,7 @@
 // temporaries and the key; only operator new failing inside the text
 // copies could throw (as in the other lobby dialog members).
 
+#include "game/call.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -53,14 +54,14 @@ constexpr std::uint32_t kChatBytes = 0x17c;
 }  // namespace chats
 
 namespace fn2 {
-constexpr std::uint32_t kChatConstruct = 0x005dc5f0;  // CPrivateChat(id)
-constexpr std::uint32_t kChatDestroy = 0x005dc6f0;
-constexpr std::uint32_t kChatIsFlag174 = 0x005dc750;
-constexpr std::uint32_t kFixIndex = 0x0044db00;       // the vector's base_index_check
-constexpr std::uint32_t kViewGetText = 0x00420760;    // CTextView::GetText
-constexpr std::uint32_t kViewSetText = 0x00420890;    // CTextView::SetText
-constexpr std::uint32_t kEditGetText = 0x00418a10;    // CEditControl::GetText
-constexpr std::uint32_t kEditSetText = 0x00418b40;    // CEditControl::SetText
+S3RE_CODE_CONSTANT std::uint32_t kChatConstruct = S3RE_CODE(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId);  // CPrivateChat(id)
+S3RE_CODE_CONSTANT std::uint32_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kChatIsFlag174 = S3RE_CODE(0x005dc750, LobbyClient_CPrivateChat_IsFlag174);
+S3RE_CODE_CONSTANT std::uint32_t kFixIndex = S3RE_CODE(0x0044db00, LobbyPrivateChatVector_FixIndex);       // the vector's base_index_check
+S3RE_CODE_CONSTANT std::uint32_t kViewGetText = S3RE_CODE(0x00420760, CTextView_GetText);    // CTextView::GetText
+S3RE_CODE_CONSTANT std::uint32_t kViewSetText = S3RE_CODE(0x00420890, CTextView_SetText);    // CTextView::SetText
+S3RE_CODE_CONSTANT std::uint32_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);    // CEditControl::GetText
+S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);    // CEditControl::SetText
 }  // namespace fn2
 
 Dword& SlotId(std::uintptr_t self, int k) { return Field<Dword>(self, chats::kSlotIds + 4 * k); }
@@ -138,6 +139,7 @@ void __fastcall CLobbyDialog_UpdatePrivateChatSlots(std::uintptr_t self, void*) 
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a separate buffer (fields up to
 // +0x5e7f), the vector's vtable a static fake (slot 3: find, recorded with
@@ -254,5 +256,6 @@ S3RE_TEST(LobbyPrivateChatSlots_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongUpdatePrivateChatSlots, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

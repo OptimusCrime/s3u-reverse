@@ -246,6 +246,7 @@ std::uint32_t __fastcall Render_Entry204(void* self, void* /*edx*/, std::uint32_
     return As<DrawTarget>(self)->table204[i];
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -436,5 +437,6 @@ S3RE_TEST(GraphicsHelpers25_ComparisonDetectsWrongImplementation) {
     CompareGraphics25(probe, {&WrongFrameOffset, &Render_PutPixel16, &Render_Entry204}, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

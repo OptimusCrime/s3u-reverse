@@ -433,6 +433,7 @@ void CloseCommandLog() {
 
 }  // namespace s3re::replay
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------- tests
 // The recording file format (src/common/recording_format.h); no game state
 // involved. tools/test_command_log.py checks the Python reader/writer.
@@ -615,3 +616,4 @@ S3RE_TEST(RecordingFormat_RejectsBadText) {
 }
 
 }  // namespace s3re::replay
+#endif  // S3RE_WITH_TESTS

@@ -400,6 +400,7 @@ using OnStartMissionFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* e
 S3RE_HOOK(0x00479a30, CampaignDialog_OnStartMission, OnStartMissionFn,
           Original_CampaignDialog_OnStartMission, CampaignDialog_OnStartMission);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h; as main_menu_tutorial.cpp): the dialog in the scene
 // (vbptr +4 to a table in the scene, mission 0..71 at +0xc8). Recording
@@ -511,5 +512,6 @@ S3RE_TEST(CampaignStartMission_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnStartMission, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

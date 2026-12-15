@@ -21,6 +21,7 @@
 // lobby_manager_status.cpp). Not mirrored: the unwinding (funcinfo of
 // 0x638c1f; only out-of-memory can throw).
 
+#include "game/call.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -45,13 +46,13 @@ constexpr Dword kFindPosition = 1;
 constexpr Dword kFindInsertAt = 3;
 constexpr Dword kNotFound = 0xffffffffu;
 
-constexpr std::uint32_t kContains = 0x005dfba0;  // WCValSortedVector::contains
-constexpr std::uint32_t kIndexOf = 0x005dfca0;   // WCValSortedVector::index
-constexpr std::uint32_t kSlot = 0x0044d600;      // the element slot of an index
-constexpr std::uint32_t kReleaseGroup = 0x00451eb0;
-constexpr std::uint32_t kRemoveAt = 0x004588d0;
-constexpr std::uint32_t kInsertAt = 0x004591f0;
-constexpr std::uint32_t kSetGroup = 0x00451120;
+S3RE_CODE_CONSTANT std::uint32_t kContains = S3RE_CODE(0x005dfba0, SortedVector_Contains_5dfba0);  // WCValSortedVector::contains
+S3RE_CODE_CONSTANT std::uint32_t kIndexOf = S3RE_CODE(0x005dfca0, SortedVector_Index_5dfca0);   // WCValSortedVector::index
+S3RE_CODE_CONSTANT std::uint32_t kSlot = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);      // the element slot of an index
+S3RE_CODE_CONSTANT std::uint32_t kReleaseGroup = S3RE_CODE(0x00451eb0, CLobbyManager_ReleaseGroup);
+S3RE_CODE_CONSTANT std::uint32_t kRemoveAt = S3RE_CODE(0x004588d0, LobbyGroupVector_RemoveAt);
+S3RE_CODE_CONSTANT std::uint32_t kInsertAt = S3RE_CODE(0x004591f0, LobbyGroupVector_InsertAt);
+S3RE_CODE_CONSTANT std::uint32_t kSetGroup = S3RE_CODE(0x00451120, CLobbyManager_SetGroup);
 }  // namespace so
 
 enum class Strings { kBuilt, kFromChars };
@@ -182,6 +183,7 @@ std::uint32_t __fastcall CLobbyManager_SetOption(std::uintptr_t self, void*, Dwo
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the manager in a separate buffer (the vector's
 // vtable a scene vtable whose slot 3 is faked, count 0..3, data a scene
@@ -313,5 +315,6 @@ S3RE_TEST(LobbySetOption_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongSetOption, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

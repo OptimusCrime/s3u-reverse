@@ -788,6 +788,7 @@ void __fastcall AI_SendGeologists(std::uint32_t player, void* /*edx*/) {
     } while (geologist != 0);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1228,5 +1229,6 @@ S3RE_TEST(AiArmyOrders_ComparisonDetectsWrongImplementation) {
     probe([](OrderFunctions& f) { f.alwaysNone = &WrongAlwaysNone; });
     probe([](OrderFunctions& f) { f.firstUnassigned = &WrongFirstUnassigned; });
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

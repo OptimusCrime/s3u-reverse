@@ -327,6 +327,7 @@ std::uint32_t __fastcall CDownloadDialog_OnPoll(std::uintptr_t self, void*, std:
 using PollFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
 S3RE_HOOK(0x0043d1e0, CDownloadDialog_OnPoll, PollFn, Original_CDownloadDialog_OnPoll, CDownloadDialog_OnPoll);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in the scene; the lock, GetLock,
 // TextAddress (null or a text of the scene), the FTP getters (ended
@@ -503,5 +504,6 @@ S3RE_TEST(DownloadDialogPoll_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongPoll, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

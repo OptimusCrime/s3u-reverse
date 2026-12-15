@@ -162,6 +162,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(void* self,
     return (message & 0xFFFFFF00u) | 1;  // AL = 1; the upper bytes: the original's EAX held `message`
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -328,5 +329,6 @@ S3RE_TEST(LobbySession_ComparisonDetectsWrongImplementation) {
     Compare(probe, ours, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

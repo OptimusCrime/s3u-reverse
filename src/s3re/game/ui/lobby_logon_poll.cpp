@@ -70,7 +70,7 @@ constexpr std::uintptr_t kLogOn = 0x0043a130;          // CLogonDialog::LogOn
 constexpr std::uintptr_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
-constexpr std::uintptr_t kGetText = 0x00418a10;        // CEditControl::GetText
+S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);        // CEditControl::GetText
 constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;  // ~string
 constexpr std::uintptr_t kStringTidy = 0x00402170;     // string::_Tidy
@@ -169,6 +169,7 @@ std::uint32_t __fastcall CLogonDialog_OnPoll(std::uintptr_t self, void*, std::ui
     return eax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene (both flags random), its shared data in the scene (the flag
@@ -312,5 +313,6 @@ S3RE_TEST(LobbyLogonPoll_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnPoll, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

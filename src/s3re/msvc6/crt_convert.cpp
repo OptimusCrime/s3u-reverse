@@ -82,6 +82,7 @@ char* __cdecl Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix) {
     return buffer;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random and edge values (0, 1, -1, INT_MIN, UINT_MAX), radix 2..36
 // (mostly 10 and 16); compared: EAX and the buffer with guard bytes.
@@ -138,5 +139,6 @@ S3RE_TEST(CrtConvert_ComparisonDetectsWrongImplementation) {
     CompareConversions(probe, {&Crt_xtoa, &WrongItoa, &Crt_ultoa, &Crt_ltoa}, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

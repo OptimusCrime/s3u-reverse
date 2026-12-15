@@ -184,6 +184,7 @@ S3RE_HOOK(0x00418d40, CEditControl_SetTextW, SetTextWFn, Original_CEditControl_S
 S3RE_HOOK(0x00418e50, CEditControl_SetMaxLength, SetMaxLengthFn, Original_CEditControl_SetMaxLength,
           CEditControl_SetMaxLength);
 
+#if S3RE_WITH_TESTS
 // Tests (game/ui/member_test_kit.h): the control at kThis with its element
 // behind the vbptr; its text and the argument (sometimes the text itself,
 // sometimes sharing its buffer) with their characters in the buffer (count
@@ -313,5 +314,6 @@ S3RE_TEST(UiEditSetters_ComparisonDetectsWrongImplementation) {
         ctx.Fail(__FILE__, __LINE__, "  wrong SetTextW / SetMaxLength not caught");
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

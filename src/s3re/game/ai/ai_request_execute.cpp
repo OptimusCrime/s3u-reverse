@@ -213,6 +213,7 @@ std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(void* /*self*/, void* /*
     return ExecuteAtHandler(child);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -522,5 +523,6 @@ S3RE_TEST(AiRequestExecute_ComparisonDetectsWrongImplementation) {
                     600);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

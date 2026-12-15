@@ -220,6 +220,7 @@ std::uint32_t __fastcall AI_CEvaLand_SumAllCells(void* self, void* /*edx*/) {
     return evaluation->height;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -490,5 +491,6 @@ S3RE_TEST(AiCensus_ComparisonDetectsWrongImplementation) {
     probe([](CensusFunctions& f) { f.walkRegion = &WrongWalkRegion; });
     probe([](CensusFunctions& f) { f.vectorSize = &WrongVectorSize; });
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -19,6 +19,7 @@
 // throws (they don't); ours mirrors only ~CLock on the unwind (state 13),
 // not the members' destructors.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/vtables.h"
@@ -39,19 +40,19 @@ namespace {
 using ui::dialog::CallThis;
 using ui::dialog::CallVirtual;
 
-constexpr std::uintptr_t kReturnThis = 0x005b6c20;          // ReturnThis: the settings lock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;       // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;         // Win32::CLock::~CLock
-constexpr std::uintptr_t kDisconnectFromLobby = 0x00467890;  // CMenuSharedData::DisconnectFromLobby
-constexpr std::uintptr_t kUintVectorDestroy = 0x00458590;   // ~WCBareVectorBase<unsigned int>
-constexpr std::uintptr_t kStringVectorDestroy = 0x0044cf50;  // ~WCBareVectorBase<String>
-constexpr std::uintptr_t kGroupDestroy = 0x005dac50;        // LobbyClient::CGroup::~CGroup
-constexpr std::uintptr_t kStringErase = 0x00407b10;         // std::string::erase(pos, n)
-constexpr std::uintptr_t kStringTidy = 0x00402170;          // std::string::_Tidy(built)
-constexpr std::uintptr_t kShortcutDestroy = 0x005ba7b0;     // DirectX::CConnectionShortcut::~CConnectionShortcut
-constexpr std::uintptr_t kPlayerVectorDestroy = 0x00462eb0;   // ~WCBareVectorBase<void*>
-constexpr std::uintptr_t kSessionVectorDestroy = 0x004633d0;  // ~WCBareVectorBase<CRunningSession>
-constexpr std::uintptr_t kShortcutVectorDestroy = 0x00468420;  // ~WCBareVectorBase<CConnectionShortcut>
+S3RE_CODE_CONSTANT std::uintptr_t kReturnThis = S3RE_CODE(0x005b6c20, ReturnThis);          // ReturnThis: the settings lock
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);       // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);         // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kDisconnectFromLobby = S3RE_CODE(0x00467890, CMenuSharedData_DisconnectFromLobby);  // CMenuSharedData::DisconnectFromLobby
+S3RE_CODE_CONSTANT std::uintptr_t kUintVectorDestroy = S3RE_CODE(0x00458590, WCUIntVector_Destroy);   // ~WCBareVectorBase<unsigned int>
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x0044cf50, StringVectorDestructor_44cf50);  // ~WCBareVectorBase<String>
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);        // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);         // std::string::erase(pos, n)
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);          // std::string::_Tidy(built)
+S3RE_CODE_CONSTANT std::uintptr_t kShortcutDestroy = S3RE_CODE(0x005ba7b0, DirectX_CConnectionShortcut_Destroy);     // DirectX::CConnectionShortcut::~CConnectionShortcut
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerVectorDestroy = S3RE_CODE(0x00462eb0, VectorDestructor_462eb0);   // ~WCBareVectorBase<void*>
+S3RE_CODE_CONSTANT std::uintptr_t kSessionVectorDestroy = S3RE_CODE(0x004633d0, ElementVectorDestructor_4633d0);  // ~WCBareVectorBase<CRunningSession>
+S3RE_CODE_CONSTANT std::uintptr_t kShortcutVectorDestroy = S3RE_CODE(0x00468420, ElementVectorDestructor_468420);  // ~WCBareVectorBase<CConnectionShortcut>
 
 // The vtables the destructor stores before each base destructor.
 const std::uint32_t kUintVectorVtable = vtables::kWCVectorBase_uint;
@@ -123,6 +124,7 @@ std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     return DestroyVector(&self->shortcuts, kShortcutVectorVtable, kShortcutVectorDestroy);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h; b3-part4; run and passed 2026-12-09, t6): the
 // shared data at kThis in a random buffer, the flags +0x15c / +0x15d small,
@@ -207,5 +209,6 @@ S3RE_TEST(MenuSharedDestroy_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongDestroy, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

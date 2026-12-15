@@ -41,7 +41,7 @@ namespace s3re::game::ui::message {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // string::_Tidy_free
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // string::_Tidy_free
 constexpr std::uint32_t kAllChars = 0xffffffffu;        // the literal -1 of the inlined copy
 constexpr std::uint8_t kFrozen = 0xff;                  // a buffer's reference count: not shared
 
@@ -113,10 +113,10 @@ inline std::uint32_t ReleaseInline(const String* s) {
     return dialog::CallCdecl(S3RE_CALL(dialog::kOperatorDelete, msvc6::Crt_OperatorDelete), count);
 }
 
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // ~string
-constexpr std::uintptr_t kStringTidy = 0x00402170;      // string::_Tidy
+S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);     // CGraphicsData::TextAddress
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // ~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);      // string::_Tidy
 constexpr std::uint32_t kAnyRace = 0xffffffffu;         // TextAddress's second argument
 constexpr std::uint32_t kMessageBoxOk = 1;
 

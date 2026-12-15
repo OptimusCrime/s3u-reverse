@@ -39,6 +39,7 @@ using TimeProcFn = std::uint32_t(__stdcall*)(std::uint32_t id, std::uint32_t mes
                                              std::uintptr_t dw1, std::uintptr_t dw2);
 S3RE_HOOK(0x0060d640, Win32_CTimer_TimeProc, TimeProcFn, Original_Win32_CTimer_TimeProc, Win32_CTimer_TimeProc);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random arguments and a timer with a random event pointer;
 // CEvent::Set is a stub that records its ECX and returns a value made from
@@ -100,5 +101,6 @@ S3RE_TEST(Win32TimerProc_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareTimeProc(probe, &WrongTimeProc, 50) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

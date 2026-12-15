@@ -605,6 +605,7 @@ std::int32_t __cdecl Crt_Output(OutputFile* stream, const char* format, char* ar
     return written;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random formats (literal text, %%, flags, widths and precisions as
 // digits or '*' with negative values, h / l / w / I64 / I / F sizes, all
@@ -912,5 +913,6 @@ S3RE_TEST(CrtOutput_ComparisonDetectsWrongImplementation) {
     CompareOutput(probe, wrong, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

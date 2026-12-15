@@ -110,6 +110,7 @@ S3RE_HOOK(0x00519670, CGameData_UpdateShadeAround, TileFn, Original_CGameData_Up
 S3RE_HOOK(0x0051ba00, CGameData_MakeFieldTile, TileFn, Original_CGameData_MakeFieldTile,
           CGameData_MakeFieldTile);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -192,5 +193,6 @@ S3RE_TEST(CGameData_MakeFieldTile_ComparisonDetectsWrongImplementation) {
     CompareTileFn(probe, Original_CGameData_MakeFieldTile, &WrongMakeFieldTile, 20000, true);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

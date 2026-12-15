@@ -97,22 +97,22 @@ using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uintptr_t kElementConstruct = 0x00415610;     // CScreenElement::CScreenElement()
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;       // CScreenElement::~CScreenElement
+S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);       // CScreenElement::~CScreenElement
 constexpr std::uintptr_t kDialogConstruct = 0x00427850;      // CDialog::CDialog
-constexpr std::uintptr_t kDialogDestroy = 0x0042a0a0;        // CDialog::~CDialog
+S3RE_CODE_CONSTANT std::uintptr_t kDialogDestroy = S3RE_CODE(0x0042a0a0, CDialog_Destroy);        // CDialog::~CDialog
 constexpr std::uintptr_t kSetCancelButton = 0x00427930;      // CDialog::SetCancelButton
 constexpr std::uintptr_t kGuiImage = 0x005fac70;             // CGraphicsData::GuiImagePointer
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;          // CGraphicsData::TextAddress
 constexpr std::uintptr_t kScaleBy4 = 0x0044c450;             // Lobby_ScaleBy4
 constexpr std::uintptr_t kButton = 0x0041a830;               // CButton::CButton
-constexpr std::uintptr_t kButtonDestroy = 0x00476ef0;        // CButton::vbase_destructor
+S3RE_CODE_CONSTANT std::uintptr_t kButtonDestroy = S3RE_CODE(0x00476ef0, CompleteDestructor_476ef0);        // CButton::vbase_destructor
 constexpr std::uintptr_t kTextButtonId = 0x0041b640;         // CTextButton::CTextButton (text id)
-constexpr std::uintptr_t kTextButtonDestroy = 0x00439520;    // CTextButton::vbase_destructor
+S3RE_CODE_CONSTANT std::uintptr_t kTextButtonDestroy = S3RE_CODE(0x00439520, CompleteDestructor_439520);    // CTextButton::vbase_destructor
 constexpr std::uintptr_t kImageButton = 0x0041abe0;          // CImageButton::CImageButton
-constexpr std::uintptr_t kImageButtonDestroy = 0x0041e270;   // CImageButton::vbase_destructor
+S3RE_CODE_CONSTANT std::uintptr_t kImageButtonDestroy = S3RE_CODE(0x0041e270, CompleteDestructor_41e270);   // CImageButton::vbase_destructor
 constexpr std::uintptr_t kStaticText = 0x0041c3e0;           // CStaticText::CStaticText (string)
 constexpr std::uintptr_t kStaticTextId = 0x0041c680;         // CStaticText::CStaticText (text id)
-constexpr std::uintptr_t kStaticTextDestroy = 0x0041c580;    // CStaticText::~CStaticText
+S3RE_CODE_CONSTANT std::uintptr_t kStaticTextDestroy = S3RE_CODE(0x0041c580, CStaticText_Destroy);    // CStaticText::~CStaticText
 constexpr std::uintptr_t kSetText = 0x0041c810;              // CStaticText::SetText (string by value)
 constexpr std::uintptr_t kSetTextId = 0x0041c9f0;            // CStaticText::SetTextId
 constexpr std::uintptr_t kSetFormat = 0x0041ca50;            // CStaticText::SetFormat
@@ -120,8 +120,8 @@ constexpr std::uintptr_t kSetFontType = 0x0041ca60;          // CStaticText::Set
 constexpr std::uintptr_t kGroupAddChild = 0x00416f10;        // CScreenGroup::AddChild
 constexpr std::uintptr_t kConfigDword28 = 0x004120a0;        // GameConfig::Dword28
 constexpr std::uintptr_t kAssignCharsN = 0x004021c0;         // std::string::assign(const char*, n)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;        // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;       // std::string::_Tidy(true)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);        // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy(true)
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
@@ -170,8 +170,8 @@ struct FrameUnwind {
     std::size_t at;      // member offset, or Str
     std::uint32_t flag;  // destroyed only with this flag (0: always)
 };
-constexpr std::uintptr_t D = kStringDestroy;
-constexpr std::uintptr_t T = kStringTidyFree;
+S3RE_CODE_CONSTANT std::uintptr_t D = kStringDestroy;
+S3RE_CODE_CONSTANT std::uintptr_t T = kStringTidyFree;
 #define S3RE_MEMBER(to, fn, offset) {to, kMember, fn, offset, 0}
 #define S3RE_STR(to, fn, which) {to, kString, fn, which, 0}
 // A static text block from state b (after `prev`): the text M, the
@@ -183,7 +183,7 @@ constexpr std::uintptr_t T = kStringTidyFree;
         S3RE_STR(b + 5, T, m)
 // A by-value text from state g: the argument, then s58, s68.
 #define S3RE_BYVALUE(g) S3RE_STR(77, T, kArg), S3RE_STR(g, T, s58), S3RE_STR(g + 1, T, s68)
-constexpr FrameUnwind kUnwind[] = {
+S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
     {-1, kMember, kElementDestroy, kElement, kBuiltBase},  // 0
     S3RE_MEMBER(0, kDialogDestroy, kDialogEnd),            // 1
     S3RE_MEMBER(1, kButtonDestroy, 0xc4),                  // 2..4
@@ -539,6 +539,7 @@ std::uintptr_t __fastcall CNationSelectDialog_Construct(std::uintptr_t self, voi
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene; every callee a recording stub (the controls' constructors give
@@ -684,5 +685,6 @@ S3RE_TEST(NationSelectDialogConstruct_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongConstruct, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

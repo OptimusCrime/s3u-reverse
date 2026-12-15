@@ -296,6 +296,7 @@ S3RE_HOOK(0x00408f10, CConsoleThread_DeleteDonePatchKeys, DeletePatchKeysFn, Ori
           CConsoleThread_DeleteDonePatchKeys);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the registry members, atoi stays real, DeleteFileA are recording
 // fakes whose answers come from the case and the call's index (so both
@@ -500,5 +501,6 @@ S3RE_TEST(ConsolePatchKeys_ComparisonDetectsWrongImplementation) {
     PatchCompare(probe, &WrongDeletePatchKeys, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

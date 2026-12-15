@@ -102,16 +102,16 @@ constexpr std::uintptr_t kElementRect = 0x004156d0;      // CScreenElement::Rect
 constexpr std::uintptr_t kElementDrawRect = 0x00415af0;  // CScreenElement::DrawRect (ours)
 constexpr std::uintptr_t kPoint16 = 0x005fdab0;          // Point16::Point16 (ours)
 constexpr std::uintptr_t kSurfaceLock = 0x005bf050;      // DirectX::CSurface::Lock (ours)
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;      // DirectX::CSurface::CheckResult (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);      // DirectX::CSurface::CheckResult (ours)
 constexpr std::uintptr_t kGraphicsData = 0x004168c0;     // Dialog::GraphicsData (ours)
-constexpr std::uintptr_t kGuiImagePointer = 0x005fac70;  // CGraphicsData::GuiImagePointer (ours)
-constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;  // CGraphicsData::AnimationPointer (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGuiImagePointer = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);  // CGraphicsData::GuiImagePointer (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kAnimationPointer = S3RE_CODE(0x005faaf0, CGraphicsData_AnimationPointer);  // CGraphicsData::AnimationPointer (ours)
 constexpr std::uintptr_t kPalettePointer = 0x005fac10;   // CGraphicsData::PalettePointer (ours)
-constexpr std::uintptr_t kSequenceFrame = 0x005fad50;    // CGraphicsData::GetSequenceFrame (ours)
-constexpr std::uintptr_t kBodyImage = 0x005fd9a0;        // SequenceFrame::BodyImage (ours)
-constexpr std::uintptr_t kDrawGuiImage = 0x005f64c0;     // GfxDword::DrawGuiImage (ours)
-constexpr std::uintptr_t kDrawSprite = 0x005fadb0;       // GfxDword::DrawSprite (ours)
-constexpr std::uintptr_t kGfxConstruct = 0x005fc540;     // GfxDword::Construct (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSequenceFrame = S3RE_CODE(0x005fad50, CGraphicsData_GetSequenceFrame);    // CGraphicsData::GetSequenceFrame (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kBodyImage = S3RE_CODE(0x005fd9a0, SequenceFrame_BodyImage);        // SequenceFrame::BodyImage (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kDrawGuiImage = S3RE_CODE(0x005f64c0, GfxDword_DrawGuiImage);     // GfxDword::DrawGuiImage (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kDrawSprite = S3RE_CODE(0x005fadb0, GfxDword_DrawSprite);       // GfxDword::DrawSprite (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGfxConstruct = S3RE_CODE(0x005fc540, GfxDword_Construct);     // GfxDword::Construct (ours)
 constexpr std::uintptr_t kIsPressed = 0x0041a990;        // CButton::IsPressed (ours)
 constexpr std::uintptr_t kIsChecked = 0x0041a9a0;        // CButton::IsChecked (ours)
 constexpr std::uintptr_t kEmptyFallback = 0x0041abd0;    // Win32::CMessageQueue::vf02: `ret 0Ch`
@@ -416,6 +416,7 @@ S3RE_HOOK(0x0041ad70, CImageButton_Draw, DrawFn, Original_CImageButton_Draw,
           CImageButton_Draw);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): `this` at kThis (the buttons' element
 // behind its vbptr), the surface at kSurface with a fake COM object at +8
@@ -648,5 +649,6 @@ S3RE_TEST(UiImageDraws_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

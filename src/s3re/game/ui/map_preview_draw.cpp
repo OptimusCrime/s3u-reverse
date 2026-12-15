@@ -235,6 +235,7 @@ std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, std::u
         UnlockChecked(reinterpret_cast<Surface*>(static_cast<std::uintptr_t>(surface)), desc.lpSurface));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): `this` and the fields in the scene; the map file,
 // the chunk (128 KB) and the surface pixels in static buffers. Every
@@ -399,5 +400,6 @@ S3RE_TEST(MapPreviewDraw_ComparisonDetectsWrongImplementation) {
     Compare(probe2, &WrongBriefingDraw, Original_CBriefingDialog_Draw, true, 60);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -3,6 +3,39 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-12 (74): decisions, lobby game in the host
+
+- User decisions for the standalone exe (docs/standalone_plan.md
+  "Decisions"): lobby in the host, then stage 3; replace `_INMM.dll`
+  now; vtables mechanical first; data file in the user profile.
+- `check_multiplayer.py --lobby --standalone --against-original` (2
+  players, 1,500 ticks, Release): PASS, ours = original.
+- `s3re_image.dat` now in `%LOCALAPPDATA%\s3re\` (`S3RE_IMAGE_DATA`
+  overrides; an existing file next to the host still wins for
+  development builds); written under a temporary name and renamed.
+- Stage 3 step 1 ("calls"): `S3RE_CALL` / `S3RE_CALL_AS` (game/call.h;
+  the injected build still calls the address, so tests and emulator are
+  unchanged), preset `x86-direct`, `tools/call_lint.py` (in inventory
+  check; `--who`, `--left`), `--build x86-direct/Release` in the check
+  scripts. Round d1..d5 (ui 2,769 / net 2,177 / framework+sound 1,167 /
+  ai+graphics+logic 1,328 / libraries+simulation 1,283 sites), all
+  merged; each agent: both presets build, lint, filtered `--test`,
+  emulator `--changed` 0 mismatches (d5's emulator run caught a real
+  change: `rand() % 8` became unsigned through the replacement's return
+  type, fixed). After merging d5+d3+d2: direct build in the host REPLAY
+  OK and SAVE CHECK OK against the original; after all five, REPLAY OK
+  again. `standalone_deps.py --build x86-direct/Release`, game code,
+  original functions: 3,986 distinct / 45,761 uses (before the pilot,
+  injected build) -> 3,761 / 26,650 (much of the rest is test code inside
+  game files, counted as game, and the leftovers in the backlog).
+  Release-only test failures (34, also before the round) went to the
+  backlog.
+- `_INMM.dll` replaced in the host (src/host/cd_audio.cpp, stb_vorbis):
+  same MCI calls as GOG's DLL in a menu-started game, probe output
+  identical (`s3re_cdaudio_probe`). Found: the game reads MM_MCINOTIFY's
+  device id as its flags (wParam/lParam swapped in CCDAudio's window
+  procedure), so the id must be 257 like GOG's.
+
 ### 2026-12-11 (73): standalone exe, stages 1 and 2
 
 - Host C runtime by three parallel agents (iostream, heap/stdio/time/

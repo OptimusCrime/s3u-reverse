@@ -177,6 +177,7 @@ using CheckWinsockFn = void(__fastcall*)(void* self, void* edx);
 S3RE_HOOK(0x004116c0, CConsoleThread_CheckWinsock, CheckWinsockFn, Original_CConsoleThread_CheckWinsock,
           CConsoleThread_CheckWinsock);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the WinSock entry points (g_winsockEntryPoints) are replaced by
 // fakes that log their arguments and answer from the case's choices; the
@@ -329,5 +330,6 @@ S3RE_TEST(ConsoleCheckWinsock_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongCheck, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

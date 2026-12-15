@@ -171,6 +171,7 @@ std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(std::uint32_t s
     return RequestCreateSessionTcp(self, gameName, playerName, static_cast<std::uint8_t>(playerName & 0xff));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -250,5 +251,6 @@ S3RE_TEST(MenuSharedCreateTcp_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(CompareAll(probe, wrong, 500) > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

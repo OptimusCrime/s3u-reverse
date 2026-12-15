@@ -108,11 +108,11 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kReadControls = 0x00488ac0;     // CGameSetupDialog::ReadControls (ours)
 constexpr std::uintptr_t kIndexCheck = 0x00428ee0;       // watcom::PtrVector::IndexCheck (ours)
 constexpr std::uintptr_t kCompareText = 0x0040a0e0;      // std::string::compare(const char*) (ours)
-constexpr std::uintptr_t kCompareChars = 0x0040a140;     // std::string::compare(pos, n, s, count) (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kCompareChars = S3RE_CODE(0x0040a140, String_CompareChars);     // std::string::compare(pos, n, s, count) (ours)
 constexpr std::uintptr_t kConcatCstr = 0x00401c70;       // operator+(const string&, const char*) (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;     // operator+(const string&, const string&) (fastcall)
 constexpr std::uintptr_t kGetChecksum = 0x004a6a30;      // Dirk::CMapFile::GetChecksum (ours)
-constexpr std::uintptr_t kCheckMapChecksum = 0x0045dff0; // CheckMapChecksum (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kCheckMapChecksum = S3RE_CODE(0x0045dff0, CheckMapChecksum); // CheckMapChecksum (ours)
 constexpr std::uintptr_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed (fastcall)
 constexpr std::uintptr_t kStringFromText = 0x00401a10;   // std::string::string(const char*, n) (ours)
 
@@ -382,6 +382,7 @@ std::uint32_t __fastcall CGameSetupDialog_Validate(std::uintptr_t self, void*) {
     return ok ? 1u : 0u;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene with its flags, the two int vectors (scene blocks, lengths 0..3,
@@ -503,5 +504,6 @@ S3RE_TEST(GameSetupValidate_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongValidate, Original_CGameSetupDialog_Validate, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

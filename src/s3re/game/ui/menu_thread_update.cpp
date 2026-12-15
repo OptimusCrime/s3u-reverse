@@ -202,7 +202,7 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOf
 constexpr std::uintptr_t kStartMap = 0x00413c20;            // GameConfig::StartMap(out)
 constexpr std::uintptr_t kHasAmazons = 0x00413bd0;          // GameConfig::HasAmazons
 constexpr std::uintptr_t kClearStartMap = 0x00413d50;       // GameConfig::ClearStartMap
-constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::NewGame
+S3RE_CODE_CONSTANT std::uintptr_t kNewGame = S3RE_CODE(0x00431ab0, Hooked_GameSettings_NewGame);             // GameSettings::NewGame
 constexpr std::uintptr_t kExitMenus = 0x00496c90;           // Menus::CDrawThread::ExitMenus
 constexpr std::uintptr_t kPromptForCD = 0x00497040;         // Menus::CDrawThread::PromptForCD(out, cd, flag)
 constexpr std::uintptr_t kIsCDPresent = 0x00497020;         // Menus::CDrawThread::IsCDPresent
@@ -219,8 +219,8 @@ constexpr std::uintptr_t kSprintf = 0x0061f27e;             // the CRT's sprintf
 constexpr std::uintptr_t kStringSubstr = 0x004078a0;        // std::string::string_substr
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kWaitTime = 0x0040d0e0;            // App::WaitTime (fastcall, ECX = kind)
-constexpr std::uintptr_t kWaitFor = 0x00463100;             // Win32::CWin32WaitableBag::WaitFor(ms, throw)
-constexpr std::uintptr_t kHasQueuedMessages = 0x00417f50;   // CScreen::HasQueuedMessages
+S3RE_CODE_CONSTANT std::uintptr_t kWaitFor = S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor);             // Win32::CWin32WaitableBag::WaitFor(ms, throw)
+S3RE_CODE_CONSTANT std::uintptr_t kHasQueuedMessages = S3RE_CODE(0x00417f50, CScreen_HasQueuedMessages);   // CScreen::HasQueuedMessages
 constexpr std::uintptr_t kProcessQueuedMessage = 0x00417df0;  // CScreen::ProcessQueuedMessage
 constexpr std::uintptr_t kPopEvent = 0x00496c50;            // Menus::CDrawThread::PopEvent
 constexpr std::uintptr_t kConfigByte58 = 0x00412290;        // GameConfig::Byte58
@@ -576,6 +576,7 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
                     ScreenElement(self));  // (the element looked up again)
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (round c4, run since the testing round t2; game/ui/dialog_test_kit.h
 // on test/scene.h): the thread in the scene with its CScreen element (vbptr
@@ -813,5 +814,6 @@ S3RE_TEST(C4_MenuDrawThreadUpdate_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongUpdate, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

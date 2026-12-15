@@ -339,6 +339,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
         throw_info::kCOutOfMemory);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -573,5 +574,6 @@ S3RE_TEST(Win32Errors_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

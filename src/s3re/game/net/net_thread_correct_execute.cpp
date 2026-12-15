@@ -337,6 +337,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(std::uint32_t self, void*, 
     return eax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the scene kit (operator new / delete on its heap). The thread at
 // kThis; the dictionary iterator's members are stubs walking a planned list
@@ -509,5 +510,6 @@ S3RE_TEST(NetThreadCorrectExecuteTo_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongCorrect, 1000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

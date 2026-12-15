@@ -101,25 +101,25 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kLock = 0x00467290;                // CMenuSharedData::Lock (ours)
-constexpr std::uintptr_t kUnlock = 0x004672b0;              // CMenuSharedData::Unlock (ours)
-constexpr std::uintptr_t kIndexCheck = 0x004684c0;          // WCValOrderedVector<CConnectionShortcut>::IndexCheck
-constexpr std::uintptr_t kShortcutResize = 0x004685b0;      // WCValOrderedVector<CConnectionShortcut>::resize
-constexpr std::uintptr_t kErrorHook = 0x0059f200;           // the containers' error hook (`ret`)
-constexpr std::uintptr_t kGetServiceProvider = 0x005bac80;  // CConnectionShortcut::GetServiceProvider
+S3RE_CODE_CONSTANT std::uintptr_t kLock = S3RE_CODE(0x00467290, CMenuSharedData_Lock);                // CMenuSharedData::Lock (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kUnlock = S3RE_CODE(0x004672b0, CMenuSharedData_Unlock);              // CMenuSharedData::Unlock (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kIndexCheck = S3RE_CODE(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck);          // WCValOrderedVector<CConnectionShortcut>::IndexCheck
+S3RE_CODE_CONSTANT std::uintptr_t kShortcutResize = S3RE_CODE(0x004685b0, WCValOrderedVector_CConnectionShortcut_resize);      // WCValOrderedVector<CConnectionShortcut>::resize
+S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);           // the containers' error hook (`ret`)
+S3RE_CODE_CONSTANT std::uintptr_t kGetServiceProvider = S3RE_CODE(0x005bac80, DirectX_CConnectionShortcut_GetServiceProvider);  // CConnectionShortcut::GetServiceProvider
 constexpr std::uintptr_t kTcpShortcutConstruct = 0x005bacb0;  // CTCPConnectionShortcut(string)
-constexpr std::uintptr_t kShortcutAssign = 0x005ba9c0;      // CConnectionShortcut::operator=
-constexpr std::uintptr_t kShortcutDestroy = 0x005ba7b0;     // ~CConnectionShortcut
-constexpr std::uintptr_t kSessionDefault = 0x005bb040;      // CRunningSession() (NetSession::Init_5bb040)
-constexpr std::uintptr_t kSessionFromGuid = 0x005bb060;     // CRunningSession(const GUID*)
-constexpr std::uintptr_t kSessionDestroy = 0x0045f060;      // ~CRunningSession (DestroyStringMember50_45f060)
-constexpr std::uintptr_t kGroupClear = 0x005dadf0;          // LobbyClient::CGroup::Clear
-constexpr std::uintptr_t kGroupAddressText = 0x005db390;    // LobbyClient::CGroup::GetAddressText
-constexpr std::uintptr_t kGroupGuid = 0x005db4c0;           // LobbyClient::CGroup::GetBlock54
-constexpr std::uintptr_t kGroupAssign = 0x005db590;         // LobbyClient::CGroup::operator=
+S3RE_CODE_CONSTANT std::uintptr_t kShortcutAssign = S3RE_CODE(0x005ba9c0, DirectX_CConnectionShortcut_Assign);      // CConnectionShortcut::operator=
+S3RE_CODE_CONSTANT std::uintptr_t kShortcutDestroy = S3RE_CODE(0x005ba7b0, DirectX_CConnectionShortcut_Destroy);     // ~CConnectionShortcut
+S3RE_CODE_CONSTANT std::uintptr_t kSessionDefault = S3RE_CODE(0x005bb040, NetSession_Init_5bb040);      // CRunningSession() (NetSession::Init_5bb040)
+S3RE_CODE_CONSTANT std::uintptr_t kSessionFromGuid = S3RE_CODE(0x005bb060, DirectX_CRunningSession_Construct);     // CRunningSession(const GUID*)
+S3RE_CODE_CONSTANT std::uintptr_t kSessionDestroy = S3RE_CODE(0x0045f060, DestroyStringMember50_45f060);      // ~CRunningSession (DestroyStringMember50_45f060)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupClear = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);          // LobbyClient::CGroup::Clear
+S3RE_CODE_CONSTANT std::uintptr_t kGroupAddressText = S3RE_CODE(0x005db390, LobbyClient_CGroup_GetAddressText);    // LobbyClient::CGroup::GetAddressText
+S3RE_CODE_CONSTANT std::uintptr_t kGroupGuid = S3RE_CODE(0x005db4c0, LobbyClient_CGroup_GetBlock54);           // LobbyClient::CGroup::GetBlock54
+S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);         // LobbyClient::CGroup::operator=
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;     // Win32::ThrowWin32Error
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;      // std::string::_Tidy_free (ours)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~string (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);      // std::string::_Tidy_free (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // std::string::~string (ours)
 
 constexpr std::uint32_t kLinePulseEvent = 289;   // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined string copies
@@ -622,6 +622,7 @@ std::uint32_t __fastcall WrongRequestOpenConnectionSize(std::uintptr_t self, voi
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the shared data, its event, the connection shortcut
 // list, the argument strings and a lobby group in the scene; the string
@@ -901,5 +902,6 @@ S3RE_TEST(MenuSharedRequests_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(Compare(probe, which, wrong, 300) > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

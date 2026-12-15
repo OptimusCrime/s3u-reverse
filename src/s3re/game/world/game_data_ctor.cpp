@@ -246,6 +246,7 @@ CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
 
 S3RE_HOOK(0x004fc990, CGameData_Construct, GameDataConstructFn, Original_CGameData_Construct, CGameData_Construct);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: two full-size worlds with the same random bytes; the callees are
 // recording stubs (SetPromotionCost writes a random field of the player,
@@ -382,5 +383,6 @@ S3RE_TEST(CGameData_Construct_ComparisonDetectsWrongImplementation) {
     CompareConstruct(probe, &WrongConstruct, 1);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

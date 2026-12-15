@@ -98,6 +98,7 @@ String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, String* resu
 using ValueFn = String*(__fastcall*)(std::uintptr_t self, void* edx, String* result);
 S3RE_HOOK(0x00499e40, StringDictIter_Value, ValueFn, Original_StringDictIter_Value, StringDictIter_Value);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the iterator and the result in the scene, the
 // current link 0 or pointing past a random String (empty, shared, frozen
@@ -154,5 +155,6 @@ S3RE_TEST(StringDictIterValue_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongValue, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

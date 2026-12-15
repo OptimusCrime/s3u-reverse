@@ -44,6 +44,7 @@
 // original read its own frame below the theme names (ours: no theme
 // match); the unwinding (funcinfo 0x6381e3) is not mirrored.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/ui/lobby_kit.h"
@@ -108,43 +109,43 @@ const Dword kStringVectorVtable = vtables::kWCValOrderedVector_String;
 const Dword kStringVectorBareVtable = vtables::kWCVectorBase_String;
 
 // Callees.
-constexpr std::uint32_t kGroupVectorBase = 0x00457f20;
-constexpr std::uint32_t kMessageVectorBase = 0x00457fb0;
-constexpr std::uint32_t kStringVectorBase = 0x00457ea0;
-constexpr std::uint32_t kZeroThreeDwords = 0x005dc810;
-constexpr std::uint32_t kGetGroups = 0x005dd3d0;
-constexpr std::uint32_t kTakeChatMessages = 0x005dd4c0;
-constexpr std::uint32_t kGroupsResize = 0x0044e400;
-constexpr std::uint32_t kGroupsAssign = 0x0044e3c0;
-constexpr std::uint32_t kMessagesResize = 0x0044e4c0;
-constexpr std::uint32_t kMessagesAssign = 0x0044e480;
-constexpr std::uint32_t kGroupsBareDestroy = 0x0044d690;
-constexpr std::uint32_t kGroupsBareDestroy2 = 0x00458770;
-constexpr std::uint32_t kMessagesBareDestroy = 0x0044de40;
-constexpr std::uint32_t kMessagesBareDestroy2 = 0x0044dd10;
-constexpr std::uint32_t kStringsBareDestroy = 0x00414770;
-constexpr std::uint32_t kRefresh = 0x004524c0;   // Lobby_RefreshGroupFromVector(groups, group)
-constexpr std::uint32_t kIsSavegame = 0x004373c0;
-constexpr std::uint32_t kGetVectorD4 = 0x005db550;
-constexpr std::uint32_t kGetVectorB8 = 0x005db540;
-constexpr std::uint32_t kIdsResize = 0x00437fe0;
-constexpr std::uint32_t kIdsAssign = 0x00463ab0;
-constexpr std::uint32_t kIdsIndex = 0x00428ee0;
-constexpr std::uint32_t kDictFind = 0x0060bab0;
-constexpr std::uint32_t kDictInsert = 0x0060bbe0;
-constexpr std::uint32_t kGetTextMessage = 0x005dd6e0;
-constexpr std::uint32_t kKeyedText = 0x00458060;
-constexpr std::uint32_t kKeyedLines = 0x004582b0;
-constexpr std::uint32_t kStringsBareDestroyTemp = 0x0040a280;
-constexpr std::uint32_t kGroupSlot = 0x0044d600;
-constexpr std::uint32_t kGroupName = 0x005db130;
-constexpr std::uint32_t kCompareChars = 0x0040a0e0;
-constexpr std::uint32_t kSwitchGroup = 0x00452120;
-constexpr std::uint32_t kStringCopy = 0x00408cc0;
-constexpr std::uint32_t kLinesCopy = 0x00409c40;
-constexpr std::uint32_t kLinesDestroy = 0x00409d50;
-constexpr std::uint32_t kMessageSlot = 0x0044ddb0;
-constexpr std::uint32_t kChatLogInsertAt = 0x00458ad0;
+S3RE_CODE_CONSTANT std::uint32_t kGroupVectorBase = S3RE_CODE(0x00457f20, VectorConstructor_457f20);
+S3RE_CODE_CONSTANT std::uint32_t kMessageVectorBase = S3RE_CODE(0x00457fb0, VectorConstructor_457fb0);
+S3RE_CODE_CONSTANT std::uint32_t kStringVectorBase = S3RE_CODE(0x00457ea0, VectorConstructor_457ea0);
+S3RE_CODE_CONSTANT std::uint32_t kZeroThreeDwords = S3RE_CODE(0x005dc810, Lobby_ZeroThreeDwords_5dc810);
+S3RE_CODE_CONSTANT std::uint32_t kGetGroups = S3RE_CODE(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups);
+S3RE_CODE_CONSTANT std::uint32_t kTakeChatMessages = S3RE_CODE(0x005dd4c0, LobbyClient_CLobbyClient_TakeChatMessages);
+S3RE_CODE_CONSTANT std::uint32_t kGroupsResize = S3RE_CODE(0x0044e400, LobbyGroupVector_Resize);
+S3RE_CODE_CONSTANT std::uint32_t kGroupsAssign = S3RE_CODE(0x0044e3c0, LobbyGroupVector_Assign);
+S3RE_CODE_CONSTANT std::uint32_t kMessagesResize = S3RE_CODE(0x0044e4c0, LobbyChatMessageVector_Resize);
+S3RE_CODE_CONSTANT std::uint32_t kMessagesAssign = S3RE_CODE(0x0044e480, LobbyChatMessageVector_Assign);
+S3RE_CODE_CONSTANT std::uint32_t kGroupsBareDestroy = S3RE_CODE(0x0044d690, ElementVectorDestructor_44d690);
+S3RE_CODE_CONSTANT std::uint32_t kGroupsBareDestroy2 = S3RE_CODE(0x00458770, ElementVectorDestructor_458770);
+S3RE_CODE_CONSTANT std::uint32_t kMessagesBareDestroy = S3RE_CODE(0x0044de40, ElementVectorDestructor_44de40);
+S3RE_CODE_CONSTANT std::uint32_t kMessagesBareDestroy2 = S3RE_CODE(0x0044dd10, ElementVectorDestructor_44dd10);
+S3RE_CODE_CONSTANT std::uint32_t kStringsBareDestroy = S3RE_CODE(0x00414770, StringVectorDestructor_414770);
+S3RE_CODE_CONSTANT std::uint32_t kRefresh = S3RE_CODE(0x004524c0, Lobby_RefreshGroupFromVector);   // Lobby_RefreshGroupFromVector(groups, group)
+S3RE_CODE_CONSTANT std::uint32_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);
+S3RE_CODE_CONSTANT std::uint32_t kGetVectorD4 = S3RE_CODE(0x005db550, LobbyClient_CGroup_GetVectorD4);
+S3RE_CODE_CONSTANT std::uint32_t kGetVectorB8 = S3RE_CODE(0x005db540, LobbyClient_CGroup_GetVectorB8);
+S3RE_CODE_CONSTANT std::uint32_t kIdsResize = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);
+S3RE_CODE_CONSTANT std::uint32_t kIdsAssign = S3RE_CODE(0x00463ab0, DwordVector_Assign);
+S3RE_CODE_CONSTANT std::uint32_t kIdsIndex = S3RE_CODE(0x00428ee0, PtrVector_Index);
+S3RE_CODE_CONSTANT std::uint32_t kDictFind = S3RE_CODE(0x0060bab0, WCSkipNonTempBase_BaseFind);
+S3RE_CODE_CONSTANT std::uint32_t kDictInsert = S3RE_CODE(0x0060bbe0, WCSkipNonTempBase_BaseInsert);
+S3RE_CODE_CONSTANT std::uint32_t kGetTextMessage = S3RE_CODE(0x005dd6e0, LobbyClient_CLobbyClient_GetTextMessage);
+S3RE_CODE_CONSTANT std::uint32_t kKeyedText = S3RE_CODE(0x00458060, LobbyKeyedText_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kKeyedLines = S3RE_CODE(0x004582b0, KeyedStringVector_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kStringsBareDestroyTemp = S3RE_CODE(0x0040a280, StringVectorDestructor_40a280);
+S3RE_CODE_CONSTANT std::uint32_t kGroupSlot = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);
+S3RE_CODE_CONSTANT std::uint32_t kGroupName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);
+S3RE_CODE_CONSTANT std::uint32_t kCompareChars = S3RE_CODE(0x0040a0e0, String_CompareText);
+S3RE_CODE_CONSTANT std::uint32_t kSwitchGroup = S3RE_CODE(0x00452120, CLobbyManager_SwitchGroup);
+S3RE_CODE_CONSTANT std::uint32_t kStringCopy = S3RE_CODE(0x00408cc0, String_FromSubstrDefault);
+S3RE_CODE_CONSTANT std::uint32_t kLinesCopy = S3RE_CODE(0x00409c40, StringVector_CopyConstruct);
+S3RE_CODE_CONSTANT std::uint32_t kLinesDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);
+S3RE_CODE_CONSTANT std::uint32_t kMessageSlot = S3RE_CODE(0x0044ddb0, LobbyChatMessageVector_FixIndex);
+S3RE_CODE_CONSTANT std::uint32_t kChatLogInsertAt = S3RE_CODE(0x00458ad0, ChatMessageVector_InsertAt);
 }  // namespace up
 
 struct Vector {
@@ -446,6 +447,7 @@ std::uint32_t __fastcall CLobbyManager_Update(std::uintptr_t self, void*, Dword)
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h; r21-part4): the manager at scene offset 0, its bytes
 // random, then the fields the code reads: the client +4 (a scene address,
@@ -684,5 +686,6 @@ S3RE_TEST(LobbyManagerUpdate_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareUpdate(probe, &WrongUpdate, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

@@ -98,7 +98,7 @@ constexpr std::uintptr_t kWaitableConstruct = 0x0060bf50;  // Win32::CWaitable::
 constexpr std::uintptr_t kWin32WaitableDestroy = 0x0060bfe0;  // Win32::CWin32Waitable::~CWin32Waitable
 constexpr std::uintptr_t kEventConstruct = 0x0060c510;  // Win32::CEvent::CEvent
 constexpr std::uintptr_t kTimerStop = 0x0060d3e0;  // Win32::CTimer::Stop (called through its address)
-constexpr std::uintptr_t kTimeProc = 0x0060d640;   // the multimedia timer's callback (sets the event)
+S3RE_CODE_CONSTANT std::uintptr_t kTimeProc = S3RE_CODE(0x0060d640, Win32_CTimer_TimeProc);   // the multimedia timer's callback (sets the event)
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 
@@ -389,6 +389,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(void* self, void*, s
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -737,5 +738,6 @@ S3RE_TEST(Win32Timer_ComparisonDetectsWrongImplementation) {
                          &WrongProcess},
                         600) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -121,18 +121,18 @@ using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uintptr_t kElementConstruct = 0x00415610;    // CScreenElement::CScreenElement()
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;      // CScreenElement::~CScreenElement
+S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);      // CScreenElement::~CScreenElement
 constexpr std::uintptr_t kDialogConstruct = 0x00427850;     // CDialog::CDialog
-constexpr std::uintptr_t kDialogDestroy = 0x0042a0a0;       // CDialog::~CDialog
+S3RE_CODE_CONSTANT std::uintptr_t kDialogDestroy = S3RE_CODE(0x0042a0a0, CDialog_Destroy);       // CDialog::~CDialog
 constexpr std::uintptr_t kGuiImage = 0x005fac70;            // CGraphicsData::GuiImagePointer
 constexpr std::uintptr_t kScaleBy4 = 0x0044c450;            // Lobby_ScaleBy4
 constexpr std::uintptr_t kStaticTextConstruct = 0x0041c3e0;  // CStaticText::CStaticText (string)
-constexpr std::uintptr_t kStaticTextDestroy = 0x0041c580;   // ~CStaticText
+S3RE_CODE_CONSTANT std::uintptr_t kStaticTextDestroy = S3RE_CODE(0x0041c580, CStaticText_Destroy);   // ~CStaticText
 constexpr std::uintptr_t kLineHeight = 0x004168d0;          // Dialog::GetLineHeight
 constexpr std::uintptr_t kListViewConstruct = 0x00423540;   // CListView::CListView
-constexpr std::uintptr_t kListViewDestroy = 0x00441700;     // CListView's destructor
+S3RE_CODE_CONSTANT std::uintptr_t kListViewDestroy = S3RE_CODE(0x00441700, CompleteDestructor_441700);     // CListView's destructor
 constexpr std::uintptr_t kButtonConstruct = 0x0041a830;     // CButton::CButton (rect by value)
-constexpr std::uintptr_t kButtonDestroy = 0x00476ef0;       // CButton's destructor
+S3RE_CODE_CONSTANT std::uintptr_t kButtonDestroy = S3RE_CODE(0x00476ef0, CompleteDestructor_476ef0);       // CButton's destructor
 constexpr std::uintptr_t kSetFormat = 0x0041ca50;           // CStaticText::SetFormat
 constexpr std::uintptr_t kSetFontType = 0x0041ca60;         // CStaticText::SetFontType
 constexpr std::uintptr_t kSetTextId = 0x0041c9f0;           // CStaticText::SetTextId
@@ -146,8 +146,8 @@ constexpr std::uintptr_t kSetCellProgress = 0x00424d70;     // CListView::SetCel
 constexpr std::uintptr_t kGroupAddChild = 0x00416f10;       // CScreenGroup::AddChild
 constexpr std::uintptr_t kSetDefaultButton = 0x00427920;    // CDialog::SetDefaultButton
 constexpr std::uintptr_t kSetCancelButton = 0x00427930;     // CDialog::SetCancelButton
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;      // std::string::_Tidy(true)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);      // std::string::_Tidy(true)
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
@@ -176,7 +176,7 @@ constexpr LONG kScreenHeight = 600;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copies
 constexpr std::uint32_t kSlotShow = 6;
 
-constexpr UnwindEntry kObjectUnwind[] = {
+S3RE_CODE_CONSTANT UnwindEntry kObjectUnwind[] = {
     {-1, kElementDestroy, kElement, true},  // 0
     {0, kDialogDestroy, kDialogEnd, false},  // 1
 };
@@ -197,7 +197,7 @@ struct FrameUnwind {
 };
 
 // funcinfo 0x67a1c8.
-constexpr FrameUnwind kUnwindMap[] = {
+S3RE_CODE_CONSTANT FrameUnwind kUnwindMap[] = {
     {-1, kObject, kElementDestroy, kElement},  // 0 (with the base flag)
     {0, kObject, kDialogDestroy, kDialogEnd},  // 1
     {1, kText, kStringTidyFree, 0},            // 2
@@ -416,6 +416,7 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene, every callee a recording stub (the static text and the cells
@@ -573,5 +574,6 @@ S3RE_TEST(GameStatsDialogConstruct_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

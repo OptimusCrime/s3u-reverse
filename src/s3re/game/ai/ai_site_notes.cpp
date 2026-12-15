@@ -79,6 +79,7 @@ std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x,
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -157,5 +158,6 @@ S3RE_TEST(AiHasSiteNoteNear_ComparisonDetectsWrongImplementation) {
     CompareHasSiteNoteNear(quiet, &WrongHasSiteNoteNear, 3000);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

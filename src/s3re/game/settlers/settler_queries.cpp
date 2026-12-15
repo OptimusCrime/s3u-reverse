@@ -589,6 +589,7 @@ S3RE_HOOK(0x004de0a0, CGameData_FetchGoodsToTradeBuilding, FetchGoodsFn, Origina
 S3RE_HOOK(0x004db500, CGameData_SendNearestWorkerToBuilding, SendWorkerFn, Original_CGameData_SendNearestWorkerToBuilding,
           CGameData_SendNearestWorkerToBuilding);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1157,5 +1158,6 @@ S3RE_TEST(CGameData_SendNearestWorkerToBuilding_ComparisonDetectsWrongImplementa
     CompareSendWorker(probe, &WrongSendNearestWorkerToBuilding, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

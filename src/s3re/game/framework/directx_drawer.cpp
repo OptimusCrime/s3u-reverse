@@ -114,8 +114,8 @@ constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
 constexpr std::uintptr_t kListIterAdvance = 0x0060b5f0;
 constexpr std::uintptr_t kListNewLink = 0x00463b50;
 // Callbacks the drawer hands to DirectDraw.
-constexpr std::uintptr_t kEnumDevicesCallback = 0x005b7430;
-constexpr std::uintptr_t kEnumModesCallback = 0x005b7810;
+S3RE_CODE_CONSTANT std::uintptr_t kEnumDevicesCallback = S3RE_CODE(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
+S3RE_CODE_CONSTANT std::uintptr_t kEnumModesCallback = S3RE_CODE(0x005b7810, DirectX_CGameDrawer_EnumModesCallback);
 
 constexpr std::uint32_t kDisplayModeBytes = 0x6c;  // a DDSURFACEDESC
 

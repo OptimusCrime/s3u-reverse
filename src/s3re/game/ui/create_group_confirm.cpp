@@ -308,6 +308,7 @@ S3RE_HOOK(0x0043e510, CCreateGroupDialog_OnConfirm, FunctorFn, Original_CCreateG
 S3RE_HOOK(0x0043c670, CCreatePlayerDialog_OnConfirm, FunctorFn, Original_CCreatePlayerDialog_OnConfirm,
           CCreatePlayerDialog_OnConfirm);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in the scene (vbptr to a vbtable in the
 // scene), GetText a stub handing out a name of the scene (empty or not,
@@ -457,5 +458,6 @@ S3RE_TEST(CreateDialogConfirm_ComparisonDetectsWrongImplementation) {
     Compare(player, Original_CCreatePlayerDialog_OnConfirm, &WrongPlayerConfirm, "player", 300);
     S3RE_EXPECT(player.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

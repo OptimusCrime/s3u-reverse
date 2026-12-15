@@ -594,6 +594,7 @@ S3RE_HOOK(0x00428300, WCIsvSListBase_ListDelete, ListDeleteFn, Original_WCIsvSLi
           WCIsvSListBase_ListDelete);
 S3RE_HOOK(0x00421f50, CEditControl_Destroy, DestroyFn, Original_CEditControl_Destroy, CEditControl_Destroy);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1199,5 +1200,6 @@ S3RE_TEST(UiControlMembers_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

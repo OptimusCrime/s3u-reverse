@@ -277,6 +277,7 @@ using FindCDByValueFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, 
 S3RE_HOOK(0x004131b0, GameConfig_FindCDByValue, FindCDByValueFn, Original_GameConfig_FindCDByValue,
           GameConfig_FindCDByValue);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -461,5 +462,6 @@ S3RE_TEST(GameConfigFields_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -96,7 +96,7 @@ constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT, cdecl)
 constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;      // ostream::operator<<(const char*) (MSVCIRT)
 constexpr std::uintptr_t kStreamPut = 0x0061c4f0;          // ostream::put(char) (MSVCIRT)
 constexpr std::uintptr_t kApplyManipulator = 0x004063f0;   // ostream_ApplyManipulator
-constexpr std::uintptr_t kFlushManipulator = 0x00406410;   // flush(ostream&) (jumps to MSVCIRT's)
+S3RE_CODE_CONSTANT std::uintptr_t kFlushManipulator = S3RE_CODE(0x00406410, ostream_Flush);   // flush(ostream&) (jumps to MSVCIRT's)
 
 enum ExceptionKind : std::uint32_t {
     kKindException = 0,   // Win32::CException*

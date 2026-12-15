@@ -148,6 +148,7 @@ S3RE_HOOK(0x004ffa50, CGameData_RecountPlayerGoods, RecountFn, Original_CGameDat
 S3RE_HOOK(0x00505fd0, CGameData_PileNeighbourBuildingByteE, PileFn,
           Original_CGameData_PileNeighbourBuildingByteE, CGameData_PileNeighbourBuildingByteE);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -277,5 +278,6 @@ S3RE_TEST(CGameData_PileNeighbourBuildingByteE_MatchesOriginal) {
     CompareNeighbour(ctx, Original_CGameData_PileNeighbourBuildingByteE,
                      &CGameData_PileNeighbourBuildingByteE, 5000);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

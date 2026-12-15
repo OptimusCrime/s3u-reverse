@@ -106,6 +106,7 @@ void __fastcall CLogicThread_FinishGame(CLogicThread* self, void*) {
 S3RE_HOOK(0x0053e720, CLogicThread_FinishGame, FinishGameFn, Original_CLogicThread_FinishGame,
           CLogicThread_FinishGame);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the player info table (S3.EXE data) gets random ranks and fields
 // (the names are left alone and the table is restored afterwards), the
@@ -233,5 +234,6 @@ S3RE_TEST(CLogicThread_FinishGame_ComparisonDetectsWrongImplementation) {
     CompareFinishGame(probe, &WrongFinishGame, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

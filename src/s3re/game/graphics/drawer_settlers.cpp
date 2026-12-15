@@ -897,6 +897,7 @@ void __fastcall CDrawer_QueueSettler(CDrawer* self, void*, const DrawDataView* d
     QueueWalking(d);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random cells (all types, actions, steps, goods, flags, ships'
 // cargo), draw-data fields, settler groups and arguments; the animation
@@ -1200,5 +1201,6 @@ S3RE_TEST(CDrawer_QueueSettler_ComparisonDetectsWrongImplementation) {
     CompareQueueSettler(probe, &WrongQueueSettler, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

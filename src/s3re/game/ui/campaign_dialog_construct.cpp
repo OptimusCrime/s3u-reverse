@@ -126,17 +126,17 @@ using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uintptr_t kElementConstruct = 0x00415610;   // CScreenElement::CScreenElement()
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;     // CScreenElement::~CScreenElement
+S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);     // CScreenElement::~CScreenElement
 constexpr std::uintptr_t kDialogConstruct = 0x00427850;    // CDialog::CDialog
-constexpr std::uintptr_t kDialogDestroy = 0x0042a0a0;      // CDialog::~CDialog
+S3RE_CODE_CONSTANT std::uintptr_t kDialogDestroy = S3RE_CODE(0x0042a0a0, CDialog_Destroy);      // CDialog::~CDialog
 constexpr std::uintptr_t kGuiImage = 0x005fac70;           // CGraphicsData::GuiImagePointer
 constexpr std::uintptr_t kScaleBy4 = 0x0044c450;           // Lobby_ScaleBy4
 constexpr std::uintptr_t kTextViewConstruct = 0x00420510;  // CTextView::CTextView
-constexpr std::uintptr_t kTextViewDestroy = 0x004416e0;    // ~CTextView
-constexpr std::uintptr_t kFrameConstruct = 0x0041d960;     // CStaticFrame::CStaticFrame
-constexpr std::uintptr_t kFrameDestroy = 0x0041d9b0;       // ~CStaticFrame (a jump to ~CScreenElement)
+S3RE_CODE_CONSTANT std::uintptr_t kTextViewDestroy = S3RE_CODE(0x004416e0, CompleteDestructor_4416e0);    // ~CTextView
+S3RE_CODE_CONSTANT std::uintptr_t kFrameConstruct = S3RE_CODE(0x0041d960, CStaticFrame_Construct);     // CStaticFrame::CStaticFrame
+S3RE_CODE_CONSTANT std::uintptr_t kFrameDestroy = S3RE_CODE(0x0041d9b0, JmpThunk_41d9b0);       // ~CStaticFrame (a jump to ~CScreenElement)
 constexpr std::uintptr_t kButtonConstruct = 0x0041b640;    // CTextButton::CTextButton (text id)
-constexpr std::uintptr_t kButtonDestroy = 0x00439520;      // ~CTextButton
+S3RE_CODE_CONSTANT std::uintptr_t kButtonDestroy = S3RE_CODE(0x00439520, CompleteDestructor_439520);      // ~CTextButton
 constexpr std::uintptr_t kConfigDword28 = 0x004120a0;      // GameConfig::Dword28
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress
 constexpr std::uintptr_t kSetText = 0x00420890;            // CTextView::SetText
@@ -153,9 +153,9 @@ constexpr std::uintptr_t kPathString = 0x00412b00;         // GameConfig::PathSt
 constexpr std::uintptr_t kConcatChars2 = 0x00437480;       // string(left + chars) (__fastcall helper)
 constexpr std::uintptr_t kPlayBriefingAudio = 0x004977c0;  // Menus::PlayBriefingAudio (stdcall)
 constexpr std::uintptr_t kSetCampaignId = 0x00413f20;      // GameConfig::SetCampaignId
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;      // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;     // std::string::_Tidy(true)
-constexpr std::uint32_t kOnStartMission = 0x00479a30;      // CCampaignDialog::OnStartMission (functor target)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy(true)
+S3RE_CODE_CONSTANT std::uint32_t kOnStartMission = S3RE_CODE(0x00479a30, CampaignDialog_OnStartMission);      // CCampaignDialog::OnStartMission (functor target)
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
@@ -204,7 +204,7 @@ struct FrameUnwind {
     std::size_t offset;
 };
 
-constexpr FrameUnwind kUnwindMap[] = {
+S3RE_CODE_CONSTANT FrameUnwind kUnwindMap[] = {
     {-1, kObject, kElementDestroy, kElement},       // 0 (with the base flag)
     {0, kObject, kDialogDestroy, kDialogEnd},       // 1
     {1, kObject, kTextViewDestroy, kBriefingView},  // 2
@@ -556,6 +556,7 @@ std::uintptr_t __fastcall CCampaignDialog_Construct(std::uintptr_t self, void*, 
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene, every callee a recording stub (the strings passed by contents;
@@ -716,5 +717,6 @@ S3RE_TEST(CampaignDialogConstruct_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

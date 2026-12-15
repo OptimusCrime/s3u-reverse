@@ -227,6 +227,7 @@ using CheckSerialNumberFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void
 S3RE_HOOK(0x00476920, MainMenu_CheckSerialNumber, CheckSerialNumberFn, Original_MainMenu_CheckSerialNumber,
           MainMenu_CheckSerialNumber);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the menu in the scene. Recording stubs: the
 // configured serial number (a random text, empty in a quarter of the runs,
@@ -349,5 +350,6 @@ S3RE_TEST(MainMenuSerial_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongCheckSerialNumber, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

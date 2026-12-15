@@ -5,6 +5,7 @@
 
 #include "pristine_code.h"
 
+#include "host/our_data.h"
 #include "log.h"
 
 #include <windows.h>
@@ -38,6 +39,7 @@ bool ReadStoredChecksum() {
         S3RE_LOG("pristine code: S3RE_HOST_CODE_CHECKSUM '%s' not understood", text);
         return false;
     }
+    g_storedStart += static_cast<std::uint32_t>(host::ImageBase()) - 0x00400000;  // raw-ok: S3.EXE's base
     g_storedChecksum = checksum;
     return true;
 }
@@ -63,7 +65,7 @@ void SnapshotGameCode() {
     }
     // S3.EXE's image (in s3re_host.exe the host's copy, still with the
     // original code: the host fills it with int 3 after this snapshot).
-    const auto* base = reinterpret_cast<const std::uint8_t*>(0x00400000);
+    const auto* base = reinterpret_cast<const std::uint8_t*>(host::ImageBase());
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
     const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(base + dos->e_lfanew);
     const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(nt);

@@ -284,6 +284,7 @@ std::uint32_t __fastcall Win32_CFileNotFound_Destroy(void* self, void* /*edx*/) 
     return 0;  // callers ignore EAX
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -506,5 +507,6 @@ S3RE_TEST(Win32Describe_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

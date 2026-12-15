@@ -139,7 +139,7 @@ constexpr std::uintptr_t kCreateEx = 0x0060ff00;
 constexpr std::uintptr_t kWindowWindowProc = 0x00610020;     // CWindow::WindowProc
 constexpr std::uintptr_t kMainWindowWindowProc = 0x006100e0;  // CMainWindow::WindowProc
 constexpr std::uintptr_t kDirectXWindowProc = 0x005b9020;     // CDirectXMainWindow::WindowProc
-constexpr std::uintptr_t kStaticWindowProc = 0x00610040;
+S3RE_CODE_CONSTANT std::uintptr_t kStaticWindowProc = S3RE_CODE(0x00610040, Win32_CWindow_StaticWindowProc);
 constexpr std::uintptr_t kGetApplication = 0x005b8c00;  // DirectX::GetApplication
 
 // Window vtable slots.
@@ -429,6 +429,7 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_Destructor(void* self, void* /*
     return S3RE_CALL_AS(kWindowDestroy, Win32_CWindow_Destructor, ThisFn)(self, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -850,5 +851,6 @@ S3RE_TEST(Win32Windows_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

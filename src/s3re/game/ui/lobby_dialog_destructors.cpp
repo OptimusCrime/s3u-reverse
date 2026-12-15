@@ -78,27 +78,27 @@ std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args)
 }
 
 namespace callee {
-constexpr std::uint32_t kScreenGroupDestroy = 0x00416da0;  // CScreenGroup::~CScreenGroup
-constexpr std::uint32_t kControlDestroy = 0x004180a0;      // CControl::~CControl
-constexpr std::uint32_t kButtonDestroy = 0x0041a900;       // CButton::~CButton
-constexpr std::uint32_t kElementDestroy = 0x004156b0;      // CScreenElement::~CScreenElement
-constexpr std::uint32_t kEditDestroy = 0x004286d0;         // the edit control's part (1)
-constexpr std::uint32_t kStringDestroy = 0x00401b60;       // std::string::~string
-constexpr std::uint32_t kStringErase = 0x00407b10;         // std::string::erase(pos, n)
-constexpr std::uint32_t kStringTidy = 0x00402170;          // std::string::_Tidy(built)
-constexpr std::uint32_t kStringSplit = 0x004020a0;         // std::string::_Split
-constexpr std::uint32_t kStringGrow = 0x00401f80;          // std::string::_Grow(n, trim)
-constexpr std::uint32_t kStringEos = 0x00401f60;           // std::string::_Eos(n)
+S3RE_CODE_CONSTANT std::uint32_t kScreenGroupDestroy = S3RE_CODE(0x00416da0, CScreenGroup_Destroy);  // CScreenGroup::~CScreenGroup
+S3RE_CODE_CONSTANT std::uint32_t kControlDestroy = S3RE_CODE(0x004180a0, CControl_Destroy);      // CControl::~CControl
+S3RE_CODE_CONSTANT std::uint32_t kButtonDestroy = S3RE_CODE(0x0041a900, CButton_Destroy);       // CButton::~CButton
+S3RE_CODE_CONSTANT std::uint32_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);      // CScreenElement::~CScreenElement
+S3RE_CODE_CONSTANT std::uint32_t kEditDestroy = S3RE_CODE(0x004286d0, WString_Tidy);         // the edit control's part (1)
+S3RE_CODE_CONSTANT std::uint32_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // std::string::~string
+S3RE_CODE_CONSTANT std::uint32_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);         // std::string::erase(pos, n)
+S3RE_CODE_CONSTANT std::uint32_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);          // std::string::_Tidy(built)
+S3RE_CODE_CONSTANT std::uint32_t kStringSplit = S3RE_CODE(0x004020a0, String_Split);         // std::string::_Split
+S3RE_CODE_CONSTANT std::uint32_t kStringGrow = S3RE_CODE(0x00401f80, String_Grow);          // std::string::_Grow(n, trim)
+S3RE_CODE_CONSTANT std::uint32_t kStringEos = S3RE_CODE(0x00401f60, String_Eos);           // std::string::_Eos(n)
 constexpr std::uint32_t kMemmove = 0x0061e860;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
-constexpr std::uint32_t kStringVectorDestroy = 0x00414770;  // WCVectorBase<String> part
-constexpr std::uint32_t kStringVectorDestroy2 = 0x0040a280;  // WCValOrderedVector<String>
-constexpr std::uint32_t kSkipListDestroyVector = 0x00457cb0;  // WCValSkipListDict<uint, vector>
-constexpr std::uint32_t kSkipListDestroyString = 0x00457bb0;  // WCValSkipListDict<uint, String>
-constexpr std::uint32_t kUIntVectorDestroy = 0x00458590;
-constexpr std::uint32_t kChatVectorDestroy = 0x0044dd10;
-constexpr std::uint32_t kGroupVectorDestroy = 0x00458770;
-constexpr std::uint32_t kGroupDestroy = 0x005dac50;        // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uint32_t kStringVectorDestroy = S3RE_CODE(0x00414770, StringVectorDestructor_414770);  // WCVectorBase<String> part
+S3RE_CODE_CONSTANT std::uint32_t kStringVectorDestroy2 = S3RE_CODE(0x0040a280, StringVectorDestructor_40a280);  // WCValOrderedVector<String>
+S3RE_CODE_CONSTANT std::uint32_t kSkipListDestroyVector = S3RE_CODE(0x00457cb0, SkipListDestructor_457cb0);  // WCValSkipListDict<uint, vector>
+S3RE_CODE_CONSTANT std::uint32_t kSkipListDestroyString = S3RE_CODE(0x00457bb0, SkipListDestructor_457bb0);  // WCValSkipListDict<uint, String>
+S3RE_CODE_CONSTANT std::uint32_t kUIntVectorDestroy = S3RE_CODE(0x00458590, WCUIntVector_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kChatVectorDestroy = S3RE_CODE(0x0044dd10, ElementVectorDestructor_44dd10);
+S3RE_CODE_CONSTANT std::uint32_t kGroupVectorDestroy = S3RE_CODE(0x00458770, ElementVectorDestructor_458770);
+S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);        // LobbyClient::CGroup::~CGroup
 }  // namespace callee
 
 // MSVC 6 std::string fields.
@@ -389,6 +389,7 @@ S3RE_HOOK(0x0044f780, CLogonStatusDialog_Destroy, DestroyFn, Original_CLogonStat
 S3RE_HOOK(0x0043d090, CDownloadDialog_Destroy, DestroyFn, Original_CDownloadDialog_Destroy, CDownloadDialog_Destroy);
 S3RE_HOOK(0x00450c10, CLobbyManager_Destroy, DestroyFn, Original_CLobbyManager_Destroy, CLobbyManager_Destroy);
 
+#if S3RE_WITH_TESTS
 // ---- tests
 //
 // The member test kit (member_test_kit.h): every callee is a recording
@@ -569,5 +570,6 @@ S3RE_TEST(LobbyDialogDestructors_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

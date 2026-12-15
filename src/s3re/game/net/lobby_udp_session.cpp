@@ -499,6 +499,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Wait(void* self, void* /*edx*/, std::
     return upper;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the WinSock entry points (g_winsockEntryPoints) replaced by fakes
 // that log their calls (arguments by value, buffers by contents) and return
@@ -937,5 +938,6 @@ S3RE_TEST(LobbyUDPSession_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(CompareSessions(probe, wrong, 400) > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

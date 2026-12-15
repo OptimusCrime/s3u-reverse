@@ -24,7 +24,9 @@ own, up to a NUL, make 4 or more characters: "...@@@@" reads as
 inside data that holds no pointers: a global whose type in
 re/globals.csv is a char, integer, float or byte array (the embedded
 ProtectCD image, the CRT's tables...), or a text (texts.h, wide texts
-included).
+included); but such an array whose every word points at a function or a
+string is a pointer table (the sprite blitters' span tables g_shadeSpans
+and g_maskedSpans, the CRT's day and month names g_crtLcTimeC).
 
 Words whose value points into the middle of a function (the exception
 tables' funclets and catch blocks: dead now, no original function runs)
@@ -115,7 +117,14 @@ def read_csv(name):
         return list(csv.DictReader(f))
 
 
-def pointer_free_ranges(image):
+def is_pointer_table(image, functions, address, size):
+    """Whether every word of the array points at a function or a string."""
+    def points(value):
+        return value in functions or (image.is_string(value) and image.bytes[value - image.base - 1] == 0)
+    return size >= 4 and size % 4 == 0 and all(points(image.word(a)) for a in range(address, address + size, 4))
+
+
+def pointer_free_ranges(image, functions):
     """[(begin, end)] of data that holds no pointers."""
     ranges = []
     for row in read_csv("globals.csv"):
@@ -133,7 +142,8 @@ def pointer_free_ranges(image):
             size = BASE_SIZES[m.group(1)]
             for d in dims:
                 size *= int(d, 0)
-            ranges.append((address, address + size))
+            if not is_pointer_table(image, functions, address, size):
+                ranges.append((address, address + size))
     with open(os.path.join(ROOT, "src", "s3re", "game", "texts.h"), encoding="utf-8") as f:
         for m in re.finditer(r"GameText (k\w+)\{(0x[0-9a-fA-F]+)\}", f.read()):
             address = int(m.group(2), 16)
@@ -227,7 +237,7 @@ def classify():
     functions = {int(r["address"], 16) for r in read_csv("functions.csv")}
     globals_ = {int(r["address"], 16) for r in read_csv("globals.csv")}
     known, fields = compiler_structures(image)
-    free = pointer_free_ranges(image)
+    free = pointer_free_ranges(image, functions)
     free_starts = [r[0] for r in free]
     import bisect
 

@@ -163,6 +163,7 @@ void __fastcall CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a thread image (random bytes) at the start of a buffer per side,
 // its objects (events, timer, lobby, draw data, computer players) in the
@@ -352,5 +353,6 @@ S3RE_TEST(CLogicThread_Calls_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -66,16 +66,16 @@ constexpr std::uint32_t kAnyLanguage = 0xffffffffu;
 constexpr std::uint32_t kPasswordBoxKind = 7;
 constexpr std::uint32_t kStateGroup = 3;
 
-constexpr std::uint32_t kIndexCheck = 0x0044d600;     // WCValOrderedVector<CGroup>::base_index_check
-constexpr std::uint32_t kGetFlag80 = 0x005db520;      // LobbyClient::CGroup::GetFlag80
-constexpr std::uint32_t kGetDword2c = 0x0049d8f0;     // GetMemberDword2C
-constexpr std::uint32_t kTextAddress = 0x005faaa0;    // CGraphicsData::TextAddress
-constexpr std::uint32_t kShowMessageBox = 0x00496d50;   // Menus::CDrawThread::ShowMessageBox
-constexpr std::uint32_t kShowMessageBox3 = 0x00496f20;  // Menus::CDrawThread::ShowMessageBox3
-constexpr std::uint32_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock
-constexpr std::uint32_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock
-constexpr std::uint32_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
-constexpr std::uint32_t kChangeState = 0x004520e0;    // CLobbyManager::ChangeState
+S3RE_CODE_CONSTANT std::uint32_t kIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);     // WCValOrderedVector<CGroup>::base_index_check
+S3RE_CODE_CONSTANT std::uint32_t kGetFlag80 = S3RE_CODE(0x005db520, LobbyClient_CGroup_GetFlag80);      // LobbyClient::CGroup::GetFlag80
+S3RE_CODE_CONSTANT std::uint32_t kGetDword2c = S3RE_CODE(0x0049d8f0, GetMemberDword2C);     // GetMemberDword2C
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);    // CGraphicsData::TextAddress
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uint32_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);    // CLobbyManager::ChangeState
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::size_t kLockBytes = 0x10;
@@ -196,6 +196,7 @@ using JoinGroupAtFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx,
 S3RE_HOOK(0x00442c90, LobbyDialog_JoinGroupAt, JoinGroupAtFn, Original_LobbyDialog_JoinGroupAt,
           LobbyDialog_JoinGroupAt);
 
+#if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
@@ -344,5 +345,6 @@ S3RE_TEST(LobbyJoinGroupAt_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareJoinGroupAt(probe, &WrongJoinGroupAt, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

@@ -218,6 +218,7 @@ S3RE_HOOK(0x00462e60, OrderedFind_462e60, SortedFindFn, Original_OrderedFind_462
 S3RE_HOOK(0x005de970, OrderedFind_5de970, SortedFindFn, Original_OrderedFind_5de970, OrderedFind_5de970);
 S3RE_HOOK(0x00499da0, OrderedFind_499da0, SortedFindFn, Original_OrderedFind_499da0, OrderedFind_499da0);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a vector of 0..8 elements whose first dword is a small key (sorted,
 // with repeats), a fake vtable whose comparisons compare those keys (and
@@ -354,5 +355,6 @@ S3RE_TEST(WatcomSortedFind_ComparisonDetectsWrongImplementation) {
     CompareFind(probe, {&Original_SortedFind_44d850, &WrongFind, 0x44d850, 0x10}, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

@@ -95,21 +95,21 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, Slot, CallAt, InlineIndex, the vector offsets
 using msvc6::String;
 
-constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // WCValVector<String>::resize (ours)
-constexpr std::uintptr_t kStringVectorCopy = 0x0040a380;    // WCBareVectorBase<String>::base_copy (ours)
-constexpr std::uintptr_t kStringVectorRemoveAt = 0x00429750;  // WCValOrderedVector<String>::removeAt (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);  // WCValVector<String>::resize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorCopy = S3RE_CODE(0x0040a380, StringVector_BaseCopy);    // WCBareVectorBase<String>::base_copy (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorRemoveAt = S3RE_CODE(0x00429750, StringVector_RemoveAt);  // WCValOrderedVector<String>::removeAt (ours)
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt (ours)
 constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;    // std::string::assign(x, pos, n) (ours)
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;         // std::string::~string (ours)
-constexpr std::uintptr_t kScrollBarSetRange = 0x0041e380;     // CVScrollBar::SetRange (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kScrollBarSetRange = S3RE_CODE(0x0041e380, CVScrollBar_SetRange);     // CVScrollBar::SetRange (ours)
 constexpr std::uintptr_t kListBoxUpdateLayout = 0x0041f550;   // CListBox::UpdateLayout (ours)
-constexpr std::uintptr_t kListBoxScrollTo = 0x00420d60;       // CTextView::ScrollTo (ours), folded with the list box's
+S3RE_CODE_CONSTANT std::uintptr_t kListBoxScrollTo = S3RE_CODE(0x00420d60, CTextView_ScrollTo);       // CTextView::ScrollTo (ours), folded with the list box's
 constexpr std::uintptr_t kListBoxSetSelection = 0x0041f3b0;   // CListBox::SetSelection (ours)
 constexpr std::uintptr_t kListBoxGetSelection = 0x0041f3a0;   // CListBox::GetSelection (ours)
 constexpr std::uintptr_t kListBoxGetItems = 0x0041f240;       // CListBox::GetItems (ours)
-constexpr std::uintptr_t kListBoxSetItems = 0x0041f0f0;       // CListBox::SetItems (ours, below)
-constexpr std::uintptr_t kEditSetText = 0x00418b40;           // CEditControl::SetText (ours)
-constexpr std::uintptr_t kGetLineHeight = 0x004168d0;         // Dialog::GetLineHeight (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kListBoxSetItems = S3RE_CODE(0x0041f0f0, CListBox_SetItems);       // CListBox::SetItems (ours, below)
+S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);           // CEditControl::SetText (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGetLineHeight = S3RE_CODE(0x004168d0, Dialog_GetLineHeight);         // Dialog::GetLineHeight (ours)
 constexpr std::uintptr_t kStaticTextSetText = 0x0041c810;     // CStaticText::SetText (ours; string by value)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;               // the CRT's sprintf
 
@@ -342,6 +342,7 @@ S3RE_HOOK(0x00422120, CDropdown_SetSelection, Set1Fn, Original_CDropdown_SetSele
 S3RE_HOOK(0x004221d0, CDropdown_SetItems, SetItemsFn, Original_CDropdown_SetItems, CDropdown_SetItems);
 S3RE_HOOK(0x00423160, CProgressBar_SetProgress, Set2Fn, Original_CProgressBar_SetProgress, CProgressBar_SetProgress);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): `this` at kThis; the list box's items
 // vector (or the dropdown's argument vector at kItems) with the fake vtable,
@@ -589,5 +590,6 @@ S3RE_TEST(UiListItems_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

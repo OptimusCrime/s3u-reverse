@@ -94,6 +94,7 @@ std::uint32_t __fastcall Record8Vector_FixIndex(VectorBase* self, void*, std::ui
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -162,5 +163,6 @@ S3RE_TEST(Record8Vector_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongFixIndex, 4000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

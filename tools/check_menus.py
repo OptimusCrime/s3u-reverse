@@ -120,6 +120,8 @@ def command(launcher, name, mode, args, screen_dir):
     cmd = [launcher, "--windowed", "--window-pos", "0,0", "--window-title", f"s3re menu check {name} {mode}"]
     if mode == "original":
         cmd.append("--original")
+    elif args.host:
+        cmd.append("--host")
     cmd += extra
     if name == "load-save":
         cmd += ["--menu-save", args.save]
@@ -153,6 +155,9 @@ def command(launcher, name, mode, args, screen_dir):
 
 
 def run(launcher, bin_dir, work, name, mode, label, args):
+    if mode == "original":
+        # The direct build can't run the original: the normal build does.
+        launcher, bin_dir = build_dirs.launchers(args.build)[1]
     screen_dir = None
     if args.screen_dump:
         screen_dir = os.path.join(work, f"{name}-{label}-screens")
@@ -249,6 +254,8 @@ def main():
     parser.add_argument("--original-twice", action="store_true")
     parser.add_argument("--screen-dump", action="store_true", help="also write the screens as BMP files")
     parser.add_argument("--build", default="Debug")
+    parser.add_argument("--host", action="store_true",
+                        help="our runs in s3re_host.exe (s3re_launcher --host); no coverage log")
     parser.add_argument("--dump-tick", help="--dump-tick N[,N...] for the game runs; the world dumps go to "
                                             "<script>-<label>-world-<tick>.bin next to the logs "
                                             "(compare with tools/diff_world_dumps.py)")
@@ -274,7 +281,7 @@ def main():
         for name in names:
             ok, runs = check(launcher, bin_dir, work, name, args)
             results[name] = ok
-            if ok and not args.only and not args.original_twice and not args.no_coverage_log:
+            if ok and not args.only and not args.original_twice and not args.host and not args.no_coverage_log:
                 out_dir = os.path.join(ROOT, "build", "coverage-logs")
                 os.makedirs(out_dir, exist_ok=True)
                 out = os.path.join(out_dir, f"menu-{name}.log")

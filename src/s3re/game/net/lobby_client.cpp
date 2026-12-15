@@ -423,6 +423,7 @@ std::uint32_t __stdcall Lobby_CallCompare_5ddb60(D a, D b) {
            0xFF;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -669,5 +670,6 @@ S3RE_TEST(LobbyClientForwarders_ComparisonDetectsWrongImplementation) {
 }
 
 #undef S3RE_FORWARDER
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

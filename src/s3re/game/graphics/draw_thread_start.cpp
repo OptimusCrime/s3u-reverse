@@ -62,8 +62,8 @@ std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // framework/win3
 
 namespace {
 
-constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;      // DirectX::CGameThread::OnStart (ours)
-constexpr std::uintptr_t kGameDrawThreadOnStart = 0x005b65d0;  // DirectX::CGameDrawThread::OnStart (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGameThreadOnStart = S3RE_CODE(0x005b6160, DirectX_CGameThread_OnStart);      // DirectX::CGameThread::OnStart (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGameDrawThreadOnStart = S3RE_CODE(0x005b65d0, DirectX_CGameDrawThread_OnStart);  // DirectX::CGameDrawThread::OnStart (ours)
 constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;      // Win32::CMessagedThread::PostThreadMessage (ours)
 constexpr std::uintptr_t kSignalFrameDone = 0x0042c810;        // CDrawThread::SignalFrameDone (ours)
 constexpr std::uintptr_t kExceptionCode = 0x00613900;          // GetMemberDword18 (the folded getter, ours)
@@ -223,6 +223,7 @@ void __fastcall CDrawThread_OnStart(void* self, void* /*edx*/) {
 
 S3RE_HOOK(0x0042c390, CDrawThread_OnStart, OnStartFn, Original_CDrawThread_OnStart, CDrawThread_OnStart);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a thread image (random bytes, +0x68 either way), the callees as
 // recording stubs (the code getter 0x613900 runs); one of them (by the
@@ -424,5 +425,6 @@ S3RE_TEST(CDrawThread_OnStart_ComparisonDetectsWrongImplementation) {
     Compare(order, &WrongOnStartLogFirst, 400);
     S3RE_EXPECT(order.failures() > 0);  // only the order of the log and the unwinding differs
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

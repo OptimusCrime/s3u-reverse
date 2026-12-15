@@ -150,6 +150,7 @@ std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, vo
     return 1;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -247,5 +248,6 @@ S3RE_TEST(LobbyChatVectorInsert_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareAll(probe, &WrongMove, 3000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

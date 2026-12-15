@@ -98,6 +98,7 @@ void __fastcall CGameData_BuildOffsetTable(CGameData* world, void*) {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random worlds up to past the table; the whole range compared.
 // ---------------------------------------------------------------------------
@@ -135,5 +136,6 @@ S3RE_TEST(CGameData_BuildOffsetTable_ComparisonDetectsWrongImplementation) {
     CompareBuildOffsetTable(probe, &WrongBuildOffsetTable, 1);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

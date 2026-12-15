@@ -95,6 +95,7 @@ std::uint32_t __cdecl png_free(const void* a, void* b) {
     return S3RE_CALL_AS(kCrtFree, msvc6::HostCrt_Free, std::uint32_t(__cdecl*)(void*))(b);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -169,5 +170,6 @@ S3RE_TEST(MiscHelpers_ComparisonDetectsWrongImplementation) {
     CompareMisc(probe, {&GameSettings_GameGuid, &Watcom_CopyByte, &WrongEqual, &png_free}, 5000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

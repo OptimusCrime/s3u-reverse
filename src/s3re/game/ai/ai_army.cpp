@@ -185,6 +185,7 @@ std::uint32_t __fastcall AI_Army_PruneHunters(AiGroupOrders* self, void* /*edx*/
     return hunters.end;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -406,5 +407,6 @@ S3RE_TEST(AiArmyReset_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

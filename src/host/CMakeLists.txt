@@ -11,6 +11,9 @@ add_executable(s3re_host host_main.cpp cd_audio.cpp cd_audio.h)
 # winmm: the seven _INMM.dll imports that are plain winmm, and waveOut for
 # the CD music (cd_audio.cpp, decoded by stb_vorbis).
 target_link_libraries(s3re_host PRIVATE bcrypt winmm stb_vorbis)
+if(S3RE_DIRECT_CALLS)
+    target_compile_definitions(s3re_host PRIVATE S3RE_DIRECT_CALLS=1)
+endif()
 target_compile_definitions(s3re_host PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
     S3RE_DEFAULT_GAME_DIR=L"${S3RE_GAME_DIR}")
 target_include_directories(s3re_host PRIVATE ${CMAKE_SOURCE_DIR}/src)

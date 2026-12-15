@@ -9,6 +9,7 @@
 // Caller: Dirk::CPlayer::RequestParty 0x49f5a0 (stamps a party request,
 // so the host can handle the requests in order).
 
+#include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
@@ -25,8 +26,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kSetupCopyConstruct = 0x0049eaf0;  // DirkPlayer(const&) (verified)
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;       // ~DirkPlayer (verified)
+S3RE_CODE_CONSTANT std::uintptr_t kSetupCopyConstruct = S3RE_CODE(0x0049eaf0, DirkPlayer_CopyConstruct);  // DirkPlayer(const&) (verified)
+S3RE_CODE_CONSTANT std::uintptr_t kSetupDestruct = S3RE_CODE(0x0049ec80, DirkPlayer_Destruct);       // ~DirkPlayer (verified)
 
 std::int32_t StampAt(GameSettings* self, std::uint32_t index) {
     const auto* setup = reinterpret_cast<const DirkPlayer*>(
@@ -55,6 +56,7 @@ std::uint32_t __fastcall GameSettings_NextRequestStamp(GameSettings* self, void*
     return static_cast<std::uint32_t>(newest + 1);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: settings with 0..6 player setups (random records, stamps small,
 // negative or large), the original and ours on the same settings; compared:
@@ -130,5 +132,6 @@ S3RE_TEST(GameSettingsRequestStamp_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareStamps(probe, &WrongNextRequestStamp, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

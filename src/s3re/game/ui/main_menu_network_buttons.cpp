@@ -295,6 +295,7 @@ S3RE_HOOK(0x00475e70, MainMenu_OnLanButton, OnButtonFn, Original_MainMenu_OnLanB
 S3RE_HOOK(0x004760b0, MainMenu_OnInternetButton, OnButtonFn, Original_MainMenu_OnInternetButton,
           MainMenu_OnInternetButton);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the menu in the scene with its vbptr (to a table in
 // the scene); the sender random. Recording stubs: HasDirectPlay, Byte39 and
@@ -408,5 +409,6 @@ S3RE_TEST(MainMenuNetwork_ComparisonDetectsWrongImplementation) {
     Compare(internet, "MainMenu_OnInternetButton", Original_MainMenu_OnInternetButton, &WrongOnInternetButton, 300);
     S3RE_EXPECT(internet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

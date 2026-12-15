@@ -306,6 +306,7 @@ void __cdecl Lobby_ThrowDataErrorFormatted(const String* text, const String* fil
                       throw_info::kCDataError);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -605,5 +606,6 @@ S3RE_TEST(Win32Exceptions_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

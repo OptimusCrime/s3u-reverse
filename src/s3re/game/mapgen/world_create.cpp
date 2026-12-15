@@ -1112,6 +1112,7 @@ std::uint32_t __fastcall CGameData_GenerateRandomMap(CGameData* world, void*, st
 
 S3RE_HOOK(0x005166d0, CGameData_GenerateRandomMap, GenerateRandomMapFn, Original_CGameData_GenerateRandomMap, CGameData_GenerateRandomMap);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1251,5 +1252,6 @@ S3RE_TEST(CGameData_GenerateRandomMap_ComparisonDetectsWrongImplementation) {
     CompareGenerateRandomMap(probeLog, &WrongGenerateRandomMapLog, kRealCases + 5, 1, true);
     S3RE_EXPECT(probeLog.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

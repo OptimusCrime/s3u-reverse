@@ -257,6 +257,7 @@ std::uint32_t __fastcall MenuCNetThread_SelectSession(std::uint32_t self, void*,
     return S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, Member1)(Word(&name), nullptr, 1);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -392,5 +393,6 @@ S3RE_TEST(MenuNetThreadRequests_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(CompareAll(probe, wrong, 3000) > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

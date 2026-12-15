@@ -164,8 +164,8 @@ constexpr std::uintptr_t kLayoutLines = 0x004252c0;      // CListView::LayoutLin
 constexpr std::uintptr_t kLayoutCells = 0x004258f0;      // CListView::LayoutCells
 constexpr std::uintptr_t kSkipFind = 0x0060bab0;         // WCSkipNonTempBase::base_find
 constexpr std::uintptr_t kSkipInsert = 0x0060bbe0;       // WCSkipNonTempBase::base_insert
-constexpr std::uintptr_t kColumnBareResize = 0x00429a80;  // WCBareVectorBase<CColumn>::resize
-constexpr std::uintptr_t kLineBareResize = 0x00429b50;   // WCBareVectorBase<CLine>::resize
+S3RE_CODE_CONSTANT std::uintptr_t kColumnBareResize = S3RE_CODE(0x00429a80, WCBareVectorBase_CColumn_resize);  // WCBareVectorBase<CColumn>::resize
+S3RE_CODE_CONSTANT std::uintptr_t kLineBareResize = S3RE_CODE(0x00429b50, WCBareVectorBase_CLine_resize);   // WCBareVectorBase<CLine>::resize
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;      // the game's operator new
 constexpr std::uintptr_t kCheckResult = 0x005bf2e0;      // DirectX::CSurface::CheckResult (ours)
 constexpr std::uintptr_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed (ours)
@@ -667,6 +667,7 @@ S3RE_HOOK(0x00416080, CScreenElement_ReleaseDC, ReleaseDCFn, Original_CScreenEle
 S3RE_HOOK(0x004160f0, CScreenElement_PostMessage, PostMessageFn, Original_CScreenElement_PostMessage,
           CScreenElement_PostMessage);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h)
 // ---------------------------------------------------------------------------
@@ -1033,5 +1034,6 @@ S3RE_TEST(UiDialogSetters_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -112,16 +112,16 @@ constexpr std::int32_t kEdits[3] = {0xc8, 0x158, 0x1e8};
 namespace callee {
 constexpr std::uint32_t kEditGetText = 0x00418a10;  // CEditControl::GetText(result)
 constexpr std::uint32_t kSetSerial = 0x00411bc0;    // GameConfig::SetSerial(const string&)
-constexpr std::uint32_t kDisconnect = 0x00467890;   // CMenuSharedData::DisconnectFromLobby
-constexpr std::uint32_t kPostCommand = 0x00416140;  // CScreenElement::PostCommand
-constexpr std::uint32_t kTextAddress = 0x005faaa0;  // CGraphicsData::TextAddress(id, -1)
+S3RE_CODE_CONSTANT std::uint32_t kDisconnect = S3RE_CODE(0x00467890, CMenuSharedData_DisconnectFromLobby);   // CMenuSharedData::DisconnectFromLobby
+S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);  // CScreenElement::PostCommand
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);  // CGraphicsData::TextAddress(id, -1)
 constexpr std::uint32_t kStaticSetText = 0x0041c810;  // CStaticText::SetText(string by value)
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
-constexpr std::uint32_t kDownloadConstruct = 0x0043cad0;  // CDownloadDialog::CDownloadDialog
+S3RE_CODE_CONSTANT std::uint32_t kDownloadConstruct = S3RE_CODE(0x0043cad0, CDownloadDialog_Construct);  // CDownloadDialog::CDownloadDialog
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory
-constexpr std::uint32_t kRunModal = 0x00496cd0;           // CDrawThread::RunModalDialog
-constexpr std::uint32_t kClose = 0x0043aa30;              // CLogonStatusDialog::Close
+S3RE_CODE_CONSTANT std::uint32_t kRunModal = S3RE_CODE(0x00496cd0, MenuDrawThread_RunModalDialog);           // CDrawThread::RunModalDialog
+S3RE_CODE_CONSTANT std::uint32_t kClose = S3RE_CODE(0x0043aa30, CLogonStatusDialog_Close);              // CLogonStatusDialog::Close
 }  // namespace callee
 
 String* EditText(std::uintptr_t edit, String* result) {
@@ -262,6 +262,7 @@ S3RE_HOOK(0x0043bed0, CLogonStatusDialog_RunDownloadDialog, ClearSerialFn, Origi
           CLogonStatusDialog_RunDownloadDialog);
 S3RE_HOOK(0x0043abc0, Lobby_ClearSerial, ClearSerialFn, Original_Lobby_ClearSerial, Lobby_ClearSerial);
 
+#if S3RE_WITH_TESTS
 // ---- tests (game/ui/member_test_kit.h)
 //
 // GetTexts: CEditControl::GetText is a recording stub that hands out one of
@@ -535,5 +536,6 @@ S3RE_TEST(LobbyDialogMembers_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

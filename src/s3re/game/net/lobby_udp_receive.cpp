@@ -219,6 +219,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(void* self, void* /*edx*/, ch
 S3RE_HOOK(0x005ee5d0, Lobby_CUDPSession_Receive, ReceiveFn, Original_Lobby_CUDPSession_Receive,
           Lobby_CUDPSession_Receive);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h heap): a session at scene 0x100 whose sender list has
 // the fake thiscall vtable (slot 3 records its call; exact lookups find the
@@ -337,5 +338,6 @@ S3RE_TEST(LobbyUdpReceive_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongReceive, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

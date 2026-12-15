@@ -95,23 +95,23 @@ using watcom::VectorBase;
 
 constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;
 constexpr std::uintptr_t kEnter = 0x0060d670;             // Win32::CCriticalSection::Enter
-constexpr std::uintptr_t kLeave = 0x0060d680;             // Win32::CCriticalSection::Leave
-constexpr std::uintptr_t kListConstruct = 0x005de090;     // WCVectorBase<CLobbyServer> (capacity, grow)
-constexpr std::uintptr_t kListConstructLost = 0x005dde00;  // WCSortedVectorBase<CLobbyServer> (capacity, grow)
+S3RE_CODE_CONSTANT std::uintptr_t kLeave = S3RE_CODE(0x0060d680, Win32_CCriticalSection_Leave);             // Win32::CCriticalSection::Leave
+S3RE_CODE_CONSTANT std::uintptr_t kListConstruct = S3RE_CODE(0x005de090, VectorConstructor_5de090);     // WCVectorBase<CLobbyServer> (capacity, grow)
+S3RE_CODE_CONSTANT std::uintptr_t kListConstructLost = S3RE_CODE(0x005dde00, VectorConstructor_5dde00);  // WCSortedVectorBase<CLobbyServer> (capacity, grow)
 constexpr std::uintptr_t kListAssign = 0x005e00a0;        // operator=
-constexpr std::uintptr_t kListDestroy = 0x005ddba0;       // ~WCValSortedVector<CLobbyServer>
-constexpr std::uintptr_t kListBaseDestroy = 0x005e0390;   // the base's destructor (the EH map's)
-constexpr std::uintptr_t kListBaseDestroyLost = 0x005e0170;
-constexpr std::uintptr_t kListBaseDestroyDone = 0x005dff70;
+S3RE_CODE_CONSTANT std::uintptr_t kListDestroy = S3RE_CODE(0x005ddba0, ElementVectorDestructor_5ddba0);       // ~WCValSortedVector<CLobbyServer>
+S3RE_CODE_CONSTANT std::uintptr_t kListBaseDestroy = S3RE_CODE(0x005e0390, ElementVectorDestructor_5e0390);   // the base's destructor (the EH map's)
+S3RE_CODE_CONSTANT std::uintptr_t kListBaseDestroyLost = S3RE_CODE(0x005e0170, ElementVectorDestructor_5e0170);
+S3RE_CODE_CONSTANT std::uintptr_t kListBaseDestroyDone = S3RE_CODE(0x005dff70, ElementVectorDestructor_5dff70);
 constexpr std::uintptr_t kListInsertAt = 0x005e0ea0;      // insertAt (place, server)
 constexpr std::uintptr_t kServersResize = 0x005df470;     // the server data list's bare_resize
 constexpr std::uintptr_t kServersCheckIndex = 0x005df6b0;
 constexpr std::uintptr_t kRequestConstruct = 0x005e16f0;  // Lobby::CLMGetLobbyServerList
-constexpr std::uintptr_t kMessageUnwind = 0x00434680;
+S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
 constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendMessage
 constexpr std::uintptr_t kServerFromStrings = 0x005c46e0;  // CLobbyServer::CLobbyServer_FromStrings
-constexpr std::uintptr_t kServerUnwind = 0x005c5a70;      // ~CLobbyServer (the EH map's)
+S3RE_CODE_CONSTANT std::uintptr_t kServerUnwind = S3RE_CODE(0x005c5a70, LobbyClient_CLobbyServer_Destroy);      // ~CLobbyServer (the EH map's)
 constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobbyClientError::CLobbyClientError
 const std::uintptr_t kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
 constexpr std::uintptr_t kCxxThrow = 0x0061f027;
@@ -303,6 +303,7 @@ std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* fr
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a random session in the scene kit's scene, its server data list
 // (+0xdc; up to 3 records over the scene) and its flags random. Stubs:
@@ -440,5 +441,6 @@ S3RE_TEST(LobbyGetLobbyServer_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbySession_GetLobbyServer, &WrongGetLobbyServer, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

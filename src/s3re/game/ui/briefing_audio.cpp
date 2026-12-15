@@ -147,6 +147,7 @@ S3RE_HOOK(0x004977c0, Menus_PlayBriefingAudio, PlayBriefingFn, Original_Menus_Pl
 S3RE_HOOK(0x004979e0, Menus_StopBriefingAudio, StopBriefingFn, Original_Menus_StopBriefingAudio,
           Menus_StopBriefingAudio);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h: the heap is a logged bump allocator): the file a
 // random string in the scene (empty, short, long, shared or frozen
@@ -272,5 +273,6 @@ S3RE_TEST(BriefingAudio_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(afterPlay > 0);
     S3RE_EXPECT(probe.failures() > afterPlay);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

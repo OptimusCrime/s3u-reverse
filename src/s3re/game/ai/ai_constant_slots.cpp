@@ -100,6 +100,7 @@ S3RE_HOOK_NAKED(0x0057cdd0, AI_sub_57cdd0, NakedFn, Original_AI_sub_57cdd0, AI_s
 S3RE_HOOK_NAKED(0x00582530, NoOp_ret4, NakedFn, Original_NoOp_ret4, NoOp_ret4);
 S3RE_HOOK_NAKED(0x0059f200, NoOp, NakedFn, Original_NoOp, NoOp);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/raw_call.h): random ECX, EDX, EAX, flags and stack
 // arguments; EAX, ECX, EDX, the flags and the bytes popped compared.
@@ -156,5 +157,6 @@ S3RE_TEST(AiConstantSlots_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

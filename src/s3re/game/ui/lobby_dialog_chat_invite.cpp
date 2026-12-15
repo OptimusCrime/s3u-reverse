@@ -110,15 +110,15 @@ constexpr std::uintptr_t kGetMember8 = 0x00451100;       // Folded_GetMember8
 constexpr std::uintptr_t kPlayerWithId = 0x005d9ec0;     // CPlayer(id)
 constexpr std::uintptr_t kPlayerDestroy = 0x005da200;    // ~CPlayer
 constexpr std::uintptr_t kPlayerIndex = 0x0044d200;      // WCValOrderedVector<CPlayer>::base_index_check
-constexpr std::uintptr_t kGetName = 0x005da3b0;          // CPlayer::GetName
+S3RE_CODE_CONSTANT std::uintptr_t kGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);          // CPlayer::GetName
 constexpr std::uintptr_t kConcatRight = 0x00401c70;      // string_concat_cstr (fastcall: self, string; text)
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;   // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kGetLock = 0x004672d0;          // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;    // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;      // Win32::CLock::~CLock
-constexpr std::uintptr_t kChatConstruct = 0x005dc5f0;    // CPrivateChat(id)
+S3RE_CODE_CONSTANT std::uintptr_t kChatConstruct = S3RE_CODE(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId);    // CPrivateChat(id)
 constexpr std::uintptr_t kChatDestroy = 0x005dc6f0;      // ~CPrivateChat
-constexpr std::uintptr_t kAnswerChat = 0x005dd670;       // CLobbyClient::AnswerPrivateChat
+S3RE_CODE_CONSTANT std::uintptr_t kAnswerChat = S3RE_CODE(0x005dd670, LobbyClient_CLobbyClient_AnswerPrivateChat);       // CLobbyClient::AnswerPrivateChat
 constexpr std::uintptr_t kOpenChat = 0x0044aba0;         // LobbyDialog_OpenPrivateChat
 constexpr std::uintptr_t kStringTidy = 0x00402170;       // string::_Tidy
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;    // ~string
@@ -307,6 +307,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(std::uintptr_t self, v
     return CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 1u);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in a buffer
 // of its own (compared too); the request vector's records in the scene
@@ -454,5 +455,6 @@ S3RE_TEST(LobbyPrivateChatInvite_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOnPrivateChatInvite, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

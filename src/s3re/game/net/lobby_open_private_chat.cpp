@@ -92,7 +92,7 @@ using lobby::Player;
 
 constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;  // CLobbySession::IsConnectionLost (AL)
 constexpr std::uintptr_t kEnter = 0x0060d670;             // Win32::CCriticalSection::Enter
-constexpr std::uintptr_t kLeave = 0x0060d680;             // Win32::CCriticalSection::Leave
+S3RE_CODE_CONSTANT std::uintptr_t kLeave = S3RE_CODE(0x0060d680, Win32_CCriticalSection_Leave);             // Win32::CCriticalSection::Leave
 constexpr std::uintptr_t kGroupPlayers = 0x005db530;      // LobbyClient::CGroup::GetVector9c
 constexpr std::uintptr_t kPlayerAssign = 0x005da500;      // LobbyClient::CPlayer::operator=
 constexpr std::uintptr_t kPlayerAddress = 0x005da4e0;     // LobbyClient::CPlayer::GetAddress
@@ -100,13 +100,13 @@ constexpr std::uintptr_t kAddSender = 0x005ee8a0;         // Lobby::CUDPSession:
 constexpr std::uintptr_t kOpenPlayer = 0x00608a80;        // Lobby::CLobbyProtocol::OpenPlayer
 constexpr std::uintptr_t kGetId = 0x00618250;             // Folded_GetMember4 (the object's +4)
 constexpr std::uintptr_t kInfoConstruct = 0x005e2d20;     // Lobby::CGroupInfo::CGroupInfo
-constexpr std::uintptr_t kInfoDestroy = 0x00455170;       // ~CGroupInfo (the EH map's)
-constexpr std::uintptr_t kAddGroupConstruct = 0x005e2d60;  // Lobby::CLMAddGroupToGroup (8 arguments)
-constexpr std::uintptr_t kMessageUnwind = 0x00434680;     // the message's destructor (the EH map's)
+S3RE_CODE_CONSTANT std::uintptr_t kInfoDestroy = S3RE_CODE(0x00455170, DestroyStringMember14_455170);       // ~CGroupInfo (the EH map's)
+S3RE_CODE_CONSTANT std::uintptr_t kAddGroupConstruct = S3RE_CODE(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct);  // Lobby::CLMAddGroupToGroup (8 arguments)
+S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);     // the message's destructor (the EH map's)
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
 constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendMessage
 constexpr std::uintptr_t kChatConstruct = 0x005dc570;     // LobbyClient::CPrivateChat::CPrivateChat_5dc570
-constexpr std::uintptr_t kChatDestroy = 0x005dc6f0;       // LobbyClient::CPrivateChat::~CPrivateChat
+S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);       // LobbyClient::CPrivateChat::~CPrivateChat
 constexpr std::uintptr_t kChatsInsertAt = 0x005df950;     // WCValOrderedVector<CPrivateChat>::InsertAt
 
 constexpr std::uint32_t kPlayerBytes = 0x54;
@@ -241,6 +241,7 @@ std::uint32_t __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* f
     return eax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a random session in the scene kit's scene; its groups (+0x11c) and
 // every group's players (+0x9c of the four group records over the scene)
@@ -368,5 +369,6 @@ S3RE_TEST(LobbySessionOpenPrivateChat_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbySession_OpenPrivateChat, &WrongOpenPrivateChat, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

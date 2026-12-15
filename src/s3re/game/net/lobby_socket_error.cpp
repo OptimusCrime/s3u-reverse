@@ -264,6 +264,7 @@ void __fastcall Lobby_CSocketAddress_Resolve(void* self, void* /*edx*/) {
     msvc6::String_AssignTextOrEmpty(&address->host, nullptr, texts::kEmpty.c_str());
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: CSocketError objects built by the original and ours from the same
 // message (random text, sometimes none) and code; compared: EAX, the
@@ -583,5 +584,6 @@ S3RE_TEST(LobbySocketError_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(CompareResolve(probe, &WrongResolve, 500) > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

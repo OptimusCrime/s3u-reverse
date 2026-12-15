@@ -238,6 +238,7 @@ S3RE_HOOK(0x00514bf0, CLogicThread_IsBuildingNear, IsBuildingNearFn, Original_CL
 S3RE_HOOK(0x00514cc0, CLogicThread_SumGoodsNear, SumGoodsNearFn, Original_CLogicThread_SumGoodsNear,
           CLogicThread_SumGoodsNear);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -548,4 +549,5 @@ S3RE_TEST(CLogicThread_SumGoodsNear_MatchesOriginal) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 }  // namespace s3re::game

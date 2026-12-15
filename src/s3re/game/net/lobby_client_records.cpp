@@ -382,6 +382,7 @@ std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self, void* /*
     return *reinterpret_cast<const std::uint32_t*>(object + vbtable[1] + 4);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -556,5 +557,6 @@ S3RE_TEST(LobbyClientRecords_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

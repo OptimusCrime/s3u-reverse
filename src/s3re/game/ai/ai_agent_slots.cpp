@@ -168,6 +168,7 @@ std::uint32_t __fastcall BLACK_BOARD_AGENT_DeletingDestructor(void* self, void* 
     return reinterpret_cast<std::uint32_t>(self);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -324,5 +325,6 @@ S3RE_TEST(AiAgentSlots_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

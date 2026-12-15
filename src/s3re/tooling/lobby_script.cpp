@@ -93,6 +93,7 @@
 // lists and private chat slots); "lobby-script: step N: ..." for each step
 // and "lobby-script: done" at the end.
 
+#include "game/call.h"
 #include "tooling/lobby_script.h"
 
 #include "tooling/screen_hash.h"
@@ -128,28 +129,28 @@ using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 
-constexpr std::uintptr_t kButtonClick = 0x0041a9b0;      // CButton::Click
-constexpr std::uintptr_t kEditSetText = 0x00418b40;      // CEditControl::SetText(const string&)
-constexpr std::uintptr_t kEditGetText = 0x00418a10;      // CEditControl::GetText(result)
-constexpr std::uintptr_t kOnSendChat = 0x00443de0;       // CLobbyDialog::OnSendChat(unused)
-constexpr std::uintptr_t kOnChatPlayerCell = 0x004440d0;       // (a, index)
-constexpr std::uintptr_t kOnChatPlayerSelected = 0x004447a0;   // (a, index)
-constexpr std::uintptr_t kOnChatPlayerSelection = 0x004449a0;  // (a, index)
-constexpr std::uintptr_t kOnClosePrivateChat = 0x00445bf0;     // (sender)
-constexpr std::uintptr_t kGetLock = 0x004672d0;          // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;    // Win32::CLock::CLock(section)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;      // Win32::CLock::~CLock
-constexpr std::uintptr_t kPlayerFromId = 0x005d9ec0;     // LobbyClient::CPlayer::CPlayer(id)
-constexpr std::uintptr_t kPlayerDestroy = 0x005da200;    // ~CPlayer
-constexpr std::uintptr_t kGroupDestroy = 0x005dac50;     // ~CGroup
-constexpr std::uintptr_t kGetStateGroup = 0x00452390;    // CLobbyManager::GetStateGroup(result, index)
-constexpr std::uintptr_t kClientOpenPrivateChat = 0x005dd650;  // CLobbyClient::OpenPrivateChat(group, player, a3)
-constexpr std::uintptr_t kOpenPrivateChatSlot = 0x0044aba0;    // LobbyDialog_OpenPrivateChat(player, waiting)
-constexpr std::uintptr_t kCreateGroupConfirm = 0x0043e510;  // CCreateGroupDialog::OnConfirm
+S3RE_CODE_CONSTANT std::uintptr_t kButtonClick = S3RE_CODE(0x0041a9b0, CButton_Click);      // CButton::Click
+S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);      // CEditControl::SetText(const string&)
+S3RE_CODE_CONSTANT std::uintptr_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);      // CEditControl::GetText(result)
+S3RE_CODE_CONSTANT std::uintptr_t kOnSendChat = S3RE_CODE(0x00443de0, CLobbyDialog_OnSendChat);       // CLobbyDialog::OnSendChat(unused)
+S3RE_CODE_CONSTANT std::uintptr_t kOnChatPlayerCell = S3RE_CODE(0x004440d0, CLobbyDialog_OnChatPlayerCell);       // (a, index)
+S3RE_CODE_CONSTANT std::uintptr_t kOnChatPlayerSelected = S3RE_CODE(0x004447a0, CLobbyDialog_OnChatPlayerSelected);   // (a, index)
+S3RE_CODE_CONSTANT std::uintptr_t kOnChatPlayerSelection = S3RE_CODE(0x004449a0, CLobbyDialog_OnChatPlayerSelection);  // (a, index)
+S3RE_CODE_CONSTANT std::uintptr_t kOnClosePrivateChat = S3RE_CODE(0x00445bf0, CLobbyDialog_OnClosePrivateChat);     // (sender)
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);          // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);    // Win32::CLock::CLock(section)
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);      // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerFromId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);     // LobbyClient::CPlayer::CPlayer(id)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);    // ~CPlayer
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);     // ~CGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);    // CLobbyManager::GetStateGroup(result, index)
+S3RE_CODE_CONSTANT std::uintptr_t kClientOpenPrivateChat = S3RE_CODE(0x005dd650, LobbyClient_CLobbyClient_OpenPrivateChat);  // CLobbyClient::OpenPrivateChat(group, player, a3)
+S3RE_CODE_CONSTANT std::uintptr_t kOpenPrivateChatSlot = S3RE_CODE(0x0044aba0, LobbyDialog_OpenPrivateChat);    // LobbyDialog_OpenPrivateChat(player, waiting)
+S3RE_CODE_CONSTANT std::uintptr_t kCreateGroupConfirm = S3RE_CODE(0x0043e510, CCreateGroupDialog_OnConfirm);  // CCreateGroupDialog::OnConfirm
 constexpr std::uint32_t kCreateGroupName = 0xc8;           // its name edit
 constexpr std::uint32_t kScreenCaptured = 0x38 + 0x30;      // the screen's group (+0x38): captured child (PushModal 0x417920)
-constexpr std::uintptr_t kSectionEnter = 0x0060d670;     // Win32::CCriticalSection::Enter
-constexpr std::uintptr_t kSectionLeave = 0x0060d680;     // Win32::CCriticalSection::Leave
+S3RE_CODE_CONSTANT std::uintptr_t kSectionEnter = S3RE_CODE(0x0060d670, Win32_CCriticalSection_Enter);     // Win32::CCriticalSection::Enter
+S3RE_CODE_CONSTANT std::uintptr_t kSectionLeave = S3RE_CODE(0x0060d680, Win32_CCriticalSection_Leave);     // Win32::CCriticalSection::Leave
 
 constexpr std::uint32_t kStateLobby = 7;  // menu state of the lobby dialog
 
@@ -164,7 +165,7 @@ constexpr std::uint32_t kChannels = 0x5da8;
 constexpr std::uint32_t kGames = 0x5dc4;
 constexpr std::uint32_t kThemes = 0x5de0;          // the group page's groups (message board themes)
 constexpr std::uint32_t kSelectionAllowed = 0x5e34; // the move buttons' allowed mask
-constexpr std::uintptr_t kOnGroupListCell = 0x00445d30;  // CLobbyDialog::OnGroupListCell (a, index)
+S3RE_CODE_CONSTANT std::uintptr_t kOnGroupListCell = S3RE_CODE(0x00445d30, CLobbyDialog_OnGroupListCell);  // CLobbyDialog::OnGroupListCell (a, index)
 constexpr std::uint32_t kPlayers = 0x5dfc;    // the channel's members (CPlayer, 0x54 bytes)
 constexpr std::uint32_t kDialogChats = 0x5e18;  // its copy of the private chats
 constexpr std::uint32_t kGroupName = 0x5e38;  // String
@@ -185,7 +186,7 @@ constexpr std::uint32_t kFtpDone = 0x8c;           // byte
 constexpr std::uint32_t kFtpError = 0x90;
 constexpr std::uint32_t kFtpStatus = 0x94;         // String
 constexpr std::uint32_t kSurfaceDirectDraw = 0x8;  // DirectX::CSurface's IDirectDrawSurface*
-constexpr std::uintptr_t kGetStaticSurface = 0x0041df30;  // CStaticSurface::GetSurface
+S3RE_CODE_CONSTANT std::uintptr_t kGetStaticSurface = S3RE_CODE(0x0041df30, CStaticSurface_GetSurface);  // CStaticSurface::GetSurface
 constexpr std::uint32_t kButtonVbPtr = 4;         // a button's vbptr: its element is the virtual base
 constexpr std::uint32_t kMessageBoxButtons[] = {0xc8, 0xcc};
 constexpr std::uint32_t kMessageBoxText = 0xc4;    // CStaticText* (the shown text)
@@ -207,10 +208,10 @@ constexpr ButtonName kButtons[] = {
     {"exit", 0x1200},
 };
 
-constexpr std::uintptr_t kEditOnChar = 0x00419280;      // CEditControl::OnChar (this = the edit + 0x70)
+S3RE_CODE_CONSTANT std::uintptr_t kEditOnChar = S3RE_CODE(0x00419280, CEditControl_OnChar);      // CEditControl::OnChar (this = the edit + 0x70)
 constexpr std::uint32_t kEditCharThis = 0x70;
 constexpr std::uint32_t kCharMessageType = 3;           // the screen message type of a character
-constexpr std::uintptr_t kOnLeaveButton = 0x004427e0;   // LobbyDialog_OnLeaveButton(element)
+S3RE_CODE_CONSTANT std::uintptr_t kOnLeaveButton = S3RE_CODE(0x004427e0, LobbyDialog_OnLeaveButton);   // LobbyDialog_OnLeaveButton(element)
 constexpr std::uint32_t kOptionBoxes = 0x4d28;          // + 0x80 per box (9)
 constexpr std::uint32_t kOptionBoxStep = 0x80;
 constexpr std::uint32_t kOptionBoxCount = 9;

@@ -138,6 +138,7 @@ void Release(void* block) {
 
 }  // namespace host_crt
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (in the injected build, where the original heap runs at its
 // address): the same requests to the original and to the host version.
@@ -280,5 +281,6 @@ S3RE_TEST(HostCrtHeap_ComparisonDetectsWrongImplementation) {
     CompareHeap(probe2, {&HostCrt_NhMalloc, &HostCrt_Calloc, &WrongFree});
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

@@ -194,6 +194,7 @@ using MenuDrawerPlayVideoFn = decltype(&MenuDrawer_PlayVideo);
 S3RE_HOOK(0x004988d0, MenuDrawer_PlayVideo, MenuDrawerPlayVideoFn, Original_MenuDrawer_PlayVideo,
           MenuDrawer_PlayVideo);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the drawer (the
 // scene's thiscall vtable, slot 5 recorded) and the file name string in the
@@ -392,5 +393,6 @@ S3RE_TEST(MenuDrawerPlayVideo_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongPlayVideo, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

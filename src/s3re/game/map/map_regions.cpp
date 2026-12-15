@@ -200,6 +200,7 @@ std::uint32_t __fastcall CGameData_BuildRegionsAndAreas(CGameData* world, void*)
 S3RE_HOOK(0x0051a580, CGameData_BuildRegionsAndAreas, BuildRegionsFn, Original_CGameData_BuildRegionsAndAreas,
           CGameData_BuildRegionsAndAreas);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -314,5 +315,6 @@ S3RE_TEST(CGameData_BuildRegionsAndAreas_ComparisonDetectsWrongImplementation) {
     CompareBuildRegions(probe, &WrongBuildRegions, 6);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

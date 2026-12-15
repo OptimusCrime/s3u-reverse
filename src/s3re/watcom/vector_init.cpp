@@ -291,6 +291,7 @@ S3RE_HOOK(0x005b8040, InitUpTo_5b8040, InitUpToFn, Original_InitUpTo_5b8040, Ini
 S3RE_HOOK(0x0060a7e0, InitUpTo_60a7e0, InitUpToFn, Original_InitUpTo_60a7e0, InitUpTo_60a7e0);
 S3RE_HOOK(0x005df410, InitUpTo_5df410, InitUpToFn, Original_InitUpTo_5df410, InitUpTo_5df410);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random vectors (filled -2..8, n -2..8, a block of 10 elements with
 // random bytes, sometimes none) with the element constructors replaced by
@@ -444,5 +445,6 @@ S3RE_TEST(WatcomVectorInitUpTo_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

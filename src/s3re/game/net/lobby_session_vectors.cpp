@@ -87,19 +87,19 @@ constexpr std::uintptr_t kSectionLeave = 0x0060d680;  // Win32::CCriticalSection
 constexpr std::uintptr_t kErrorHook = 0x0059f200;     // the Watcom containers' (empty) error hook
 constexpr std::uintptr_t kSkipBaseDestroy = 0x00423a10;  // WCSkipNonTempBase::~WCSkipNonTempBase
 
-constexpr std::uintptr_t kChatConstruct = 0x00458a60;      // WCBareVectorBase<CChatMessage>(capacity)
+S3RE_CODE_CONSTANT std::uintptr_t kChatConstruct = S3RE_CODE(0x00458a60, BareVectorConstructor_458a60);      // WCBareVectorBase<CChatMessage>(capacity)
 constexpr std::uintptr_t kChatResize = 0x0044e980;         // WCValVector<CChatMessage>::bare_resize
 constexpr std::uintptr_t kChatAssign = 0x0044e480;         // WCValVector<CChatMessage>::assign
-constexpr std::uintptr_t kChatBaseConstruct = 0x0044e750;  // WCValVector<CChatMessage>::base_construct
-constexpr std::uintptr_t kChatDestroy = 0x0044cbe0;        // ~WCValOrderedVector<CChatMessage>
-constexpr std::uintptr_t kChatBareDestroy = 0x00458d80;    // ~WCBareVectorBase<CChatMessage>
+S3RE_CODE_CONSTANT std::uintptr_t kChatBaseConstruct = S3RE_CODE(0x0044e750, LobbyChatMessageVector_CopyPart);  // WCValVector<CChatMessage>::base_construct
+S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0);        // ~WCValOrderedVector<CChatMessage>
+S3RE_CODE_CONSTANT std::uintptr_t kChatBareDestroy = S3RE_CODE(0x00458d80, ElementVectorDestructor_458d80);    // ~WCBareVectorBase<CChatMessage>
 
-constexpr std::uintptr_t kPrivateConstruct = 0x005df8d0;      // WCBareVectorBase<CPrivateChat>(capacity)
+S3RE_CODE_CONSTANT std::uintptr_t kPrivateConstruct = S3RE_CODE(0x005df8d0, BareVectorConstructor_5df8d0);      // WCBareVectorBase<CPrivateChat>(capacity)
 constexpr std::uintptr_t kPrivateIndexCheck = 0x0044db00;     // base_index_check
 constexpr std::uintptr_t kPrivateInsertAt = 0x005df950;       // WCValOrderedVector<CPrivateChat>::InsertAt
-constexpr std::uintptr_t kPrivateBaseConstruct = 0x0044e680;  // WCValVector<CPrivateChat>::base_construct
-constexpr std::uintptr_t kPrivateDestroy = 0x0044cb20;        // ~WCValOrderedVector<CPrivateChat>
-constexpr std::uintptr_t kPrivateBareDestroy = 0x005dfd90;    // ~WCBareVectorBase<CPrivateChat>
+S3RE_CODE_CONSTANT std::uintptr_t kPrivateBaseConstruct = S3RE_CODE(0x0044e680, LobbyPrivateChatVector_CopyPart);  // WCValVector<CPrivateChat>::base_construct
+S3RE_CODE_CONSTANT std::uintptr_t kPrivateDestroy = S3RE_CODE(0x0044cb20, ElementVectorDestructor_44cb20);        // ~WCValOrderedVector<CPrivateChat>
+S3RE_CODE_CONSTANT std::uintptr_t kPrivateBareDestroy = S3RE_CODE(0x005dfd90, ElementVectorDestructor_5dfd90);    // ~WCBareVectorBase<CPrivateChat>
 
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
@@ -289,6 +289,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChats(void* self, v
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -481,5 +482,6 @@ S3RE_TEST(LobbySessionVectors_ComparisonDetectsWrongImplementation) {
             "GetPrivateChats", 300);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

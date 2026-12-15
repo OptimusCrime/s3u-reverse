@@ -112,6 +112,7 @@ S3RE_HOOK(0x00518dc0, CGameData_ClearDiagonalTileByteB, FlagsFn,
 S3RE_HOOK(0x00518ec0, CGameData_ClearSightSlice, SliceFn,
           Original_CGameData_ClearSightSlice, CGameData_ClearSightSlice);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -201,5 +202,6 @@ S3RE_TEST(CGameData_ClearSightSlice_MatchesOriginal) {
     CompareSlice(ctx, Original_CGameData_ClearSightSlice, &CGameData_ClearSightSlice,
                  200);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

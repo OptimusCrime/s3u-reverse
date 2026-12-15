@@ -24,6 +24,7 @@
 //   pioneers (3) or carriers again (4); the local player gets the new units
 //   as settler group 0 (or loses the pioneers from the groups).
 
+#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/globals.h"
@@ -48,9 +49,9 @@ using layout::Player;
 using layout::Settler;
 using layout::Tile;
 
-constexpr std::uintptr_t kResetSettlerToIdle = 0x0050cf50;
-constexpr std::uintptr_t kRemoveSettlerFromGroups = 0x005428e0;  // ECX = the thread
-constexpr std::uintptr_t kUpdateGroupMenu = 0x00542990;          // ECX = the thread
+S3RE_CODE_CONSTANT std::uintptr_t kResetSettlerToIdle = S3RE_CODE(0x0050cf50, CGameData_ResetSettlerToIdle);
+S3RE_CODE_CONSTANT std::uintptr_t kRemoveSettlerFromGroups = S3RE_CODE(0x005428e0, CLogicThread_RemoveSettlerFromGroups);  // ECX = the thread
+S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroupMenu = S3RE_CODE(0x00542990, CLogicThread_UpdateGroupMenu);          // ECX = the thread
 
 constexpr std::int32_t kMenuAreas = 2;   // ui_2d290[0] is its page
 constexpr std::int32_t kMenuPlayer = 3;  // ui_2d2a0 is its page
@@ -432,6 +433,7 @@ void ConvertCarriers(Run& run) {
 
 }  // namespace s3re::game::commands
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: commands 0x0a, 0x0b, 0x0c and 0x10 (execute_commands_test.h).
 // ---------------------------------------------------------------------------
@@ -725,3 +727,4 @@ S3RE_TEST(CLogicThread_ExecuteCommands_Areas_ComparisonDetectsWrongImplementatio
 }
 
 }  // namespace s3re::game::commands
+#endif  // S3RE_WITH_TESTS

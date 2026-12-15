@@ -518,6 +518,7 @@ using MenuDrawerInitSurfacesFn = decltype(&MenuDrawer_InitSurfaces);
 S3RE_HOOK(0x00497ef0, MenuDrawer_InitSurfaces, MenuDrawerInitSurfacesFn, Original_MenuDrawer_InitSurfaces,
           MenuDrawer_InitSurfaces);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the drawer in the
 // scene; every S3.EXE callee a recording stub (the constructors give their
@@ -788,5 +789,6 @@ S3RE_TEST(MenuDrawerInitSurfaces_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongInitSurfaces, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

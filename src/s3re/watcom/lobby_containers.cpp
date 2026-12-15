@@ -364,6 +364,7 @@ std::uint32_t __fastcall VectorResize_5e1140(void* self, void* /*edx*/, std::uin
     return Resize(S3RE_CALL_AS(0x005e1460, LobbyPairVector_BareResize, Watcom1Fn), self, n);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -637,5 +638,6 @@ S3RE_TEST(LobbyContainers_ComparisonDetectsWrongImplementation) {
 }
 
 #undef S3RE_OP
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

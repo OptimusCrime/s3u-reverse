@@ -16,6 +16,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # depend on any runtime DLLs being installed on the system.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# Compile the files of a target in parallel, one compiler per core (the
+# Visual Studio generator runs one file at a time otherwise).
+add_compile_options($<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/MP>)
+
 # Launcher and DLL end up side by side in build/<preset>/bin/<Config>/.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)

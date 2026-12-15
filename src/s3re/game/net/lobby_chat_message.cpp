@@ -92,6 +92,7 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void* /*ed
     return eax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -241,5 +242,6 @@ S3RE_TEST(LobbyChatMessage_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongConstruct, &LobbyClient_CChatMessage_Destroy, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

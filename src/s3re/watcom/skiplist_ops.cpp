@@ -438,6 +438,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseAssign(void* self, void* /*edx*/,
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -779,5 +780,6 @@ S3RE_TEST(WatcomSkipListOps_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

@@ -78,7 +78,7 @@ namespace {
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 using msvc6::String;
 
-constexpr std::uintptr_t kColumnConstruct = 0x004274c0;  // CListView::CColumn::CColumn (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kColumnConstruct = S3RE_CODE(0x004274c0, CListView_CColumn_CColumn);  // CListView::CColumn::CColumn (ours)
 constexpr std::uintptr_t kColumnInsertAt = 0x00429210;   // WCValOrderedVector<CColumn>::insertAt (ours)
 constexpr std::uintptr_t kColumnDestroy = 0x004275e0;    // CColumn::~CColumn (ours)
 constexpr std::uintptr_t kCreateCell = 0x00425ca0;       // CListView::CreateCell
@@ -195,6 +195,7 @@ S3RE_HOOK(0x00423ab0, CListView_AddColumn, AddColumnFn, Original_CListView_AddCo
 S3RE_HOOK(0x00423d30, CListView_AddColumnWithTextId, AddColumnWithTextIdFn, Original_CListView_AddColumnWithTextId,
           CListView_AddColumnWithTextId);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the list view at kThis with its column
 // vector (fake vtable, data in the buffer), the element behind the vbptr
@@ -335,5 +336,6 @@ S3RE_TEST(UiListViewColumns_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -52,7 +52,7 @@ constexpr std::uintptr_t kEnter = 0x0060d670;  // Win32::CCriticalSection::Enter
 constexpr std::uintptr_t kLeave = 0x0060d680;  // Win32::CCriticalSection::Leave
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock(section)
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;    // DirectX::CSurface::CheckResult(hr, where)
+S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);    // DirectX::CSurface::CheckResult(hr, where)
 constexpr std::uintptr_t kSurfaceLock = 0x005bf050;    // DirectX::CSurface::Lock(rect, desc, flags)
 constexpr std::uint32_t kSurfaceLost = 0x887601c2;     // DDERR_SURFACELOST
 constexpr std::uint32_t kGetSurfaceDescSlot = 0x58 / 4;
@@ -442,6 +442,7 @@ std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(void* self, void* /*ed
     return (eax & 0xFFFFFF00u) | (supported ? 1u : 0u);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: Enter / Leave stubbed (they record the section and the hotspot
 // fields at the time of the call, so the stores must happen inside).
@@ -841,5 +842,6 @@ S3RE_TEST(MouseSurfaceLifetime_ComparisonDetectsWrongImplementation) {
     CompareMouse(probe, wrong, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

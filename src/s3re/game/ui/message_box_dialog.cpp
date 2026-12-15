@@ -107,7 +107,7 @@ constexpr std::uintptr_t kSetDefaultButton = 0x00427920;  // CDialog::SetDefault
 constexpr std::uintptr_t kSetCancelButton = 0x00427930;   // CDialog::SetCancelButton (ours)
 constexpr std::uintptr_t kGroupAddChild = 0x00416f10;     // CScreenGroup::AddChild (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kOnOk = 0x00492d40;              // CMessageBox::OnOk (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kOnOk = S3RE_CODE(0x00492d40, MessageBox_OnOk);              // CMessageBox::OnOk (ours)
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
@@ -376,6 +376,7 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): every callee a recording stub;
 // operator new hands out blocks in the buffer, the control constructor
@@ -571,5 +572,6 @@ S3RE_TEST(MessageBoxDialog_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

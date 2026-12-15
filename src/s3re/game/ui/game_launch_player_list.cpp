@@ -173,15 +173,15 @@ constexpr std::uintptr_t kPlayerSetup = 0x004351e0;         // GameSettings::Pla
 constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
 constexpr std::uintptr_t kIsHost = 0x004318a0;              // GameSettings::IsHost
 constexpr std::uintptr_t kIsSavegame = 0x004373c0;          // GameSettings::IsSavegame
-constexpr std::uintptr_t kTeam = 0x0049f590;                // GetMemberDword14
-constexpr std::uintptr_t kKind = 0x0049f350;                // GetMemberDword5C
-constexpr std::uintptr_t kRace = 0x0049f510;                // GetMemberDword64
-constexpr std::uintptr_t kColour = 0x0049dec0;              // GetMemberDword70
-constexpr std::uintptr_t kPlayerId = 0x0049f4d0;            // GetMemberDword10
-constexpr std::uintptr_t kValue58 = 0x0049f4e0;             // Dirk::CPlayer::Value58
-constexpr std::uintptr_t kPingBars = 0x0049fb20;            // Dirk::CPlayer::PingBars
+S3RE_CODE_CONSTANT std::uintptr_t kTeam = S3RE_CODE(0x0049f590, GetMemberDword14);                // GetMemberDword14
+S3RE_CODE_CONSTANT std::uintptr_t kKind = S3RE_CODE(0x0049f350, GetMemberDword5C);                // GetMemberDword5C
+S3RE_CODE_CONSTANT std::uintptr_t kRace = S3RE_CODE(0x0049f510, GetMemberDword64);                // GetMemberDword64
+S3RE_CODE_CONSTANT std::uintptr_t kColour = S3RE_CODE(0x0049dec0, GetMemberDword70);              // GetMemberDword70
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerId = S3RE_CODE(0x0049f4d0, GetMemberDword10);            // GetMemberDword10
+S3RE_CODE_CONSTANT std::uintptr_t kValue58 = S3RE_CODE(0x0049f4e0, DirkPlayer_Value58);             // Dirk::CPlayer::Value58
+S3RE_CODE_CONSTANT std::uintptr_t kPingBars = S3RE_CODE(0x0049fb20, DirkPlayer_PingBars);            // Dirk::CPlayer::PingBars
 constexpr std::uintptr_t kChatLine = 0x0049f620;            // Dirk::CPlayer::ChatLine
-constexpr std::uintptr_t kFlag54 = 0x0049f600;              // Dirk::CPlayer::Flag54
+S3RE_CODE_CONSTANT std::uintptr_t kFlag54 = S3RE_CODE(0x0049f600, DirkPlayer_Flag54);              // Dirk::CPlayer::Flag54
 constexpr std::uintptr_t kGroupGetText = 0x005db260;        // LobbyClient::CGroup::GetText
 constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;        // WideToNarrowString (fastcall)
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
@@ -633,6 +633,7 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self,
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene (its element through a vbptr); the player setups are scene records
@@ -866,5 +867,6 @@ S3RE_TEST(GameLaunchPlayerList_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongUpdatePlayerList, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

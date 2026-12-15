@@ -596,6 +596,7 @@ void __fastcall AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* /*e
     });
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -790,5 +791,6 @@ S3RE_TEST(AiAreaSiteLists_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -112,16 +112,16 @@ using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
-constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;   // CScreenGroup::~CScreenGroup
+S3RE_CODE_CONSTANT std::uintptr_t kScreenGroupDestroy = S3RE_CODE(0x00416da0, CScreenGroup_Destroy);   // CScreenGroup::~CScreenGroup
 constexpr std::uintptr_t kControlDestroy = 0x004180a0;       // CControl::~CControl
 constexpr std::uintptr_t kButtonDestroy = 0x0041a900;        // CButton::~CButton
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;       // CScreenElement::~CScreenElement
-constexpr std::uintptr_t kListViewDestroy = 0x00423870;      // CListView::~CListView
-constexpr std::uintptr_t kListBoxDestroy = 0x00421fc0;       // CListBox::~CListBox
-constexpr std::uintptr_t kEditControlDestroy = 0x00421f50;   // CEditControl::~CEditControl
-constexpr std::uintptr_t kTextButtonDestroy = 0x0042ab70;    // CTextButton::~CTextButton
-constexpr std::uintptr_t kTextViewDestroy = 0x0042a380;      // CTextView::~CTextView
-constexpr std::uintptr_t kStaticSurfaceDestroy = 0x0041dea0;  // CStaticSurface::~CStaticSurface
+S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);       // CScreenElement::~CScreenElement
+S3RE_CODE_CONSTANT std::uintptr_t kListViewDestroy = S3RE_CODE(0x00423870, CListView_Destroy);      // CListView::~CListView
+S3RE_CODE_CONSTANT std::uintptr_t kListBoxDestroy = S3RE_CODE(0x00421fc0, CListBox_Destroy);       // CListBox::~CListBox
+S3RE_CODE_CONSTANT std::uintptr_t kEditControlDestroy = S3RE_CODE(0x00421f50, CEditControl_Destroy);   // CEditControl::~CEditControl
+S3RE_CODE_CONSTANT std::uintptr_t kTextButtonDestroy = S3RE_CODE(0x0042ab70, CTextButton_Destroy);    // CTextButton::~CTextButton
+S3RE_CODE_CONSTANT std::uintptr_t kTextViewDestroy = S3RE_CODE(0x0042a380, CTextView_Destroy);      // CTextView::~CTextView
+S3RE_CODE_CONSTANT std::uintptr_t kStaticSurfaceDestroy = S3RE_CODE(0x0041dea0, CStaticSurface_Destroy);  // CStaticSurface::~CStaticSurface
 constexpr std::uintptr_t kStringTidy = 0x00402170;           // std::string::_Tidy
 constexpr std::uintptr_t kStringErase = 0x00407b10;          // std::string::erase
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;        // std::string::~string
@@ -228,7 +228,7 @@ constexpr Member Edit(std::uintptr_t offset) { return Control(offset, kEditContr
 constexpr Member Group(std::uintptr_t offset) { return Control(offset, kScreenGroupDestroy); }
 
 // 0x441cd9..0x442446, in the original's order.
-constexpr Member kLobbyMembers[] = {
+S3RE_CODE_CONSTANT Member kLobbyMembers[] = {
     Static(0x374), TB(0x394), TB(0x428), TB(0x4bc), TextView(0x550), Control(0x9a8, kListBoxDestroy),
     ElementOnly(0xe14),
     ButtonBelow(0xe34), ButtonBelow(0xeb4), ButtonBelow(0xf34), ButtonBelow(0xfb4), ButtonBelow(0x1034),
@@ -407,6 +407,7 @@ std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
     return Call0(S3RE_CALL(kControlDestroy, CControl_Destroy), part - 0x7c);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Test (the member test kit's stubs, game/ui/member_test_kit.h, on a buffer
 // of its own: the object reaches 0x60bc bytes below "this"): "this" at
@@ -579,5 +580,6 @@ S3RE_TEST(CLobbyDialogDestroy_ComparisonDetectsWrongImplementation) {
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe2, &WrongDestroy2, 50) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

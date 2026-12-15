@@ -22,6 +22,7 @@
 // advance the tick, which depends on timing, is skipped). "tutorial-walk:"
 // lines in s3re.log.
 
+#include "game/call.h"
 #include "tooling/tutorial_walk.h"
 
 #include "game/globals.h"
@@ -42,7 +43,7 @@ namespace {
 
 using U = std::uint32_t;
 
-constexpr std::uintptr_t kAdvanceTutorialStep = 0x0053f950;  // CLogicThread::AdvanceTutorialStep
+S3RE_CODE_CONSTANT std::uintptr_t kAdvanceTutorialStep = S3RE_CODE(0x0053f950, CLogicThread_AdvanceTutorialStep);  // CLogicThread::AdvanceTutorialStep
 constexpr std::int32_t kTutorialMission = 99;
 constexpr U kTutorialStepEntries = 58;  // g_tutorialSteps: steps 0 .. 600
 

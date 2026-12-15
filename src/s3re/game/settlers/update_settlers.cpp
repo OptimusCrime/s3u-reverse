@@ -108,6 +108,7 @@ std::uint32_t __fastcall CGameData_UpdateSettlers(CGameData* world, void*) {
 S3RE_HOOK(0x004e9670, CGameData_UpdateSettlers, UpdateSettlersFn, Original_CGameData_UpdateSettlers,
           CGameData_UpdateSettlers);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Test harness (settler_jobs_test.h)
 // ---------------------------------------------------------------------------
@@ -445,5 +446,6 @@ S3RE_TEST(CGameData_UpdateSettlers_Loop_ComparisonDetectsWrongLoop) {
     settler_jobs::testing::CompareUpdateSettlers(probe, &WrongUpdateSettlersLast, family, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -207,6 +207,7 @@ S3RE_HOOK_NAKED(0x0061ffe9, EhVector_ConstructFinally, FinallyFn, Original_EhVec
 S3RE_HOOK_NAKED(0x0061f1f2, EhVector_DestroyFinally, FinallyFn, Original_EhVector_DestroyFinally,
                 EhVector_DestroyFinally);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: arrays of 0..8 elements of 1..12 bytes with recording element
 // functions, which sometimes raise a (non-C++) structured exception at a
@@ -372,5 +373,6 @@ S3RE_TEST(EhVectorIterators_ComparisonDetectsWrongImplementation) {
     CompareIterators(probe, {&EhVector_Construct, &WrongDestroy, &EhVector_ArrayUnwind}, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

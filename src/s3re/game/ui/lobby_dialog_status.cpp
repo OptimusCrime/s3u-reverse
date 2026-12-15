@@ -32,6 +32,7 @@
 // states) of the strings; only an out-of-memory could throw. The lock's
 // ~CLock is (EH state 0).
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
@@ -62,15 +63,15 @@ constexpr std::uint32_t kConnectionLost = 0x5ea4;
 }  // namespace dlg
 
 namespace fn3 {
-constexpr std::uint32_t kMessageConstruct = 0x005dc810;  // Lobby::ZeroThreeDwords_5dc810
-constexpr std::uint32_t kGetLock = 0x004672d0;
-constexpr std::uint32_t kLockConstruct = 0x0060da00;
-constexpr std::uint32_t kLockDestroy = 0x0060da20;
-constexpr std::uint32_t kTakeStatusMessage = 0x00452510;  // CLobbyManager::TakeStatusMessage
-constexpr std::uint32_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread::ShowMessageBox
-constexpr std::uint32_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress
-constexpr std::uint32_t kInsertAt = 0x0044e080;           // WCValOrderedVector_Record12::insertAt
-constexpr std::uint32_t kPostCommand = 0x00416140;        // CScreenElement::PostCommand
+S3RE_CODE_CONSTANT std::uint32_t kMessageConstruct = S3RE_CODE(0x005dc810, Lobby_ZeroThreeDwords_5dc810);  // Lobby::ZeroThreeDwords_5dc810
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kTakeStatusMessage = S3RE_CODE(0x00452510, CLobbyManager_TakeStatusMessage);  // CLobbyManager::TakeStatusMessage
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);     // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);        // CGraphicsData::TextAddress
+S3RE_CODE_CONSTANT std::uint32_t kInsertAt = S3RE_CODE(0x0044e080, LobbyRecord12Vector_InsertAt);           // WCValOrderedVector_Record12::insertAt
+S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);        // CScreenElement::PostCommand
 }  // namespace fn3
 
 // Status message kinds (Dirk::CPlayer::NetPlayer of the message).
@@ -170,6 +171,7 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(std::uintptr_t self,
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a separate buffer (fields up to
 // +0x5ea4; its vbptr leads to a vbtable in the buffer), the shared data at
@@ -305,5 +307,6 @@ S3RE_TEST(LobbyProcessStatus_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongProcessStatusMessages, 800) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

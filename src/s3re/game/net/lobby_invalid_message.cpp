@@ -105,6 +105,7 @@ void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /
 S3RE_HOOK(0x00603c20, Lobby_CLMMessageHandler_OnInvalidMessage, InvalidMessageFn,
           Original_Lobby_CLMMessageHandler_OnInvalidMessage, Lobby_CLMMessageHandler_OnInvalidMessage);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the message at a random scene offset (its low byte
 // is the strings' allocator byte), GetId a stub with a random EAX; the real
@@ -160,5 +161,6 @@ S3RE_TEST(LobbyInvalidMessage_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongInvalid, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

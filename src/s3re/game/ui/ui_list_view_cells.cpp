@@ -364,6 +364,7 @@ S3RE_HOOK(0x00423fe0, CListView_SetColumnTooltip, SetTooltipFn, Original_CListVi
 S3RE_HOOK(0x00425b50, CListView_UpdateScrollBar, UpdateFn, Original_CListView_UpdateScrollBar,
           CListView_UpdateScrollBar);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h)
 // ---------------------------------------------------------------------------
@@ -597,5 +598,6 @@ S3RE_TEST(UiListViewCells_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

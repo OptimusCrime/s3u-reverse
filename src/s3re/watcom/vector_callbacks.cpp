@@ -215,7 +215,7 @@ std::uint32_t __stdcall VectorCallback_5b7bf0(std::uint32_t a, std::uint32_t b) 
 }
 std::uint32_t __stdcall VectorCallback_5bdbb0(std::uint32_t a, std::uint32_t b) {
     // DirectX_CPlayerIndex_Less (not S3RE_CALL: its PlayerIndex type is file-local).
-    return CompareThrough(reinterpret_cast<MemberCompareFn>(0x005bd260), a, b);
+    return CompareThrough(reinterpret_cast<MemberCompareFn>(S3RE_CODE(0x005bd260, DirectX_CPlayerIndex_Less)), a, b);
 }
 std::uint32_t __stdcall VectorCallback_5dd740(std::uint32_t a, std::uint32_t b) {
     return CompareThrough(S3RE_CALL_AS(0x005ebfd0, game::Lobby_CImageDescription_Equal, MemberCompareFn), a, b);
@@ -466,6 +466,7 @@ S3RE_HOOK(0x00427fa0, MessageListEquivalent, VectorCallbackFn, Original_MessageL
 S3RE_HOOK(0x00414180, IntVectorLessThan, VectorCallbackFn, Original_IntVectorLessThan, IntVectorLessThan);
 S3RE_HOOK(0x00609ce0, MessageBlockVectorEquivalent, VectorCallbackFn, Original_MessageBlockVectorEquivalent, MessageBlockVectorEquivalent);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the operator replaced by a recording stub that returns a random
 // 32-bit value (fixed per case); compared: the calls and EAX.
@@ -768,5 +769,6 @@ S3RE_TEST(WatcomVectorCallbacks_ComparisonDetectsWrongImplementation) {
     CompareCallback<kTeamLess>(probe, Original_TeamVectorLessThan, &WrongTeamLessThan, 20);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

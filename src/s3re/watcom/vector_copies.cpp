@@ -180,6 +180,7 @@ S3RE_HOOK(0x00463ab0, DwordVector_Assign, CopyFn, Original_DwordVector_Assign, D
 S3RE_HOOK(0x00463c10, ConnectionShortcutVector_BareResize, ResizeFn, Original_ConnectionShortcutVector_BareResize,
           ConnectionShortcutVector_BareResize);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the same random source and target twice (blocks from the game's
 // heap with the same contents; capacity -2..6, filled -1..capacity, sometimes
@@ -397,5 +398,6 @@ S3RE_TEST(WatcomNetVectorCopies_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

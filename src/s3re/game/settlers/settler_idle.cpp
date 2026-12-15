@@ -407,6 +407,7 @@ std::uint32_t __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, s
 S3RE_HOOK(0x0050cf50, CGameData_ResetSettlerToIdle, SettlerFn, Original_CGameData_ResetSettlerToIdle,
           CGameData_ResetSettlerToIdle);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -642,5 +643,6 @@ S3RE_TEST(CGameData_ResetSettlerToIdle_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongResetSettlerToIdle, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

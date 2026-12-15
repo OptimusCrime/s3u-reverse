@@ -874,6 +874,7 @@ std::uint32_t __fastcall CGameData_IsGoodStartPosition(CGameData* world, void* /
     return 1;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1466,5 +1467,6 @@ S3RE_TEST(CGameData_IsGoodStartPosition_ComparisonDetectsWrongImplementation) {
     CompareIsGoodStartPosition(probe, &WrongIsGoodStartPosition, 300, nullptr);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

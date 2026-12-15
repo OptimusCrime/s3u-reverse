@@ -137,9 +137,11 @@ void RestrictedEvent(Run& run) {
         constexpr std::int32_t kMissionNoEscape1 = 0x44;  // campaign missions 68, 69 can't be left
         constexpr std::int32_t kMissionNoEscape2 = 0x45;
         constexpr std::uint32_t kMessageLeaveGame = 0x801;
+        static S3RE_CODE_CONSTANT std::uintptr_t kPostThreadMessage =
+            S3RE_CODE(0x0060f480, Win32_CMessagedThread_PostThreadMessage);
         if (run.event().key == kKeyEscape && world->objectives_enabled == 0 &&
             g_campaignMission != kMissionNoEscape1 && g_campaignMission != kMissionNoEscape2) {
-            CallOn<0x0060f480>(g_app.get() + 0xc, kMessageLeaveGame, 2, 0);  // Win32::CMessagedThread::PostThreadMessage
+            CallOn<kPostThreadMessage>(g_app.get() + 0xc, kMessageLeaveGame, 2, 0);
         }
     } else {
         if (type == UiEventType::MouseMove) {

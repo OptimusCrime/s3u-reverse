@@ -89,8 +89,8 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uintptr_t kReadGroupId = 0x005e7b60;   // CLMRemovePlayerFromGroup::GetDword4
-constexpr std::uintptr_t kReadPlayerId = 0x005e7db0;  // CLMRemovePlayerFromGroup::GetDword8
+S3RE_CODE_CONSTANT std::uintptr_t kReadGroupId = S3RE_CODE(0x005e7b60, Lobby_CLMRemovePlayerFromGroup_GetDword4);   // CLMRemovePlayerFromGroup::GetDword4
+S3RE_CODE_CONSTANT std::uintptr_t kReadPlayerId = S3RE_CODE(0x005e7db0, Lobby_CLMRemovePlayerFromGroup_GetDword8);  // CLMRemovePlayerFromGroup::GetDword8
 constexpr std::uintptr_t kPlayerFromId = 0x005d9ec0;  // LobbyClient::CPlayer::CPlayer_id
 constexpr std::uintptr_t kGroupRemovePlayer = 0x005db7e0;    // LobbyClient::CGroup::RemovePlayer
 constexpr std::uintptr_t kChatIndexCheck = 0x0044db00;       // WCValOrderedVector<CPrivateChat>::base_index_check
@@ -101,7 +101,7 @@ constexpr std::uintptr_t kChatRemoveAt = 0x005e0a30;         // WCValOrderedVect
 constexpr std::uintptr_t kChatRemoveAtChecked = 0x005dfce0;  // WCValOrderedVector<CPrivateChat>::RemoveAtChecked
 constexpr std::uintptr_t kGroupRemoveAt = 0x005e0730;        // WCValOrderedVector<CGroup>::RemoveAt
 constexpr std::uintptr_t kGetMember4 = 0x00618250;           // Folded_GetMember4 (the own player's id)
-constexpr std::uintptr_t kErrorHook = 0x0059f200;            // the Watcom containers' (empty) error hook
+S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);            // the Watcom containers' (empty) error hook
 constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::int32_t kFromServerLine = 1978;
 constexpr std::int32_t kIndexFoundLine = 1981;
@@ -240,6 +240,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(void*
     return HandleRemovePlayer(self, sender, message, Options{});
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the handler on a random session in the scene kit's scene (self =
 // scene +0x48); the groups (+0x11c, the kit's logging vtable: slot 3 finds
@@ -393,5 +394,6 @@ S3RE_TEST(LobbyRemovePlayer_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbySession_OnRemovePlayerFromGroup, &WrongRemovePlayer, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

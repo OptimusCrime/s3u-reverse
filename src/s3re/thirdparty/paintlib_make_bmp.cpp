@@ -79,6 +79,7 @@ void __fastcall CPicDecoder_MakeBmp(DecoderState* self, void* /*edx*/, void* sou
     self->busy = 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a decoder with a fake vtable whose DoDecode allocates a palette
 // (or not) and records what it saw; random fields before. Compared: every
@@ -141,5 +142,6 @@ S3RE_TEST(PaintLibMakeBmp_ComparisonDetectsWrongImplementation) {
     CompareMakeBmp(probe, &WrongMakeBmp, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

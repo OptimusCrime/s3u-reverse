@@ -44,6 +44,7 @@ CGameData* __fastcall CGameData_DeletingDestroy(CGameData* self, void*, std::uin
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: small random objects (only the vtable is touched); the deleting
 // destructor with flags 0 on the stack and with bit 0 on blocks from the
@@ -98,5 +99,6 @@ S3RE_TEST(CGameData_Destructors_ComparisonDetectsWrongImplementation) {
     CompareDestructors(probe, &WrongDestroy, &CGameData_DeletingDestroy, 50);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

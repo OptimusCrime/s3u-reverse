@@ -188,7 +188,7 @@ constexpr std::uintptr_t kVectorResize = 0x0040a580;       // WCValVector_String
 constexpr std::uintptr_t kVectorBaseCopy = 0x0040a380;     // WCBareVectorBase_String::base_copy
 constexpr std::uintptr_t kVectorCopy = 0x00409c40;         // WCValOrderedVector_String copy constructor
 constexpr std::uintptr_t kVectorDestroy = 0x00409d50;      // ~WCValOrderedVector<String>
-constexpr std::uintptr_t kLobbyClient = 0x005dc870;        // LobbyClient::CLobbyClient::CLobbyClient
+S3RE_CODE_CONSTANT std::uintptr_t kLobbyClient = S3RE_CODE(0x005dc870, LobbyClient_CLobbyClient_Construct);        // LobbyClient::CLobbyClient::CLobbyClient
 constexpr std::uintptr_t kLobbyManager = 0x004506c0;       // Menus::priv::CLobbyManager::CLobbyManager
 constexpr std::uintptr_t kNetSession = 0x0046f9c0;         // CNetSession::CNetSession
 constexpr std::uintptr_t kNetStartup = 0x005bb630;         // DirectX::CGameNetSession::Startup
@@ -608,6 +608,7 @@ using EnterStateFn = std::uint32_t(__fastcall*)(ConsoleThreadFields* self, void*
 S3RE_HOOK(0x00404b60, CConsoleThread_EnterState, EnterStateFn, Original_CConsoleThread_EnterState,
           CConsoleThread_EnterState);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: every callee of the console code is a recording fake (ScopedJump)
 // that answers from the case's seed and the call's index: the getters
@@ -892,5 +893,6 @@ S3RE_TEST(ConsoleEnterState_ComparisonDetectsWrongImplementation) {
     StateCompare(probe, &WrongEnterState, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

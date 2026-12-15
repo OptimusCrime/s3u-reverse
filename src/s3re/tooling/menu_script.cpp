@@ -77,6 +77,7 @@
 // of the screen (SetCursorPos), away from the window, so no button is
 // highlighted under it.
 
+#include "game/call.h"
 #include "tooling/menu_script.h"
 
 #include "game/ui/menus_layout.h"
@@ -104,10 +105,10 @@ namespace {
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
-constexpr std::uintptr_t kButtonClick = 0x0041a9b0;     // CButton::Click
-constexpr std::uintptr_t kVideoFinished = 0x00497c40;   // Menus::CDrawThread::OnVideoFinished
-constexpr std::uintptr_t kOnEntryChosen = 0x0047a860;   // CLoadGameDialog::OnEntryChosen(sender, index)
-constexpr std::uintptr_t kSetActualScreen = 0x00494550; // Menus::CDrawThread::SetActualScreen(state, screen)
+S3RE_CODE_CONSTANT std::uintptr_t kButtonClick = S3RE_CODE(0x0041a9b0, CButton_Click);     // CButton::Click
+S3RE_CODE_CONSTANT std::uintptr_t kVideoFinished = S3RE_CODE(0x00497c40, MenuDrawThread_OnVideoFinished);   // Menus::CDrawThread::OnVideoFinished
+S3RE_CODE_CONSTANT std::uintptr_t kOnEntryChosen = S3RE_CODE(0x0047a860, CLoadGameDialog_OnEntryChosen);   // CLoadGameDialog::OnEntryChosen(sender, index)
+S3RE_CODE_CONSTANT std::uintptr_t kSetActualScreen = S3RE_CODE(0x00494550, MenuDrawThread_SetActualScreen); // Menus::CDrawThread::SetActualScreen(state, screen)
 constexpr unsigned long kLastCampaignMission = 72;      // 3 x 8 + 3 x 8 (Mission CD) + 2 x 12 (Amazons)
 
 constexpr std::uint32_t kStateMainMenu = 0;
@@ -162,11 +163,11 @@ constexpr std::uint32_t kMapSelectElement = 0x269c;
 constexpr std::uint32_t kMapSelectSingleTab = 0x15c;
 constexpr std::uint32_t kMapSelectOk = 0x440;
 constexpr std::uint32_t kMapSelectNames = 0x257c;
-constexpr std::uintptr_t kOnMapSelected = 0x004833a0;  // CMapSelectDialog::OnMapSelected(a, index)
+S3RE_CODE_CONSTANT std::uintptr_t kOnMapSelected = S3RE_CODE(0x004833a0, CMapSelectDialog_OnMapSelected);  // CMapSelectDialog::OnMapSelected(a, index)
 // The map list (CListBox +0x4d8): a click sets its selection, then calls the
 // functor; OnOk 0x482c30 needs the selection.
 constexpr std::uint32_t kMapSelectList = 0x4d8;
-constexpr std::uintptr_t kListBoxSetSelection = 0x0041f3b0;  // CListBox::SetSelection(index, ensureVisible)
+S3RE_CODE_CONSTANT std::uintptr_t kListBoxSetSelection = S3RE_CODE(0x0041f3b0, CListBox_SetSelection);  // CListBox::SetSelection(index, ensureVisible)
 // CGameSetupDialog 0x484410: OK +0x3058 (result 2: CGameLaunchDialog).
 constexpr std::uint32_t kSetupOk = 0x3058;
 // CGameLaunchDialog 0x48b8d0: the race buttons (+0x70c the Romans; their

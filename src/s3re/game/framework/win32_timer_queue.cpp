@@ -134,6 +134,7 @@ S3RE_HOOK(0x0060d040, Win32_CTimer_Create, TimerCreateFn, Original_Win32_CTimer_
 S3RE_HOOK(0x0060d3a0, Win32_CTimer_StartPeriodic, StartPeriodicFn, Original_Win32_CTimer_StartPeriodic,
           Win32_CTimer_StartPeriodic);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -342,5 +343,6 @@ S3RE_TEST(Win32TimerQueue_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CompareTimers(probe, &Win32_CMessageQueue_Run, &Win32_CMessageQueue_RunWithIdle, &WrongCreate,
                               &WrongStartPeriodic, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

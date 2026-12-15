@@ -179,6 +179,7 @@ S3RE_HOOK(0x0060c2c0, Win32_CWin32Waitable_WaitForDispatchingMessages, WaitDispa
 S3RE_HOOK(0x0060c3e0, Win32_CWin32Waitable_MsgWaitFor, MsgWaitForFn, Original_Win32_CWin32Waitable_MsgWaitFor,
           Win32_CWin32Waitable_MsgWaitFor);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a waitable with no bag (built by the call) or a fake one; the
 // bag's two waits are stubs recording their arguments (the bag as "new" or
@@ -301,5 +302,6 @@ S3RE_TEST(Win32WaitableWait_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareWaits(probe, &Win32_CWin32Waitable_WaitForDispatchingMessages, &WrongMsgWaitFor, 200) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

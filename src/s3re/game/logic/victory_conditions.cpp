@@ -258,6 +258,7 @@ std::int32_t __fastcall CLogicThread_CheckVictoryConditions(CLogicThread* self, 
 S3RE_HOOK(0x005145c0, CLogicThread_CheckVictoryConditions, CheckVictoryConditionsFn,
           Original_CLogicThread_CheckVictoryConditions, CLogicThread_CheckVictoryConditions);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -415,5 +416,6 @@ S3RE_TEST(CLogicThread_CheckVictoryConditions_ComparisonDetectsWrongImplementati
     CompareCheckVictoryConditions(probe, &WrongCheckVictoryConditions, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

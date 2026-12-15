@@ -63,13 +63,13 @@ constexpr std::int32_t kButtonVbPtr = 0x4;
 constexpr std::size_t kLockBytes = 0x10;
 constexpr std::size_t kGroupBytes = 0x11c;
 
-constexpr std::uint32_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock
-constexpr std::uint32_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock
-constexpr std::uint32_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
-constexpr std::uint32_t kGroupConstruct = 0x005da750;  // LobbyClient::CGroup::CGroup
-constexpr std::uint32_t kGroupDestroy = 0x005dac50;    // LobbyClient::CGroup::~CGroup
-constexpr std::uint32_t kChangeState = 0x004520e0;     // CLobbyManager::ChangeState
-constexpr std::uint32_t kSetOptionMask = 0x00457030;   // CLobbyManager::SetOptionMask
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uint32_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);  // LobbyClient::CGroup::CGroup
+S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uint32_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);     // CLobbyManager::ChangeState
+S3RE_CODE_CONSTANT std::uint32_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);   // CLobbyManager::SetOptionMask
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace zb
@@ -200,6 +200,7 @@ S3RE_HOOK(0x004427e0, LobbyDialog_OnLeaveButton, ZoneButtonFn, Original_LobbyDia
 S3RE_HOOK(0x004424a0, LobbyDialog_OnZoneButton, ZoneButtonFn, Original_LobbyDialog_OnZoneButton,
           LobbyDialog_OnZoneButton);
 
+#if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
@@ -302,5 +303,6 @@ S3RE_TEST(LobbyLeaveButton_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareZoneButton(probe, Original_LobbyDialog_OnLeaveButton, &WrongLeaveButton, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

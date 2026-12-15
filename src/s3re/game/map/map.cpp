@@ -70,6 +70,7 @@ S3RE_HOOK(0x00519610, CGameData_TileScreenX, MapXYFn, Original_CGameData_TileScr
 S3RE_HOOK(0x00519640, CGameData_TileScreenY, MapXYFn, Original_CGameData_TileScreenY,
           CGameData_TileScreenY);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -162,5 +163,6 @@ S3RE_TEST(CGameData_TileScreenY_ComparisonDetectsWrongImplementation) {
     CompareMapXY(probe, Original_CGameData_TileScreenY, &WrongTileScreenY, true, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

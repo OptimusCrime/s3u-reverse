@@ -221,6 +221,7 @@ void __fastcall CLogicThread_RemoveSettlerFromGroups(void* /*self*/, void* /*edx
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -401,5 +402,6 @@ S3RE_TEST(CLogicThread_RemoveSettlerFromGroups_ComparisonDetectsWrongImplementat
     CompareRemoveFromGroups(probe, &WrongRemoveFromGroups, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

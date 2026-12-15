@@ -138,20 +138,20 @@ using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uintptr_t kElementConstruct = 0x00415610;   // CScreenElement::CScreenElement()
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;     // CScreenElement::~CScreenElement
+S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);     // CScreenElement::~CScreenElement
 constexpr std::uintptr_t kDialogConstruct = 0x00427850;    // CDialog::CDialog
-constexpr std::uintptr_t kDialogDestroy = 0x0042a0a0;      // CDialog::~CDialog
+S3RE_CODE_CONSTANT std::uintptr_t kDialogDestroy = S3RE_CODE(0x0042a0a0, CDialog_Destroy);      // CDialog::~CDialog
 constexpr std::uintptr_t kGuiImage = 0x005fac70;           // CGraphicsData::GuiImagePointer
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress
 constexpr std::uintptr_t kScaleBy4 = 0x0044c450;           // Lobby_ScaleBy4
-constexpr std::uintptr_t kStaticImage = 0x0041d7a0;        // CStaticImage::CStaticImage
-constexpr std::uintptr_t kStaticImageDestroy = 0x0041d9b0;  // ~CStaticImage
+S3RE_CODE_CONSTANT std::uintptr_t kStaticImage = S3RE_CODE(0x0041d7a0, CStaticImage_Construct);        // CStaticImage::CStaticImage
+S3RE_CODE_CONSTANT std::uintptr_t kStaticImageDestroy = S3RE_CODE(0x0041d9b0, JmpThunk_41d9b0);  // ~CStaticImage
 constexpr std::uintptr_t kStaticTextId = 0x0041c680;       // CStaticText::CStaticText (text id)
 constexpr std::uintptr_t kStaticText = 0x0041c3e0;         // CStaticText::CStaticText (string)
-constexpr std::uintptr_t kStaticTextDestroy = 0x0041c580;  // CStaticText::~CStaticText
+S3RE_CODE_CONSTANT std::uintptr_t kStaticTextDestroy = S3RE_CODE(0x0041c580, CStaticText_Destroy);  // CStaticText::~CStaticText
 constexpr std::uintptr_t kSetFontType = 0x0041ca60;        // CStaticText::SetFontType
 constexpr std::uintptr_t kSessionVector = 0x00499690;      // WCBareVectorBase<CRunningSession>(capacity)
-constexpr std::uintptr_t kSessionVectorDestroy = 0x004629a0;  // its destructor (EH)
+S3RE_CODE_CONSTANT std::uintptr_t kSessionVectorDestroy = S3RE_CODE(0x004629a0, ElementVectorDestructor_4629a0);  // its destructor (EH)
 constexpr std::uintptr_t kListBox = 0x0041ea20;            // CListBox::CListBox
 constexpr std::uintptr_t kTextButton = 0x0041b470;         // CTextButton::CTextButton (string)
 constexpr std::uintptr_t kEditControl = 0x00418820;        // CEditControl::CEditControl
@@ -166,20 +166,20 @@ constexpr std::uintptr_t kStringFromText = 0x00407a50;     // string(const char*
 constexpr std::uintptr_t kStringSubstr = 0x004078a0;       // string(const string&, pos, n, const allocator&)
 constexpr std::uintptr_t kAssignCharsN = 0x004021c0;       // std::string::assign(const char*, n)
 constexpr std::uintptr_t kStringErase = 0x00407b10;        // std::string::erase
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;      // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;     // std::string::_Tidy(true)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy(true)
 constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);        // Win32::CLock::~CLock
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;    // Win32::ThrowWin32Error
 
 // The functors' members.
-constexpr std::uint32_t kOnProviderSelected = 0x0047db90;
-constexpr std::uint32_t kOnGameSelected = 0x0047ecc0;
-constexpr std::uint32_t kOnIdle = 0x0047e270;
-constexpr std::uint32_t kOnMember47df70 = 0x0047df70;
-constexpr std::uint32_t kOnMember47efd0 = 0x0047efd0;
-constexpr std::uint32_t kOnJoinGame = 0x0047f480;
+S3RE_CODE_CONSTANT std::uint32_t kOnProviderSelected = S3RE_CODE(0x0047db90, CConnectionDialog_OnProviderSelected);
+S3RE_CODE_CONSTANT std::uint32_t kOnGameSelected = S3RE_CODE(0x0047ecc0, CConnectionDialog_OnGameSelected);
+S3RE_CODE_CONSTANT std::uint32_t kOnIdle = S3RE_CODE(0x0047e270, CConnectionDialog_OnIdle);
+S3RE_CODE_CONSTANT std::uint32_t kOnMember47df70 = S3RE_CODE(0x0047df70, CConnectionDialog_OnSearchGames);
+S3RE_CODE_CONSTANT std::uint32_t kOnMember47efd0 = S3RE_CODE(0x0047efd0, CConnectionDialog_OnNewGame);
+S3RE_CODE_CONSTANT std::uint32_t kOnJoinGame = S3RE_CODE(0x0047f480, CConnectionDialog_OnJoinGame);
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
@@ -263,14 +263,14 @@ struct FrameUnwind {
     std::size_t offset;    // kMember
     std::uint32_t flag;    // destroyed only with this flag (0: always)
 };
-constexpr std::uintptr_t D = kStringDestroy;
-constexpr std::uintptr_t T = kStringTidyFree;
+S3RE_CODE_CONSTANT std::uintptr_t D = kStringDestroy;
+S3RE_CODE_CONSTANT std::uintptr_t T = kStringTidyFree;
 // A text block's states from `s` (the new object): s1c, the first and
 // second temporaries, the flagged text (twice), the text.
 #define S3RE_BLOCK(s, del, first, second, bit)                                                         \
     {4, del, 0, 0, 0}, {s, kS1c, T, 0, 0}, {s + 1, first, T, 0, 0}, {s + 2, second, T, 0, 0},           \
         {s, kS1c, D, 0, bit}, {4, kS1c, D, 0, bit}, { 4, kS1c, T, 0, 0 }
-constexpr FrameUnwind kUnwind[] = {
+S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
     {-1, kMember, kElementDestroy, kElement, kBuiltBase},   // 0
     {0, kMember, kDialogDestroy, kDialogEnd, 0},            // 1
     {1, kMember, kStaticImageDestroy, kBackground, 0},      // 2
@@ -673,6 +673,7 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog and the
 // shared data in the scene, the children on the fake heap; every callee a
@@ -874,5 +875,6 @@ S3RE_TEST(ConnectionDialogConstruct_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongConstruct, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

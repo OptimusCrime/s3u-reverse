@@ -223,6 +223,7 @@ S3RE_HOOK(0x00519960, CGameData_IsClearOfType70Nearby, TileCheckFn,
 S3RE_HOOK(0x005199e0, CGameData_IsFreeOfCatapultsNearby, TileCheckFn,
           Original_CGameData_IsFreeOfCatapultsNearby, CGameData_IsFreeOfCatapultsNearby);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -489,5 +490,6 @@ S3RE_TEST(CGameData_IsFreeOfCatapultsNearby_ComparisonDetectsWrongImplementation
     CompareTileCheck(probe, Original_CGameData_IsFreeOfCatapultsNearby, &WrongFreeOfCatapults, 5000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

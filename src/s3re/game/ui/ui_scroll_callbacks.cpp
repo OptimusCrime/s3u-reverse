@@ -44,7 +44,7 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Slot, Thiscall*
 
-constexpr std::uintptr_t kScrollBy = 0x0041e290;    // CVScrollBar::ScrollBy (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kScrollBy = S3RE_CODE(0x0041e290, CVScrollBar_ScrollBy);    // CVScrollBar::ScrollBy (ours)
 constexpr std::uintptr_t kLayoutLines = 0x004252c0;  // CListView::LayoutLines (ours)
 constexpr std::uintptr_t kLayoutCells = 0x004258f0;  // CListView::LayoutCells (ours)
 
@@ -144,6 +144,7 @@ S3RE_HOOK(0x00421260, CTextView_OnScrollBarMoved, ScrolledFn, Original_CTextView
 S3RE_HOOK(0x004271e0, CListView_OnScrollBarMoved, ScrolledFn, Original_CListView_OnScrollBarMoved,
           CListView_OnScrollBarMoved);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): `this` at kThis, the element and the
 // buttons' elements behind vbptrs in the buffer, the listener a fake object
@@ -280,5 +281,6 @@ S3RE_TEST(UiScrollCallbacks_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

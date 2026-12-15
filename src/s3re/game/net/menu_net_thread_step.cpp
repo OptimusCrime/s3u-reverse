@@ -146,7 +146,7 @@ namespace {
 using framework::MakeEmpty;
 using msvc6::String;
 
-constexpr std::uintptr_t kBagWaitFor = 0x00463100;          // CWin32WaitableBag<CWin32Waitable>::WaitFor(ms, throw)
+S3RE_CODE_CONSTANT std::uintptr_t kBagWaitFor = S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor);          // CWin32WaitableBag<CWin32Waitable>::WaitFor(ms, throw)
 constexpr std::uintptr_t kHasMessages = 0x005c1440;         // DirectX::CLocalPlayer::HasMessages
 constexpr std::uintptr_t kReceiveSetupMessage = 0x00470e10;  // CNetSession::ReceiveSetupMessage
 constexpr std::uintptr_t kGetLock = 0x004672d0;             // CMenuSharedData::GetLock
@@ -521,6 +521,7 @@ std::uint32_t __fastcall MenuCNetThread_Step(std::uint32_t self, void*) {
     return S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy)(&l.shortcut, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the thread, its shared data, the event and the
 // strings in the scene; the string members and Init_5bb040 /
@@ -817,5 +818,6 @@ S3RE_TEST(MenuCNetThreadStep_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(Compare(probe, wrong, 1500) > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

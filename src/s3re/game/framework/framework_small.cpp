@@ -367,6 +367,7 @@ std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void* /*edx*
     return out;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -673,5 +674,6 @@ S3RE_TEST(FrameworkSmall27_ComparisonDetectsWrongImplementation) {
     CompareSmall(probe, wrong, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

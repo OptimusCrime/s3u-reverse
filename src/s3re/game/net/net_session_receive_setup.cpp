@@ -481,6 +481,7 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(std::uint32_t self, voi
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the scene kit. The session at kThis; the DirectPlay wrapper a fake
 // object whose Receive (slot 7) copies the case's message from the scene
@@ -663,5 +664,6 @@ S3RE_TEST(NetSessionReceiveSetup_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareSetup(probe, &WrongReceiveSetup, 1000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -66,10 +66,10 @@ constexpr std::uintptr_t kParty = 0x0049f590;             // GetMemberDword14 (t
 constexpr std::uintptr_t kTeamConstruct = 0x004a02d0;     // Dirk::CTeam::CTeam(id)
 constexpr std::uintptr_t kTeamInsertAt = 0x00438090;      // WCValSortedVector<CTeam>::insertAt(index, &team)
 constexpr std::uintptr_t kTeamDestroy = 0x004a04d0;       // Dirk::CTeam::~CTeam
-constexpr std::uintptr_t kTeamResize = 0x004382a0;        // the team vector's resize(1)
+S3RE_CODE_CONSTANT std::uintptr_t kTeamResize = S3RE_CODE(0x004382a0, TeamVector_ResizeClampLength);        // the team vector's resize(1)
 constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;       // Dirk::CTeam::AddPlayerId
-constexpr std::uintptr_t kSetupResize = 0x00438070;       // the player vector's resize(1), no clamp
-constexpr std::uintptr_t kSetupResizeClamp = 0x00437820;  // the player vector's resize(1), length clamped
+S3RE_CODE_CONSTANT std::uintptr_t kSetupResize = S3RE_CODE(0x00438070, PlayerVector_ResizeClampLength);       // the player vector's resize(1), no clamp
+S3RE_CODE_CONSTANT std::uintptr_t kSetupResizeClamp = S3RE_CODE(0x00437820, PlayerVector_Resize);  // the player vector's resize(1), length clamped
 constexpr std::uintptr_t kSetupSet = 0x0049f120;          // Dirk::CPlayer::Set (9 arguments)
 constexpr std::uintptr_t kAttachNetPlayer = 0x0049f190;   // Dirk::CPlayer::AttachNetPlayer
 constexpr std::uintptr_t kLogSlot = 0x004a01c0;           // Dirk::CPlayer::LogSlot
@@ -157,6 +157,7 @@ using ApplySlotInfoFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx
 S3RE_HOOK(0x00437080, GameSettings_ApplySlotInfo, ApplySlotInfoFn, Original_GameSettings_ApplySlotInfo,
           GameSettings_ApplySlotInfo);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the settings at kThis; the player
 // vector's and the team vector's blocks and vtables in the buffer (slot 1
@@ -309,5 +310,6 @@ S3RE_TEST(GameSettingsSlotInfo_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongApply, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

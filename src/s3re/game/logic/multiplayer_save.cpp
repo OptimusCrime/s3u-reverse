@@ -184,6 +184,7 @@ std::uint32_t __fastcall CLogicThread_DiscardMultiplayerTempSave(CLogicThread* /
     return deleted ? 1 : 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the original and ours on the real file system, under a temporary
 // g_gameFolder (%TEMP%\s3re-mpsave-test\), with and without the temporary
@@ -314,5 +315,6 @@ S3RE_TEST(CLogicThread_MultiplayerSave_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

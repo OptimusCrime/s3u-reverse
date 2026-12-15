@@ -482,6 +482,7 @@ std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpire
 
 }  // namespace s3re::game
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -804,3 +805,4 @@ S3RE_TEST(AiExpandEmpireAgent_ComparisonDetectsWrongImplementation) {
 }
 
 }  // namespace s3re::game
+#endif  // S3RE_WITH_TESTS

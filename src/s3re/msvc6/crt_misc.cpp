@@ -170,6 +170,7 @@ void* __cdecl Crt_set_se_translator(void* translator) {
     return previous;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: characters -1..255 (and a few far outside, which read near the
 // table), with __mb_cur_max 1 and 2; texts of spaces, signs, digits and
@@ -304,5 +305,6 @@ S3RE_TEST(CrtMisc_ComparisonDetectsWrongImplementation) {
                 4000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

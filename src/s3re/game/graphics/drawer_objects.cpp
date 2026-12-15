@@ -147,6 +147,7 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t
     S3RE_CALL(kQueueSprite, CDrawer_QueueSprite)(self, nullptr, 2 * row - 1, x, screenY, offset + sequence, param);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random cells and arguments; the callees replaced by recording stubs
 // (values passed, with pointer arguments to the stack recorded by what they
@@ -254,5 +255,6 @@ S3RE_TEST(CDrawer_QueueCellObject_ComparisonDetectsWrongImplementation) {
     CompareQueueCellObject(probe, &WrongQueueCellObject, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

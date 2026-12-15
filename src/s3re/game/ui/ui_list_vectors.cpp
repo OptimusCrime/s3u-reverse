@@ -62,15 +62,15 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kStringVectorResize = 0x0040a580;   // WCValVector<String>::resize (ours)
-constexpr std::uintptr_t kColumnBareResize = 0x00429a80;     // WCBareVectorBase<CColumn>::resize (ours)
-constexpr std::uintptr_t kLineBareResize = 0x00429b50;       // WCBareVectorBase<CLine>::resize (ours)
-constexpr std::uintptr_t kColumnCopy = 0x004275a0;           // CColumn::CColumn(const&) (ours)
-constexpr std::uintptr_t kColumnDestroy = 0x004275e0;        // CColumn::~CColumn (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);   // WCValVector<String>::resize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kColumnBareResize = S3RE_CODE(0x00429a80, WCBareVectorBase_CColumn_resize);     // WCBareVectorBase<CColumn>::resize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineBareResize = S3RE_CODE(0x00429b50, WCBareVectorBase_CLine_resize);       // WCBareVectorBase<CLine>::resize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kColumnCopy = S3RE_CODE(0x004275a0, CColumn_CopyConstruct);           // CColumn::CColumn(const&) (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kColumnDestroy = S3RE_CODE(0x004275e0, CColumn_Destroy);        // CColumn::~CColumn (ours)
 constexpr std::uintptr_t kColumnAssign = 0x00427600;         // CColumn::operator= (ours)
 constexpr std::uintptr_t kColumnDeletingDestroy = 0x00429730;  // CColumn's scalar deleting destructor (ours)
-constexpr std::uintptr_t kLineCopy = 0x004277a0;             // CLine::CLine(const&) (ours)
-constexpr std::uintptr_t kLineDestroy = 0x004277d0;          // CLine::~CLine (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineCopy = S3RE_CODE(0x004277a0, CLine_CopyConstruct);             // CLine::CLine(const&) (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineDestroy = S3RE_CODE(0x004277d0, CLine_Destroy);          // CLine::~CLine (ours)
 
 constexpr std::uint32_t kColumnBytes = 0x20;
 constexpr std::uint32_t kLineBytes = 0x14;
@@ -276,6 +276,7 @@ S3RE_HOOK(0x00429210, WCValOrderedVector_CColumn_insertAt, InsertAtFn, Original_
 S3RE_HOOK(0x004295a0, WCOrderedVectorBase_base_find, BaseFindFn, Original_WCOrderedVectorBase_base_find,
           WCOrderedVectorBase_base_find);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the vector at kThis with the fake
 // vtable, its data in the buffer; operator new / delete, the element
@@ -470,5 +471,6 @@ S3RE_TEST(UiListVectors_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

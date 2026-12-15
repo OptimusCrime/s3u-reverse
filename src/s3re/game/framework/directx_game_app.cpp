@@ -493,6 +493,7 @@ std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(void* self, void* /*edx
     return S3RE_CALL_AS(kGameAppInitialize, DirectX_CGameApp_Initialize, ThisFn)(self, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -943,5 +944,6 @@ S3RE_TEST(DirectXGameAppStopThreads_ComparisonDetectsWrongImplementation) {
     CompareStop(probe, &WrongStopThreads, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -568,6 +568,7 @@ S3RE_HOST_CRT(0x0061f547, localtime, HostCrt_Localtime);
 S3RE_HOST_CRT(0x0061f455, asctime, HostCrt_Asctime);
 S3RE_HOST_CRT(0x00620847, _Strftime, HostCrt_Strftime);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the original time functions (injected build) against the host
 // versions. time() can differ by the second ticking between the calls;
@@ -821,5 +822,6 @@ S3RE_TEST(HostCrtTime_ComparisonDetectsWrongImplementation) {
     CompareStrftime(probe3, &WrongStrftime);
     S3RE_EXPECT(probe3.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

@@ -67,15 +67,15 @@ namespace {
 constexpr std::uintptr_t kGetBuilding = 0x0058e170;              // fastcall (id, u32* error)
 constexpr std::uintptr_t kBuildingRecordArea = 0x00599670;       // fastcall (building)
 constexpr std::uintptr_t kAreaGoodsAmount = 0x0059dc10;          // fastcall (const u8* goods, const u16* area)
-constexpr std::uintptr_t kFindTreesNearOwnFields = 0x0059a260;   // fastcall (u16* x, u16* y)
-constexpr std::uintptr_t kFindStonesNearOwnFields = 0x0059a7a0;  // fastcall (u16* x, u16* y)
+S3RE_CODE_CONSTANT std::uintptr_t kFindTreesNearOwnFields = S3RE_CODE(0x0059a260, AI_FindTreesNearOwnFields);   // fastcall (u16* x, u16* y)
+S3RE_CODE_CONSTANT std::uintptr_t kFindStonesNearOwnFields = S3RE_CODE(0x0059a7a0, AI_FindStonesNearOwnFields);  // fastcall (u16* x, u16* y)
 constexpr std::uintptr_t kHasSameTypeWorkAreaNear = 0x0058e390;  // fastcall (skip, const u8* type; player*, x*, y*)
 constexpr std::uintptr_t kReevaluateAroundTile = 0x005548b0;     // CEvaLand (thiscall x, y)
 constexpr std::uintptr_t kSendSetWorkArea = 0x0058e220;          // fastcall (building*, player*; x*, y*)
-constexpr std::uintptr_t kWorkCellHasTrees = 0x0059a380;         // fastcall (building)
-constexpr std::uintptr_t kWorkCellHasStones = 0x0059a8b0;
-constexpr std::uintptr_t kFindWoodcutterWorkArea = 0x0059a3a0;   // fastcall (building, u16* x; u16* y)
-constexpr std::uintptr_t kFindStonecutterWorkArea = 0x0059a8d0;
+S3RE_CODE_CONSTANT std::uintptr_t kWorkCellHasTrees = S3RE_CODE(0x0059a380, AI_WorkCellHasTrees);         // fastcall (building)
+S3RE_CODE_CONSTANT std::uintptr_t kWorkCellHasStones = S3RE_CODE(0x0059a8b0, AI_WorkCellHasStones);
+S3RE_CODE_CONSTANT std::uintptr_t kFindWoodcutterWorkArea = S3RE_CODE(0x0059a3a0, AI_FindWoodcutterWorkArea);   // fastcall (building, u16* x; u16* y)
+S3RE_CODE_CONSTANT std::uintptr_t kFindStonecutterWorkArea = S3RE_CODE(0x0059a8d0, AI_FindStonecutterWorkArea);
 constexpr std::uintptr_t kFindWaterworksWorkArea = 0x0059ba90;
 constexpr std::uintptr_t kIsFarmLand = 0x0059a720;               // fastcall (const u8* player, const u16* x; const u16* y)
 constexpr std::uintptr_t kHasBuildingNear = 0x00571d90;          // fastcall (type, x; y, distance, player)
@@ -253,6 +253,7 @@ std::uint32_t __fastcall CCentrumCheckAgent_Run(void* selfArg, void* /*edx*/) {
 
 }  // namespace s3re::game
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a zeroed world with 1..30 buildings of resource types (GetBuilding
 // runs on it); every other callee is stubbed, records what its ECX and
@@ -428,3 +429,4 @@ S3RE_TEST(AiCentrumCheck_ComparisonDetectsWrongImplementation) {
 }
 
 }  // namespace s3re::game
+#endif  // S3RE_WITH_TESTS

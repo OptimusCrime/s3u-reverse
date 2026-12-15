@@ -53,15 +53,15 @@ using namespace lobby_frames;
 using lobby::LobbySession;
 using watcom::VectorBase;
 
-inline constexpr std::uintptr_t kEntryConstruct = 0x005e3aa0;  // Lobby::CGroupEntry::CGroupEntry
-inline constexpr std::uintptr_t kEntryDestroy = 0x00450ae0;    // ~CGroupEntry (the EH maps')
-inline constexpr std::uintptr_t kGroupConstruct = 0x005da8a0;  // LobbyClient::CGroup::CGroup_full (8 arguments)
-inline constexpr std::uintptr_t kGroupDestroy = 0x005dac50;    // LobbyClient::CGroup::~CGroup
-inline constexpr std::uintptr_t kGroupIndexCheck = 0x0044d600;  // WCValOrderedVector<CGroup>::base_index_check
-inline constexpr std::uintptr_t kPlayerDefault = 0x005d9e20;   // LobbyClient::CPlayer::CPlayer
+inline S3RE_CODE_CONSTANT std::uintptr_t kEntryConstruct = S3RE_CODE(0x005e3aa0, Lobby_CGroupEntry_Construct);  // Lobby::CGroupEntry::CGroupEntry
+inline S3RE_CODE_CONSTANT std::uintptr_t kEntryDestroy = S3RE_CODE(0x00450ae0, DestroyStringMember14_450ae0);    // ~CGroupEntry (the EH maps')
+inline S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da8a0, LobbyClient_CGroup_ConstructFull);  // LobbyClient::CGroup::CGroup_full (8 arguments)
+inline S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
+inline S3RE_CODE_CONSTANT std::uintptr_t kGroupIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);  // WCValOrderedVector<CGroup>::base_index_check
+inline S3RE_CODE_CONSTANT std::uintptr_t kPlayerDefault = S3RE_CODE(0x005d9e20, LobbyClient_CPlayer_Construct);   // LobbyClient::CPlayer::CPlayer
 inline constexpr std::uintptr_t kPlayerFull = 0x005d9f40;      // LobbyClient::CPlayer::CPlayer_full (ret 0x38)
-inline constexpr std::uintptr_t kPlayerDestroy = 0x005da200;   // LobbyClient::CPlayer::~CPlayer
-inline constexpr std::uintptr_t kAddressDestroy = 0x00411980;  // ~Lobby::CSocketAddress
+inline S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);   // LobbyClient::CPlayer::~CPlayer
+inline S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980);  // ~Lobby::CSocketAddress
 
 // Lobby::CSocketAddress passed by value (0x24 bytes).
 struct AddressByValue {

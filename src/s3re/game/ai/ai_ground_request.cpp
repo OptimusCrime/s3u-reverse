@@ -378,6 +378,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(void* self
     return 1;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -629,6 +630,7 @@ S3RE_TEST(AiGroundRequest_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 
 }  // namespace s3re::game

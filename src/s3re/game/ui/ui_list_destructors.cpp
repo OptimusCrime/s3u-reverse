@@ -240,6 +240,7 @@ S3RE_HOOK(0x00421fc0, CListBox_Destroy, DestroyFn, Original_CListBox_Destroy, CL
 S3RE_HOOK(0x0042b380, CDropdown_Destroy, DestroyFn, Original_CDropdown_Destroy, CDropdown_Destroy);
 S3RE_HOOK(0x00423870, CListView_Destroy, DestroyFn, Original_CListView_Destroy, CListView_Destroy);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): `this` at kThis, every destructor
 // called a recording stub (operator delete too), the list box's vector
@@ -358,5 +359,6 @@ S3RE_TEST(UiListDestructors_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

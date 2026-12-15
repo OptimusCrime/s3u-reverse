@@ -77,8 +77,8 @@ constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uintptr_t kAddressCopy = 0x005ecd50;      // Lobby::CSocketAddress::CSocketAddress_copy
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall, line)
 constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uintptr_t kMessage14Id = 0x005e8000;       // Lobby::CLMMessage14::GetDword4
-constexpr std::uintptr_t kMessage36Text = 0x005e8250;     // Lobby::CLMMessage36::GetText (hidden result)
+S3RE_CODE_CONSTANT std::uintptr_t kMessage14Id = S3RE_CODE(0x005e8000, Lobby_CLMMessage14_GetDword4);       // Lobby::CLMMessage14::GetDword4
+S3RE_CODE_CONSTANT std::uintptr_t kMessage36Text = S3RE_CODE(0x005e8250, Lobby_CLMMessage36_GetText);     // Lobby::CLMMessage36::GetText (hidden result)
 constexpr std::uintptr_t kReadDword4 = 0x005eb160;        // Lobby::ReadMessageDword4
 constexpr std::uintptr_t kReadDword = 0x005e9b60;         // Lobby::ReadMessageDword
 
@@ -241,6 +241,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_OnClanLogon(void* self, void*
     return HandleOwnPlayer(self, sender, message, kClanLogon);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the handler on a random session in the scene kit's scene (self =
 // scene +0x48; the own player 0 seven times in eight); stubs for the
@@ -347,5 +348,6 @@ S3RE_TEST(LobbyOwnPlayer_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbySession_OnMessage14, &LobbyClient_CLobbySession_OnClanLogon, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

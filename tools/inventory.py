@@ -271,6 +271,10 @@ def check() -> int:
     import call_lint  # S3RE_CALL names the function registered at its address (game/call.h)
     errors.extend(call_lint.findings())
 
+    import code_addresses  # the declarations behind S3RE_CODE (game/code_addresses.h)
+    if not code_addresses.up_to_date():
+        errors.append("src/s3re/game/code_addresses.h is out of date: python tools/code_addresses.py gen")
+
     import original_capture_lint  # tables that copy Original_ before the hooks are installed
     errors.extend(original_capture_lint.findings())
 

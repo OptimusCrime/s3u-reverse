@@ -105,6 +105,7 @@
 // strings are freed as the original's unwinding does (since r21-part4: the
 // receive loop 0x6075b0 catches the CDataError and goes on).
 
+#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/debug_log.h"
 #include "game/net/protocol.h"
@@ -165,31 +166,31 @@ using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t 
 using This3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                           std::uint32_t c);
 
-constexpr std::uintptr_t kMemoryBlockConstruct = 0x00600e00;
-constexpr std::uintptr_t kMemoryBlockDestroy = 0x00600e70;
-constexpr std::uintptr_t kMemoryBlockAssign = 0x00600e80;
-constexpr std::uintptr_t kMemoryBlockAppend = 0x00601170;
-constexpr std::uintptr_t kMemoryBlockAppendBytes = 0x006011c0;
-constexpr std::uintptr_t kFreeBlock = 0x00601250;
-constexpr std::uintptr_t kMemoryBlockSize = 0x00601270;
-constexpr std::uintptr_t kGenericConstructId = 0x00601e80;
-constexpr std::uintptr_t kGenericDestroy = 0x00602190;
-constexpr std::uintptr_t kSetHeader = 0x00603270;
-constexpr std::uintptr_t kGenericConstructEmpty = 0x00601e40;
-constexpr std::uintptr_t kGenericConstructFromData = 0x00601ef0;
-constexpr std::uintptr_t kMessageIdConstruct = 0x006032b0;
-constexpr std::uintptr_t kGetMessageId = 0x00603310;
-constexpr std::uintptr_t kWriteDword = 0x006038e0;
-constexpr std::uintptr_t kBlockDestroy = 0x006014b0;
-constexpr std::uintptr_t kBlockClear = 0x00601e20;
-constexpr std::uintptr_t kBlockAppendMessage = 0x006017f0;
-constexpr std::uintptr_t kBlockAppendMessageId = 0x00601d10;
-constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;
-constexpr std::uintptr_t kThrowDataErrorFormatted = 0x005fff00;
-constexpr std::uintptr_t kStringTidy = 0x00402170;
-constexpr std::uintptr_t kStringAssignChars = 0x004021c0;
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;
-constexpr std::uintptr_t kStringErase = 0x00407b10;
+S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockConstruct = S3RE_CODE(0x00600e00, Lobby_CMemoryBlock_Construct);
+S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockDestroy = S3RE_CODE(0x00600e70, Lobby_MemoryBlock_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockAssign = S3RE_CODE(0x00600e80, Lobby_MemoryBlock_Assign);
+S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockAppend = S3RE_CODE(0x00601170, Lobby_MemoryBlock_Append);
+S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockAppendBytes = S3RE_CODE(0x006011c0, Lobby_MemoryBlock_AppendBytes);
+S3RE_CODE_CONSTANT std::uintptr_t kFreeBlock = S3RE_CODE(0x00601250, Lobby_FreeBlock_601250);
+S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockSize = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);
+S3RE_CODE_CONSTANT std::uintptr_t kGenericConstructId = S3RE_CODE(0x00601e80, Lobby_CLMGeneric_Construct);
+S3RE_CODE_CONSTANT std::uintptr_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kSetHeader = S3RE_CODE(0x00603270, Lobby_CLMGeneric_SetHeader);
+S3RE_CODE_CONSTANT std::uintptr_t kGenericConstructEmpty = S3RE_CODE(0x00601e40, Lobby_CLMGeneric_ConstructEmpty);
+S3RE_CODE_CONSTANT std::uintptr_t kGenericConstructFromData = S3RE_CODE(0x00601ef0, Lobby_CLMGeneric_ConstructFromData);
+S3RE_CODE_CONSTANT std::uintptr_t kMessageIdConstruct = S3RE_CODE(0x006032b0, Lobby_CLMMessageId_Construct);
+S3RE_CODE_CONSTANT std::uintptr_t kGetMessageId = S3RE_CODE(0x00603310, Lobby_CLMMessageId_GetMessageId);
+S3RE_CODE_CONSTANT std::uintptr_t kWriteDword = S3RE_CODE(0x006038e0, Lobby_CLMGeneric_WriteDword);
+S3RE_CODE_CONSTANT std::uintptr_t kBlockDestroy = S3RE_CODE(0x006014b0, Lobby_CLMMessageBlock_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kBlockClear = S3RE_CODE(0x00601e20, Lobby_CLMMessageBlock_Clear);
+S3RE_CODE_CONSTANT std::uintptr_t kBlockAppendMessage = S3RE_CODE(0x006017f0, Lobby_CLMMessageBlock_AppendMessage);
+S3RE_CODE_CONSTANT std::uintptr_t kBlockAppendMessageId = S3RE_CODE(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId);
+S3RE_CODE_CONSTANT std::uintptr_t kThrowDataError = S3RE_CODE(0x005ffcc0, Lobby_ThrowDataError);
+S3RE_CODE_CONSTANT std::uintptr_t kThrowDataErrorFormatted = S3RE_CODE(0x005fff00, Lobby_ThrowDataErrorFormatted);
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);
+S3RE_CODE_CONSTANT std::uintptr_t kStringAssignChars = S3RE_CODE(0x004021c0, String_AssignChars);
+S3RE_CODE_CONSTANT std::uintptr_t kStringAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);
+S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);
 
 template <typename Fn>
 Fn GameFunction(std::uintptr_t address) {
@@ -254,7 +255,7 @@ void MakeString(String* s, const char* text) {
 // first, then the file name, each with ~string 0x401b60 (erase, which
 // leaves a zero over the first character, then _Tidy(true)).
 void FreeCheckStrings(String* message, String* file) {
-    constexpr std::uintptr_t kStringDestroy = 0x00401b60;
+    S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);
     GameFunction<void(__fastcall*)(String*, void*)>(kStringDestroy)(message, nullptr);
     GameFunction<void(__fastcall*)(String*, void*)>(kStringDestroy)(file, nullptr);
 }
@@ -914,6 +915,7 @@ std::uint32_t __fastcall Lobby_ResetRecord_603ef0(void* self, void* /*edx*/) {
     return Address(self);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1474,5 +1476,6 @@ S3RE_TEST(LobbyProtocol_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

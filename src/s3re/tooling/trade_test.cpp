@@ -36,6 +36,7 @@
 
 #include "tooling/trade_test.h"
 
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/commands.h"
 #include "game/enums/terrain.h"
@@ -60,8 +61,8 @@ namespace {
 using game::Value;
 using U = std::uint32_t;
 
-constexpr std::uintptr_t kPush = 0x004309c0;              // MessageQueue::Push
-constexpr std::uintptr_t kCheckBuildingSite = 0x004d99e0;  // CGameData::CheckBuildingSite(x, y, type, player, mode)
+S3RE_CODE_CONSTANT std::uintptr_t kPush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);              // MessageQueue::Push
+S3RE_CODE_CONSTANT std::uintptr_t kCheckBuildingSite = S3RE_CODE(0x004d99e0, CGameData_CheckBuildingSite);  // CGameData::CheckBuildingSite(x, y, type, player, mode)
 constexpr U kCheckOnly = 0;
 constexpr std::uint8_t kCommandBytes = 12;
 constexpr U kSignal = 1;

@@ -20,6 +20,7 @@
 // open with the statistics). With --give-up-at before it, a single-player
 // game ends lost (tools/check_menus.py, script game-end).
 
+#include "game/call.h"
 #include "tooling/give_up.h"
 
 #include "game/enums/buildings.h"
@@ -40,8 +41,8 @@ namespace s3re::tooling {
 
 namespace {
 
-constexpr std::uintptr_t kPush = 0x004309c0;  // MessageQueue::Push
-constexpr std::uintptr_t kFinishGame = 0x0053e720;  // CLogicThread::FinishGame
+S3RE_CODE_CONSTANT std::uintptr_t kPush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);  // MessageQueue::Push
+S3RE_CODE_CONSTANT std::uintptr_t kFinishGame = S3RE_CODE(0x0053e720, CLogicThread_FinishGame);  // CLogicThread::FinishGame
 constexpr std::uint8_t kNoOwner = 0xff;       // Building::owner of a free record
 constexpr std::uint8_t kCommandBytes = 8;
 constexpr std::uint32_t kSignal = 1;

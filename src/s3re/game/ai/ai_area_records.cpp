@@ -111,9 +111,9 @@ constexpr std::uintptr_t kEvaluateAllCells = 0x005540a0;       // CEvaLand::Eval
 constexpr std::uintptr_t kSumAllCells = 0x005546c0;            // CEvaLand::SumAllCells
 constexpr std::uintptr_t kVectorConstructor = 0x0042c9d0;      // `vector constructor iterator' (stdcall)
 constexpr std::uintptr_t kEhVectorConstructor = 0x0061ff7f;    // CRT `eh vector constructor iterator' (stdcall)
-constexpr std::uintptr_t kListConstruct = 0x00553e70;          // std::list<Area>::list (thiscall)
-constexpr std::uintptr_t kListDestruct = 0x005591e0;           // std::list<Area>::~list (thiscall)
-constexpr std::uintptr_t kBitsetConstruct = 0x00559240;        // std::bitset<57>::bitset (thiscall)
+S3RE_CODE_CONSTANT std::uintptr_t kListConstruct = S3RE_CODE(0x00553e70, AI_AreaList_Construct_List);          // std::list<Area>::list (thiscall)
+S3RE_CODE_CONSTANT std::uintptr_t kListDestruct = S3RE_CODE(0x005591e0, AI_AreaList_Destruct);           // std::list<Area>::~list (thiscall)
+S3RE_CODE_CONSTANT std::uintptr_t kBitsetConstruct = S3RE_CODE(0x00559240, BuildingTypeBits_Construct);        // std::bitset<57>::bitset (thiscall)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory (never returns)
 
 constexpr std::uint32_t kTilesPerCell = 64;
@@ -383,6 +383,7 @@ void __stdcall VectorConstructorIterator(void* array, std::uint32_t size, std::i
 }
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -894,5 +895,6 @@ S3RE_TEST(AiAreaRecords_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -81,9 +81,9 @@ using namespace ui::dialog;
 using msvc6::String;
 
 constexpr std::uintptr_t kPlayerIndex = 0x0044d200;     // WCValOrderedVector<CPlayer>::base_index_check
-constexpr std::uintptr_t kGetName = 0x005da3b0;         // CPlayer::GetName
-constexpr std::uintptr_t kGetText = 0x00418a10;         // CEditControl::GetText
-constexpr std::uintptr_t kSetText = 0x00418b40;         // CEditControl::SetText
+S3RE_CODE_CONSTANT std::uintptr_t kGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);         // CPlayer::GetName
+S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);         // CEditControl::GetText
+S3RE_CODE_CONSTANT std::uintptr_t kSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);         // CEditControl::SetText
 constexpr std::uintptr_t kConcatChars = 0x00401c70;     // string_concat_cstr (fastcall: self, string; text)
 constexpr std::uintptr_t kConcatString = 0x004077f0;    // string_concat_string (fastcall: self, string; string)
 constexpr std::uintptr_t kToUpperCopy = 0x00444580;     // Lobby_ToUpperCopy (this: source; result)
@@ -269,6 +269,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(std::uintptr_t self, void
     return CallVirtual(ElementAt(self + kChatEditVbPtr), kFocusSlot / 4, 0u);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in a buffer
 // of its own (compared too), the player vector's block in the scene (the
@@ -421,5 +422,6 @@ S3RE_TEST(LobbyChatPlayerCell_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOnChatPlayerCell, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

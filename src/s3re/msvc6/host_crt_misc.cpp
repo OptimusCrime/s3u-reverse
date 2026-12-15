@@ -161,6 +161,7 @@ void RuntimeErrorExit(std::int32_t code) {
 
 }  // namespace host_crt
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (injected build). The report: the original _NMSG_WRITE with its
 // message box call (0x62c25f) sent to a recorder, against the host's with
@@ -346,5 +347,6 @@ S3RE_TEST(HostCrtMisc_ComparisonDetectsWrongImplementation) {
     CompareTerminate(probe2, &WrongTerminate);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

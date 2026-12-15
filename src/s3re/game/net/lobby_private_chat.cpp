@@ -200,6 +200,7 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(void* self, void* /*edx
     return Word(self);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -347,5 +348,6 @@ S3RE_TEST(LobbyPrivateChat_ComparisonDetectsWrongImplementation) {
             1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

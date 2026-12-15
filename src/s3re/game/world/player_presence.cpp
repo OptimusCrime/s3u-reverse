@@ -70,6 +70,7 @@ std::uint32_t __fastcall CGameData_IsOtherPlayerNear(CGameData* world, void*, st
 S3RE_HOOK(0x00510650, CGameData_IsOtherPlayerNear, NearFn, Original_CGameData_IsOtherPlayerNear,
           CGameData_IsOtherPlayerNear);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -138,5 +139,6 @@ S3RE_TEST(CGameData_IsOtherPlayerNear_ComparisonDetectsWrongImplementation) {
     CompareIsOtherPlayerNear(probe, &WrongIsOtherPlayerNear, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

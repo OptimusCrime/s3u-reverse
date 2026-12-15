@@ -26,6 +26,7 @@
 // Unwinding (0x64bab6): the members built so far and the by-value vector on
 // a throw (out of memory, or a bad index); ours has none.
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -91,12 +92,12 @@ struct LocalAddress {
 };
 static_assert(sizeof(LocalAddress) == 0x24);
 
-constexpr std::uintptr_t kObjectConstruct = 0x00610320;    // Win32::CObject::CObject
-constexpr std::uintptr_t kAddressVectorCtor = 0x005ddf90;  // WCVectorBase<CSocketAddress>(capacity, grow)
-constexpr std::uintptr_t kServerVectorCtor = 0x005de090;   // WCVectorBase<CLobbyServer>(capacity, grow)
-constexpr std::uintptr_t kTextIndexCheck = 0x00428c80;     // WCValOrderedVector<String>::IndexCheck
-constexpr std::uintptr_t kAddressInsertAt = 0x005def20;    // WCValOrderedVector<CSocketAddress>::insertAt
-constexpr std::uintptr_t kTextVectorDestroy = 0x00414770;  // ~WCBareVectorBase<String>
+S3RE_CODE_CONSTANT std::uintptr_t kObjectConstruct = S3RE_CODE(0x00610320, Win32_CObject_Construct);    // Win32::CObject::CObject
+S3RE_CODE_CONSTANT std::uintptr_t kAddressVectorCtor = S3RE_CODE(0x005ddf90, VectorConstructor_5ddf90);  // WCVectorBase<CSocketAddress>(capacity, grow)
+S3RE_CODE_CONSTANT std::uintptr_t kServerVectorCtor = S3RE_CODE(0x005de090, VectorConstructor_5de090);   // WCVectorBase<CLobbyServer>(capacity, grow)
+S3RE_CODE_CONSTANT std::uintptr_t kTextIndexCheck = S3RE_CODE(0x00428c80, WCValOrderedVector_String_IndexCheck);     // WCValOrderedVector<String>::IndexCheck
+S3RE_CODE_CONSTANT std::uintptr_t kAddressInsertAt = S3RE_CODE(0x005def20, SocketAddressVector_InsertAt);    // WCValOrderedVector<CSocketAddress>::insertAt
+S3RE_CODE_CONSTANT std::uintptr_t kTextVectorDestroy = S3RE_CODE(0x00414770, StringVectorDestructor_414770);  // ~WCBareVectorBase<String>
 constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowStep = 5;
 constexpr std::uint32_t kLocalFromEntry = 0x30;  // the local CSocketAddress: entry ESP - 0x30 in the original
@@ -175,6 +176,7 @@ void* __fastcall LobbyClient_CLobbyClient_Construct(void* self, void* /*edx*/, C
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Test (scene kit: the fake heap, so blocks compare byte for byte): the
 // object at scene 0 (random bytes), the GUID at 0x200, the server texts'
@@ -271,5 +273,6 @@ S3RE_TEST(LobbyClientConstruct_ComparisonDetectsWrongImplementation) {
     CompareConstruct(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

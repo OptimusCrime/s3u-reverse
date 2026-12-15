@@ -21,6 +21,7 @@
 // TileDistance (0x4ff320, stdcall) is called through its S3.EXE address, in
 // the original's order.
 
+#include "game/call.h"
 #include "game/ai/ai_layout.h"
 #include "game/enums/settler_types.h"
 #include "game/globals.h"
@@ -41,7 +42,7 @@ using layout::kPlayers;
 
 namespace {
 
-constexpr std::uintptr_t kTileDistance = 0x004ff320;  // TileDistance (stdcall)
+S3RE_CODE_CONSTANT std::uintptr_t kTileDistance = S3RE_CODE(0x004ff320, TileDistance);  // TileDistance (stdcall)
 
 using TileDistanceFn = std::uint32_t(__stdcall*)(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
                                                  std::uint32_t y1);
@@ -134,6 +135,7 @@ std::int32_t __fastcall AI_CountEnemyBowmenOnTerritoryNear(void* /*self*/, void*
     return count;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -248,5 +250,6 @@ S3RE_TEST(AiEnemyCounts_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

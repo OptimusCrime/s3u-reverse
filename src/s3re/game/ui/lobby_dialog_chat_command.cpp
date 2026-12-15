@@ -20,6 +20,7 @@
 // (states 1..3) during its assign; the text's _Tidy_free (state 4) during
 // the final erase; ours: framework::UndoOnUnwind per state (c5).
 
+#include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
@@ -48,9 +49,9 @@ constexpr std::uint32_t kDialogVbPtr = 4;
 constexpr std::uint32_t kFocusSlot = 0xc;  // virtual slot 3 of the edit's base
 constexpr Dword kNoLine = 0xffffffffu;
 
-constexpr std::uint32_t kEditSetText = 0x00418b40;
-constexpr std::uint32_t kSelectLine = 0x00425090;
-constexpr std::uint32_t kOnSendChat = 0x00443de0;
+S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
+S3RE_CODE_CONSTANT std::uint32_t kSelectLine = S3RE_CODE(0x00425090, CListView_SelectLine);
+S3RE_CODE_CONSTANT std::uint32_t kOnSendChat = S3RE_CODE(0x00443de0, CLobbyDialog_OnSendChat);
 }  // namespace cc
 
 // The virtual base behind the vbptr at `vbptr`.
@@ -120,6 +121,7 @@ void ChatCommandBody(std::uintptr_t self, Dword sender, String* textPtr) {
 
 }  // namespace
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a separate buffer: the vbptrs of the
 // three buttons, the edit and the dialog lead to vbtables in the buffer;
@@ -230,5 +232,6 @@ S3RE_TEST(LobbyOnChatCommandButton_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOnChatCommandButton, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

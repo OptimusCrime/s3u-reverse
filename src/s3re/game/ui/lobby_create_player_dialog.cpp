@@ -65,19 +65,19 @@ namespace s3re::game::ui {
 namespace {
 
 namespace cpd {
-constexpr std::uint32_t kElementConstruct = 0x00415610;  // CScreenElement::CScreenElement()
-constexpr std::uint32_t kGuiImage = 0x005fac70;          // CGraphicsData::GuiImagePointer(out, id)
-constexpr std::uint32_t kScaleRect = 0x0044c450;         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
+S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);  // CScreenElement::CScreenElement()
+S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);          // CGraphicsData::GuiImagePointer(out, id)
+S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
 constexpr std::uint32_t kDialogConstruct = 0x00427850;   // CDialog::CDialog(rect, background, mostDerived)
-constexpr std::uint32_t kStringFromCString = 0x00401a10;  // std::string(const char*, n)
+S3RE_CODE_CONSTANT std::uint32_t kStringFromCString = S3RE_CODE(0x00401a10, String_FromChars);  // std::string(const char*, n)
 constexpr std::uint32_t kEditConstruct = 0x00418820;     // CEditControl::CEditControl(rect, string, mostDerived)
-constexpr std::uint32_t kTextConstruct = 0x0041c680;     // CStaticText::CStaticText_textId(&rect, id, flags)
-constexpr std::uint32_t kButtonConstruct = 0x0041b640;   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
-constexpr std::uint32_t kSetMaxLength = 0x00418e50;      // CEditControl::SetMaxLength
-constexpr std::uint32_t kAddChild = 0x00416f10;          // CScreenGroup::AddChild
-constexpr std::uint32_t kSetDefaultButton = 0x00427920;  // CDialog::SetDefaultButton
-constexpr std::uint32_t kSetCancelButton = 0x00427930;   // CDialog::SetCancelButton
-constexpr std::uint32_t kOnConfirm = 0x0043c670;         // CCreatePlayerDialog::OnConfirm (the functor's member)
+S3RE_CODE_CONSTANT std::uint32_t kTextConstruct = S3RE_CODE(0x0041c680, CStaticText_ConstructTextId);     // CStaticText::CStaticText_textId(&rect, id, flags)
+S3RE_CODE_CONSTANT std::uint32_t kButtonConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kSetMaxLength = S3RE_CODE(0x00418e50, CEditControl_SetMaxLength);      // CEditControl::SetMaxLength
+S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
+S3RE_CODE_CONSTANT std::uint32_t kSetDefaultButton = S3RE_CODE(0x00427920, CDialog_SetDefaultButton);  // CDialog::SetDefaultButton
+S3RE_CODE_CONSTANT std::uint32_t kSetCancelButton = S3RE_CODE(0x00427930, CDialog_SetCancelButton);   // CDialog::SetCancelButton
+S3RE_CODE_CONSTANT std::uint32_t kOnConfirm = S3RE_CODE(0x0043c670, CCreatePlayerDialog_OnConfirm);         // CCreatePlayerDialog::OnConfirm (the functor's member)
 
 constexpr std::int32_t kElementVbPtr = 0x4;
 constexpr std::int32_t kGroupPart = 0x38;
@@ -245,6 +245,7 @@ using CreatePlayerConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self,
 S3RE_HOOK(0x0043bf90, CCreatePlayerDialog_Construct, CreatePlayerConstructFn, Original_CCreatePlayerDialog_Construct,
           CCreatePlayerDialog_Construct);
 
+#if S3RE_WITH_TESTS
 // ---- tests (game/ui/member_test_kit.h): every callee a recording stub;
 // the by-value rectangles and strings recorded by value.
 
@@ -376,5 +377,6 @@ S3RE_TEST(LobbyCreatePlayerDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareConstruct(probe, &WrongConstruct, 100) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

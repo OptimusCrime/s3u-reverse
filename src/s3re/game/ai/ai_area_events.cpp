@@ -820,6 +820,7 @@ std::uint32_t __fastcall AI_CEvaLand_ProcessPendingEvents(AiLandEvaluation* self
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1401,5 +1402,6 @@ S3RE_TEST(AiAreaPendingEvents_ComparisonDetectsWrongImplementation) {
     CompareEvents(quiet, {&WrongProcessEvents}, 1500);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -189,6 +189,7 @@ std::uint32_t __fastcall CTextView_Destroy(std::uintptr_t self, void* /*edx*/) {
     return DestroyGroupControl(self - 0x37c);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -343,5 +344,6 @@ S3RE_TEST(UiControlDestructors_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, wrong, 200);
     S3RE_EXPECT(probe.failures() >= 2);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

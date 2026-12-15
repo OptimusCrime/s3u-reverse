@@ -102,6 +102,7 @@ S3RE_HOOK(0x00503760, CGameData_CanSettlerEnterTile, CanEnterFn,
 S3RE_HOOK(0x005038e0, CGameData_SettlerGroup, SettlerGroupFn, Original_CGameData_SettlerGroup,
           CGameData_SettlerGroup);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -210,5 +211,6 @@ S3RE_TEST(CGameData_SettlerGroup_ComparisonDetectsWrongImplementation) {
     CompareSettlerGroup(probe, &WrongSettlerGroup, 20000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -216,6 +216,7 @@ void* __fastcall BadCast_Construct(void* self, void* /*edx*/, const char* const*
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random texts and messages (empty, short, shared buffers), the
 // "free the text" flag set or not, the copy onto a random object; the
@@ -383,5 +384,6 @@ S3RE_TEST(ExceptionClasses_ComparisonDetectsWrongImplementation) {
                   500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

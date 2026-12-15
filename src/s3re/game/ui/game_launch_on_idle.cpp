@@ -170,9 +170,9 @@ constexpr std::uintptr_t kMapName = 0x00436a60;               // GameSettings::M
 constexpr std::uintptr_t kRandomMapSize = 0x00436ff0;         // GameSettings::RandomMapSize
 constexpr std::uintptr_t kRandomMapSymmetry = 0x00437020;     // GameSettings::RandomMapSymmetry
 constexpr std::uintptr_t kStartGoods = 0x00412300;            // GameSettings::StartGoods
-constexpr std::uintptr_t kByClan = 0x00435ab0;                // GameSettings::ByClan
-constexpr std::uintptr_t kOption2A = 0x00435aa0;              // GameSettings::Option2A
-constexpr std::uintptr_t kGoodsObjective = 0x00437460;        // GameSettings::GoodsObjective
+S3RE_CODE_CONSTANT std::uintptr_t kByClan = S3RE_CODE(0x00435ab0, GameSettings_ByClan);                // GameSettings::ByClan
+S3RE_CODE_CONSTANT std::uintptr_t kOption2A = S3RE_CODE(0x00435aa0, GameSettings_Option2A);              // GameSettings::Option2A
+S3RE_CODE_CONSTANT std::uintptr_t kGoodsObjective = S3RE_CODE(0x00437460, GameSettings_GoodsObjective);        // GameSettings::GoodsObjective
 constexpr std::uintptr_t kNgoTimeout = 0x00437470;            // GameSettings::NgoTimeout
 constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;     // CDirectPlayException::ErrorCodeToString (fastcall)
 constexpr std::uintptr_t kDebugLog = 0x00428720;              // DebugLog (cdecl)
@@ -636,6 +636,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnIdle(std::uintptr_t self, void*, st
     return CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 1u);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene (the local-game byte +0xcc set now and then; vbptrs of the element
@@ -844,5 +845,6 @@ S3RE_TEST(GameLaunchOnIdle_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnIdle, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

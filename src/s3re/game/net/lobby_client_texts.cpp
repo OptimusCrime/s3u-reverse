@@ -46,6 +46,7 @@ void __fastcall LobbyClient_CLobbyClient_SetTexts(void* self, void* /*edx*/, con
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Test (scene kit): the object at scene 0 with random strings at +0x6c /
 // +0x80 / +0x90, three random source strings at 0x200 / 0x210 / 0x220 (each
@@ -113,5 +114,6 @@ S3RE_TEST(LobbyClientSetTexts_ComparisonDetectsWrongImplementation) {
     CompareSetTexts(probe, &WrongSetTexts, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

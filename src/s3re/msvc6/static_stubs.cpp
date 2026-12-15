@@ -88,6 +88,7 @@ void FloatRatio(std::uintptr_t destination, RatioLoad a1, RatioLoad a0, RatioLoa
     *reinterpret_cast<volatile float*>(destination) = static_cast<float>(ratio);  // fstp dword
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 
@@ -459,5 +460,6 @@ S3RE_TEST(StaticJumpStubs_MatchOriginal) {
 S3RE_TEST(StaticJumpStubs_ComparisonDetectsWrongImplementation) {
     ExpectCaught(ctx, [](test::Context& probe) { CompareJumps(probe, true); });
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

@@ -247,7 +247,11 @@ C++ code.
     PaintLib (the PNG decoder, re/picture_code.md) under `src/s3re/thirdparty/`.
   - `src/s3re/host/` and `src/host/`: host mode, `s3re_host.exe` running
     the game from S3.EXE's image as data, none of its code
-    (`s3re_launcher --host`; `docs/standalone_plan.md`).
+    (`s3re_launcher --host`; `docs/standalone_plan.md`). The **direct
+    build** (preset `direct-release`) runs only there and uses no S3.EXE
+    address: call originals with `S3RE_CALL`, take a function's address
+    with `S3RE_CODE` (`game/call.h`), never a bare literal, and put tests
+    in `#if S3RE_WITH_TESTS` or a `*_tests.cpp`.
   - `src/s3re/test/`: the differential test harness (`difftest.h`).
   - `src/s3re/tooling/`: original-mode tooling (`--fast`, `--random-map`,
     `--load-save`), with `tooling/trace/` (determinism trace) and

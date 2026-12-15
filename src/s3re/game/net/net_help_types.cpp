@@ -519,6 +519,7 @@ S3RE_HOOK(0x0049d8f0, GetMemberDword2C, Member0, Original_GetMemberDword2C, GetM
 S3RE_HOOK(0x0049da20, CEventFile_Construct, Member0, Original_CEventFile_Construct, CEventFile_Construct);
 S3RE_HOOK(0x0049dab0, CEventFile_Destroy, Member0, Original_CEventFile_Destroy, CEventFile_Destroy);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the object at kThis in a random buffer,
 // callees recording stubs. Compared: EAX, the calls, the whole buffer.
@@ -807,5 +808,6 @@ S3RE_TEST(NetHelpTypes_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

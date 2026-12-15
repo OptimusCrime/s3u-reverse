@@ -52,6 +52,7 @@ using OnSinglePlayerButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, v
 S3RE_HOOK(0x00475e40, MainMenu_OnSinglePlayerButton, OnSinglePlayerButtonFn, Original_MainMenu_OnSinglePlayerButton,
           MainMenu_OnSinglePlayerButton);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the menu in the scene (vbptr +4 to a table in the
 // scene); CheckSerialNumber a recording stub returning random EAX (AL 0 or
@@ -121,5 +122,6 @@ S3RE_TEST(MainMenuSinglePlayer_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnSinglePlayerButton, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

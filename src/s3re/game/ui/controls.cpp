@@ -295,8 +295,8 @@ constexpr std::uintptr_t kElementConstructRect = 0x00415660;  // CScreenElement:
 constexpr std::uintptr_t kElementSetRect = 0x004156e0;        // CScreenElement::SetRect (ours)
 constexpr std::uintptr_t kElementDestroy = 0x004156b0;        // CScreenElement::~CScreenElement (ours)
 constexpr std::uintptr_t kChildVectorDestroy = 0x00427e40;    // ~WCValOrderedVector<CScreenElement*> (ours)
-constexpr std::uintptr_t kElementStackDestroy = 0x00427ea0;   // ~WCStack<CScreenElement*> (ours)
-constexpr std::uintptr_t kBoolStackDestroy = 0x00427f10;      // ~WCStack<bool> (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kElementStackDestroy = S3RE_CODE(0x00427ea0, SListDestructor_427ea0);   // ~WCStack<CScreenElement*> (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kBoolStackDestroy = S3RE_CODE(0x00427f10, SListDestructor_427f10);      // ~WCStack<bool> (ours)
 constexpr std::uintptr_t kImageButtonDestroyThunk = 0x0041b630;  // ~CImageButton through its adjustor thunk
 constexpr std::uintptr_t kStaticControlDestroy = 0x0041d9b0;  // ~CStaticControl (through its jump thunk)
 constexpr std::uintptr_t kIsOffScreen = 0x00415840;           // CScreenElement::IsOffScreen (ours)
@@ -313,9 +313,9 @@ constexpr std::uintptr_t kGraphicsData = 0x004168c0;          // Dialog::Graphic
 constexpr std::uintptr_t kStaticControlConstruct = 0x0041c3c0;  // CStaticControl::CStaticControl (ours)
 constexpr std::uintptr_t kImageButtonConstruct = 0x0041abe0;  // CImageButton::CImageButton (ours)
 constexpr std::uintptr_t kButtonDestroy = 0x0041a900;         // CButton::~CButton (ours)
-constexpr std::uintptr_t kListBase = 0x0041b080;              // WCIsvListBase::WCIsvListBase (ours)
-constexpr std::uintptr_t kElementListBase = 0x00428bd0;       // WCIsvSListBase<CScreenElement*> (ours)
-constexpr std::uintptr_t kBoolListBase = 0x00428bf0;          // WCIsvSListBase<bool> (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kListBase = S3RE_CODE(0x0041b080, IsvListConstructor_41b080);              // WCIsvListBase::WCIsvListBase (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kElementListBase = S3RE_CODE(0x00428bd0, IsvListConstructor_428bd0);       // WCIsvSListBase<CScreenElement*> (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kBoolListBase = S3RE_CODE(0x00428bf0, IsvListConstructor_428bf0);          // WCIsvSListBase<bool> (ours)
 constexpr std::uintptr_t kChildVectorBase = 0x00428e70;       // WCBareVectorBase<CScreenElement*>(capacity) (ours)
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;           // CGraphicsData::TextAddress (ours)
 constexpr std::uintptr_t kSequenceFrameCount = 0x005fad20;    // CGraphicsData::SequenceFrameCount (ours)
@@ -869,6 +869,7 @@ S3RE_HOOK(0x00417d10, CScreen_Construct, ScreenConstructFn, Original_CScreen_Con
 S3RE_HOOK(0x0041b0a0, CAnimatedButton_Construct, AnimatedButtonConstructFn, Original_CAnimatedButton_Construct,
           CAnimatedButton_Construct);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1614,5 +1615,6 @@ S3RE_TEST(UiControls_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

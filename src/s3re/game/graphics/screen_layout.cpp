@@ -275,6 +275,7 @@ S3RE_HOOK(0x004c79f0, CDrawer_AmbientSoundPan, PanFn, Original_CDrawer_AmbientSo
 S3RE_HOOK(0x004c7a50, CDrawer_AmbientSoundVolume, VolumeFn, Original_CDrawer_AmbientSoundVolume,
           CDrawer_AmbientSoundVolume);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -553,5 +554,6 @@ S3RE_TEST(CDrawer_AmbientSound_ComparisonDetectsWrongImplementation) {
     CompareAmbient(probe, &CDrawer_AmbientSoundPan, &WrongAmbientSoundVolume, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

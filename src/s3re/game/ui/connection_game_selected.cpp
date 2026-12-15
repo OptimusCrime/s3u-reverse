@@ -292,6 +292,7 @@ std::uint32_t __fastcall CConnectionDialog_OnGameSelected(std::uintptr_t self, v
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog, the shared
 // data and the game list in the scene (its records with random strings);
@@ -420,5 +421,6 @@ S3RE_TEST(ConnectionGameSelected_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongGameSelected, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

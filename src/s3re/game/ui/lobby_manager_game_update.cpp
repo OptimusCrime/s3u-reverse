@@ -28,6 +28,7 @@
 // the strings' addresses; the test records their contents without the
 // allocator byte.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -47,13 +48,13 @@ constexpr std::int32_t kClient = 0x4;
 constexpr std::int32_t kGameGroup = 0x6e8;  // CGroup: the game (state 5)
 constexpr std::uint32_t kGameUpdateKind = 0x50;  // UpdateGroup's second argument
 
-constexpr std::uint32_t kDescriptionConstruct = 0x004504e0;  // CLMGameDescription(name, a, b, c)
-constexpr std::uint32_t kGroupInfoConstruct = 0x005e2d20;    // Lobby::CGroupInfo::CGroupInfo
-constexpr std::uint32_t kGetData = 0x00602580;               // Lobby::CLMGeneric::GetData
-constexpr std::uint32_t kBlockSize = 0x00601270;             // Lobby::CMemoryBlock::Size
-constexpr std::uint32_t kGetMember4 = 0x00618250;            // Folded_GetMember4
-constexpr std::uint32_t kUpdateGroup = 0x005dd5d0;           // CLobbyClient::UpdateGroup (10 args)
-constexpr std::uint32_t kGenericDestroy = 0x00602190;        // Lobby::CLMGeneric::~CLMGeneric
+S3RE_CODE_CONSTANT std::uint32_t kDescriptionConstruct = S3RE_CODE(0x004504e0, CLMGameDescription_Construct);  // CLMGameDescription(name, a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kGroupInfoConstruct = S3RE_CODE(0x005e2d20, Lobby_CGroupInfo_Construct);    // Lobby::CGroupInfo::CGroupInfo
+S3RE_CODE_CONSTANT std::uint32_t kGetData = S3RE_CODE(0x00602580, Lobby_CLMGeneric_GetData);               // Lobby::CLMGeneric::GetData
+S3RE_CODE_CONSTANT std::uint32_t kBlockSize = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);             // Lobby::CMemoryBlock::Size
+S3RE_CODE_CONSTANT std::uint32_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);            // Folded_GetMember4
+S3RE_CODE_CONSTANT std::uint32_t kUpdateGroup = S3RE_CODE(0x005dd5d0, LobbyClient_CLobbyClient_UpdateGroup);           // CLobbyClient::UpdateGroup (10 args)
+S3RE_CODE_CONSTANT std::uint32_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);        // Lobby::CLMGeneric::~CLMGeneric
 constexpr std::int32_t kInfoHostName = 0x14;                 // CGroupInfo: CSocketAddress's host name
 constexpr std::size_t kDescriptionBytes = 0x14;              // the original's local (0x58..0x6c)
 constexpr std::size_t kGroupInfoBytes = 0x40;
@@ -112,6 +113,7 @@ using UpdateGameGroupFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* 
 S3RE_HOOK(0x00454db0, CLobbyManager_UpdateGameGroup, UpdateGameGroupFn, Original_CLobbyManager_UpdateGameGroup,
           CLobbyManager_UpdateGameGroup);
 
+#if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
@@ -185,5 +187,6 @@ S3RE_TEST(LobbyManagerUpdateGameGroup_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareUpdateGameGroup(probe, &WrongUpdateGameGroup, 100) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

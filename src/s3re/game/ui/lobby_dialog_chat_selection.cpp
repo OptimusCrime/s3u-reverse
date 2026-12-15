@@ -48,9 +48,9 @@ constexpr std::uint32_t kPlayerBytes = 0x54;       // sizeof(LobbyClient::CPlaye
 constexpr std::uint32_t kFindSlot = 0xc;           // WCValVector: index of (value, occurrence, &index)
 constexpr Dword kNone = 0xffffffffu;
 
-constexpr std::uint32_t kVectorError = 0x0059f200;  // NoOp (the library's error hook)
-constexpr std::uint32_t kPlayerWithId = 0x005d9ec0;  // CPlayer(id)
-constexpr std::uint32_t kPlayerDestroy = 0x005da200;
+S3RE_CODE_CONSTANT std::uint32_t kVectorError = S3RE_CODE(0x0059f200, NoOp);  // NoOp (the library's error hook)
+S3RE_CODE_CONSTANT std::uint32_t kPlayerWithId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);  // CPlayer(id)
+S3RE_CODE_CONSTANT std::uint32_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);
 }  // namespace cs
 
 #pragma pack(push, 1)
@@ -133,6 +133,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelection(std::uintptr_t self,
     return eax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a buffer of its own (compared too),
 // its player vector's entries in the scene (real CPlayer(id) objects, 0..5
@@ -232,5 +233,6 @@ S3RE_TEST(LobbyChatPlayerSelection_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOnChatPlayerSelection, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

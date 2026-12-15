@@ -21,6 +21,7 @@
 //   any depth but 8 take the 16-bit path (with only the 8-bit table set:
 //   a null 16-bit table is read, as in the original).
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -58,22 +59,22 @@ using UserTransformFn = void(__cdecl*)(PngStruct* png, PngRowInfo* info, std::ui
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
 constexpr std::uintptr_t kSprintf = 0x0061f27e;
-constexpr std::uintptr_t kDoExpandPalette = 0x005a8cf0;
-constexpr std::uintptr_t kDoExpand = 0x005a8f20;
-constexpr std::uintptr_t kDoStripFiller = 0x005a5f10;
-constexpr std::uintptr_t kDoGrayToRgb = 0x005a77b0;
-constexpr std::uintptr_t kDoBackground = 0x005a7900;
-constexpr std::uintptr_t kDoGamma = 0x005a8900;
-constexpr std::uintptr_t kDoDither = 0x005a92b0;
-constexpr std::uintptr_t kDoInvert = 0x005a5e60;
-constexpr std::uintptr_t kDoUnshift = 0x005a7160;
-constexpr std::uintptr_t kDoUnpack = 0x005a7030;
-constexpr std::uintptr_t kDoBgr = 0x005a6120;
-constexpr std::uintptr_t kDoPackswap = 0x005a5ec0;
-constexpr std::uintptr_t kDoReadFiller = 0x005a7550;
-constexpr std::uintptr_t kDoInvertAlpha = 0x005a7440;
-constexpr std::uintptr_t kDoSwapAlpha = 0x005a7340;
-constexpr std::uintptr_t kDoSwap = 0x005a5e90;
+S3RE_CODE_CONSTANT std::uintptr_t kDoExpandPalette = S3RE_CODE(0x005a8cf0, png_do_expand_palette);
+S3RE_CODE_CONSTANT std::uintptr_t kDoExpand = S3RE_CODE(0x005a8f20, png_do_expand);
+S3RE_CODE_CONSTANT std::uintptr_t kDoStripFiller = S3RE_CODE(0x005a5f10, png_do_strip_filler);
+S3RE_CODE_CONSTANT std::uintptr_t kDoGrayToRgb = S3RE_CODE(0x005a77b0, png_do_gray_to_rgb);
+S3RE_CODE_CONSTANT std::uintptr_t kDoBackground = S3RE_CODE(0x005a7900, png_do_background);
+S3RE_CODE_CONSTANT std::uintptr_t kDoGamma = S3RE_CODE(0x005a8900, png_do_gamma);
+S3RE_CODE_CONSTANT std::uintptr_t kDoDither = S3RE_CODE(0x005a92b0, png_do_dither);
+S3RE_CODE_CONSTANT std::uintptr_t kDoInvert = S3RE_CODE(0x005a5e60, png_do_invert);
+S3RE_CODE_CONSTANT std::uintptr_t kDoUnshift = S3RE_CODE(0x005a7160, png_do_unshift);
+S3RE_CODE_CONSTANT std::uintptr_t kDoUnpack = S3RE_CODE(0x005a7030, png_do_unpack);
+S3RE_CODE_CONSTANT std::uintptr_t kDoBgr = S3RE_CODE(0x005a6120, png_do_bgr);
+S3RE_CODE_CONSTANT std::uintptr_t kDoPackswap = S3RE_CODE(0x005a5ec0, png_do_packswap);
+S3RE_CODE_CONSTANT std::uintptr_t kDoReadFiller = S3RE_CODE(0x005a7550, png_do_read_filler);
+S3RE_CODE_CONSTANT std::uintptr_t kDoInvertAlpha = S3RE_CODE(0x005a7440, png_do_read_invert_alpha);
+S3RE_CODE_CONSTANT std::uintptr_t kDoSwapAlpha = S3RE_CODE(0x005a7340, png_do_read_swap_alpha);
+S3RE_CODE_CONSTANT std::uintptr_t kDoSwap = S3RE_CODE(0x005a5e90, png_do_swap);
 
 // png_struct.transformations bits not in png_struct.h.
 constexpr std::uint32_t kPngSwapBytes = 0x0010;
@@ -294,6 +295,7 @@ void __cdecl png_do_read_transformations(PngStruct* png) {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a random png_struct (transformation bits, flags, colour type, tRNS
 // count, row_info, a row buffer or none); every callee jumps to a logger
@@ -500,5 +502,6 @@ S3RE_TEST(PngReadTransformations_ComparisonDetectsWrongImplementation) {
     CompareGamma(probe2, &WrongGamma, 20000);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

@@ -885,6 +885,7 @@ void __fastcall AI_StartAttack(std::uint32_t player, void* /*edx*/, float ratio)
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1369,5 +1370,6 @@ S3RE_TEST(AiArmyAttack_ComparisonDetectsWrongImplementation) {
     probe([](AttackFunctions& f) { f.huntThieves = &WrongHuntThieves; });
     probe([](AttackFunctions& f) { f.startAttack = &WrongStartAttack; });
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

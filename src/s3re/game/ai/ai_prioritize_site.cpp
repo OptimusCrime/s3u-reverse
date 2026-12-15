@@ -125,6 +125,7 @@ using PrioritizeFn = std::uint32_t(__fastcall*)(const std::uint32_t* building, c
 S3RE_HOOK_NAKED(0x0058e510, AI_SendPrioritizeSite, PrioritizeFn, Original_AI_SendPrioritizeSite,
                 AI_SendPrioritizeSite);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: both versions are entered with the same 256 random bytes below
 // their entry ESP (CallWithStackBytes), IsHost and Push are recording stubs;
@@ -240,5 +241,6 @@ S3RE_TEST(AiPrioritizeSite_ComparisonDetectsWrongImplementation) {
     ComparePrioritize(quiet, &WrongSendPrioritizeSite, 2000);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

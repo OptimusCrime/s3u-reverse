@@ -358,6 +358,7 @@ std::uint32_t __fastcall AI_ArmyState_Reset(AiArmyState* self, void* /*edx*/) {
     return reinterpret_cast<std::uint32_t>(self);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -716,5 +717,6 @@ S3RE_TEST(AiCountNodeBuildings_ComparisonDetectsWrongImplementation) {
     CompareCountNodeBuildings(quiet, &WrongCountNodeBuildings, 600);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

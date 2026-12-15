@@ -61,16 +61,16 @@ constexpr std::uint32_t kCommandClose = 12;
 constexpr std::uint32_t kMessageText = 0x900b3;  // a text id (raw-ok: not a world offset)
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;
 
-constexpr std::uint32_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock
-constexpr std::uint32_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock
-constexpr std::uint32_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
-constexpr std::uint32_t kGetState = 0x00601270;       // folded getter of +0xc (the manager's state)
-constexpr std::uint32_t kGetStateGroup = 0x00452390;  // CLobbyManager::GetStateGroup
-constexpr std::uint32_t kGroupCheck = 0x004373c0;     // folded byte getter
-constexpr std::uint32_t kGroupDestroy = 0x005dac50;   // LobbyClient::CGroup::~CGroup
-constexpr std::uint32_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand
-constexpr std::uint32_t kTextAddress = 0x005faaa0;    // CGraphicsData::TextAddress
-constexpr std::uint32_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uint32_t kGetState = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);       // folded getter of +0xc (the manager's state)
+S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);  // CLobbyManager::GetStateGroup
+S3RE_CODE_CONSTANT std::uint32_t kGroupCheck = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);     // folded byte getter
+S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);   // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);    // CScreenElement::PostCommand
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);    // CGraphicsData::TextAddress
+S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint32_t kMemmove = 0x0061e860;
 constexpr std::size_t kLockBytes = 0x18;
@@ -188,6 +188,7 @@ using ShowLobbyMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*
 S3RE_HOOK(0x00443340, LobbyDialog_ShowLobbyMessage, ShowLobbyMessageFn, Original_LobbyDialog_ShowLobbyMessage,
           LobbyDialog_ShowLobbyMessage);
 
+#if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
@@ -310,5 +311,6 @@ S3RE_TEST(LobbyShowLobbyMessage_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareShowLobbyMessage(probe, &WrongShowLobbyMessage, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

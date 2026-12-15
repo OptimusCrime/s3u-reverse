@@ -81,6 +81,7 @@ void __fastcall CGameData_InitAfterMapLoad(CGameData* world, void*) {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random worlds up to the end of the players; the six callees
 // replaced by recording stubs (their order compared); races 0..4 (race 4 is
@@ -145,5 +146,6 @@ S3RE_TEST(CGameData_InitAfterMapLoad_ComparisonDetectsWrongImplementation) {
     CompareInit(probe, &WrongInitAfterMapLoad, 2);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

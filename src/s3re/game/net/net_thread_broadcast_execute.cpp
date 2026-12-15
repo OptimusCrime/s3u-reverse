@@ -152,6 +152,7 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, v
     return S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&ids, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the thread at kThis in a random
 // buffer; the ids fetched (0..12 ids below 20 in the buffer), resize's
@@ -283,5 +284,6 @@ S3RE_TEST(NetThreadBroadcastExecute_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongBroadcast, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

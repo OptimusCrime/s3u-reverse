@@ -73,12 +73,12 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
-constexpr std::uintptr_t kElementSetRect = 0x004156e0;  // CScreenElement::SetRect (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kElementSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);  // CScreenElement::SetRect (ours)
 constexpr std::uintptr_t kGroupShowChild = 0x00417090;  // CScreenGroup::ShowChild (ours)
 constexpr std::uintptr_t kUpdateScrollBar = 0x00425b50;  // CListView::UpdateScrollBar (ours)
-constexpr std::uintptr_t kLineConstruct = 0x004276d0;   // CListView::CLine::CLine (ours)
-constexpr std::uintptr_t kLineCopy = 0x004277a0;        // CLine::CLine(const&) (ours)
-constexpr std::uintptr_t kLineAssign = 0x00427800;      // CLine::operator= (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineConstruct = S3RE_CODE(0x004276d0, CListView_CLine_CLine);   // CListView::CLine::CLine (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineCopy = S3RE_CODE(0x004277a0, CLine_CopyConstruct);        // CLine::CLine(const&) (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineAssign = S3RE_CODE(0x00427800, CLine_Assign);      // CLine::operator= (ours)
 constexpr std::uintptr_t kLineDestroy = 0x004277d0;     // CLine::~CLine (ours)
 constexpr std::uintptr_t kCreateCell = 0x00425ca0;      // CListView::CreateCell
 constexpr std::uintptr_t kLayoutLines = 0x004252c0;     // CListView::LayoutLines (ours)
@@ -230,6 +230,7 @@ using AddLineFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 S3RE_HOOK(0x004252c0, CListView_LayoutLines, LayoutFn, Original_CListView_LayoutLines, CListView_LayoutLines);
 S3RE_HOOK(0x004240f0, CListView_AddLine, AddLineFn, Original_CListView_AddLine, CListView_AddLine);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the list view at kThis, its element
 // behind the vbptr +4, the line vector (fake vtable, data in the buffer),
@@ -374,5 +375,6 @@ S3RE_TEST(UiListViewLines_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -119,39 +119,39 @@ namespace {
 using msvc6::String;
 
 namespace msd {
-constexpr std::uint32_t kElementConstruct = 0x00415610;   // CScreenElement::CScreenElement()
-constexpr std::uint32_t kGuiImage = 0x005fac70;           // CGraphicsData::GuiImagePointer(out, id)
-constexpr std::uint32_t kScaleRect = 0x0044c450;          // Lobby_ScaleBy4_44c450(out, l, t, r, b)
+S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);   // CScreenElement::CScreenElement()
+S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);           // CGraphicsData::GuiImagePointer(out, id)
+S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);          // Lobby_ScaleBy4_44c450(out, l, t, r, b)
 constexpr std::uint32_t kDialogConstruct = 0x00427850;    // CDialog::CDialog(rect, background, mostDerived)
-constexpr std::uint32_t kButtonConstruct = 0x0041b640;    // CTextButton::CTextButton_textId(&rect, id, a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kButtonConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);    // CTextButton::CTextButton_textId(&rect, id, a, b, c)
 constexpr std::uint32_t kListConstruct = 0x0041ea20;      // CListBox::CListBox(rect, a, mostDerived)
-constexpr std::uint32_t kGroupConstruct = 0x00416c70;     // CScreenGroup::CScreenGroup(&rect, a)
-constexpr std::uint32_t kTextIdConstruct = 0x0041c680;    // CStaticText::CStaticText_textId(&rect, id, flags)
-constexpr std::uint32_t kTextConstruct = 0x0041c3e0;      // CStaticText::CStaticText(&rect, const string&, flags)
-constexpr std::uint32_t kDropdownConstruct = 0x00421c90;  // CDropdown::CDropdown(&rect, mostDerived)
+S3RE_CODE_CONSTANT std::uint32_t kGroupConstruct = S3RE_CODE(0x00416c70, CScreenGroup_Construct);     // CScreenGroup::CScreenGroup(&rect, a)
+S3RE_CODE_CONSTANT std::uint32_t kTextIdConstruct = S3RE_CODE(0x0041c680, CStaticText_ConstructTextId);    // CStaticText::CStaticText_textId(&rect, id, flags)
+S3RE_CODE_CONSTANT std::uint32_t kTextConstruct = S3RE_CODE(0x0041c3e0, CStaticText_Construct);      // CStaticText::CStaticText(&rect, const string&, flags)
+S3RE_CODE_CONSTANT std::uint32_t kDropdownConstruct = S3RE_CODE(0x00421c90, CDropdown_Construct);  // CDropdown::CDropdown(&rect, mostDerived)
 constexpr std::uint32_t kEditConstruct = 0x00418820;      // CEditControl::CEditControl(rect, string, mostDerived)
-constexpr std::uint32_t kStringFromCString = 0x00401a10;  // std::string(const char*, n)
-constexpr std::uint32_t kBareStringVector = 0x00428c10;   // WCBareVectorBase<String>(capacity)
-constexpr std::uint32_t kStringVectorResize = 0x0040a580;  // WCValVector<String>::resize
-constexpr std::uint32_t kStringInsertAt = 0x004148a0;     // WCValOrderedVector<String>::insertAt
-constexpr std::uint32_t kVectorNoOp = 0x0059f200;         // the empty error hook
-constexpr std::uint32_t kSetItems = 0x004221d0;           // CDropdown::SetItems
-constexpr std::uint32_t kEditSetText = 0x00418b40;        // CEditControl::SetText(const string*)
-constexpr std::uint32_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress(id, n)
+S3RE_CODE_CONSTANT std::uint32_t kStringFromCString = S3RE_CODE(0x00401a10, String_FromChars);  // std::string(const char*, n)
+S3RE_CODE_CONSTANT std::uint32_t kBareStringVector = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);   // WCBareVectorBase<String>(capacity)
+S3RE_CODE_CONSTANT std::uint32_t kStringVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);  // WCValVector<String>::resize
+S3RE_CODE_CONSTANT std::uint32_t kStringInsertAt = S3RE_CODE(0x004148a0, StringVector_InsertAt);     // WCValOrderedVector<String>::insertAt
+S3RE_CODE_CONSTANT std::uint32_t kVectorNoOp = S3RE_CODE(0x0059f200, NoOp);         // the empty error hook
+S3RE_CODE_CONSTANT std::uint32_t kSetItems = S3RE_CODE(0x004221d0, CDropdown_SetItems);           // CDropdown::SetItems
+S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);        // CEditControl::SetText(const string*)
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);        // CGraphicsData::TextAddress(id, n)
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
-constexpr std::uint32_t kMapFileConstruct = 0x004a5a70;   // Dirk::CMapFile::CMapFile(a)
+S3RE_CODE_CONSTANT std::uint32_t kMapFileConstruct = S3RE_CODE(0x004a5a70, CMapFile_Construct);   // Dirk::CMapFile::CMapFile(a)
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall name, file; line)
 constexpr std::uint32_t kRand = 0x0061f802;               // the CRT's rand
 constexpr std::uint32_t kSprintf = 0x0061f27e;            // the CRT's sprintf
-constexpr std::uint32_t kAddChild = 0x00416f10;           // CScreenGroup::AddChild
-constexpr std::uint32_t kSetCancelButton = 0x00427930;    // CDialog::SetCancelButton
-constexpr std::uint32_t kFillMapList = 0x004821a0;        // CMapSelectDialog::FillMapList
-constexpr std::uint32_t kUpdateMapTypeTabs = 0x00482d00;  // CMapSelectDialog::UpdateMapTypeTabs
-constexpr std::uint32_t kOnTabButton = 0x00482fb0;
-constexpr std::uint32_t kOnOk = 0x00482c30;
-constexpr std::uint32_t kOnCancel = 0x00482c10;
-constexpr std::uint32_t kOnMapSelected = 0x004833a0;
+S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);           // CScreenGroup::AddChild
+S3RE_CODE_CONSTANT std::uint32_t kSetCancelButton = S3RE_CODE(0x00427930, CDialog_SetCancelButton);    // CDialog::SetCancelButton
+S3RE_CODE_CONSTANT std::uint32_t kFillMapList = S3RE_CODE(0x004821a0, CMapSelectDialog_FillMapList);        // CMapSelectDialog::FillMapList
+S3RE_CODE_CONSTANT std::uint32_t kUpdateMapTypeTabs = S3RE_CODE(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs);  // CMapSelectDialog::UpdateMapTypeTabs
+S3RE_CODE_CONSTANT std::uint32_t kOnTabButton = S3RE_CODE(0x00482fb0, CMapSelectDialog_OnTabButton);
+S3RE_CODE_CONSTANT std::uint32_t kOnOk = S3RE_CODE(0x00482c30, CMapSelectDialog_OnOk);
+S3RE_CODE_CONSTANT std::uint32_t kOnCancel = S3RE_CODE(0x00482c10, CMapSelectDialog_OnCancel);
+S3RE_CODE_CONSTANT std::uint32_t kOnMapSelected = S3RE_CODE(0x004833a0, CMapSelectDialog_OnMapSelected);
 
 constexpr std::int32_t kElementVbPtr = 0x4;
 constexpr std::int32_t kGroupPart = 0x38;
@@ -585,6 +585,7 @@ using MapSelectConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, vo
 S3RE_HOOK(0x0047fea0, CMapSelectDialog_Construct, MapSelectConstructFn, Original_CMapSelectDialog_Construct,
           CMapSelectDialog_Construct);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (t6): the scene kit (test/scene.h) with the dialog stubs
 // (dialog_scene_stubs.h). Every control constructor, the map file's
@@ -736,5 +737,6 @@ S3RE_TEST(MapSelectDialogConstruct_ComparisonDetectsWrongImplementation) {
     ConstructCompare(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

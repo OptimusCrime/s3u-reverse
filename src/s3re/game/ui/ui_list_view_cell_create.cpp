@@ -89,16 +89,16 @@ using msvc6::String;
 using ui::DestroyCaption;
 using ui::MakeCaption;
 
-constexpr std::uintptr_t kStaticTextConstruct = 0x0041c3e0;   // CStaticText::CStaticText (ours)
-constexpr std::uintptr_t kStaticImageConstruct = 0x0041d7a0;  // CStaticImage::CStaticImage
-constexpr std::uintptr_t kStaticFrameConstruct = 0x0041d960;  // CStaticFrame::CStaticFrame
-constexpr std::uintptr_t kIndexedFrameConstruct = 0x0041db90;  // CStaticColorIndexedFrame::CStaticColorIndexedFrame
+S3RE_CODE_CONSTANT std::uintptr_t kStaticTextConstruct = S3RE_CODE(0x0041c3e0, CStaticText_Construct);   // CStaticText::CStaticText (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStaticImageConstruct = S3RE_CODE(0x0041d7a0, CStaticImage_Construct);  // CStaticImage::CStaticImage
+S3RE_CODE_CONSTANT std::uintptr_t kStaticFrameConstruct = S3RE_CODE(0x0041d960, CStaticFrame_Construct);  // CStaticFrame::CStaticFrame
+S3RE_CODE_CONSTANT std::uintptr_t kIndexedFrameConstruct = S3RE_CODE(0x0041db90, CStaticColorIndexedFrame_Construct);  // CStaticColorIndexedFrame::CStaticColorIndexedFrame
 constexpr std::uintptr_t kEditConstruct = 0x00418820;         // CEditControl::CEditControl
-constexpr std::uintptr_t kImageButtonConstruct = 0x0041abe0;  // CImageButton::CImageButton
-constexpr std::uintptr_t kTextButtonConstruct = 0x0041b470;   // CTextButton::CTextButton
-constexpr std::uintptr_t kUpDownConstruct = 0x00422830;       // CUpDown::CUpDown
-constexpr std::uintptr_t kProgressConstruct = 0x00422ef0;     // CProgressBar::CProgressBar
-constexpr std::uintptr_t kSetTooltip = 0x00418330;            // CControl::SetTooltipTextId (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kImageButtonConstruct = S3RE_CODE(0x0041abe0, CImageButton_Construct);  // CImageButton::CImageButton
+S3RE_CODE_CONSTANT std::uintptr_t kTextButtonConstruct = S3RE_CODE(0x0041b470, CTextButton_Construct);   // CTextButton::CTextButton
+S3RE_CODE_CONSTANT std::uintptr_t kUpDownConstruct = S3RE_CODE(0x00422830, CUpDown_Construct);       // CUpDown::CUpDown
+S3RE_CODE_CONSTANT std::uintptr_t kProgressConstruct = S3RE_CODE(0x00422ef0, CProgressBar_Construct);     // CProgressBar::CProgressBar
+S3RE_CODE_CONSTANT std::uintptr_t kSetTooltip = S3RE_CODE(0x00418330, CControl_SetTooltipTextId);            // CControl::SetTooltipTextId (ours)
 constexpr std::uintptr_t kStringFromChars = 0x00401a10;       // string(const char*, n) (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (ours; never returns)
 
@@ -364,6 +364,7 @@ void __fastcall CListView_CreateCell(std::uintptr_t self, void*, std::uint32_t l
 using CreateCellFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column);
 S3RE_HOOK(0x00425ca0, CListView_CreateCell, CreateCellFn, Original_CListView_CreateCell, CListView_CreateCell);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the list view at kThis with its column
 // and line vectors (fake vtables, data in the buffer), dictionary slots;
@@ -513,5 +514,6 @@ S3RE_TEST(UiListViewCellCreate_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongCreate, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

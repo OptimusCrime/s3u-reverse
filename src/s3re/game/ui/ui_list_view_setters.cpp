@@ -127,24 +127,24 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
-constexpr std::uintptr_t kTextButtonSetText = 0x0041b810;  // CTextButton::SetText
-constexpr std::uintptr_t kEditSetText = 0x00418b40;        // CEditControl::SetText (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kTextButtonSetText = S3RE_CODE(0x0041b810, CTextButton_SetText);  // CTextButton::SetText
+S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);        // CEditControl::SetText (ours)
 constexpr std::uintptr_t kStaticTextSetText = 0x0041c810;  // CStaticText::SetText (ours; string by value)
 constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;  // std::string::assign(x, pos, n) (ours)
-constexpr std::uintptr_t kStaticImageSetImage = 0x0041d7c0;  // CStaticImage::SetImage (ours)
-constexpr std::uintptr_t kImageButtonSetGfx = 0x0041acb0;   // CImageButton::SetGfxFile (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStaticImageSetImage = S3RE_CODE(0x0041d7c0, CStaticImage_SetImage);  // CStaticImage::SetImage (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kImageButtonSetGfx = S3RE_CODE(0x0041acb0, CImageButton_SetGfxFile);   // CImageButton::SetGfxFile (ours)
 constexpr std::uintptr_t kStaticFrameSet = 0x0041d9c0;      // CStaticFrame::SetFrame (ours)
 constexpr std::uintptr_t kIndexedFrameSet = 0x0041dbc0;     // CStaticColorIndexedFrame::SetFrame (ours)
-constexpr std::uintptr_t kStaticTextSetHighlight = 0x0041ca20;  // CStaticText::SetHighlight (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kStaticTextSetHighlight = S3RE_CODE(0x0041ca20, CStaticText_SetHighlight);  // CStaticText::SetHighlight (ours)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;       // WCSkipListIterBase::operator++ (ours)
-constexpr std::uintptr_t kElementSetRect = 0x004156e0;      // CScreenElement::SetRect (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kElementSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);      // CScreenElement::SetRect (ours)
 constexpr std::uintptr_t kControlOnLButtonDown = 0x00418380;  // CControl::OnLButtonDown (ours)
 constexpr std::uintptr_t kElementOnMessage13 = 0x00415c80;  // CScreenElement::vf12 (xor al,al; ret 0x14)
-constexpr std::uintptr_t kSetSelection = 0x00426f60;        // CListView::SetSelection (ours)
-constexpr std::uintptr_t kColumnAssign = 0x00427600;        // CColumn::operator= (ours)
-constexpr std::uintptr_t kColumnDestroy = 0x004275e0;       // CColumn::~CColumn (ours)
-constexpr std::uintptr_t kLineAssign = 0x00427800;          // CLine::operator= (ours)
-constexpr std::uintptr_t kLineDestroy = 0x004277d0;         // CLine::~CLine (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSetSelection = S3RE_CODE(0x00426f60, CListView_SetSelection);        // CListView::SetSelection (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kColumnAssign = S3RE_CODE(0x00427600, CColumn_Assign);        // CColumn::operator= (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kColumnDestroy = S3RE_CODE(0x004275e0, CColumn_Destroy);       // CColumn::~CColumn (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineAssign = S3RE_CODE(0x00427800, CLine_Assign);          // CLine::operator= (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineDestroy = S3RE_CODE(0x004277d0, CLine_Destroy);         // CLine::~CLine (ours)
 constexpr std::uintptr_t kLayoutColumns = 0x00425150;       // CListView::LayoutColumns (ours)
 constexpr std::uintptr_t kLayoutLines = 0x004252c0;         // CListView::LayoutLines
 constexpr std::uintptr_t kLayoutCells = 0x004258f0;         // CListView::LayoutCells (ours)
@@ -496,6 +496,7 @@ S3RE_HOOK(0x00426bb0, CListView_OnMessage13, HandlerFn, Original_CListView_OnMes
 S3RE_HOOK(0x004242a0, CListView_RemoveColumn, OneArgFn, Original_CListView_RemoveColumn, CListView_RemoveColumn);
 S3RE_HOOK(0x004243b0, CListView_RemoveLine, OneArgFn, Original_CListView_RemoveLine, CListView_RemoveLine);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the list view at kThis with its column
 // and line vectors (fake vtables, data in the buffer, small or empty), the
@@ -876,5 +877,6 @@ S3RE_TEST(UiListViewSetters_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

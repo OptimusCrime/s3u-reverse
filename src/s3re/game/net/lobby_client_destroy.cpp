@@ -54,8 +54,8 @@ struct LobbyClientParts {
 static_assert(offsetof(LobbyClientParts, textA0) == 0xa0);
 
 constexpr std::uintptr_t kLogout = 0x005dd380;               // CLobbyClient::Logout
-constexpr std::uintptr_t kAddressVectorDestroy = 0x005deb60;  // ~WCBareVectorBase<CSocketAddress>
-constexpr std::uintptr_t kServerVectorDestroy = 0x005dff70;   // ~WCBareVectorBase<CLobbyServer>
+S3RE_CODE_CONSTANT std::uintptr_t kAddressVectorDestroy = S3RE_CODE(0x005deb60, ElementVectorDestructor_5deb60);  // ~WCBareVectorBase<CSocketAddress>
+S3RE_CODE_CONSTANT std::uintptr_t kServerVectorDestroy = S3RE_CODE(0x005dff70, ElementVectorDestructor_5dff70);   // ~WCBareVectorBase<CLobbyServer>
 constexpr std::uintptr_t kObjectDestroy = 0x00610330;         // Win32::CObject::~CObject
 constexpr std::uint32_t kDeletingDestructorSlot = 1;
 constexpr std::uint32_t kDeleteFlag = 1;
@@ -106,6 +106,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(void* self, void* /*ed
     return eax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Test (scene kit): the object at scene 0 (random bytes) with random
 // strings, the three vectors empty with a block in the scene or none, the
@@ -186,5 +187,6 @@ S3RE_TEST(LobbyClientDestroy_ComparisonDetectsWrongImplementation) {
     CompareDestroy(probe, &WrongDestroy, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

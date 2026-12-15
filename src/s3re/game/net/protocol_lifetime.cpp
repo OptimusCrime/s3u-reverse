@@ -276,7 +276,7 @@ constexpr std::uintptr_t kGetPlayer = 0x00609010;                // CLobbyProtoc
 constexpr std::uintptr_t kAdjustConnectionTimeout = 0x00606580;  // CPlayerProtocol::AdjustConnectionTimeout(v)
 constexpr std::int32_t kPlayerContainedLine = 2135;
 constexpr std::uintptr_t kIsIdle = 0x00606550;                   // CPlayerProtocol::IsIdle
-constexpr std::uintptr_t kThrowSyncError = 0x00600170;           // Lobby::ThrowSyncError(text, file; line)
+S3RE_CODE_CONSTANT std::uintptr_t kThrowSyncError = S3RE_CODE(0x00600170, Lobby_ThrowSyncError);           // Lobby::ThrowSyncError(text, file; line)
 constexpr std::int32_t kIdleCheckLine = 1536;
 constexpr std::uintptr_t kUIntBareVectorConstruct = 0x005de130;  // WCBareVectorBase<uint>(capacity)
 constexpr std::uintptr_t kMessageIds = 0x00603580;               // the message's ids (hidden result vector)
@@ -709,6 +709,7 @@ S3RE_HOOK(0x00606310, Lobby_CPlayerProtocol_CheckIdle, DtorFn, Original_Lobby_CP
 S3RE_HOOK(0x00601550, Lobby_CLMMessageBlock_GetSize, DtorFn, Original_Lobby_CLMMessageBlock_GetSize,
           Lobby_CLMMessageBlock_GetSize);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: both versions run on the scene kit (test/scene.h: its heap is the
 // operator new / delete) with every callee a recording stub (the member
@@ -934,5 +935,6 @@ S3RE_TEST(LobbyProtocolLifetime_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, true, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

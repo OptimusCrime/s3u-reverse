@@ -307,6 +307,7 @@ void __cdecl png_do_background(PngRowInfo* info, std::uint8_t* row, const PngCol
     }
 }
 
+#if S3RE_WITH_TESTS
 // --- tests ------------------------------------------------------------------------
 //
 // Random rows of every colour type and depth (sometimes inconsistent ones),
@@ -450,5 +451,6 @@ S3RE_TEST(PngBackground_ComparisonDetectsWrongImplementation) {
     CompareBackground(probe, &WrongBackground, 30000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

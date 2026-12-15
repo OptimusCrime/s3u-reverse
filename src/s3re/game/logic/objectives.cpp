@@ -198,6 +198,7 @@ S3RE_HOOK(0x004ffc80, CGameData_DecideNgoOutcome, DecideNgoOutcomeFn, Original_C
 S3RE_HOOK(0x004ffe00, CGameData_PlayerOfColour, PlayerOfColourFn, Original_CGameData_PlayerOfColour,
           CGameData_PlayerOfColour);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -390,4 +391,5 @@ S3RE_TEST(CGameData_PlayerOfColour_MatchesOriginal) {
     }
     worlds.Checkpoint(ctx);
 }
+#endif  // S3RE_WITH_TESTS
 }  // namespace s3re::game

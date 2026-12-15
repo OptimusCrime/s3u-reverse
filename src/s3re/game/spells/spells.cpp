@@ -390,6 +390,7 @@ S3RE_HOOK(0x005497f0, CGameData_SpellHalveResources, SpellFn, Original_CGameData
 S3RE_HOOK(0x005498a0, CGameData_SpellGrowCrops, SpellFn, Original_CGameData_SpellGrowCrops,
           CGameData_SpellGrowCrops);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -604,5 +605,6 @@ S3RE_TEST(CGameData_ExecuteSpell_ComparisonDetectsWrongImplementation) {
     CompareExecute(probe, &WrongExecuteSpell, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

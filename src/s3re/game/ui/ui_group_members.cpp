@@ -397,6 +397,7 @@ std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* /*edx*/, s
         element, nullptr, Field<std::uint32_t>(self, -0x64));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -828,5 +829,6 @@ S3RE_TEST(UiGroupMembers_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

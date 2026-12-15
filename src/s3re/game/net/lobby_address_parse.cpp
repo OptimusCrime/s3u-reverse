@@ -158,6 +158,7 @@ void* __fastcall Lobby_CSocketAddress_ConstructFromText(void* self, void* /*edx*
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Test: a 0x24-byte object of random bytes and a text from a list of
 // "host:port" shapes (dotted addresses, names, no colon, empty parts,
@@ -257,5 +258,6 @@ S3RE_TEST(LobbyAddressFromText_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongFromText, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

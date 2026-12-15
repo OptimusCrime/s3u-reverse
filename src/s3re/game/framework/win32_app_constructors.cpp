@@ -301,6 +301,7 @@ void* __fastcall DirectX_CGameAppDraw_Construct(void* self, void* /*edx*/, std::
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -446,5 +447,6 @@ S3RE_TEST(Win32AppConstructors_ComparisonDetectsWrongImplementation) {
     Compare(probe, wrong, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -52,9 +52,9 @@ constexpr std::int32_t kPlayerName = 0x10;   // std::string
 constexpr std::int32_t kConfigValue = 0xde0;
 constexpr std::uint32_t kStateLobby = 1;     // state 1: the lobby (its group +0x20)
 
-constexpr std::uint32_t kGroupConstruct = 0x005da750;  // LobbyClient::CGroup::CGroup()
-constexpr std::uint32_t kGroupDestroy = 0x005dac50;    // LobbyClient::CGroup::~CGroup
-constexpr std::uint32_t kChangeState = 0x004520e0;     // CLobbyManager::ChangeState
+S3RE_CODE_CONSTANT std::uint32_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);  // LobbyClient::CGroup::CGroup()
+S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uint32_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);     // CLobbyManager::ChangeState
 constexpr std::size_t kGroupBytes = 0x11c;             // sizeof(LobbyClient::CGroup)
 }  // namespace start
 
@@ -116,6 +116,7 @@ using StartFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const
 
 S3RE_HOOK(0x00450e60, CLobbyManager_Start, StartFn, Original_CLobbyManager_Start, CLobbyManager_Start);
 
+#if S3RE_WITH_TESTS
 // ---- tests
 
 namespace {
@@ -238,5 +239,6 @@ S3RE_TEST(LobbyManagerStart_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareStart(probe, &WrongStart, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

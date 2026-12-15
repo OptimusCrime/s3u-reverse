@@ -834,6 +834,7 @@ S3RE_HOOK(0x00535990, CLogicThread_ExecuteCommands, ExecuteCommandsFn, Original_
 
 }  // namespace s3re::game
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the frame and the commands of this file (execute_commands_test.h).
 // ---------------------------------------------------------------------------
@@ -1201,3 +1202,4 @@ S3RE_TEST(CLogicThread_ExecuteCommands_ComparisonDetectsWrongImplementation) {
 }
 
 }  // namespace s3re::game::commands
+#endif  // S3RE_WITH_TESTS

@@ -80,6 +80,7 @@
 // it (open menu, special page, selected building).
 // Tooling, not a reimplementation: runs in --original mode too.
 
+#include "game/call.h"
 #include "tooling/input_script.h"
 
 #include "game/globals.h"
@@ -295,7 +296,7 @@ void LogGeometry() {
              game::g_minimapBottom.get());
 }
 
-constexpr std::uintptr_t kPrepareDrawData = 0x0051f110;  // CLogicThread::PrepareDrawData(bool force)
+S3RE_CODE_CONSTANT std::uintptr_t kPrepareDrawData = S3RE_CODE(0x0051f110, CLogicThread_PrepareDrawData);  // CLogicThread::PrepareDrawData(bool force)
 constexpr DWORD kSyncTimeoutMs = 2000;
 
 void SyncDrawThread(game::CLogicThread* thread) {
@@ -325,7 +326,7 @@ void Bad(const Line& line, const char* why) {
 // ---- buildings: view-building, view-site, click-building, buildings
 
 constexpr std::uint32_t kBuildingSlots = 4000;          // CGameData::buildings
-constexpr std::uintptr_t kCenterCameraOnTile = 0x0051b560;  // CGameData, thiscall (x, y) ret 8
+S3RE_CODE_CONSTANT std::uintptr_t kCenterCameraOnTile = S3RE_CODE(0x0051b560, CGameData_CenterCameraOnTile);  // CGameData, thiscall (x, y) ret 8
 constexpr std::uint16_t kHitBuilding = 100;             // HitArea::kind of a building
 
 bool OwnBuilding(const game::CGameData* world, std::uint32_t n) {
@@ -460,7 +461,7 @@ void Perform(game::CLogicThread* thread, const Line& line) {
     }
     if (a == "open-save-list") {
         using IsMultiplayerFn = std::uint32_t(__fastcall*)(void* settings, void* edx);
-        constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;  // GameSettings::IsMultiplayer (AL)
+        S3RE_CODE_CONSTANT std::uintptr_t kIsMultiplayer = S3RE_CODE(0x004318d0, GameSettings_IsMultiplayer);  // GameSettings::IsMultiplayer (AL)
         const bool multiplayer = (reinterpret_cast<IsMultiplayerFn>(kIsMultiplayer)(
                                       reinterpret_cast<void*>(game::g_gameSettings.address()), nullptr) &
                                   0xff) != 0;

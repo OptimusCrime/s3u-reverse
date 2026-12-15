@@ -273,6 +273,7 @@ S3RE_HOOK(0x00427b80, CDialog_FillBackground, DialogFillBackgroundFn, Original_C
           CDialog_FillBackground);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): `this` at kThis (random bytes), the
 // surface a CSurface in the buffer with a fake COM interface (Unlock
@@ -527,5 +528,6 @@ S3RE_TEST(UiSurfaceDraws_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

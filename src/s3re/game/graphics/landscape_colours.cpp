@@ -67,6 +67,7 @@ std::uint32_t __fastcall Landscape_FindOrAddColour(CLandscapeSurface* self, void
 S3RE_HOOK(0x0054c940, Landscape_FindOrAddColour, FindOrAddColourFn, Original_Landscape_FindOrAddColour,
           Landscape_FindOrAddColour);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -144,5 +145,6 @@ S3RE_TEST(Landscape_FindOrAddColour_ComparisonDetectsWrongImplementation) {
     CompareColours(probe, &WrongFindOrAddColour, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

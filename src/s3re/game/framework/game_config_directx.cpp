@@ -201,6 +201,7 @@ using DetectFn = void(__fastcall*)(GameConfig* self, void* edx);
 S3RE_HOOK(0x00411540, GameConfig_DetectDirectX, DetectFn, Original_GameConfig_DetectDirectX,
           GameConfig_DetectDirectX);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -366,5 +367,6 @@ S3RE_TEST(GameConfigDetectDirectX_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareDetect(probe, &WrongDetect, 200) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -29,6 +29,7 @@ click-building); see docs/tools/runtime_checks.md.
 """
 
 import argparse
+import build_dirs
 import glob
 import hashlib
 import os
@@ -71,11 +72,16 @@ def log_lines(text, prefixes):
 
 
 def run(launcher, bin_dir, work, name, mode, args, extra):
+    if mode == "original":
+        # The direct build can't run the original: the normal build does.
+        launcher, bin_dir = build_dirs.launchers(args.build)[1]
     cmd = [launcher]
     if not args.fullscreen:
         cmd += ["--windowed", "--window-pos", "0,0", "--window-title", f"s3re scripted check {name} {mode}"]
     if mode == "original":
         cmd.append("--original")
+    elif args.host:
+        cmd.append("--host")
     if not args.no_trace:
         cmd.append("--trace-determinism")
     if args.seconds:
@@ -131,6 +137,8 @@ def main():
     parser.add_argument("--fullscreen", action="store_true", help="no --windowed")
     parser.add_argument("--only", choices=["original", "ours"])
     parser.add_argument("--build", default="Debug")
+    parser.add_argument("--host", action="store_true",
+                        help="our runs in s3re_host.exe (s3re_launcher --host); no coverage log")
     parser.add_argument("--no-coverage-log", action="store_true")
     parser.add_argument("--registry-setup", metavar="PRESET[,PRESET...]",
                         help="before each run, a copy of the game's registry key with the presets' values "
@@ -141,7 +149,7 @@ def main():
         if preset not in registry_copy.PRESETS:
             parser.error(f"unknown registry preset {preset} (known: {', '.join(sorted(registry_copy.PRESETS))})")
 
-    bin_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)
+    bin_dir = build_dirs.bin_dir(args.build)
     launcher = os.path.join(bin_dir, "s3re_launcher.exe")
     if not os.path.exists(launcher):
         print(f"launcher not found: {launcher} (build first)")
@@ -210,7 +218,7 @@ def main():
                 if last is None or last < args.min_ticks:
                     print(f"  the trace ends before tick {args.min_ticks}")
                     ok = False
-    if ok and not args.only and not args.no_coverage_log:
+    if ok and not args.only and not args.host and not args.no_coverage_log:
         out_dir = os.path.join(ROOT, "build", "coverage-logs")
         os.makedirs(out_dir, exist_ok=True)
         out = os.path.join(out_dir, args.name.replace(":", "_") + ".log")

@@ -97,8 +97,8 @@ constexpr std::uintptr_t kIndexCheck = 0x00428ee0;       // watcom::PtrVector::I
 constexpr std::uintptr_t kSprintf = 0x0061f27e;          // sprintf
 constexpr std::uintptr_t kAtoi = 0x0061f39d;             // atoi
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;   // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kShowMessageBox3 = 0x00496f20;  // Menus::CDrawThread::ShowMessageBox3
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;    // ~string
 constexpr std::uintptr_t kStringTidyFree = 0x00401d20;   // string::_Tidy_free
 
@@ -349,6 +349,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnLadderButton(std::uintptr_t self, vo
     return CallThis(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog's fields in
 // the scene, the four buttons' vbptrs leading to scene elements (the
@@ -480,5 +481,6 @@ S3RE_TEST(GameSetupLadderButton_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnLadderButton, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

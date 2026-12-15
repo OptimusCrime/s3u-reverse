@@ -708,6 +708,7 @@ S3RE_HOOK(0x00548fb0, CGameData_SpellCreateStones, LandSpellFn, Original_CGameDa
 S3RE_HOOK(0x005492a0, CGameData_SpellTreeCurse, LandSpellFn, Original_CGameData_SpellTreeCurse,
           CGameData_SpellTreeCurse);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1189,5 +1190,6 @@ S3RE_TEST(CGameData_SpellTreeCurse_ComparisonDetectsWrongImplementation) {
     CompareLand(probe, &OriginalTreeCurse, &CallLandSpell<WrongSpellTreeCurse>, &PickSpell, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

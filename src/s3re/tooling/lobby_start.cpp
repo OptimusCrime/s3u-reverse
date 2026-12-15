@@ -142,6 +142,7 @@
 // The steps log as "lobby-chat: ...". A screen that is not the lobby
 // dialog, or a manager error, stops them.
 
+#include "game/call.h"
 #include "tooling/lobby_start.h"
 
 #include "tooling/lobby_script.h"
@@ -170,11 +171,11 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kVectorResize = 0x0040a580;    // WCValVector<String>::resize
-constexpr std::uintptr_t kVectorInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt
-constexpr std::uintptr_t kButtonClick = 0x0041a9b0;     // CButton::Click
-constexpr std::uintptr_t kEditSetText = 0x00418b40;     // CEditControl::SetText(const string&)
-constexpr std::uintptr_t kVideoFinished = 0x00497c40;   // Menus::CDrawThread::OnVideoFinished
+S3RE_CODE_CONSTANT std::uintptr_t kVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);    // WCValVector<String>::resize
+S3RE_CODE_CONSTANT std::uintptr_t kVectorInsertAt = S3RE_CODE(0x004148a0, StringVector_InsertAt);  // WCValOrderedVector<String>::insertAt
+S3RE_CODE_CONSTANT std::uintptr_t kButtonClick = S3RE_CODE(0x0041a9b0, CButton_Click);     // CButton::Click
+S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);     // CEditControl::SetText(const string&)
+S3RE_CODE_CONSTANT std::uintptr_t kVideoFinished = S3RE_CODE(0x00497c40, MenuDrawThread_OnVideoFinished);   // Menus::CDrawThread::OnVideoFinished
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
@@ -208,11 +209,11 @@ constexpr std::uint32_t kLobbyChatEdit = 0x2a5c;         // CEditControl
 constexpr std::uint32_t kLobbySharedData = 0xc8;         // CMenuSharedData*
 constexpr std::uint32_t kSharedLobbyManager = 0x164;     // CLobbyManager*
 constexpr std::uint32_t kManagerState = 0xc;             // 1..6
-constexpr std::uintptr_t kOnRoomListCell = 0x00442a30;   // CLobbyDialog::OnRoomListCell(element, index)
-constexpr std::uintptr_t kOnJoinGame = 0x004435f0;       // CLobbyDialog::OnJoinGame(unused, index)
-constexpr std::uintptr_t kJoinGroupAt = 0x00442c90;      // LobbyDialog_JoinGroupAt(unused, index)
-constexpr std::uintptr_t kOnSendChat = 0x00443de0;       // CLobbyDialog::OnSendChat(unused)
-constexpr std::uintptr_t kOnNewGame = 0x00443340;        // CLobbyDialog::OnNewGame(unused): PostCommand(12) unless busy
+S3RE_CODE_CONSTANT std::uintptr_t kOnRoomListCell = S3RE_CODE(0x00442a30, CLobbyDialog_OnRoomListCell);   // CLobbyDialog::OnRoomListCell(element, index)
+S3RE_CODE_CONSTANT std::uintptr_t kOnJoinGame = S3RE_CODE(0x004435f0, CLobbyDialog_OnJoinGame);       // CLobbyDialog::OnJoinGame(unused, index)
+S3RE_CODE_CONSTANT std::uintptr_t kJoinGroupAt = S3RE_CODE(0x00442c90, LobbyDialog_JoinGroupAt);      // LobbyDialog_JoinGroupAt(unused, index)
+S3RE_CODE_CONSTANT std::uintptr_t kOnSendChat = S3RE_CODE(0x00443de0, CLobbyDialog_OnSendChat);       // CLobbyDialog::OnSendChat(unused)
+S3RE_CODE_CONSTANT std::uintptr_t kOnNewGame = S3RE_CODE(0x00443340, LobbyDialog_ShowLobbyMessage);        // CLobbyDialog::OnNewGame(unused): PostCommand(12) unless busy
 constexpr std::uint32_t kManagerStateChat = 3;
 
 // Frames to wait on a screen before clicking (the menus are up and idle).
@@ -229,7 +230,7 @@ constexpr std::uint32_t kCreateNameEdit = 0xc8;       // CCreatePlayerDialog's e
 constexpr std::uint32_t kCreatePasswordEdit = 0x158;
 constexpr std::uint32_t kCreateRepeatEdit = 0x1e8;
 constexpr std::uint32_t kCreateOkButton = 0x344;
-constexpr std::uintptr_t kEditOnChar = 0x00419280;    // CEditControl::OnChar (this = the edit + 0x70)
+S3RE_CODE_CONSTANT std::uintptr_t kEditOnChar = S3RE_CODE(0x00419280, CEditControl_OnChar);    // CEditControl::OnChar (this = the edit + 0x70)
 constexpr std::uint32_t kEditCharThis = 0x70;
 constexpr std::uint32_t kCharMessageType = 3;
 constexpr unsigned char kRejectedChar = 0xe4;         // a non-ASCII letter: the logon edits refuse it
@@ -786,6 +787,7 @@ S3RE_HOOK_ALWAYS(0x0040d700, GameConfig_ReadSettings, ConfigFn, Original_GameCon
                  ::s3re::tooling::GameConfig_ReadSettingsWithTooling);
 }  // namespace s3re::game::config_registry
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Test: ReplaceIndexServers on a vector made by the game's own constructor.
 // ---------------------------------------------------------------------------
@@ -833,3 +835,4 @@ S3RE_TEST(LobbyTooling_ReplaceIndexServers) {
 }
 
 }  // namespace s3re::tooling
+#endif  // S3RE_WITH_TESTS

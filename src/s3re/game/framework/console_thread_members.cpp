@@ -101,8 +101,8 @@ constexpr std::uintptr_t kWindowHandle = 0x00618250;           // Folded_GetMemb
 constexpr std::uintptr_t kRestoreDisplayMode = 0x005bed50;     // CDirectDraw::DDRestoreDisplayMode (verified)
 constexpr std::uintptr_t kThrowIfDDFailed = 0x00405d10;        // DirectX::ThrowIfDDFailed (verified)
 constexpr std::uintptr_t kVectorDestructorIterator = 0x0061f18a;  // CRT `eh vector destructor iterator` (stdcall)
-constexpr std::uintptr_t kMessageLineDestroy = 0x00409a50;     // a message line's destructor (its std::wstring)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;          // std::string::~string (verified)
+S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, WString_Destroy);     // a message line's destructor (its std::wstring)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (verified)
 
 constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
@@ -310,6 +310,7 @@ S3RE_HOOK(0x00405c80, CConsoleThread_SetDisplayMode, DisplayModeFn, Original_CCo
           CConsoleThread_SetDisplayMode);
 S3RE_HOOK(0x00405a50, DrawData_Destroy, DrawDataDestroyFn, Original_DrawData_Destroy, DrawData_Destroy);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -642,5 +643,6 @@ S3RE_TEST(ConsoleThreadMembers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareDrawDataDestroy(probe, &WrongDrawDataDestroy, 30) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

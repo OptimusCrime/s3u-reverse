@@ -40,15 +40,15 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::r
 
 namespace s3re::game::ui::list_view {
 
-constexpr std::uintptr_t kColumnIndexCheck = 0x00429180;    // WCValOrderedVector<CColumn>::IndexCheck (ours)
-constexpr std::uintptr_t kLineIndexCheck = 0x00429510;      // WCValOrderedVector<CLine>::IndexCheck (ours)
-constexpr std::uintptr_t kColumnBareResize = 0x00429a80;    // WCBareVectorBase<CColumn>::resize (ours)
-constexpr std::uintptr_t kLineBareResize = 0x00429b50;      // WCBareVectorBase<CLine>::resize (ours)
-constexpr std::uintptr_t kColumnOrderedResize = 0x00429940;  // WCValOrderedVector<CColumn>::resize (ours)
-constexpr std::uintptr_t kLineOrderedResize = 0x00429960;   // WCValOrderedVector<CLine>::resize (ours)
-constexpr std::uintptr_t kSkipFind = 0x0060bab0;            // WCSkipNonTempBase::base_find
-constexpr std::uintptr_t kSkipInsert = 0x0060bbe0;          // WCSkipNonTempBase::base_insert
-constexpr std::uintptr_t kSkipRemove = 0x0060be20;          // WCSkipNonTempBase::base_remove
+S3RE_CODE_CONSTANT std::uintptr_t kColumnIndexCheck = S3RE_CODE(0x00429180, WCValOrderedVector_CColumn_IndexCheck);    // WCValOrderedVector<CColumn>::IndexCheck (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineIndexCheck = S3RE_CODE(0x00429510, WCValOrderedVector_CLine_IndexCheck);      // WCValOrderedVector<CLine>::IndexCheck (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kColumnBareResize = S3RE_CODE(0x00429a80, WCBareVectorBase_CColumn_resize);    // WCBareVectorBase<CColumn>::resize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineBareResize = S3RE_CODE(0x00429b50, WCBareVectorBase_CLine_resize);      // WCBareVectorBase<CLine>::resize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kColumnOrderedResize = S3RE_CODE(0x00429940, WCValOrderedVector_CColumn_resize);  // WCValOrderedVector<CColumn>::resize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLineOrderedResize = S3RE_CODE(0x00429960, WCValOrderedVector_CLine_resize);   // WCValOrderedVector<CLine>::resize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSkipFind = S3RE_CODE(0x0060bab0, WCSkipNonTempBase_BaseFind);            // WCSkipNonTempBase::base_find
+S3RE_CODE_CONSTANT std::uintptr_t kSkipInsert = S3RE_CODE(0x0060bbe0, WCSkipNonTempBase_BaseInsert);          // WCSkipNonTempBase::base_insert
+S3RE_CODE_CONSTANT std::uintptr_t kSkipRemove = S3RE_CODE(0x0060be20, WCSkipNonTempBase_BaseRemove);          // WCSkipNonTempBase::base_remove
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;         // __RTDynamicCast (CRT)
 
 constexpr std::uint32_t kColumnBytes = 0x20;

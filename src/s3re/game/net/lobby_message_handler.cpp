@@ -210,6 +210,7 @@ std::uint32_t __fastcall Lobby_CLMMessageHandler_Dispatch(void* self, void* /*ed
 S3RE_HOOK(0x005eec50, Lobby_CLMMessageHandler_Dispatch, DispatchFn, Original_Lobby_CLMMessageHandler_Dispatch,
           Lobby_CLMMessageHandler_Dispatch);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests.
 //
@@ -430,5 +431,6 @@ S3RE_TEST(LobbyMessageHandler_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(CompareDispatch(probe, &WrongDispatch, 3000) > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

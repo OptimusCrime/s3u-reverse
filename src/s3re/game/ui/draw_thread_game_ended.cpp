@@ -150,8 +150,8 @@ constexpr std::uintptr_t kSprintf = 0x0061f27e;            // the CRT's sprintf
 constexpr std::uintptr_t kStringFromText = 0x00407a50;     // std::string::string_cstr
 constexpr std::uintptr_t kStringSubstr = 0x004078a0;       // std::string::string_substr
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;      // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;     // std::string::_Tidy(true)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy(true)
 
 constexpr std::size_t kDrawer = 0x44;
 constexpr std::size_t kScreenVbPtr = 0x58;
@@ -483,6 +483,7 @@ std::uint32_t __fastcall CDrawThread_OnGameEnded(std::uintptr_t self, void*, std
     return 1;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the draw thread in the
 // scene; every callee a recording stub (the strings passed by contents;
@@ -641,5 +642,6 @@ S3RE_TEST(DrawThreadOnGameEnded_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnGameEnded, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

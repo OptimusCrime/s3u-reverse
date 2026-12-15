@@ -165,6 +165,7 @@ using ProtectCdFn = std::int32_t(__stdcall*)(const char* marker, std::uint32_t k
 S3RE_HOOK(0x005b2f70, ProtectCD_RunEmbeddedCheck, ProtectCdFn, Original_ProtectCD_RunEmbeddedCheck,
           ProtectCD_RunEmbeddedCheck);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 //
@@ -449,5 +450,6 @@ S3RE_TEST(ProtectCD_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareProtect(probe, &WrongProtect, 100) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

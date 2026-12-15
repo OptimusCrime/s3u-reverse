@@ -167,6 +167,7 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(std::uintptr_t self, void*, 
     return leaving->id;  // DebugLog is a bare `ret`: EAX keeps the id the original pushed from it
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -244,5 +245,6 @@ S3RE_TEST(NetSessionPlayers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOnDeletePlayer, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

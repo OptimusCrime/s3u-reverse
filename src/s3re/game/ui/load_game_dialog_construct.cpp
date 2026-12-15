@@ -101,30 +101,30 @@ namespace {
 using namespace ui::dialog;
 
 constexpr std::uintptr_t kElementConstruct = 0x00415610;    // CScreenElement::CScreenElement()
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;      // CScreenElement::~CScreenElement
+S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);      // CScreenElement::~CScreenElement
 constexpr std::uintptr_t kDialogConstruct = 0x00427850;     // CDialog::CDialog
-constexpr std::uintptr_t kDialogDestroy = 0x0042a0a0;       // CDialog::~CDialog
+S3RE_CODE_CONSTANT std::uintptr_t kDialogDestroy = S3RE_CODE(0x0042a0a0, CDialog_Destroy);       // CDialog::~CDialog
 constexpr std::uintptr_t kGuiImage = 0x005fac70;            // CGraphicsData::GuiImagePointer
 constexpr std::uintptr_t kScaleBy4 = 0x0044c450;            // Lobby_ScaleBy4 (rect from 4-pixel units)
-constexpr std::uintptr_t kVectorBaseDestroy = 0x00423a10;   // the vector base's destructor (folded)
-constexpr std::uintptr_t kStringVectorDestroy = 0x00409d50;  // ~WCValOrderedVector<String>
-constexpr std::uintptr_t kChunkVectorDestroy = 0x004990c0;  // ~WCValOrderedVector<GameChunkDescription>
-constexpr std::uintptr_t kIntVectorDestroy = 0x00437570;    // ~WCValOrderedVector<int>
+S3RE_CODE_CONSTANT std::uintptr_t kVectorBaseDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);   // the vector base's destructor (folded)
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);  // ~WCValOrderedVector<String>
+S3RE_CODE_CONSTANT std::uintptr_t kChunkVectorDestroy = S3RE_CODE(0x004990c0, VectorDestructor_4990c0);  // ~WCValOrderedVector<GameChunkDescription>
+S3RE_CODE_CONSTANT std::uintptr_t kIntVectorDestroy = S3RE_CODE(0x00437570, VectorDestructor_437570);    // ~WCValOrderedVector<int>
 constexpr std::uintptr_t kListViewConstruct = 0x00423540;   // CListView::CListView
-constexpr std::uintptr_t kListViewDestroy = 0x00441700;     // CListView's destructor
+S3RE_CODE_CONSTANT std::uintptr_t kListViewDestroy = S3RE_CODE(0x00441700, CompleteDestructor_441700);     // CListView's destructor
 constexpr std::uintptr_t kButtonConstruct = 0x0041b640;     // CTextButton::CTextButton (text id)
-constexpr std::uintptr_t kButtonDestroy = 0x00439520;       // ~CTextButton
+S3RE_CODE_CONSTANT std::uintptr_t kButtonDestroy = S3RE_CODE(0x00439520, CompleteDestructor_439520);       // ~CTextButton
 constexpr std::uintptr_t kStaticTextConstruct = 0x0041c680;  // CStaticText::CStaticText (text id)
-constexpr std::uintptr_t kStaticTextDestroy = 0x0041c580;   // ~CStaticText
+S3RE_CODE_CONSTANT std::uintptr_t kStaticTextDestroy = S3RE_CODE(0x0041c580, CStaticText_Destroy);   // ~CStaticText
 constexpr std::uintptr_t kAddColumn = 0x00423d30;           // CListView::AddColumnWithTextId
 constexpr std::uintptr_t kSetTooltip = 0x00418330;          // CControl::SetTooltipTextId
 constexpr std::uintptr_t kSetFontType = 0x0041ca60;         // CStaticText::SetFontType
 constexpr std::uintptr_t kSetFormat = 0x0041ca50;           // CStaticText::SetFormat
-constexpr std::uintptr_t kSetChecked = 0x0041aa20;          // CButton::SetChecked
+S3RE_CODE_CONSTANT std::uintptr_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);          // CButton::SetChecked
 constexpr std::uintptr_t kGroupAddChild = 0x00416f10;       // CScreenGroup::AddChild
 constexpr std::uintptr_t kFillList = 0x0047a7b0;            // CLoadGameDialog::FillList
-constexpr std::uint32_t kOnEntryChosen = 0x0047a860;        // CLoadGameDialog::OnEntryChosen (functor target)
-constexpr std::uint32_t kOnTabButton = 0x0047a7d0;          // CLoadGameDialog::OnTabButton (functor target)
+S3RE_CODE_CONSTANT std::uint32_t kOnEntryChosen = S3RE_CODE(0x0047a860, CLoadGameDialog_OnEntryChosen);        // CLoadGameDialog::OnEntryChosen (functor target)
+S3RE_CODE_CONSTANT std::uint32_t kOnTabButton = S3RE_CODE(0x0047a7d0, LoadGameDialog_OnTabButton);          // CLoadGameDialog::OnTabButton (functor target)
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kGroupPart = 0x38;
@@ -163,7 +163,7 @@ constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kSlotShow = 6;  // the element's virtual slot 6 (+0x18)
 
-constexpr UnwindEntry kUnwindMap[] = {
+S3RE_CODE_CONSTANT UnwindEntry kUnwindMap[] = {
     {-1, kElementDestroy, kElement, true},       // 0
     {0, kDialogDestroy, kDialogEnd, false},      // 1
     {1, kVectorBaseDestroy, kNames, false},      // 2
@@ -288,6 +288,7 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): every callee a recording stub, also
 // operator new (a value fixed by the call, null in some cases);
@@ -462,5 +463,6 @@ S3RE_TEST(LoadGameDialogConstruct_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

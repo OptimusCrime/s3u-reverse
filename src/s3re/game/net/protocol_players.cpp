@@ -183,8 +183,8 @@ constexpr std::uintptr_t kPlayerReceive_605d90 = 0x00605d90;
 constexpr std::uintptr_t kHasPlayer = 0x00608ee0;
 constexpr std::uintptr_t kSkipListRemove = 0x0060be20;
 constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;
-constexpr std::uintptr_t kReallocate_60a1d0 = 0x0060a1d0;
-constexpr std::uintptr_t kReallocate_60a820 = 0x0060a820;
+S3RE_CODE_CONSTANT std::uintptr_t kReallocate_60a1d0 = S3RE_CODE(0x0060a1d0, LobbyMessageVector_BareResize);
+S3RE_CODE_CONSTANT std::uintptr_t kReallocate_60a820 = S3RE_CODE(0x0060a820, LobbyPlayerIndexVector_BareResize);
 constexpr std::uintptr_t kIsvListBaseBfind = 0x0060b4b0;
 constexpr std::uintptr_t kGetDwordPayload = 0x006038f0;
 
@@ -542,6 +542,7 @@ std::uint32_t __fastcall WCIsvSListBase_Find(void* self, void* /*edx*/, std::uin
     return *static_cast<const std::uint32_t*>(Pointer(node));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -926,5 +927,6 @@ S3RE_TEST(LobbyProtocolPlayers_ComparisonDetectsWrongImplementation) {
     CompareProtocolPlayers(probe, wrong, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -166,6 +166,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_UpdatePlayers(void* selfPtr, void*
 S3RE_HOOK(0x00607390, Lobby_CLobbyProtocol_UpdatePlayers, UpdatePlayersFn,
           Original_Lobby_CLobbyProtocol_UpdatePlayers, Lobby_CLobbyProtocol_UpdatePlayers);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the protocol at scene 0x100, its index (0..6
 // entries) in the scene at 0x400, the listener a fake thiscall object (slot
@@ -263,5 +264,6 @@ S3RE_TEST(LobbyUpdatePlayers_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongUpdate, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

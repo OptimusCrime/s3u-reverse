@@ -103,7 +103,7 @@ constexpr std::uintptr_t kIdsInsertAt = 0x00428d10;       // watcom::PtrVector::
 constexpr std::uintptr_t kConcatTextString = 0x00408e50;  // operator+(const char*, const string&) (fastcall)
 constexpr std::uintptr_t kConcatStringText = 0x00401c70;  // operator+(const string&, const char*) (fastcall)
 constexpr std::uintptr_t kChatConstruct = 0x005dc210;     // LobbyClient::CChatMessage::CChatMessage
-constexpr std::uintptr_t kChatDestroy = 0x005dc350;       // LobbyClient::CChatMessage::~CChatMessage
+S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);       // LobbyClient::CChatMessage::~CChatMessage
 constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;    // CLobbySession::AddChatMessage
 
 constexpr std::uint32_t kPlayerBytes = 0x54;
@@ -355,6 +355,7 @@ std::uint32_t __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* fram
     return eax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a random session in the scene kit's scene with up to 3 groups of up
 // to 3 players, named from a small set of names (so that some match the
@@ -536,5 +537,6 @@ S3RE_TEST(LobbyIgnorePlayer_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbySession_IgnorePlayer, &WrongIgnorePlayer, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

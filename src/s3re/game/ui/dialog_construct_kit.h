@@ -110,8 +110,8 @@ inline void StoreDialogVtables(std::uintptr_t self, std::uint32_t vtable, std::u
 }
 
 // The game's operator new 0x61efb9 / operator delete 0x61e4ef.
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
+S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);
+S3RE_CODE_CONSTANT std::uintptr_t kOperatorDelete = S3RE_CODE(0x0061e4ef, Crt_OperatorDelete);
 
 // An inlined Watcom vector constructor (WCBareVectorBase<T>(capacity) then
 // the derived class's length 0 / grow / vtable): +4 = 0, the bare vtable,

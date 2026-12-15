@@ -37,6 +37,7 @@
 // re/file_formats.md), which the map effects' delays also use: identically
 // in both modes.
 
+#include "game/call.h"
 #include "tooling/save_at.h"
 
 #include "game/globals.h"
@@ -58,12 +59,12 @@ namespace {
 using U = std::uint32_t;
 using msvc6::String;
 
-constexpr std::uintptr_t kSaveGameToSlot = 0x0050ac40;              // (multiplayer, slot) -> AL
-constexpr std::uintptr_t kReadSaveSlotInfo = 0x0050b670;            // (slot, unused, label, race, date) -> AL
-constexpr std::uintptr_t kCommitMultiplayerSave = 0x0050af70;       // () -> AL
-constexpr std::uintptr_t kDiscardMultiplayerTempSave = 0x0050b3c0;  // () -> AL
-constexpr std::uintptr_t kStringFromChars = 0x00401a10;             // std::string(const char*, n)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;               // ~std::string
+S3RE_CODE_CONSTANT std::uintptr_t kSaveGameToSlot = S3RE_CODE(0x0050ac40, CLogicThread_SaveGameToSlot);              // (multiplayer, slot) -> AL
+S3RE_CODE_CONSTANT std::uintptr_t kReadSaveSlotInfo = S3RE_CODE(0x0050b670, CLogicThread_ReadSaveSlotInfo);            // (slot, unused, label, race, date) -> AL
+S3RE_CODE_CONSTANT std::uintptr_t kCommitMultiplayerSave = S3RE_CODE(0x0050af70, CLogicThread_CommitMultiplayerSave);       // () -> AL
+S3RE_CODE_CONSTANT std::uintptr_t kDiscardMultiplayerTempSave = S3RE_CODE(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave);  // () -> AL
+S3RE_CODE_CONSTANT std::uintptr_t kStringFromChars = S3RE_CODE(0x00401a10, String_FromChars);             // std::string(const char*, n)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);               // ~std::string
 
 constexpr U kSinglePlayer = 0;
 constexpr U kMultiplayer = 1;

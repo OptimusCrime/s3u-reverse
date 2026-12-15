@@ -84,7 +84,7 @@ constexpr std::uintptr_t kPlayerSetup = 0x004351e0;    // GameSettings::PlayerSe
 constexpr std::uintptr_t kSetupRace = 0x0049f510;      // GetMemberDword64 (ours): the setup's race
 constexpr std::uintptr_t kHasAmazons = 0x00413bd0;     // GameConfig::HasAmazons (ours)
 constexpr std::uintptr_t kDebugLog = 0x00428720;       // DebugLog (passthrough)
-constexpr std::uintptr_t kPromptForCD = 0x00497040;    // Menus::CDrawThread::PromptForCD (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, CDrawThread_PromptForCD);    // Menus::CDrawThread::PromptForCD (ours)
 constexpr std::uintptr_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock (ours)
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock (ours)
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock (ours)
@@ -187,6 +187,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(std::uintptr_t self, void
     return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog and its
 // shared data in the scene. Recording stubs: CanStartGame (false now and
@@ -298,5 +299,6 @@ S3RE_TEST(GameLaunchStartGame_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnStartGame, Original_CGameLaunchDialog_OnStartGame, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

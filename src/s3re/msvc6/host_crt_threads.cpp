@@ -207,6 +207,7 @@ void MapOsError(std::uint32_t osError) {
 
 }  // namespace host_crt
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (injected build: the original functions run at their addresses,
 // with the original C runtime's own TLS slot and heap).
@@ -461,5 +462,6 @@ S3RE_TEST(HostCrtThreads_ComparisonDetectsWrongImplementation) {
     CompareDosMapErr(probe3, &WrongMapOsError);
     S3RE_EXPECT(probe3.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

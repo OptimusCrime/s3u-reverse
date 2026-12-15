@@ -87,19 +87,19 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kRequestTypeConstruct = 0x0049d7b0;    // CRequestType::CRequestType(sender, sequence)
-constexpr std::uintptr_t kSendTime = 0x0049f4d0;                // GetMemberDword10: the request's send time
-constexpr std::uintptr_t kPingReceived = 0x0046ec90;            // CNetThread::OnPingTimeReceived(player, ms)
-constexpr std::uintptr_t kPtrVectorInsertAt = 0x00428d10;       // watcom::PtrVector::insertAt(index, &value)
-constexpr std::uintptr_t kStatusMessageConstruct = 0x005dc820;  // LobbyClient::CStatusMessage(block, sender, seq)
-constexpr std::uintptr_t kSkipFind = 0x0060bab0;                // WCSkipNonTempBase::base_find(&key)
-constexpr std::uintptr_t kSkipInsert = 0x0060bbe0;              // WCSkipNonTempBase::base_insert(&key)
-constexpr std::uintptr_t kDeleteMessage = 0x0049d980;           // Net::DeletePointee_49d980
-constexpr std::uintptr_t kWriteEvent = 0x0049ddf0;              // CEventFile::WriteEvent(packet)
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;         // watcom::PtrVector::resize(capacity)
-constexpr std::uintptr_t kOnNetAcknowledge = 0x0046d190;        // CNetThread::OnNetAcknowledge(message, player)
-constexpr std::uintptr_t kSetPair = 0x005bd200;                 // NetSession::SetPair_5bd200(block, step)
-constexpr std::uintptr_t kErrorHook = 0x0059f200;               // the Watcom containers' (empty) error hook
+S3RE_CODE_CONSTANT std::uintptr_t kRequestTypeConstruct = S3RE_CODE(0x0049d7b0, CRequestType_ConstructKey);    // CRequestType::CRequestType(sender, sequence)
+S3RE_CODE_CONSTANT std::uintptr_t kSendTime = S3RE_CODE(0x0049f4d0, GetMemberDword10);                // GetMemberDword10: the request's send time
+S3RE_CODE_CONSTANT std::uintptr_t kPingReceived = S3RE_CODE(0x0046ec90, CNetThread_OnPingTimeReceived);            // CNetThread::OnPingTimeReceived(player, ms)
+S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorInsertAt = S3RE_CODE(0x00428d10, WordVectorInsertAt);       // watcom::PtrVector::insertAt(index, &value)
+S3RE_CODE_CONSTANT std::uintptr_t kStatusMessageConstruct = S3RE_CODE(0x005dc820, LobbyClient_CStatusMessage_Construct);  // LobbyClient::CStatusMessage(block, sender, seq)
+S3RE_CODE_CONSTANT std::uintptr_t kSkipFind = S3RE_CODE(0x0060bab0, WCSkipNonTempBase_BaseFind);                // WCSkipNonTempBase::base_find(&key)
+S3RE_CODE_CONSTANT std::uintptr_t kSkipInsert = S3RE_CODE(0x0060bbe0, WCSkipNonTempBase_BaseInsert);              // WCSkipNonTempBase::base_insert(&key)
+S3RE_CODE_CONSTANT std::uintptr_t kDeleteMessage = S3RE_CODE(0x0049d980, Net_DeletePointee_49d980);           // Net::DeletePointee_49d980
+S3RE_CODE_CONSTANT std::uintptr_t kWriteEvent = S3RE_CODE(0x0049ddf0, CEventFile_WriteEvent);              // CEventFile::WriteEvent(packet)
+S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);         // watcom::PtrVector::resize(capacity)
+S3RE_CODE_CONSTANT std::uintptr_t kOnNetAcknowledge = S3RE_CODE(0x0046d190, CNetThread_OnNetAcknowledge);        // CNetThread::OnNetAcknowledge(message, player)
+S3RE_CODE_CONSTANT std::uintptr_t kSetPair = S3RE_CODE(0x005bd200, NetSession_SetPair_5bd200);                 // NetSession::SetPair_5bd200(block, step)
+S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);               // the Watcom containers' (empty) error hook
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (never returns)
 
 constexpr std::uint32_t kRequestTypeBytes = 0x14;
@@ -407,6 +407,7 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h)
 //
@@ -637,5 +638,6 @@ S3RE_TEST(NetAnnounce_ComparisonDetectsWrongImplementation) {
     CompareAnnounce(probe, &WrongAnnounce, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

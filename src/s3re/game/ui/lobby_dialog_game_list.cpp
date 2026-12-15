@@ -28,6 +28,7 @@
 // Known differences (uninitialized stack data): the strings' allocator
 // bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636d9b).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -60,34 +61,34 @@ constexpr Dword kTextNoSavedGames = 0x9001f;  // raw-ok: a text id; probably: th
 constexpr Dword kTextFull = 0x9016b;  // raw-ok: a text id; appended to the name (probably "full" / running)
 constexpr Dword kNoLine = 0xffffffffu;
 
-constexpr std::uint32_t kTopLine = 0x00425140;
-constexpr std::uint32_t kRemoveAllLines = 0x00423a70;
-constexpr std::uint32_t kAddLine = 0x004240f0;
-constexpr std::uint32_t kSetCellText = 0x004245c0;
-constexpr std::uint32_t kSetCellTextColor = 0x00424780;
-constexpr std::uint32_t kVisibleLines = 0x00424570;
-constexpr std::uint32_t kLineCount = 0x00424580;
-constexpr std::uint32_t kScrollTo = 0x00425110;
-constexpr std::uint32_t kTextAddress = 0x005faaa0;
-constexpr std::uint32_t kGetStateGroup = 0x00452390;
-constexpr std::uint32_t kGroupByte28 = 0x004373c0;
-constexpr std::uint32_t kIndexCheck = 0x0044d600;
-constexpr std::uint32_t kGroupDataSize = 0x005dc1a0;
-constexpr std::uint32_t kGroupData = 0x005dc1b0;
-constexpr std::uint32_t kDescriptionFromData = 0x00450560;
-constexpr std::uint32_t kDescriptionName = 0x00450590;
-constexpr std::uint32_t kDescriptionDword = 0x005e9b60;
-constexpr std::uint32_t kDescriptionDestroy = 0x00602190;
-constexpr std::uint32_t kGroupValue68 = 0x00413b60;
-constexpr std::uint32_t kGroupValue54 = 0x0049f540;
-constexpr std::uint32_t kGroupValue70 = 0x0049dec0;
-constexpr std::uint32_t kGroupValue64 = 0x0049f510;
-constexpr std::uint32_t kGroupName = 0x005db130;
-constexpr std::uint32_t kGroupValue7c = 0x00412320;
-constexpr std::uint32_t kGroupCount = 0x005db4f0;
-constexpr std::uint32_t kGroupLeague = 0x00412300;
-constexpr std::uint32_t kGroupFlag80 = 0x005db520;
-constexpr std::uint32_t kSprintf = 0x0061f27e;
+S3RE_CODE_CONSTANT std::uint32_t kTopLine = S3RE_CODE(0x00425140, AdjustorThunk_425140);
+S3RE_CODE_CONSTANT std::uint32_t kRemoveAllLines = S3RE_CODE(0x00423a70, CListView_RemoveAllLines);
+S3RE_CODE_CONSTANT std::uint32_t kAddLine = S3RE_CODE(0x004240f0, CListView_AddLine);
+S3RE_CODE_CONSTANT std::uint32_t kSetCellText = S3RE_CODE(0x004245c0, CListView_SetCellText);
+S3RE_CODE_CONSTANT std::uint32_t kSetCellTextColor = S3RE_CODE(0x00424780, CListView_SetCellTextColor);
+S3RE_CODE_CONSTANT std::uint32_t kVisibleLines = S3RE_CODE(0x00424570, CListView_GetFullyVisibleLineCount);
+S3RE_CODE_CONSTANT std::uint32_t kLineCount = S3RE_CODE(0x00424580, CListView_GetLineCount);
+S3RE_CODE_CONSTANT std::uint32_t kScrollTo = S3RE_CODE(0x00425110, CListView_ScrollTo);
+S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
+S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);
+S3RE_CODE_CONSTANT std::uint32_t kGroupByte28 = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);
+S3RE_CODE_CONSTANT std::uint32_t kIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);
+S3RE_CODE_CONSTANT std::uint32_t kGroupDataSize = S3RE_CODE(0x005dc1a0, AdjustorThunk_5dc1a0);
+S3RE_CODE_CONSTANT std::uint32_t kGroupData = S3RE_CODE(0x005dc1b0, AdjustorThunk_5dc1b0);
+S3RE_CODE_CONSTANT std::uint32_t kDescriptionFromData = S3RE_CODE(0x00450560, CLMGameDescription_ConstructFromData);
+S3RE_CODE_CONSTANT std::uint32_t kDescriptionName = S3RE_CODE(0x00450590, CLMGameDescription_GetName);
+S3RE_CODE_CONSTANT std::uint32_t kDescriptionDword = S3RE_CODE(0x005e9b60, Lobby_ReadMessageDword);
+S3RE_CODE_CONSTANT std::uint32_t kDescriptionDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);
+S3RE_CODE_CONSTANT std::uint32_t kGroupValue68 = S3RE_CODE(0x00413b60, GameConfig_LobbyValue68);
+S3RE_CODE_CONSTANT std::uint32_t kGroupValue54 = S3RE_CODE(0x0049f540, DirkPlayer_RequestedRace);
+S3RE_CODE_CONSTANT std::uint32_t kGroupValue70 = S3RE_CODE(0x0049dec0, GetMemberDword70);
+S3RE_CODE_CONSTANT std::uint32_t kGroupValue64 = S3RE_CODE(0x0049f510, GetMemberDword64);
+S3RE_CODE_CONSTANT std::uint32_t kGroupName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);
+S3RE_CODE_CONSTANT std::uint32_t kGroupValue7c = S3RE_CODE(0x00412320, GameConfig_Dword7C);
+S3RE_CODE_CONSTANT std::uint32_t kGroupCount = S3RE_CODE(0x005db4f0, LobbyClient_CGroup_GetCountOr78);
+S3RE_CODE_CONSTANT std::uint32_t kGroupLeague = S3RE_CODE(0x00412300, GameSettings_StartGoods);
+S3RE_CODE_CONSTANT std::uint32_t kGroupFlag80 = S3RE_CODE(0x005db520, LobbyClient_CGroup_GetFlag80);
+S3RE_CODE_CONSTANT std::uint32_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);
 constexpr Dword kHighlight = 0xff;
 }  // namespace gl
 
@@ -227,6 +228,7 @@ std::uint32_t __fastcall CLobbyDialog_FillGameList(std::uintptr_t self, void*, s
     return CallThis(gl::kScrollTo, list, static_cast<Dword>(top));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a separate buffer with the games
 // vector (+0x5dc4: data in the scene, 0..3 games of random bytes, the
@@ -424,5 +426,6 @@ S3RE_TEST(LobbyFillGameList_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongFillGameList, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

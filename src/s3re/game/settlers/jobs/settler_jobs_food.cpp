@@ -979,6 +979,7 @@ JobResult RunFoodJobs(SettlerContext& ctx) {
 
 }  // namespace s3re::game::settler_jobs
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (settler_jobs_test.h)
 // ---------------------------------------------------------------------------
@@ -1230,3 +1231,4 @@ S3RE_TEST(CGameData_UpdateSettlers_Food_ComparisonDetectsWrongSearch) {
 }
 
 }  // namespace s3re::game
+#endif  // S3RE_WITH_TESTS

@@ -173,6 +173,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(void* self, void* /*edx*/)
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: IsEqual on random GUID pairs (equal, one byte apart, random). The
 // constructor on a random image with the member constructors as recording
@@ -377,5 +378,6 @@ S3RE_TEST(DirectX_CGameDrawer_Shutdown_ComparisonDetectsWrongImplementation) {
     Compare(probe, Target::Shutdown, nullptr, &WrongShutdown, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

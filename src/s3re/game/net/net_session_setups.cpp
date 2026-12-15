@@ -224,6 +224,7 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(std::uintptr_t self, void*
     return S3RE_CALL_AS(kSetupDestruct, DirkPlayer_Destruct, Member0)(setup, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -329,5 +330,6 @@ S3RE_TEST(NetSessionSetups_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongSendPlayerSetups, 600) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

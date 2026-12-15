@@ -59,14 +59,14 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, CallAt, InlineIndex, InlineIndexNewBlock, the vector offsets
 
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;        // GameSettings::PlayerSetup (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerSetup = S3RE_CODE(0x004351e0, GameSettings_PlayerSetup);        // GameSettings::PlayerSetup (ours)
 constexpr std::uintptr_t kSetupType = 0x0049f350;          // DirkPlayer's type getter (folded, ours)
-constexpr std::uintptr_t kIdVectorResize = 0x00429a00;     // watcom::PtrVector::resize (ours)
-constexpr std::uintptr_t kIdVectorResize2 = 0x00437fe0;    // watcom::PtrVector::resize_437fe0 (ours)
-constexpr std::uintptr_t kPlayerVectorResizeClamp = 0x00438070;  // WCValOrderedVector<CPlayer>::resize_clamp_length (ours)
-constexpr std::uintptr_t kPlayerVectorResize = 0x00437820;  // WCValOrderedVector<CPlayer>::resize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kIdVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);     // watcom::PtrVector::resize (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kIdVectorResize2 = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);    // watcom::PtrVector::resize_437fe0 (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerVectorResizeClamp = S3RE_CODE(0x00438070, PlayerVector_ResizeClampLength);  // WCValOrderedVector<CPlayer>::resize_clamp_length (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerVectorResize = S3RE_CODE(0x00437820, PlayerVector_Resize);  // WCValOrderedVector<CPlayer>::resize (ours)
 constexpr std::uintptr_t kPlayerVectorInsertAt = 0x004379e0;  // WCValOrderedVector<CPlayer>::insertAt (ours)
-constexpr std::uintptr_t kSetupTakePlayer = 0x0049ff00;    // Dirk::CPlayer::TakePlayer (r18-part5)
+S3RE_CODE_CONSTANT std::uintptr_t kSetupTakePlayer = S3RE_CODE(0x0049ff00, DirkPlayer_TakePlayer);    // Dirk::CPlayer::TakePlayer (r18-part5)
 
 constexpr std::uint32_t kPlayerBytes = 0xcc;
 constexpr std::int32_t kNoMaximum = -1;
@@ -192,6 +192,7 @@ S3RE_HOOK(0x004a0ad0, CTeam_AddWaitingPlayer, AddFn, Original_CTeam_AddWaitingPl
 S3RE_HOOK(0x004a0af0, CTeam_PlaceWaitingPlayers, PlaceFn, Original_CTeam_PlaceWaitingPlayers,
           CTeam_PlaceWaitingPlayers);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the team at kThis, both vectors with
 // the fake vtable (slot 1 recorded), data in the buffer, lengths small or
@@ -347,5 +348,6 @@ S3RE_TEST(GameTeamSlots_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

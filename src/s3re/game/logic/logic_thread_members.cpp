@@ -36,6 +36,7 @@
 //   argument order; EAX = this. Called by MapEffect::MakeDrawRecord 0x544100.
 //   (The default constructor 0x5437b0 is in graphics_helpers.cpp.)
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
@@ -61,10 +62,10 @@ constexpr std::uint8_t kFreeArea = 0xff;         // Area::player of an unused ar
 constexpr std::int32_t kNoGroup = -1;            // g_currentSettlerGroup: no group shown
 
 // Callees, through their S3.EXE addresses (ECX = the thread).
-constexpr std::uintptr_t kRemoveSettlerFromGroups = 0x005428e0;
-constexpr std::uintptr_t kUpdateGroupMenu = 0x00542990;
+S3RE_CODE_CONSTANT std::uintptr_t kRemoveSettlerFromGroups = S3RE_CODE(0x005428e0, CLogicThread_RemoveSettlerFromGroups);
+S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroupMenu = S3RE_CODE(0x00542990, CLogicThread_UpdateGroupMenu);
 
-template <std::uintptr_t Address, typename... Args>
+template <S3RE_CODE_PARAM Address, typename... Args>
 std::uint32_t CallThread(CLogicThread* thread, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(CLogicThread*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(Address)(thread, nullptr, static_cast<std::uint32_t>(args)...);
@@ -529,13 +530,13 @@ S3RE_TEST(LogicRecord24_Construct_args_MatchesOriginal) {
 
 namespace {
 
-constexpr std::uintptr_t kCenterCameraOnTile = 0x0051b560;  // ECX = the world
-constexpr std::uintptr_t kScreenCenterTileX = 0x005158f0;
-constexpr std::uintptr_t kScreenCenterTileY = 0x00515980;
-constexpr std::uintptr_t kIsOnMap = 0x005194e0;
+S3RE_CODE_CONSTANT std::uintptr_t kCenterCameraOnTile = S3RE_CODE(0x0051b560, CGameData_CenterCameraOnTile);  // ECX = the world
+S3RE_CODE_CONSTANT std::uintptr_t kScreenCenterTileX = S3RE_CODE(0x005158f0, CGameData_ScreenCenterTileX);
+S3RE_CODE_CONSTANT std::uintptr_t kScreenCenterTileY = S3RE_CODE(0x00515980, CGameData_ScreenCenterTileY);
+S3RE_CODE_CONSTANT std::uintptr_t kIsOnMap = S3RE_CODE(0x005194e0, CGameData_IsOnMap);
 constexpr std::int32_t kGroupSelectionMode = 5;  // ui_selection_mode of a selected settler group
 
-template <std::uintptr_t Address, typename... Args>
+template <S3RE_CODE_PARAM Address, typename... Args>
 std::uint32_t CallWorld(CGameData* world, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(Address)(world, nullptr, static_cast<std::uint32_t>(args)...);

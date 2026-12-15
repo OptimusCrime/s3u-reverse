@@ -82,6 +82,7 @@ const char* __fastcall Win32_GetExceptionDescription(std::uint32_t code, void* /
     return t::kExceptionUnknown.c_str();
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random paths (backslashes, none, at the end) and every code of the
 // table plus neighbours and random ones; compared: the returned pointer.
@@ -140,5 +141,6 @@ S3RE_TEST(ExceptionHandlerHelpers_ComparisonDetectsWrongImplementation) {
     CompareHelpers(probe2, &Win32_GetFilePart, &WrongDescription, 300);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

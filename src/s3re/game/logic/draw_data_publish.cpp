@@ -43,6 +43,7 @@ std::uint32_t __fastcall CLogicThread_PublishDrawData(CLogicThread* self, void*)
 S3RE_HOOK(0x0051f0e0, CLogicThread_PublishDrawData, PublishFn, Original_CLogicThread_PublishDrawData,
           CLogicThread_PublishDrawData);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random thread images whose slot pointer leads to a local slot with
 // a random value; CEvent::Set is a recording stub returning a random value.
@@ -113,5 +114,6 @@ S3RE_TEST(CLogicThread_PublishDrawData_ComparisonDetectsWrongImplementation) {
     ComparePublish(probe, &WrongPublish, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

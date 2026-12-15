@@ -229,6 +229,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(void* self, v
 S3RE_HOOK(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge, ReceivedAcknowledgeFn,
           Original_Lobby_CPlayerProtocol_ReceivedAcknowledge, Lobby_CPlayerProtocol_ReceivedAcknowledge);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h heap): a CPlayerProtocol at scene 0x100 (random
 // bytes), its out-of-order id vector +0x140 (the real
@@ -359,5 +360,6 @@ S3RE_TEST(LobbyReceivedAcknowledge_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongReceivedAcknowledge, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -175,6 +175,7 @@ S3RE_HOOK(0x0050e750, CGameData_CountAreaSettlersOfClass0, CountAreaFn,
 S3RE_HOOK(0x0050e820, CGameData_CountAreaSettlersOfType, CountFn, Original_CGameData_CountAreaSettlersOfType,
           CGameData_CountAreaSettlersOfType);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -391,5 +392,6 @@ S3RE_TEST(CGameData_CountAreaSettlersOfType_ComparisonDetectsWrongImplementation
     });
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

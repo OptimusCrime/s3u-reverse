@@ -142,7 +142,7 @@ namespace {
 using gfx::CGraphicsData;
 using msvc6::String;
 
-constexpr std::uintptr_t kMappingConstruct = 0x0061a3a0;
+S3RE_CODE_CONSTANT std::uintptr_t kMappingConstruct = S3RE_CODE(0x0061a3a0, Win32_CFileMapping_Construct);
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
@@ -157,12 +157,12 @@ constexpr std::uintptr_t kStringVectorDestroy = 0x00409d50;
 constexpr std::uintptr_t kStringDefault = 0x00523540;          // string() (allocator from the stack)
 constexpr std::uintptr_t kStringAppendSubstr = 0x0042f920;     // append(const string&, pos, n)
 constexpr std::uintptr_t kStringNotEqualText = 0x00413ad0;     // fastcall (string*, text): *s != text
-constexpr std::uintptr_t kItoa = 0x006212f7;
-constexpr std::uintptr_t kStringCompareText = 0x0040a0e0;          // compare(const char*)                   // CRT _itoa
+S3RE_CODE_CONSTANT std::uintptr_t kItoa = S3RE_CODE(0x006212f7, Crt_ltoa);
+S3RE_CODE_CONSTANT std::uintptr_t kStringCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);          // compare(const char*)                   // CRT _itoa
 constexpr std::uintptr_t kFindDirectory = 0x005f6a10;
 constexpr std::uintptr_t kIsPathOnRemovableDrive = 0x005fa750;
 constexpr std::uintptr_t kDetachMemory = 0x0061ab60;
-constexpr std::uintptr_t kCFileConstruct = 0x006195c0;
+S3RE_CODE_CONSTANT std::uintptr_t kCFileConstruct = S3RE_CODE(0x006195c0, Win32_CFile_Construct);
 constexpr std::uintptr_t kCFileOpen = 0x00619610;
 constexpr std::uintptr_t kCFileGetSize = 0x0061a080;
 constexpr std::uintptr_t kMappingCreate = 0x0061a520;

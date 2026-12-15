@@ -176,6 +176,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(void* self, void* /*
     return Call(S3RE_CALL(kDirectDrawDestroy, DirectX_CDirectDraw_Destroy), drawer);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a drawer with random contents (interface set or not, blocks or
 // none, 0..4 devices, links or none); all callees recording stubs (EAX from
@@ -329,5 +330,6 @@ S3RE_TEST(DirectX_CGameDrawer_Destroy_ComparisonDetectsWrongImplementation) {
     CompareDestroy(probe, &WrongDestroy, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

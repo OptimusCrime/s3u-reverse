@@ -357,6 +357,7 @@ std::uint32_t __fastcall CGameData_RecalculateTerritory(CGameData* world, void*,
 S3RE_HOOK(0x00519a90, CGameData_RecalculateTerritory, TileFn, Original_CGameData_RecalculateTerritory,
           CGameData_RecalculateTerritory);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -845,5 +846,6 @@ S3RE_TEST(CGameData_DestructionCycle_MatchesOriginal) {
     // Most cases must really go through the recursion.
     S3RE_EXPECT(recursions >= 20);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -64,8 +64,8 @@ constexpr std::uintptr_t kHandleClose = 0x0060bf20;      // Win32::CWin32Handle:
 constexpr std::uintptr_t kObjectDestroy = 0x00610330;    // Win32::CObject::~CObject
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
 constexpr std::uintptr_t kHandleDestroy = 0x0060beb0;
-constexpr std::uintptr_t kWaitableDestroy = 0x0060bfe0;
-constexpr std::uintptr_t kThreadDestroy = 0x0060dff0;
+S3RE_CODE_CONSTANT std::uintptr_t kWaitableDestroy = S3RE_CODE(0x0060bfe0, Win32_CWin32Waitable_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kThreadDestroy = S3RE_CODE(0x0060dff0, Win32_CThread_Destroy);
 constexpr std::uintptr_t kCriticalSectionDestroy = 0x0060d660;
 constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // fastcall (expression, file; line)
@@ -211,6 +211,7 @@ S3RE_HOOK(0x0060d660, Win32_CCriticalSection_Destroy, CriticalSectionDestroyFn,
 S3RE_HOOK(0x005b60a0, DirectX_CGameThread_Destroy, DestroyFn, Original_DirectX_CGameThread_Destroy,
           DirectX_CGameThread_Destroy);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: each destructor on random object images, with the next base
 // destructor and the other callees as recording stubs (thiscall stubs;
@@ -394,5 +395,6 @@ S3RE_TEST(ThreadDestructors_ComparisonDetectsWrongImplementation) {
     CompareDestructor(probe, &CallWrongWaitable, kHandleDestroy, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

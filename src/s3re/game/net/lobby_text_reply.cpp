@@ -177,19 +177,19 @@ namespace {
 constexpr std::uintptr_t kStringTidy = 0x00402170;           // std::string::_Tidy(bool)
 constexpr std::uintptr_t kStringAssignText = 0x004021c0;     // std::string::assign(const char*, n)
 constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;   // std::string::assign(const string&, pos, n)
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;       // std::string::_Tidy(true), out of line
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;        // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy(true), out of line
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);        // std::string::~string
 constexpr std::uintptr_t kStringSubstr = 0x004078a0;         // std::string(const string&, pos, n, alloc)
 constexpr std::uintptr_t kStringFromText = 0x00407a50;       // std::string(const char*, alloc)
 constexpr std::uintptr_t kStringErase = 0x00407b10;          // std::string::erase(pos, n)
-constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;       // Lobby::ThrowDataError (fastcall, line)
-constexpr std::uintptr_t kReadMessageDword = 0x005e9b60;     // Lobby::ReadMessageDword (the message's id)
+S3RE_CODE_CONSTANT std::uintptr_t kThrowDataError = S3RE_CODE(0x005ffcc0, Lobby_ThrowDataError);       // Lobby::ThrowDataError (fastcall, line)
+S3RE_CODE_CONSTANT std::uintptr_t kReadMessageDword = S3RE_CODE(0x005e9b60, Lobby_ReadMessageDword);     // Lobby::ReadMessageDword (the message's id)
 constexpr std::uintptr_t kGetText = 0x005e9fc0;              // Lobby::CLMMessage21::GetText (hidden result)
 constexpr std::uintptr_t kGetTextList = 0x005ea0f0;          // Lobby::CLMTextList::GetTextList (hidden result)
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;   // WCValVector<String>::resize
 constexpr std::uintptr_t kStringVectorBaseCopy = 0x0040a380;  // WCBareVectorBase<String>::base_copy
 constexpr std::uintptr_t kStringBareDestroy = 0x00414770;    // ~WCBareVectorBase<String>
-constexpr std::uintptr_t kStringVectorDestroy = 0x00409d50;  // ~WCValOrderedVector<String> (the EH map's)
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);  // ~WCValOrderedVector<String> (the EH map's)
 
 constexpr std::int32_t kAssertLine = 2050;  // ASSERT(lpFrom == lpServer)'s line in lobbyclient.cpp
 
@@ -464,7 +464,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* 
 
 namespace {
 
-constexpr std::uintptr_t kThrowSyncError = 0x00600170;  // Lobby::ThrowSyncError (fastcall, line)
+S3RE_CODE_CONSTANT std::uintptr_t kThrowSyncError = S3RE_CODE(0x00600170, Lobby_ThrowSyncError);  // Lobby::ThrowSyncError (fastcall, line)
 constexpr std::uintptr_t kGroupInsertAt = 0x004591f0;   // WCValOrderedVector<CGroup>::insertAt (index, value)
 constexpr std::int32_t kNotVisibleLine = 2470;          // ASSERT(! vVisibleGroups.contains (group))'s line
 constexpr std::uint32_t kFindExact = 0;     // the vector's slot 3 mode of contains
@@ -636,13 +636,13 @@ constexpr std::int32_t kGroupFoundLine = 2043;   // vf35's ASSERT(index != -1)
 constexpr std::uintptr_t kStringDefault = 0x00407880;   // std::string(const allocator&)
 constexpr std::uintptr_t kStringFromCString = 0x00401a10;  // std::string(const char*, n)
 constexpr std::uintptr_t kEntryConstruct = 0x005e3aa0;  // Lobby::CGroupEntry::CGroupEntry
-constexpr std::uintptr_t kEntryDestroy = 0x00450ae0;    // ~CGroupEntry (the EH map's)
+S3RE_CODE_CONSTANT std::uintptr_t kEntryDestroy = S3RE_CODE(0x00450ae0, DestroyStringMember14_450ae0);    // ~CGroupEntry (the EH map's)
 constexpr std::uintptr_t kGroupConstruct = 0x005da8a0;  // LobbyClient::CGroup::CGroup_full (8 arguments)
 constexpr std::uintptr_t kGroupDestroy = 0x005dac50;    // LobbyClient::CGroup::~CGroup
 constexpr std::uintptr_t kGroupIndexCheck = 0x0044d600;  // WCValOrderedVector<CGroup>::base_index_check
-constexpr std::uintptr_t kReadIdList = 0x005e9b70;      // Lobby_sub_5e9b70 (hidden WCValSortedVector<unsigned>)
-constexpr std::uintptr_t kGroupAssignIds = 0x005dbe30;  // LobbyClient::CGroup::AssignVectorD4
-constexpr std::uintptr_t kIdListDestroy = 0x00457a10;   // ~WCValSortedVector<unsigned int>
+S3RE_CODE_CONSTANT std::uintptr_t kReadIdList = S3RE_CODE(0x005e9b70, Lobby_CLMIdList_GetIds);      // Lobby_sub_5e9b70 (hidden WCValSortedVector<unsigned>)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupAssignIds = S3RE_CODE(0x005dbe30, LobbyClient_CGroup_AssignVectorD4);  // LobbyClient::CGroup::AssignVectorD4
+S3RE_CODE_CONSTANT std::uintptr_t kIdListDestroy = S3RE_CODE(0x00457a10, VectorDestructor_457a10);   // ~WCValSortedVector<unsigned int>
 constexpr std::uint32_t kFindGroupMode = 1;             // the groups' slot 3 mode used to find the group
 constexpr std::uint32_t kEntryHostOffset = 0x14;        // the entry's address host string
 constexpr std::uint32_t kNotFound = 0xFFFFFFFF;         // index -1
@@ -837,7 +837,7 @@ struct GroupListHandler {
     std::int32_t foundLine;
 };
 
-constexpr GroupListHandler kGroupIdsHandler{kReadIdList, kGroupAssignIds, kIdListDestroy, kGroupIdsLine,
+S3RE_CODE_CONSTANT GroupListHandler kGroupIdsHandler{kReadIdList, kGroupAssignIds, kIdListDestroy, kGroupIdsLine,
                                             kGroupFoundLine};
 
 std::uint32_t AssignGroupList(watcom::VectorBase* groups, std::uint32_t index, std::uint32_t message,
@@ -892,7 +892,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf35_sub48(void* self, void* 
 
 namespace {
 
-constexpr GroupListHandler kGroupImagesHandler{0x005ec000, 0x005dbf00, 0x005dd760, 1909, 1912};
+S3RE_CODE_CONSTANT GroupListHandler kGroupImagesHandler{S3RE_CODE(0x005ec000, Lobby_CLMImageList_GetImageList), S3RE_CODE(0x005dbf00, LobbyClient_CGroup_SetVector100), S3RE_CODE(0x005dd760, ElementVectorDestructor_5dd760), 1909, 1912};
 
 }  // namespace
 
@@ -924,14 +924,14 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf39_sub48(void* self, void* 
 namespace {
 
 constexpr std::int32_t kUpdateGroupLine = 2080;  // vf36's ASSERT(lpFrom == lpServer)
-constexpr std::uintptr_t kUpdateGetGroup = 0x005ea900;  // Lobby::CLMUpdateGroup::GetGroup (hidden result)
+S3RE_CODE_CONSTANT std::uintptr_t kUpdateGetGroup = S3RE_CODE(0x005ea900, Lobby_CLMUpdateGroup_GetGroup);  // Lobby::CLMUpdateGroup::GetGroup (hidden result)
 constexpr std::uintptr_t kEntryCopy = 0x005e3af0;       // Lobby::CGroupEntry::CGroupEntry_copy
-constexpr std::uintptr_t kGotEntryDestroy = 0x00455170;  // the EH map's destructor of GetGroup's result
-constexpr std::uintptr_t kUpdateGetText3 = 0x005ea720;
-constexpr std::uintptr_t kUpdateGetText2 = 0x005ea580;
-constexpr std::uintptr_t kUpdateGetText1 = 0x005ea450;
-constexpr std::uintptr_t kUpdateGetCount = 0x005eac10;
-constexpr std::uintptr_t kUpdateField5eae00 = 0x005eae00;  // Lobby_sub_5eae00 (a getter)
+S3RE_CODE_CONSTANT std::uintptr_t kGotEntryDestroy = S3RE_CODE(0x00455170, DestroyStringMember14_455170);  // the EH map's destructor of GetGroup's result
+S3RE_CODE_CONSTANT std::uintptr_t kUpdateGetText3 = S3RE_CODE(0x005ea720, Lobby_CLMUpdateGroup_GetText3);
+S3RE_CODE_CONSTANT std::uintptr_t kUpdateGetText2 = S3RE_CODE(0x005ea580, Lobby_CLMUpdateGroup_GetText2);
+S3RE_CODE_CONSTANT std::uintptr_t kUpdateGetText1 = S3RE_CODE(0x005ea450, Lobby_CLMUpdateGroup_GetText1);
+S3RE_CODE_CONSTANT std::uintptr_t kUpdateGetCount = S3RE_CODE(0x005eac10, Lobby_CLMUpdateGroup_GetCount);
+S3RE_CODE_CONSTANT std::uintptr_t kUpdateField5eae00 = S3RE_CODE(0x005eae00, Lobby_CLMUpdateGroup_GetUserDescriptionData);  // Lobby_sub_5eae00 (a getter)
 constexpr std::uintptr_t kReadDword12 = 0x005eb1a0;
 constexpr std::uintptr_t kReadDword8 = 0x005eb180;
 constexpr std::uintptr_t kReadDword4 = 0x005eb160;
@@ -951,11 +951,11 @@ struct UpdateReaders {
     std::int32_t senderLine;
 };
 
-constexpr UpdateReaders kUpdateGroupReaders{kUpdateGetGroup, kGotEntryDestroy, true, kUpdateGetText3,
+S3RE_CODE_CONSTANT UpdateReaders kUpdateGroupReaders{kUpdateGetGroup, kGotEntryDestroy, true, kUpdateGetText3,
                                             kUpdateGetText2, kUpdateGetText1, kUpdateGetCount,
                                             kUpdateField5eae00, kUpdateGroupLine};
-constexpr UpdateReaders kMessage33Readers{0x005eb670, kEntryDestroy, false, 0x005eb490, 0x005eb2f0,
-                                          0x005eb1c0, 0x005eb9c0, 0x005ebbb0, 2102};
+S3RE_CODE_CONSTANT UpdateReaders kMessage33Readers{S3RE_CODE(0x005eb670, Lobby_CLMMessage33_GetGroup), kEntryDestroy, false, S3RE_CODE(0x005eb490, Lobby_CLMMessage33_GetText3), S3RE_CODE(0x005eb2f0, Lobby_CLMMessage33_GetText2),
+                                          S3RE_CODE(0x005eb1c0, Lobby_CLMMessage33_GetText1), S3RE_CODE(0x005eb9c0, Lobby_CLMMessage33_GetCount), S3RE_CODE(0x005ebbb0, Lobby_CLMMessage33_GetUserDescriptionData), 2102};
 
 struct UpdateFrame {
     std::uint8_t got[0x48];    // GetGroup's result (+0x104)
@@ -1217,7 +1217,7 @@ namespace {
 
 constexpr std::int32_t kRemoveGroupLine = 1921;
 constexpr std::int32_t kRemoveParentFoundLine = 1924;
-constexpr std::uintptr_t kRemoveParentId = 0x005e4970;  // Lobby::CLMRemoveGroupFromGroup::GetDword4
+S3RE_CODE_CONSTANT std::uintptr_t kRemoveParentId = S3RE_CODE(0x005e4970, Lobby_CLMRemoveGroupFromGroup_GetDword4);  // Lobby::CLMRemoveGroupFromGroup::GetDword4
 constexpr std::uintptr_t kRemoveChildId = 0x005e4bc0;   // Lobby::CLMRemoveGroupFromGroup::GetDword8
 constexpr std::uintptr_t kGroupRemoveVisible = 0x005dbb60;  // Lobby_sub_5dbb60 (const CGroup&)
 constexpr std::uintptr_t kDebugLog = 0x00428720;
@@ -1472,9 +1472,9 @@ struct ListReader {
     std::uintptr_t assign;   // operator= on the session's list
     std::uintptr_t destroy;  // the local's destructor
 };
-constexpr ListReader kList84{0x005e8640, 0x005df2b0, 0x0044c980};
-constexpr ListReader kListA0{0x005e8a40, 0x005df2b0, 0x00409d50};
-constexpr ListReader kListBc{0x005e9220, 0x005de1a0, 0x0044caa0};
+S3RE_CODE_CONSTANT ListReader kList84{S3RE_CODE(0x005e8640, Lobby_CLMMessage18_GetSortedTexts), S3RE_CODE(0x005df2b0, VectorAssignFull_5df2b0), S3RE_CODE(0x0044c980, StringVectorDestructor_44c980)};
+S3RE_CODE_CONSTANT ListReader kListA0{S3RE_CODE(0x005e8a40, Lobby_CLMMessage18_GetEntryTexts), S3RE_CODE(0x005df2b0, VectorAssignFull_5df2b0), S3RE_CODE(0x00409d50, StringVectorDestructor_409d50)};
+S3RE_CODE_CONSTANT ListReader kListBc{S3RE_CODE(0x005e9220, Lobby_CLMMessage18_GetEntryIds), S3RE_CODE(0x005de1a0, DwordVector_AssignFull_5de1a0), S3RE_CODE(0x0044caa0, VectorDestructor_44caa0)};
 constexpr std::uintptr_t kAnswerDword4 = 0x005e83f0;  // Lobby::CLMMessage18::GetDword4
 
 void TakeList(watcom::VectorBase* target, std::uint32_t message, const ListReader& reader) {
@@ -1598,7 +1598,7 @@ constexpr std::uintptr_t kStringIndexCheck = 0x00428c80;  // WCValOrderedVector<
 constexpr std::uintptr_t kChatConstruct = 0x005dc210;     // LobbyClient::CChatMessage::CChatMessage
 constexpr std::uintptr_t kChatDestroy = 0x005dc350;       // ~CChatMessage
 constexpr std::uintptr_t kSessionTakeChat = 0x005cbd00;   // CLobbySession::AddChatMessage (on the session)
-constexpr std::uintptr_t kTextsInlineDestroy = 0x00423a10;  // the EH map's action during the inline destruction
+S3RE_CODE_CONSTANT std::uintptr_t kTextsInlineDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);  // the EH map's action during the inline destruction
 constexpr std::uint32_t kStringBytes = 16;
 
 std::uint32_t TextsLength(std::uint32_t message) {
@@ -1712,6 +1712,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf18_sub48(void* self, void* 
     return g_textsLengthEax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -2381,5 +2382,6 @@ S3RE_TEST(LobbyTextReply_ComparisonDetectsWrongImplementation) {
     Compare(probe, reinterpret_cast<void*>(&WrongTextReply), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

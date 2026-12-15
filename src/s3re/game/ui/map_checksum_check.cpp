@@ -58,7 +58,7 @@ namespace {
 
 namespace callee {
 constexpr std::uint32_t kToUpperCopy = 0x00444580;   // Lobby_ToUpperCopy
-constexpr std::uint32_t kCompare = 0x00441690;       // std::string::compare(const string&)
+S3RE_CODE_CONSTANT std::uint32_t kCompare = S3RE_CODE(0x00441690, String_CompareString);       // std::string::compare(const string&)
 constexpr std::uint32_t kFindChars = 0x00409b40;     // std::string::find(s, pos, n)
 }  // namespace callee
 

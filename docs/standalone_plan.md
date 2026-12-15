@@ -322,13 +322,42 @@ Remove the fixed addresses one kind at a time, each with a lint in
    constants, two hand-written initializer guards, catchable types of
    pointer types, the mouse data format). With it on: REPLAY OK (3,000
    ticks), SAVE CHECK OK, RANDOM MAP CHECK OK. This also covers step 4's
-   stale readers of moved variables. Left for step 5: the data file
-   (load the copies from it, not from the mapped image), then the image
-   range is no longer needed for data.
+   stale readers of moved variables.
+6. **No image range (done 2026-12-15).** The direct build uses no address
+   of S3.EXE at all:
+   - **Function addresses as data** (callbacks, cleanup stacks, function
+     tables, template arguments) are `S3RE_CODE(address, ourFunction)`
+     (`game/call.h`): the address in the injected build, in the direct
+     build the variable `s3re_code_<address>` that the function's
+     registration defines (declared in the generated
+     `game/code_addresses.h`, `tools/code_addresses.py`). `Original_*` is
+     our replacement there. Game code of the direct build names no
+     original function any more (3,755 distinct before).
+   - **Tests stay out of the direct build** (`S3RE_WITH_TESTS`): they need
+     the originals.
+   - **The image is a block of memory anywhere:** the host reads the data
+     file (`s3re_image.dat`) into it and passes its address to s3re.dll
+     (`S3RE_HOST_BLOCK`, `host/our_data.h` ImageBase). s3re.dll copies
+     .data, .rdata and dinput.lib's mouse format (in .text,
+     `g_ourCodeData`) to its own arrays and closes the block but for the
+     PE headers, which `GetModuleHandleA(NULL)` returns.
+   - **No jumps:** the host's jump table is the list that resolves the
+     function pointers in S3.EXE's data (`CodeTarget`).
+   - **The check is always on:** 0x400000..0x7ed000 stays reserved and
+     inaccessible, so a stray read or call of an original address faults;
+     a call ends the process and s3re.log names the function ("host:
+     S3.EXE code address called: ..."). `S3RE_HOST_GUARD_DATA` is gone.
+     It found the sprite blitters' span tables (typed as integers in
+     re/globals.csv, so data_pointers.py had skipped them).
+   Evidence, direct build against the original: REPLAY OK (3,000 ticks),
+   SAVE CHECK OK, RANDOM MAP CHECK OK, MENU CHECK PASS (menus, cancels,
+   campaign, tutorial).
 
-After this the fixed-address range is no longer needed and the game is
-an ordinary program; Phase 2 (64-bit, a portable layer instead of
-DirectX, macOS) starts from there.
+What is left of stage 3: real C++ variables and tables instead of offsets
+into the copies, the data file as a format of our own instead of S3.EXE's
+sections, one executable instead of s3re_host.exe + s3re.dll (the
+reserved range goes with it), then 64-bit. Phase 2 (a portable layer
+instead of DirectX, macOS) starts from there.
 
 ### Stage 4: idiomatic C++ (user decision, 2026-12-14)
 

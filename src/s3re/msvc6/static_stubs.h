@@ -25,6 +25,7 @@
 
 #pragma once
 
+#include "game/call.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -35,8 +36,8 @@ using StubFn = std::uint32_t(__cdecl*)();
 using VoidStubFn = void(__cdecl*)();
 
 constexpr std::uintptr_t kAtexit = 0x0061e812;            // atexit(void (*)()), cdecl
-constexpr std::uintptr_t kStringFromChars = 0x00401a10;   // std::string(const char*, n), thiscall
-constexpr std::uintptr_t kStringDestructor = 0x00401b60;  // std::string::~string, thiscall
+S3RE_CODE_CONSTANT std::uintptr_t kStringFromChars = S3RE_CODE(0x00401a10, String_FromChars);   // std::string(const char*, n), thiscall
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestructor = S3RE_CODE(0x00401b60, String_Destroy);  // std::string::~string, thiscall
 constexpr std::uint32_t kNpos = 0xFFFFFFFF;               // the -1 the string stubs push as n
 
 // entry: `call init; jmp reg`. Runs the initializer, then (tail call) the

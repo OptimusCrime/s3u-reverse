@@ -318,6 +318,7 @@ S3RE_HOOK(0x0050e140, CGameData_SetSoldierAnimationInBuilding, SettlerFn,
 S3RE_HOOK(0x0050e320, CGameData_SetSettlerSavedAnimation, SettlerKindFn, Original_CGameData_SetSettlerSavedAnimation,
           CGameData_SetSettlerSavedAnimation);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -696,5 +697,6 @@ S3RE_TEST(CGameData_SetSettlerSavedAnimation_ComparisonDetectsWrongImplementatio
     CompareSavedAnimation(probe, &WrongSetSettlerSavedAnimation, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -123,18 +123,18 @@ using lobby_protocol::PlayerState;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kIteratorConstruct = 0x00609fd0;   // WCSkipListIterBase(dict)
-constexpr std::uintptr_t kIteratorUnwind = 0x00499620;      // its destructor (the EH map's)
+S3RE_CODE_CONSTANT std::uintptr_t kIteratorUnwind = S3RE_CODE(0x00499620, WCIterExcept_Destroy);      // its destructor (the EH map's)
 constexpr std::uintptr_t kIteratorNext = 0x00499df0;        // WCSkipListIterBase::operator++
-constexpr std::uintptr_t kIteratorNoNode = 0x0059f200;      // NoOp
+S3RE_CODE_CONSTANT std::uintptr_t kIteratorNoNode = S3RE_CODE(0x0059f200, NoOp);      // NoOp
 constexpr std::uintptr_t kIteratorValue = 0x0060acf0;       // Lobby_MessageBlockIterator_Value (out)
 constexpr std::uintptr_t kResendConstruct = 0x00609ff0;     // WCOrderedVectorBase<CLMMessageBlock>(capacity, grow)
-constexpr std::uintptr_t kResendUnwind = 0x00609d10;        // its destructor (the EH map's)
-constexpr std::uintptr_t kResendBaseUnwind = 0x00423a10;    // the bare base's destructor (the EH map's)
-constexpr std::uintptr_t kResendNoOp = 0x0059f200;          // NoOp (the inlined destructor's first call)
+S3RE_CODE_CONSTANT std::uintptr_t kResendUnwind = S3RE_CODE(0x00609d10, ElementVectorDestructor_609d10);        // its destructor (the EH map's)
+S3RE_CODE_CONSTANT std::uintptr_t kResendBaseUnwind = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);    // the bare base's destructor (the EH map's)
+S3RE_CODE_CONSTANT std::uintptr_t kResendNoOp = S3RE_CODE(0x0059f200, NoOp);          // NoOp (the inlined destructor's first call)
 constexpr std::uintptr_t kResendIndexCheck = 0x0060ae10;    // WCValOrderedVector<CLMMessageBlock>::IndexCheck
 constexpr std::uintptr_t kResendInsertAt = 0x0060aea0;      // WCValOrderedVector<CLMMessageBlock>::insertAt
 constexpr std::uintptr_t kBlockConstruct = 0x00601370;      // CLMMessageBlock(a, b)
-constexpr std::uintptr_t kBlockDestroy = 0x006014b0;        // ~CLMMessageBlock
+S3RE_CODE_CONSTANT std::uintptr_t kBlockDestroy = S3RE_CODE(0x006014b0, Lobby_CLMMessageBlock_Destroy);        // ~CLMMessageBlock
 constexpr std::uintptr_t kBlockAssign = 0x00601510;         // CLMMessageBlock::operator=
 constexpr std::uintptr_t kBlockResendAt = 0x006017a0;       // CLMMessageBlock::GetResendAt(out)
 constexpr std::uintptr_t kBlockScheduleResend = 0x006017c0;  // CLMMessageBlock::ScheduleResend(now)
@@ -143,7 +143,7 @@ constexpr std::uintptr_t kBlockFirstId = 0x00601d70;        // CLMMessageBlock::
 constexpr std::uintptr_t kAcknowledgeConstruct = 0x00603560;  // CLMAcknowledgeMessages()
 constexpr std::uintptr_t kMinMissingConstruct = 0x00603880;   // CLMMinMissingAcknowledge(value)
 constexpr std::uintptr_t kWriteDword = 0x006038e0;          // CLMGeneric::WriteDword
-constexpr std::uintptr_t kMessageUnwind = 0x00434680;       // the messages' destructor (the EH map's)
+S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);       // the messages' destructor (the EH map's)
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;      // CLMGeneric::~CLMGeneric
 constexpr std::uintptr_t kIdsIndexCheck = 0x00428ee0;       // watcom::PtrVector::IndexCheck
 constexpr std::uintptr_t kCountFind = 0x0060bab0;           // WCSkipNonTempBase::base_find
@@ -367,6 +367,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
     return eax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a random CPlayerProtocol in the scene kit's scene (state, step,
 // counters and times near their thresholds); every callee stubbed: the
@@ -580,5 +581,6 @@ S3RE_TEST(LobbyProtocolUpdate_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_Lobby_CPlayerProtocol_Update, &WrongUpdate, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

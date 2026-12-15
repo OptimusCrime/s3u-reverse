@@ -110,6 +110,7 @@ S3RE_HOOK(0x004ffb40, CGameData_SubtractPlayerCounter, PlayerCounterFn,
 S3RE_HOOK(0x0050c9c0, CGameData_ClearPlayerListLengths, ClearFn,
           Original_CGameData_ClearPlayerListLengths, CGameData_ClearPlayerListLengths);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -260,5 +261,6 @@ S3RE_TEST(CGameData_ClearPlayerListLengths_ComparisonDetectsWrongImplementation)
     CompareClearLists(probe, &WrongClearPlayerListLengths, 3);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -141,6 +141,7 @@ void __fastcall MenuDrawer_StopVideo(std::uintptr_t self, void*) {
 using StopVideoFn = void(__fastcall*)(std::uintptr_t self, void* edx);
 S3RE_HOOK(0x00498d60, MenuDrawer_StopVideo, StopVideoFn, Original_MenuDrawer_StopVideo, MenuDrawer_StopVideo);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the drawer in the scene with the scene's recording
 // vtable; wsprintfA, mciSendStringA and SendMessageTimeoutA recording stubs
@@ -263,5 +264,6 @@ S3RE_TEST(MenuDrawerStopVideo_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongStopVideo, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

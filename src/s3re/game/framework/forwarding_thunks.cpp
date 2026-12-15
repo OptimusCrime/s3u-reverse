@@ -43,6 +43,7 @@
 //              DirectX::COffscreenSurface::RestoreIfLost 0x5bfb80 (was
 //              CLandscapeSurface::vf02)
 
+#include "game/call.h"
 #include "hooks.h"
 #include "msvc6/thunks.h"
 #include "test/difftest.h"
@@ -54,21 +55,21 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kConsoleThreadDeletingDestructor = 0x0040a820;
-constexpr std::uintptr_t kFtpThreadDeletingDestructor = 0x00466240;
-constexpr std::uintptr_t kGameAppDeletingDestructor = 0x005b8760;
-constexpr std::uintptr_t kGameAppDrawDeletingDestructor = 0x005b8830;
-constexpr std::uintptr_t kDirectXApplicationDeletingDestructor = 0x005b9100;
-constexpr std::uintptr_t kHelperThreadDeletingDestructor = 0x005e1690;
-constexpr std::uintptr_t kWin32ApplicationDeletingDestructor = 0x006101a0;
-constexpr std::uintptr_t kMessagedThreadDeletingDestructor = 0x00610210;
-constexpr std::uintptr_t kWindowedAppDeletingDestructor = 0x006102b0;
-constexpr std::uintptr_t kWin32HandleDestructor = 0x0060beb0;
-constexpr std::uintptr_t kSoundBufferDestructor = 0x005c1fe0;
-constexpr std::uintptr_t kFoldedGetMember4 = 0x00618250;
-constexpr std::uintptr_t kMessageBlockDestructor = 0x006014b0;
-constexpr std::uintptr_t kNetThreadBaseOnStart = 0x0046a090;
-constexpr std::uintptr_t kOffscreenRestoreIfLost = 0x005bfb80;
+S3RE_CODE_CONSTANT std::uintptr_t kConsoleThreadDeletingDestructor = S3RE_CODE(0x0040a820, CConsoleThread_ScalarDeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kFtpThreadDeletingDestructor = S3RE_CODE(0x00466240, CFTPThread_ScalarDeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kGameAppDeletingDestructor = S3RE_CODE(0x005b8760, DirectX_CGameApp_DeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kGameAppDrawDeletingDestructor = S3RE_CODE(0x005b8830, DirectX_CGameAppDraw_DeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kDirectXApplicationDeletingDestructor = S3RE_CODE(0x005b9100, DirectX_CApplication_DeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kHelperThreadDeletingDestructor = S3RE_CODE(0x005e1690, LobbyClient_CHelperThread_DeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kWin32ApplicationDeletingDestructor = S3RE_CODE(0x006101a0, Win32_CApplication_DeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kMessagedThreadDeletingDestructor = S3RE_CODE(0x00610210, Win32_CMessagedThread_DeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kWindowedAppDeletingDestructor = S3RE_CODE(0x006102b0, Win32_CWindowedApp_DeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kWin32HandleDestructor = S3RE_CODE(0x0060beb0, Win32_CWin32Handle_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kSoundBufferDestructor = S3RE_CODE(0x005c1fe0, DirectX_CDirectSoundBuffer_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kFoldedGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);
+S3RE_CODE_CONSTANT std::uintptr_t kMessageBlockDestructor = S3RE_CODE(0x006014b0, Lobby_CLMMessageBlock_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kNetThreadBaseOnStart = S3RE_CODE(0x0046a090, CNetThreadBase_OnStart);
+S3RE_CODE_CONSTANT std::uintptr_t kOffscreenRestoreIfLost = S3RE_CODE(0x005bfb80, DirectX_COffscreenSurface_RestoreIfLost);
 
 }  // namespace
 
@@ -145,6 +146,7 @@ S3RE_HOOK_NAKED(0x0046f6a0, CNetBounceThread_OnStart, msvc6::ThunkFn, Original_C
 S3RE_HOOK_NAKED(0x0054cbc0, CLandscapeSurface_RestoreIfLost, msvc6::ThunkFn,
                 Original_CLandscapeSurface_RestoreIfLost, CLandscapeSurface_RestoreIfLost);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: each target is a recording stub (test/raw_call.h CompareForwarder);
 // compared are the stub's ECX and arguments, EAX and the bytes popped.
@@ -216,5 +218,6 @@ S3RE_TEST(ForwardingThunks_ComparisonDetectsWrongImplementation) {
                                                       &Lobby_GetMemberOfPartAt4);
     S3RE_EXPECT(target.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

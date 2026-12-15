@@ -177,6 +177,7 @@ void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n) {
     return to;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random texts and blocks (letters, high bytes, zeros), offsets 0..3
 // from an aligned buffer (the originals' alignment paths), lengths up to
@@ -286,5 +287,6 @@ S3RE_TEST(CrtStrings_ComparisonDetectsWrongImplementation) {
                    4000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

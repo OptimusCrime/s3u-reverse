@@ -940,7 +940,15 @@ target_compile_definitions(s3re PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 option(S3RE_DIRECT_CALLS "S3RE_CALL sites call our functions directly" OFF)
 if(S3RE_DIRECT_CALLS)
     target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1)
+    # No original code to compare with: the tests are left out. What is left
+    # of them (helpers outside the S3RE_WITH_TESTS sections) is unused.
+    get_target_property(S3RE_SOURCES s3re SOURCES)
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "_tests\\.cpp$")
+    set_target_properties(s3re PROPERTIES SOURCES "${S3RE_SOURCES}")
+    target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/wd4505>)
 endif()
+# The test sections of the source files (`#if S3RE_WITH_TESTS`).
+target_compile_definitions(s3re PRIVATE S3RE_WITH_TESTS=$<NOT:$<BOOL:${S3RE_DIRECT_CALLS}>>)
 target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
 # The assembler file only registers a safe exception handler (SafeSEH table).
 set_source_files_properties(game/framework/win32_thread_execute_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
@@ -954,5 +962,7 @@ target_link_options(s3re PRIVATE /MAP)
 # optimizations) would merge identical functions and keep one name, and
 # /OPT:REF would drop a replacement whose only use (the counting thunk of
 # its hook) inlined it.
+# The direct build is not tested in the emulator and leaves its tests out:
+# there /OPT:REF drops what only they used.
 target_link_options(s3re PRIVATE $<$<NOT:$<CONFIG:Debug>>:/OPT:NOICF>
-                    $<$<NOT:$<CONFIG:Debug>>:/OPT:NOREF>)
+                    $<$<NOT:$<CONFIG:Debug>>:$<IF:$<BOOL:${S3RE_DIRECT_CALLS}>,/OPT:REF,/OPT:NOREF>>)

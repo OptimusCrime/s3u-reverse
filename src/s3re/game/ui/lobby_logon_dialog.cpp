@@ -88,32 +88,32 @@ namespace {
 using msvc6::String;
 
 namespace lgd {
-constexpr std::uint32_t kElementConstruct = 0x00415610;  // CScreenElement::CScreenElement()
-constexpr std::uint32_t kGuiImage = 0x005fac70;          // CGraphicsData::GuiImagePointer(out, id)
+S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);  // CScreenElement::CScreenElement()
+S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);          // CGraphicsData::GuiImagePointer(out, id)
 constexpr std::uint32_t kDialogConstruct = 0x00427850;   // CDialog::CDialog(rect, background, mostDerived)
-constexpr std::uint32_t kTidy = 0x00402170;              // std::string::_Tidy(built)
-constexpr std::uint32_t kTextConstruct = 0x0041c680;     // CStaticText::CStaticText_textId(&rect, id, flags)
-constexpr std::uint32_t kConfigLoginName = 0x00412120;   // GameConfig::String14 (the lobby login name)
-constexpr std::uint32_t kStringFromSubstr = 0x00408cc0;  // std::string(x, pos, n)
-constexpr std::uint32_t kStringFromCString = 0x00401a10;  // std::string(const char*, n)
+S3RE_CODE_CONSTANT std::uint32_t kTidy = S3RE_CODE(0x00402170, String_Tidy);              // std::string::_Tidy(built)
+S3RE_CODE_CONSTANT std::uint32_t kTextConstruct = S3RE_CODE(0x0041c680, CStaticText_ConstructTextId);     // CStaticText::CStaticText_textId(&rect, id, flags)
+S3RE_CODE_CONSTANT std::uint32_t kConfigLoginName = S3RE_CODE(0x00412120, GameConfig_String14);   // GameConfig::String14 (the lobby login name)
+S3RE_CODE_CONSTANT std::uint32_t kStringFromSubstr = S3RE_CODE(0x00408cc0, String_FromSubstrDefault);  // std::string(x, pos, n)
+S3RE_CODE_CONSTANT std::uint32_t kStringFromCString = S3RE_CODE(0x00401a10, String_FromChars);  // std::string(const char*, n)
 constexpr std::uint32_t kEditConstruct = 0x00418820;     // CEditControl::CEditControl(rect, string, mostDerived)
-constexpr std::uint32_t kButtonConstruct = 0x0041b640;   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
-constexpr std::uint32_t kSetMaxLength = 0x00418e50;      // CEditControl::SetMaxLength
-constexpr std::uint32_t kSetTooltip = 0x00418330;        // CControl::SetTooltipTextId
-constexpr std::uint32_t kConfigRemember = 0x00412270;    // GameConfig::Byte24 (remember the login)
-constexpr std::uint32_t kSetChecked = 0x0041aa20;        // CButton::SetChecked
-constexpr std::uint32_t kEditSetText = 0x00418b40;       // CEditControl::SetText(const string*)
-constexpr std::uint32_t kSetFormat = 0x0041ca50;         // CStaticText::SetFormat
-constexpr std::uint32_t kSetFontType = 0x0041ca60;       // CStaticText::SetFontType
-constexpr std::uint32_t kAddChild = 0x00416f10;          // CScreenGroup::AddChild
-constexpr std::uint32_t kSetDefaultButton = 0x00427920;  // CDialog::SetDefaultButton
-constexpr std::uint32_t kSetCancelButton = 0x00427930;   // CDialog::SetCancelButton
-constexpr std::uint32_t kAskSerial = 0x00439540;         // Lobby_AskSerial (string by value)
-constexpr std::uint32_t kForgetLogin = 0x004399d0;       // Lobby_ForgetLogin
-constexpr std::uint32_t kLogOn = 0x0043a130;             // CLogonDialog::LogOn (functor member)
-constexpr std::uint32_t kMember439f30 = 0x00439f30;      // functor member (+0x548)
-constexpr std::uint32_t kShowMessage90159 = 0x00439f40;  // Lobby_ShowMessage90159 (functor member, +0x560)
-constexpr std::uint32_t kMember439c20 = 0x00439c20;      // functor member (+0x578)
+S3RE_CODE_CONSTANT std::uint32_t kButtonConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kSetMaxLength = S3RE_CODE(0x00418e50, CEditControl_SetMaxLength);      // CEditControl::SetMaxLength
+S3RE_CODE_CONSTANT std::uint32_t kSetTooltip = S3RE_CODE(0x00418330, CControl_SetTooltipTextId);        // CControl::SetTooltipTextId
+S3RE_CODE_CONSTANT std::uint32_t kConfigRemember = S3RE_CODE(0x00412270, GameConfig_Byte24);    // GameConfig::Byte24 (remember the login)
+S3RE_CODE_CONSTANT std::uint32_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);        // CButton::SetChecked
+S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);       // CEditControl::SetText(const string*)
+S3RE_CODE_CONSTANT std::uint32_t kSetFormat = S3RE_CODE(0x0041ca50, CStaticText_SetFormat);         // CStaticText::SetFormat
+S3RE_CODE_CONSTANT std::uint32_t kSetFontType = S3RE_CODE(0x0041ca60, CStaticText_SetFontType);       // CStaticText::SetFontType
+S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
+S3RE_CODE_CONSTANT std::uint32_t kSetDefaultButton = S3RE_CODE(0x00427920, CDialog_SetDefaultButton);  // CDialog::SetDefaultButton
+S3RE_CODE_CONSTANT std::uint32_t kSetCancelButton = S3RE_CODE(0x00427930, CDialog_SetCancelButton);   // CDialog::SetCancelButton
+S3RE_CODE_CONSTANT std::uint32_t kAskSerial = S3RE_CODE(0x00439540, Lobby_AskSerial);         // Lobby_AskSerial (string by value)
+S3RE_CODE_CONSTANT std::uint32_t kForgetLogin = S3RE_CODE(0x004399d0, Lobby_ForgetLogin);       // Lobby_ForgetLogin
+S3RE_CODE_CONSTANT std::uint32_t kLogOn = S3RE_CODE(0x0043a130, CLogonDialog_LogOn);             // CLogonDialog::LogOn (functor member)
+S3RE_CODE_CONSTANT std::uint32_t kMember439f30 = S3RE_CODE(0x00439f30, CLogonDialog_OnCancel);      // functor member (+0x548)
+S3RE_CODE_CONSTANT std::uint32_t kShowMessage90159 = S3RE_CODE(0x00439f40, Lobby_ShowMessage90159);  // Lobby_ShowMessage90159 (functor member, +0x560)
+S3RE_CODE_CONSTANT std::uint32_t kMember439c20 = S3RE_CODE(0x00439c20, CLogonDialog_OnPoll);      // functor member (+0x578)
 
 constexpr std::int32_t kElementVbPtr = 0x4;
 constexpr std::int32_t kGroupPart = 0x38;
@@ -350,6 +350,7 @@ using LogonConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* 
 S3RE_HOOK(0x00438d70, CLogonDialog_Construct, LogonConstructFn, Original_CLogonDialog_Construct,
           CLogonDialog_Construct);
 
+#if S3RE_WITH_TESTS
 // ---- tests: the scene kit (test/scene.h) with the dialog stubs
 // (dialog_scene_stubs.h); the string members are ours, on the scene heap.
 
@@ -483,5 +484,6 @@ S3RE_TEST(LobbyLogonDialog_ComparisonDetectsWrongImplementation) {
     ConstructCompare(probe, &WrongConstruct, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

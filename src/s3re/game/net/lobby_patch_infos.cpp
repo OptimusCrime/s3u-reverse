@@ -113,11 +113,11 @@ using watcom::VectorBase;
 
 constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;
 constexpr std::uintptr_t kEnter = 0x0060d670;             // Win32::CCriticalSection::Enter
-constexpr std::uintptr_t kLeave = 0x0060d680;             // Win32::CCriticalSection::Leave
-constexpr std::uintptr_t kStringsResize = 0x0040a580;     // WCValVector<string>::resize
-constexpr std::uintptr_t kStringsBaseCopy = 0x0040a380;   // WCBareVectorBase<string>::base_copy
-constexpr std::uintptr_t kDwordsResize = 0x00429a00;      // watcom::PtrVector::resize
-constexpr std::uintptr_t kDwordsBaseCopy = 0x004732f0;    // WCBareVectorBase<void*>::base_copy
+S3RE_CODE_CONSTANT std::uintptr_t kLeave = S3RE_CODE(0x0060d680, Win32_CCriticalSection_Leave);             // Win32::CCriticalSection::Leave
+S3RE_CODE_CONSTANT std::uintptr_t kStringsResize = S3RE_CODE(0x0040a580, StringVector_Resize);     // WCValVector<string>::resize
+S3RE_CODE_CONSTANT std::uintptr_t kStringsBaseCopy = S3RE_CODE(0x0040a380, StringVector_BaseCopy);   // WCBareVectorBase<string>::base_copy
+S3RE_CODE_CONSTANT std::uintptr_t kDwordsResize = S3RE_CODE(0x00429a00, PtrVector_Resize);      // watcom::PtrVector::resize
+S3RE_CODE_CONSTANT std::uintptr_t kDwordsBaseCopy = S3RE_CODE(0x004732f0, VectorBaseCopy_4732f0);    // WCBareVectorBase<void*>::base_copy
 constexpr std::uintptr_t kAddressCheckIndex = 0x005dee90;  // WCValOrderedVector<CSocketAddress>::CheckIndex
 constexpr std::uintptr_t kAddressGetText = 0x005ecee0;    // Lobby::CSocketAddress::GetText (hidden result, withPort)
 constexpr std::uintptr_t kConcatTextString = 0x00408e50;  // operator+(const char*, const string&) (fastcall)
@@ -125,7 +125,7 @@ constexpr std::uintptr_t kAddSender = 0x005ee8a0;         // Lobby::CUDPSession:
 constexpr std::uintptr_t kOpenPlayer = 0x00608a80;        // Lobby::CLobbyProtocol::OpenPlayer
 constexpr std::uintptr_t kRequestConstruct = 0x005e8380;  // Lobby::CLMCheckFileVersion
 constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendMessage
-constexpr std::uintptr_t kMessageUnwind = 0x00434680;
+S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
 constexpr std::uintptr_t kErrorCode = 0x00613900;         // GetMemberDword18 (CSocketError's code)
 constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobbyClientError::CLobbyClientError
@@ -363,6 +363,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
     return eax;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a random session in the scene kit's scene: connection lost one
 // time in eight; a request pending or not, the answer there or not (code
@@ -539,5 +540,6 @@ S3RE_TEST(LobbyGetPatchInfos_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbySession_GetPatchInfos, &WrongGetPatchInfos, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

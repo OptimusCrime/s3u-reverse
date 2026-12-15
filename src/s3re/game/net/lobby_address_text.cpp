@@ -192,6 +192,7 @@ String* __fastcall Lobby_CSocketAddress_GetText(void* self, void* /*edx*/, Strin
     return GetText(static_cast<TextSocketAddress*>(self), result, withPort, &text);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Test: a 0x24-byte address of random bytes with an empty host name (null
 // buffer, or "" with a count byte: no lookup), and the result a string slot
@@ -395,5 +396,6 @@ S3RE_TEST(LobbyAddressText_UnwindComparisonDetectsWrongImplementation) {
     CompareThrowing(probe, &WrongUnwindGetText, 50);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

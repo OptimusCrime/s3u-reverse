@@ -513,6 +513,7 @@ S3RE_HOOK(0x005c1560, DirectX_CRemotePlayer_DestroyPlayer, ThisFn, Original_Dire
           DirectX_CRemotePlayer_DestroyPlayer);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests. Each case runs the original (Original_* trampoline) and ours on the
 // same random memory: a static buffer holds the CDirectPlay (its play
@@ -1012,5 +1013,6 @@ S3RE_TEST(DirectPlayPlayers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, wrong, 3000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

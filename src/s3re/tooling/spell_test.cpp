@@ -53,6 +53,7 @@
 
 #include "tooling/spell_test.h"
 
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/commands.h"
 #include "game/enums/job_ids.h"
@@ -82,9 +83,9 @@ using game::Spell;
 using game::Value;
 using U = std::uint32_t;
 
-constexpr std::uintptr_t kPush = 0x004309c0;           // MessageQueue::Push
-constexpr std::uintptr_t kCreateSettler = 0x0050c9e0;  // CGameData::CreateSettler(x, y, type, player)
-constexpr std::uintptr_t kCreateSevenTileUnit = 0x0050dd20;  // CGameData::CreateSevenTileUnit(type, player, x, y)
+S3RE_CODE_CONSTANT std::uintptr_t kPush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);           // MessageQueue::Push
+S3RE_CODE_CONSTANT std::uintptr_t kCreateSettler = S3RE_CODE(0x0050c9e0, CGameData_CreateSettler);  // CGameData::CreateSettler(x, y, type, player)
+S3RE_CODE_CONSTANT std::uintptr_t kCreateSevenTileUnit = S3RE_CODE(0x0050dd20, CGameData_CreateSevenTileUnit);  // CGameData::CreateSevenTileUnit(type, player, x, y)
 constexpr std::uint8_t kNoOwner = 0xff;
 constexpr std::uint8_t kCommandBytes = 12;
 constexpr U kSignal = 1;

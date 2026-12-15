@@ -146,8 +146,8 @@ using FileTransferFn = void(__fastcall*)(framework::CWin32Handle* self, void* ed
                                          std::uint32_t* transferred, void* overlapped);
 using FileCloseFn = void(__fastcall*)(framework::CWin32Handle* self, void* edx);
 constexpr std::uintptr_t kFileOpen = 0x00619610;
-constexpr std::uintptr_t kFileRead = 0x006198d0;
-constexpr std::uintptr_t kFileWrite = 0x00619b10;
+S3RE_CODE_CONSTANT std::uintptr_t kFileRead = S3RE_CODE(0x006198d0, Win32_CFile_Read);
+S3RE_CODE_CONSTANT std::uintptr_t kFileWrite = S3RE_CODE(0x00619b10, Win32_CFile_Write);
 constexpr std::uintptr_t kFileSeek = 0x00619d50;
 constexpr std::uintptr_t kFileGetSize = 0x0061a080;
 constexpr std::uint32_t kFileCloseSlot = 1;

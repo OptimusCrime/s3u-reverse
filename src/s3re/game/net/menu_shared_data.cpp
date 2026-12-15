@@ -275,6 +275,7 @@ S3RE_HOOK(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck, IndexCh
 S3RE_HOOK(0x004685b0, WCValOrderedVector_CConnectionShortcut_resize, ResizeFn,
           Original_WCValOrderedVector_CConnectionShortcut_resize, WCValOrderedVector_CConnectionShortcut_resize);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the shared data at kThis in a random
 // buffer (the state fields small, the vector's vtable the kit's fake one);
@@ -514,5 +515,6 @@ S3RE_TEST(MenuSharedData_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

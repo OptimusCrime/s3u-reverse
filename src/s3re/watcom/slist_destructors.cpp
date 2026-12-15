@@ -209,6 +209,7 @@ S3RE_HOOK(0x005b8030, IsvSListDestructor_5b8030, SListDestructorFn, Original_Isv
 S3RE_HOOK(0x005dfe30, IsvSListDestructor_5dfe30, SListDestructorFn, Original_IsvSListDestructor_5dfe30,
           IsvSListDestructor_5dfe30);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random objects (the last link null in a third of the cases);
 // clearAndDestroy and ~WCIsvListBase replaced by recording stubs that
@@ -335,5 +336,6 @@ S3RE_TEST(WatcomSListDestructors_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

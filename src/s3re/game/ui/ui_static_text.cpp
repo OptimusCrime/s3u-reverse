@@ -142,6 +142,7 @@ std::uint32_t __fastcall CStaticText_SetText(void* self, void* /*edx*/, String t
     return msvc6::detail::TidyFreeReturningEax(&text);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -451,5 +452,6 @@ S3RE_TEST(CStaticText_ComparisonDetectsWrongImplementation) {
     CompareStaticText(probe, &WrongStaticText, &CStaticText_SetFontType, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

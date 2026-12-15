@@ -85,6 +85,7 @@ void __cdecl Std_Xran() {
                   game::throw_info::kStdOutOfRange);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: each thrower run, the throw caught with SEH; compared in the filter:
 // the throw info and the thrown error (vtable, owned flag, the what text by
@@ -177,5 +178,6 @@ S3RE_TEST(StdXthrow_ComparisonDetectsWrongImplementation) {
     CompareThrowers(probe, &WrongStdXlen, &Std_Xran);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

@@ -112,21 +112,21 @@ namespace {
 
 // Callees, called through their S3.EXE addresses.
 constexpr std::uintptr_t kSendCastSpell = 0x00590990;  // AI::SendCastSpell (thiscall, 5 args)
-constexpr std::uintptr_t kIsOnMap = 0x00572090;        // AI::IsOnMap (fastcall)
-constexpr std::uintptr_t kRandom = 0x004feb70;         // CGameData::Random (thiscall)
+S3RE_CODE_CONSTANT std::uintptr_t kIsOnMap = S3RE_CODE(0x00572090, AI_IsOnMap);        // AI::IsOnMap (fastcall)
+S3RE_CODE_CONSTANT std::uintptr_t kRandom = S3RE_CODE(0x004feb70, CGameData_Random);         // CGameData::Random (thiscall)
 constexpr std::uintptr_t kCountEnemySoldiersNear = 0x0058a2c0;  // AI::CountEnemySoldiersNear (thiscall, 4 args)
 
 // The casters, called through their S3.EXE addresses by CastBattleSpells.
-constexpr std::uintptr_t kRomanSpell10 = 0x005957c0;
-constexpr std::uintptr_t kRomanSpell11 = 0x00595910;
-constexpr std::uintptr_t kEgyptianSpell12 = 0x00595a60;
-constexpr std::uintptr_t kEgyptianSpell13 = 0x00595bb0;
-constexpr std::uintptr_t kEgyptianSpell15 = 0x00595c10;
-constexpr std::uintptr_t kAsianSpell16 = 0x00595d30;
-constexpr std::uintptr_t kAsianSpell17 = 0x00595e80;
-constexpr std::uintptr_t kAsianSpell14 = 0x00595fd0;
-constexpr std::uintptr_t kAmazonSpell24 = 0x005960d0;
-constexpr std::uintptr_t kAmazonSpell25 = 0x00596210;
+S3RE_CODE_CONSTANT std::uintptr_t kRomanSpell10 = S3RE_CODE(0x005957c0, AI_CastRomanSpell10);
+S3RE_CODE_CONSTANT std::uintptr_t kRomanSpell11 = S3RE_CODE(0x00595910, AI_CastRomanSpell11);
+S3RE_CODE_CONSTANT std::uintptr_t kEgyptianSpell12 = S3RE_CODE(0x00595a60, AI_CastEgyptianSpell12);
+S3RE_CODE_CONSTANT std::uintptr_t kEgyptianSpell13 = S3RE_CODE(0x00595bb0, AI_CastEgyptianSpell13);
+S3RE_CODE_CONSTANT std::uintptr_t kEgyptianSpell15 = S3RE_CODE(0x00595c10, AI_CastEgyptianSpell15);
+S3RE_CODE_CONSTANT std::uintptr_t kAsianSpell16 = S3RE_CODE(0x00595d30, AI_CastAsianSpell16);
+S3RE_CODE_CONSTANT std::uintptr_t kAsianSpell17 = S3RE_CODE(0x00595e80, AI_CastAsianSpell17);
+S3RE_CODE_CONSTANT std::uintptr_t kAsianSpell14 = S3RE_CODE(0x00595fd0, AI_CastAsianSpell14);
+S3RE_CODE_CONSTANT std::uintptr_t kAmazonSpell24 = S3RE_CODE(0x005960d0, AI_CastAmazonSpell24);
+S3RE_CODE_CONSTANT std::uintptr_t kAmazonSpell25 = S3RE_CODE(0x00596210, AI_CastAmazonSpell25);
 
 constexpr std::int32_t kMissionWithoutRomanSpells = 67;  // campaign mission in which the Romans cast nothing
 constexpr std::size_t kSearchOffsets = 500;              // map offsets tried around the mage
@@ -379,12 +379,12 @@ struct CastOption {
 };
 
 // Per race, in the order tried (0x5955dc..0x595773).
-constexpr CastOption kRomanOptions[] = {{2, kRomanSpell11}, {1, kRomanSpell10}};
-constexpr CastOption kEgyptianOptions[] = {{2, kEgyptianSpell13}, {4, kEgyptianSpell15}, {1, kEgyptianSpell12}};
-constexpr CastOption kAsianOptions[] = {{4, kAsianSpell14}, {2, kAsianSpell17}, {1, kAsianSpell16}};
+S3RE_CODE_CONSTANT CastOption kRomanOptions[] = {{2, kRomanSpell11}, {1, kRomanSpell10}};
+S3RE_CODE_CONSTANT CastOption kEgyptianOptions[] = {{2, kEgyptianSpell13}, {4, kEgyptianSpell15}, {1, kEgyptianSpell12}};
+S3RE_CODE_CONSTANT CastOption kAsianOptions[] = {{4, kAsianSpell14}, {2, kAsianSpell17}, {1, kAsianSpell16}};
 // Original bug, kept: the slot-1 bit starts the slot-0 caster and the other
 // way round (0x59572e..0x595773).
-constexpr CastOption kAmazonOptions[2] = {{2, kAmazonSpell24}, {1, kAmazonSpell25}};
+S3RE_CODE_CONSTANT CastOption kAmazonOptions[2] = {{2, kAmazonSpell24}, {1, kAmazonSpell25}};
 
 struct RaceOptions {
     const CastOption* options;
@@ -498,6 +498,7 @@ void __fastcall AI_InitBattleSpellSlots(AiCommandSender* self, void* /*edx*/) {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -963,5 +964,6 @@ S3RE_TEST(AiInitBattleSpellSlots_ComparisonDetectsWrongImplementation) {
     CompareInitSlots(quiet, &WrongInitSlots, 400);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

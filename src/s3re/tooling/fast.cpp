@@ -35,6 +35,7 @@
 // WaitForLogicTick (tooling/fast.h) instead, which does the same for its
 // wait when --fast is on (g_fastLogicTicks, read once when the DLL loads).
 
+#include "game/call.h"
 #include "tooling/fast.h"
 
 #include "hooks.h"
@@ -124,7 +125,7 @@ void* WaitForLogicTick(CWin32WaitableBag* waitSet, unsigned timeoutMs, int throw
         return FastLogicWait(waitSet, nullptr);
     }
     using Fn = void*(__fastcall*)(CWin32WaitableBag*, void*, unsigned, int);
-    return reinterpret_cast<Fn>(0x00463100)(waitSet, nullptr, timeoutMs, throwOnTimeout);
+    return reinterpret_cast<Fn>(S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor))(waitSet, nullptr, timeoutMs, throwOnTimeout);
 }
 
 }  // namespace s3re::tooling

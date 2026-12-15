@@ -239,6 +239,7 @@ using TakePlayerFn = std::uint32_t(__fastcall*)(void* self, void* edx, DirkPlaye
 S3RE_HOOK(0x0049ff00, DirkPlayer_TakePlayer, TakePlayerFn, Original_DirkPlayer_TakePlayer,
           DirkPlayer_TakePlayer);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Test (scene kit): a DirkPlayer at scene 0 (random bytes, its string
 // +0xbc empty or a scene buffer), the network player at 0x200 (the fake
@@ -438,5 +439,6 @@ S3RE_TEST(DirkPlayerReadNetData_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongRead, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

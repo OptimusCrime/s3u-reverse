@@ -82,11 +82,11 @@ namespace callee {
 constexpr std::uint32_t kCompareText = 0x0040a0e0;      // std::string::compare(const char*)
 constexpr std::uint32_t kEntryConstruct = 0x005e3aa0;   // Lobby::CGroupEntry::CGroupEntry
 constexpr std::uint32_t kGroupConstruct = 0x005da8a0;   // LobbyClient::CGroup::CGroup_full
-constexpr std::uint32_t kGroupDefault = 0x005da750;     // LobbyClient::CGroup::CGroup
-constexpr std::uint32_t kGroupDestroy = 0x005dac50;     // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uint32_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);     // LobbyClient::CGroup::CGroup
+S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);     // LobbyClient::CGroup::~CGroup
 constexpr std::uint32_t kSwitchGroup = 0x00452120;      // CLobbyManager::SwitchGroup
-constexpr std::uint32_t kChangeState = 0x004520e0;      // CLobbyManager::ChangeState
-constexpr std::uint32_t kCreateGameGroup = 0x005dd570;  // CLobbyClient::CreateGameGroup
+S3RE_CODE_CONSTANT std::uint32_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);      // CLobbyManager::ChangeState
+S3RE_CODE_CONSTANT std::uint32_t kCreateGameGroup = S3RE_CODE(0x005dd570, LobbyClient_CLobbyClient_CreateGameGroup);  // CLobbyClient::CreateGameGroup
 }  // namespace callee
 
 constexpr std::uint32_t kClient = 0x4;            // LobbyClient::CLobbyClient*
@@ -397,17 +397,17 @@ namespace s3re::game::ui {
 namespace {
 
 namespace hostcallee {
-constexpr std::uint32_t kDescription = 0x004504e0;     // CLMGameDescription(name, a, b, c)
-constexpr std::uint32_t kGroupAssign = 0x005db590;     // CGroup::operator=
-constexpr std::uint32_t kSetOptionMask = 0x00457030;   // CLobbyManager::SetOptionMask
-constexpr std::uint32_t kGroupIndex = 0x0044d600;      // WCValOrderedVector<CGroup>::base_index_check
-constexpr std::uint32_t kThrowAssert = 0x006119b0;     // Win32::ThrowAssertmentFailed
-constexpr std::uint32_t kGetData = 0x00602580;         // Lobby::CLMGeneric::GetData
-constexpr std::uint32_t kBlockSize = 0x00601270;       // Lobby::CMemoryBlock::Size
-constexpr std::uint32_t kGetMember4 = 0x00618250;      // Folded_GetMember4
-constexpr std::uint32_t kBareResize = 0x0044d4e0;      // WCValVector<CGroup>::bare_resize
-constexpr std::uint32_t kInsertAt = 0x004591f0;        // WCValOrderedVector<CGroup>::insertAt
-constexpr std::uint32_t kDescriptionDestroy = 0x00602190;  // Lobby::CLMGeneric::~CLMGeneric
+S3RE_CODE_CONSTANT std::uint32_t kDescription = S3RE_CODE(0x004504e0, CLMGameDescription_Construct);     // CLMGameDescription(name, a, b, c)
+S3RE_CODE_CONSTANT std::uint32_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);     // CGroup::operator=
+S3RE_CODE_CONSTANT std::uint32_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);   // CLobbyManager::SetOptionMask
+S3RE_CODE_CONSTANT std::uint32_t kGroupIndex = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);      // WCValOrderedVector<CGroup>::base_index_check
+S3RE_CODE_CONSTANT std::uint32_t kThrowAssert = S3RE_CODE(0x006119b0, Win32_ThrowAssertmentFailed);     // Win32::ThrowAssertmentFailed
+S3RE_CODE_CONSTANT std::uint32_t kGetData = S3RE_CODE(0x00602580, Lobby_CLMGeneric_GetData);         // Lobby::CLMGeneric::GetData
+S3RE_CODE_CONSTANT std::uint32_t kBlockSize = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);       // Lobby::CMemoryBlock::Size
+S3RE_CODE_CONSTANT std::uint32_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);      // Folded_GetMember4
+S3RE_CODE_CONSTANT std::uint32_t kBareResize = S3RE_CODE(0x0044d4e0, LobbyGroupVector_BareResize);      // WCValVector<CGroup>::bare_resize
+S3RE_CODE_CONSTANT std::uint32_t kInsertAt = S3RE_CODE(0x004591f0, LobbyGroupVector_InsertAt);        // WCValOrderedVector<CGroup>::insertAt
+S3RE_CODE_CONSTANT std::uint32_t kDescriptionDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);  // Lobby::CLMGeneric::~CLMGeneric
 }  // namespace hostcallee
 
 constexpr std::uint32_t kState = 0xc;

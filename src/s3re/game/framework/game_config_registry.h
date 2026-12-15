@@ -5,20 +5,21 @@
 // game_config_registry.cpp and what its tests (game_config_registry_tests.cpp)
 // share with them.
 
+#include "game/call.h"
 #include "game/globals.h"
 
 #include <cstdint>
 
 namespace s3re::game::config_registry {
 
-constexpr std::uintptr_t kKeyConstruct = 0x00616430;    // Win32::CRegistryKey::CRegistryKey (verified)
-constexpr std::uintptr_t kKeyDestroy = 0x00616490;      // ~CRegistryKey (verified)
+S3RE_CODE_CONSTANT std::uintptr_t kKeyConstruct = S3RE_CODE(0x00616430, Win32_CRegistryKey_Construct);    // Win32::CRegistryKey::CRegistryKey (verified)
+S3RE_CODE_CONSTANT std::uintptr_t kKeyDestroy = S3RE_CODE(0x00616490, Win32_CRegistryKey_Destroy);      // ~CRegistryKey (verified)
 constexpr std::uintptr_t kKeyCreate = 0x006164a0;       // CRegistryKey::Create (verified)
 constexpr std::uintptr_t kKeyOpen = 0x00616900;         // CRegistryKey::Open (verified)
 constexpr std::uintptr_t kKeyClose = 0x00616b20;        // CRegistryKey::Close (verified)
 constexpr std::uintptr_t kKeyValueExists = 0x00618030;  // CRegistryKey::ValueExists (verified)
 constexpr std::uintptr_t kKeyQueryString = 0x00617a40;  // CRegistryKey::QueryString (verified)
-constexpr std::uintptr_t kKeyQueryValue = 0x00617810;   // CRegistryKey::QueryValue (verified)
+S3RE_CODE_CONSTANT std::uintptr_t kKeyQueryValue = S3RE_CODE(0x00617810, Win32_CRegistryKey_QueryValue);   // CRegistryKey::QueryValue (verified)
 constexpr std::uintptr_t kKeyQueryDword = 0x00617c40;   // CRegistryKey::QueryDword (verified)
 constexpr std::uintptr_t kKeySetString = 0x00617eb0;    // CRegistryKey::SetString (verified)
 constexpr std::uintptr_t kKeySetDword = 0x00618000;     // CRegistryKey::SetDword (verified)

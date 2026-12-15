@@ -95,9 +95,9 @@ constexpr std::uintptr_t kExceptionHook = 0x0059f200;    // NoOp: Watcom's (empt
 constexpr std::uintptr_t kDeviceGuidConstruct = 0x005b6790;  // CDirectDrawDevice(guid, description, name)
 constexpr std::uintptr_t kDeviceCopy = 0x005b8560;
 constexpr std::uintptr_t kDeviceAssign = 0x005b69e0;
-constexpr std::uintptr_t kDeviceResize = 0x005b8080;
+S3RE_CODE_CONSTANT std::uintptr_t kDeviceResize = S3RE_CODE(0x005b8080, WCValOrderedVector_CDirectDrawDevice_Resize);
 constexpr std::uintptr_t kModeConstruct = 0x005b6c30;    // CDisplayMode(desc) ret 4
-constexpr std::uintptr_t kModeResize = 0x005b8330;
+S3RE_CODE_CONSTANT std::uintptr_t kModeResize = S3RE_CODE(0x005b8330, WCValOrderedVector_CDisplayMode_Resize);
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using CopyFn = void*(__fastcall*)(void* self, void* edx, const void* x);

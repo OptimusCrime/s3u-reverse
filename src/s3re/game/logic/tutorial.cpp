@@ -347,6 +347,7 @@ void __fastcall CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* /*edx
     framework::EraseAndFree(&narrow);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a thread image (random bytes) inside a world-sized-enough buffer
 // per side; ClearMessages, ShowMessage, StartTutorialWait, TextAddress and
@@ -638,5 +639,6 @@ S3RE_TEST(CLogicThread_Tutorial_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

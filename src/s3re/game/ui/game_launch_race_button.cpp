@@ -75,7 +75,7 @@ constexpr std::uintptr_t kRaceLocked = 0x0049f580;          // GetMemberByte68
 constexpr std::uintptr_t kSetRequestedRace = 0x0049f550;    // Dirk::CPlayer::SetRequestedRace
 constexpr std::uintptr_t kGetDword64 = 0x0049f510;          // GetMemberDword64
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);      // Menus::CDrawThread::ShowMessageBox
 
 constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kSharedData = 0xc4;
@@ -157,6 +157,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRaceButton(std::uintptr_t self, voi
                     CallThis(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene (+0xcc random), its shared data in the scene (state 4, 5 or
@@ -265,5 +266,6 @@ S3RE_TEST(GameLaunchRaceButton_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnRaceButton, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

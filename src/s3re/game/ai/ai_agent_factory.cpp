@@ -39,17 +39,17 @@ struct AgentClass {
 
 // By kind (ai::AgentKind), from the jump table 0x56fa68.
 const AgentClass kAgentClasses[] = {
-    {8, vtables::kLocalWareRequestAgent, 0x0057ab50, 169},
-    {8, vtables::kHouseGroundRequestAgent, 0x005764f0, 177},
-    {8, vtables::kHouseRequestAgent, 0x005787a0, 185},
-    {12, vtables::kGlobalExpandEmpireAgent, 0x0056cd00, 193},
-    {8, vtables::kDoBuildHouseAgent, 0x005654b0, 201},
-    {16, vtables::kComputerPlayerAgent, 0x00584680, 209},
-    {20, vtables::kMapWorkerAgent, 0x0057cda0, 217},
-    {16, vtables::kAttackAgent, 0x0055ebe0, 225},
-    {160, vtables::kEconomyAgent, 0x00567850, 233},
-    {28, vtables::kSafetyAgent, 0x00586830, 240},
-    {40, vtables::kCentrumCheckAgent, 0x00560dd0, 248},
+    {8, vtables::kLocalWareRequestAgent, S3RE_CODE(0x0057ab50, LOCAL_WARE_REQUEST_AGENT_Construct), 169},
+    {8, vtables::kHouseGroundRequestAgent, S3RE_CODE(0x005764f0, HOUSE_GROUND_REQUEST_AGENT_Construct), 177},
+    {8, vtables::kHouseRequestAgent, S3RE_CODE(0x005787a0, HOUSE_REQUEST_AGENT_Construct), 185},
+    {12, vtables::kGlobalExpandEmpireAgent, S3RE_CODE(0x0056cd00, GLOBAL_EXPAND_EMPIRE_AGENT_Construct), 193},
+    {8, vtables::kDoBuildHouseAgent, S3RE_CODE(0x005654b0, T_DO_BUILD_HOUSE_AGENT_Construct), 201},
+    {16, vtables::kComputerPlayerAgent, S3RE_CODE(0x00584680, COMPUTER_PLAYER_AGENT_Construct), 209},
+    {20, vtables::kMapWorkerAgent, S3RE_CODE(0x0057cda0, T_MAP_WORKER_AGENT_Construct), 217},
+    {16, vtables::kAttackAgent, S3RE_CODE(0x0055ebe0, T_ATTACK_AGENT_Construct), 225},
+    {160, vtables::kEconomyAgent, S3RE_CODE(0x00567850, T_ECONOMY_AGENT_Construct), 233},
+    {28, vtables::kSafetyAgent, S3RE_CODE(0x00586830, T_SAFETY_AGENT_Construct), 240},
+    {40, vtables::kCentrumCheckAgent, S3RE_CODE(0x00560dd0, CCentrumCheckAgent_Construct), 248},
 };
 
 }  // namespace
@@ -79,6 +79,7 @@ void* __fastcall AI_CreateAgent(std::uint32_t kind) {
     return agent;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -126,5 +127,6 @@ S3RE_TEST(AiCreateAgent_ComparisonDetectsWrongImplementation) {
     CompareCreateAgent(quiet, &WrongCreateAgent, 500);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

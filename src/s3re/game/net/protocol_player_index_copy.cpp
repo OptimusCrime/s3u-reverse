@@ -374,6 +374,7 @@ S3RE_HOOK(0x00606ae0, Lobby_CPlayerIndex_Assign, PlayerIndexCopyFn, Original_Lob
 S3RE_HOOK(0x00606630, Lobby_CPlayerIndex_Copy, PlayerIndexCopyFn, Original_Lobby_CPlayerIndex_Copy,
           Lobby_CPlayerIndex_Copy);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h), for both: the index entry at scene 0x10 (its old
 // protocol a fake object at 0x80 whose slot 0 records, or null), the other at 0x20
@@ -499,5 +500,6 @@ S3RE_TEST(LobbyPlayerIndexCopy_ComparisonDetectsWrongImplementation) {
     Compare(probe2, Original_Lobby_CPlayerIndex_Assign, &Lobby_CPlayerIndex_Copy, 300);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

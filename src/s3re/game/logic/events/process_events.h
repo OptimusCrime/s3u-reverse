@@ -25,6 +25,7 @@
 // The original is hooked as one unit (process_events.cpp). Analysis and the
 // list of events: re/process_events.md.
 
+#include "game/call.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
@@ -151,23 +152,23 @@ struct Run {
 // Calls of S3.EXE functions through their addresses (thiscall: ECX = the
 // world or the thread; our verified replacements run behind the hooks, and
 // the tests can stub them).
-template <std::uintptr_t Address, typename... Args>
+template <S3RE_CODE_PARAM Address, typename... Args>
 std::uint32_t Call(CGameData* world, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(Address)(world, nullptr, static_cast<std::uint32_t>(args)...);
 }
-template <std::uintptr_t Address, typename... Args>
+template <S3RE_CODE_PARAM Address, typename... Args>
 std::uint32_t CallThread(CLogicThread* thread, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(CLogicThread*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(Address)(thread, nullptr, static_cast<std::uint32_t>(args)...);
 }
 // A __thiscall on any object (ECX = self).
-template <std::uintptr_t Address, typename... Args>
+template <S3RE_CODE_PARAM Address, typename... Args>
 std::uint32_t CallOn(const void* self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(Address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
-template <std::uintptr_t Address, typename... Args>
+template <S3RE_CODE_PARAM Address, typename... Args>
 std::uint32_t CallStd(Args... args) {
     using Fn = std::uint32_t(__stdcall*)(decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(Address)(static_cast<std::uint32_t>(args)...);
@@ -180,43 +181,43 @@ std::uint32_t U(T* pointer) {
 
 namespace callee {
 // CLogicThread members (ECX = the thread)
-inline constexpr std::uintptr_t kPushUiFeedback = 0x0053f560;        // (value) ret 4
-inline constexpr std::uintptr_t kClearSelection = 0x00542630;        // ()
-inline constexpr std::uintptr_t kClearPendingUiRefresh = 0x0053f530; // ()
-inline constexpr std::uintptr_t kGoodsPriorityPosition = 0x00542d40; // (area, good) ret 8
-inline constexpr std::uintptr_t kSelectSettlersOfType = 0x00542b60;
-inline constexpr std::uintptr_t kStoreSettlerGroup = 0x00542820;     // (slot) ret 4
-inline constexpr std::uintptr_t kSelectSettlerGroup = 0x00542660;    // (slot) ret 4
-inline constexpr std::uintptr_t kRemoveSettlerFromGroups = 0x005428e0;
-inline constexpr std::uintptr_t kUpdateGroupMenu = 0x00542990;
-inline constexpr std::uintptr_t kSaveGameToSlot = 0x0050ac40;
-inline constexpr std::uintptr_t kReadSaveSlotInfo = 0x0050b670;      // (slot, ?, three out strings) ret 0x14
+inline S3RE_CODE_CONSTANT std::uintptr_t kPushUiFeedback = S3RE_CODE(0x0053f560, CLogicThread_PushUiFeedback);        // (value) ret 4
+inline S3RE_CODE_CONSTANT std::uintptr_t kClearSelection = S3RE_CODE(0x00542630, CLogicThread_ClearSelection);        // ()
+inline S3RE_CODE_CONSTANT std::uintptr_t kClearPendingUiRefresh = S3RE_CODE(0x0053f530, CLogicThread_ClearPendingUiRefresh); // ()
+inline S3RE_CODE_CONSTANT std::uintptr_t kGoodsPriorityPosition = S3RE_CODE(0x00542d40, CLogicThread_GoodsPriorityPosition); // (area, good) ret 8
+inline S3RE_CODE_CONSTANT std::uintptr_t kSelectSettlersOfType = S3RE_CODE(0x00542b60, CLogicThread_SelectSettlersOfType);
+inline S3RE_CODE_CONSTANT std::uintptr_t kStoreSettlerGroup = S3RE_CODE(0x00542820, CLogicThread_StoreSettlerGroup);     // (slot) ret 4
+inline S3RE_CODE_CONSTANT std::uintptr_t kSelectSettlerGroup = S3RE_CODE(0x00542660, CLogicThread_SelectSettlerGroup);    // (slot) ret 4
+inline S3RE_CODE_CONSTANT std::uintptr_t kRemoveSettlerFromGroups = S3RE_CODE(0x005428e0, CLogicThread_RemoveSettlerFromGroups);
+inline S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroupMenu = S3RE_CODE(0x00542990, CLogicThread_UpdateGroupMenu);
+inline S3RE_CODE_CONSTANT std::uintptr_t kSaveGameToSlot = S3RE_CODE(0x0050ac40, CLogicThread_SaveGameToSlot);
+inline S3RE_CODE_CONSTANT std::uintptr_t kReadSaveSlotInfo = S3RE_CODE(0x0050b670, CLogicThread_ReadSaveSlotInfo);      // (slot, ?, three out strings) ret 0x14
 inline constexpr std::uintptr_t kShowMessage = 0x0051e440;
-inline constexpr std::uintptr_t kFinishGame = 0x0053e720;            // ()
-inline constexpr std::uintptr_t kPlayNextMusicTrack = 0x0053f5f0;    // ()
-inline constexpr std::uintptr_t kChatInputChar = 0x0051e2e0;         // (dword) ret 4
-inline constexpr std::uintptr_t kChatInputKey = 0x0051e160;          // (key) ret 4 -> AL
-inline constexpr std::uintptr_t kCountMilitaryBuildings = 0x00514a00;
-inline constexpr std::uintptr_t kDrawBuildingRouteOverlay = 0x005236b0;
-inline constexpr std::uintptr_t kDrawWorkAreaOverlay = 0x00523840;
+inline S3RE_CODE_CONSTANT std::uintptr_t kFinishGame = S3RE_CODE(0x0053e720, CLogicThread_FinishGame);            // ()
+inline S3RE_CODE_CONSTANT std::uintptr_t kPlayNextMusicTrack = S3RE_CODE(0x0053f5f0, CLogicThread_PlayNextMusicTrack);    // ()
+inline S3RE_CODE_CONSTANT std::uintptr_t kChatInputChar = S3RE_CODE(0x0051e2e0, CLogicThread_ChatInputChar);         // (dword) ret 4
+inline S3RE_CODE_CONSTANT std::uintptr_t kChatInputKey = S3RE_CODE(0x0051e160, CLogicThread_ChatInputKey);          // (key) ret 4 -> AL
+inline S3RE_CODE_CONSTANT std::uintptr_t kCountMilitaryBuildings = S3RE_CODE(0x00514a00, CLogicThread_CountMilitaryBuildings);
+inline S3RE_CODE_CONSTANT std::uintptr_t kDrawBuildingRouteOverlay = S3RE_CODE(0x005236b0, CLogicThread_DrawBuildingRouteOverlay);
+inline S3RE_CODE_CONSTANT std::uintptr_t kDrawWorkAreaOverlay = S3RE_CODE(0x00523840, CLogicThread_DrawWorkAreaOverlay);
 // CGameData members (ECX = the world)
-inline constexpr std::uintptr_t kNextSearchGeneration = 0x004ff3f0;  // ()
-inline constexpr std::uintptr_t kClampCamera = 0x0051b4d0;           // ()
-inline constexpr std::uintptr_t kCenterCameraOnTile = 0x0051b560;    // (x, y) ret 8
-inline constexpr std::uintptr_t kCenterCameraOnLocalPlayer = 0x0051b6b0;
-inline constexpr std::uintptr_t kPickHitArea = 0x004ff0a0;           // (x, y) ret 8
-inline constexpr std::uintptr_t kTileAtScreenPoint = 0x004ff170;     // (x, y) ret 8
-inline constexpr std::uintptr_t kGoToNotification = 0x004fee90;      // (list 1..4) ret 4
-inline constexpr std::uintptr_t kBuildMinimap = 0x004fb650;          // ()
-inline constexpr std::uintptr_t kCheckBuildingSite = 0x004d99e0;     // (x, y, type, player, mode) ret 0x14
-inline constexpr std::uintptr_t kSettlerStartHealth = 0x00510470;
+inline S3RE_CODE_CONSTANT std::uintptr_t kNextSearchGeneration = S3RE_CODE(0x004ff3f0, CGameData_NextSearchGeneration);  // ()
+inline S3RE_CODE_CONSTANT std::uintptr_t kClampCamera = S3RE_CODE(0x0051b4d0, CGameData_ClampCamera);           // ()
+inline S3RE_CODE_CONSTANT std::uintptr_t kCenterCameraOnTile = S3RE_CODE(0x0051b560, CGameData_CenterCameraOnTile);    // (x, y) ret 8
+inline S3RE_CODE_CONSTANT std::uintptr_t kCenterCameraOnLocalPlayer = S3RE_CODE(0x0051b6b0, CGameData_CenterCameraOnLocalPlayer);
+inline S3RE_CODE_CONSTANT std::uintptr_t kPickHitArea = S3RE_CODE(0x004ff0a0, CGameData_PickHitArea);           // (x, y) ret 8
+inline S3RE_CODE_CONSTANT std::uintptr_t kTileAtScreenPoint = S3RE_CODE(0x004ff170, CGameData_TileAtScreenPoint);     // (x, y) ret 8
+inline S3RE_CODE_CONSTANT std::uintptr_t kGoToNotification = S3RE_CODE(0x004fee90, CGameData_GoToNotification);      // (list 1..4) ret 4
+inline S3RE_CODE_CONSTANT std::uintptr_t kBuildMinimap = S3RE_CODE(0x004fb650, CGameData_BuildMinimap);          // ()
+inline S3RE_CODE_CONSTANT std::uintptr_t kCheckBuildingSite = S3RE_CODE(0x004d99e0, CGameData_CheckBuildingSite);     // (x, y, type, player, mode) ret 0x14
+inline S3RE_CODE_CONSTANT std::uintptr_t kSettlerStartHealth = S3RE_CODE(0x00510470, CGameData_SettlerStartHealth);
 // others
-inline constexpr std::uintptr_t kPushMessage = 0x004309c0;   // MessageQueue::Push(dwords, count, signal), ECX = the queue
-inline constexpr std::uintptr_t kPopMessage = 0x00430980;    // MessageQueue::Pop(), ECX = the queue -> dword*
-inline constexpr std::uintptr_t kTileDistance = 0x004ff320;  // stdcall (x0, y0, x1, y1)
-inline constexpr std::uintptr_t kGoodAllowedForRace = 0x004ffd60;
-inline constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;  // GameSettings::IsMultiplayer, ECX = g_gameSettings 0x7a7a18
-inline constexpr std::uintptr_t kTextAddress = 0x005faaa0;    // CGraphicsData::TextAddress(id)
+inline S3RE_CODE_CONSTANT std::uintptr_t kPushMessage = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);   // MessageQueue::Push(dwords, count, signal), ECX = the queue
+inline S3RE_CODE_CONSTANT std::uintptr_t kPopMessage = S3RE_CODE(0x00430980, MessageQueue_Pop);    // MessageQueue::Pop(), ECX = the queue -> dword*
+inline S3RE_CODE_CONSTANT std::uintptr_t kTileDistance = S3RE_CODE(0x004ff320, TileDistance);  // stdcall (x0, y0, x1, y1)
+inline S3RE_CODE_CONSTANT std::uintptr_t kGoodAllowedForRace = S3RE_CODE(0x004ffd60, GoodAllowedForRace);
+inline S3RE_CODE_CONSTANT std::uintptr_t kIsMultiplayer = S3RE_CODE(0x004318d0, GameSettings_IsMultiplayer);  // GameSettings::IsMultiplayer, ECX = g_gameSettings 0x7a7a18
+inline S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);    // CGraphicsData::TextAddress(id)
 }  // namespace callee
 
 // The settler groups by a signed group number (-1 reads before the table,

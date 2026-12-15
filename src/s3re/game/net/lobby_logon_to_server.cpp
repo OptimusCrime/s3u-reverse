@@ -81,10 +81,10 @@ constexpr std::uintptr_t kAddressesInsertAt = 0x005def20;  // WCValOrderedVector
 constexpr std::uintptr_t kServerIndexCheck = 0x005e00e0;   // the server list's index check
 constexpr std::uintptr_t kServerName = 0x005c4820;         // CLobbyServer::GetSecond (its name)
 constexpr std::uintptr_t kServersResize = 0x005e1460;      // the server list's bare_resize
-constexpr std::uintptr_t kVectorErrorHook = 0x0059f200;    // NoOp (the Watcom vector's error hook)
+S3RE_CODE_CONSTANT std::uintptr_t kVectorErrorHook = S3RE_CODE(0x0059f200, NoOp);    // NoOp (the Watcom vector's error hook)
 constexpr std::uintptr_t kReturnThis = 0x005b6c20;
 constexpr std::uintptr_t kAddressFromText = 0x005eca70;    // Lobby::CSocketAddress::CSocketAddress_fromText
-constexpr std::uintptr_t kAddressDestroy = 0x00411980;     // ~CSocketAddress
+S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980);     // ~CSocketAddress
 constexpr std::uintptr_t kSessionLogon = 0x005c5c10;       // CLobbySession::Logon
 
 constexpr std::uint32_t kServerBytes = 0x20;
@@ -208,6 +208,7 @@ std::uint32_t __fastcall LogonToServerBody(std::uint32_t self, std::uint8_t* fra
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a random CLobbyClient in the scene kit's scene, its server list
 // (up to 6 records over the scene, names sometimes the given name's text)
@@ -334,5 +335,6 @@ S3RE_TEST(LobbyLogonToServer_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbyClient_LogonToServer, &WrongLogonToServer, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

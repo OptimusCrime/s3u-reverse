@@ -120,6 +120,7 @@ std::uint32_t __fastcall GetMemberDword18(void* self, void* /*edx*/) {
     return static_cast<const GetterView*>(self)->dword18;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -280,5 +281,6 @@ S3RE_TEST(Win32ExceptionCopies_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

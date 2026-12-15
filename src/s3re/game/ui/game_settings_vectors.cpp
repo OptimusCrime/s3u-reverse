@@ -114,17 +114,17 @@ constexpr std::uint32_t kFindInsertPosition = 3;  // the mode argument of the so
 using CopyFn = void (*)(std::uint32_t to, std::uint32_t from);
 using DestroyFn = void (*)(std::uint32_t element);
 
-template <std::uintptr_t Address>
+template <S3RE_CODE_PARAM Address>
 void CallWithElement(std::uint32_t self, std::uint32_t argument) {
     reinterpret_cast<void(__fastcall*)(std::uint32_t, void*, std::uint32_t)>(Address)(self, nullptr, argument);
 }
-template <std::uintptr_t Address>
+template <S3RE_CODE_PARAM Address>
 void CallDestructor(std::uint32_t self) {
     reinterpret_cast<void(__fastcall*)(std::uint32_t, void*)>(Address)(self, nullptr);
 }
-template <std::uintptr_t Address>
+template <S3RE_CODE_PARAM Address>
 void CallDeletingDestructor(std::uint32_t self) {
-    CallWithElement<Address>(self, 0);  // flag 0: destroy, don't free
+    reinterpret_cast<void(__fastcall*)(std::uint32_t, void*, std::uint32_t)>(Address)(self, nullptr, 0);  // flag 0: destroy, don't free
 }
 
 struct ElementOps {
@@ -135,10 +135,19 @@ struct ElementOps {
     DestroyFn destroyInInsert;  // in InsertAt's inlined reallocation
 };
 
-constexpr ElementOps kPlayerOps{kPlayerSize, &CallWithElement<0x0049eaf0>, &CallWithElement<0x0049edf0>,
-                                &CallDestructor<0x0049ec80>, &CallDeletingDestructor<0x00437fc0>};
-constexpr ElementOps kTeamOps{kTeamSize, &CallWithElement<0x004a03a0>, &CallWithElement<0x004a05c0>,
-                              &CallDestructor<0x004a04d0>, &CallDeletingDestructor<0x00414b90>};
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerCopyConstruct = S3RE_CODE(0x0049eaf0, DirkPlayer_CopyConstruct);
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerAssign = S3RE_CODE(0x0049edf0, DirkPlayer_Assign);
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x0049ec80, DirkPlayer_Destruct);
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerDeletingDestroy = S3RE_CODE(0x00437fc0, DirkPlayer_ScalarDeletingDestructor);
+S3RE_CODE_CONSTANT std::uintptr_t kTeamCopyConstruct = S3RE_CODE(0x004a03a0, CTeam_CopyConstruct);
+S3RE_CODE_CONSTANT std::uintptr_t kTeamAssign = S3RE_CODE(0x004a05c0, CTeam_Assign);
+S3RE_CODE_CONSTANT std::uintptr_t kTeamDestroy = S3RE_CODE(0x004a04d0, CTeam_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kTeamDeletingDestroy = S3RE_CODE(0x00414b90, ScalarDeletingDestructor_414b90);
+
+constexpr ElementOps kPlayerOps{kPlayerSize, &CallWithElement<kPlayerCopyConstruct>, &CallWithElement<kPlayerAssign>,
+                                &CallDestructor<kPlayerDestroy>, &CallDeletingDestructor<kPlayerDeletingDestroy>};
+constexpr ElementOps kTeamOps{kTeamSize, &CallWithElement<kTeamCopyConstruct>, &CallWithElement<kTeamAssign>,
+                              &CallDestructor<kTeamDestroy>, &CallDeletingDestructor<kTeamDeletingDestroy>};
 
 std::uint32_t ElementAt(std::uint32_t data, std::int32_t index, std::uint32_t size) {
     return data + static_cast<std::uint32_t>(index) * size;
@@ -350,13 +359,13 @@ void __fastcall PlayerBareVector_CopyContents(VectorBase* self, void*, const Vec
 // record, e.g. when the vector of teams grows.
 CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void*, const CTeam* from) {
     self->id = from->id;
-    ConstructEmptyBareVector(&self->player_ids, 0x00437730);
+    ConstructEmptyBareVector(&self->player_ids, S3RE_CODE(0x00437730, WCIntVector_ConstructBare));
     self->player_ids.length = 0;
     self->player_ids.grow = 0;
     self->player_ids.vtable = vtables::kWCValSortedVector_int;
     CopyIds(&self->player_ids, &from->player_ids);
     CopyGrowAndLength(&self->player_ids, &from->player_ids);
-    ConstructEmptyBareVector(&self->players, 0x004377a0);
+    ConstructEmptyBareVector(&self->players, S3RE_CODE(0x004377a0, BareVectorConstructor_4377a0));
     self->players.length = 0;
     self->players.grow = 0;
     self->players.vtable = vtables::kWCValOrderedVector_CPlayer;
@@ -372,10 +381,10 @@ CTeam* __fastcall CTeam_Assign(CTeam* self, void*, const CTeam* from) {
         return self;
     }
     self->id = from->id;
-    EmptyForAssign(&self->player_ids, 0x00429a00);  // watcom::PtrVector::resize
+    EmptyForAssign(&self->player_ids, S3RE_CODE(0x00429a00, PtrVector_Resize));  // watcom::PtrVector::resize
     CopyIds(&self->player_ids, &from->player_ids);
     CopyGrowAndLength(&self->player_ids, &from->player_ids);
-    EmptyForAssign(&self->players, 0x00437820);  // PlayerVector_Resize
+    EmptyForAssign(&self->players, S3RE_CODE(0x00437820, PlayerVector_Resize));  // PlayerVector_Resize
     CopyPlayers(&self->players, &from->players);
     CopyGrowAndLength(&self->players, &from->players);
     return self;
@@ -445,8 +454,8 @@ std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void*) {
 namespace {
 
 using VectorResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
-constexpr std::uintptr_t kPlayerVectorResize = 0x00437820;
-constexpr std::uintptr_t kTeamVectorResize = 0x00437d00;
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerVectorResize = S3RE_CODE(0x00437820, PlayerVector_Resize);
+S3RE_CODE_CONSTANT std::uintptr_t kTeamVectorResize = S3RE_CODE(0x00437d00, TeamVector_Resize);
 
 std::uint32_t GrowToOne(VectorBase* vector, std::uintptr_t resize) {
     if (reinterpret_cast<VectorResizeFn>(resize)(vector, nullptr, 1) == 0) {

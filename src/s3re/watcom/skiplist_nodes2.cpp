@@ -328,6 +328,7 @@ std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, std::ui
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the dictionary's allocator is a test function that logs (size,
 // EDX) and returns one fixed block (or null), so both runs build the node
@@ -701,5 +702,6 @@ S3RE_TEST(WatcomSkipNewNodes2_ComparisonDetectsWrongImplementation) {
     CompareIterValue(probe5, &WrongIterValue, 2000);
     S3RE_EXPECT(probe5.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

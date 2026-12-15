@@ -466,6 +466,7 @@ S3RE_HOOK(0x0048c540, CGameLaunchDialog_OnHoverOff, Member1, Original_CGameLaunc
 S3RE_HOOK(0x0048d930, CGameLaunchDialog_OnReadyCell, Member3, Original_CGameLaunchDialog_OnReadyCell,
           CGameLaunchDialog_OnReadyCell);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the dialog in a random buffer, its
 // vbptrs leading to fake objects in it, every callee a recording stub.
@@ -769,5 +770,6 @@ S3RE_TEST(DialogSmallFunctors_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -447,6 +447,7 @@ S3RE_HOOK(0x00471df0, CNetSession_CombinedSyncFlags, Member0, Original_CNetSessi
           CNetSession_CombinedSyncFlags);
 S3RE_HOOK(0x004a8f10, SkipListUInt_DestroyNode, Member2, Original_SkipListUInt_DestroyNode, SkipListUInt_DestroyNode);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the object at kThis in a random buffer,
 // callees recording stubs. Buffers on the stack (session descriptions,
@@ -807,5 +808,6 @@ S3RE_TEST(NetSessionSmall_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

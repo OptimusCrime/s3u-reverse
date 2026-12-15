@@ -358,6 +358,7 @@ std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, con
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the scene kit. The object at kThis (its vbptr preset when not the
 // most derived), the URL a string in the scene ("ftp://host/dir.../file"),
@@ -518,5 +519,6 @@ S3RE_TEST(FtpThreadConstruct_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CompareFiles(probe, &WrongFiles, 200) > 0);
     S3RE_EXPECT(CompareFile(probe, &WrongFile, 200) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

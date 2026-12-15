@@ -81,6 +81,7 @@ __declspec(naked) void Impuls_Now() {
 static_assert(game::g_importGetTickCount.original() == 0x006550b4);  // raw-ok: the slot above
 S3RE_HOOK_NAKED(0x0059f2b0, Impuls_Now, NakedFn, Original_Impuls_Now, Impuls_Now);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 
@@ -159,5 +160,6 @@ S3RE_TEST(ImportThunks_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(slot.failures() > 0);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

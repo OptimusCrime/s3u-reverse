@@ -85,6 +85,7 @@ S3RE_HOOK_NAKED(0x00610310, CThread_IsMessagedThread, NakedFn, Original_CThread_
 S3RE_HOOK_NAKED(0x00466200, CMessagedThread_IsMessagedThread, NakedFn, Original_CMessagedThread_IsMessagedThread,
                 CMessagedThread_IsMessagedThread);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/raw_call.h): random ECX, EDX, EAX, flags and stack
 // arguments; EAX, ECX, EDX, the flags and the bytes popped compared.
@@ -160,5 +161,6 @@ S3RE_TEST(FrameworkConstantSlots_ComparisonDetectsWrongImplementation) {
     test::CompareTinyFunctions(flags, movZero);
     S3RE_EXPECT(flags.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

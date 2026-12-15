@@ -90,6 +90,7 @@ msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void* /*edx*
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -364,5 +365,6 @@ S3RE_TEST(UiTextGetters_ComparisonDetectsWrongImplementation) {
     CompareGetTextW(probe2, &WrongGetTextW, 300);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

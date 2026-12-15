@@ -122,6 +122,7 @@ void __fastcall Lobby_HideGroup(void* self, void* /*edx*/, const void* group) {
 
 S3RE_HOOK(0x005dbb60, Lobby_HideGroup, HideGroupFn, Original_Lobby_HideGroup, Lobby_HideGroup);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the client at scene 0x100, its vector's vtable the
 // fake thiscall one (slot 3 records its arguments and returns 0 or 1 by the
@@ -198,5 +199,6 @@ S3RE_TEST(LobbyHideGroup_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongHideGroup, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

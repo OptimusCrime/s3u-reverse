@@ -99,6 +99,7 @@ std::uint32_t __cdecl Dialog_Shutdown() {
 
 S3RE_HOOK(0x00416760, Dialog_Shutdown, ShutdownFn, Original_Dialog_Shutdown, Dialog_Shutdown);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the real globals (saved and restored) set up per case: the vector
 // with the kit's fake vtable, its data in the kit's buffer, small lengths
@@ -196,5 +197,6 @@ S3RE_TEST(UiDialogGlobals_ComparisonDetectsWrongImplementation) {
     CompareShutdown(probe, &WrongShutdown, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

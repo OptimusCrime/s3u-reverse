@@ -40,6 +40,7 @@
 // for --lan-host / --lan-join (tooling/lan_start.cpp), and the scripted
 // menu runs of --menu-script (tooling/menu_script.cpp).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/ui/menu_thread_update.h"
 #include "game/ui/menus_layout.h"
@@ -76,9 +77,9 @@ namespace {
 S3RE_HOOK_ALWAYS(0x00493880, MenuDrawThread_Update, MenuDrawThreadUpdateFn, Original_MenuDrawThread_Update,
                  MenuDrawThread_UpdateWithTooling);
 
-const auto GameSettings_LoadSaveGame = reinterpret_cast<LoadSaveGameFn>(0x00432b00);
-const auto MenuDrawThread_Post = reinterpret_cast<DrawThreadPostFn>(0x00496c90);
-const auto Config_ClearStartupMap = reinterpret_cast<ClearStartupMapFn>(0x00413d50);
+const auto GameSettings_LoadSaveGame = reinterpret_cast<LoadSaveGameFn>(S3RE_CODE(0x00432b00, GameSettings_LoadSaveGame));
+const auto MenuDrawThread_Post = reinterpret_cast<DrawThreadPostFn>(S3RE_CODE(0x00496c90, MenuDrawThread_ExitMenus));
+const auto Config_ClearStartupMap = reinterpret_cast<ClearStartupMapFn>(S3RE_CODE(0x00413d50, GameConfig_ClearStartMap));
 
 constexpr std::uint32_t kMenuStartupMap = 0x14;
 constexpr std::uint32_t kMenuStartGame = 4;

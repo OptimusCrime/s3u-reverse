@@ -183,6 +183,7 @@ std::uint32_t __fastcall CGameData_BuildStatisticsChart(CGameData* world, void*,
 S3RE_HOOK(0x004ff550, CGameData_BuildStatisticsChart, ChartFn, Original_CGameData_BuildStatisticsChart,
           CGameData_BuildStatisticsChart);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -405,5 +406,6 @@ S3RE_TEST(CGameData_AddStatistic_ComparisonDetectsWrongImplementation) {
     CompareAddStatistic(probe, &WrongAddStatistic, 20000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -301,6 +301,7 @@ S3RE_HOOK(0x004882b0, GameSetupDialog_OnTeamListChanged, Member3, Original_GameS
           GameSetupDialog_OnTeamListChanged);
 S3RE_HOOK(0x00488ab0, GameSetupDialog_TeamRow, Member1, Original_GameSetupDialog_TeamRow, GameSetupDialog_TeamRow);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the dialog in a random buffer, its
 // vbptrs leading to fake objects in it, every callee a recording stub (the
@@ -479,5 +480,6 @@ S3RE_TEST(MenuDialogMembers_ComparisonDetectsWrongImplementation) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

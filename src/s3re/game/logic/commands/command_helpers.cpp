@@ -51,6 +51,7 @@
 //
 // Callees go through their S3.EXE addresses (all verified replacements).
 
+#include "game/call.h"
 #include "game/enums/job_ids.h"
 #include "game/enums/objects.h"
 #include "game/enums/terrain.h"
@@ -89,26 +90,26 @@ constexpr std::uint8_t kTerrainWater = kTerrainWater5;
 constexpr std::uint8_t kRequestsEnabled = 0x01;
 constexpr std::uint8_t kRequestBits = 0x1e;
 
-constexpr std::uintptr_t kResetSettlerToIdle = 0x0050cf50;
-constexpr std::uintptr_t kRemoveBuildingFromAreaRequests = 0x004def80;
-constexpr std::uintptr_t kRecallSiteCarriers = 0x004dee20;
-constexpr std::uintptr_t kMakePileEmpty = 0x00506080;
-constexpr std::uintptr_t kSetPileGood = 0x005061b0;
-constexpr std::uintptr_t kNeighbourX = 0x00503700;
-constexpr std::uintptr_t kNeighbourY = 0x00503730;
-constexpr std::uintptr_t kTileDistance = 0x004ff320;
-constexpr std::uintptr_t kClearTileOwner = 0x0051b640;
-constexpr std::uintptr_t kSetOwnerOfFreeTile = 0x0051b5d0;
-constexpr std::uintptr_t kUnblockTile = 0x0051b770;
-constexpr std::uintptr_t kOpenDockLineTile = 0x004dbab0;
+S3RE_CODE_CONSTANT std::uintptr_t kResetSettlerToIdle = S3RE_CODE(0x0050cf50, CGameData_ResetSettlerToIdle);
+S3RE_CODE_CONSTANT std::uintptr_t kRemoveBuildingFromAreaRequests = S3RE_CODE(0x004def80, CGameData_RemoveBuildingFromAreaRequests);
+S3RE_CODE_CONSTANT std::uintptr_t kRecallSiteCarriers = S3RE_CODE(0x004dee20, CGameData_RecallSiteCarriers);
+S3RE_CODE_CONSTANT std::uintptr_t kMakePileEmpty = S3RE_CODE(0x00506080, CGameData_MakePileEmpty);
+S3RE_CODE_CONSTANT std::uintptr_t kSetPileGood = S3RE_CODE(0x005061b0, CGameData_SetPileGood);
+S3RE_CODE_CONSTANT std::uintptr_t kNeighbourX = S3RE_CODE(0x00503700, NeighbourX);
+S3RE_CODE_CONSTANT std::uintptr_t kNeighbourY = S3RE_CODE(0x00503730, NeighbourY);
+S3RE_CODE_CONSTANT std::uintptr_t kTileDistance = S3RE_CODE(0x004ff320, TileDistance);
+S3RE_CODE_CONSTANT std::uintptr_t kClearTileOwner = S3RE_CODE(0x0051b640, CGameData_ClearTileOwner);
+S3RE_CODE_CONSTANT std::uintptr_t kSetOwnerOfFreeTile = S3RE_CODE(0x0051b5d0, CGameData_SetOwnerOfFreeTile);
+S3RE_CODE_CONSTANT std::uintptr_t kUnblockTile = S3RE_CODE(0x0051b770, CGameData_UnblockTile);
+S3RE_CODE_CONSTANT std::uintptr_t kOpenDockLineTile = S3RE_CODE(0x004dbab0, CGameData_OpenDockLineTile);
 
-template <std::uintptr_t Address, typename... Args>
+template <S3RE_CODE_PARAM Address, typename... Args>
 std::uint32_t Call(CGameData* world, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(Address)(world, nullptr, static_cast<std::uint32_t>(args)...);
 }
 // NeighbourX/Y and TileDistance are stdcall with ECX = world.
-template <std::uintptr_t Address, typename... Args>
+template <S3RE_CODE_PARAM Address, typename... Args>
 std::uint32_t CallStd(CGameData* world, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(Address)(world, nullptr, static_cast<std::uint32_t>(args)...);
@@ -402,6 +403,7 @@ S3RE_HOOK(0x004db710, CGameData_PlaceDockLine, ThreeArgFn, Original_CGameData_Pl
 S3RE_HOOK(0x0051bc20, CGameData_ResetAreaConditionCounters, TwoArgFn,
           Original_CGameData_ResetAreaConditionCounters, CGameData_ResetAreaConditionCounters);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -868,5 +870,6 @@ S3RE_TEST(CGameData_OpenDockLineTile_MatchesOriginal) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

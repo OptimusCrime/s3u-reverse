@@ -146,8 +146,8 @@ namespace {
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock
 constexpr std::uintptr_t kSetupConstruct = 0x0049e9f0;  // DirkPlayer(id)
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;   // ~DirkPlayer
-constexpr std::uintptr_t kPlayerResize = 0x00437820;    // WCValOrderedVector<CPlayer>::resize
+S3RE_CODE_CONSTANT std::uintptr_t kSetupDestruct = S3RE_CODE(0x0049ec80, DirkPlayer_Destruct);   // ~DirkPlayer
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerResize = S3RE_CODE(0x00437820, PlayerVector_Resize);    // WCValOrderedVector<CPlayer>::resize
 constexpr std::uintptr_t kReadNetData = 0x0049fbc0;     // Net_sub_49fbc0
 constexpr std::uintptr_t kIsHost = 0x004318a0;          // GameSettings::IsHost (AL)
 constexpr std::uintptr_t kRequestedRace = 0x0049f540;   // Dirk::CPlayer::RequestedRace
@@ -157,13 +157,13 @@ constexpr std::uintptr_t kIndexCheck = 0x00437950;     // WCValOrderedVector<CPl
 constexpr std::uintptr_t kGetMember4 = 0x00618250;     // Folded_GetMember4 (the setup's id04)
 constexpr std::uintptr_t kGetNetId = 0x0049f4d0;       // GetMemberDword10 (the setup's network id)
 constexpr std::uintptr_t kAttachNetPlayer = 0x0049f190;  // Dirk::CPlayer::AttachNetPlayer
-constexpr std::uintptr_t kSetupCopy = 0x0049eaf0;       // DirkPlayer(const&)
+S3RE_CODE_CONSTANT std::uintptr_t kSetupCopy = S3RE_CODE(0x0049eaf0, DirkPlayer_CopyConstruct);       // DirkPlayer(const&)
 constexpr std::uintptr_t kSetType = 0x0049f360;         // Dirk::CPlayer::SetType
 constexpr std::uint32_t kTypeHuman = 0;
 constexpr std::uint32_t kTypeLeft = 3;                  // (the type 3 of re/structs.md: probably a left player)
-constexpr std::uintptr_t kSetupType = 0x0049f350;       // GetMemberDword5C (the setup's type)
+S3RE_CODE_CONSTANT std::uintptr_t kSetupType = S3RE_CODE(0x0049f350, GetMemberDword5C);       // GetMemberDword5C (the setup's type)
 constexpr std::uintptr_t kNetPlayer = 0x0049fbb0;       // Dirk::CPlayer::NetPlayer
-constexpr std::uintptr_t kResizeNoClamp = 0x00438070;   // WCValOrderedVector<CPlayer>::resize_clamp_length
+S3RE_CODE_CONSTANT std::uintptr_t kResizeNoClamp = S3RE_CODE(0x00438070, PlayerVector_ResizeClampLength);   // WCValOrderedVector<CPlayer>::resize_clamp_length
 constexpr std::uintptr_t kSetupDelete = 0x00437fc0;     // DirkPlayer scalar deleting destructor
 constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
@@ -173,7 +173,7 @@ constexpr std::uintptr_t kClanPack = 0x0049cc00;        // CLMPlayerdata::ClanPa
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;  // Lobby::CLMGeneric::~CLMGeneric
 constexpr std::uintptr_t kLowestFreeNetId = 0x00433c80;  // GameSettings::LowestFreeNetId
 constexpr std::uintptr_t kFindTeamForClan = 0x00433a90;  // GameSettings::FindTeamForClan
-constexpr std::uintptr_t kParty = 0x0049f590;           // GetMemberDword14 (the setup's party)
+S3RE_CODE_CONSTANT std::uintptr_t kParty = S3RE_CODE(0x0049f590, GetMemberDword14);           // GetMemberDword14 (the setup's party)
 constexpr std::uintptr_t kTeamIndexCheck = 0x00437e20;  // WCValSortedVector<CTeam>::IndexCheck
 constexpr std::uintptr_t kCheckClans = 0x004a0e10;      // Dirk::CTeam::CheckClans
 constexpr std::uintptr_t kNetIdIndexCheck = 0x00428ee0;  // watcom::PtrVector::IndexCheck
@@ -522,6 +522,7 @@ std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, vo
     return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(reinterpret_cast<void*>(Word(&lock)), nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (the kit, game/ui/member_test_kit.h): the settings at kThis, their
 // player vector's block of up to 6 setups in the buffer (length, capacity
@@ -824,5 +825,6 @@ S3RE_TEST(GameSettingsPlayerUpdate_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(Compare(probe5, &GameSettings_UpdatePlayerFromNet, 3000, &GameSettings_AttachNetPlayerToSlot,
                         &GameSettings_DestroyPlayer, &GameSettings_NetIdOfPlayer, &WrongAdd) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

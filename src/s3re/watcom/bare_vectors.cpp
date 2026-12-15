@@ -684,6 +684,7 @@ S3RE_HOOK(0x005df8d0, BareVectorConstructor_5df8d0, BareConstructorFn, Original_
 S3RE_HOOK(0x005de570, BareVectorConstructor_5de570, BareConstructorFn, Original_BareVectorConstructor_5de570,
           BareVectorConstructor_5de570);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: every instantiation, original against ours, on random objects.
 // Constructors: capacity 0..64 (sometimes 2^30 + 0..3, so the product
@@ -1050,5 +1051,6 @@ S3RE_TEST(WatcomVectors_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

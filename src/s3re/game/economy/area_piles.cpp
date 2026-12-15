@@ -448,6 +448,7 @@ std::uint32_t __fastcall CGameData_CreatePile(CGameData* world, void* /*edx*/, s
     return pile;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -846,5 +847,6 @@ S3RE_TEST(CGameData_CreatePile_ComparisonDetectsWrongImplementation) {
     CompareCreatePile(probe, &WrongCreatePile, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

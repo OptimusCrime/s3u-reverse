@@ -72,7 +72,7 @@ constexpr std::uintptr_t kElementDestroy = 0x004156b0;    // CScreenElement::~CS
 constexpr std::uintptr_t kDialogConstruct = 0x00427850;   // CDialog::CDialog (ours)
 constexpr std::uintptr_t kDialogDestroy = 0x0042a0a0;     // CDialog::~CDialog (ours)
 constexpr std::uintptr_t kImageConstruct = 0x0041d7a0;    // CStaticImage::CStaticImage (ours)
-constexpr std::uintptr_t kImageDestroy = 0x0041d9b0;      // ~CStaticImage (a jump to ~CScreenElement)
+S3RE_CODE_CONSTANT std::uintptr_t kImageDestroy = S3RE_CODE(0x0041d9b0, JmpThunk_41d9b0);      // ~CStaticImage (a jump to ~CScreenElement)
 constexpr std::uintptr_t kButtonConstruct = 0x0041a830;   // CButton::CButton (ours)
 constexpr std::uintptr_t kButtonDestroy = 0x00476ef0;     // CButton::vbase_destructor (ours)
 constexpr std::uintptr_t kSetCancelButton = 0x00427930;   // CDialog::SetCancelButton (ours)
@@ -187,6 +187,7 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): every callee a recording stub; the
 // element's vbtable either the class's own (most derived) or one in the
@@ -326,5 +327,6 @@ S3RE_TEST(CampaignEndDialog_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

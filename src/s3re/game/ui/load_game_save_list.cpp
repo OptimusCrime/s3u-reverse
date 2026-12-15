@@ -133,11 +133,11 @@ constexpr std::uintptr_t kMapFileDestruct = 0x004a5b50;  // Dirk::CMapFile::~CMa
 constexpr std::uintptr_t kMapFileOpen = 0x004a5c80;      // Dirk::CMapFile::Open (ours)
 constexpr std::uintptr_t kMapFileClose = 0x004a5f40;     // Dirk::CMapFile::Close (ours)
 constexpr std::uintptr_t kMapFileGetChunk = 0x004a60f0;  // Dirk::CMapFile::GetChunk (ours)
-constexpr std::uintptr_t kFindFirst = 0x006210de;        // the CRT's _findfirst
-constexpr std::uintptr_t kFindNext = 0x006211ab;         // the CRT's _findnext
+S3RE_CODE_CONSTANT std::uintptr_t kFindFirst = S3RE_CODE(0x006210de, HostCrt_FindFirst);        // the CRT's _findfirst
+S3RE_CODE_CONSTANT std::uintptr_t kFindNext = S3RE_CODE(0x006211ab, HostCrt_FindNext);         // the CRT's _findnext
 constexpr std::uintptr_t kFindClose = 0x00621273;        // the CRT's _findclose
-constexpr std::uintptr_t kLocalTime = 0x0061f547;        // the CRT's localtime
-constexpr std::uintptr_t kStrftime = 0x0062082c;         // the CRT's strftime
+S3RE_CODE_CONSTANT std::uintptr_t kLocalTime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // the CRT's localtime
+S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);         // the CRT's strftime
 constexpr std::uintptr_t kSprintf = 0x0061f27e;          // the CRT's sprintf
 constexpr std::uintptr_t kListClear = 0x00423a20;        // CListView::Clear (ours)
 constexpr std::uintptr_t kListAddColumn = 0x00423d30;    // CListView::AddColumnWithTextId (ours)
@@ -421,6 +421,7 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, v
     return EraseThenTidy(&folder);  // state 44
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene (the header vector's data a scene block). Recording stubs: the
@@ -605,5 +606,6 @@ S3RE_TEST(LoadGameSaveList_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongFillSaveGameList, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

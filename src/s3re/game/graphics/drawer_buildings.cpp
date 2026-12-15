@@ -531,6 +531,7 @@ void __fastcall CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* 
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random cells (types 1..0x38, progress 0, 1 or a part), draw-data
 // fields and arguments; the animation getters stubbed to return a random
@@ -705,5 +706,6 @@ S3RE_TEST(CDrawer_QueueBuilding_ComparisonDetectsWrongImplementation) {
     CompareQueueBuilding(probe, &WrongQueueBuilding, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -70,8 +70,8 @@ constexpr std::uint32_t kSelectionB = 0xf28;
 constexpr std::uint32_t kSelectionFlag = 0xf2c;
 constexpr std::int32_t kInvalidZoneLine = 181;
 
-constexpr std::uint32_t kSetGroup = 0x00451120;  // CLobbyManager::SetGroup(slot, group, name)
-constexpr std::uint32_t kSetOptionMask = 0x00457030;
+S3RE_CODE_CONSTANT std::uint32_t kSetGroup = S3RE_CODE(0x00451120, CLobbyManager_SetGroup);  // CLobbyManager::SetGroup(slot, group, name)
+S3RE_CODE_CONSTANT std::uint32_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);
 constexpr std::uint32_t kThrowAssert = 0x006119b0;
 }  // namespace es
 
@@ -219,6 +219,7 @@ std::uint32_t __fastcall CLobbyManager_EnterState(std::uintptr_t self, void*, Dw
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the manager in a separate buffer (state 0..7, the
 // saved state 0..7); the argument state -1 or 0..7; the group a scene
@@ -339,5 +340,6 @@ S3RE_TEST(LobbyEnterState_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongEnterState, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

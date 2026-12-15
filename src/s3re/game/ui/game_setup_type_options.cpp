@@ -160,6 +160,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t s
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in the scene; ApplyTeamSetup a stub that
 // randomizes the flags, the team count (mostly 2) and the two vectors
@@ -264,5 +265,6 @@ S3RE_TEST(UpdateGameTypeOptions_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongUpdate, 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

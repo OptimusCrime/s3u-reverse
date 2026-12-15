@@ -73,6 +73,7 @@
 // The seed: GenerateRandomMap seeds the RNG through CGameData::SeedRandom, so with
 // `--seed N` (S3RE_SEED) the map is generated from N as well.
 
+#include "game/call.h"
 #include "tooling/random_map_start.h"
 
 #include "game/ui/game_settings_new_game.h"
@@ -140,11 +141,11 @@ void __fastcall Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std:
 S3RE_HOOK_ALWAYS(0x00431ab0, GameSettings_NewGame, NewGameFn, Original_GameSettings_NewGame,
                  Hooked_GameSettings_NewGame);
 
-const auto GameOperatorNew = reinterpret_cast<OperatorNewFn>(0x0061efb9);
-const auto GameOperatorDelete = reinterpret_cast<void(__cdecl*)(void*)>(0x0061e4ef);
-const auto MapFile_Construct = reinterpret_cast<MapFileCtorFn>(0x004a5a70);
-const auto MapFile_SetMemoryOnly = reinterpret_cast<MapFileMemoryOnlyFn>(0x004a60c0);
-const auto MapFile_AddChunk = reinterpret_cast<MapFileAddChunkFn>(0x004a63f0);
+const auto GameOperatorNew = reinterpret_cast<OperatorNewFn>(S3RE_CODE(0x0061efb9, Crt_OperatorNew));
+const auto GameOperatorDelete = reinterpret_cast<void(__cdecl*)(void*)>(S3RE_CODE(0x0061e4ef, Crt_OperatorDelete));
+const auto MapFile_Construct = reinterpret_cast<MapFileCtorFn>(S3RE_CODE(0x004a5a70, CMapFile_Construct));
+const auto MapFile_SetMemoryOnly = reinterpret_cast<MapFileMemoryOnlyFn>(S3RE_CODE(0x004a60c0, CMapFile_SetMemoryOnly));
+const auto MapFile_AddChunk = reinterpret_cast<MapFileAddChunkFn>(S3RE_CODE(0x004a63f0, CMapFile_AddChunk));
 
 // Return address of the NewGame call in Menus::CDrawThread::Update (the
 // -map start).

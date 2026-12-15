@@ -212,6 +212,7 @@ std::uint32_t __fastcall RunningSessionVector_CopyPart(VectorBase* self, void*, 
     return static_cast<std::uint32_t>(self->filled);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the kit (game/ui/member_test_kit.h): the vector at kThis, its old
 // block of up to 6 elements whose strings point at NUL-terminated texts in
@@ -372,5 +373,6 @@ S3RE_TEST(RunningSessionVector_ComparisonDetectsWrongImplementation) {
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe2, &RunningSessionVector_BareResize, 3000, &WrongCopy) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

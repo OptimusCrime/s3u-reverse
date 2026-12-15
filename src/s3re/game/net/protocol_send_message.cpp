@@ -218,6 +218,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(void* self, void* /*ed
 S3RE_HOOK(0x00606ff0, Lobby_CLobbyProtocol_SendMessage, SendMessageFn, Original_Lobby_CLobbyProtocol_SendMessage,
           Lobby_CLobbyProtocol_SendMessage);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h heap): a CLobbyProtocol at scene 0x100 (random
 // statistics), its player index (the real WCValOrderedVector<CPlayerIndex>
@@ -328,5 +329,6 @@ S3RE_TEST(LobbySendMessage_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongSendMessage, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

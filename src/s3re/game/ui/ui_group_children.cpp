@@ -77,9 +77,9 @@ std::uint32_t __fastcall WCIsvList_Insert(void* self, void*, std::uint32_t node)
 namespace {
 
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize (ours)
-constexpr std::uintptr_t kPtrListNewLink = 0x00463b50;   // WCPtrListBase::base_new_link (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kPtrListNewLink = S3RE_CODE(0x00463b50, WCPtrListBase_NewLink);   // WCPtrListBase::base_new_link (ours)
 constexpr std::uintptr_t kIsvListInsert = 0x0060b430;    // WCIsvList::insert (ours)
-constexpr std::uintptr_t kBoolListNewLink = 0x004298d0;  // WCValSList<bool>::NewLink (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kBoolListNewLink = S3RE_CODE(0x004298d0, WCValSList_bool_NewLink);  // WCValSList<bool>::NewLink (ours)
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;      // __RTDynamicCast (CRT)
 
 constexpr std::uint32_t kVectorFindSlot = 0x0c;  // the children vector's slot 3: find(&value, occurrence, &index)
@@ -258,6 +258,7 @@ S3RE_HOOK(0x00417920, CScreenGroup_PushModal, ChildFn, Original_CScreenGroup_Pus
 S3RE_HOOK(0x00416140, CScreenElement_PostCommand, PostCommandFn, Original_CScreenElement_PostCommand,
           CScreenElement_PostCommand);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h). The group at kThis (fake vtable),
 // its element part behind the vbptr, the children vector with the fake
@@ -456,5 +457,6 @@ S3RE_TEST(UiGroupChildren_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

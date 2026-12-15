@@ -334,6 +334,7 @@ using NetThreadOnStartFn = void(__fastcall*)(std::uintptr_t self, void* edx);
 S3RE_HOOK(0x0046a710, CNetThread_OnStart, NetThreadOnStartFn, Original_CNetThread_OnStart,
           CNetThread_OnStart);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (b3-part3; run and passed 2026-12-09, t6): the thread at kThis in a random
 // buffer (game/ui/member_test_kit.h). Every callee is a recording stub
@@ -496,5 +497,6 @@ S3RE_TEST(NetThreadOnStart_ComparisonDetectsWrongImplementation) {
     CompareOnStart(probe, &WrongOnStart, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

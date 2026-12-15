@@ -63,8 +63,8 @@ struct Layout {
     std::int32_t line;
 };
 
-constexpr Layout kUpdateGroup{0x005ea450, 0x005ea580, 0x005ea720, 0x005eac10, 0x47, 1603};
-constexpr Layout kMessage33{0x005eb1c0, 0x005eb2f0, 0x005eb490, 0x005eb9c0, 0x4f, 1709};
+S3RE_CODE_CONSTANT Layout kUpdateGroup{S3RE_CODE(0x005ea450, Lobby_CLMUpdateGroup_GetText1), S3RE_CODE(0x005ea580, Lobby_CLMUpdateGroup_GetText2), S3RE_CODE(0x005ea720, Lobby_CLMUpdateGroup_GetText3), S3RE_CODE(0x005eac10, Lobby_CLMUpdateGroup_GetCount), 0x47, 1603};
+S3RE_CODE_CONSTANT Layout kMessage33{S3RE_CODE(0x005eb1c0, Lobby_CLMMessage33_GetText1), S3RE_CODE(0x005eb2f0, Lobby_CLMMessage33_GetText2), S3RE_CODE(0x005eb490, Lobby_CLMMessage33_GetText3), S3RE_CODE(0x005eb9c0, Lobby_CLMMessage33_GetCount), 0x4f, 1709};
 
 constexpr std::uintptr_t kGetSize = 0x006021b0;         // CLMGeneric::GetSize
 constexpr std::uintptr_t kGetData = 0x00602580;         // CLMGeneric::GetData
@@ -165,6 +165,7 @@ S3RE_HOOK(0x005eae00, Lobby_CLMUpdateGroup_GetUserDescriptionData, GetterFn,
 S3RE_HOOK(0x005ebbb0, Lobby_CLMMessage33_GetUserDescriptionData, GetterFn,
           Original_Lobby_CLMMessage33_GetUserDescriptionData, Lobby_CLMMessage33_GetUserDescriptionData);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the message at scene 0x100; the three text getters
 // are stubs that fill their result with a string of random length whose
@@ -263,5 +264,6 @@ S3RE_TEST(LobbyUserDescriptionData_ComparisonDetectsWrongImplementation) {
     CompareBoth(probe, &WrongGet, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

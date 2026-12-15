@@ -68,8 +68,8 @@ namespace s3re::game {
 namespace {
 
 // Addresses of the shadow spans (stored into g_shadowSpan.span).
-constexpr std::uint32_t kShadowSpanDither = 0x005fd080;
-constexpr std::uint32_t kShadowSpanHalve = 0x005fd0c0;
+S3RE_CODE_CONSTANT std::uint32_t kShadowSpanDither = S3RE_CODE(0x005fd080, ShadowSpan_Dither);
+S3RE_CODE_CONSTANT std::uint32_t kShadowSpanHalve = S3RE_CODE(0x005fd0c0, ShadowSpan_Halve);
 constexpr std::uintptr_t kSetShadowSpan = 0x005fcd30;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::int32_t kInvalidShadowMethodLine = 2847;
@@ -497,6 +497,7 @@ void __fastcall CGraphicsData_SetShadowMethod(void* /*self*/, void* /*edx*/, std
                                                       g_shadeMasks->shadow[0], g_shadeMasks->shadow[1], method);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -821,5 +822,6 @@ S3RE_TEST(ShadowSpans_ComparisonDetectsWrongImplementation) {
                            800);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -192,6 +192,7 @@ using OnOptionButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* e
 S3RE_HOOK(0x00475640, MainMenu_OnOptionButton, OnOptionButtonFn, Original_MainMenu_OnOptionButton,
           MainMenu_OnOptionButton);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the menu in the scene; recording stubs for
 // IsChecked / GetMemberByte189 (random), SetByte189, TextAddress (a random
@@ -301,5 +302,6 @@ S3RE_TEST(MainMenuOption_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnOptionButton, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

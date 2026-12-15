@@ -281,6 +281,7 @@ std::uint32_t __fastcall CConsoleThread_Main(void* part, void*) {
 using MainFn = std::uint32_t(__fastcall*)(void* part, void* edx);
 S3RE_HOOK(0x00404860, CConsoleThread_Main, MainFn, Original_CConsoleThread_Main, CConsoleThread_Main);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: every callee is a recording fake (ScopedJump; PostQuitMessage
 // through its import slot); answers come from the case's seed and the
@@ -478,5 +479,6 @@ S3RE_TEST(ConsoleMainLoop_ComparisonDetectsWrongImplementation) {
     MainCompare(probe, &WrongMain, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

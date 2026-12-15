@@ -546,6 +546,7 @@ std::uint32_t __fastcall AI_SendMoveGroup(AiCommandSender* self, void* /*edx*/, 
     return SendFromSender(self);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -870,5 +871,6 @@ S3RE_TEST(AiCommandSenders_ComparisonDetectsWrongImplementation) {
     probe([](Senders& f) { f.moveGroup = &WrongMoveGroup; });
     probe([](Senders& f) { f.setWorkArea = &WrongSetWorkArea; });
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

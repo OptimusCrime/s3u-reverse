@@ -81,6 +81,7 @@ void __fastcall CGameData_NextSearchGeneration(CGameData* world, void* /*edx*/) 
 S3RE_HOOK(0x004ff3f0, CGameData_NextSearchGeneration, NextSearchGenerationFn,
           Original_CGameData_NextSearchGeneration, CGameData_NextSearchGeneration);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -194,5 +195,6 @@ S3RE_TEST(CGameData_NextSearchGeneration_ComparisonDetectsWrongImplementation) {
     CompareNextSearchGeneration(probe, &WrongNextSearchGeneration, 100, 8, 0);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

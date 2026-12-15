@@ -215,6 +215,7 @@ std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(void* self, voi
     return static_cast<std::uint32_t>(vector->count10);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -451,5 +452,6 @@ S3RE_TEST(LobbyProtocolLists_ComparisonDetectsWrongImplementation) {
     CompareProtocolLists(probe, wrong, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -72,7 +72,7 @@ namespace {
 
 constexpr std::uintptr_t kResetEvaLandGlobals = 0x00553e00;    // AI::CEvaLand::ResetGlobals (cdecl)
 constexpr std::uintptr_t kCountPlayersTakingPart = 0x00572370;  // AI::CountPlayersTakingPart (cdecl)
-constexpr std::uintptr_t kWriteChunkData = 0x004a66d0;          // Dirk::CMapFile::WriteChunkData (thiscall)
+S3RE_CODE_CONSTANT std::uintptr_t kWriteChunkData = S3RE_CODE(0x004a66d0, CMapFile_WriteChunkData);          // Dirk::CMapFile::WriteChunkData (thiscall)
 constexpr std::uintptr_t kGetChunk = 0x004a60f0;                // Dirk::CMapFile::GetChunk (thiscall)
 constexpr std::uintptr_t kReleaseChunk = 0x004a6310;            // Dirk::CMapFile::ReleaseChunk (thiscall)
 constexpr std::uintptr_t kArmyReset = 0x00591e00;               // AI::Army::Reset (thiscall)
@@ -216,6 +216,7 @@ std::uint32_t __stdcall AI_SaveGlobals(void* file) {
     return S3RE_CALL(kSaveState, AI_SaveState)(file, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -445,5 +446,6 @@ S3RE_TEST(AiState_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

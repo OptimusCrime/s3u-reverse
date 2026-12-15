@@ -265,6 +265,7 @@ void* __fastcall CConsoleThread_ConstructBody(void* self, void*, std::uint32_t i
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (b3-part4; run and passed 2026-12-09, t6). A static arena holds the object
 // (the real vbtables give the part offsets); the CThread, CMessageQueue,
@@ -377,5 +378,6 @@ S3RE_TEST(ConsoleThreadConstruct_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongConstruct, 50);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

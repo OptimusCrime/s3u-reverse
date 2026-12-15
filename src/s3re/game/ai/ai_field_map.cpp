@@ -573,6 +573,7 @@ void __fastcall AI_FieldMap_Destruct(SiteTree* self, void* /*edx*/) {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -836,5 +837,6 @@ S3RE_TEST(AiFieldMap_ComparisonDetectsWrongImplementation) {
     CompareFieldMaps(probe, wrong, 40);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -181,6 +181,7 @@ void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t 
 S3RE_HOOK_ALWAYS(0x004feb40, CGameData_SeedRandom, CGameDataSeedRandomFn,
           Original_CGameData_SeedRandom, CGameData_SeedRandom);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -322,5 +323,6 @@ S3RE_TEST(CGameData_SeedRandom_ComparisonDetectsWrongImplementation) {
     CompareSeedRandom(probe, &WrongSeedRandom, 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

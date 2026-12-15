@@ -726,6 +726,7 @@ SiteTreeNode** __fastcall AI_SiteTree_iterator_PostDecrement(SiteTreeNode** self
     return out;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1089,5 +1090,6 @@ S3RE_TEST(AiSiteTree_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

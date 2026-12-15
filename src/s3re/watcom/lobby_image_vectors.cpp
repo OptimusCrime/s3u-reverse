@@ -250,6 +250,7 @@ std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* /*edx
     return 1;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -547,5 +548,6 @@ S3RE_TEST(LobbyImageVectorInsert_ComparisonDetectsWrongImplementation) {
     CompareInsert(probe, &WrongInsert, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

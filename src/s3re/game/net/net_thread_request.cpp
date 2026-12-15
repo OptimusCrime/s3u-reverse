@@ -192,6 +192,7 @@ std::uint32_t __fastcall CNetThread_OnNetRequest(NetThread* self, void*, const s
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the thread at kThis in a random
 // buffer; 0..6 pending packets (data sharing the message's bytes now and
@@ -318,5 +319,6 @@ S3RE_TEST(NetThreadRequest_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongRequest, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

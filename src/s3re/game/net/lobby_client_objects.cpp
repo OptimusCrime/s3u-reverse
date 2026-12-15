@@ -309,6 +309,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_NewSession(void* self, void* /
         Pointer(client->session), nullptr, Word(client->vector08));
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -576,5 +577,6 @@ S3RE_TEST(LobbyClientObjects_ComparisonDetectsWrongImplementation) {
 }
 
 #undef S3RE_OP
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

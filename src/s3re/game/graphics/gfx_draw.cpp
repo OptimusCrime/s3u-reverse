@@ -90,17 +90,17 @@ constexpr std::uintptr_t kSpriteRleData16 = 0x005f6440;
 constexpr std::uintptr_t kSpriteRleData = 0x005fcda0;
 constexpr std::uintptr_t kGuiRleData = 0x005f64a0;
 constexpr std::uintptr_t kSelectBrightnessSpans = 0x005fb4c0;
-constexpr std::uintptr_t kBlitRle16ClipLeft = 0x005fb4f0;
-constexpr std::uintptr_t kBlitRle16ClipBoth = 0x005fb850;
-constexpr std::uintptr_t kBlitRle16ClipRight = 0x005fbdf0;
-constexpr std::uintptr_t kBlitRle16Shaded = 0x005fc160;
-constexpr std::uintptr_t kBlitRle16FullBright = 0x005fc350;
-constexpr std::uintptr_t kBlitColorUnclipped = 0x005fc860;
-constexpr std::uintptr_t kBlitColorClipRight = 0x005fc9a0;
-constexpr std::uintptr_t kBlitColorClipLeft = 0x005fcb30;
-constexpr std::uintptr_t kBlitShadowUnclipped = 0x005fd120;
-constexpr std::uintptr_t kBlitShadowClipRight = 0x005fd310;
-constexpr std::uintptr_t kBlitShadowClipLeft = 0x005fd570;
+S3RE_CODE_CONSTANT std::uintptr_t kBlitRle16ClipLeft = S3RE_CODE(0x005fb4f0, BlitRle16_ClipLeft);
+S3RE_CODE_CONSTANT std::uintptr_t kBlitRle16ClipBoth = S3RE_CODE(0x005fb850, BlitRle16_ClipBoth);
+S3RE_CODE_CONSTANT std::uintptr_t kBlitRle16ClipRight = S3RE_CODE(0x005fbdf0, BlitRle16_ClipRight);
+S3RE_CODE_CONSTANT std::uintptr_t kBlitRle16Shaded = S3RE_CODE(0x005fc160, BlitRle16_Shaded);
+S3RE_CODE_CONSTANT std::uintptr_t kBlitRle16FullBright = S3RE_CODE(0x005fc350, BlitRle16_FullBright);
+S3RE_CODE_CONSTANT std::uintptr_t kBlitColorUnclipped = S3RE_CODE(0x005fc860, BlitColorIndexed_Unclipped);
+S3RE_CODE_CONSTANT std::uintptr_t kBlitColorClipRight = S3RE_CODE(0x005fc9a0, BlitColorIndexed_ClipRight);
+S3RE_CODE_CONSTANT std::uintptr_t kBlitColorClipLeft = S3RE_CODE(0x005fcb30, BlitColorIndexed_ClipLeft);
+S3RE_CODE_CONSTANT std::uintptr_t kBlitShadowUnclipped = S3RE_CODE(0x005fd120, BlitShadow_Unclipped);
+S3RE_CODE_CONSTANT std::uintptr_t kBlitShadowClipRight = S3RE_CODE(0x005fd310, BlitShadow_ClipRight);
+S3RE_CODE_CONSTANT std::uintptr_t kBlitShadowClipLeft = S3RE_CODE(0x005fd570, BlitShadow_ClipLeft);
 constexpr std::uintptr_t kColorIndexedVerticalClip = 0x005fc7d0;
 constexpr std::uintptr_t kColorIndexedSkipRows = 0x005fc810;
 constexpr std::uintptr_t kShadowVerticalClip = 0x005fcff0;
@@ -592,6 +592,7 @@ void __fastcall BlitShadow_ClipLeft(std::int32_t hidden, std::uint32_t rle, Surf
     BlitShadow(hidden, rle, desc, pos, size, clip, origin, Clip::Left);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -928,5 +929,6 @@ S3RE_TEST(GfxDraw_ComparisonDetectsWrongImplementation) {
     CompareDraws(probe, wrong, 7);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

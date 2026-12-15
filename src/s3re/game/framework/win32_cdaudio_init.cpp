@@ -76,7 +76,7 @@ struct CCDAudioInit {
 #pragma pack(pop)
 static_assert(offsetof(CCDAudioInit, notifyWindow) == 0x10);
 
-constexpr std::uintptr_t kCreateCallbackWindow = 0x006157c0;  // CCDAudio::CreateCallbackWindow (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kCreateCallbackWindow = S3RE_CODE(0x006157c0, Win32_CCDAudio_CreateCallbackWindow);  // CCDAudio::CreateCallbackWindow (ours)
 constexpr std::uintptr_t kOpen = 0x00615740;                  // CCDAudio::Open (ours)
 constexpr std::uintptr_t kSetTimeFormatTMSF = 0x00615e60;     // CCDAudio::SetTimeFormatTMSF (ours)
 constexpr std::uintptr_t kClose = 0x00615e20;                 // CCDAudio::Close (ours)
@@ -193,6 +193,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instanc
 
 S3RE_HOOK(0x00615520, Win32_CCDAudio_Init, CDInitFn, Original_Win32_CCDAudio_Init, Win32_CCDAudio_Init);
 
+#if S3RE_WITH_TESTS
 // --- tests ---------------------------------------------------------------------
 
 namespace {
@@ -321,5 +322,6 @@ S3RE_TEST(CDAudioInit_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongInit, 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

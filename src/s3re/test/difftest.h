@@ -117,12 +117,20 @@ std::string CheckGameHeap();
 
 }  // namespace s3re::test
 
+// The direct build (S3RE_DIRECT_CALLS, only run by the standalone host) has
+// no original code to compare with: its tests are compiled but not
+// registered, so the compiler and linker drop them and their helpers.
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+#define S3RE_TEST(name) \
+    [[maybe_unused]] static void s3re_test_##name([[maybe_unused]] ::s3re::test::Context& ctx)
+#else
 #define S3RE_TEST(name)                                                            \
     static void s3re_test_##name(::s3re::test::Context& ctx);                       \
     static ::s3re::test::TestRegistrar s3re_test_registrar_##name{#name,             \
                                                                   &s3re_test_##name, \
                                                                   __FILE__};         \
     static void s3re_test_##name([[maybe_unused]] ::s3re::test::Context& ctx)
+#endif
 
 #define S3RE_EXPECT(condition) ctx.Expect((condition), #condition, __FILE__, __LINE__)
 

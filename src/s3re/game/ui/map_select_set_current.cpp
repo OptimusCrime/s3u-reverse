@@ -239,6 +239,7 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, voi
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog and the two argument strings in the
 // scene (the directory one of the five names, a near miss or random:
@@ -406,5 +407,6 @@ S3RE_TEST(MapSelectSetCurrentMap_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongSetCurrentMap, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

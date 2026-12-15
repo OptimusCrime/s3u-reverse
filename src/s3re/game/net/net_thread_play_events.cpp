@@ -53,12 +53,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kMinActivePlayerStep = 0x0046dc60;  // CNetThread::MinActivePlayerStep
-constexpr std::uintptr_t kReadEvent = 0x0049de10;            // CEventFile::ReadEvent -> packet or null
-constexpr std::uintptr_t kPendingPacket = 0x0049d820;        // NetPendingPacket(packet, now, active flags)
-constexpr std::uintptr_t kOnNetAnnounce = 0x0046cbd0;        // CNetThread::OnNetAnnounce(packet)
-constexpr std::uintptr_t kErrorHook = 0x0059f200;            // the Watcom containers' (empty) error hook
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;      // watcom::PtrVector::resize
+S3RE_CODE_CONSTANT std::uintptr_t kMinActivePlayerStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);  // CNetThread::MinActivePlayerStep
+S3RE_CODE_CONSTANT std::uintptr_t kReadEvent = S3RE_CODE(0x0049de10, CEventFile_ReadEvent);            // CEventFile::ReadEvent -> packet or null
+S3RE_CODE_CONSTANT std::uintptr_t kPendingPacket = S3RE_CODE(0x0049d820, NetPendingPacket_Construct);        // NetPendingPacket(packet, now, active flags)
+S3RE_CODE_CONSTANT std::uintptr_t kOnNetAnnounce = S3RE_CODE(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce);        // CNetThread::OnNetAnnounce(packet)
+S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);            // the Watcom containers' (empty) error hook
+S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);      // watcom::PtrVector::resize
 constexpr std::uint32_t kPendingPacketBytes = 0x30;
 constexpr std::uint32_t kLookAheadSteps = 300;
 constexpr std::uint32_t kExecuteStepAt = 6;  // the packet's ExecuteStep (unaligned)
@@ -214,6 +214,7 @@ void __fastcall CNetThread_PlayEventsFromFile(std::uint32_t self, void*) {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -382,5 +383,6 @@ S3RE_TEST(NetPlayEvents_ComparisonDetectsWrongImplementation) {
     ComparePlay(probe, &WrongPlay, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

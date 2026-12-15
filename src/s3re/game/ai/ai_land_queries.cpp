@@ -182,6 +182,7 @@ std::uint32_t __fastcall AI_NextSparseMapOffset(std::int32_t* index, void* /*edx
     return static_cast<std::uint32_t>(*index);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -384,5 +385,6 @@ S3RE_TEST(AiLandQueries_ComparisonDetectsWrongImplementation) {
     probe([](LandQueries& f) { f.amountOfKind = &WrongAmountOfKind; });
     probe([](LandQueries& f) { f.sparse = &WrongSparse; });
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

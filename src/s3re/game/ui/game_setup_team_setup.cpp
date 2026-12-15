@@ -162,6 +162,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(std::uintptr_t sel
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
 // scene; the three callees recording stubs (one case in four throws);
@@ -229,5 +230,6 @@ S3RE_TEST(GameSetupTeamSetup_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongTeamSetup, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

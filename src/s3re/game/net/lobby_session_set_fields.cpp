@@ -152,6 +152,7 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void* /*edx*/, std::uint32
 S3RE_HOOK(0x005dbf80, Lobby_SetSessionFields, SetSessionFieldsFn, Original_Lobby_SetSessionFields,
           Lobby_SetSessionFields);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the record at scene 0x100 (random, its two strings
 // random: null, unshared, shared or frozen buffers), the argument strings at
@@ -226,5 +227,6 @@ S3RE_TEST(LobbySetSessionFields_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongSet, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

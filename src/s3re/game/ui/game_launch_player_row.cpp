@@ -136,6 +136,7 @@ using PlayerIdForRowFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* ed
 S3RE_HOOK(0x004916d0, GameLaunchDialog_PlayerIdForRow, PlayerIdForRowFn, Original_GameLaunchDialog_PlayerIdForRow,
           GameLaunchDialog_PlayerIdForRow);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: every callee a recording stub working on fake data (a scenario of
 // 0..5 teams with 0..6 player ids each, static blocks, so both runs see the
@@ -325,5 +326,6 @@ S3RE_TEST(GameLaunchPlayerRow_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongPlayerIdForRow, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

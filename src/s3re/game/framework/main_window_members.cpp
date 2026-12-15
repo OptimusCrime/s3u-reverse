@@ -218,6 +218,7 @@ S3RE_HOOK(0x0045ade0, CSiedlerMainWindow_Create, CreateFn, Original_CSiedlerMain
 S3RE_HOOK(0x0045aeb0, CSiedlerMainWindow_GetWindowClass, WindowClassFn, Original_CSiedlerMainWindow_GetWindowClass,
           CSiedlerMainWindow_GetWindowClass);
 
+#if S3RE_WITH_TESTS
 // ---- tests
 //
 // The member test kit (game/ui/member_test_kit.h): the window at kThis in
@@ -425,5 +426,6 @@ S3RE_TEST(MainWindowMembers_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

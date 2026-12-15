@@ -141,6 +141,7 @@ std::uint32_t __fastcall CNetSession_BecomeHost(std::uintptr_t self, void*, std:
     return S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&ids, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the session at kThis in a random
 // buffer; the ids fetched (a block of 0..10 ids in the buffer, some equal
@@ -246,5 +247,6 @@ S3RE_TEST(NetSessionBecomeHost_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongBecomeHost, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

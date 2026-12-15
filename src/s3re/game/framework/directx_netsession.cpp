@@ -428,6 +428,7 @@ S3RE_HOOK(0x005bb3a0, DirectX_CRunningSession_Less, SessionCompareFn, Original_D
 S3RE_HOOK(0x005bb800, DirectX_CGameNetSession_IsLobbyConnected, FlagFn,
           Original_DirectX_CGameNetSession_IsLobbyConnected, DirectX_CGameNetSession_IsLobbyConnected);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: each case runs one member through the original and ours on the
 // same scene (test/scene.h: a deterministic fake heap; strings and data in
@@ -688,5 +689,6 @@ S3RE_TEST(DirectXConnectionShortcut_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, true, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

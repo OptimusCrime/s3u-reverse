@@ -523,6 +523,7 @@ void __fastcall CLogicThread_Step_Impl(CLogicThread* self, void* /*edx*/) {
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: one world-sized buffer per side (zeroed once; the fields Step
 // reads are randomized per case, the thread lies behind the world), every
@@ -947,5 +948,6 @@ S3RE_TEST(CLogicThread_Step_ComparisonDetectsWrongImplementation) {
     CompareStep(probe, &WrongStep, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

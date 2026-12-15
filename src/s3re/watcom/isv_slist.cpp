@@ -163,7 +163,7 @@ S3RE_HOOK(0x0060b560, WCIsvSListBase_ClearAndDestroy, ClearFn, Original_WCIsvSLi
 // "destroy link") and empties it; used by the list destructors.
 std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*edx*/) {
     using Next = SLink*(__fastcall*)(IsvSList* self, void* edx, SLink* link, std::uint32_t reset);
-    const auto next = reinterpret_cast<Next>(0x0060b400);
+    const auto next = reinterpret_cast<Next>(S3RE_CODE(0x0060b400, WCIsvSListBase_Next));
     SLink* link = next(self, nullptr, nullptr, 1);
     while (link != nullptr) {
         SLink* const following = next(self, nullptr, link, 0);
@@ -233,6 +233,7 @@ SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/, const std
     return link;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -455,5 +456,6 @@ S3RE_TEST(WatcomIsvSList_ComparisonDetectsWrongImplementation) {
     Compare(probe, wrong, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

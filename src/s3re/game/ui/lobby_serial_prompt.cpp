@@ -305,6 +305,7 @@ using ForgetLoginFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx,
 S3RE_HOOK(0x00439540, Lobby_AskSerial, AskSerialFn, Original_Lobby_AskSerial, Lobby_AskSerial);
 S3RE_HOOK(0x004399d0, Lobby_ForgetLogin, ForgetLoginFn, Original_Lobby_ForgetLogin, Lobby_ForgetLogin);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the owner in the scene (vbptr to a vbtable in the
 // scene), the GameConfig members recording stubs (SerialNumber hands out an
@@ -550,5 +551,6 @@ S3RE_TEST(LobbySerialPrompt_ComparisonDetectsWrongImplementation) {
     CompareForget(forget, &WrongForgetLogin, 100);
     S3RE_EXPECT(forget.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

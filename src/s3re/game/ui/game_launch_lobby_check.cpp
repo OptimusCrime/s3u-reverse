@@ -312,6 +312,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CheckLobbyConnection(std::uintptr_t s
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog, the shared data, the lobby and the
 // text in the scene; every non-string callee a recording stub (results
@@ -496,5 +497,6 @@ S3RE_TEST(CheckLobbyConnection_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongCheck, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

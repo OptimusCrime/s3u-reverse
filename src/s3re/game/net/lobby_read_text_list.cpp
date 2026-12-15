@@ -180,6 +180,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(void* self, void* /*edx*/, 
 S3RE_HOOK(0x00602e40, Lobby_CLMGeneric_ReadTextList, ReadTextListFn, Original_Lobby_CLMGeneric_ReadTextList,
           Lobby_CLMGeneric_ReadTextList);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h heap): a CLMGeneric message at scene 0x100 whose block
 // (+4: CMemoryBlock) holds a buffer at 0x400: the header, 0..5 skipped
@@ -265,5 +266,6 @@ S3RE_TEST(LobbyReadTextList_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongReadTextList, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

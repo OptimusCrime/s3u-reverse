@@ -639,6 +639,7 @@ finish:
     return count;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random formats (literals with white space, every conversion with
 // '*', widths including 0, the sizes h l w L I64 F N, sets with ranges, '^'
@@ -887,5 +888,6 @@ S3RE_TEST(CrtInput_ComparisonDetectsWrongImplementation) {
     CompareInput(probe, wrong, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

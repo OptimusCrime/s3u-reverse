@@ -500,6 +500,7 @@ void __cdecl png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int
     info->valid |= kPngInfoPcal;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -951,5 +952,6 @@ S3RE_TEST(PngChunkHandlers2_ComparisonDetectsWrongImplementation) {
     CompareHandlers(probe, wrong, 12000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

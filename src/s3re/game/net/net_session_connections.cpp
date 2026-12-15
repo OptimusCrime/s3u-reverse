@@ -287,6 +287,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(std::uint32_t self, void
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the scene kit (test/scene.h). The session at kSession, its
 // connection list (what GetConnections returns) at kList with up to 8
@@ -475,5 +476,6 @@ S3RE_TEST(NetSessionConnections_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongKeepsSerial, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

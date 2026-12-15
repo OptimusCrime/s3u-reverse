@@ -60,7 +60,7 @@ using AtoiFn = int(__cdecl*)(const char* text);
 constexpr std::uintptr_t kIndexConst = 0x00414370;   // std::string::operator[] const (verified)
 constexpr std::uintptr_t kCompareText = 0x0040a0e0;  // std::string::compare(const char*) (verified)
 constexpr std::uintptr_t kCompareChars = 0x0040a140; // std::string::compare(pos, n0, s, count) (verified)
-constexpr std::uintptr_t kCheckDigit = 0x00411fd0;   // GameConfig::SerialCheckDigit (verified)
+S3RE_CODE_CONSTANT std::uintptr_t kCheckDigit = S3RE_CODE(0x00411fd0, GameConfig_SerialCheckDigit);   // GameConfig::SerialCheckDigit (verified)
 constexpr std::uintptr_t kAtoi = 0x0061f39d;         // the CRT's atoi
 
 char SerialChar(const msvc6::String* serial, std::uint32_t pos) {

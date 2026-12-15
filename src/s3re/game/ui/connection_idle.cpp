@@ -138,8 +138,8 @@ using namespace ui::dialog;
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // std::string::_Tidy(true)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
 constexpr std::uintptr_t kStringFromText = 0x00407a50;  // string(const char*, const allocator&)
 constexpr std::uintptr_t kStringFromCstr = 0x00401a10;  // string(const char*, n)
 constexpr std::uintptr_t kConcatCstrLeft = 0x00408e50;  // operator+(const char*, const string&) (fastcall)
@@ -149,7 +149,7 @@ constexpr std::uintptr_t kAppendSubstr = 0x0042f920;    // std::string::append(x
 constexpr std::uintptr_t kItoa = 0x00621380;            // _itoa
 constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);     // Win32::CLock::~CLock
 constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;    // Win32::ThrowWin32Error
 constexpr std::uintptr_t kGetItems = 0x0041f240;        // CListBox::GetItems
@@ -235,10 +235,10 @@ struct FrameUnwind {
     Slot slot;
     std::uintptr_t destroy;
 };
-constexpr std::uintptr_t D = kStringDestroy;
-constexpr std::uintptr_t T = kStringTidyFree;
-constexpr std::uintptr_t L = kLockDestroy;
-constexpr FrameUnwind kUnwind[] = {
+S3RE_CODE_CONSTANT std::uintptr_t D = kStringDestroy;
+S3RE_CODE_CONSTANT std::uintptr_t T = kStringTidyFree;
+S3RE_CODE_CONSTANT std::uintptr_t L = kLockDestroy;
+S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
     {-1, kMessage, D}, {0, kLine, D}, {1, kErr, D}, {2, kCat, D}, {2, kCat, T},          // 0..4
     {1, kErr, T}, {1, kLockA, L}, {6, kCat, D}, {6, kCat, T}, {1, kLockB, L},           // 5..9
     {9, kT78, D}, {9, kT78, T}, {9, kCat, T}, {12, kT68, T}, {13, kTF8, T},             // 10..14
@@ -617,6 +617,7 @@ std::uint32_t __fastcall CConnectionDialog_OnIdle(std::uintptr_t self, void*, st
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog, the shared
 // data, the shortcut, session and player vectors in the scene; the list,
@@ -836,5 +837,6 @@ S3RE_TEST(ConnectionOnIdle_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongOnIdle, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

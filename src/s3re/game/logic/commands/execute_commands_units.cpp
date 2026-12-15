@@ -22,6 +22,7 @@
 // on land, lies in water terrain 5). The offset index runs on over the whole
 // group. A target tile in water (terrain class 0) makes walk_state 1.
 
+#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/debug_log.h"
@@ -49,7 +50,7 @@ using layout::Tile;
 using Type = SettlerType;
 using Job = SettlerJob;
 
-constexpr std::uintptr_t kSetSettlerTarget = 0x00503610;
+S3RE_CODE_CONSTANT std::uintptr_t kSetSettlerTarget = S3RE_CODE(0x00503610, CGameData_SetSettlerTarget);
 
 // Modes of the four ids, and the two the attack search turns mode 0 into.
 enum class MoveMode : std::uint32_t {
@@ -521,6 +522,7 @@ void MoveUnits(Run& run) {
 
 }  // namespace s3re::game::commands
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: MoveUnits through the whole ExecuteCommands (execute_commands_test.h).
 // ---------------------------------------------------------------------------
@@ -711,3 +713,4 @@ S3RE_TEST(CLogicThread_ExecuteCommands_MoveUnits_ComparisonDetectsWrongImplement
 }
 
 }  // namespace s3re::game::commands
+#endif  // S3RE_WITH_TESTS

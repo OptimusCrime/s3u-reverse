@@ -224,6 +224,7 @@ std::uintptr_t __fastcall CCreditsDialog_Construct(std::uintptr_t self, void*, s
     return self;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): every callee a recording stub; the
 // element's vbtable either the class's own (most derived) or one in the
@@ -364,5 +365,6 @@ S3RE_TEST(CreditsDialog_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

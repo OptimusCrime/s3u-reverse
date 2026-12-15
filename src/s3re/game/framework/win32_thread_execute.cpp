@@ -102,7 +102,7 @@ static_assert(offsetof(ThreadExecuteFrame, ehState) == 0x24 - 0x04);
 namespace {
 
 constexpr std::uintptr_t kAtExit = 0x0061e812;              // atexit (cdecl)
-constexpr std::uintptr_t kDestroyCaughtStatic = 0x0060e480;  // the atexit stub: ~CStructuredException(0x7e8e30)
+S3RE_CODE_CONSTANT std::uintptr_t kDestroyCaughtStatic = S3RE_CODE(0x0060e480, StaticDtor_7e8e30);  // the atexit stub: ~CStructuredException(0x7e8e30)
 constexpr std::uintptr_t kUnwindCaughtStatic = 0x006527a0;  // unwind action: ~CObject(0x7e8e30) (code; raw-ok)
 
 // Win32::CThread's virtual slots.
@@ -328,13 +328,15 @@ __declspec(naked) std::uint32_t __fastcall Win32_CThread_Execute(void* /*self*/,
     }
 }
 
+// __CxxFrameHandler (MSVC 6.0 runtime; EAX = the function's tables).
+static S3RE_CODE_CONSTANT std::uintptr_t kCxxFrameHandler = S3RE_CODE(0x0061ec26, HostCxxFrameHandler);
+
 // Purpose: The frame's exception handler: the game's C++ runtime with the
 // frame's tables (the compiler's stub, as 0x6527aa).
 extern "C" __declspec(naked) void Win32_CThread_Execute_FrameHandler() {
     __asm {
         mov eax, offset g_threadExecuteFuncInfo
-        push 0x0061ec26                          // __CxxFrameHandler (MSVC 6.0 runtime)
-        ret
+        jmp dword ptr [kCxxFrameHandler]
     }
 }
 

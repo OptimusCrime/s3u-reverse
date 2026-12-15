@@ -68,6 +68,7 @@ std::uint32_t __fastcall AI_IsForceProduction(std::uint32_t player, std::uint32_
     return node->force_production;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -172,5 +173,6 @@ S3RE_TEST(AiPlayerNodes_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

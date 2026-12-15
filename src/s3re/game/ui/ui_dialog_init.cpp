@@ -322,6 +322,7 @@ using InitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t s
 S3RE_HOOK(0x00416190, Dialog_Init, InitFn, Original_Dialog_Init, Dialog_Init);
 
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the original and ours from the same starting state of the dialog
 // globals (0x7a8020..0x7a8243, saved and restored around the test; the font
@@ -535,5 +536,6 @@ S3RE_TEST(UiDialogInit_ComparisonDetectsWrongImplementation) {
         ctx.Fail(__FILE__, __LINE__, "  wrong Dialog::Init not caught");
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

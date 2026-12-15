@@ -127,18 +127,18 @@ using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uintptr_t kGroupConstruct = 0x005da750;    // LobbyClient::CGroup::CGroup
-constexpr std::uintptr_t kGroupDestroy = 0x005dac50;      // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);      // LobbyClient::CGroup::~CGroup
 constexpr std::uintptr_t kGroupAssign = 0x005db590;       // LobbyClient::CGroup::operator=
 constexpr std::uintptr_t kGroupHasField4 = 0x005da3a0;    // Lobby_HasField4_5da3a0
 constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
 constexpr std::uintptr_t kGetLock = 0x004672d0;           // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;       // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);       // Win32::CLock::~CLock
 constexpr std::uintptr_t kGetStateGroup = 0x00452390;     // CLobbyManager::GetStateGroup
 constexpr std::uintptr_t kPlayerIdForRow = 0x004916d0;    // CGameLaunchDialog::PlayerIdForRow
 constexpr std::uintptr_t kPlayerSetup = 0x004351e0;       // GameSettings::PlayerSetup
 constexpr std::uintptr_t kSetupCopy = 0x0049eaf0;         // DirkPlayer copy constructor
-constexpr std::uintptr_t kSetupDestroy = 0x0049ec80;      // Dirk::CPlayer::~CPlayer
+S3RE_CODE_CONSTANT std::uintptr_t kSetupDestroy = S3RE_CODE(0x0049ec80, DirkPlayer_Destruct);      // Dirk::CPlayer::~CPlayer
 constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;     // GameSettings::LocalPlayerId
 constexpr std::uintptr_t kSetupPlayerId = 0x0049f4d0;     // GetMemberDword10 (the setup's player id)
 constexpr std::uintptr_t kSetupType = 0x0049f350;         // GetMemberDword5C (the setup's player type)
@@ -155,8 +155,8 @@ constexpr std::uintptr_t kTextAddress = 0x005faaa0;       // CGraphicsData::Text
 constexpr std::uintptr_t kStringSubstr = 0x004078a0;      // std::string::string_substr
 constexpr std::uintptr_t kStringErase = 0x00407b10;       // std::string::erase
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;    // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;     // std::string::~string
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;    // std::string::_Tidy(true)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);     // std::string::~string
+S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);    // std::string::_Tidy(true)
 
 constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kSharedData = 0xc4;
@@ -223,7 +223,7 @@ void UnwindFrame(Frame& frame, int state, const FrameUnwind (&map)[N]) {
 }
 
 // The common part of the two maps (states 0..18 / 0..23 differ only after 3).
-constexpr FrameUnwind kRemoveUnwind[] = {
+S3RE_CODE_CONSTANT FrameUnwind kRemoveUnwind[] = {
     {-1, kGroup, kGroupDestroy}, {0, kLock, kLockDestroy}, {1, kLocal, kGroupDestroy}, {0, kLocal, kSetupDestroy},
     {3, kText, kStringTidyFree}, {4, kChars, kStringTidyFree}, {5, kCopy, kStringTidyFree},          // 4..6
     {3, kText, kStringDestroy}, {3, kText, kStringTidyFree},                                         // 7, 8
@@ -235,7 +235,7 @@ constexpr FrameUnwind kRemoveUnwind[] = {
     {3, kText, kStringDestroy}, {3, kText, kStringTidyFree},                                         // 22, 23
     {3, kLock, kLockDestroy}, {24, kChars, kStringDestroy}, {24, kChars, kStringTidyFree},           // 24..26
 };
-constexpr FrameUnwind kCloseUnwind[] = {
+S3RE_CODE_CONSTANT FrameUnwind kCloseUnwind[] = {
     {-1, kGroup, kGroupDestroy}, {0, kLock, kLockDestroy}, {1, kLocal, kGroupDestroy}, {0, kLocal, kSetupDestroy},
     {3, kText, kStringTidyFree}, {4, kChars, kStringTidyFree}, {5, kCopy, kStringTidyFree},          // 4..6
     {3, kText, kStringDestroy}, {3, kText, kStringTidyFree},                                         // 7, 8
@@ -504,6 +504,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(std::uintptr_t self, 
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog and the
 // shared data in the scene; every callee a recording stub (the local
@@ -632,5 +633,6 @@ S3RE_TEST(GameLaunchSlotCells_ComparisonDetectsWrongImplementation) {
             "CloseForRemove");
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

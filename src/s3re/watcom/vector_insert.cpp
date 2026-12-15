@@ -261,6 +261,7 @@ S3RE_HOOK(0x00499980, ChunkDescriptionInsertAt, InsertAtFn, Original_ChunkDescri
 S3RE_HOOK(0x005419f0, GamePlayerStatusInsertAt, InsertAtFn, Original_GamePlayerStatusInsertAt,
           GamePlayerStatusInsertAt);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the same random vector twice (own blocks from the game's heap with
 // the same contents; capacity 0..6, filled -1..capacity, length 0..capacity,
@@ -558,5 +559,6 @@ S3RE_TEST(WatcomVectorInsertResize_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

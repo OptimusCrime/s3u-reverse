@@ -308,6 +308,7 @@ std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* /*edx*/) {
     return Lobby_MemoryBlock_Destroy(&Generic(self)->block, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -522,5 +523,6 @@ S3RE_TEST(LobbyMemoryBlock_ComparisonDetectsWrongImplementation) {
     CompareBlocks(probe, wrong, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -264,6 +264,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(std::uintptr_t self, void*
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog and the
 // shared data in the scene; the callees outside the wide strings are
@@ -378,5 +379,6 @@ S3RE_TEST(GameLaunchChatCell_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongChatCell, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

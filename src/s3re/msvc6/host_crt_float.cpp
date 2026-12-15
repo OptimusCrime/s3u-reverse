@@ -1321,10 +1321,10 @@ std::int32_t __cdecl HostCrtCompareStringA(std::uint32_t locale, std::uint32_t f
 
 namespace {
 
-constexpr std::uintptr_t kCfltcvt = 0x0062498c;   // _cfltcvt (verified)
+S3RE_CODE_CONSTANT std::uintptr_t kCfltcvt = S3RE_CODE(0x0062498c, Crt_cfltcvt);   // _cfltcvt (verified)
 constexpr std::uintptr_t kCropZeros = 0x00624636;
-constexpr std::uintptr_t kFassign = 0x0062469c;   // _fassign (verified)
-constexpr std::uintptr_t kForceDecimalPoint = 0x006245dc;
+S3RE_CODE_CONSTANT std::uintptr_t kFassign = S3RE_CODE(0x0062469c, Crt_fassign);   // _fassign (verified)
+S3RE_CODE_CONSTANT std::uintptr_t kForceDecimalPoint = S3RE_CODE(0x006245dc, HostForceDecimalPoint);
 constexpr std::uintptr_t kPositive = 0x00624684;
 
 constexpr std::uint16_t kKeptControlBits = 0x1C3F;   // exception masks, rounding, infinity control
@@ -1374,6 +1374,25 @@ void __cdecl HostFpInit() {
     __asm fnclex
 }
 
+// Purpose: pow with x87 arguments (base in ST(1), exponent in ST(0), result
+// in ST(0)): libpng's gamma tables, which PaintLib never asks for. Today's
+// C runtime computes it, so a last digit may differ from MSVC 6.0's.
+double __cdecl HostPowDoubles(double base, double exponent) {
+    return std::pow(base, exponent);
+}
+
+__declspec(naked) void HostPow() {
+    __asm {
+        sub esp, 16
+        fstp qword ptr [esp+8]
+        fstp qword ptr [esp]
+        call HostPowDoubles
+        add esp, 16
+        ret
+    }
+}
+
+S3RE_HOST_CRT(0x00621da0, pow, HostPow);
 S3RE_HOST_CRT(0x006246da, _cftoe, HostCftoe);
 S3RE_HOST_CRT(0x006247fd, _cftof, HostCftof);
 S3RE_HOST_CRT(0x006248f9, _cftog, HostCftog);
@@ -1386,6 +1405,7 @@ S3RE_HOST_CRT(0x0062d4f2, ___addl, HostAddLong);
 S3RE_HOST_CRT(0x0062e9ce, __crtCompareStringA, HostCrtCompareStringA);
 S3RE_HOST_CRT(0x0061ef6a, _FPinit, HostFpInit);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the originals (intact at their addresses in the injected build)
 // against the host versions.
@@ -1779,5 +1799,6 @@ S3RE_TEST(HostFloat_ComparisonDetectsWrongImplementation) {
     wrong.atodbl = &WrongAtodbl;
     S3RE_EXPECT(!CompareReading(ctx, wrong, 2000, false));
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

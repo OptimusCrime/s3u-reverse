@@ -189,6 +189,7 @@ void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
 
 }  // namespace s3re::game
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a zeroed world with 1..40 buildings near the origin (the lookups
 // AI::BuildingIfUsed, AI::GetBuilding and AI::BuildingArea run on it), the
@@ -359,3 +360,4 @@ S3RE_TEST(AiBuildingFinished_ComparisonDetectsWrongImplementation) {
 }
 
 }  // namespace s3re::game
+#endif  // S3RE_WITH_TESTS

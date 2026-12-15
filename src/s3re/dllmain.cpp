@@ -31,9 +31,8 @@ constexpr DWORD kExpectedTimeDateStamp = 0x38E4B1B0;  // 2000-03-31 14:09:52 UTC
 constexpr DWORD kExpectedSizeOfImage = 0x003ED000;  // raw-ok: PE header value, not a world offset
 
 bool IsExpectedGameBuild() {
-    // S3.EXE's image: the process's own module, or in s3re_host.exe the copy
-    // the host made at the same address.
-    const auto* base = reinterpret_cast<const BYTE*>(0x00400000);
+    // S3.EXE's image: the process's own module, or the host's copy.
+    const auto* base = reinterpret_cast<const BYTE*>(s3re::host::ImageBase());
     MEMORY_BASIC_INFORMATION region{};
     if (VirtualQuery(base, &region, sizeof(region)) == 0 || region.State != MEM_COMMIT) {
         return false;
@@ -48,17 +47,24 @@ bool IsExpectedGameBuild() {
     }
     S3RE_LOG("host image: base=%p timestamp=0x%08lx sizeOfImage=0x%08lx", base,
              nt->FileHeader.TimeDateStamp, nt->OptionalHeader.SizeOfImage);
-    return reinterpret_cast<DWORD>(base) == 0x00400000 &&
-           nt->FileHeader.TimeDateStamp == kExpectedTimeDateStamp &&
+    return nt->FileHeader.TimeDateStamp == kExpectedTimeDateStamp &&
            nt->OptionalHeader.SizeOfImage == kExpectedSizeOfImage;
 }
 
 void Startup(HMODULE self) {
     s3re::log::Open(self);
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    // The direct build has no hooks (game/call.h): it can't run in S3.EXE.
+    if (!s3re::host::Active()) {
+        S3RE_LOG("the direct build only runs in s3re_host.exe (s3re_launcher --host)");
+        s3re::log::Close();
+        ExitProcess(1);
+    }
+#endif
     // The direct build's game variables (game/global_access.h): filled from
     // S3.EXE's .data before anything else reads or writes one.
     if (s3re::host::Active() && s3re::host::CopyOurData()) {
-        S3RE_LOG("host: S3.EXE's .data copied to our own (the direct build's variables)");
+        S3RE_LOG("host: S3.EXE's data copied to our own (the direct build's variables and tables)");
     }
 
     char exePath[MAX_PATH] = {};

@@ -68,17 +68,17 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kGameNetSessionConstruct = 0x005bb410;  // DirectX::CGameNetSession(value) (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kGameNetSessionConstruct = S3RE_CODE(0x005bb410, DirectX_CGameNetSession_Construct);  // DirectX::CGameNetSession(value) (ours)
 constexpr std::uintptr_t kSkipNonTempConstruct = 0x0060b9f0;     // WCSkipNonTempBase(probability, levels, dups)
-constexpr std::uintptr_t kSkipListClear = 0x0060bd80;            // WCSkipNonTempBase::clear (ours)
-constexpr std::uintptr_t kReturnThis = 0x005b6c20;               // ReturnThis (ours)
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;            // Win32::CLock::CLock (ours)
-constexpr std::uintptr_t kLockDestruct = 0x0060da20;             // Win32::CLock::~CLock (ours)
-constexpr std::uintptr_t kSettingsReset = 0x00433810;            // GameSettings::Reset (ours)
-constexpr std::uintptr_t kDPClose = 0x005bb950;                  // DirectX::CGameNetSession::DPClose (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSkipListClear = S3RE_CODE(0x0060bd80, WCSkipNonTempBase_Clear);            // WCSkipNonTempBase::clear (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kReturnThis = S3RE_CODE(0x005b6c20, ReturnThis);               // ReturnThis (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);            // Win32::CLock::CLock (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);             // Win32::CLock::~CLock (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSettingsReset = S3RE_CODE(0x00433810, GameSettings_Reset);            // GameSettings::Reset (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kDPClose = S3RE_CODE(0x005bb950, DirectX_CGameNetSession_DPClose);                  // DirectX::CGameNetSession::DPClose (ours)
 constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uintptr_t kErrorHook = 0x0059f200;               // the Watcom containers' (empty) error hook
-constexpr std::uintptr_t kGameNetSessionDestruct = 0x005bb520;  // DirectX::CGameNetSession::~CGameNetSession (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);               // the Watcom containers' (empty) error hook
+S3RE_CODE_CONSTANT std::uintptr_t kGameNetSessionDestruct = S3RE_CODE(0x005bb520, DirectX_CGameNetSession_Destroy);  // DirectX::CGameNetSession::~CGameNetSession (ours)
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
@@ -273,6 +273,7 @@ std::uint32_t __fastcall CNetSession_CloseSession(std::uintptr_t self, void*) {
     return Call0(kLockDestruct, lockAddress);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -488,5 +489,6 @@ S3RE_TEST(NetSessionLifetime_ComparisonDetectsWrongImplementation) {
     test::Context probe3(ctx.name(), 3, /*quiet=*/true);
     S3RE_EXPECT(CompareDestroy(probe3, &WrongDestroy, 500) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

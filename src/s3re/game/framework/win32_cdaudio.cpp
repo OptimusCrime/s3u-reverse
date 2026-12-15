@@ -305,6 +305,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Destroy(void* self, void* /*edx*/) {
     return S3RE_CALL_AS(kClose, Win32_CCDAudio_Close, CDCountFn)(self, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random objects; mciSendCommandA and PostMessageA replaced (their
 // import slots) by fakes that record the call (the parameter block's
@@ -538,5 +539,6 @@ S3RE_TEST(CDAudio_ComparisonDetectsWrongImplementation) {
             2000);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game
