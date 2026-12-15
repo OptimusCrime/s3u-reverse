@@ -28,7 +28,7 @@
 //   the CRC-32 of dwords * 4 bytes (none when that is not positive). EAX =
 //   the CRC.
 //
-// CNetSession (fields in NetSession below):
+// CNetSession (fields in net::NetSession below):
 // CNetSession scalar deleting destructor (0x0046fab0): (flags) ret 4: the
 //   destructor 0x46fad0, operator delete with bit 0. EAX = this.
 // CNetSession_RemotePlayer (0x00470df0; was Net_sub_470df0): -> +0xfc.
@@ -127,6 +127,7 @@
 #include "game/logic/message_queue.h"
 #include "game/net/net_thread_layout.h"
 #include "game/globals.h"
+#include "game/net/net_session_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
@@ -156,7 +157,7 @@ std::uint32_t __fastcall CEventFile_SetHeaderValue(std::uintptr_t self, void*,
                                                    std::uint32_t value);  // game/net/net_player_setup.cpp
 std::uint32_t __fastcall CEventFile_Close(std::uintptr_t self, void*);    // game/net/net_player_setup.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void*);   // game/framework/win32_synchronize.cpp
-std::uint32_t __fastcall CNetSession_Destroy(std::uintptr_t self, void*);  // game/net/net_session_lifetime.cpp
+std::uint32_t __fastcall CNetSession_Destroy(net::NetSession* self, void*);  // game/net/net_session_lifetime.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);         // game/framework/folded_getters.cpp
 }  // namespace s3re::game
@@ -245,15 +246,6 @@ static_assert(offsetof(BounceThread, recording) == 0x59);
 static_assert(offsetof(BounceThread, step) == 0x6c);
 
 // CNetSession: the fields used here.
-struct NetSession {
-    std::uint8_t unk000[0xf8];
-    std::uint32_t direct_play;    // +0xf8 the DirectPlay wrapper (slot 4: send)
-    std::uint32_t remote_player;  // +0xfc a DirectX::CGameRemotePlayer, or 0
-    std::uint8_t byte100;         // +0x100
-    std::uint8_t byte101;         // +0x101
-};
-static_assert(offsetof(NetSession, remote_player) == 0xfc);
-static_assert(offsetof(NetSession, byte101) == 0x101);
 
 // A Watcom pointer vector as these helpers use it.
 struct PtrVector {
@@ -449,27 +441,26 @@ std::uint32_t __fastcall CNetThread_Crc32(net::NetThread* self, void*, std::uint
 // ---------------------------------------------------------------------------
 
 // Purpose: Deletes a network session.
-std::uint32_t __fastcall CNetSession_ScalarDeletingDestructor(std::uintptr_t self, void*, std::uint32_t flags) {
+std::uint32_t __fastcall CNetSession_ScalarDeletingDestructor(net::NetSession* self, void*, std::uint32_t flags) {
     S3RE_CALL(kNetSessionDestroy, CNetSession_Destroy)(self, nullptr);
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(self));
+        msvc6::GameOperatorDelete(self);
     }
-    return static_cast<std::uint32_t>(self);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
 // Purpose: The session's remote player (the game's other side), if known.
-std::uint32_t __fastcall CNetSession_RemotePlayer(std::uintptr_t self, void*) {
-    return As<NetSession>(self)->remote_player;
+std::uint32_t __fastcall CNetSession_RemotePlayer(net::NetSession* self, void*) {
+    return self->remote_player;
 }
 
 // Purpose: Forgets the remote player; probably the session's reaction to a
 // lost connection (the host side tells the game settings).
-std::uint32_t __fastcall CNetSession_vf11(std::uintptr_t self, void*, std::uint32_t) {
-    NetSession* const session = As<NetSession>(self);
-    const std::uint8_t flag = session->byte100;
-    session->remote_player = 0;
+std::uint32_t __fastcall CNetSession_vf11(net::NetSession* self, void*, std::uint32_t) {
+    const std::uint8_t flag = self->closed;
+    self->remote_player = 0;
     if (flag == 0) {
-        session->byte101 = 1;
+        self->became_host = 1;
     } else {
         S3RE_CALL(kSetMemberByte7CToOne, SetMemberByte7CToOne)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(Settings())), nullptr, 1);  // keeps EAX
@@ -478,18 +469,17 @@ std::uint32_t __fastcall CNetSession_vf11(std::uintptr_t self, void*, std::uint3
 }
 
 // Purpose: Remembers the first remote game player the session hears from.
-std::uint32_t __fastcall CNetSession_RememberRemotePlayer(std::uintptr_t self, void*, std::uint32_t player) {
-    NetSession* const session = As<NetSession>(self);
-    if (session->remote_player == 0) {
-        session->remote_player = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
+std::uint32_t __fastcall CNetSession_RememberRemotePlayer(net::NetSession* self, void*, std::uint32_t player) {
+    if (self->remote_player == 0) {
+        self->remote_player = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
             player, 0, type_descriptor::kDirectXCPlayer, type_descriptor::kDirectXCGameRemotePlayer, 0);
     }
-    return session->remote_player;
+    return self->remote_player;
 }
 
 // Purpose: Sends a KillPlayer message (a player is thrown out of the game)
 // to one network player.
-std::uint32_t __fastcall CNetSession_SendKillPlayer(std::uintptr_t self, void*, std::uint32_t to,
+std::uint32_t __fastcall CNetSession_SendKillPlayer(net::NetSession* self, void*, std::uint32_t to,
                                                     std::uint32_t target, std::uint32_t reason) {
     // Bytes 3 and 5..7 are uninitialized stack in the original; ours sends 0.
     std::uint8_t message[kKillPlayerSize] = {};
@@ -498,7 +488,7 @@ std::uint32_t __fastcall CNetSession_SendKillPlayer(std::uintptr_t self, void*, 
     message[2] = kKillPlayerSize;
     message[4] = static_cast<std::uint8_t>(target);
     GameDebugLog(texts::kNetSendKillPlayer, reason, target);
-    const std::uint32_t directPlay = As<NetSession>(self)->direct_play;
+    const std::uint32_t directPlay = self->local_player;
     const std::uint32_t* const vtable = *As<std::uint32_t*>(directPlay);
     return reinterpret_cast<Member4>(vtable[kSlotSend])(directPlay, nullptr, to, kSendGuaranteed,
                                                         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message)),
@@ -506,10 +496,10 @@ std::uint32_t __fastcall CNetSession_SendKillPlayer(std::uintptr_t self, void*, 
 }
 
 // Purpose: Throws a player out of the network game.
-std::uint32_t __fastcall CNetSession_KillPlayer(std::uintptr_t self, void*, std::uint32_t target,
+std::uint32_t __fastcall CNetSession_KillPlayer(net::NetSession* self, void*, std::uint32_t target,
                                                 std::uint32_t reason) {
     const std::uint32_t to = S3RE_CALL(kNetPlayerOfId, NetPlayerOfId)(target);
-    return S3RE_CALL(kSendKillPlayer, CNetSession_SendKillPlayer)(self, nullptr, to, target, reason);
+    return self->SendKillPlayer(to, target, reason);
 }
 
 // Purpose: The network player object of the game setup with this id.
@@ -773,15 +763,15 @@ S3RE_HOOK(0x0046c8b0, CNetThread_PassToLogic, decltype(&CNetThread_PassToLogic),
 S3RE_HOOK(0x0046dc20, CNetThread_InitCrcTable, decltype(&CNetThread_InitCrcTable), Original_CNetThread_InitCrcTable, CNetThread_InitCrcTable);
 using CrcFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, std::uint32_t data, std::int32_t dwords);
 S3RE_HOOK(0x0046dbd0, CNetThread_Crc32, decltype(&CNetThread_Crc32), Original_CNetThread_Crc32, CNetThread_Crc32);
-S3RE_HOOK(0x0046fab0, CNetSession_ScalarDeletingDestructor, Member1, Original_CNetSession_ScalarDeletingDestructor,
+S3RE_HOOK(0x0046fab0, CNetSession_ScalarDeletingDestructor, decltype(&CNetSession_ScalarDeletingDestructor), Original_CNetSession_ScalarDeletingDestructor,
           CNetSession_ScalarDeletingDestructor);
-S3RE_HOOK(0x00470df0, CNetSession_RemotePlayer, Member0, Original_CNetSession_RemotePlayer, CNetSession_RemotePlayer);
-S3RE_HOOK(0x00470b10, CNetSession_vf11, Member1, Original_CNetSession_vf11, CNetSession_vf11);
-S3RE_HOOK(0x004714d0, CNetSession_RememberRemotePlayer, Member1, Original_CNetSession_RememberRemotePlayer,
+S3RE_HOOK(0x00470df0, CNetSession_RemotePlayer, decltype(&CNetSession_RemotePlayer), Original_CNetSession_RemotePlayer, CNetSession_RemotePlayer);
+S3RE_HOOK(0x00470b10, CNetSession_vf11, decltype(&CNetSession_vf11), Original_CNetSession_vf11, CNetSession_vf11);
+S3RE_HOOK(0x004714d0, CNetSession_RememberRemotePlayer, decltype(&CNetSession_RememberRemotePlayer), Original_CNetSession_RememberRemotePlayer,
           CNetSession_RememberRemotePlayer);
-S3RE_HOOK(0x00471800, CNetSession_SendKillPlayer, Member3, Original_CNetSession_SendKillPlayer,
+S3RE_HOOK(0x00471800, CNetSession_SendKillPlayer, decltype(&CNetSession_SendKillPlayer), Original_CNetSession_SendKillPlayer,
           CNetSession_SendKillPlayer);
-S3RE_HOOK(0x004717e0, CNetSession_KillPlayer, Member2, Original_CNetSession_KillPlayer, CNetSession_KillPlayer);
+S3RE_HOOK(0x004717e0, CNetSession_KillPlayer, decltype(&CNetSession_KillPlayer), Original_CNetSession_KillPlayer, CNetSession_KillPlayer);
 S3RE_HOOK(0x00471590, NetPlayerOfId, Std1, Original_NetPlayerOfId, NetPlayerOfId);
 S3RE_HOOK(0x00470440, Net_IsLocalPlayerId, Std1, Original_Net_IsLocalPlayerId, Net_IsLocalPlayerId);
 S3RE_HOOK(0x00470160, Net_CallSession5bb910, Member0, Original_Net_CallSession5bb910, Net_CallSession5bb910);
@@ -874,7 +864,7 @@ struct Functions {
     Member0 bounceOnExit = &CNetBounceThread_OnExit;
     Member0 initCrc = reinterpret_cast<Member0>(&CNetThread_InitCrcTable);
     CrcFn crc = &CNetThread_Crc32;
-    Member3 sendKill = &CNetSession_SendKillPlayer;
+    Member3 sendKill = reinterpret_cast<Member3>(&CNetSession_SendKillPlayer);
     IndexFn removeAt = &Net_PtrVectorRemoveAt;
     IndexFn growZeroed = &Menu_VectorGrowZeroed;
     Member1 vectorAssign = &ConnectionShortcutVector_Assign;
@@ -944,8 +934,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
              Member1{&CNetBounceThread_ScalarDeletingDestructor}, part4);
         Pair(ctx, "Menus::CNetThread deleting", cases, NoSetup, Original_MenuCNetThread_ScalarDeletingDestructor,
              Member1{&MenuCNetThread_ScalarDeletingDestructor}, part4);
-        Pair(ctx, "CNetSession deleting", cases, NoSetup, Original_CNetSession_ScalarDeletingDestructor,
-             Member1{&CNetSession_ScalarDeletingDestructor},
+        Pair(ctx, "CNetSession deleting", cases, NoSetup, reinterpret_cast<Member1>(Original_CNetSession_ScalarDeletingDestructor),
+             reinterpret_cast<Member1>(&CNetSession_ScalarDeletingDestructor),
              [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Next32()); });
         Pair(ctx, "CFTPThread deleting", cases, NoSetup, Original_CFTPThread_ScalarDeletingDestructor,
              Member1{&CFTPThread_ScalarDeletingDestructor}, [](Member1 fn, std::uintptr_t base, test::Rng& r) {
@@ -1021,12 +1011,12 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     {
         kit::Stubs stubs;
         stubs.This<kSetMemberByte7CToOne, 1>().Cdecl<kDynamicCast, 5>();
-        Pair(ctx, "CNetSession::RemotePlayer", cases, NoSetup, Original_CNetSession_RemotePlayer,
-             Member0{&CNetSession_RemotePlayer}, m0);
+        Pair(ctx, "CNetSession::RemotePlayer", cases, NoSetup, reinterpret_cast<Member0>(Original_CNetSession_RemotePlayer),
+             reinterpret_cast<Member0>(&CNetSession_RemotePlayer), m0);
         Pair(ctx, "CNetSession::vf11", cases,
              [](test::Rng& r, std::uint8_t* b) { b[kThis + 0x100] = r.Chance(1, 2) ? 0 : 1; },
-             Original_CNetSession_vf11, Member1{&CNetSession_vf11},
-             [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Next32()); },
+             reinterpret_cast<Member1>(Original_CNetSession_vf11), reinterpret_cast<Member1>(&CNetSession_vf11),
+             [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(test::AnyPointer(base + kThis), nullptr, r.Next32()); },
              0);  // EAX: SetMemberByte7CToOne keeps EAX (its stub doesn't); the emulator spec compares AL
         Pair(ctx, "RememberRemotePlayer", cases,
              [](test::Rng& r, std::uint8_t* b) {
@@ -1034,8 +1024,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
                      kit::Put(b, kThis + 0xfc, 0);
                  }
              },
-             Original_CNetSession_RememberRemotePlayer, Member1{&CNetSession_RememberRemotePlayer},
-             [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Next32()); });
+             reinterpret_cast<Member1>(Original_CNetSession_RememberRemotePlayer), reinterpret_cast<Member1>(&CNetSession_RememberRemotePlayer),
+             [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(test::AnyPointer(base + kThis), nullptr, r.Next32()); });
     }
     {
         kit::Stubs stubs;
@@ -1046,15 +1036,15 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             std::memcpy(b + 0x3800, g_sendVtable, sizeof(g_sendVtable));
         };
         g_sendVtable[kSlotSend] = reinterpret_cast<std::uint32_t>(&kit::ThisStub<kit::kVirtualId + 4 * kSlotSend, 0, 1, 2, 3>);
-        Pair(ctx, "SendKillPlayer", cases, sessionSetup, Original_CNetSession_SendKillPlayer, f.sendKill,
+        Pair(ctx, "SendKillPlayer", cases, sessionSetup, reinterpret_cast<Member3>(Original_CNetSession_SendKillPlayer), f.sendKill,
              [](Member3 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, r.Next32(), r.Next32(), r.Next32());
              },
              0xffffffffu, &SendEffect);
         stubs.This<kSendKillPlayer, 3>();
-        Pair(ctx, "KillPlayer", cases, NoSetup, Original_CNetSession_KillPlayer, Member2{&CNetSession_KillPlayer},
+        Pair(ctx, "KillPlayer", cases, NoSetup, reinterpret_cast<Member2>(Original_CNetSession_KillPlayer), reinterpret_cast<Member2>(&CNetSession_KillPlayer),
              [](Member2 fn, std::uintptr_t base, test::Rng& r) {
-                 return fn(base + kThis, nullptr, r.Next32(), r.Next32());
+                 return fn(test::AnyPointer(base + kThis), nullptr, r.Next32(), r.Next32());
              });
     }
     {
@@ -1196,7 +1186,7 @@ std::uint32_t __fastcall WrongCrc(net::NetThread* self, void* edx, std::uint32_t
 // Wrong: the kill message without the reason byte.
 std::uint32_t __fastcall WrongSendKill(std::uintptr_t self, void* edx, std::uint32_t to, std::uint32_t target,
                                        std::uint32_t) {
-    return CNetSession_SendKillPlayer(self, edx, to, target, 0);
+    return CNetSession_SendKillPlayer(reinterpret_cast<net::NetSession*>(self), edx, to, target, 0);
 }
 // Wrong: the vector's length not decremented.
 std::uint32_t __fastcall WrongRemoveAt(std::uintptr_t self, void* edx, std::int32_t index) {

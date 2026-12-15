@@ -29,6 +29,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -44,9 +45,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall CNetSession_CreateLocalPlayer(std::uintptr_t self, void* edx, const void* name,
-                                                       std::uint32_t clan,
-                                                       std::uint32_t text);  // game/net/net_session_local_player.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -143,7 +141,7 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) 
     msvc6::String second;
     MakeEmptyString(second);
     thread->local_player =
-        S3RE_CALL(kCreateLocalPlayer, CNetSession_CreateLocalPlayer)(thread->session, nullptr, &second, 0, Word(&first));
+        (reinterpret_cast<net::NetSession*>(thread->session))->CreateLocalPlayer(&second, 0, Word(&first));
     DestroyString(second);
     DestroyString(first);
 

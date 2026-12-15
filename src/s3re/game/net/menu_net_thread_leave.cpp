@@ -28,6 +28,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -54,8 +55,6 @@ void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);       
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);        // game/net/lobby_group.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);          // game/net/lobby_group.cpp
-std::uint32_t __fastcall CNetSession_CloseSession(std::uintptr_t self,
-                                                  void*);  // game/net/net_session_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
 std::uint32_t __fastcall CLobbyManager_ChangeState(std::uintptr_t self, void*, std::uint32_t state,
@@ -247,7 +246,7 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
         }
     }
     S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
-    S3RE_CALL(kCloseSession, CNetSession_CloseSession)(thread->session, nullptr);
+    (reinterpret_cast<net::NetSession*>(thread->session))->CloseSession();
     return (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))
         ->EndNetOperation(setRequest);
 }

@@ -44,6 +44,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -185,17 +186,17 @@ void RemoveAt(VectorBase* list, std::uint32_t i) {
 
 }  // namespace
 
-using GetUsableConnectionsFn = VectorBase*(__fastcall*)(std::uint32_t self, void* edx, VectorBase* result);
-VectorBase* __fastcall CNetSession_GetUsableConnections(std::uint32_t self, void* edx, VectorBase* result);
+using GetUsableConnectionsFn = VectorBase*(__fastcall*)(net::NetSession* self, void* edx, VectorBase* result);
+VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, void* edx, VectorBase* result);
 
-S3RE_HOOK(0x0046fca0, CNetSession_GetUsableConnections, GetUsableConnectionsFn,
+S3RE_HOOK(0x0046fca0, CNetSession_GetUsableConnections, decltype(&CNetSession_GetUsableConnections),
           Original_CNetSession_GetUsableConnections, CNetSession_GetUsableConnections);
 
 // Purpose: The connection types (DirectPlay service providers) the
 // multiplayer menu offers: the system's list without modem and serial
 // connections and, without DirectPlay 4's own protocol, without providers
 // that can't send guaranteed messages.
-VectorBase* __fastcall CNetSession_GetUsableConnections(std::uint32_t self, void*, VectorBase* result) {
+VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, void*, VectorBase* result) {
     VectorBase list;
     S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_472820)(reinterpret_cast<watcom::VectorBase*>(&list),
                                                                   nullptr, kLocalCapacity, kLocalGrow);
@@ -218,7 +219,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(std::uint32_t self, void
                 }
             }
             // 0x46fdf2: before DirectPlay 4, only providers with guaranteed messages.
-            auto* const directPlay = reinterpret_cast<framework::CDirectPlay*>(static_cast<std::uintptr_t>(self));
+            auto* const directPlay = reinterpret_cast<framework::CDirectPlay*>(reinterpret_cast<std::uintptr_t>(self));
             if (static_cast<std::int32_t>(directPlay->version) < kProtocolVersion) {
                 if (directPlay->play == nullptr) {
                     connected = true;
@@ -418,7 +419,7 @@ int Compare(test::Context& ctx, Fn ours, int cases) {
             return test::scene::Run(
                 initial.data(), options,
                 [&] {
-                    return Word(fn(SceneAt(kSession), nullptr,
+                    return Word(fn(test::AnyPointer(SceneAt(kSession)), nullptr,
                                    reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(SceneAt(kResult)))));
                 },
                 &stubs);
@@ -442,7 +443,7 @@ int Compare(test::Context& ctx, Fn ours, int cases) {
 }
 
 // Wrong: the serial connections stay.
-VectorBase* __fastcall WrongKeepsSerial(std::uint32_t self, void* edx, VectorBase* result) {
+VectorBase* __fastcall WrongKeepsSerial(net::NetSession* self, void* edx, VectorBase* result) {
     const auto* const list = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(SceneAt(kList)));
     for (std::uint32_t i = 0; i < kElements && list->data != 0; ++i) {
         std::uint8_t* const guid = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(list->data)) +

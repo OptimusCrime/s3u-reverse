@@ -43,6 +43,7 @@
 #include "game/debug_log.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
+#include "game/net/net_session_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
@@ -126,15 +127,6 @@ constexpr std::uint32_t kSyncDelete = 2;
 constexpr std::size_t kRecordBytes = 24;
 
 #pragma pack(push, 1)
-struct SessionView {
-    std::uint8_t unk000[0x10];
-    VectorBase players;          // +0x10 8-byte player records (id first)
-    std::uint8_t unk02c[0xf8 - 0x2c];
-    std::uint32_t local_player;  // +0xf8
-    std::uint8_t unk0fc[0x928 - 0xfc];
-    std::uint8_t sync_list[0x78];  // +0x928 WCValSkipListDict<unsigned long, CSyncInfo>
-    std::uint32_t sync_key;        // +0x9a0 its search key
-};
 struct SyncInfo {
     std::uint32_t id;
     std::uint32_t flags;
@@ -144,10 +136,6 @@ struct SettingsRecord {  // the 24 bytes passed by value
     std::uint32_t words[6];
 };
 #pragma pack(pop)
-static_assert(offsetof(SessionView, players) == 0x10);
-static_assert(offsetof(SessionView, local_player) == 0xf8);
-static_assert(offsetof(SessionView, sync_list) == 0x928);
-static_assert(offsetof(SessionView, sync_key) == 0x9a0);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
@@ -178,22 +166,22 @@ void InsertSorted(VectorBase* vector, std::uint32_t value) {
 }
 
 // The sync dictionary: true when `key` is there (the key goes through +0x9a0).
-bool SyncHas(SessionView* session, std::uint32_t key) {
-    session->sync_key = key;
-    return S3RE_CALL(kListFind, watcom::WCSkipNonTempBase_BaseFind)(session->sync_list, nullptr,
-                                                                    Word(&session->sync_key)) != 0;
+bool SyncHas(net::NetSession* session, std::uint32_t key) {
+    session->sync_list.key = key;
+    return S3RE_CALL(kListFind, watcom::WCSkipNonTempBase_BaseFind)(&session->sync_list, nullptr,
+                                                                    Word(&session->sync_list.key)) != 0;
 }
 
-void AddSync(SessionView* session, std::uint32_t id, std::uint32_t flags, std::uint32_t time) {
+void AddSync(net::NetSession* session, std::uint32_t id, std::uint32_t flags, std::uint32_t time) {
     SyncInfo info{id, flags, time};
-    S3RE_CALL(kListInsert, watcom::WCSkipNonTempBase_BaseInsert)(session->sync_list, nullptr, Word(&info));
+    S3RE_CALL(kListInsert, watcom::WCSkipNonTempBase_BaseInsert)(&session->sync_list, nullptr, Word(&info));
 }
 
 // 0x471a8d..0x471b39: the old entries logged, the dictionary cleared.
-void ClearSyncList(SessionView* session) {
+void ClearSyncList(net::NetSession* session) {
     std::uint32_t iterator[5] = {};
     S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_472780)(
-        reinterpret_cast<watcom::SkipListIterBase*>(iterator), nullptr, Word(session->sync_list));
+        reinterpret_cast<watcom::SkipListIterBase*>(iterator), nullptr, Word(&session->sync_list));
     iterator[0] = kIterVtable;
     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
                reinterpret_cast<watcom::SkipListIterBase*>(iterator), nullptr) != 0) {
@@ -209,13 +197,13 @@ void ClearSyncList(SessionView* session) {
         }
         GameDebugLog(texts::kNetClearingSyncEntry, key, flags);
     }
-    S3RE_CALL(kListClear, watcom::WCSkipNonTempBase_Clear)(session->sync_list, nullptr);
+    S3RE_CALL(kListClear, watcom::WCSkipNonTempBase_Clear)(&session->sync_list, nullptr);
     iterator[0] = kIterBaseVtable;  // (stored at the end in the original; the local is not read again)
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CNetSession_SyncPlayerList(std::uintptr_t self, void* edx, std::uint32_t records);
+std::uint32_t __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void* edx, std::uint32_t records);
 using SyncPlayerListFn = decltype(&CNetSession_SyncPlayerList);
 
 S3RE_HOOK(0x00471a60, CNetSession_SyncPlayerList, SyncPlayerListFn, Original_CNetSession_SyncPlayerList,
@@ -224,8 +212,7 @@ S3RE_HOOK(0x00471a60, CNetSession_SyncPlayerList, SyncPlayerListFn, Original_CNe
 // Purpose: Brings the session's sync list in line with the game settings'
 // player list: players that joined get an "add" entry, players that left
 // a "delete" entry, and each settings record learns its session player.
-std::uint32_t __fastcall CNetSession_SyncPlayerList(std::uintptr_t self, void*, std::uint32_t records) {
-    auto* const session = reinterpret_cast<SessionView*>(self);
+std::uint32_t __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, std::uint32_t records) {
     VectorBase gone, seen;
     S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472700)(reinterpret_cast<watcom::VectorBase*>(&gone),
                                                                   nullptr, kCapacity, kGrow);
@@ -233,11 +220,11 @@ std::uint32_t __fastcall CNetSession_SyncPlayerList(std::uintptr_t self, void*, 
     S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472700)(reinterpret_cast<watcom::VectorBase*>(&seen),
                                                                   nullptr, kCapacity, kGrow);
     seen.vtable = kSortedVtable;
-    ClearSyncList(session);
-    for (std::uint32_t i = 0; i < session->players.length; ++i) {
+    ClearSyncList(self);
+    for (std::uint32_t i = 0; i < self->game.playerIndex.length; ++i) {
         const std::uint32_t at = S3RE_CALL(kFixIndex, watcom::Record8Vector_FixIndex)(
-            reinterpret_cast<watcom::VectorBase*>(&session->players), nullptr, i);
-        InsertSorted(&gone, session->players.data + at * 8);
+            reinterpret_cast<watcom::VectorBase*>(&self->game.playerIndex), nullptr, i);
+        InsertSorted(&gone, self->game.playerIndex.data + at * 8);
     }
     std::uint32_t id = 0;  // the stale local (see the header)
     // The count is read again before each record.
@@ -252,25 +239,25 @@ std::uint32_t __fastcall CNetSession_SyncPlayerList(std::uintptr_t self, void*, 
             std::uint32_t pair[2];
             S3RE_CALL(kSetPair, NetSession_SetPair_5bd200)(pair, nullptr, id, 0);
             std::uint32_t pos = 0;
-            const bool known = session->players.length != 0 && Find(Word(&session->players), Word(pair), kModeAny, &pos) != 0;
+            const bool known = self->game.playerIndex.length != 0 && Find(Word(&self->game.playerIndex), Word(pair), kModeAny, &pos) != 0;
             if (known) {
                 pos = 0;
                 if (gone.length != 0 && Find(Word(&gone), Word(&id), kModeExact, &pos) != 0) {
                     S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(&gone, nullptr, pos);
                 }
-                player = (reinterpret_cast<framework::CGameNetSession*>(session))->GetPlayer(id);
-            } else if (!SyncHas(session, id)) {
+                player = (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id);
+            } else if (!SyncHas(self, id)) {
                 GameDebugLog(texts::kNetAddingAddSync, id);
-                AddSync(session, id, kSyncAdd, g_importTimeGetTime.get()());
+                AddSync(self, id, kSyncAdd, g_importTimeGetTime.get()());
             }
         }
         SettingsRecord record;
         std::memcpy(&record, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(entry)), sizeof(record));
         S3RE_CALL_AS(kSettingsSetPlayer, GameSettings_ApplySlotInfo, SetPlayerFn)(
-            Settings(), nullptr, record, player, player == session->local_player ? 1 : 0);
+            Settings(), nullptr, record, player, player == self->local_player ? 1 : 0);
     }
     for (std::uint32_t i = 0; i < gone.length; ++i) {
-        if (SyncHas(session, id)) {
+        if (SyncHas(self, id)) {
             continue;
         }
         const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(gone.data));
@@ -279,7 +266,7 @@ std::uint32_t __fastcall CNetSession_SyncPlayerList(std::uintptr_t self, void*, 
         const std::uint32_t time = g_importTimeGetTime.get()();
         const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&gone)->Index(i);
         data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(gone.data));
-        AddSync(session, data[at], kSyncDelete, time);
+        AddSync(self, data[at], kSyncDelete, time);
     }
     seen.vtable = kSortedDestroyVtable;
     S3RE_CALL(kSortedDestroy, watcom::VectorDestructor_473060)(reinterpret_cast<watcom::VectorBase*>(&seen),
@@ -408,7 +395,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     g_plan.count = r.Range(1, 6);
     g_plan.findBits = r.Next32() & r.Next32();
     g_plan.playerBits = r.Next32();
-    auto* const session = reinterpret_cast<SessionView*>(b + kThis);
+    auto* const session = reinterpret_cast<net::NetSession*>(b + kThis);
     // Ids from a small pool, so the lists overlap.
     for (std::uint32_t n = 0; n < 6; ++n) {
         kit::Put(b, kRecords + kRecordBytes * n + 4, r.Chance(1, 5) ? 0 : 1 + r.Below(9));
@@ -419,8 +406,8 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     }
     kit::Link(b, kThis + 0x10, kSessionVtable);
     kit::Put(b, kSessionVtable + 4 * kFindSlot, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&SessionFindStub)));
-    session->players.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kPlayers);
-    session->players.length = players;
+    session->game.playerIndex.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kPlayers);
+    session->game.playerIndex.length = players;
     session->local_player = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kLocalPlayerObject);
 }
 
@@ -448,19 +435,19 @@ void CompareAll(test::Context& ctx, SyncPlayerListFn ours, int cases) {
         ctx, "CNetSession::SyncPlayerList", cases, Setup,
         [](std::uintptr_t base, test::Rng&) {
             Reset();
-            return Original_CNetSession_SyncPlayerList(base + kThis, nullptr, Base(kRecords));
+            return Original_CNetSession_SyncPlayerList(reinterpret_cast<net::NetSession*>(base + kThis), nullptr, Base(kRecords));
         },
         [&](std::uintptr_t base, test::Rng&) {
             Reset();
-            return ours(base + kThis, nullptr, Base(kRecords));
+            return ours(test::AnyPointer(base + kThis), nullptr, Base(kRecords));
         },
         0xffffffffu, Effect);
 }
 
 // Wrong: the search key changed.
 std::uint32_t __fastcall WrongSync(std::uintptr_t self, void* edx, std::uint32_t records) {
-    const std::uint32_t result = CNetSession_SyncPlayerList(self, edx, records);
-    reinterpret_cast<SessionView*>(self)->sync_key ^= 0x80;
+    const std::uint32_t result = CNetSession_SyncPlayerList(reinterpret_cast<net::NetSession*>(self), edx, records);
+    reinterpret_cast<net::NetSession*>(self)->sync_list.key ^= 0x80;
     return result;
 }
 
@@ -472,7 +459,7 @@ S3RE_TEST(NetSessionSyncPlayers_MatchOriginal) {
 
 S3RE_TEST(NetSessionSyncPlayers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, &WrongSync, 100);
+    CompareAll(probe, test::AnyFunction(&WrongSync), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -45,6 +45,7 @@
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/net/lobby_frames.h"
+#include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
@@ -79,9 +80,6 @@ std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*);  // 
 std::uint32_t __fastcall GetMemberDword84(const void* self, void*);  // game/framework/game_config_fields.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-std::uint32_t __fastcall CNetSession_SendKillPlayer(std::uintptr_t self, void*, std::uint32_t to,
-                                                    std::uint32_t target,
-                                                    std::uint32_t reason);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
@@ -133,18 +131,6 @@ struct DirectPlayPlayerView {
     std::uint8_t unk000[8];
     std::uint32_t id;  // +8 the DirectPlay id
 };
-struct AddSyncDictionaryView {  // WCValSkipListDict<unsigned long, ...>
-    std::uint8_t unk000[0x78];
-    std::uint32_t key;  // +0x78 the key the lookups take
-};
-struct NetSessionAddView {
-    std::uint8_t unk000[0xf8];
-    std::uint32_t direct_play;  // +0xf8 the DirectPlay wrapper (vtable)
-    std::uint8_t unk0fc[4];
-    std::uint8_t closed;        // +0x100 joining closed (the game starts)
-    std::uint8_t unk101[0x928 - 0x101];
-    AddSyncDictionaryView add_sync;  // +0x928
-};
 // The game setup the host sends a joining player (type 0x19).
 struct GameSetupPacket {
     std::uint8_t type;           // +0x00 0x19
@@ -165,9 +151,6 @@ struct GameSetupPacket {
     std::uint8_t ngo_timeout;    // +0x13a
 };
 #pragma pack(pop)
-static_assert(offsetof(NetSessionAddView, direct_play) == 0xf8);
-static_assert(offsetof(NetSessionAddView, closed) == 0x100);
-static_assert(offsetof(NetSessionAddView, add_sync) == 0x928);
 static_assert(offsetof(GameSetupPacket, start_goods) == 0x106);
 static_assert(offsetof(GameSetupPacket, race) == 0x11b);
 static_assert(offsetof(GameSetupPacket, game_guid) == 0x123);
@@ -212,10 +195,8 @@ int LogAndPass(const GameText& text) {
 // 0x4704f2..0x470506: as the host while the game starts.
 void KillJoiningPlayer(std::uint32_t self, std::uint32_t id, std::uint32_t reason, const GameText& catchText) {
     __try {
-        S3RE_CALL(kSendKillPlayer, CNetSession_SendKillPlayer)(
-            self, nullptr,
-            (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id),
-            kAllPlayers, reason);
+        (reinterpret_cast<net::NetSession*>(self))
+            ->SendKillPlayer((reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id), kAllPlayers, reason);
     } __finally {
         if (AbnormalTermination()) {
             LogAndPass(catchText);
@@ -256,7 +237,7 @@ std::uint8_t AddPlayerGuarded(std::uint32_t self, std::uint32_t id) {
 void SendSetupGuarded(std::uint32_t self, std::uint32_t id, const GameSetupPacket* packet) {
     __try {
         const std::uint32_t player = (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id);
-        const std::uint32_t dp = reinterpret_cast<const NetSessionAddView*>(static_cast<std::uintptr_t>(self))->direct_play;
+        const std::uint32_t dp = reinterpret_cast<const net::NetSession*>(static_cast<std::uintptr_t>(self))->local_player;
         const auto* const vtable = reinterpret_cast<const std::uint32_t*>(
             static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(dp))));
         reinterpret_cast<Member4>(vtable[kSlotSend])(dp, nullptr, player, kSendGuaranteed, Word(packet),
@@ -314,10 +295,10 @@ void BuildGameSetup(GameSetupPacket* packet) {
 
 }  // namespace
 
-using OnCreatePlayerFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall CNetSession_OnCreatePlayer(std::uint32_t self, void* edx, std::uint32_t player);
+using OnCreatePlayerFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, std::uint32_t player);
+std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void* edx, std::uint32_t player);
 
-S3RE_HOOK(0x00470490, CNetSession_OnCreatePlayer, OnCreatePlayerFn, Original_CNetSession_OnCreatePlayer,
+S3RE_HOOK(0x00470490, CNetSession_OnCreatePlayer, decltype(&CNetSession_OnCreatePlayer), Original_CNetSession_OnCreatePlayer,
           CNetSession_OnCreatePlayer);
 
 // Purpose: A player has joined the network session. While the game is
@@ -325,19 +306,18 @@ S3RE_HOOK(0x00470490, CNetSession_OnCreatePlayer, OnCreatePlayerFn, Original_CNe
 // gives the player its slot, and the host adds the player to the game
 // settings and sends it the game setup (map, options), or throws it out
 // when the game is full.
-std::uint32_t __fastcall CNetSession_OnCreatePlayer(std::uint32_t self, void*, std::uint32_t player) {
-    auto* const session = reinterpret_cast<NetSessionAddView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*, std::uint32_t player) {
     const std::uint32_t id = reinterpret_cast<const DirectPlayPlayerView*>(static_cast<std::uintptr_t>(player))->id;
-    if (session->closed != 0) {
+    if (self->closed != 0) {
         if (SettingsFlag(S3RE_CALL(kIsHost, GameSettings_IsHost)) != 0) {
             (reinterpret_cast<framework::CGameNetSession*>(self))->OnCreatePlayer(player);
             GameDebugLog(texts::kNetKillPlayerDuringGameStart);
-            KillJoiningPlayer(self, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
+            KillJoiningPlayer(reinterpret_cast<std::uintptr_t>(self), id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
         }
     } else {
         GameDebugLog(texts::kNetOnAddPlayer, id);
         (reinterpret_cast<framework::CGameNetSession*>(self))->OnCreatePlayer(player);
-        AddSyncDictionaryView* const sync = &session->add_sync;
+        net::SyncInfoDictionary* const sync = &self->sync_list;
         sync->key = id;
         if (S3RE_CALL(kSkipListFind, watcom::WCSkipNonTempBase_BaseFind)(sync, nullptr, Word(&sync->key)) != 0) {
             sync->key = id;
@@ -345,15 +325,15 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(std::uint32_t self, void*, s
             GameDebugLog(texts::kNetDeletingAddSync, id);
         }
         if (SettingsFlag(S3RE_CALL(kIsHost, GameSettings_IsHost)) == 0) {
-            AttachPlayerGuarded(self, id);
-        } else if (AddPlayerGuarded(self, id) == 0) {
+            AttachPlayerGuarded(reinterpret_cast<std::uintptr_t>(self), id);
+        } else if (AddPlayerGuarded(reinterpret_cast<std::uintptr_t>(self), id) == 0) {
             GameDebugLog(texts::kNetKillPlayerGameFull);
-            KillJoiningPlayer(self, id, kKillReasonGameFull, texts::kLobGetPlayerFromId4);
+            KillJoiningPlayer(reinterpret_cast<std::uintptr_t>(self), id, kKillReasonGameFull, texts::kLobGetPlayerFromId4);
         } else {
             GameSetupPacket packet;
             BuildGameSetup(&packet);
             GameDebugLog(texts::kNetSendingGameSetup);
-            SendSetupGuarded(self, id, &packet);
+            SendSetupGuarded(reinterpret_cast<std::uintptr_t>(self), id, &packet);
         }
     }
     GameDebugLog(texts::kNetLeavingOnAddPlayer);
@@ -482,9 +462,9 @@ int CompareAdd(test::Context& ctx, OnCreatePlayerFn ours, int cases) {
     for (int i = 0; i < cases && failures < 3; ++i) {
         test::Rng& rng = ctx.rng();
         rng.Fill(state.scene, test::scene::kSceneBytes);
-        auto* const session = reinterpret_cast<NetSessionAddView*>(ScenePtr(kThis));
+        auto* const session = reinterpret_cast<net::NetSession*>(ScenePtr(kThis));
         session->closed = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 1 + rng.Below(255) : 0);
-        session->direct_play = SceneAt(kDirectPlay);
+        session->local_player = SceneAt(kDirectPlay);
         Put32(kDirectPlay, test::scene::ThisVtableAddress());
         AddPlan plan{};
         for (std::uint32_t& value : plan.values) {
@@ -501,7 +481,7 @@ int CompareAdd(test::Context& ctx, OnCreatePlayerFn ours, int cases) {
             InstallAddStubs(stubs);
             g_add = plan;
             return test::scene::Run(initial.data(), options,
-                                    [&] { return fn(SceneAt(kThis), nullptr, SceneAt(kJoining)); }, &stubs);
+                                    [&] { return fn(test::AnyPointer(SceneAt(kThis)), nullptr, SceneAt(kJoining)); }, &stubs);
         };
         const test::scene::Result a = run(Original_CNetSession_OnCreatePlayer);
         const test::scene::Result b = run(ours);
@@ -514,11 +494,11 @@ int CompareAdd(test::Context& ctx, OnCreatePlayerFn ours, int cases) {
 }
 
 // Wrong: the add-sync dictionary's key slot left at 0.
-std::uint32_t __fastcall WrongOnCreatePlayer(std::uint32_t self, void* edx, std::uint32_t player) {
+std::uint32_t __fastcall WrongOnCreatePlayer(net::NetSession* self, void* edx, std::uint32_t player) {
     const std::uint32_t eax = CNetSession_OnCreatePlayer(self, edx, player);
-    auto* const session = reinterpret_cast<NetSessionAddView*>(static_cast<std::uintptr_t>(self));
+    auto* const session = self;
     if (session->closed == 0) {
-        session->add_sync.key = 0;
+        session->sync_list.key = 0;
     }
     return eax;
 }

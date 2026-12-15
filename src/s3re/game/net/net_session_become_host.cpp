@@ -21,6 +21,7 @@
 #include "game/call.h"
 #include "game/framework/directx_drawer.h"
 #include "game/globals.h"
+#include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -66,15 +67,7 @@ constexpr std::uint32_t kSetIsHostArgument = 1;  // ignored by the setter
 constexpr std::uint32_t kMarkGone = 1;          // DestroyPlayer's flag: SetType(3)
 
 #pragma pack(push, 1)
-struct SessionView {
-    std::uint8_t unk000[0xfc];
-    std::uint32_t unk0fc;       // +0xfc cleared here
-    std::uint8_t closed;        // +0x100 CloseJoining sets it
-    std::uint8_t became_host;   // +0x101 set here (once)
-};
 #pragma pack(pop)
-static_assert(offsetof(SessionView, closed) == 0x100);
-static_assert(offsetof(SessionView, became_host) == 0x101);
 
 
 std::uint32_t Word(const void* p) {
@@ -84,7 +77,7 @@ std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.addr
 
 }  // namespace
 
-std::uint32_t __fastcall CNetSession_BecomeHost(std::uintptr_t self, void* edx, std::uint32_t unused);
+std::uint32_t __fastcall CNetSession_BecomeHost(net::NetSession* self, void* edx, std::uint32_t unused);
 using BecomeHostFn = decltype(&CNetSession_BecomeHost);
 
 S3RE_HOOK(0x00470b40, CNetSession_BecomeHost, BecomeHostFn, Original_CNetSession_BecomeHost, CNetSession_BecomeHost);
@@ -92,13 +85,12 @@ S3RE_HOOK(0x00470b40, CNetSession_BecomeHost, BecomeHostFn, Original_CNetSession
 // Purpose: Probably called when the local player becomes the session's
 // host while the game runs: marks the game settings as host and every
 // other player as gone (once per session).
-std::uint32_t __fastcall CNetSession_BecomeHost(std::uintptr_t self, void*, std::uint32_t) {
-    auto* const session = reinterpret_cast<SessionView*>(self);
+std::uint32_t __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, std::uint32_t) {
     VectorBase ids;
     S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
-    if (session->closed != 0 && session->became_host == 0) {
-        session->unk0fc = 0;
+    if (self->closed != 0 && self->became_host == 0) {
+        self->remote_player = 0;
         S3RE_CALL(kSetIsHost, SetMemberByte7CToOne)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(Settings())), nullptr, kSetIsHostArgument);
         VectorBase fetched;  // filled by the callee
@@ -125,7 +117,7 @@ std::uint32_t __fastcall CNetSession_BecomeHost(std::uintptr_t self, void*, std:
                 ->DestroyPlayer(data[i], kMarkGone);
         }
     }
-    session->became_host = 1;
+    self->became_host = 1;
     ids.vtable = vtables::kWCVectorBase_int;
     return S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&ids, nullptr);
 }
@@ -190,8 +182,8 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     g_choices.list.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
     g_choices.list.length = count;
     g_choices.resize = r.Chance(1, 4) ? 0 : 1;
-    b[kThis + offsetof(SessionView, closed)] = r.Chance(1, 4) ? 0 : static_cast<std::uint8_t>(1 + r.Below(255));
-    b[kThis + offsetof(SessionView, became_host)] = r.Chance(3, 4) ? 0 : static_cast<std::uint8_t>(1 + r.Below(255));
+    b[kThis + offsetof(net::NetSession, closed)] = r.Chance(1, 4) ? 0 : static_cast<std::uint8_t>(1 + r.Below(255));
+    b[kThis + offsetof(net::NetSession, became_host)] = r.Chance(3, 4) ? 0 : static_cast<std::uint8_t>(1 + r.Below(255));
 }
 
 void CompareAll(test::Context& ctx, BecomeHostFn ours, int cases) {
@@ -208,10 +200,10 @@ void CompareAll(test::Context& ctx, BecomeHostFn ours, int cases) {
     kit::Compare(
         ctx, "CNetSession::BecomeHost", cases, Setup,
         [](std::uintptr_t base, test::Rng&) {
-            return Original_CNetSession_BecomeHost(base + kThis, nullptr, 0x1234);
+            return Original_CNetSession_BecomeHost(reinterpret_cast<net::NetSession*>(base + kThis), nullptr, 0x1234);
         },
         [&](std::uintptr_t base, test::Rng&) {
-            return ours(base + kThis, nullptr, 0x1234);
+            return ours(test::AnyPointer(base + kThis), nullptr, 0x1234);
         },
         0xffffffffu, Effect);
 }
@@ -220,7 +212,7 @@ void CompareAll(test::Context& ctx, BecomeHostFn ours, int cases) {
 std::uint32_t __fastcall WrongBecomeHost(std::uintptr_t self, void* edx, std::uint32_t unused) {
     const std::uint32_t local = g_choices.local;
     g_choices.local = local & 0xff;
-    const std::uint32_t result = CNetSession_BecomeHost(self, edx, unused);
+    const std::uint32_t result = CNetSession_BecomeHost(reinterpret_cast<net::NetSession*>(self), edx, unused);
     g_choices.local = local;
     return result;
 }
@@ -233,7 +225,7 @@ S3RE_TEST(NetSessionBecomeHost_MatchOriginal) {
 
 S3RE_TEST(NetSessionBecomeHost_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, &WrongBecomeHost, 200);
+    CompareAll(probe, test::AnyFunction(&WrongBecomeHost), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

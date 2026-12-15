@@ -65,6 +65,7 @@
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
 #include "game/ui/member_test_kit.h"
@@ -97,11 +98,7 @@ void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
     void* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);            // game/framework/directx_netsession.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
-::s3re::watcom::VectorBase* __fastcall CNetSession_GetUsableConnections(
-    std::uint32_t self, void*, ::s3re::watcom::VectorBase* result);  // game/net/net_session_connections.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);     // game/framework/win32_locks.cpp
-std::uint32_t __fastcall CNetSession_SendTypedKeys(
-    std::uintptr_t self, void*, const ::s3re::watcom::VectorBase* keys);  // game/net/net_session_send_keys.cpp
 std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);       // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
@@ -283,9 +280,9 @@ std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t
     __try {
         Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         VectorBase list;  // filled by the callee
-        const auto* const from = reinterpret_cast<const VectorBase*>(
-            static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetConnections, CNetSession_GetUsableConnections)(
-                thread->session, nullptr, reinterpret_cast<watcom::VectorBase*>(&list)))));
+        const auto* const from = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
+            Word((reinterpret_cast<net::NetSession*>(thread->session))
+                     ->GetUsableConnections(reinterpret_cast<watcom::VectorBase*>(&list)))));
         VectorBase* const to = &Shared(thread)->shortcuts;
         if (to != from) {
             AssignShortcuts(to, from);
@@ -337,8 +334,8 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
         DestroyKeys(&typed);
         reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared))->Unlock();
         if (keys.length != 0) {
-            S3RE_CALL(kSendKeys, CNetSession_SendTypedKeys)(thread->session, nullptr,
-                                                            reinterpret_cast<const watcom::VectorBase*>(&keys));
+            (reinterpret_cast<net::NetSession*>(thread->session))
+                ->SendTypedKeys(reinterpret_cast<const watcom::VectorBase*>(&keys));
         }
     }
     return DestroyKeys(&keys);

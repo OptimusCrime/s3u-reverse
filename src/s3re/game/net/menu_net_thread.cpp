@@ -68,6 +68,7 @@
 #include "game/framework/win32_timer.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -102,8 +103,6 @@ void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // ga
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
 std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self,
                                                      void*);  // game/net/menu_net_thread_enter.cpp
-std::uint32_t __fastcall CNetSession_SendAliveToPlayers(std::uintptr_t self,
-                                                        void*);  // game/net/net_session_send_alive.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct AllocatingSList;
@@ -387,7 +386,7 @@ std::uint32_t __fastcall MenuCNetThread_PollSession(std::uintptr_t self, void*) 
     thread->poll_time = Now();
     const std::int32_t left = thread->poll_countdown - 1;
     thread->poll_countdown = left < 0 ? 0 : left;
-    return S3RE_CALL(kSessionPoll, CNetSession_SendAliveToPlayers)(thread->session, nullptr);
+    return (reinterpret_cast<net::NetSession*>(thread->session))->SendAliveToPlayers();
 }
 
 // Purpose: Copies a running-session record (a session found in the

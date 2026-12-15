@@ -24,6 +24,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
+#include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
@@ -87,10 +88,6 @@ static_assert(sizeof(DpSessionDesc2) == kDescBytes);
 static_assert(offsetof(DpSessionDesc2, max_players) == 0x28);
 static_assert(offsetof(DpSessionDesc2, user) == 0x40);
 
-struct NetSessionView {
-    std::uint8_t unk000[0x0c];
-    std::int32_t version;  // +0x0c the DirectPlay interface version (CDirectPlay)
-};
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
@@ -106,18 +103,18 @@ std::uint32_t TextOf(const msvc6::String* text) {
 
 }  // namespace
 
-using OpenGameFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t session,
+using OpenGameFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, std::uint32_t session,
                                               const msvc6::String* name, const msvc6::String* password,
                                               std::uint32_t isPrivate);
-std::uint32_t __fastcall CNetSession_OpenGame(std::uint32_t self, void* edx, std::uint32_t session,
+std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void* edx, std::uint32_t session,
                                               const msvc6::String* name, const msvc6::String* password,
                                               std::uint32_t isPrivate);
 
-S3RE_HOOK(0x0046ff80, CNetSession_OpenGame, OpenGameFn, Original_CNetSession_OpenGame, CNetSession_OpenGame);
+S3RE_HOOK(0x0046ff80, CNetSession_OpenGame, decltype(&CNetSession_OpenGame), Original_CNetSession_OpenGame, CNetSession_OpenGame);
 
 // Purpose: Creates the game's DirectPlay session (as the host) or joins a
 // listed one, with the game's application GUID, name, password and version.
-std::uint32_t __fastcall CNetSession_OpenGame(std::uint32_t self, void*, std::uint32_t session,
+std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, std::uint32_t session,
                                               const msvc6::String* name, const msvc6::String* password,
                                               std::uint32_t isPrivate) {
     DpCaps caps{};
@@ -140,8 +137,8 @@ std::uint32_t __fastcall CNetSession_OpenGame(std::uint32_t self, void*, std::ui
                     0xff) != 0
                        ? 1
                        : 0;
-    const auto* const netSession = reinterpret_cast<const NetSessionView*>(static_cast<std::uintptr_t>(self));
-    if (netSession->version >= kProtocolVersion && (caps.flags & kCapsGuaranteedSupported) == 0) {
+    const auto* const netSession = reinterpret_cast<const net::NetSession*>(reinterpret_cast<std::uintptr_t>(self));
+    if (static_cast<std::int32_t>(netSession->game.play.version) >= kProtocolVersion && (caps.flags & kCapsGuaranteedSupported) == 0) {
         desc.flags |= kSessionDirectPlayProtocol;
     }
     if ((isPrivate & 0xff) != 0) {
@@ -220,7 +217,7 @@ int Compare(test::Context& ctx, OpenGameFn ours, int cases) {
     stubs.This<kGetCaps, 2>().This<kHumanPlayerCount, 0>().This<kRandomRaceAmazons, 0>().This<kGetInstance, 0>().This<kOpen, 2>();
     const auto call = [](OpenGameFn fn, std::uintptr_t base, test::Rng& r) {
         const std::uint32_t session = r.Chance(1, 2) ? 0 : static_cast<std::uint32_t>(base + kSession);
-        return fn(static_cast<std::uint32_t>(base + kThis), nullptr, session,
+        return fn(test::AnyPointer(static_cast<std::uint32_t>(base + kThis)), nullptr, session,
                   reinterpret_cast<const msvc6::String*>(base + kName),
                   reinterpret_cast<const msvc6::String*>(base + kPassword), r.Chance(1, 2) ? 0 : r.Next32());
     };
@@ -232,14 +229,14 @@ int Compare(test::Context& ctx, OpenGameFn ours, int cases) {
 }
 
 // Wrong: the protocol flag without the version check.
-std::uint32_t __fastcall WrongOpenGame(std::uint32_t self, void* edx, std::uint32_t session,
+std::uint32_t __fastcall WrongOpenGame(net::NetSession* self, void* edx, std::uint32_t session,
                                        const msvc6::String* name, const msvc6::String* password,
                                        std::uint32_t isPrivate) {
-    auto* const view = reinterpret_cast<NetSessionView*>(static_cast<std::uintptr_t>(self));
-    const std::int32_t version = view->version;
-    view->version = kProtocolVersion;
+    auto* const view = self;
+    const std::int32_t version = view->game.play.version;
+    view->game.play.version = kProtocolVersion;
     const std::uint32_t result = CNetSession_OpenGame(self, edx, session, name, password, isPrivate);
-    view->version = version;
+    view->game.play.version = version;
     return result;
 }
 

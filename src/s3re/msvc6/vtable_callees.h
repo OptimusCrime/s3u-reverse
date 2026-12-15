@@ -9,6 +9,7 @@
 #include "game/framework/directx_sound_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/sound/sound_layout.h"
 #include "game/ui/menus_layout.h"
@@ -222,14 +223,14 @@ std::uint32_t __fastcall CNetBounceThread_ScalarDeletingDestructor(std::uintptr_
 void __cdecl CNetBounceThread_OnStart();  // 0x46f6a0 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall CNetBounceThread_OnExit(std::uintptr_t self, void*);  // 0x46f6b0 game/net/net_small.cpp
 std::uint32_t __fastcall CNetBounceThread_Step(std::uint32_t self, void*);  // 0x46f6f0 game/net/net_bounce_thread.cpp
-std::uint32_t __fastcall CNetSession_ScalarDeletingDestructor(std::uintptr_t self, void*, std::uint32_t flags);  // 0x46fab0 game/net/net_small.cpp
+std::uint32_t __fastcall CNetSession_ScalarDeletingDestructor(net::NetSession* self, void*, std::uint32_t flags);  // 0x46fab0 game/net/net_small.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(framework::CGameNetSession* self, void*, std::uint32_t code);  // 0x5bd060 game/framework/directx_netsession_game.cpp
-std::uint32_t __fastcall CNetSession_CreateRemotePlayer(std::uintptr_t self, void*, std::uint32_t id, std::uint32_t data);  // 0x470d50 game/net/net_session_small.cpp
-std::uint32_t __fastcall CNetSession_OnCreatePlayer(std::uint32_t self, void*, std::uint32_t player);  // 0x470490 game/net/net_session_add_player.cpp
-std::uint32_t __fastcall CNetSession_OnDeletePlayer(std::uintptr_t self, void*, std::uintptr_t player);  // 0x470980 game/net/net_session_players.cpp
-std::uint32_t __fastcall CNetSession_BecomeHost(std::uintptr_t self, void*, std::uint32_t);  // 0x470b40 game/net/net_session_become_host.cpp
-std::uint32_t __fastcall CNetSession_SetPlayerData(std::uintptr_t self, void*, std::uint32_t player);  // 0x470aa0 game/net/net_session_small.cpp
-std::uint32_t __fastcall CNetSession_vf11(std::uintptr_t self, void*, std::uint32_t);  // 0x470b10 game/net/net_small.cpp
+std::uint32_t __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, void*, std::uint32_t id, std::uint32_t data);  // 0x470d50 game/net/net_session_small.cpp
+std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*, std::uint32_t player);  // 0x470490 game/net/net_session_add_player.cpp
+std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*, std::uintptr_t player);  // 0x470980 game/net/net_session_players.cpp
+std::uint32_t __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, std::uint32_t);  // 0x470b40 game/net/net_session_become_host.cpp
+std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void*, std::uint32_t player);  // 0x470aa0 game/net/net_session_small.cpp
+std::uint32_t __fastcall CNetSession_vf11(net::NetSession* self, void*, std::uint32_t);  // 0x470b10 game/net/net_small.cpp
 std::uint32_t __fastcall CListViewFunctor_Invoke(s3re::game::ListViewFunctor* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x499120 game/ui/list_view_functor.cpp
 std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x493110 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnStart(s3re::game::menus::CDrawThread* self, void*);  // 0x4932e0 game/ui/menu_thread_start.cpp

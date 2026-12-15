@@ -131,6 +131,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/menus_layout.h"
@@ -170,7 +171,7 @@ std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* /*
 std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
 void __fastcall DrawData_Destroy(DrawDataView* self, void*);                     // framework/console_thread_members.cpp
 std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void*);  // ui/game_settings_load.cpp
-std::uint32_t __fastcall CNetSession_CloseSession(std::uintptr_t self, void*);   // net/net_session_lifetime.cpp
+std::uint32_t __fastcall CNetSession_CloseSession(net::NetSession* self, void*);   // net/net_session_lifetime.cpp
 void __fastcall GameSettings_Reset(GameSettings* self, void*);                   // ui/game_settings_lifetime.cpp
 std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*);   // net/menu_shared_destroy.cpp
 void __fastcall CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, std::uint32_t session,
@@ -178,7 +179,7 @@ void __fastcall CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, s
                                               std::uint32_t gameCounter);  // net/net_thread_base.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                                // framework/win32_errors.cpp
-std::uint32_t __fastcall CNetSession_ReadConnectionSettings(std::uintptr_t self, void*);  // net/net_session_small.cpp
+std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* self, void*);  // net/net_session_small.cpp
 MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*, std::uint32_t lobbyClient,
                                                      std::uint32_t lobbyManager);  // net/menu_shared_construct.cpp
 std::uint32_t __fastcall MenusDrawThread_Construct(menus::CDrawThread* self, void*, std::uint32_t eventQueue,

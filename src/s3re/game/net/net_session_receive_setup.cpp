@@ -53,6 +53,7 @@
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
+#include "game/net/net_session_layout.h"
 #include "game/sound/sound_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
@@ -71,19 +72,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall CNetSession_RememberRemotePlayer(std::uintptr_t self, void*,
-                                                          std::uint32_t player);  // game/net/net_small.cpp
 std::uint32_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*);  // game/net/net_small.cpp
-std::uint32_t __fastcall CNetSession_SendPlayerSetups(std::uintptr_t self, void*,
-                                                      std::uint32_t closed);  // game/net/net_session_setups.cpp
-std::uint32_t __fastcall CNetSession_CombinedSyncFlags(std::uintptr_t self,
-                                                       void*);  // game/net/net_session_small.cpp
-std::uint32_t __fastcall CNetSession_SyncPlayerList(
-    std::uintptr_t self, void*, std::uint32_t records);  // game/net/net_session_sync_players.cpp
 void NoOp();                                             // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall CNetSession_SendKillPlayer(std::uintptr_t self, void*, std::uint32_t to,
-                                                    std::uint32_t target,
-                                                    std::uint32_t reason);  // game/net/net_small.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -140,19 +130,6 @@ enum Status : std::uint32_t {
 };
 
 #pragma pack(push, 1)
-struct NetSessionReceiveView {
-    std::uint8_t unk000[0xf8];
-    std::uint32_t direct_play;   // +0xf8 the DirectPlay wrapper
-    std::uint32_t host;          // +0xfc the host's player record
-    std::uint8_t closed;         // +0x100 joining closed
-    std::uint8_t flag101;        // +0x101
-    std::uint8_t killed;         // +0x102 KillPlayer received
-    std::uint8_t killed_reason0;  // +0x103
-    std::uint8_t killed_reason2;  // +0x104
-    std::uint8_t complete;       // +0x105 the final player list arrived
-    std::uint8_t setup_refused;  // +0x106
-    std::uint8_t save_refused;   // +0x107
-};
 struct DirectPlayPlayerView {
     std::uint8_t unk000[8];
     std::uint32_t id;  // +8
@@ -177,8 +154,6 @@ struct NetIdMessage {
     std::uint32_t net_id;
 };
 #pragma pack(pop)
-static_assert(offsetof(NetSessionReceiveView, closed) == 0x100);
-static_assert(offsetof(NetSessionReceiveView, save_refused) == 0x107);
 static_assert(offsetof(GameSetupView, start_goods) == 0x106);
 static_assert(offsetof(GameSetupView, race) == 0x11b);
 static_assert(offsetof(GameSetupView, saved_seed) == 0x137);
@@ -201,9 +176,9 @@ std::uint32_t Virtual(std::uint32_t object, std::uint32_t slot) {
     return reinterpret_cast<const std::uint32_t*>(
         static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object))))[slot];
 }
-std::uint32_t Send(const NetSessionReceiveView* session, std::uint32_t to, std::uint32_t flags, const void* data,
+std::uint32_t Send(const net::NetSession* session, std::uint32_t to, std::uint32_t flags, const void* data,
                    std::uint32_t size) {
-    return reinterpret_cast<Member4>(Virtual(session->direct_play, kSlotSend))(session->direct_play, nullptr, to,
+    return reinterpret_cast<Member4>(Virtual(session->local_player, kSlotSend))(session->local_player, nullptr, to,
                                                                                flags, Word(data), size);
 }
 std::uint32_t PlayerIdOf(std::uint32_t from) {
@@ -211,10 +186,10 @@ std::uint32_t PlayerIdOf(std::uint32_t from) {
 }
 
 // 0x470f04..0x47120f: message 0x19.
-void HandleGameSetup(NetSessionReceiveView* session, std::uint32_t self, std::uint32_t from,
+void HandleGameSetup(net::NetSession* self, std::uint32_t from,
                      const std::uint8_t* message) {
     GameDebugLog(texts::kNetReceivedGameSetup);
-    S3RE_CALL(kRememberRemotePlayer, CNetSession_RememberRemotePlayer)(self, nullptr, from);
+    self->RememberRemotePlayer(from);
     const auto* const setup = reinterpret_cast<const GameSetupView*>(message);
     // The map name: built in a temporary, copied through a second one.
     String name{};
@@ -274,9 +249,9 @@ void HandleGameSetup(NetSessionReceiveView* session, std::uint32_t self, std::ui
                             [&] { msvc6::String_TidyFree(&name, nullptr); });
     if (!Flag(accepted)) {
         if ((flags & 1) != 0) {
-            session->save_refused = 1;
+            self->save_refused = 1;
         } else {
-            session->setup_refused = 1;
+            self->setup_refused = 1;
         }
         return;
     }
@@ -287,11 +262,11 @@ void HandleGameSetup(NetSessionReceiveView* session, std::uint32_t self, std::ui
     GameDebugLog(texts::kNetRequestingNetId, (reinterpret_cast<GameSettings*>(Settings()))->LocalNetId());
     NetIdMessage request{{kMessageLoadGameInfo, 0, 8, 0}, 0};
     request.net_id = (reinterpret_cast<GameSettings*>(Settings()))->LocalNetId();
-    Send(session, session->host, kSendGuaranteed, &request, sizeof(request));
+    Send(self, self->remote_player, kSendGuaranteed, &request, sizeof(request));
 }
 
 // 0x471214..0x4712af: message 0x10.
-void HandlePing(const NetSessionReceiveView* session, std::uint32_t from, const std::uint8_t* message) {
+void HandlePing(const net::NetSession* session, std::uint32_t from, const std::uint8_t* message) {
     if ((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->NetIdOfPlayer(PlayerIdOf(from)) ==
         kNone) {
         return;
@@ -336,20 +311,20 @@ void HandleChatKeys(std::uint32_t from, const std::uint8_t* message, std::uint32
 }
 
 // 0x47138b..0x4713ff: while joining is open.
-void UpdateWhileOpen(const NetSessionReceiveView* session, std::uint32_t self) {
-    if (session->closed != 0) {
+void UpdateWhileOpen(net::NetSession* self) {
+    if (self->closed != 0) {
         return;
     }
     if (Flag((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->IsHost()) &&
         Flag(S3RE_CALL(kFtpFlag, Menu_FtpByte8C)(Settings(), nullptr))) {
         GameDebugLog(texts::kNetSendSlotinfos);
-        S3RE_CALL(kSendPlayerSetups, CNetSession_SendPlayerSetups)(self, nullptr, 0);
+        self->SendPlayerSetups(0);
     }
-    if (session->closed != 0 ||
+    if (self->closed != 0 ||
         (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))->LocalPlayerId() == kNone) {
         return;
     }
-    const std::uint32_t flags = S3RE_CALL(kCombinedSyncFlags, CNetSession_CombinedSyncFlags)(self, nullptr);
+    const std::uint32_t flags = self->CombinedSyncFlags();
     (reinterpret_cast<DirkPlayer*>(
          (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
              ->PlayerSetupById(
@@ -359,56 +334,55 @@ void UpdateWhileOpen(const NetSessionReceiveView* session, std::uint32_t self) {
 
 }  // namespace
 
-using ReceiveSetupMessageFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(std::uint32_t self, void* edx);
+using ReceiveSetupMessageFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx);
+std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, void* edx);
 
-S3RE_HOOK(0x00470e10, CNetSession_ReceiveSetupMessage, ReceiveSetupMessageFn,
+S3RE_HOOK(0x00470e10, CNetSession_ReceiveSetupMessage, decltype(&CNetSession_ReceiveSetupMessage),
           Original_CNetSession_ReceiveSetupMessage, CNetSession_ReceiveSetupMessage);
 
 // Purpose: In the network game lobby, takes one message of the game setup
 // phase (setup, player lists, kicks, pings, chat keys) and reports to the
 // menu whether the setup is complete, refused or the player was thrown out.
-std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(std::uint32_t self, void*) {
-    auto* const session = reinterpret_cast<NetSessionReceiveView*>(static_cast<std::uintptr_t>(self));
+std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, void*) {
     std::uint32_t from = 0;
     std::uint32_t size = kBufferBytes;
     std::uint32_t result = 0;
     std::uint8_t message[kBufferBytes];
-    const std::uint32_t received = reinterpret_cast<Member3>(Virtual(session->direct_play, kSlotReceive))(
-        session->direct_play, nullptr, Word(message), Word(&size), Word(&from));
+    const std::uint32_t received = reinterpret_cast<Member3>(Virtual(self->local_player, kSlotReceive))(
+        self->local_player, nullptr, Word(message), Word(&size), Word(&from));
     bool openUpdate = true;
     if (Flag(received)) {
         switch (message[0]) {
         case kMessageKillPlayer:
             GameDebugLog(texts::kNetKillPlayerReceived);
-            session->killed = 1;
-            session->killed_reason0 = message[1] == 0 ? 1 : 0;
-            session->killed_reason2 = message[1] == 2 ? 1 : 0;
+            self->killed = 1;
+            self->killed_reason0 = message[1] == 0 ? 1 : 0;
+            self->killed_reason2 = message[1] == 2 ? 1 : 0;
             break;
         case kMessagePing:
-            HandlePing(session, from, message);
+            HandlePing(self, from, message);
             break;
         case kMessageFinalPlayerList:
-            S3RE_CALL(kRememberRemotePlayer, CNetSession_RememberRemotePlayer)(self, nullptr, from);
-            S3RE_CALL(kSyncPlayerList, CNetSession_SyncPlayerList)(self, nullptr, Word(message));
+            self->RememberRemotePlayer(from);
+            self->SyncPlayerList(Word(message));
             result = 1;
-            if ((S3RE_CALL(kCombinedSyncFlags, CNetSession_CombinedSyncFlags)(self, nullptr) & 1) != 0) {
-                session->complete = 1;
+            if ((self->CombinedSyncFlags() & 1) != 0) {
+                self->complete = 1;
             } else {
                 S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Settings(), nullptr);
-                session->closed = 1;
-                S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(self, nullptr);
+                self->closed = 1;
+                S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)), nullptr);
             }
             break;
         case kMessageGameSetup:
-            HandleGameSetup(session, self, from, message);
+            HandleGameSetup(self, from, message);
             break;
         case kMessagePlayerList:
-            S3RE_CALL(kRememberRemotePlayer, CNetSession_RememberRemotePlayer)(self, nullptr, from);
-            if (session->closed != 0) {
+            self->RememberRemotePlayer(from);
+            if (self->closed != 0) {
                 openUpdate = false;
             } else {
-                S3RE_CALL(kSyncPlayerList, CNetSession_SyncPlayerList)(self, nullptr, Word(message));
+                self->SyncPlayerList(Word(message));
             }
             break;
         case kMessageChatKeys:
@@ -420,8 +394,7 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(std::uint32_t self, voi
             std::memcpy(&slot, message + 4, 4);
             if (!Flag((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())))
                           ->AddNetPlayer(from, slot))) {
-                S3RE_CALL(kSendKillPlayer, CNetSession_SendKillPlayer)(self, nullptr, from, kNone,
-                                                                       kKillReasonGameFull);
+                self->SendKillPlayer(from, kNone, kKillReasonGameFull);
             }
             break;
         }
@@ -430,16 +403,16 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(std::uint32_t self, voi
         }
     }
     if (openUpdate) {
-        UpdateWhileOpen(session, self);
+        UpdateWhileOpen(self);
     }
     // 0x471404: the status.
-    if (session->complete != 0) return kStatusComplete;
-    if (session->killed_reason2 != 0) return kStatusKilledReason2;
-    if (session->killed_reason0 != 0) return kStatusKilledReason0;
-    if (session->killed != 0) return kStatusKilled;
-    if (session->flag101 != 0) return kStatusOpponentKilled;
-    if (session->setup_refused != 0) return kStatusSetupRefused;
-    if (session->save_refused != 0) return kStatusSaveRefused;
+    if (self->complete != 0) return kStatusComplete;
+    if (self->killed_reason2 != 0) return kStatusKilledReason2;
+    if (self->killed_reason0 != 0) return kStatusKilledReason0;
+    if (self->killed != 0) return kStatusKilled;
+    if (self->became_host != 0) return kStatusOpponentKilled;
+    if (self->setup_refused != 0) return kStatusSetupRefused;
+    if (self->save_refused != 0) return kStatusSaveRefused;
     return result;
 }
 
@@ -564,8 +537,8 @@ int CompareSetup(test::Context& ctx, ReceiveSetupMessageFn ours, int cases) {
     for (int i = 0; i < cases && failures < 3; ++i) {
         test::Rng& rng = ctx.rng();
         rng.Fill(state.scene, test::scene::kSceneBytes);
-        auto* const session = reinterpret_cast<NetSessionReceiveView*>(ScenePtr(kThis));
-        session->direct_play = SceneAt(kDirectPlay);
+        auto* const session = reinterpret_cast<net::NetSession*>(ScenePtr(kThis));
+        session->local_player = SceneAt(kDirectPlay);
         Put32(kDirectPlay, test::scene::ThisVtableAddress());
         for (std::uint8_t* flag = &session->closed; flag <= &session->save_refused; ++flag) {
             *flag = static_cast<std::uint8_t>(rng.Chance(1, 10) ? 1 + rng.Below(255) : 0);
@@ -598,7 +571,7 @@ int CompareSetup(test::Context& ctx, ReceiveSetupMessageFn ours, int cases) {
             test::ScopedJump chat(kTypeChatKey, reinterpret_cast<const void*>(&RecordTypeChatKey));
             g_setup = plan;
             g_remoteSetupThrows = remoteThrows;
-            return test::scene::Run(initial.data(), options, [&] { return fn(SceneAt(kThis), nullptr); }, &stubs);
+            return test::scene::Run(initial.data(), options, [&] { return fn(test::AnyPointer(SceneAt(kThis)), nullptr); }, &stubs);
         };
         const test::scene::Result a = run(Original_CNetSession_ReceiveSetupMessage);
         const test::scene::Result b = run(ours);
@@ -611,7 +584,7 @@ int CompareSetup(test::Context& ctx, ReceiveSetupMessageFn ours, int cases) {
 }
 
 // Wrong: a KillPlayer with reason 2 reported as reason 0.
-std::uint32_t __fastcall WrongReceiveSetup(std::uint32_t self, void* edx) {
+std::uint32_t __fastcall WrongReceiveSetup(net::NetSession* self, void* edx) {
     const std::uint32_t status = CNetSession_ReceiveSetupMessage(self, edx);
     return status == kStatusKilledReason2 ? kStatusKilledReason0 : status;
 }

@@ -145,6 +145,8 @@ CLASSES = [
           "game/framework/memory_sound_file_methods.h"),
     Class("COffscreenSurface", "DirectX_COffscreenSurface", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/offscreen_surface_methods.h"),
+    Class("NetSession", "CNetSession", "s3re::game::net", "game/net/net_session_layout.h",
+          "game/net/net_session_methods.h"),
     Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
     Class("String", "String", "s3re::msvc6", "msvc6/string.h", "msvc6/string_methods.h"),
     Class("WString", "WString", "s3re::msvc6", "msvc6/wstring.h", "msvc6/wstring_methods.h"),

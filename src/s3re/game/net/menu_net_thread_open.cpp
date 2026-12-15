@@ -43,6 +43,7 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -63,7 +64,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall CNetSession_OpenGame(std::uint32_t self, void* edx, std::uint32_t session,
+std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void* edx, std::uint32_t session,
                                               const msvc6::String* name, const msvc6::String* password,
                                               std::uint32_t isPrivate);  // game/net/net_session_open.cpp
 msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(

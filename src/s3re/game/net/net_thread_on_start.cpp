@@ -43,6 +43,7 @@
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
+#include "game/net/net_session_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
@@ -65,7 +66,6 @@ std::uint32_t __fastcall CNetThreadBase_OnStart(net::NetThreadBase* self, void*)
 }  // namespace s3re::game
 namespace s3re::game {
 std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*);    // game/ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CNetSession_RemotePlayer(std::uintptr_t self, void*);  // game/net/net_small.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source);  // game/net/net_small.cpp
@@ -164,7 +164,7 @@ void FindPlayers(NetThread* thread) {
         thread->host_player = 0;
     } else {
         thread->is_host = 0;
-        thread->host_player = S3RE_CALL(kRemotePlayer, CNetSession_RemotePlayer)(thread->session, nullptr);
+        thread->host_player = (reinterpret_cast<net::NetSession*>(thread->session))->RemotePlayer();
         reported = thread->host_player;
     }
     thread->host_index = PlayerNetId(reported);

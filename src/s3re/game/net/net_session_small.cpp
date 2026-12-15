@@ -63,6 +63,7 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
+#include "game/net/net_session_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
@@ -81,8 +82,6 @@
 namespace s3re::game {
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
 std::uint32_t __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
-std::uint32_t __fastcall CNetSession_SendPlayerSetups(std::uintptr_t self, void*,
-                                                      std::uint32_t closed);  // game/net/net_session_setups.cpp
 void NoOp();                                                                  // game/ai/ai_constant_slots.cpp
 void* __fastcall DirectX_CGameRemotePlayer_Construct(
     void* self, void*, std::uint32_t id, std::uint32_t name);  // game/framework/directx_netsession_game.cpp
@@ -158,25 +157,7 @@ struct ConnectionSettings {
     std::uint32_t player_name;   // +0x0c a DPNAME {size, flags, short name, long name}
 };
 // The members of CNetSession used here.
-struct NetSession {
-    std::uint8_t unk000[0x24];
-    std::uint32_t min_max_players;  // +0x24 SetMaxPlayers never sets fewer
-    std::uint8_t unk028[0xf8 - 0x28];
-    std::uint32_t local_player;     // +0xf8 the local player's record (+8 its id)
-    std::uint32_t unk0fc;
-    std::uint8_t closed;            // +0x100 CloseJoining sets it; SetPlayerData then ignores players
-    std::uint8_t unk101[0x108 - 0x101];
-    std::uint8_t long_name[0x10];   // +0x108 std::string
-    std::uint8_t short_name[0x10];  // +0x118 std::string
-    std::uint8_t unk128[0x928 - 0x128];
-    std::uint8_t sync_list[0x74];   // +0x928 WCValSkipListDict<unsigned long, CSyncInfo> (+0x70 its header)
-};
 #pragma pack(pop)
-static_assert(offsetof(NetSession, local_player) == 0xf8);
-static_assert(offsetof(NetSession, closed) == 0x100);
-static_assert(offsetof(NetSession, long_name) == 0x108);
-static_assert(offsetof(NetSession, short_name) == 0x118);
-static_assert(offsetof(NetSession, sync_list) == 0x928);
 constexpr std::uint32_t kSkipListHeader = 0x70;
 
 // A skip list node's fields before its level-0 link.
@@ -205,8 +186,8 @@ std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t 
 NetThread* AsThread(std::uintptr_t self) {
     return reinterpret_cast<NetThread*>(self);
 }
-NetSession* AsSession(std::uintptr_t self) {
-    return reinterpret_cast<NetSession*>(self);
+net::NetSession* AsSession(std::uintptr_t self) {
+    return reinterpret_cast<net::NetSession*>(self);
 }
 
 }  // namespace
@@ -275,7 +256,7 @@ std::uint32_t __fastcall CNetBounceThread_Destroy(std::uintptr_t part, void*) {
 }
 
 // Purpose: Sets the session's player limit (never below its minimum).
-void __fastcall CNetSession_SetMaxPlayers(std::uintptr_t self, void*, std::uint32_t count) {
+void __fastcall CNetSession_SetMaxPlayers(net::NetSession* self, void*, std::uint32_t count) {
     std::uint8_t buffer[kSessionDescBytes];
     std::uint32_t size = kSessionDescBytes;
     (reinterpret_cast<framework::CDirectPlay*>(self))->DPGetSessionDesc(Address(buffer), Address(&size));
@@ -283,7 +264,7 @@ void __fastcall CNetSession_SetMaxPlayers(std::uintptr_t self, void*, std::uint3
     if (desc->max_players == count) {
         return;
     }
-    const std::uint32_t floor = AsSession(self)->min_max_players;
+    const std::uint32_t floor = self->game.playerIndex.length;
     desc->max_players = floor > count ? floor : count;
     (reinterpret_cast<framework::CDirectPlay*>(self))->DPSetSessionDesc(Address(buffer), 0);
 }
@@ -291,16 +272,16 @@ void __fastcall CNetSession_SetMaxPlayers(std::uintptr_t self, void*, std::uint3
 // Purpose: Takes the lobby's connection settings (a game launched from a
 // lobby, probably): the player's names, then the session made a 20-player
 // session that keeps alive and migrates its host.
-std::uint32_t __fastcall CNetSession_ReadConnectionSettings(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* self, void*) {
     std::uint8_t buffer[kConnectionBytes];
     std::uint32_t size = kConnectionBytes;
     (reinterpret_cast<framework::CDirectPlay*>(self))->DPLGetConnectionSettings(0, Address(buffer), Address(&size));
     const auto* const settings = reinterpret_cast<const ConnectionSettings*>(buffer);
-    NetSession* const session = AsSession(self);
-    (reinterpret_cast<msvc6::String*>(session->short_name))
+    net::NetSession* const session = self;
+    (&session->short_name)
         ->AssignTextOrEmpty(
             reinterpret_cast<const char*>(static_cast<std::uintptr_t>(DwordAt(settings->player_name + 8))));
-    (reinterpret_cast<msvc6::String*>(session->long_name))
+    (&session->long_name)
         ->AssignTextOrEmpty(
             reinterpret_cast<const char*>(static_cast<std::uintptr_t>(DwordAt(settings->player_name + 12))));
     auto* const desc = reinterpret_cast<SessionDesc*>(static_cast<std::uintptr_t>(settings->session_desc));
@@ -311,7 +292,7 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(std::uintptr_t self,
 
 // Purpose: Closes the session to new players (the game is starting,
 // probably).
-void __fastcall CNetSession_CloseJoining(std::uintptr_t self, void*) {
+void __fastcall CNetSession_CloseJoining(net::NetSession* self, void*) {
     std::uint8_t buffer[kSessionDescBytes];
     std::uint32_t size = kSessionDescBytes;
     (reinterpret_cast<framework::CDirectPlay*>(self))->DPGetSessionDesc(Address(buffer), Address(&size));
@@ -319,15 +300,15 @@ void __fastcall CNetSession_CloseJoining(std::uintptr_t self, void*) {
     GameDebugLog(texts::kNetSessionDescFlags, desc->flags);
     desc->flags |= kSessionFlagsClosed;
     (reinterpret_cast<framework::CDirectPlay*>(self))->DPSetSessionDesc(Address(buffer), 0);
-    S3RE_CALL(kNet4718b0, CNetSession_SendPlayerSetups)(self, nullptr, 1);
+    self->SendPlayerSetups(1);
     S3RE_CALL_AS(kErrorHook, NoOp, Member0)(GameSettingsAddress(), nullptr);
-    AsSession(self)->closed = 1;
-    S3RE_CALL_AS(kErrorHook, NoOp, Member0)(self, nullptr);
+    self->closed = 1;
+    S3RE_CALL_AS(kErrorHook, NoOp, Member0)(reinterpret_cast<std::uintptr_t>(self), nullptr);
 }
 
 // Purpose: Passes a remote player's changed data on to the game settings.
-std::uint32_t __fastcall CNetSession_SetPlayerData(std::uintptr_t self, void*, std::uint32_t player) {
-    NetSession* const session = AsSession(self);
+std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void*, std::uint32_t player) {
+    net::NetSession* const session = self;
     if (session->closed != 0) {
         return 0;
     }
@@ -351,7 +332,7 @@ std::uint32_t __fastcall CNetSession_SetPlayerData(std::uintptr_t self, void*, s
 }
 
 // Purpose: Creates the record of a player who joined the session.
-std::uint32_t __fastcall CNetSession_CreateRemotePlayer(std::uintptr_t self, void*, std::uint32_t id,
+std::uint32_t __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, void*, std::uint32_t id,
                                                         std::uint32_t data) {
     GameDebugLog(texts::kNetCreateRemotePlayer, id);
     void* const block = msvc6::GameOperatorNew(kRemotePlayerBytes);
@@ -363,15 +344,15 @@ std::uint32_t __fastcall CNetSession_CreateRemotePlayer(std::uintptr_t self, voi
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,
                                                              kLineRemotePlayer);
     }
-    (reinterpret_cast<framework::CPlayer*>(player))->SetDirectPlay(static_cast<std::uint32_t>(self));
+    (reinterpret_cast<framework::CPlayer*>(player))->SetDirectPlay(reinterpret_cast<std::uint32_t>(self));
     return player;
 }
 
 // Purpose: Combines the flags of all synchronisation entries (with a log
 // line per entry).
-std::uint32_t __fastcall CNetSession_CombinedSyncFlags(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CNetSession_CombinedSyncFlags(net::NetSession* self, void*) {
     std::uint32_t flags = 0;
-    std::uint32_t node = DwordAt(Address(AsSession(self)->sync_list) + kSkipListHeader);
+    std::uint32_t node = DwordAt(Address(&self->sync_list) + kSkipListHeader);
     for (node = DwordAt(node); node != 0; node = DwordAt(node)) {
         GameDebugLog(texts::kNetSyncEntry, DwordAt(node - kSyncKey), DwordAt(node - kSyncFlags));
         flags |= DwordAt(node - kSyncFlags);
@@ -395,23 +376,23 @@ std::uint32_t __fastcall SkipListUInt_DestroyNode(std::uintptr_t self, void*, st
     return S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(block);
 }
 
-using SetMaxFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t count);
-using VoidFn = void(__fastcall*)(std::uintptr_t self, void* edx);
+using SetMaxFn = void(__fastcall*)(net::NetSession* self, void* edx, std::uint32_t count);
+using VoidFn = void(__fastcall*)(net::NetSession* self, void* edx);
 
 S3RE_HOOK(0x0046d7c0, CNetThread_OnMaxExecuteTo, decltype(&CNetThread_OnMaxExecuteTo), Original_CNetThread_OnMaxExecuteTo,
           CNetThread_OnMaxExecuteTo);
 S3RE_HOOK(0x0046d6a0, CNetThread_OnNetNewHost, decltype(&CNetThread_OnNetNewHost), Original_CNetThread_OnNetNewHost, CNetThread_OnNetNewHost);
 S3RE_HOOK(0x0046f640, CNetBounceThread_Destroy, Member0, Original_CNetBounceThread_Destroy, CNetBounceThread_Destroy);
-S3RE_HOOK(0x00471850, CNetSession_SetMaxPlayers, SetMaxFn, Original_CNetSession_SetMaxPlayers,
+S3RE_HOOK(0x00471850, CNetSession_SetMaxPlayers, decltype(&CNetSession_SetMaxPlayers), Original_CNetSession_SetMaxPlayers,
           CNetSession_SetMaxPlayers);
-S3RE_HOOK(0x004700e0, CNetSession_ReadConnectionSettings, Member0, Original_CNetSession_ReadConnectionSettings,
+S3RE_HOOK(0x004700e0, CNetSession_ReadConnectionSettings, decltype(&CNetSession_ReadConnectionSettings), Original_CNetSession_ReadConnectionSettings,
           CNetSession_ReadConnectionSettings);
-S3RE_HOOK(0x00471510, CNetSession_CloseJoining, VoidFn, Original_CNetSession_CloseJoining, CNetSession_CloseJoining);
-S3RE_HOOK(0x00470aa0, CNetSession_SetPlayerData, Member1, Original_CNetSession_SetPlayerData,
+S3RE_HOOK(0x00471510, CNetSession_CloseJoining, decltype(&CNetSession_CloseJoining), Original_CNetSession_CloseJoining, CNetSession_CloseJoining);
+S3RE_HOOK(0x00470aa0, CNetSession_SetPlayerData, decltype(&CNetSession_SetPlayerData), Original_CNetSession_SetPlayerData,
           CNetSession_SetPlayerData);
-S3RE_HOOK(0x00470d50, CNetSession_CreateRemotePlayer, Member2, Original_CNetSession_CreateRemotePlayer,
+S3RE_HOOK(0x00470d50, CNetSession_CreateRemotePlayer, decltype(&CNetSession_CreateRemotePlayer), Original_CNetSession_CreateRemotePlayer,
           CNetSession_CreateRemotePlayer);
-S3RE_HOOK(0x00471df0, CNetSession_CombinedSyncFlags, Member0, Original_CNetSession_CombinedSyncFlags,
+S3RE_HOOK(0x00471df0, CNetSession_CombinedSyncFlags, decltype(&CNetSession_CombinedSyncFlags), Original_CNetSession_CombinedSyncFlags,
           CNetSession_CombinedSyncFlags);
 S3RE_HOOK(0x004a8f10, SkipListUInt_DestroyNode, Member2, Original_SkipListUInt_DestroyNode, SkipListUInt_DestroyNode);
 
@@ -607,11 +588,11 @@ struct Functions {
     Member2 newHost = reinterpret_cast<Member2>(&CNetThread_OnNetNewHost);
     Member0 bounce = &CNetBounceThread_Destroy;
     SetMaxFn setMax = &CNetSession_SetMaxPlayers;
-    Member0 connection = &CNetSession_ReadConnectionSettings;
+    Member0 connection = reinterpret_cast<Member0>(&CNetSession_ReadConnectionSettings);
     VoidFn close = &CNetSession_CloseJoining;
-    Member1 playerData = &CNetSession_SetPlayerData;
-    Member2 remote = &CNetSession_CreateRemotePlayer;
-    Member0 sync = &CNetSession_CombinedSyncFlags;
+    Member1 playerData = reinterpret_cast<Member1>(&CNetSession_SetPlayerData);
+    Member2 remote = reinterpret_cast<Member2>(&CNetSession_CreateRemotePlayer);
+    Member0 sync = reinterpret_cast<Member0>(&CNetSession_CombinedSyncFlags);
     Member2 destroyNode = &SkipListUInt_DestroyNode;
 };
 
@@ -626,7 +607,7 @@ void Pair(test::Context& ctx, const char* name, int cases, void (*setup)(test::R
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     const auto m0 = [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr); };
     const auto v0 = [](VoidFn fn, std::uintptr_t base, test::Rng&) {
-        fn(base + kThis, nullptr);
+        fn(test::AnyPointer(base + kThis), nullptr);
         return 0u;
     };
     {
@@ -660,7 +641,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             .Patch(kSetSessionDesc, reinterpret_cast<const void*>(&SetSessionDescStub));
         Pair(ctx, "CNetSession::SetMaxPlayers", cases, SessionSetup, Original_CNetSession_SetMaxPlayers, f.setMax,
              [](SetMaxFn fn, std::uintptr_t base, test::Rng& r) {
-                 fn(base + kThis, nullptr, r.Below(4));
+                 fn(test::AnyPointer(base + kThis), nullptr, r.Below(4));
                  return 0u;
              });
         kit::Stubs stubs;
@@ -674,7 +655,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         kit::Stubs stubs;
         stubs.This<kStringAssignText, 1>();
         Pair(ctx, "CNetSession::ReadConnectionSettings", cases, RandomFlags,
-             Original_CNetSession_ReadConnectionSettings, f.connection, m0);
+             reinterpret_cast<Member0>(Original_CNetSession_ReadConnectionSettings), f.connection, m0);
     }
     {
         kit::Stubs stubs;
@@ -683,7 +664,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             .This<kSettingsSetPlayerData, 1>()
             .Cdecl<kDebugLog, 2>();
         // EAX: what the path leaves (see the file header).
-        Pair(ctx, "CNetSession::SetPlayerData", cases, PlayerDataSetup, Original_CNetSession_SetPlayerData,
+        Pair(ctx, "CNetSession::SetPlayerData", cases, PlayerDataSetup, reinterpret_cast<Member1>(Original_CNetSession_SetPlayerData),
              f.playerData, [](Member1 fn, std::uintptr_t base, test::Rng&) {
                  return fn(base + kThis, nullptr, static_cast<std::uint32_t>(base + kOther + 0x40));
              },
@@ -696,7 +677,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             .This<kRemotePlayerConstruct, 2>()
             .Fast<kThrowOutOfMemory, 1>()
             .This<kPlayerAttach, 1>();
-        Pair(ctx, "CNetSession::CreateRemotePlayer", cases, RandomFlags, Original_CNetSession_CreateRemotePlayer,
+        Pair(ctx, "CNetSession::CreateRemotePlayer", cases, RandomFlags, reinterpret_cast<Member2>(Original_CNetSession_CreateRemotePlayer),
              f.remote, [](Member2 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, r.Next32(), r.Next32()) - static_cast<std::uint32_t>(base);
              });
@@ -704,7 +685,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     {
         kit::Stubs stubs;
         stubs.Cdecl<kDebugLog, 3>();
-        Pair(ctx, "CNetSession::CombinedSyncFlags", cases, SyncSetup, Original_CNetSession_CombinedSyncFlags, f.sync,
+        Pair(ctx, "CNetSession::CombinedSyncFlags", cases, SyncSetup, reinterpret_cast<Member0>(Original_CNetSession_CombinedSyncFlags), f.sync,
              m0);
     }
     {
@@ -719,23 +700,23 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 }
 
 // Wrong: the player's step taken from the message's +4.
-std::uint32_t __fastcall WrongMaxExecute(std::uintptr_t self, void* edx, std::uint32_t message,
+std::uint32_t __fastcall WrongMaxExecute(net::NetThread* self, void* edx, std::uint32_t message,
                                          std::uint32_t player) {
-    const std::uint32_t result = CNetThread_OnMaxExecuteTo(reinterpret_cast<net::NetThread*>(self), edx, message, player);
-    AsThread(self)->player_steps[player] = DwordAt(message + 4);
+    const std::uint32_t result = CNetThread_OnMaxExecuteTo(self, edx, message, player);
+    self->player_steps[player] = DwordAt(message + 4);
     return result;
 }
 // Wrong: the minimum player count ignored.
-void __fastcall WrongSetMax(std::uintptr_t self, void* edx, std::uint32_t count) {
-    const std::uint32_t floor = AsSession(self)->min_max_players;
-    AsSession(self)->min_max_players = 0;
+void __fastcall WrongSetMax(net::NetSession* self, void* edx, std::uint32_t count) {
+    const std::uint32_t floor = self->game.playerIndex.length;
+    self->game.playerIndex.length = 0;
     CNetSession_SetMaxPlayers(self, edx, count);
-    AsSession(self)->min_max_players = floor;
+    self->game.playerIndex.length = floor;
 }
 // Wrong: the last entry's flags left out.
-std::uint32_t __fastcall WrongSync(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongSync(net::NetSession* self, void* edx) {
     std::uint32_t flags = 0;
-    std::uint32_t node = DwordAt(DwordAt(Address(AsSession(self)->sync_list) + kSkipListHeader));
+    std::uint32_t node = DwordAt(DwordAt(Address(&self->sync_list) + kSkipListHeader));
     for (; node != 0 && DwordAt(node) != 0; node = DwordAt(node)) {
         GameDebugLog(texts::kNetSyncEntry, DwordAt(node - kSyncKey), DwordAt(node - kSyncFlags));
         flags |= DwordAt(node - kSyncFlags);
@@ -747,11 +728,11 @@ std::uint32_t __fastcall WrongSync(std::uintptr_t self, void* edx) {
     return flags;
 }
 // Wrong: the host's record kept when the local player is the host.
-std::uint32_t __fastcall WrongNewHost(std::uintptr_t self, void* edx, std::uint32_t message, std::uint32_t player) {
-    const std::uint32_t before = AsThread(self)->host_player;
-    const std::uint32_t result = CNetThread_OnNetNewHost(reinterpret_cast<net::NetThread*>(self), edx, message, player);
-    if (AsThread(self)->is_host != 0) {
-        AsThread(self)->host_player = before;
+std::uint32_t __fastcall WrongNewHost(net::NetThread* self, void* edx, std::uint32_t message, std::uint32_t player) {
+    const std::uint32_t before = self->host_player;
+    const std::uint32_t result = CNetThread_OnNetNewHost(self, edx, message, player);
+    if (self->is_host != 0) {
+        self->host_player = before;
     }
     return result;
 }
@@ -766,10 +747,10 @@ S3RE_TEST(NetSessionSmall_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 4; ++k) {
         Functions wrong;
         switch (k) {
-        case 0: wrong.maxExecute = &WrongMaxExecute; break;
+        case 0: wrong.maxExecute = test::AnyFunction(&WrongMaxExecute); break;
         case 1: wrong.setMax = &WrongSetMax; break;
-        case 2: wrong.sync = &WrongSync; break;
-        default: wrong.newHost = &WrongNewHost; break;
+        case 2: wrong.sync = test::AnyFunction(&WrongSync); break;
+        default: wrong.newHost = test::AnyFunction(&WrongNewHost); break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 200);

@@ -31,6 +31,7 @@
 #include "game/call.h"
 #include "game/framework/directx_drawer.h"
 #include "game/globals.h"
+#include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -105,10 +106,6 @@ struct SetupEntry {
 #pragma pack(pop)
 static_assert(sizeof(SetupEntry) == kEntryBytes);
 
-struct SessionView {
-    std::uint8_t unk000[0xf8];
-    std::uint32_t local_player;  // +0xf8 the local player's record (a DirectX::CLocalPlayer)
-};
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
@@ -162,17 +159,17 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
 
 }  // namespace
 
-using SendPlayerSetupsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t closed);
-std::uint32_t __fastcall CNetSession_SendPlayerSetups(std::uintptr_t self, void* edx, std::uint32_t closed);
+using SendPlayerSetupsFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, std::uint32_t closed);
+std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed);
 
-S3RE_HOOK(0x004718b0, CNetSession_SendPlayerSetups, SendPlayerSetupsFn, Original_CNetSession_SendPlayerSetups,
+S3RE_HOOK(0x004718b0, CNetSession_SendPlayerSetups, decltype(&CNetSession_SendPlayerSetups), Original_CNetSession_SendPlayerSetups,
           CNetSession_SendPlayerSetups);
 
 // Purpose: sends every player's setup (race, team, colour, ...) to all
 // players in one message, probably so the joined players' game launch
 // dialogs show the host's settings; with `closed` as the message that the
 // session is closed for joining.
-std::uint32_t __fastcall CNetSession_SendPlayerSetups(std::uintptr_t self, void*, std::uint32_t closed) {
+std::uint32_t __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::uint32_t closed) {
     static_assert(sizeof(SendFrame) == 4 + kSetupBytes + kPacketBytes);
     SendFrame frame{};
     const std::uintptr_t setup = reinterpret_cast<std::uintptr_t>(frame.setup);
@@ -202,7 +199,7 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(std::uintptr_t self, void*
     S3RE_CALL(kLockDestruct, Win32_CLock_Destroy)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(&frame.lock))),
         nullptr);
-    const std::uint32_t player = reinterpret_cast<const SessionView*>(self)->local_player;
+    const std::uint32_t player = reinterpret_cast<const net::NetSession*>(self)->local_player;
     const auto* const vtable = *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(player));
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
     reinterpret_cast<Member4>(vtable[kSendSlot])(player, nullptr, kSendToAll, kSendGuaranteed, Address(frame.packet),
@@ -291,7 +288,7 @@ int Compare(test::Context& ctx, SendPlayerSetupsFn ours, int cases) {
     const auto call = [](SendPlayerSetupsFn fn, std::uintptr_t base, test::Rng& r) {
         constexpr std::uint32_t kChoices[] = {0, 1, 0x100, 0xff00};
         const std::uint32_t closed = r.Chance(1, 4) ? r.Next32() : kChoices[r.Range(0, 3)];
-        return fn(base + kThis, nullptr, closed);
+        return fn(test::AnyPointer(base + kThis), nullptr, closed);
     };
     kit::Compare(
         ctx, "SendPlayerSetups", cases, setup,
@@ -302,7 +299,7 @@ int Compare(test::Context& ctx, SendPlayerSetupsFn ours, int cases) {
 
 // Wrong: the header's type from the whole dword instead of its low byte
 // (differs for 0x100 / 0xff00).
-std::uint32_t __fastcall WrongSendPlayerSetups(std::uintptr_t self, void* edx, std::uint32_t closed) {
+std::uint32_t __fastcall WrongSendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed) {
     return CNetSession_SendPlayerSetups(self, edx, closed != 0 ? 1 : 0);
 }
 

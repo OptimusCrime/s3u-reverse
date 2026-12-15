@@ -42,6 +42,7 @@
 #include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/globals.h"
+#include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
 #include "hooks.h"
@@ -62,7 +63,6 @@ namespace s3re::game {
 std::uint32_t __fastcall GetMemberDword10(void* self, void*);
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 // net/net_small.cpp
-std::uint32_t __fastcall CNetSession_KillPlayer(std::uintptr_t self, void*, std::uint32_t target, std::uint32_t reason);
 // ui/game_settings_access.cpp
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);
 // ui/game_settings_counts.cpp
@@ -107,7 +107,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kTeamResizeClamp = S3RE_CODE(0x004382a0, TeamV
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerResize = S3RE_CODE(0x00437820, PlayerVector_Resize);     // WCValOrderedVector<CPlayer>::resize (verified)
 constexpr std::uintptr_t kTeamTest = 0x004a0950;         // Dirk::CTeam::FitsPlayerCounts (ours)
 constexpr std::uintptr_t kOption2A = 0x00435aa0;         // GameSettings::Option2A (ours)
-constexpr std::uintptr_t kNetForget = 0x004717e0;        // Net_sub_4717e0 (network code; original)
 constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;       // DirkPlayer's +0x10 getter (verified)
 
 bool TeamTest(std::uintptr_t team, std::int32_t a, std::int32_t b, std::int32_t c, std::int32_t d) {
@@ -207,7 +206,7 @@ void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32
         if (current == kLocal) {
             const std::uint32_t netId =
                 S3RE_CALL_AS(kSetupNetId, GetMemberDword10, SetupGetterFn)(GrowingSetupAt(self, index), nullptr);
-            S3RE_CALL(kNetForget, CNetSession_KillPlayer)(self->value80, nullptr, netId, 0);
+            (reinterpret_cast<net::NetSession*>(self->value80))->KillPlayer(netId, 0);
         }
         (GrowingSetupAt(self, index))->SetType(type);
     }

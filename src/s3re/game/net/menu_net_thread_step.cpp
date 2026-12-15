@@ -64,6 +64,7 @@
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
@@ -93,8 +94,6 @@ std::uint32_t __fastcall MenuCNetThread_OpenSession(std::uint32_t self, void* ed
                                                     std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
                                                           void*);  // game/framework/directx_play_players.cpp
-std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(std::uint32_t self,
-                                                         void*);  // game/net/net_session_receive_setup.cpp
 void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
 std::uint32_t __fastcall MenuCNetThread_LeaveSession(
@@ -125,8 +124,6 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 std::uint32_t __fastcall MenuCNetThread_PollSession(std::uintptr_t self, void*);  // game/net/menu_net_thread.cpp
 std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self,
                                                       void*);  // game/net/menu_net_thread_lists.cpp
-void __fastcall CNetSession_SetMaxPlayers(std::uintptr_t self, void*,
-                                          std::uint32_t count);  // game/net/net_session_small.cpp
 void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self,
                                                             void*);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);  // game/framework/framework_helpers.cpp
@@ -256,7 +253,7 @@ void ReceiveSetupMessages(MenuNetThread& thread) {
            static_cast<std::uint8_t>(S3RE_CALL(kHasMessages, DirectX_CLocalPlayer_HasMessages)(
                reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread.local_player)), nullptr)) != 0) {
         const std::uint32_t message =
-            S3RE_CALL(kReceiveSetupMessage, CNetSession_ReceiveSetupMessage)(thread.session, nullptr);
+            (reinterpret_cast<net::NetSession*>(thread.session))->ReceiveSetupMessage();
         std::uint32_t error = 0;
         switch (message) {
         case kSetupConnected: {
@@ -464,7 +461,7 @@ void UpdateSession(MenuNetThread& thread) {
     if (SharedOf(thread).net_state == static_cast<std::int32_t>(MenuNetState::kCreate)) {
         const std::uint32_t humans = (reinterpret_cast<GameSettings*>(
                 static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))))->HumanPlayerCount();
-        S3RE_CALL(kSetMaxPlayers, CNetSession_SetMaxPlayers)(thread.session, nullptr, humans);
+        (reinterpret_cast<net::NetSession*>(thread.session))->SetMaxPlayers(humans);
     }
 }
 

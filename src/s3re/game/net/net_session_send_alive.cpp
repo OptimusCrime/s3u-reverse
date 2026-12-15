@@ -26,6 +26,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -83,13 +84,8 @@ struct AliveMessage {
     std::uint8_t unk5[3];  // never written
     std::uint32_t time;   // +8 timeGetTime()
 };
-struct SessionView {
-    std::uint8_t unk000[0xf8];
-    std::uint32_t local_player;  // +0xf8
-};
 #pragma pack(pop)
 static_assert(sizeof(AliveMessage) == kMessageBytes);
-static_assert(offsetof(SessionView, local_player) == 0xf8);
 
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using SendFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t to, std::uint32_t flags,
@@ -102,7 +98,7 @@ std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.addr
 
 }  // namespace
 
-std::uint32_t __fastcall CNetSession_SendAliveToPlayers(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void* edx);
 using SendAliveFn = decltype(&CNetSession_SendAliveToPlayers);
 
 S3RE_HOOK(0x004715b0, CNetSession_SendAliveToPlayers, SendAliveFn, Original_CNetSession_SendAliveToPlayers,
@@ -110,8 +106,7 @@ S3RE_HOOK(0x004715b0, CNetSession_SendAliveToPlayers, SendAliveFn, Original_CNet
 
 // Purpose: Sends every other player of the network game setup a small
 // timestamped message from the local player (probably a keep-alive).
-std::uint32_t __fastcall CNetSession_SendAliveToPlayers(std::uintptr_t self, void*) {
-    auto* const session = reinterpret_cast<SessionView*>(self);
+std::uint32_t __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void*) {
     VectorBase ids;
     S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
@@ -143,12 +138,12 @@ std::uint32_t __fastcall CNetSession_SendAliveToPlayers(std::uintptr_t self, voi
             }
             message.time = g_importTimeGetTime.get()();
             const std::uint32_t vtable =
-                *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(session->local_player));
+                *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(self->local_player));
             data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data));
             const std::uint32_t to =
-                S3RE_CALL_AS(kPlayerOfId, NetPlayerOfId, Member1)(Word(session), nullptr, data[i]);
+                S3RE_CALL_AS(kPlayerOfId, NetPlayerOfId, Member1)(Word(self), nullptr, data[i]);
             const std::uint32_t send = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable))[kSendSlot];
-            reinterpret_cast<SendFn>(send)(session->local_player, nullptr, to, kSendFlags, Word(&message), kMessageBytes);
+            reinterpret_cast<SendFn>(send)(self->local_player, nullptr, to, kSendFlags, Word(&message), kMessageBytes);
         }
     }
     ids.vtable = vtables::kWCVectorBase_int;
@@ -266,11 +261,11 @@ void CompareAll(test::Context& ctx, SendAliveFn ours, int cases) {
         ctx, "CNetSession::SendAliveToPlayers", cases, Setup,
         [](std::uintptr_t base, test::Rng&) {
             g_time = 500;
-            return Original_CNetSession_SendAliveToPlayers(base + kThis, nullptr);
+            return Original_CNetSession_SendAliveToPlayers(reinterpret_cast<net::NetSession*>(base + kThis), nullptr);
         },
         [&](std::uintptr_t base, test::Rng&) {
             g_time = 500;
-            return ours(base + kThis, nullptr);
+            return ours(test::AnyPointer(base + kThis), nullptr);
         },
         0xffffffffu, Effect);
 }
@@ -279,7 +274,7 @@ void CompareAll(test::Context& ctx, SendAliveFn ours, int cases) {
 std::uint32_t __fastcall WrongSendAlive(std::uintptr_t self, void* edx) {
     const std::uint32_t local = g_choices.local;
     g_choices.local = local & 0xff;
-    const std::uint32_t result = CNetSession_SendAliveToPlayers(self, edx);
+    const std::uint32_t result = CNetSession_SendAliveToPlayers(reinterpret_cast<net::NetSession*>(self), edx);
     g_choices.local = local;
     return result;
 }
@@ -292,7 +287,7 @@ S3RE_TEST(NetSessionSendAlive_MatchOriginal) {
 
 S3RE_TEST(NetSessionSendAlive_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, &WrongSendAlive, 200);
+    CompareAll(probe, test::AnyFunction(&WrongSendAlive), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -77,6 +77,7 @@
 #include "game/framework/directx_draw.h"
 #include "game/framework/main_window_layout.h"
 #include "game/framework/netsession_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -147,7 +148,7 @@ std::uint32_t __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*,
 std::int32_t __fastcall App_DecrementIndex(const void*, void*, std::int32_t n);  // framework/console_thread_small.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall GameConfig_Object3C(const GameConfig* self, void*);     // framework/game_config_fields.cpp
-std::uint32_t __fastcall CNetSession_Construct(std::uintptr_t self, void*);      // net/net_session_lifetime.cpp
+std::uint32_t __fastcall CNetSession_Construct(net::NetSession* self, void*);      // net/net_session_lifetime.cpp
 bool __fastcall DirectX_CGameNetSession_Startup(framework::CGameNetSession* self, void*);  // framework/directx_netsession_game.cpp
 std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(framework::CGameNetSession* self,
                                                                  void*);  // framework/directx_netsession.cpp

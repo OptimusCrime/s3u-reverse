@@ -19,6 +19,7 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
+#include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
@@ -81,33 +82,11 @@ struct DpName {  // DPNAME
     std::uint32_t short_name;
     std::uint32_t long_name;
 };
-struct StringView {  // MSVC 6.0 std::string
-    std::uint32_t allocator;
-    const char* ptr;
-    std::uint32_t len;
-    std::uint32_t res;
-};
-struct NetSessionNames {
-    std::uint8_t unk000[0x4d];
-    std::uint8_t lobby_launched;  // +0x4d (DirectX::CGameNetSession: started from a lobby)
-    std::uint8_t unk04e[0xf8 - 0x4e];
-    std::uint32_t local_player;   // +0xf8
-    std::uint8_t unk0fc[0x108 - 0xfc];
-    StringView long_name;         // +0x108
-    StringView short_name;        // +0x118
-    char short_text[kNameBytes];  // +0x128
-    char long_text[kNameBytes];   // +0x528
-};
 struct PlayerdataLocal {  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
     std::uint8_t bytes[0x14];
 };
 #pragma pack(pop)
 static_assert(sizeof(DpName) == kDpNameBytes);
-static_assert(offsetof(NetSessionNames, lobby_launched) == 0x4d);
-static_assert(offsetof(NetSessionNames, local_player) == 0xf8);
-static_assert(offsetof(NetSessionNames, long_name) == 0x108);
-static_assert(offsetof(NetSessionNames, short_text) == 0x128);
-static_assert(offsetof(NetSessionNames, long_text) == 0x528);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
@@ -115,7 +94,7 @@ std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 // c_str(): the buffer, or the static empty string.
-const char* TextOf(const StringView* s) {
+const char* TextOf(const msvc6::String* s) {
     return s->ptr != nullptr ? s->ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
 }
 void CopyText(char* to, const char* from) {
@@ -124,20 +103,19 @@ void CopyText(char* to, const char* from) {
 
 }  // namespace
 
-using CreateLocalPlayerFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const void* name,
+using CreateLocalPlayerFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, const void* name,
                                                        std::uint32_t clan, std::uint32_t text);
-std::uint32_t __fastcall CNetSession_CreateLocalPlayer(std::uintptr_t self, void* edx, const void* name,
+std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void* edx, const void* name,
                                                        std::uint32_t clan, std::uint32_t text);
 
-S3RE_HOOK(0x00470250, CNetSession_CreateLocalPlayer, CreateLocalPlayerFn, Original_CNetSession_CreateLocalPlayer,
+S3RE_HOOK(0x00470250, CNetSession_CreateLocalPlayer, decltype(&CNetSession_CreateLocalPlayer), Original_CNetSession_CreateLocalPlayer,
           CNetSession_CreateLocalPlayer);
 
 // Purpose: creates the local player in the DirectPlay session under the
 // player's name (or the lobby's names), with the player data the others
 // receive; the host also sets up its own player slot.
-std::uint32_t __fastcall CNetSession_CreateLocalPlayer(std::uintptr_t self, void*, const void* name,
+std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void*, const void* name,
                                                        std::uint32_t clan, std::uint32_t text) {
-    auto* const session = reinterpret_cast<NetSessionNames*>(self);
     PlayerdataLocal playerdata;
     const std::uintptr_t data = reinterpret_cast<std::uintptr_t>(&playerdata);
     S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(data, nullptr, 0, 0, kNoParty, kNoParty, 0, 0, clan,
@@ -145,43 +123,43 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(std::uintptr_t self, void
     DpName dpname{};
     dpname.size = kDpNameBytes;
     const char* longText = nullptr;
-    if (session->lobby_launched != 0) {
-        CopyText(session->short_text, TextOf(&session->short_name));
-        longText = TextOf(&session->long_name);
+    if (self->game.lobbyConnected != 0) {
+        CopyText(self->short_text, TextOf(&self->short_name));
+        longText = TextOf(&self->long_name);
     } else {
-        const auto* const given = static_cast<const StringView*>(name);
-        CopyText(session->short_text, TextOf(given));
+        const auto* const given = static_cast<const msvc6::String*>(name);
+        CopyText(self->short_text, TextOf(given));
         longText = TextOf(given);
     }
-    CopyText(session->long_text, longText);
-    dpname.short_name = Address(session->short_text);
-    dpname.long_name = Address(session->long_text);
-    GameDebugLog(texts::kNetNames, session->short_text, session->long_text);
+    CopyText(self->long_text, longText);
+    dpname.short_name = Address(self->short_text);
+    dpname.long_name = Address(self->long_text);
+    GameDebugLog(texts::kNetNames, self->short_text, self->long_text);
     std::uint32_t player = Address(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLocalPlayerBytes));
     if (player != 0) {
         player = Address(S3RE_CALL(kLocalPlayerConstruct, DirectX_CGameLocalPlayer_Construct)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(player)), nullptr));
     }
-    session->local_player = player;
+    self->local_player = player;
     if (player == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,
                                                              kLineLocalPlayer);
     }
-    (reinterpret_cast<framework::CPlayer*>(session->local_player))->SetDirectPlay(static_cast<std::uint32_t>(self));
+    (reinterpret_cast<framework::CPlayer*>(self->local_player))->SetDirectPlay(reinterpret_cast<std::uint32_t>(self));
     const std::uint32_t size = (reinterpret_cast<framework::CLMGeneric*>(data))->GetSize();
     const std::uint32_t bytes = S3RE_CALL(kGetMember4, Folded_GetMember4)(
         reinterpret_cast<void*>(
             static_cast<std::uintptr_t>(Address(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(reinterpret_cast<framework::CLMGeneric*>(data), nullptr)))),
         nullptr);
     S3RE_CALL(kCreatePlayer, DirectX_CLocalPlayer_CreateWithDefaultFlags)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(session->local_player)), nullptr, Address(&dpname),
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->local_player)), nullptr, Address(&dpname),
         bytes, size);
     const std::uintptr_t settings = g_gameSettings.address();
     if (((reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))->IsHost() & 0xff) != 0) {
         (reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)))
-            ->SetupLocalPlayer(session->local_player, clan);
+            ->SetupLocalPlayer(self->local_player, clan);
     }
-    const std::uint32_t result = session->local_player;
+    const std::uint32_t result = self->local_player;
     S3RE_CALL(kGenericDestruct, Lobby_CLMGeneric_Destroy)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(data)), nullptr);
     return result;
@@ -270,7 +248,7 @@ int Compare(test::Context& ctx, CreateLocalPlayerFn ours, int cases) {
     const auto call = [](CreateLocalPlayerFn fn, std::uintptr_t base, test::Rng& r) {
         const std::uint32_t clan = r.Next32();
         const std::uint32_t text = r.Next32();
-        return fn(base + kThis, nullptr, reinterpret_cast<const void*>(base + kName), clan, text);
+        return fn(test::AnyPointer(base + kThis), nullptr, reinterpret_cast<const void*>(base + kName), clan, text);
     };
     kit::Compare(
         ctx, "CreateLocalPlayer", cases, Setup,
@@ -280,13 +258,13 @@ int Compare(test::Context& ctx, CreateLocalPlayerFn ours, int cases) {
 }
 
 // Wrong: ignores the lobby flag.
-std::uint32_t __fastcall WrongCreateLocalPlayer(std::uintptr_t self, void* edx, const void* name, std::uint32_t clan,
+std::uint32_t __fastcall WrongCreateLocalPlayer(net::NetSession* self, void* edx, const void* name, std::uint32_t clan,
                                                 std::uint32_t text) {
-    auto* const session = reinterpret_cast<NetSessionNames*>(self);
-    const std::uint8_t flag = session->lobby_launched;
-    session->lobby_launched = 0;
+    auto* const session = self;
+    const std::uint8_t flag = session->game.lobbyConnected;
+    session->game.lobbyConnected = 0;
     const std::uint32_t eax = CNetSession_CreateLocalPlayer(self, edx, name, clan, text);
-    session->lobby_launched = flag;
+    session->game.lobbyConnected = flag;
     return eax;
 }
 
