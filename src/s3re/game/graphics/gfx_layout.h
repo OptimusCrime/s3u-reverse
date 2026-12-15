@@ -124,7 +124,9 @@ struct CGraphicsData {
     std::uint32_t AnimationPointer(std::uint32_t out, std::uint32_t id);
     void Close();
     std::uint32_t ColorIndexedAnimationPointer(std::uint32_t out, std::uint32_t id);
+    void* Construct();
     void* DeletingDestroy(std::uint32_t flags);
+    void Destroy();
     std::uint32_t DetachFromMedium(std::uint32_t otherwise);
     s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);
     std::uint32_t GetPixelFormat(std::uint32_t out);

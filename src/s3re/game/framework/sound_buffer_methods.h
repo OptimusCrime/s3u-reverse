@@ -12,12 +12,14 @@ namespace s3re::game {
 
 void* __fastcall DirectX_CDirectSoundBuffer_Assign(s3re::game::framework::CDirectSoundBuffer* self, void* edx, const void* other);
 std::int32_t __fastcall DirectX_CDirectSoundBuffer_CheckResult(s3re::game::framework::CDirectSoundBuffer* self, void* edx, std::int32_t hr, const char* where);
+void* __fastcall DirectX_CDirectSoundBuffer_Construct(void* self, void* edx);
 void* __fastcall DirectX_CDirectSoundBuffer_CopyConstruct(void* self, void* edx, const void* other);
 void* __fastcall DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(s3re::game::framework::CDirectSoundBuffer* self, void* edx, void* desc);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSGetStatus(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 std::int32_t __fastcall DirectX_CDirectSoundBuffer_DSGetVolume(s3re::game::framework::CDirectSoundBuffer* self, void* edx, std::int32_t* volume);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSRestore(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 void* __fastcall DirectX_CDirectSoundBuffer_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Release(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_RestoreAll(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_SetCreateFlags(s3re::game::framework::CDirectSoundBuffer* self, void* edx, std::uint32_t flags);
@@ -31,6 +33,9 @@ __forceinline void* CDirectSoundBuffer::Assign(const void* other) {
 }
 __forceinline std::int32_t CDirectSoundBuffer::CheckResult(std::int32_t hr, const char* where) {
     return S3RE_CALL(0x005c2000, s3re::game::DirectX_CDirectSoundBuffer_CheckResult)(this, nullptr, hr, where);
+}
+__forceinline void* CDirectSoundBuffer::Construct() {
+    return S3RE_CALL(0x005c1f70, s3re::game::DirectX_CDirectSoundBuffer_Construct)(this, nullptr);
 }
 __forceinline void* CDirectSoundBuffer::CopyConstruct(const void* other) {
     return S3RE_CALL(0x005c1fb0, s3re::game::DirectX_CDirectSoundBuffer_CopyConstruct)(this, nullptr, other);
@@ -49,6 +54,9 @@ __forceinline std::uint32_t CDirectSoundBuffer::DSRestore() {
 }
 __forceinline void* CDirectSoundBuffer::DeletingDestroy(std::uint32_t flags) {
     return S3RE_CALL(0x005c1f90, s3re::game::DirectX_CDirectSoundBuffer_DeletingDestroy)(this, nullptr, flags);
+}
+__forceinline std::uint32_t CDirectSoundBuffer::Destroy() {
+    return S3RE_CALL(0x005c1fe0, s3re::game::DirectX_CDirectSoundBuffer_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CDirectSoundBuffer::Release() {
     return S3RE_CALL(0x005c2030, s3re::game::DirectX_CDirectSoundBuffer_Release)(this, nullptr);

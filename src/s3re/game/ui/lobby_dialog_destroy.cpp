@@ -269,7 +269,7 @@ void DestroyMember(std::uintptr_t self, const Member& m) {
             Call0(m.destructor, element);
             return;
     }
-    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element);
+    reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
 }
 
 // Step 1.
@@ -378,7 +378,7 @@ std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
     // Step 6.
     Dword(self - kStatusMessages) = vtables::kWCOrderedVectorBase_CStatusMessage;
     Call0(S3RE_CALL(kStatusVectorDestroy, watcom::VectorDestructor_44e240), self - kStatusMessages);
-    Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), self - kString260);
+    reinterpret_cast<msvc6::String*>(self - kString260)->Destroy();
     EraseString(self - kString284);
     Dword(self - kChatList) = vtables::kWCOrderedVectorBase_CPrivateChat;
     Call0(S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44db90), self - kChatList);

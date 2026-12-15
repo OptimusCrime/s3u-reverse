@@ -112,7 +112,6 @@ using namespace ai;
 std::uint32_t __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
-ai::SiteTree* __fastcall AI_SiteTree_Construct(ai::SiteTree* self, void*, const std::uint8_t* pred, const std::uint8_t* alloc);  // ai/ai_site_tree.cpp
 ai::AiAreaNode** __fastcall AI_AreaList_insert(ai::AiList* self, void*, ai::AiAreaNode** out, ai::AiAreaNode* where, const ai::AiArea* value);  // ai/ai_area_records.cpp
 std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiPlayerData* data);  // ai/ai_site_queries.cpp
@@ -134,7 +133,6 @@ namespace {
 using B = BuildingType;
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kSiteTreeConstruct = 0x005590a0;   // AI::SiteTree::SiteTree(pred, alloc) thiscall
 constexpr std::uintptr_t kAreaDestruct = 0x00556080;        // CEvaLand::Area::~Area
 constexpr std::uintptr_t kAreaListInsert = 0x005594f0;      // AI::AreaList::insert
 constexpr std::uintptr_t kCountNodeBuildings = 0x00572420;  // AI::CountNodeBuildingsByType (fastcall)
@@ -430,7 +428,7 @@ void __fastcall AI_CEvaLand_AddArea(AiLandEvaluation* self, void* /*edx*/, std::
     alignas(4) std::uint8_t storage[sizeof(AiArea)];
     auto* record = reinterpret_cast<AiArea*>(storage);
     for (SiteTree& tree : record->site_trees) {
-        S3RE_CALL(kSiteTreeConstruct, AI_SiteTree_Construct)(&tree, nullptr, &kEmptyObject, &kEmptyObject);
+        tree.Construct(&kEmptyObject, &kEmptyObject);
     }
     InitRecordFields(*record, area);
     self->FillAreaSiteLists(record, player);

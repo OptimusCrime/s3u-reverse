@@ -185,7 +185,7 @@ void ReadTextFromChars(Cleanups& c, String* s, std::uint32_t address) {
     c.Push(kStringDestroy, &u);
     s->AssignSubstr(&u, 0, Npos());
     c.Pop();
-    Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &u);
+    u.Destroy();
 }
 
 // The local string S: _Tidy(false) with the allocator byte the original
@@ -279,7 +279,7 @@ std::uint32_t __fastcall GetSortedTextsBody(std::uint32_t message, std::uint8_t*
         c.Pop();
         resultConstructed = 1;
         c.Pop();
-        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &s);
+        s.Destroy();
         c.Pop();
         list.vtable = vtables::kWCValSortedVector_String;
         Call(S3RE_CALL(kSortedStringsDestroy, watcom::StringVectorDestructor_5df310), &list);
@@ -321,7 +321,7 @@ std::uint32_t __fastcall GetEntryTextsBody(std::uint32_t message, std::uint8_t* 
         Call(S3RE_CALL(kStringsCopy, watcom::StringVector_CopyConstruct), result, Address(&list));
         resultConstructed = 1;
         c.Pop();
-        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &s);
+        s.Destroy();
         c.Pop();
         list.vtable = vtables::kWCValOrderedVector_String;
         Call(S3RE_CALL(kStringsDestroy, watcom::StringVectorDestructor_40a280), &list);
@@ -368,7 +368,7 @@ std::uint32_t __fastcall GetEntryIdsBody(std::uint32_t message, std::uint8_t* fr
         Call(S3RE_CALL(kIdsCopy, watcom::VectorCopy_5f3e40), result, Address(&list));
         resultConstructed = 1;
         c.Pop();
-        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &s);
+        s.Destroy();
         c.Pop();
         Call(S3RE_CALL(kIdsDestroy, watcom::VectorDestructor_44caa0), &list);
     });

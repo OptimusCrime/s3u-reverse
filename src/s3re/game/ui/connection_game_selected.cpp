@@ -152,7 +152,7 @@ void UnwindFrame(Frame& frame, int state) {
                 break;
             case 9:
                 if ((frame.flag & 1) != 0) {
-                    CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.second);
+                    frame.second.Destroy();
                 }
                 state = 5;
                 break;

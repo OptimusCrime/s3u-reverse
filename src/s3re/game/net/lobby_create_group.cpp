@@ -48,7 +48,6 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // 
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -131,7 +130,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* sel
         Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), self->connection, self->connectionArg,
              made, 0);
         c.Pop();
-        Call(S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy), message);
+        reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
         c.Pop();
         auto* const host = reinterpret_cast<String*>(info + kInfoHostOffset);
         c.Push(kStringDestroy, host);

@@ -11,9 +11,11 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(void* self, void* edx, std::uint32_t group, std::uint32_t partner, std::uint32_t value178, std::uint32_t flag175);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(void* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(s3re::game::lobby::PrivateChat* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(s3re::game::lobby::PrivateChat* self, void* edx);
@@ -27,6 +29,9 @@ namespace s3re::game::lobby {
 __forceinline std::uint32_t PrivateChat::Assign(std::uint32_t other) {
     return S3RE_CALL(0x005dc7a0, s3re::game::LobbyClient_CPrivateChat_Assign)(this, nullptr, other);
 }
+__forceinline std::uint32_t PrivateChat::Construct() {
+    return S3RE_CALL(0x005dc4e0, s3re::game::LobbyClient_CPrivateChat_Construct)(this, nullptr);
+}
 __forceinline std::uint32_t PrivateChat::ConstructFrom(std::uint32_t group, std::uint32_t partner, std::uint32_t value178, std::uint32_t flag175) {
     return S3RE_CALL(0x005dc570, s3re::game::LobbyClient_CPrivateChat_ConstructFrom)(this, nullptr, group, partner, value178, flag175);
 }
@@ -35,6 +40,9 @@ __forceinline std::uint32_t PrivateChat::ConstructWithId(std::uint32_t id) {
 }
 __forceinline std::uint32_t PrivateChat::Copy(std::uint32_t other) {
     return S3RE_CALL(0x005dc660, s3re::game::LobbyClient_CPrivateChat_Copy)(this, nullptr, other);
+}
+__forceinline std::uint32_t PrivateChat::Destroy() {
+    return S3RE_CALL(0x005dc6f0, s3re::game::LobbyClient_CPrivateChat_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t PrivateChat::Equal(std::uint32_t other) {
     return S3RE_CALL(0x005dc780, s3re::game::LobbyClient_CPrivateChat_Equal)(this, nullptr, other);

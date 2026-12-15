@@ -36,6 +36,7 @@
 // The EH states only unwind on an exception (out of memory); ours has no
 // unwinding.
 
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -55,14 +56,11 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* /*edx*/, std::uint32_t a,
-                                                 std::uint32_t b);  // framework/framework_helpers.cpp
 void* __fastcall Win32_CMessageQueue_Construct(void* self, void* /*edx*/,
                                                std::uint32_t window);  // framework/win32_classes.cpp
 void* __fastcall DirectX_CGameAppDraw_Construct(void* self, void* /*edx*/, std::uint32_t instance, std::uint32_t b,
                                                 std::uint32_t c,
                                                 std::uint32_t mostDerived);  // framework/win32_app_constructors.cpp
-std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
 void* __fastcall Win32_CMutex_Construct(void* self, void* /*edx*/);          // framework/win32_app_members.cpp
 
 namespace {
@@ -207,15 +205,15 @@ void* __fastcall CConsoleThread_ConstructBody(void* self, void*, std::uint32_t i
     if (mostDerived != 0) {
         Store(object + 4, vbtables::kCConsoleThread);
         Store(object + 0xc, vbtables::kCConsoleThread_messaged);
-        Call(S3RE_CALL(kThreadConstruct, Win32_CThread_Construct), object + kThreadPart, 0u, 0u);
+        reinterpret_cast<framework::CThread*>(object + kThreadPart)->Construct(0u, 0u);
         Call(S3RE_CALL(kQueueConstruct, Win32_CMessageQueue_Construct), object + kQueuePart, 0u);
     }
     Call(S3RE_CALL(kGameAppDrawConstruct, DirectX_CGameAppDraw_Construct), self, instance, cmdLine, showCmd, 0u);
     for (std::uint32_t& word : fields->zero44) {
         word = 0;
     }
-    Call(S3RE_CALL(kEventConstruct, Win32_CEvent_Construct), fields->event64);
-    Call(S3RE_CALL(kEventConstruct, Win32_CEvent_Construct), fields->event78);
+    reinterpret_cast<framework::CEvent*>(fields->event64)->Construct();
+    reinterpret_cast<framework::CEvent*>(fields->event78)->Construct();
     fields->unk8c = 0;
     fields->unk90 = 0;
     fields->unk94 = 0;

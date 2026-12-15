@@ -26,6 +26,7 @@
 //   runs the out-of-line destructors of the members not destroyed yet when
 //   one of these calls throws; ours does the same (kUnwind, a __finally).
 
+#include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
@@ -53,8 +54,6 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     void* self, void*, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);  // game/framework/win32_synchronize.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Destroy(void* self,
-                                                        void*);      // game/framework/win32_thread_destructors.cpp
 std::int32_t __fastcall Lobby_CUDPSession_Close(void* self, void*);  // game/net/lobby_udp_session.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_Destroy(void* self, void*);  // game/net/lobby_udp_session.cpp
 }  // namespace s3re::game
@@ -235,7 +234,7 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
     void* const section = Pointer(session->lock);
     session->connection = 0;
     if (section != nullptr) {
-        S3RE_CALL(kSectionDestroy, Win32_CCriticalSection_Destroy)(section, nullptr);
+        reinterpret_cast<framework::CCriticalSection*>(section)->Destroy();
         msvc6::GameOperatorDelete(section);
     }
     session->lock = 0;

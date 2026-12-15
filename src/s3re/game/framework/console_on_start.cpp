@@ -85,7 +85,6 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CMutex_Create(void* self, void* /*edx*/, std::uint32_t security,
                                              std::uint32_t initialOwner,
                                              std::uint32_t name);            // framework/win32_synchronize.cpp
-std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
 std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self,
                                                          void*);  // framework/console_command_line.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/,
@@ -195,7 +194,7 @@ void EraseAndFree(String* s) {
 
 // The unwind actions of the EH map 0x66b428.
 void TidyFreeOnUnwind(String* s) { s->TidyFree(); }
-void DestroyOnUnwind(String* s) { CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), s); }
+void DestroyOnUnwind(String* s) { s->Destroy(); }
 
 // EraseAndFree with the erase's EH state (states 6, 7, 12, 22, 23, 24):
 // the string freed with _Tidy_free if the erase throws.
@@ -242,7 +241,7 @@ void CreateSynchronization(ConsoleThreadStart* thread) {
         framework::UndoOnUnwind(
             [&] {
                 event = reinterpret_cast<void*>(
-                    static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kEventConstruct, Win32_CEvent_Construct), block)));
+                    static_cast<std::uintptr_t>(reinterpret_cast<framework::CEvent*>(block)->Construct()));
             },
             [&] { CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), block); });
     }

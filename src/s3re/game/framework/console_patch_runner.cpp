@@ -105,8 +105,6 @@ std::uint32_t __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey*
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);        // framework/folded_getters.cpp
 void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*,
                                                    const void* key);  // framework/console_patch_keys.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* /*edx*/);         // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t name,
                                                       msvc6::String value,
                                                       std::uint32_t expand);  // framework/win32_registry.cpp
@@ -136,7 +134,6 @@ constexpr std::uintptr_t kDeleteDonePatchKeys = 0x00408f10;  // CConsoleThread::
 constexpr std::uintptr_t kConcatChars = 0x00401c70;    // std::string::string_concat_cstr (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;   // std::string::string_concat_string (fastcall)
 constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;  // std::string::string_concat_cstr_left (fastcall)
-constexpr std::uintptr_t kDestroy = 0x00401b60;        // std::string::~string
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error (fastcall)
 constexpr std::uintptr_t kAtoi = 0x0061f39d;           // atoi (CRT)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;        // sprintf (CRT)
@@ -183,7 +180,7 @@ void CallConcat(Target address, String* result, Left left, Right right) {
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 std::uint32_t Npos() { return msvc6::detail::Npos(); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
-void Destroy(String* s) { CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), s); }
+void Destroy(String* s) { s->Destroy(); }
 void TidyFree(String* s) { s->TidyFree(); }
 // The out-of-line erase (0x407b10), then _Tidy(true).
 void EraseAndFree(String* s) {
@@ -363,7 +360,7 @@ void OpenSubKey(Runner* r, std::uint32_t index) {
     __try {
         reinterpret_cast<framework::CRegistryKey*>(&r->patch)->Assign(Word(&temp));
     } __finally {
-        CallThis(S3RE_CALL(kKeyDestruct, Win32_CRegistryKey_Destroy), &temp);
+        reinterpret_cast<framework::CRegistryKey*>(&temp)->Destroy();
     }
 }
 
@@ -587,16 +584,16 @@ void __fastcall CConsoleThread_RunPatches(void* self, void*) {
     framework::MakeEmpty(&r.fileName, allocator);
     __try {
         r.lastIndex = kNoIndex;
-        CallThis(S3RE_CALL(kKeyConstruct, Win32_CRegistryKey_Construct), &r.patches);
+        reinterpret_cast<framework::CRegistryKey*>(&r.patches)->Construct();
         __try {
-            CallThis(S3RE_CALL(kKeyConstruct, Win32_CRegistryKey_Construct), &r.patch);
+            reinterpret_cast<framework::CRegistryKey*>(&r.patch)->Construct();
             __try {
                 RunWithStrings(&r);
             } __finally {
-                CallThis(S3RE_CALL(kKeyDestruct, Win32_CRegistryKey_Destroy), &r.patch);
+                reinterpret_cast<framework::CRegistryKey*>(&r.patch)->Destroy();
             }
         } __finally {
-            CallThis(S3RE_CALL(kKeyDestruct, Win32_CRegistryKey_Destroy), &r.patches);
+            reinterpret_cast<framework::CRegistryKey*>(&r.patches)->Destroy();
         }
     } __finally {
         Destroy(&r.fileName);

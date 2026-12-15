@@ -40,6 +40,7 @@ struct CConnectionShortcut {
 
     // <generated methods: python tools/class_methods.py gen>
     void* ConstructEmpty();
+    std::uint32_t Destroy();
     s3re::msvc6::String* GetShortName();
     void* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
@@ -67,8 +68,10 @@ struct CGameNetSession {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
+    void* Construct(std::uint32_t value);
     std::uint32_t CreateRemotePlayer(std::uint32_t id, std::uint32_t name);
     void DPClose();
+    std::uint32_t Destroy();
     std::uint8_t FindSession(std::uint32_t* desc, std::uint32_t flags);
     s3re::watcom::VectorBase* GetConnections();
     std::uint32_t GetPlayer(std::uint32_t id);

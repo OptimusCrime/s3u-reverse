@@ -363,11 +363,11 @@ void UnwindBody(Frame& f) {
                 reinterpret_cast<msvc6::String*>(SlotString(f, entry.slot))->TidyFree();
                 break;
             case kDestroySlot:
-                CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), SlotString(f, entry.slot));
+                reinterpret_cast<msvc6::String*>(SlotString(f, entry.slot))->Destroy();
                 break;
             case kDestroyIfFlag:
                 if ((f.verifyFlags & entry.flag) != 0) {
-                    CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), SlotString(f, entry.slot));
+                    reinterpret_cast<msvc6::String*>(SlotString(f, entry.slot))->Destroy();
                 }
                 break;
             case kDestroyHandle:

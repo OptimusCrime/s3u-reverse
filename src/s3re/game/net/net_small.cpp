@@ -158,7 +158,6 @@ std::uint32_t __fastcall CEventFile_SetHeaderValue(std::uintptr_t self, void*,
                                                    std::uint32_t value);  // game/net/net_player_setup.cpp
 std::uint32_t __fastcall CEventFile_Close(std::uintptr_t self, void*);    // game/net/net_player_setup.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void*);   // game/framework/win32_synchronize.cpp
-std::uint32_t __fastcall CNetSession_Destroy(net::NetSession* self, void*);  // game/net/net_session_lifetime.cpp
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);         // game/framework/folded_getters.cpp
 }  // namespace s3re::game
@@ -443,7 +442,7 @@ std::uint32_t __fastcall CNetThread_Crc32(net::NetThread* self, void*, std::uint
 
 // Purpose: Deletes a network session.
 std::uint32_t __fastcall CNetSession_ScalarDeletingDestructor(net::NetSession* self, void*, std::uint32_t flags) {
-    S3RE_CALL(kNetSessionDestroy, CNetSession_Destroy)(self, nullptr);
+    self->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

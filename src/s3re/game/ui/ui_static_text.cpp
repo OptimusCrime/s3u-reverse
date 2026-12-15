@@ -88,7 +88,7 @@ constexpr std::uintptr_t kScreenElementDestroy = 0x004156b0;  // CScreenElement:
 // the element part.
 std::uint32_t __fastcall CStaticText_Destroy(void* self, void* /*edx*/) {
     msvc6::String_Destroy(&TextOf(self)->text, nullptr);
-    return S3RE_CALL(kScreenElementDestroy, CScreenElement_Destroy)(self, nullptr);
+    return reinterpret_cast<ui::CScreenElement*>(self)->Destroy();
 }
 
 S3RE_HOOK(0x0041c3e0, CStaticText_Construct, StaticTextCtorFn, Original_CStaticText_Construct,

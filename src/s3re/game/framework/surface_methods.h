@@ -11,11 +11,13 @@
 namespace s3re::game {
 
 std::int32_t __fastcall DirectX_CSurface_CheckResult(s3re::game::framework::CSurface* self, void* edx, std::int32_t hr, const char* where);
+void* __fastcall DirectX_CSurface_Construct(void* self, void* edx);
 std::int32_t __fastcall DirectX_CSurface_DDGetDC(s3re::game::framework::CSurface* self, void* edx, std::uint32_t dcOut);
 std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(s3re::game::framework::CSurface* self, void* edx);
 std::int32_t __fastcall DirectX_CSurface_DDLock(s3re::game::framework::CSurface* self, void* edx, void* rect, void* desc, std::uint32_t flags, void* event);
 std::int32_t __fastcall DirectX_CSurface_DDRestore(s3re::game::framework::CSurface* self, void* edx);
 void* __fastcall DirectX_CSurface_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CSurface_Destroy(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CSurface_Lock(s3re::game::framework::CSurface* self, void* edx, void* rect, void* desc, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CSurface_Release(s3re::game::framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(s3re::game::framework::CSurface* self, void* edx);
@@ -29,6 +31,9 @@ namespace s3re::game::framework {
 
 __forceinline std::int32_t CSurface::CheckResult(std::int32_t hr, const char* where) {
     return S3RE_CALL(0x005bf2e0, s3re::game::DirectX_CSurface_CheckResult)(this, nullptr, hr, where);
+}
+__forceinline void* CSurface::Construct() {
+    return S3RE_CALL(0x005bf200, s3re::game::DirectX_CSurface_Construct)(this, nullptr);
 }
 __forceinline std::int32_t CSurface::DDGetDC(std::uint32_t dcOut) {
     return S3RE_CALL(0x00419ae0, s3re::game::DirectX_CSurface_DDGetDC)(this, nullptr, dcOut);
@@ -44,6 +49,9 @@ __forceinline std::int32_t CSurface::DDRestore() {
 }
 __forceinline void* CSurface::DeletingDestroy(std::uint32_t flags) {
     return S3RE_CALL(0x005bf220, s3re::game::DirectX_CSurface_DeletingDestroy)(this, nullptr, flags);
+}
+__forceinline std::uint32_t CSurface::Destroy() {
+    return S3RE_CALL(0x005bf240, s3re::game::DirectX_CSurface_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CSurface::Lock(void* rect, void* desc, std::uint32_t flags) {
     return S3RE_CALL(0x005bf050, s3re::game::DirectX_CSurface_Lock)(this, nullptr, rect, desc, flags);

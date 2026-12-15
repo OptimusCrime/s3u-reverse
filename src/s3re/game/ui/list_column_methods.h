@@ -13,6 +13,7 @@ namespace s3re::game {
 s3re::game::ListColumn* __fastcall CColumn_Assign(s3re::game::ListColumn* self, void* edx, s3re::game::ListColumn* other);
 std::uintptr_t __fastcall CColumn_ConstructDefault(std::uintptr_t self, void* edx);
 s3re::game::ListColumn* __fastcall CColumn_CopyConstruct(s3re::game::ListColumn* self, void* edx, s3re::game::ListColumn* other);
+std::uint32_t __fastcall CColumn_Destroy(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CColumn_Equal(const s3re::game::ListColumn* self, void* edx, const s3re::game::ListColumn* other);
 std::uint32_t __fastcall CColumn_SetPosition(s3re::game::ListColumn* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t height);
 std::uint32_t __fastcall CColumn_SetTooltipTextId(s3re::game::ListColumn* self, void* edx, std::uint32_t textId);
@@ -29,6 +30,9 @@ __forceinline std::uintptr_t ListColumn::ConstructDefault() {
 }
 __forceinline s3re::game::ListColumn* ListColumn::CopyConstruct(s3re::game::ListColumn* other) {
     return S3RE_CALL(0x004275a0, CColumn_CopyConstruct)(this, nullptr, other);
+}
+__forceinline std::uint32_t ListColumn::Destroy() {
+    return S3RE_CALL(0x004275e0, CColumn_Destroy)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr);
 }
 __forceinline std::uint32_t ListColumn::Equal(const s3re::game::ListColumn* other) const {
     return S3RE_CALL(0x00427830, CColumn_Equal)(this, nullptr, other);

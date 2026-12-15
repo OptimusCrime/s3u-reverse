@@ -63,7 +63,6 @@ void Crt_OperatorDelete();
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
 bool __fastcall String_Grow(String* self, void*, std::uint32_t n, std::uint32_t trim);
-void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
@@ -90,7 +89,6 @@ constexpr std::uintptr_t kTextAddress = 0x005faaa0;        // CGraphicsData::Tex
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kPostCommand = 0x00416140;        // CScreenElement::PostCommand
 constexpr std::uintptr_t kTidy = 0x00402170;               // string::_Tidy(built)
-constexpr std::uintptr_t kDestroy = 0x00401b60;            // ~string (unwinding)
 constexpr std::uintptr_t kGrow = 0x00401f80;               // string::_Grow(n, trim)
 constexpr std::uintptr_t kMemmove = 0x0061e860;            // the CRT's memmove
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
@@ -155,13 +153,13 @@ void FillMessage(String* message, const char* text, CopyKind kind) {
             message->AssignSubstr(&second, 0, g_stringNpos.get());
         } __finally {
             if (AbnormalTermination()) {
-                S3RE_CALL(kDestroy, msvc6::String_Destroy)(&second, nullptr);
+                second.Destroy();
             }
         }
         Tidy(&second, 1);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&first, nullptr);
+            first.Destroy();
         }
     }
     Tidy(&first, 1);  // OnLanButton's inline release does the same
@@ -214,7 +212,7 @@ void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId
         EraseMessage(message, erase);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kDestroy, msvc6::String_Destroy)(message, nullptr);
+            message->Destroy();
         }
     }
 }

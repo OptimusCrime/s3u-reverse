@@ -34,6 +34,7 @@
 //   +0x80 (the part's address null-checked by the compiler); then
 //   ~CGameDrawThread 0x5b65a0 on the handle part. EAX = its.
 
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -83,7 +84,6 @@ game::framework::CTimer* __fastcall Win32_CTimer_Construct(game::framework::CTim
 // ui/controls.cpp
 std::uintptr_t __fastcall CScreen_Construct(std::uintptr_t self, void*, std::uint32_t mostDerived);
 // ui/screen_element.cpp
-void* __fastcall CScreenElement_Construct(void* self, void*);
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
 
@@ -200,7 +200,7 @@ std::uint32_t __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std
     const std::uintptr_t object = reinterpret_cast<std::uintptr_t>(self);
     if (mostDerived != 0) {
         Dword(object + kScreenVbPtr) = vtables::kMenusCDrawThread_vbtable;
-        Call0(S3RE_CALL(kElementConstruct, CScreenElement_Construct), object + kElementPart);
+        reinterpret_cast<ui::CScreenElement*>(object + kElementPart)->Construct();
     }
     Call0(S3RE_CALL(kGameDrawThreadConstruct, DirectX_CGameDrawThread_Construct), object);
     Call1(S3RE_CALL(kScreenConstruct, CScreen_Construct), object + kScreenPart, 0);

@@ -60,7 +60,6 @@ std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* 
                                                     std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CGroup_GetVector9c(lobby::Group* self, void*);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
                                            const void* other);  // game/framework/misc_helpers.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
@@ -70,10 +69,7 @@ void* __fastcall Lobby_CLMChatMessage2_Construct(void* self, void*, std::uint32_
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);    // game/net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);      // game/net/lobby_group.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -89,7 +85,6 @@ constexpr std::uintptr_t kGroupDefault = 0x005da750;      // LobbyClient::CGroup
 constexpr std::uintptr_t kToUpperCopy = 0x00444580;       // Lobby_ToUpperCopy (hidden result)
 constexpr std::uintptr_t kConcat = 0x004077f0;            // operator+ (ECX result, EDX left, right)
 constexpr std::uintptr_t kGroupsFind = 0x00458810;        // WCValSortedVector<CGroup>::find (value, &out)
-constexpr std::uintptr_t kGroupPlayers = 0x005db530;      // LobbyClient::CGroup::GetVector9c
 constexpr std::uintptr_t kPlayersIndexCheck = 0x0044d200;  // WCValOrderedVector<CPlayer>::base_index_check
 constexpr std::uintptr_t kSamePlayer = 0x00606ac0;        // Lobby::EqualField4 (AL)
 constexpr std::uintptr_t kGetId = 0x00618250;             // Folded_GetMember4
@@ -171,7 +166,7 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
         static_cast<VectorBase*>(Pointer(reinterpret_cast<lobby::Group*>(local)->GetVector9c()));
     for (std::uint32_t i = 0; i < players->length;
          ++i, players = static_cast<VectorBase*>(
-                  Pointer(Call(S3RE_CALL(kGroupPlayers, LobbyClient_CGroup_GetVector9c), local)))) {
+                  Pointer(reinterpret_cast<lobby::Group*>(local)->GetVector9c()))) {
         players = static_cast<VectorBase*>(
             Pointer(reinterpret_cast<lobby::Group*>(local)->GetVector9c()));
         const std::uint32_t player =
@@ -194,7 +189,7 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
         Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), session->connection, address, made,
              kSendDirect);
         c.Pop();
-        Call(S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy), message);
+        reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     }
     const std::uint32_t own = Call(S3RE_CALL(kGetId, Folded_GetMember4), session->ownPlayer);
     const std::uint32_t chat = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(
@@ -202,7 +197,7 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
     c.Push(kChatDestroy, message);
     session->AddChatMessage(chat);
     c.Pop();
-    Call(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), message);
+    reinterpret_cast<lobby::ChatMessage*>(message)->Destroy();
 }
 
 }  // namespace
@@ -241,7 +236,7 @@ std::uint32_t __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* f
             return;
         }
         std::uint8_t* const local = frame + kGroupAt;
-        Call(S3RE_CALL(kGroupDefault, LobbyClient_CGroup_Construct), local);
+        reinterpret_cast<lobby::Group*>(local)->Construct();
         c.Push(kGroupDestroy, local);
         String* const empty = FrameAt<String>(frame, kEmptyAt);
         empty->allocator = frame[kCopyAllocatorAt];
@@ -264,9 +259,9 @@ std::uint32_t __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* f
         }
         EraseAndFree(c, empty);
         c.Pop();
-        Call(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), local);
+        reinterpret_cast<lobby::Group*>(local)->Destroy();
         c.Pop();
-        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), copy);
+        copy->Destroy();
         c.Pop();
         eax = lock->Unlock();
     });

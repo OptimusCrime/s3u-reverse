@@ -51,9 +51,6 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
-    void* self, void*, std::uint32_t key, std::uint32_t messageId);         // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
@@ -97,8 +94,6 @@ static_assert(offsetof(LobbyProtocolSend, directBytes) == 0x44c);
 static_assert(offsetof(LobbyProtocolSend, countById) == 0x450);
 static_assert(offsetof(LobbyProtocolSend, directCount) == 0x850);
 
-constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;  // CLMMessageBlock(key, messageId)
-constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;    // ~CLMMessageBlock
 constexpr std::uintptr_t kMessageBlockSize = 0x00601550;       // CLMMessageBlock::GetSize
 constexpr std::uintptr_t kPlayerIndexConstruct = 0x006065f0;   // CPlayerIndex(key)
 constexpr std::uintptr_t kPlayerIndexDestroy = 0x00606950;     // ~CPlayerIndex
@@ -202,12 +197,12 @@ using SendMessageFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uin
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(void* self, void* /*edx*/, std::uint32_t key, void* message,
                                                           std::uint32_t direct) {
     framework::CLMMessageBlock block;
-    S3RE_CALL(kMessageBlockConstruct, Lobby_CLMMessageBlock_Construct)(&block, nullptr, key, 0);
+    block.Construct(key, 0);
     __try {
         SendMessage(static_cast<LobbyProtocolSend*>(self), key, message, static_cast<std::uint8_t>(direct) != 0,
                     &block);
     } __finally {
-        S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(&block, nullptr);
+        block.Destroy();
     }
     return 0;
 }

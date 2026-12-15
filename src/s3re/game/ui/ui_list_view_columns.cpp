@@ -33,6 +33,7 @@
 // only throw "string too long", impossible for these lengths; operator new
 // returns null).
 
+#include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "watcom/vector_base.h"
@@ -60,7 +61,6 @@ namespace s3re::game {
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_GraphicsData();
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CColumn_Destroy(std::uintptr_t self, void*);
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(watcom::VectorBase* self, void*, std::int32_t index,
                                                              std::uint32_t value);
@@ -122,7 +122,7 @@ std::uint32_t InsertColumn(std::uintptr_t self, String* caption, std::uint32_t t
         CallAt<ConstructFn>(kColumnConstruct)(Address(&temporary), nullptr, index, caption, type, width, a);
     S3RE_CALL(kColumnInsertAt, WCValOrderedVector_CColumn_insertAt)(
         reinterpret_cast<watcom::VectorBase*>(ColumnsOf(self)), nullptr, ColumnCount(self), column);
-    S3RE_CALL(kColumnDestroy, CColumn_Destroy)(Address(&temporary), nullptr);
+    reinterpret_cast<ListColumn*>(&temporary)->Destroy();
     return index;
 }
 

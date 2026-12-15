@@ -139,7 +139,6 @@ std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(void* self, voi
                                                                  std::uint32_t header);  // framework/directx_input.cpp
 std::int32_t __fastcall App_DecrementIndex(const void*, void*, std::int32_t n);  // framework/console_thread_small.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall CNetSession_Construct(net::NetSession* self, void*);      // net/net_session_lifetime.cpp
 std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(framework::CGameNetSession* self,
                                                                  void*);  // framework/directx_netsession.cpp
 void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*,
@@ -546,7 +545,7 @@ void CreateLobby(ConsoleThreadFields* self) {
 // 0x405250..0x4052c8: the network session; AL = connected through a lobby.
 std::uint8_t CreateNetSession(ConsoleThreadFields* self) {
     self->net_session = NewObject(kNetSessionBytes, [](std::uint32_t block) {
-        return CallThis(S3RE_CALL(kNetSession, CNetSession_Construct), block);
+        return reinterpret_cast<net::NetSession*>(block)->Construct();
     });
     if (self->net_session == 0) {
         ThrowOutOfMemory(texts::kLpNetSession, kLineNetSession);

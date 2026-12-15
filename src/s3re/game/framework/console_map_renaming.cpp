@@ -66,7 +66,6 @@ using msvc6::String;
 
 constexpr std::uintptr_t kConcatChars = 0x00401c70;   // std::string::string_concat_cstr (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;  // std::string::string_concat_string (fastcall)
-constexpr std::uintptr_t kDestroy = 0x00401b60;       // std::string::~string
 constexpr std::uintptr_t kRename = 0x0061f2d0;        // rename (CRT)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;       // sprintf (CRT)
 
@@ -107,7 +106,7 @@ void CallConcat(Target address, String* result, Left left, Right right) {
     reinterpret_cast<Fn>(address)(result, Word(left), Word(right));
 }
 
-void Destroy(String* s) { CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), s); }
+void Destroy(String* s) { s->Destroy(); }
 
 // 0x40643f..0x406498: folder = string(g_gameFolder + "Map\Multi\").
 void BuildFolder(String* folder) {

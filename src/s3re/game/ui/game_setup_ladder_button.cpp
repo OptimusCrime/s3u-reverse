@@ -58,7 +58,6 @@ void __cdecl Crt_sprintf();
 // msvc6/crt_misc.cpp
 std::int32_t __cdecl Crt_atoi(const char* text);
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -100,7 +99,6 @@ constexpr std::uintptr_t kAtoi = 0x0061f39d;             // atoi
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
 S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;    // ~string
 
 constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kGraphics = 0xc8;
@@ -200,7 +198,7 @@ void ShowText(std::uintptr_t self, std::uint32_t textId, String* value) {
         }
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &message);
+            message.Destroy();
         }
     }
     __try {
@@ -270,7 +268,7 @@ void OnLadder(std::uintptr_t self) {
         AskLadderMinutes(self, &value);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &value);
+            value.Destroy();
         }
     }
     __try {

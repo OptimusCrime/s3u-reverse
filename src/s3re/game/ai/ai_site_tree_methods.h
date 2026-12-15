@@ -10,6 +10,7 @@
 
 namespace s3re::game {
 
+s3re::game::ai::SiteTree* __fastcall AI_SiteTree_Construct(s3re::game::ai::SiteTree* self, void* edx, const std::uint8_t* pred, const std::uint8_t* alloc);
 void __fastcall AI_SiteTree_Copy(s3re::game::ai::SiteTree* self, void* edx, const s3re::game::ai::SiteTree* other);
 s3re::game::ai::SiteTree* __fastcall AI_SiteTree_CopyConstruct(s3re::game::ai::SiteTree* self, void* edx, const s3re::game::ai::SiteTree* other);
 s3re::game::ai::SiteTreeNode* __fastcall AI_SiteTree_CopySubtree(s3re::game::ai::SiteTree* self, void* edx, s3re::game::ai::SiteTreeNode* node, s3re::game::ai::SiteTreeNode* parent);
@@ -26,6 +27,9 @@ s3re::game::ai::SiteTreeNode** __fastcall AI_SiteTree_erase_range(s3re::game::ai
 
 namespace s3re::game::ai {
 
+__forceinline s3re::game::ai::SiteTree* SiteTree::Construct(const std::uint8_t* pred, const std::uint8_t* alloc) {
+    return S3RE_CALL(0x005590a0, s3re::game::AI_SiteTree_Construct)(this, nullptr, pred, alloc);
+}
 __forceinline void SiteTree::Copy(const s3re::game::ai::SiteTree* other) {
     return S3RE_CALL(0x0055aa50, s3re::game::AI_SiteTree_Copy)(this, nullptr, other);
 }

@@ -110,8 +110,6 @@ std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t
                                                                    void*);  // game/net/menu_net_thread_lists.cpp
 void* __fastcall DirectX_CTCPConnectionShortcut_Construct(
     void* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
-std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self,
-                                                             void*);  // game/framework/directx_netsession.cpp
 std::uint32_t __fastcall MenuCNetThread_CreateSession(
     std::uint32_t self, void*, std::uint32_t playerName, const ::s3re::msvc6::String* sessionName,
     const ::s3re::msvc6::String* password);  // game/net/menu_net_thread_create.cpp
@@ -359,7 +357,7 @@ void StepUp(MenuNetThread& thread, Locals& l, const Snapshot& s) {
             const std::uint32_t made = Word(S3RE_CALL(
                 kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&tcp, nullptr, address));
             OpenConnection(thread, *reinterpret_cast<const Shortcut*>(static_cast<std::uintptr_t>(made)));
-            S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy)(&tcp, nullptr);
+            reinterpret_cast<framework::CConnectionShortcut*>(&tcp)->Destroy();
         }
         S3RE_CALL(kCreateSession, MenuCNetThread_CreateSession)(
             Word(&thread), nullptr, Word(&l.player_name), reinterpret_cast<const msvc6::String*>(&l.game_name),
@@ -496,7 +494,7 @@ std::uint32_t __fastcall MenuCNetThread_Step(std::uint32_t self, void*) {
     framework::EraseAndFree(&l.player_name);
     framework::EraseAndFree(&l.game_name);
     framework::EraseAndFree(&l.session.name);
-    return S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy)(&l.shortcut, nullptr);
+    return reinterpret_cast<framework::CConnectionShortcut*>(&l.shortcut)->Destroy();
 }
 
 #if S3RE_WITH_TESTS

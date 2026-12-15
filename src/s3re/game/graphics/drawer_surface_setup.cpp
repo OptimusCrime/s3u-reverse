@@ -157,7 +157,6 @@ std::uint32_t __fastcall CMouseSurface_Construct(void* self, void*);  // graphic
 std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(void* self, void*);  // graphics/mouse_surface.cpp
 void* __fastcall CLandscapeSurface_Construct(void* self, void*, void* graphics);  // graphics/directx_surface.cpp
 std::uint32_t __fastcall CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self, void*, std::uint32_t fn);  // graphics/landscape_surface.cpp
-std::uint32_t __fastcall CTextSurface_Construct(void* self, void*);  // graphics/text_surface.cpp
 
 namespace {
 
@@ -218,7 +217,6 @@ constexpr std::uintptr_t kMouseOverlay = 0x00469470;           // IsOverlaySuppo
 constexpr std::uintptr_t kLandscapeConstruct = 0x0054bd30;     // CLandscapeSurface(graphics)
 constexpr std::uintptr_t kLandscapeCreate = 0x0054bec0;        // (width, height, context, rect by value)
 constexpr std::uintptr_t kLandscapeSetBlit = 0x0054c930;
-constexpr std::uintptr_t kTextConstruct = 0x004a77c0;
 // Graphics and sound data.
 constexpr std::uintptr_t kDrawGuiImage = 0x005f64c0;           // GfxDword::DrawGuiImage
 constexpr std::uintptr_t kPoint16 = 0x005fdab0;                // Point16(x, y)
@@ -704,7 +702,8 @@ void BuildSurfaces(Setup& s) {
     }
     Call(CallAddress(S3RE_CALL(kLandscapeSetBlit, CLandscapeSurface_SetBlitFunction)), self->surface_5f6cc, self->landscape_blit);
     void* const textMemory = New(kTextBytes);
-    self->text_surface = textMemory != nullptr ? Pointer(Call(CallAddress(S3RE_CALL(kTextConstruct, CTextSurface_Construct)), textMemory)) : nullptr;
+    self->text_surface =
+        textMemory != nullptr ? Pointer(reinterpret_cast<CTextSurface*>(textMemory)->Construct()) : nullptr;
     if (self->text_surface == nullptr) {
         OutOfMemory(texts::kLpTextSurface, kLineTextSurface);
     }

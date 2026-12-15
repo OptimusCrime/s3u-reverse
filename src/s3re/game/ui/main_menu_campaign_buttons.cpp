@@ -58,7 +58,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void Crt_OperatorDelete();
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
@@ -85,7 +84,6 @@ constexpr std::uintptr_t kHasMissionCD = 0x00413bc0;             // GameConfig::
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
-constexpr std::uintptr_t kDestroy = 0x00401b60;             // ~string (unwinding)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::uint32_t kCdCampaign = 3;     // PromptForCD's CD argument per button
@@ -145,7 +143,7 @@ void PromptInto(const MainMenuCampaign* menu, String* cd, std::uint32_t which) {
         cd->AssignSubstr(got, 0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&temporary, nullptr);
+            temporary.Destroy();
         }
     }
     __try {
@@ -199,13 +197,13 @@ void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte
                                                                          g_stringNpos.get());
                 } __finally {
                     if (AbnormalTermination()) {
-                        S3RE_CALL(kDestroy, msvc6::String_Destroy)(&second, nullptr);
+                        second.Destroy();
                     }
                 }
                 second.Tidy(1);
             } __finally {
                 if (AbnormalTermination()) {
-                    S3RE_CALL(kDestroy, msvc6::String_Destroy)(&first, nullptr);
+                    first.Destroy();
                 }
             }
             first.Tidy(1);
@@ -214,7 +212,7 @@ void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte
             ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&message, nullptr);
+            message.Destroy();
         }
     }
     __try {
@@ -275,7 +273,7 @@ std::uint32_t __fastcall MainMenu_OnCampaignButton(std::uintptr_t self, void* /*
         HandleButton(self, sender, &cd, &senderSlot);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&cd, nullptr);
+            cd.Destroy();
         }
     }
     return ReleaseCd(&cd);

@@ -80,7 +80,6 @@ void Crt_OperatorDelete();
 // msvc6/string.cpp
 std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
                                             const char* s, std::uint32_t count);
-void __fastcall String_Destroy(String* self, void*);
 // msvc6/wstring.cpp
 void __fastcall WString_Destroy(WString* self, void* edx);
 }  // namespace s3re::msvc6
@@ -120,7 +119,6 @@ std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void*)
 std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);
-DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 // ui/ui_dialog_fonts.cpp
 std::int32_t __fastcall Dialog_GetLineHeight(void*, void*, std::uint32_t);
@@ -191,7 +189,6 @@ constexpr std::uintptr_t kCell = 0x00424e60;                // CListView::GetCel
 constexpr std::uintptr_t kSetImages = 0x0041acc0;           // CImageButton::SetImages
 constexpr std::uintptr_t kSetFrame = 0x0041d9c0;            // CStaticFrame::SetFrame
 constexpr std::uintptr_t kCompare = 0x0040a140;             // std::string::compare(pos, n, chars, count)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~string (unwinding)
 constexpr std::uintptr_t kWideDestroy = 0x00409a50;         // the chat line's std::wstring destructor (unwinding)
 
 constexpr std::size_t kSharedData = 0xc4;
@@ -279,7 +276,7 @@ void ReleaseWideInline(String* s) {
 }
 
 void TidyFree(String* s) { s->TidyFree(); }
-void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
+void Destroy(String* s) { s->Destroy(); }
 
 // cell = string(string(text)): the whole text by _Tidy(false) + assign(ptr,
 // n), its copy by string(x, 0, -1), assigned (states 5 and 6: the copy and
@@ -577,7 +574,7 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self,
         l.vector[kVectorCount / 4] = 0;
         l.vector[0] = vtables::kWCValSortedVector_int;
         constructed = 1;
-        CallThis(S3RE_CALL(kPlayerConstruct, DirkPlayer_Construct), l.player);
+        reinterpret_cast<DirkPlayer*>(l.player)->Construct();
         constructed = 2;
         l.empty.allocator = 0;
         l.empty.Tidy(0u);

@@ -37,8 +37,10 @@ struct CScreenElement {
     std::uint8_t flag1f;        // 0x1f set by vf06; probably "transparent" (no background fill)
 
     // <generated methods: python tools/class_methods.py gen>
+    void* Construct();
     std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
     void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t Destroy();
     std::uint32_t GetScreen();
     std::uint32_t Invalidate();
     std::uint32_t IsOffScreen();
@@ -77,6 +79,7 @@ struct CStaticText {
     std::uint32_t font_type;
 
     // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Destroy();
     std::uint32_t SetColor(std::uint32_t colour);
     std::uint32_t SetFontType(std::uint32_t fontType);
     std::uint32_t SetFormat(std::uint32_t format);

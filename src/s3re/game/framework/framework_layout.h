@@ -41,6 +41,8 @@ struct CWin32Handle {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
+    void* Construct(std::uint32_t handle, std::uint32_t b);
+    std::uint32_t Destroy();
     std::uint32_t Set(std::uint32_t handle, std::uint32_t owned);
     // </generated methods>
 };
@@ -78,8 +80,10 @@ struct CFileMapping {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
+    void* Construct();
     std::uint32_t Create(void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
     void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t Destroy();
     std::uint32_t MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
     std::uint32_t UnmapView(std::uint32_t view);
     // </generated methods>
@@ -93,6 +97,8 @@ struct CCriticalSection {
     std::uint8_t section[0x18];  // +0x00
 
     // <generated methods: python tools/class_methods.py gen>
+    void* Construct();
+    std::uint32_t Destroy();
     std::uint32_t Enter();
     std::uint32_t Leave();
     // </generated methods>
@@ -132,6 +138,7 @@ struct CEvent {
     CWaitable waitable;  // +0x00
 
     // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Construct();
     std::uint32_t Create(std::uint32_t security, std::uint32_t manualReset, std::uint32_t initialState, std::uint32_t name);
     std::uint32_t Pulse();
     std::uint32_t Reset();
@@ -151,6 +158,7 @@ struct CThread {
     std::uint32_t unk24;   // +0x24 the parent thread (CThread::Start's argument; HandleUnhandledException tells it)
 
     // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Construct(std::uint32_t a, std::uint32_t b);
     std::uint32_t Equal(const void* other);
     void HandleUnhandledException(std::uint32_t kind, void* exception);
     std::uint32_t OnStart();
@@ -183,9 +191,11 @@ struct CRegistryKey {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Assign(std::uint32_t other);
     std::uint32_t Close();
+    std::uint32_t Construct();
     std::uint32_t Copy(std::uint32_t other);
     std::uint32_t Create(std::uint32_t parent, std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options, std::uint32_t sam, std::uint32_t security, std::uint32_t disposition);
     std::uint32_t DeleteSubKey(std::uint32_t subKey);
+    std::uint32_t Destroy();
     std::uint32_t EnumKey(std::uint32_t index, std::uint32_t name, std::uint32_t nameLength, std::uint32_t keyClass, std::uint32_t classLength, std::uint32_t lastWrite);
     std::uint32_t EnumValue(std::uint32_t index, std::uint32_t name, std::uint32_t nameLength, std::uint32_t type, std::uint32_t data, std::uint32_t dataSize);
     std::uint32_t GetSubKey(std::uint32_t result, std::uint32_t index);
@@ -289,11 +299,13 @@ struct CSurface {
 
     // <generated methods: python tools/class_methods.py gen>
     std::int32_t CheckResult(std::int32_t hr, const char* where);
+    void* Construct();
     std::int32_t DDGetDC(std::uint32_t dcOut);
     std::uint32_t DDGetSurfaceDesc();
     std::int32_t DDLock(void* rect, void* desc, std::uint32_t flags, void* event);
     std::int32_t DDRestore();
     void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t Destroy();
     std::uint32_t Lock(void* rect, void* desc, std::uint32_t flags);
     std::uint32_t Release();
     std::uint32_t RestoreIfLost();
@@ -315,6 +327,7 @@ struct COffscreenSurface {
     std::uint32_t contentsValid;  // +0x4c 1 after Create, 0 after a restore (the owner must redraw it)
 
     // <generated methods: python tools/class_methods.py gen>
+    void* Construct();
     std::uint32_t Create(std::uint32_t width, std::uint32_t height);
     void* DeletingDestroy(std::uint32_t flags);
     std::uint32_t RestoreIfLost();
@@ -361,6 +374,7 @@ struct CDirectDraw {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect(const void* device);
+    void* Construct(const void* other);
     std::uint32_t DDCreateSurface(void* desc, void** out);
     std::uint32_t DDDirectDrawEnumerate(void* callback, void* context);
     std::uint32_t DDEnumDisplayModes(std::uint32_t flags, void* desc, void* context, void* callback);
@@ -369,6 +383,7 @@ struct CDirectDraw {
     std::uint32_t DDRestoreDisplayMode();
     std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
     void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t Destroy();
     std::uint32_t Disconnect();
     std::uint32_t RestoreSurfaces();
     // </generated methods>
@@ -423,8 +438,10 @@ struct CGameDrawer {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddSurface(void* surface);
+    void* Construct(void* directDraw);
     std::uint32_t Create(const void* guid);
     std::uint32_t CreateOnDevice(void* device);
+    std::uint32_t Destroy();
     std::uint32_t Destroy_5b6d70();
     std::uint32_t Initialize(void* window);
     std::uint32_t ReleasePalettes(std::uint32_t unused);
@@ -496,8 +513,10 @@ struct CDirectSound {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect(const void* device);
+    void* Construct();
     std::uint32_t DSDuplicateSoundBuffer(void* original, void** copy);
     void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t Destroy();
     std::uint32_t Disconnect();
     std::uint32_t RestoreIfActive();
     // </generated methods>
@@ -515,12 +534,14 @@ struct CDirectSoundBuffer {
     // <generated methods: python tools/class_methods.py gen>
     void* Assign(const void* other);
     std::int32_t CheckResult(std::int32_t hr, const char* where);
+    void* Construct();
     void* CopyConstruct(const void* other);
     void* DSCreateSoundBuffer(void* desc);
     std::uint32_t DSGetStatus();
     std::int32_t DSGetVolume(std::int32_t* volume);
     std::uint32_t DSRestore();
     void* DeletingDestroy(std::uint32_t flags);
+    std::uint32_t Destroy();
     std::uint32_t Release();
     std::uint32_t RestoreAll();
     std::uint32_t SetCreateFlags(std::uint32_t flags);
@@ -544,6 +565,7 @@ struct CDirectPlay {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect();
+    void* Construct();
     std::uint32_t DPConnect();
     std::uint32_t DPDestroyPlayer(std::uint32_t id);
     std::uint32_t DPEnumConnections(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
@@ -559,6 +581,7 @@ struct CDirectPlay {
     std::uint32_t DPLSetConnectionSettings(std::uint32_t a, std::uint32_t b, std::uint32_t c);
     std::uint32_t DPSetPlayerData(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
     std::uint32_t DPSetSessionDesc(std::uint32_t a, std::uint32_t b);
+    std::uint32_t Destroy();
     std::uint32_t Disconnect();
     s3re::watcom::VectorBase* GetPlayers(s3re::watcom::VectorBase* result, const void* runningSession);
     // </generated methods>
@@ -577,6 +600,7 @@ struct CPlayer {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Clear();
     void* ConstructDefault();
+    std::uint32_t Destroy();
     std::uint32_t Equals(const void* other);
     std::uint32_t GetDirectPlayVersion();
     std::uint32_t GetName();
@@ -598,7 +622,9 @@ struct CLobbyServer {
     msvc6::String second;  // +0x10 the sort key (GetSecond 0x5c4820)
 
     // <generated methods: python tools/class_methods.py gen>
+    void* Construct();
     void* ConstructFrom(const s3re::msvc6::String* first, const s3re::msvc6::String* second);
+    std::uint32_t Destroy();
     std::uint32_t GetSecond();
     std::uint32_t Less(const void* other);
     // </generated methods>
@@ -635,6 +661,7 @@ struct CMemoryBlock {
     std::uint8_t* At(std::uint32_t index);
     std::uint8_t* CheckedAt(std::uint32_t index);
     std::uint32_t Copy(const void* other);
+    std::uint32_t Destroy();
     std::uint32_t Equal(const void* other);
     std::uint32_t Reserve(std::uint32_t n);
     std::uint32_t Size();
@@ -649,9 +676,11 @@ struct CLMGeneric {
     CMemoryBlock block;    // +0x04
 
     // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Construct(std::uint32_t id);
     std::uint32_t ConstructEmpty();
     std::uint32_t ConstructFromData(const void* data, std::uint32_t size, std::int32_t maxSize);
     std::uint32_t CopyConstruct(std::uint32_t other);
+    std::uint32_t Destroy();
     std::uint32_t Equal(const void* other);
     std::uint32_t GetDwordPayload();
     std::uint32_t* GetHeader(std::uint32_t* out);
@@ -687,8 +716,10 @@ struct CLMMessageBlock {
     std::uint32_t AppendMessageId(std::uint32_t id);
     std::uint32_t Assign(const void* other);
     std::uint32_t Clear();
+    std::uint32_t Construct(std::uint32_t key, std::uint32_t messageId);
     std::uint32_t ConstructFromBytes(std::uint32_t key, const void* p, std::uint32_t n);
     std::uint32_t Copy(std::uint32_t other);
+    std::uint32_t Destroy();
     std::uint32_t FirstMessageId();
     s3re::watcom::VectorBase* GetMessages(s3re::watcom::VectorBase* result);
     std::uint32_t* GetResendAt(std::uint32_t* out);

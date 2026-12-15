@@ -46,8 +46,6 @@ void* __fastcall DirectX_CTCPConnectionShortcut_Construct(
 void* __fastcall DirectX_CConnectionShortcut_Assign(
     framework::CConnectionShortcut* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
-std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self,
-                                                             void*);  // game/framework/directx_netsession.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -139,7 +137,7 @@ std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName
         Word(S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(shortcut, nullptr, name));
     S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(reinterpret_cast<framework::CConnectionShortcut*>(self + kCurrentShortcut), nullptr,
         reinterpret_cast<const framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(made)));
-    S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy)(shortcut, nullptr);
+    reinterpret_cast<framework::CConnectionShortcut*>(shortcut)->Destroy();
     (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)))
         ->RequestCreateSession(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),
                                reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(playerName)));

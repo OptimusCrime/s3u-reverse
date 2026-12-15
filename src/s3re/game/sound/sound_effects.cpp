@@ -90,14 +90,9 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall DirectX_CSoundEffect_Destroy(void* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* /*edx*/);          // framework/framework_small.cpp
-void* __fastcall DirectX_CSoundEffect_Construct(void* self, void* /*edx*/);        // framework/directx_sound_effect.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
-void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* /*edx*/, const void* format, const void* data,
-                                                    std::uint32_t bytes,
-                                                    std::uint32_t mode);  // framework/directx_sound_files.cpp
 
 namespace {
 
@@ -112,9 +107,6 @@ constexpr std::uintptr_t kDictFind = 0x0060bab0;
 constexpr std::uintptr_t kDictInsert = 0x0060bbe0;
 constexpr std::uintptr_t kDictRemove = 0x0060be20;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-constexpr std::uintptr_t kSoundEffectConstruct = 0x005c2aa0;
-constexpr std::uintptr_t kSoundEffectDestroy = 0x005c2b00;
-constexpr std::uintptr_t kMemorySoundFileConstruct = 0x005c24e0;
 constexpr std::uintptr_t kIterConstruct = 0x005ffc60;   // WCSkipListIterBase<...>(dict)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;   // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterKeyValue = 0x005ffc80;    // the current node's key/value pair
@@ -292,7 +284,7 @@ void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, 
         }
         void* const effect = reinterpret_cast<void*>(*ValueSlot(&sound->effects, KeyAt(&keys, i)));
         if (effect != nullptr) {
-            S3RE_CALL_AS(kSoundEffectDestroy, DirectX_CSoundEffect_Destroy, MemberFn)(effect, nullptr);
+            reinterpret_cast<framework::CSoundEffect*>(effect)->Destroy();
             msvc6::GameOperatorDelete(effect);
         }
         sound->effects.key_slot = KeyAt(&keys, i);
@@ -330,7 +322,7 @@ void* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t variant, 
         void* const block = msvc6::GameOperatorNew(kEffectSize);
         void* effect = nullptr;
         if (block != nullptr) {
-            effect = S3RE_CALL(kSoundEffectConstruct, DirectX_CSoundEffect_Construct)(block, nullptr);
+            effect = reinterpret_cast<framework::CSoundEffect*>(block)->Construct();
         }
         if (effect == nullptr) {
             S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowAtFn)(texts::kLpEffectBuffer,
@@ -339,8 +331,8 @@ void* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t variant, 
         void* const fileBlock = msvc6::GameOperatorNew(kSoundFileSize);
         void* soundFile = nullptr;
         if (fileBlock != nullptr) {
-            soundFile = S3RE_CALL_AS(kMemorySoundFileConstruct, DirectX_CMemorySoundFile_Construct, FileConstructFn)(
-                fileBlock, nullptr, sample->format, sample->data, sample->size - 0x16, sound->format);
+            soundFile = reinterpret_cast<framework::CMemorySoundFile*>(fileBlock)->Construct(
+                sample->format, sample->data, sample->size - 0x16, sound->format);
         }
         reinterpret_cast<framework::CSoundEffect*>(effect)->Load(soundFile, 1);
         *ValueSlot(&sound->effects, key) = reinterpret_cast<std::uint32_t>(effect);

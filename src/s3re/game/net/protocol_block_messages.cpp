@@ -59,13 +59,9 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);         // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
     void* self, void*, std::uint32_t other);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // game/framework/folded_getters.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(void* self, void*, std::uint32_t key,
-                                                         std::uint32_t messageId);  // protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void* edx);  // protocol_messages.cpp
 void __cdecl Lobby_DestroyMessageBlockAt4();  // game/framework/forwarding_thunks.cpp (naked)
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -98,7 +94,6 @@ namespace {
 using framework::CLMGeneric;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kGenericDestroy = 0x00602190;     // ~CLMGeneric
 constexpr std::uintptr_t kVectorConstruct = 0x0060a070;    // WCVectorBase<CLMGeneric>(capacity, grow)
 constexpr std::uintptr_t kVectorInsertAt = 0x0060a420;     // insertAt(index, const CLMGeneric*)
 constexpr std::uintptr_t kVectorAssign = 0x0060a350;       // operator= (contents)
@@ -171,7 +166,7 @@ std::uint32_t TakeMessage(void* block, CLMGeneric* message, VectorBase* list, st
     __try {
         (reinterpret_cast<framework::CMemoryBlock*>(&message->block))->Assign(Word(&temporary.block));
     } __finally {
-        S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&temporary, nullptr);
+        temporary.Destroy();
     }
     if (static_cast<std::uint8_t>(reinterpret_cast<Fn0>(protocol::kGetId)(message, nullptr)) != kMessageIdMessage) {
         S3RE_CALL(kVectorInsertAt, watcom::LobbyMessageVector_InsertAt)(
@@ -227,7 +222,7 @@ VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBl
             S3RE_CALL(kResultUnwind, watcom::ElementVectorDestructor_60a630)(
                 reinterpret_cast<watcom::VectorBase*>(result), nullptr);
         }
-        S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&message, nullptr);
+        message.Destroy();
         if (done) {
             list.vtable = vtables::kWCOrderedVectorBase_CLMGeneric;
             S3RE_CALL(kVectorDestroy, watcom::ElementVectorDestructor_60a590)(
@@ -358,8 +353,6 @@ S3RE_TEST(LobbyBlockMessages_ComparisonDetectsWrongImplementation) {
 namespace {
 
 constexpr std::uintptr_t kGetKey = 0x0049f590;            // GetMemberDword14 (the block's key)
-constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;  // CLMMessageBlock(key, messageId)
-constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;  // ~CLMMessageBlock
 constexpr std::uintptr_t kVectorBareResize = 0x0060a1d0;  // WCValOrderedVector<CLMGeneric>::bare_resize
 constexpr std::uintptr_t kTemporaryDestroy = 0x0060a130;  // ~WCBareVectorBase<CLMGeneric> (the temporary)
 constexpr std::uintptr_t kDictInsert = 0x0060bbe0;        // WCSkipNonTempBase::base_insert(&pair)
@@ -415,8 +408,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(void* self, void* /*e
     BlockPair pair;
     int stage = 0;  // 1: out, 2: + list, 3: + temporary, 4: + pair, 5: list destroyed inline
     const std::uint32_t firstId = FirstMessageId(block);
-    S3RE_CALL(kMessageBlockConstruct, Lobby_CLMMessageBlock_Construct)(
-        &out, nullptr, S3RE_CALL(kGetKey, GetMemberDword14)(block, nullptr), firstId);
+    out.Construct(S3RE_CALL(kGetKey, GetMemberDword14)(block, nullptr), firstId);
     stage = 1;
     __try {
         S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(&list, nullptr, kListCapacity, kListGrow);
@@ -440,7 +432,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(void* self, void* /*e
         stage = 4;
         S3RE_CALL(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert)(fields->blocks, nullptr, Word(&pair));
         stage = 2;
-        S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(&pair.block, nullptr);
+        pair.block.Destroy();
         fields->pendingBlocks = FirstMessageId(&out);
         stage = 5;
         DestroyListInline(&list);
@@ -461,7 +453,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(void* self, void* /*e
                                                                              nullptr);
             }
         }
-        S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(&out, nullptr);
+        out.Destroy();
     }
 }
 

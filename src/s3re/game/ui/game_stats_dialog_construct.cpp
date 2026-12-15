@@ -81,7 +81,6 @@ std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t 
 std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t toggle,
                                             std::uint32_t mostDerived);
 // ui/screen_element.cpp
-void* __fastcall CScreenElement_Construct(void* self, void*);
 // ui/ui_control_constructors.cpp
 std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
@@ -288,7 +287,7 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
         if (mostDerived != 0) {
             Field(self, kElementVbPtr) = vbtables::kCGameStatsDialog;
             Field(self, kGroupVbPtr) = vbtables::kCGameStatsDialog_group;
-            CallThis(S3RE_CALL(kElementConstruct, CScreenElement_Construct), self + kElement);
+            reinterpret_cast<ui::CScreenElement*>(self + kElement)->Construct();
             builtBase = true;
             state = 0;
         }

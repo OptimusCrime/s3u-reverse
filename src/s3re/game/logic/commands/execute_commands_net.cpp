@@ -82,7 +82,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kCrushBuilding = S3RE_CODE(0x004d9250, CGameDa
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;  // CGraphicsData: text by id
 constexpr std::uintptr_t kSprintf = 0x0061f27e;
 constexpr std::uintptr_t kStringFromChars = 0x00401a10;
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;
 constexpr std::uintptr_t kWiden = 0x0060b840;           // fastcall (wide string out, narrow string)
 constexpr std::uintptr_t kWideFromText = 0x0053ba60;    // thiscall (wide text, allocator*)
 constexpr std::uintptr_t kShowMessage = 0x0051e440;     // thiscall on the thread (wide string, colour)
@@ -168,7 +167,7 @@ void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
     using WidenFn = WideString*(__fastcall*)(WideString*, const String*);
     S3RE_CALL_AS(kWiden, game::NarrowToWideString, WidenFn)(&wide, &text);
     ShowWide(run, wide, colour);
-    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(&text, nullptr);
+    text.Destroy();
 }
 
 // Shows the text `id` of the graphics data (formatted without arguments).
@@ -188,7 +187,7 @@ void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint3
     const char* nameText = got->CStr();
     char buffer[2048];
     Format(buffer, GfxText(id), nameText);
-    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(&name, nullptr);
+    name.Destroy();
     ShowBuffer(run, buffer, colourPlayer);
 }
 

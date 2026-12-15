@@ -263,6 +263,7 @@ struct ComputerPlayer {
     void DeleteDoomedNotes();
     std::uint32_t DeleteNote(std::uint32_t id);
     void* DeletingDestroy(std::uint32_t flags);
+    void Destroy();
     void DispatchNote(std::uint32_t noteAddress);
     void DispatchPendingNotes();
     std::uint32_t DoomNote(std::uint32_t id);
@@ -732,6 +733,7 @@ struct AiLandEvaluation {
 
     // <generated methods: python tools/class_methods.py gen>
     void AddArea(std::uint32_t area, std::uint32_t player);
+    std::uint32_t Destroy();
     std::uint32_t EvaluateAllCells();
     std::uint32_t EvaluateCell(std::uint32_t cellX, std::uint32_t cellY);
     void FillAreaSiteLists(s3re::game::ai::AiArea* record, std::uint32_t player);
@@ -805,6 +807,7 @@ struct WrappedPos {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Advance(std::uint32_t direction, std::uint32_t countArg);
+    s3re::game::ai::WrappedPos* Construct();
     s3re::game::ai::WrappedPos* ConstructXywh(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
     std::uint32_t Distance(std::uint32_t x, std::uint32_t y);
     std::uint32_t SetPosition(std::uint32_t x, std::uint32_t y);
@@ -904,6 +907,7 @@ struct SiteTree {
     std::uint32_t size;       // 0x0c
 
     // <generated methods: python tools/class_methods.py gen>
+    s3re::game::ai::SiteTree* Construct(const std::uint8_t* pred, const std::uint8_t* alloc);
     void Copy(const s3re::game::ai::SiteTree* other);
     s3re::game::ai::SiteTree* CopyConstruct(const s3re::game::ai::SiteTree* other);
     s3re::game::ai::SiteTreeNode* CopySubtree(s3re::game::ai::SiteTreeNode* node, s3re::game::ai::SiteTreeNode* parent);

@@ -30,7 +30,9 @@ struct CTextSurface {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddFont(std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic);
+    std::uint32_t Construct();
     std::uint32_t Create(std::int32_t width, std::int32_t height);
+    std::uint32_t Destroy();
     std::uint32_t DestroyBitmapAndFonts();
     std::uint32_t Lock();
     void Unlock();

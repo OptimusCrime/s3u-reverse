@@ -101,8 +101,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
-game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
-                                                           std::uint32_t rethrow);
 // framework/framework_helpers.cpp
 // framework/game_config.cpp
 std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
@@ -115,7 +113,6 @@ void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int3
 std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, std::uint32_t netPlayer,
                                                        std::uint32_t clan);
 // ui/game_settings_players.cpp
-DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
 std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
                                             std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
                                             std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
@@ -152,12 +149,10 @@ constexpr std::uint32_t kHuman = 0;
 constexpr std::uint32_t kComputer = 2;
 constexpr std::uint32_t kFindInsertPosition = 3;
 
-constexpr std::uintptr_t kMapFileConstruct = 0x004a5a70;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kThrowHResult = 0x00611050;      // Win32::ThrowHResult (never returns)
 constexpr std::uintptr_t kTeamResize = 0x00437d00;
 constexpr std::uintptr_t kPlayerResize = 0x00437820;
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;
 constexpr std::uintptr_t kTeamConstructId = 0x004a02d0;
 constexpr std::uintptr_t kTeamInsertAt = 0x00438090;
@@ -323,7 +318,7 @@ void TakePlayers(GameSettings* self, const std::uint8_t* players) {
     const auto* chunk = reinterpret_cast<const fileformats::SaveSetupPlayersChunk*>(players);
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
         DirkPlayer setup;
-        CallThis(S3RE_CALL(kSetupConstruct, DirkPlayer_Construct), &setup);
+        setup.Construct();
         CallThis(S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt), &self->player_setups, self->player_setups.length,
                  AddressOf(&setup));
         setup.Destruct();
@@ -412,7 +407,7 @@ std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void*, co
     self->is_savegame = 1;
     void* block = msvc6::GameOperatorNew(kMapFileSize);
     CMapFile* file =
-        block != nullptr ? CallThis<CMapFile*>(S3RE_CALL(kMapFileConstruct, CMapFile_Construct), block, 0) : nullptr;
+        block != nullptr ? reinterpret_cast<fileformats::CMapFile*>(block)->Construct(0) : nullptr;
     self->map_file = file;
     if (file == nullptr) {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);

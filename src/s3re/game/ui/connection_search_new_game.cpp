@@ -56,7 +56,6 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
 std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
-void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -94,7 +93,6 @@ constexpr std::uintptr_t kPostCommand = 0x00416140;       // CScreenElement::Pos
 constexpr std::uintptr_t kGetLock = 0x004672d0;           // CMenuSharedData::GetLock
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;       // Win32::CLock::~CLock
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;     // ~string
 constexpr std::uintptr_t kStringTidy = 0x00402170;        // string::_Tidy
 
 constexpr std::size_t kShared = 0xc0;
@@ -116,7 +114,7 @@ constexpr std::uint32_t kNoSelection = 0xffffffffu;
 constexpr std::uint32_t kCommandNewGame = 12;  // PostCommand's command: probably "continue to the game setup"
 
 void TidyFree(String* s) { ui::message::TidyFree(s); }
-void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
+void Destroy(String* s) { s->Destroy(); }
 
 std::uint32_t ShowText(std::uintptr_t self, std::uint32_t textId, std::uint32_t race, MessageForm form) {
     return ui::message::ShowTextMessage(Field(self, kGraphics), Field(self, kDrawThread), textId, race, 0, form);

@@ -70,7 +70,6 @@ std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(void* self,
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
     void* self, void*, std::uint32_t text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
@@ -174,7 +173,7 @@ void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) 
     Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), session->connection, session->connectionArg,
          made, 0);
     c.Pop();
-    Call(S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy), request);
+    reinterpret_cast<framework::CLMGeneric*>(request)->Destroy();
 }
 
 void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volatile std::uint32_t& flags) {

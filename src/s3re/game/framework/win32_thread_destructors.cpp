@@ -66,7 +66,6 @@ constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
 constexpr std::uintptr_t kHandleDestroy = 0x0060beb0;
 S3RE_CODE_CONSTANT std::uintptr_t kWaitableDestroy = S3RE_CODE(0x0060bfe0, Win32_CWin32Waitable_Destroy);
 S3RE_CODE_CONSTANT std::uintptr_t kThreadDestroy = S3RE_CODE(0x0060dff0, Win32_CThread_Destroy);
-constexpr std::uintptr_t kCriticalSectionDestroy = 0x0060d660;
 constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // fastcall (expression, file; line)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
@@ -155,7 +154,7 @@ std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*) {
     }
     // (self - 4 == 0 would pass null, as the compiler's adjustment does.)
     void* const handle = reinterpret_cast<std::uintptr_t>(self) - 4 != 0 ? self : nullptr;
-    return CallThis(S3RE_CALL(kHandleDestroy, Win32_CWin32Handle_Destroy), handle);
+    return reinterpret_cast<framework::CWin32Handle*>(handle)->Destroy();
 }
 
 // Purpose: Destroys a thread object; destroying a thread that still runs
@@ -194,8 +193,7 @@ std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*) {
     }
     const std::uint32_t section = parts->critical_section;
     if (section != 0) {
-        CallThis(S3RE_CALL(kCriticalSectionDestroy, Win32_CCriticalSection_Destroy),
-                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(section)));
+        reinterpret_cast<framework::CCriticalSection*>(section)->Destroy();
         GameDelete(section);
     }
     return 0;

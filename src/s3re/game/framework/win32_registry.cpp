@@ -118,7 +118,6 @@ std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, 
                                                  std::uint32_t sam);  // framework/win32_registry.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                         // framework/win32_errors.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* /*edx*/);    // framework/win32_registry.cpp
 void* __fastcall CRegistryValueInfo_Construct(void* self, void* /*edx*/, msvc6::String name,
                                               std::uint32_t value);                    // framework/string_members.cpp
@@ -137,9 +136,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kRegistryKeyQueryValue = S3RE_CODE(0x00617810,
 constexpr std::uintptr_t kRegistryKeySetValue = 0x00617c80;
 constexpr std::uintptr_t kRegistryKeyEnumKey = 0x00616f90;
 constexpr std::uintptr_t kRegistryKeyEnumValue = 0x006175c0;
-constexpr std::uintptr_t kRegistryKeyConstruct = 0x00616430;
 constexpr std::uintptr_t kRegistryKeyCopy = 0x00616460;
-constexpr std::uintptr_t kRegistryKeyDestroy = 0x00616490;
 constexpr std::uintptr_t kValueInfoConstruct = 0x006161e0;
 constexpr std::uintptr_t kValueInfoDestroy = 0x00616320;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
@@ -257,8 +254,8 @@ void AssignThroughTemporary(String* target, const char* text, std::uint8_t alloc
 // a call throws, as the original's exception frame does.
 struct LocalKey {
     CRegistryKey key;
-    LocalKey() { S3RE_CALL_AS(kRegistryKeyConstruct, Win32_CRegistryKey_Construct, CloseFn)(&key, nullptr); }
-    ~LocalKey() { S3RE_CALL_AS(kRegistryKeyDestroy, Win32_CRegistryKey_Destroy, CloseFn)(&key, nullptr); }
+    LocalKey() { key.Construct(); }
+    ~LocalKey() { key.Destroy(); }
     LocalKey(const LocalKey&) = delete;
     LocalKey& operator=(const LocalKey&) = delete;
 };

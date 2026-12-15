@@ -92,7 +92,6 @@ std::uint32_t __fastcall Lobby_ReadMessageDword(void* self, void*);     // game/
 void NoOp();                                                            // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);  // game/net/net_help_types.cpp
 void* __fastcall Lobby_ReadGamePlayerStatus(void* self, void*, void* result);  // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);        // game/net/lobby_group.cpp
 void __fastcall DestroyStringMember14_450ae0(void* self, void*);               // game/framework/string_members.cpp
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);               // game/net/lobby_socket_address.cpp
 void __fastcall Lobby_ThrowSyncError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
@@ -118,7 +117,6 @@ void* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void*,
                                              void* result);  // game/net/lobby_message_fields.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
                                                               std::int32_t index);  // game/ui/ui_list_vectors.cpp
-std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CLMMessage21_GetText(void* self, void*,
                                                              ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
 std::uint32_t __fastcall Lobby_CLMRemoveGroupFromGroup_GetDword4(void* self, void*);  // lobby_message_fields.cpp
@@ -246,13 +244,13 @@ void UnwindAssert(int stage, AssertFrame* frame) {
         [[fallthrough]];
     case kTextBuilt:
         reinterpret_cast<msvc6::String*>(&frame->text)->TidyFree();
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->file), nullptr);
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->file))->Destroy();
         return;
     case kThrowing:
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text), nullptr);
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text))->Destroy();
         [[fallthrough]];
     case kFileDone:
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->file), nullptr);
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->file))->Destroy();
         return;
     default:
         return;
@@ -655,15 +653,14 @@ void UnwindFind(int stage, FindFrame* frame) {
         reinterpret_cast<msvc6::String*>(&frame->first)->TidyFree();
         return;
     case kGroupBuilt:
-        S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(frame->group, nullptr);
+        reinterpret_cast<lobby::Group*>(frame->group)->Destroy();
         [[fallthrough]];
     case kEntryBuilt:
         S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(frame->entry, nullptr);
         [[fallthrough]];
     case kSecondDone:
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->second),
-                                                         nullptr);
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->first), nullptr);
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->second))->Destroy();
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->first))->Destroy();
         return;
     case kSecondBBuilt:
         reinterpret_cast<msvc6::String*>(&frame->secondB)->TidyFree();
@@ -676,7 +673,7 @@ void UnwindFind(int stage, FindFrame* frame) {
         reinterpret_cast<msvc6::String*>(&frame->second)->TidyFree();
         [[fallthrough]];
     case kFirstDone:
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->first), nullptr);
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->first))->Destroy();
         return;
     default:
         return;
@@ -723,10 +720,9 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t messa
         }
     }
     *stage = kEntryBuilt;
-    S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(frame->group, nullptr);
+    reinterpret_cast<lobby::Group*>(frame->group)->Destroy();
     *stage = kSecondDone;
-    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
-        reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset), nullptr);
+    reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset))->Destroy();
     *stage = kErasingSecond;
     reinterpret_cast<msvc6::String*>(&frame->second)->Erase(0, msvc6::detail::Npos());
     *stage = kFirstDone;
@@ -770,10 +766,10 @@ void AssertGroupFound(std::int32_t line) {
     } __finally {
         if (AbnormalTermination()) {
             if (stage >= 1) {
-                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&text), nullptr);
+                reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&text))->Destroy();
             }
             if (stage >= 0) {
-                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&file), nullptr);
+                reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&file))->Destroy();
             }
         }
     }
@@ -934,24 +930,24 @@ void UnwindUpdate(int stage, UpdateFrame* frame, const UpdateReaders& readers) {
     switch (stage) {
     case kErasingText1:
         reinterpret_cast<msvc6::String*>(&frame->text1)->TidyFree();
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text2), nullptr);
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text3), nullptr);
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text2))->Destroy();
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text3))->Destroy();
         break;
     case kErasingText2:
         reinterpret_cast<msvc6::String*>(&frame->text2)->TidyFree();
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text3), nullptr);
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text3))->Destroy();
         break;
     case kErasingText3:
         reinterpret_cast<msvc6::String*>(&frame->text3)->TidyFree();
         break;
     case kText1Built:
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text1), nullptr);
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text1))->Destroy();
         [[fallthrough]];
     case kText2Built:
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text2), nullptr);
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text2))->Destroy();
         [[fallthrough]];
     case kText3Built:
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->text3), nullptr);
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->text3))->Destroy();
         break;
     case kCopyBuilt:
     case kGotBuilt:
@@ -1014,12 +1010,10 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, watcom::VectorBase* groups, std
     reinterpret_cast<msvc6::String*>(&frame->text3)->Tidy(1);
     if (readers.copyGroup) {
         *stage = kGotBuilt;
-        S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
-            reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset), nullptr);
+        reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset))->Destroy();
     }
     *stage = kUpdateNone;
-    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
-        reinterpret_cast<msvc6::String*>(frame->got + kEntryHostOffset), nullptr);
+    reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(frame->got + kEntryHostOffset))->Destroy();
 }
 
 void UpdateVisibleGroup(watcom::VectorBase* groups, std::uint32_t parent, std::uint32_t found,
@@ -1222,14 +1216,13 @@ void RemoveFromParentSteps(RemoveFrame* frame, watcom::VectorBase* groups, std::
     S3RE_CALL(kGroupRemoveVisible, Lobby_HideGroup)(AsPointer(groups->data + at * kGroupBytes), nullptr,
                                                     frame->group);
     *stage = kRemoveEntry;
-    S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(frame->group, nullptr);
+    reinterpret_cast<lobby::Group*>(frame->group)->Destroy();
     *stage = kRemoveSecond;
-    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
-        reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset), nullptr);
+    reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset))->Destroy();
     *stage = kRemoveFirst;
-    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->second), nullptr);
+    reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->second))->Destroy();
     *stage = kRemoveNone;
-    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame->first), nullptr);
+    reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame->first))->Destroy();
 }
 
 void RemoveFromParent(watcom::VectorBase* groups, std::uint32_t index, std::uint32_t message) {
@@ -1241,18 +1234,16 @@ void RemoveFromParent(watcom::VectorBase* groups, std::uint32_t index, std::uint
         if (AbnormalTermination()) {
             switch (stage) {
             case kRemoveGroup:
-                S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(frame.group, nullptr);
+                reinterpret_cast<lobby::Group*>(frame.group)->Destroy();
                 [[fallthrough]];
             case kRemoveEntry:
                 S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(frame.entry, nullptr);
                 [[fallthrough]];
             case kRemoveSecond:
-                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame.second),
-                                                                 nullptr);
+                reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame.second))->Destroy();
                 [[fallthrough]];
             case kRemoveFirst:
-                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&frame.first),
-                                                                 nullptr);
+                reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&frame.first))->Destroy();
                 break;
             default:
                 break;
@@ -1446,10 +1437,10 @@ void AssertBothCStrings(const char* condition, std::uintptr_t thrower, std::int3
     } __finally {
         if (AbnormalTermination()) {
             if (stage >= 1) {
-                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&text), nullptr);
+                reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&text))->Destroy();
             }
             if (stage >= 0) {
-                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&file), nullptr);
+                reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&file))->Destroy();
             }
         }
     }
@@ -1569,12 +1560,12 @@ void HandOutChat(LobbySession* session, std::uint32_t message, std::uint32_t i) 
         stage = 11;
         reinterpret_cast<lobby::LobbySession*>(session)->AddChatMessage(made);
         stage = 10;
-        S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy)(chat, nullptr);
+        reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
         stage = -1;
     } __finally {
         if (AbnormalTermination()) {
             if (stage == 11) {
-                S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy)(chat, nullptr);
+                reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
             }
             if (stage >= 10) {
                 S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(
@@ -1609,10 +1600,9 @@ void LogChat(std::uint32_t message, std::uint32_t i) {
         if (texts.data != 0) {
             S3RE_CALL_AS(kErrorHook, NoOp, Fn0)(Address(&texts), nullptr);
             for (std::int32_t k = 0; k < texts.filled; ++k) {
-                S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
-                    reinterpret_cast<msvc6::String*>(
-                        static_cast<std::uintptr_t>(texts.data + static_cast<std::uint32_t>(k) * kStringBytes)),
-                    nullptr);
+                reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(
+                                                     texts.data + static_cast<std::uint32_t>(k) * kStringBytes)))
+                    ->Destroy();
             }
             msvc6::GameOperatorDelete(AsPointer(texts.data));
         }

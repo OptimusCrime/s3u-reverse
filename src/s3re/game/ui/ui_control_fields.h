@@ -123,6 +123,7 @@ struct ListColumn {  // CListView::CColumn
     s3re::game::ListColumn* Assign(s3re::game::ListColumn* other);
     std::uintptr_t ConstructDefault();
     s3re::game::ListColumn* CopyConstruct(s3re::game::ListColumn* other);
+    std::uint32_t Destroy();
     std::uint32_t Equal(const s3re::game::ListColumn* other) const;
     std::uint32_t SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height);
     std::uint32_t SetTooltipTextId(std::uint32_t textId);

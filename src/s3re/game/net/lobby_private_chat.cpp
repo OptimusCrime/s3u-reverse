@@ -39,10 +39,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);     // game/net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);   // game/net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);  // game/net/lobby_player_records.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -91,7 +87,7 @@ void BuildPartner(PrivateChat* chat, Build build) {
         build();
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(&chat->group, nullptr);
+            chat->group.Destroy();
         }
     }
 }
@@ -112,9 +108,9 @@ S3RE_HOOK(0x005dc4e0, LobbyClient_CPrivateChat_Construct, PrivateChat0Fn, Origin
 // Purpose: constructor of an empty private chat.
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(void* self, void* /*edx*/) {
     PrivateChat* const chat = AsChat(self);
-    S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_Construct)(&chat->group, nullptr);
+    chat->group.Construct();
     BuildPartner(chat,
-                 [chat] { S3RE_CALL(kPlayerConstruct, LobbyClient_CPlayer_Construct)(&chat->partner, nullptr); });
+                 [chat] { chat->partner.Construct(); });
     return Finish(chat, 0, 0, 0);
 }
 
@@ -140,7 +136,7 @@ S3RE_HOOK(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId, PrivateChat1Fn,
 // Purpose: constructor of a private chat with the partner's id only.
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(void* self, void* /*edx*/, std::uint32_t id) {
     PrivateChat* const chat = AsChat(self);
-    S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_Construct)(&chat->group, nullptr);
+    chat->group.Construct();
     BuildPartner(chat, [chat, id] {
         chat->partner.ConstructWithId(id);
     });
@@ -169,8 +165,8 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void* /*ed
     PrivateChat* const chat = AsChat(self);
     chat->vtable = vtables::kCPrivateChat;
     BuildPartner(chat,
-                 [chat] { S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(&chat->partner, nullptr); });
-    return S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(&chat->group, nullptr);
+                 [chat] { chat->partner.Destroy(); });
+    return chat->group.Destroy();
 }
 
 S3RE_HOOK(0x005dc7a0, LobbyClient_CPrivateChat_Assign, decltype(&LobbyClient_CPrivateChat_Assign), Original_LobbyClient_CPrivateChat_Assign,

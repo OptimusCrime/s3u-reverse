@@ -10,6 +10,7 @@
 
 namespace s3re::game {
 
+std::uint32_t __fastcall LobbyClient_CLobbyClient_Destroy(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetGroups(s3re::game::lobby::LobbyClient* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(s3re::game::lobby::LobbyClient* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Logout(s3re::game::lobby::LobbyClient* self, void* edx);
@@ -20,6 +21,9 @@ void __fastcall LobbyClient_CLobbyClient_SetTexts(s3re::game::lobby::LobbyClient
 
 namespace s3re::game::lobby {
 
+__forceinline std::uint32_t LobbyClient::Destroy() {
+    return S3RE_CALL(0x005dca40, s3re::game::LobbyClient_CLobbyClient_Destroy)(this, nullptr);
+}
 __forceinline std::uint32_t LobbyClient::GetGroups(std::uint32_t result) {
     return S3RE_CALL(0x005dd3d0, s3re::game::LobbyClient_CLobbyClient_GetGroups)(this, nullptr, result);
 }

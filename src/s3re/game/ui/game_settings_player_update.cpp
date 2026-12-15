@@ -105,7 +105,6 @@ std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 void __fastcall DirkPlayer_Destruct(void* self, void*);
 // framework/win32_locks.cpp
 // net/lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);
 // net/net_help_types.cpp
 std::uint32_t __fastcall CLMPlayerdata_ClanPack(std::uintptr_t self, void*);
 std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(std::uintptr_t self, void*, std::uint32_t data,
@@ -352,7 +351,7 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
                                                                                static_cast<std::int32_t>(j)),
                 nullptr);
         }
-        S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy)(reinterpret_cast<void*>(Word(message)), nullptr);
+        reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();

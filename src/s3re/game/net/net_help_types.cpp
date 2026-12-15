@@ -95,8 +95,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void*,
-                                                    std::uint32_t id);  // game/net/lobby_memory_block.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void*);                  // game/framework/win32_classes.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void*);                     // game/framework/win32_classes.cpp
 }  // namespace s3re::game
@@ -216,8 +214,7 @@ std::uint32_t ReadDwordAt(std::uintptr_t message, std::int32_t offset) {
 std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack, std::uint32_t text) {
-    S3RE_CALL(kGenericConstructId, Lobby_CLMGeneric_Construct)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, kPlayerdataMessageId);
+    reinterpret_cast<framework::CLMGeneric*>(self)->Construct(kPlayerdataMessageId);
     *As<std::uint32_t>(self) = vtables::kCLMPlayerdata;
     for (const std::uint32_t value : {flag & 0xff, v1, v2, v3, v4, v5, clanPack}) {
         (reinterpret_cast<framework::CLMGeneric*>(self))->WriteDword(value);

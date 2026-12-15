@@ -12,6 +12,7 @@ namespace s3re::game {
 
 std::uint32_t __fastcall CMenuSharedData_BeginNetOperation(s3re::game::MenuSharedData* self, void* edx, std::uint32_t keep);
 std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(s3re::game::MenuSharedData* self, void* edx);
+std::uint32_t __fastcall CMenuSharedData_Destroy(s3re::game::MenuSharedData* self, void* edx);
 void __fastcall CMenuSharedData_DisconnectFromLobby(s3re::game::MenuSharedData* self, void* edx);
 std::uint32_t __fastcall CMenuSharedData_EndNetOperation(s3re::game::MenuSharedData* self, void* edx, std::uint32_t keep);
 void* __fastcall CMenuSharedData_GetLock(s3re::game::MenuSharedData* self, void* edx);
@@ -35,6 +36,9 @@ __forceinline std::uint32_t MenuSharedData::BeginNetOperation(std::uint32_t keep
 }
 __forceinline std::uint32_t MenuSharedData::ConnectToLobby() {
     return S3RE_CALL(0x004676e0, CMenuSharedData_ConnectToLobby)(this, nullptr);
+}
+__forceinline std::uint32_t MenuSharedData::Destroy() {
+    return S3RE_CALL(0x00467070, CMenuSharedData_Destroy)(this, nullptr);
 }
 __forceinline void MenuSharedData::DisconnectFromLobby() {
     return S3RE_CALL(0x00467890, CMenuSharedData_DisconnectFromLobby)(this, nullptr);

@@ -53,7 +53,6 @@ namespace s3re::msvc6 {
 void Crt_OperatorDelete();
 // msvc6/string.cpp
 String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -89,7 +88,6 @@ constexpr std::uintptr_t kIsChecked = 0x0041a9a0;          // CButton::IsChecked
 S3RE_CODE_CONSTANT std::uintptr_t kUpDownGetValue = S3RE_CODE(0x00422b80, CUpDown_GetValue);     // CUpDown::GetValue
 S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);            // CEditControl::GetText(result)
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;       // std::string::assign(x, pos, n)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;      // std::string::~string (unwind)
 constexpr std::uintptr_t kTeamRow = 0x00488ab0;            // CGameSetupDialog::TeamRow(team) ret 4
 constexpr std::uintptr_t kGetCellUpDown = 0x00425030;      // CListView::GetCellUpDown(row, column) ret 8
 constexpr std::uintptr_t kResize = 0x00429a00;             // watcom::PtrVector::resize
@@ -225,7 +223,7 @@ void ReadGameName(std::uintptr_t self, SetupSettingsFields* dialog) {
     } __finally {
         if (AbnormalTermination()) {
             if (state == 0) {
-                CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);  // 0x63e780
+                text.Destroy();  // 0x63e780
             } else if (state == 1) {
                 text.TidyFree();  // 0x63e788
             }

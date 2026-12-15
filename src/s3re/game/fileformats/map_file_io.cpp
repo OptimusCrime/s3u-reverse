@@ -63,6 +63,7 @@
 // differ. The in-process tests zero the stack below their frame first, so
 // that the original reads zeros too, and then compare everything.
 
+#include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 
@@ -95,7 +96,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 fileformats::CMapFileStream* __fastcall CMapFileStream_Construct(fileformats::CMapFileStream* self, void*,
                                                                  std::uint32_t rethrow);    // map_file_stream.cpp
-std::uint32_t __fastcall Win32_CWin32Handle_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);           // framework/win32_errors.cpp
 void __fastcall CMapFile_Close(fileformats::CMapFile* self, void*);  // below
@@ -130,7 +130,6 @@ using DictConstructFn = SkipListDict*(__fastcall*)(SkipListDict* self, void* edx
 constexpr std::uintptr_t kStreamConstruct = 0x004a55e0;
 constexpr std::uintptr_t kDictConstruct = 0x0060b9f0;
 constexpr std::uintptr_t kDictClear = 0x0060bd80;
-constexpr std::uintptr_t kHandleDestruct = 0x0060beb0;  // Win32::CWin32Handle::~CWin32Handle
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // never returns
 
 constexpr std::int32_t kWriteChunkLine = 494;          // 0x1ee
@@ -250,7 +249,7 @@ void __fastcall CMapFile_Destruct(CMapFile* self, void* /*edx*/) {
     DestroyDict(&self->references, vtables::kReferenceSkipListBase);
     DestroyDict(&self->chunks, vtables::kChunkSkipListBase);
     msvc6::String_Destroy(&self->path, nullptr);
-    S3RE_CALL(kHandleDestruct, Win32_CWin32Handle_Destroy)(&self->stream.file, nullptr);
+    self->stream.file.Destroy();
 }
 
 // Purpose: opens a map or savegame for reading (checking its file type and

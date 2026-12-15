@@ -288,7 +288,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_Construct(void* self, void* /
     std::uint32_t built = 0;
     if (mostDerived != 0) {
         At(object, 0) = vbtables::kCHelperThread;
-        S3RE_CALL(kThreadConstruct, Win32_CThread_Construct)(object + kThreadBaseOffset, nullptr, 0, 0);
+        reinterpret_cast<framework::CThread*>(object + kThreadBaseOffset)->Construct(0, 0);
         built = kThreadBuilt;
         BuildQueueBase(object);
         built = kThreadBuilt | kQueueBuilt;

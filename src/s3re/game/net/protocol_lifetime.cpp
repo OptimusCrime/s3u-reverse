@@ -143,11 +143,8 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, 
                                                          std::uint32_t arg250);  // game/net/protocol_lifetime.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
-    void* self, void*, std::uint32_t key, std::uint32_t messageId);            // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_MessageBlockNode_Construct(void* self, void*);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_ResetRecord_603ef0(void* self, void*);          // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);     // game/net/protocol_messages.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);        // game/framework/framework_small.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Open(void* self, void*);  // game/net/protocol_player_state.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(void* self, void*, std::uint32_t accept,
@@ -383,7 +380,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, 
     std::memcpy(p->sendQueue, &vtable, 4);
     S3RE_CALL(kBlockDictConstruct, watcom::SkipListConstructor_609ed0)(
         reinterpret_cast<watcom::SkipNonTempBase*>(p->received), nullptr, kSkipListArgA, kSkipListArgB, 0);
-    S3RE_CALL(kMessageBlockConstruct, Lobby_CLMMessageBlock_Construct)(p->receivedBlock, nullptr, 0, 0);
+    reinterpret_cast<framework::CLMMessageBlock*>(p->receivedBlock)->Construct(0, 0);
     vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
     std::memcpy(p->received, &vtable, 4);
     S3RE_CALL(kReferenceDictConstruct, watcom::SkipListConstructor_609f20)(
@@ -454,7 +451,7 @@ void ClearLength(std::uint8_t* member) {
 void DestroyBlockDict(std::uint8_t* dict, bool destroyBase) {
     constexpr std::size_t kDictBlock = 0x7c;
     SetVtable(dict, vtables::kWCValSkipListDict_UIntMessageBlock);
-    S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(dict + kDictBlock, nullptr);
+    reinterpret_cast<framework::CLMMessageBlock*>(dict + kDictBlock)->Destroy();
     SetVtable(dict, vtables::kWCSkipListBase_UIntMessageBlock);
     S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(dict, nullptr);
     if (destroyBase) {

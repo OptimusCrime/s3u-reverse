@@ -225,7 +225,7 @@ void AddLine(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint3
     c.Push(kChatDestroy, chat);
     session->AddChatMessage(chatMade);
     c.Pop();
-    Call(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), chat);
+    reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
     if (suffix != nullptr) {
         EraseAndFree(c, whole);
     }

@@ -175,7 +175,6 @@ constexpr std::uintptr_t kSprintf = 0x0061f27e;               // sprintf (cdecl)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;       // Win32::ThrowWin32Error (fastcall)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (fastcall)
 constexpr std::uintptr_t kStringTidy = 0x00402170;            // std::string::_Tidy(built)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;         // std::string::~string
 constexpr std::uintptr_t kCompareText = 0x0040a0e0;           // std::string::compare(const char*)
 constexpr std::uintptr_t kConcatChars = 0x00401c70;           // string + const char* (fastcall)
 constexpr std::uintptr_t kConcatChars2 = 0x00437480;          // its twin in GameParams.cpp's unit
@@ -440,7 +439,7 @@ void AcknowledgeError(std::uintptr_t self) {
                                                                lastError, &location);
         }
         if (built) {
-            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &location);
+            location.Destroy();
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 54

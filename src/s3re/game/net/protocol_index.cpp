@@ -83,10 +83,6 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_Open(void* self, void* edx, std::uin
 std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
-    void* self, void*, std::uint32_t key, std::uint32_t messageId);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);    // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
@@ -409,7 +405,7 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* /*edx*/
     (reinterpret_cast<framework::CLMMessageBlock*>(element.block))->Copy(value);
     const std::uint32_t inserted =
         S3RE_CALL(kSkipListInsert, watcom::WCSkipNonTempBase_BaseInsert)(self, nullptr, Address(&element));
-    S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(element.block, nullptr);
+    reinterpret_cast<framework::CLMMessageBlock*>(element.block)->Destroy();
     return inserted != 0 ? 1 : 0;
 }
 
@@ -419,9 +415,9 @@ std::uint32_t __fastcall Lobby_MessageBlockIterator_Value(void* self, void* /*ed
     const std::uint32_t node = static_cast<const std::uint32_t*>(self)[3];  // +0xc the current node
     if (node == 0) {
         std::uint8_t empty[0x24];
-        S3RE_CALL(kMessageBlockConstruct, Lobby_CLMMessageBlock_Construct)(empty, nullptr, 0, 0);
+        reinterpret_cast<framework::CLMMessageBlock*>(empty)->Construct(0, 0);
         (reinterpret_cast<framework::CLMMessageBlock*>(result))->Copy(Address(empty));
-        S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(empty, nullptr);
+        reinterpret_cast<framework::CLMMessageBlock*>(empty)->Destroy();
     } else {
         (reinterpret_cast<framework::CLMMessageBlock*>(result))->Copy(node - kNodeValueOffset);
     }
@@ -434,8 +430,8 @@ std::uint32_t __fastcall Lobby_AssignTemporaryMessageBlock(void* /*self*/, void*
     std::uint8_t copy[0x24];
     (reinterpret_cast<framework::CLMMessageBlock*>(copy))->Copy(Address(&value));
     (reinterpret_cast<framework::CLMMessageBlock*>(copy))->Assign(copy);
-    S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(copy, nullptr);
-    return S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(&value, nullptr);
+    reinterpret_cast<framework::CLMMessageBlock*>(copy)->Destroy();
+    return reinterpret_cast<framework::CLMMessageBlock*>(&value)->Destroy();
 }
 
 // Purpose: The same for a by-value lobby message (CLMGeneric).
@@ -446,8 +442,8 @@ std::uint32_t __fastcall Lobby_AssignTemporaryGeneric(void* /*self*/, void* /*ed
     copy[0] = vtables::kCLMGeneric;
     (reinterpret_cast<framework::CMemoryBlock*>(Address(copy) + kGenericBlockOffset))
         ->Assign(Address(copy) + kGenericBlockOffset);
-    S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(copy, nullptr);
-    return S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&value, nullptr);
+    reinterpret_cast<framework::CLMGeneric*>(copy)->Destroy();
+    return reinterpret_cast<framework::CLMGeneric*>(&value)->Destroy();
 }
 
 #if S3RE_WITH_TESTS

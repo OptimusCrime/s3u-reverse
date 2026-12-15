@@ -64,8 +64,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
-    void* self, void*, std::uint32_t key, std::uint32_t messageId);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(void* self,
                                                                 void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
@@ -80,7 +78,6 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock
                                                       const void* other);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(void* self,
                                                                     void*);  // game/net/protocol_player_state.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);        // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipListIterBase;
@@ -212,7 +209,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
         Call(S3RE_CALL(kResendConstruct, watcom::VectorConstructor_609ff0), &resend, kResendCapacity, kResendGrow);
         resend.vtable = vtables::kWCValOrderedVector_CLMMessageBlock;
         c.Push(kResendUnwind, &resend);
-        Call(S3RE_CALL(kBlockConstruct, Lobby_CLMMessageBlock_Construct), block, 0, 0);
+        reinterpret_cast<framework::CLMMessageBlock*>(block)->Construct(0, 0);
         c.Push(kBlockDestroy, block);
         Call(S3RE_CALL(kAcknowledgeConstruct, Lobby_CLMAcknowledgeMessages_Construct), acknowledge);
         c.Push(kMessageUnwind, acknowledge);
@@ -262,7 +259,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
                         Call(S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value), &it, Address(copy)))
                         ->GetResendAt(&resendAt);
                     const bool due = static_cast<std::int32_t>(now - clock()) >= 0;
-                    Call(S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy), copy);
+                    reinterpret_cast<framework::CLMMessageBlock*>(copy)->Destroy();
                     if (!due) {
                         continue;
                     }
@@ -273,12 +270,12 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
                     Call(S3RE_CALL(kResendInsertAt, watcom::LobbyMessageBlockVector_InsertAt), &resend,
                          resend.length, value);
                     c.Pop();
-                    Call(S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy), second);
+                    reinterpret_cast<framework::CLMMessageBlock*>(second)->Destroy();
                     std::uint8_t third[kBlockBytes];
                     reinterpret_cast<framework::CLMMessageBlock*>(
                         Call(S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value), &it, Address(third)))
                         ->ScheduleResend(now);
-                    Call(S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy), third);
+                    reinterpret_cast<framework::CLMMessageBlock*>(third)->Destroy();
                 }
                 resent = resend.length != 0;
             }
@@ -333,11 +330,11 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
         }
 
         c.Pop();
-        Call(S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy), minMissing);
+        reinterpret_cast<framework::CLMGeneric*>(minMissing)->Destroy();
         c.Pop();
-        Call(S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy), acknowledge);
+        reinterpret_cast<framework::CLMGeneric*>(acknowledge)->Destroy();
         c.Pop();
-        Call(S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy), block);
+        reinterpret_cast<framework::CLMMessageBlock*>(block)->Destroy();
         c.Pop();
         // The resend vector's inlined destructor.
         resend.vtable = vtables::kWCBareVectorBase_CLMMessageBlock;

@@ -106,7 +106,6 @@ constexpr std::uintptr_t kExceptionCode = 0x00613900;       // GetMemberDword18 
 constexpr std::uintptr_t kConcatChars = 0x00401c70;         // std::string::string_concat_cstr (fastcall)
 constexpr std::uintptr_t kConcatString = 0x004077f0;        // std::string::string_concat_string (fastcall)
 constexpr std::uintptr_t kConcatCharsLeft = 0x00408e50;     // std::string::string_concat_cstr_left (fastcall)
-constexpr std::uintptr_t kDestroy = 0x00401b60;             // std::string::~string
 constexpr std::uintptr_t kSprintf = 0x0061f27e;             // sprintf (CRT)
 constexpr std::uintptr_t kExecl = 0x0061f2fe;               // _execl (CRT)
 constexpr std::uintptr_t kExit = 0x0061f097;                // exit (CRT)
@@ -146,7 +145,7 @@ void CallConcat(Target address, String* result, Left left, Right right) {
 }
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
-void Destroy(String* s) { CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), s); }
+void Destroy(String* s) { s->Destroy(); }
 void EraseAndFree(String* s) {
     s->Erase(0, msvc6::detail::Npos());
     s->Tidy(1);

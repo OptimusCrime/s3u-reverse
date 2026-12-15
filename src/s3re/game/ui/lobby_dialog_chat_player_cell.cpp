@@ -58,7 +58,6 @@ namespace s3re::msvc6 {
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
 std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
-void __fastcall String_Destroy(String* self, void*);
 // msvc6/string_search.cpp
 std::uint32_t __fastcall String_EqualsText(const String* self, const char* text);
 }  // namespace s3re::msvc6
@@ -90,7 +89,6 @@ constexpr std::uintptr_t kToUpperCopy = 0x00444580;     // Lobby_ToUpperCopy (th
 constexpr std::uintptr_t kCompareChars = 0x0040a0e0;    // string::compare_cstr
 constexpr std::uintptr_t kEqualChars = 0x00444710;      // string::equal_cstr (fastcall: string, text)
 constexpr std::uintptr_t kSelectLine = 0x00425090;      // CListView::SelectLine
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // ~string
 
 constexpr std::size_t kPlayers = 0x5dfc;        // WCValOrderedVector<CPlayer> (data +8)
 constexpr std::size_t kChatEdit = 0x2a5c;       // CEditControl
@@ -105,7 +103,7 @@ constexpr std::uint32_t kWhisperLength = 9;
 constexpr std::uint32_t kWLength = 3;
 constexpr std::uint32_t kMsgLength = 5;
 
-void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
+void Destroy(String* s) { s->Destroy(); }
 
 // The inlined destructor: erase(0, npos), _Tidy(true); _Tidy_free when the
 // erase throws (the _Tidy runs in the outer state).

@@ -323,14 +323,14 @@ bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
         state = 6;
         msvc6::String_AssignSubstr(&frame.drive, nullptr, drive, 0, msvc6::detail::Npos());
         state = 5;
-        CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.found);
+        frame.found.Destroy();
         if (EqualsEmpty(S3RE_CALL(kEqualText, msvc6::String_EqualsText), &frame.drive) &&
             EqualsEmpty(S3RE_CALL(kNotEqualText, msvc6::String_NotEqualText), &frame.marker2)) {
             const String* drive2 = FindCDDrive(&frame.found2, &frame.marker2);
             state = 7;
             msvc6::String_AssignSubstr(&frame.drive, nullptr, drive2, 0, msvc6::detail::Npos());
             state = 5;
-            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.found2);
+            frame.found2.Destroy();
         }
         g_config.get().SetCDDrive(which, &frame.drive);
         found = EqualsEmpty(S3RE_CALL(kNotEqualText, msvc6::String_NotEqualText), &frame.drive);
@@ -341,11 +341,11 @@ bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
     }
     // 0x4973b6
     state = 4;
-    CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.drive);
+    frame.drive.Destroy();
     state = 3;
-    CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.marker2);
+    frame.marker2.Destroy();
     state = 2;
-    CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.marker);
+    frame.marker.Destroy();
     return found;
 }
 
@@ -436,10 +436,10 @@ String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, String* r
             result->FromChars(texts::kEmpty.c_str(), kAll);
             resultBuilt = true;
             state = 1;
-            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.b);
+            frame.b.Destroy();
         }
         state = 0;
-        CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.a);
+        frame.a.Destroy();
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(frame, result, resultBuilt, state);

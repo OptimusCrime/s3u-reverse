@@ -54,11 +54,9 @@ namespace s3re::game {
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(void* self, void* /*edx*/,
                                                            const void* guid);            // framework/directx_input.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(void* self, void* /*edx*/);  // framework/directx_input.cpp
-void* __fastcall DirectX_CDirectPlay_Construct(void* self, void* /*edx*/);               // framework/directx_play.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Construct(void* self,
                                                               void* /*edx*/);            // framework/directx_input.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Destroy(void* self, void* /*edx*/);  // framework/directx_input.cpp
-std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(void* self, void* /*edx*/);         // framework/directx_play.cpp
 
 namespace {
 
@@ -164,16 +162,16 @@ void TrySound(GameConfig* self, void* sound) {
 class DirectXProbes {
 public:
     DirectXProbes() {
-        CallThis(S3RE_CALL(kDrawConstruct, DirectX_CDirectDraw_Construct), draw, 0);
-        CallThis(S3RE_CALL(kPlayConstruct, DirectX_CDirectPlay_Construct), play);
-        CallThis(S3RE_CALL(kSoundConstruct, DirectX_CDirectSound_Construct), sound);
+        reinterpret_cast<framework::CDirectDraw*>(draw)->Construct(0);
+        reinterpret_cast<framework::CDirectPlay*>(play)->Construct();
+        reinterpret_cast<framework::CDirectSound*>(sound)->Construct();
         CallThis(S3RE_CALL(kInputConstruct, DirectX_CDirectInputDevice_Construct), input);
     }
     ~DirectXProbes() {
         CallThis(S3RE_CALL(kInputDestroy, DirectX_CDirectInputDevice_Destroy), input);
-        CallThis(S3RE_CALL(kSoundDestroy, DirectX_CDirectSound_Destroy), sound);
-        CallThis(S3RE_CALL(kPlayDestroy, DirectX_CDirectPlay_Destroy), play);
-        CallThis(S3RE_CALL(kDrawDestroy, DirectX_CDirectDraw_Destroy), draw);
+        reinterpret_cast<framework::CDirectSound*>(sound)->Destroy();
+        reinterpret_cast<framework::CDirectPlay*>(play)->Destroy();
+        reinterpret_cast<framework::CDirectDraw*>(draw)->Destroy();
     }
     DirectXProbes(const DirectXProbes&) = delete;
     DirectXProbes& operator=(const DirectXProbes&) = delete;

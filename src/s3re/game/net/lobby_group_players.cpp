@@ -53,7 +53,6 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);    // game/net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
@@ -135,19 +134,19 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, std::uint32_t messag
     c.Push(kPlayerDestroy, &player);
     reinterpret_cast<lobby::Group*>(GroupAt(session, index))->InsertVector9c(made);
     c.Pop();
-    Call(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &player);
+    player.Destroy();
     if (h.shape == Shape::AddPlayer) {
         c.Pop();
-        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textA);
+        textA.Destroy();
         c.Pop();
-        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &empty);
+        empty.Destroy();
     } else {
         // As the original's states: the second text's entry goes first, then
         // the first text is destroyed while it is still listed.
         c.Pop();
-        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textA);
+        textA.Destroy();
         c.Pop();
-        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textB);
+        textB.Destroy();
     }
     return 0;
 }
@@ -158,7 +157,7 @@ std::uint32_t HandlePlayerToGroup(void* self, std::uint32_t sender, std::uint32_
     lobby::Player unused{};
     std::uint32_t eax = 0;
     Guarded(c, [&] {
-        Call(S3RE_CALL(kPlayerDefault, LobbyClient_CPlayer_Construct), &unused);
+        unused.Construct();
         c.Push(kPlayerDestroy, &unused);
         if (sender != session->connectionArg) {
             AssertFromServer(h.conditionRecipe, h.fromServerLine);

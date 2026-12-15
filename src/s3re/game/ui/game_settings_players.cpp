@@ -148,7 +148,6 @@ namespace {
 // DirkPlayer's members the vector code calls (they stay the original,
 // except the destructor, framework_helpers.cpp).
 using VectorNotifyFn = void(__fastcall*)(PlayerSetupVector* self, void* edx, std::uint32_t argument);
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPlayer
 
 // The destructor through its S3.EXE address (our hook in the game; the
 // emulator tests probe the address).
@@ -544,7 +543,7 @@ void __fastcall GameSettings_SaveSetup(GameSettings* self, void* /*edx*/, CMapFi
                                        std::uint32_t seed) {
     alignas(4) std::uint8_t localBytes[sizeof(DirkPlayer)];
     DirkPlayer* local =
-        S3RE_CALL(kSetupConstruct, DirkPlayer_Construct)(reinterpret_cast<DirkPlayer*>(localBytes), nullptr);
+        reinterpret_cast<DirkPlayer*>(reinterpret_cast<DirkPlayer*>(localBytes))->Construct();
 
     // Chunk 0x14: the count, then one record per player setup.
     fileformats::SaveSetupPlayersChunk players;

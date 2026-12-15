@@ -22,6 +22,7 @@ void __fastcall CComputerPlayer_DeleteAgent(s3re::game::ai::ComputerPlayer* self
 void __fastcall CComputerPlayer_DeleteDoomedNotes(s3re::game::ai::ComputerPlayer* self, void* edx);
 std::uint32_t __fastcall CComputerPlayer_DeleteNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 void* __fastcall CComputerPlayer_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+void __fastcall CComputerPlayer_Destroy(void* self, void* edx);
 void __fastcall CComputerPlayer_DispatchNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t noteAddress);
 void __fastcall CComputerPlayer_DispatchPendingNotes(s3re::game::ai::ComputerPlayer* self, void* edx);
 std::uint32_t __fastcall CComputerPlayer_DoomNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
@@ -80,6 +81,9 @@ __forceinline std::uint32_t ComputerPlayer::DeleteNote(std::uint32_t id) {
 }
 __forceinline void* ComputerPlayer::DeletingDestroy(std::uint32_t flags) {
     return S3RE_CALL(0x005509b0, s3re::game::CComputerPlayer_DeletingDestroy)(this, nullptr, flags);
+}
+__forceinline void ComputerPlayer::Destroy() {
+    return S3RE_CALL(0x005509d0, s3re::game::CComputerPlayer_Destroy)(this, nullptr);
 }
 __forceinline void ComputerPlayer::DispatchNote(std::uint32_t noteAddress) {
     return S3RE_CALL(0x00551510, s3re::game::CComputerPlayer_DispatchNote)(this, nullptr, noteAddress);

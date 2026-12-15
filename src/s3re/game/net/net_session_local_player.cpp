@@ -49,7 +49,6 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);         // game/f
 std::uint32_t __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(
     void* self, void*, std::uint32_t name, std::uint32_t data,
     std::uint32_t size);  // game/framework/directx_play_players.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -160,8 +159,7 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
             ->SetupLocalPlayer(self->local_player, clan);
     }
     const std::uint32_t result = self->local_player;
-    S3RE_CALL(kGenericDestruct, Lobby_CLMGeneric_Destroy)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(data)), nullptr);
+    reinterpret_cast<framework::CLMGeneric*>(data)->Destroy();
     return result;
 }
 

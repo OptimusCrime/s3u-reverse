@@ -69,8 +69,6 @@ void ImportThunk_622a41();  // ../msvc6/import_thunks.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* /*edx*/, std::uint32_t a,
-                                                 std::uint32_t b);  // framework/framework_helpers.cpp
 void* __fastcall Win32_CMessageQueue_Construct(void* self, void* /*edx*/,
                                                std::uint32_t window);  // framework/win32_classes.cpp
 void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);   // framework/win32_classes.cpp
@@ -129,7 +127,7 @@ struct ClassShape {
 void ConstructVirtualBases(std::uint8_t* object, const ClassShape& shape) {
     Store(object + 4, shape.vbptr);
     Store(object + 0xc, shape.vbptr2);
-    S3RE_CALL_AS(kThreadConstruct, Win32_CThread_Construct, Arg2Fn)(object + shape.threadPart, nullptr, 0, 0);
+    reinterpret_cast<framework::CThread*>(object + shape.threadPart)->Construct(0, 0);
     S3RE_CALL_AS(kQueueConstruct, Win32_CMessageQueue_Construct, Arg1Fn)(object + shape.queuePart, nullptr, 0);
 }
 
@@ -193,7 +191,7 @@ void* __fastcall Win32_CMessagedThread_Construct(void* self, void* /*edx*/, std:
     std::uint8_t* const object = Bytes(self);
     if (mostDerived != 0) {
         Store(object, vbtables::kCMessagedThread);
-        S3RE_CALL_AS(kThreadConstruct, Win32_CThread_Construct, Arg2Fn)(object + 0xc, nullptr, a, b);
+        reinterpret_cast<framework::CThread*>(object + 0xc)->Construct(a, b);
         S3RE_CALL_AS(kQueueConstruct, Win32_CMessageQueue_Construct, Arg1Fn)(object + 0x34, nullptr, 0);
     }
     Store(object + 4, 0);  // the started event
@@ -212,7 +210,7 @@ void* __fastcall Win32_CApplication_Construct(void* self, void* /*edx*/, std::ui
     std::uint8_t* const object = Bytes(self);
     if (mostDerived != 0) {
         Store(object + 4, vbtables::kWin32CApplication);
-        S3RE_CALL_AS(kThreadConstruct, Win32_CThread_Construct, Arg2Fn)(object + 0x10, nullptr, 0, 0);
+        reinterpret_cast<framework::CThread*>(object + 0x10)->Construct(0, 0);
     }
     Store(object + 8, instance);
     std::uint8_t* const vbptr = object + 4;

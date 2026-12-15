@@ -110,7 +110,6 @@ std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*
 std::uintptr_t __fastcall CTextButton_Construct(std::uintptr_t self, void*, const RECT* rect, const msvc6::String* text,
                                                 std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
 // ui/screen_element.cpp
-void* __fastcall CScreenElement_Construct(void* self, void*);
 // ui/ui_control_constructors.cpp
 std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
@@ -501,7 +500,7 @@ void PulseEvents(Context& c, std::uint32_t sharedArg) {
         c.state = 82;
         if ((c.flags & kErrorStringA) != 0) {
             c.flags = c.flags & ~kErrorStringA;
-            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &f.s3c);
+            f.s3c.Destroy();
         }
     }
     if (pulse(kSharedEventB) == 0) {
@@ -547,7 +546,7 @@ std::uintptr_t __fastcall CConnectionDialog_Construct(std::uintptr_t self, void*
         if (mostDerived != 0) {
             Field(self, kElementVbPtr) = vbtables::kCConnectionDialog;
             Field(self, kGroupVbPtr) = vbtables::kCConnectionDialog_group;
-            CallThis(S3RE_CALL(kElementConstruct, CScreenElement_Construct), self + kElement);
+            reinterpret_cast<ui::CScreenElement*>(self + kElement)->Construct();
             flags = kBuiltBase;
             state = 0;
         }

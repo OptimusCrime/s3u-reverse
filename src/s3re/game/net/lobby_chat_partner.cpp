@@ -42,8 +42,6 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // m
 
 namespace s3re::game {
 void NoOp();                                                                // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);  // game/net/lobby_player_records.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -104,7 +102,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::
     std::uint8_t local[kPlayerBytes];
     volatile int stage = -1;
     volatile bool resultBuilt = false;
-    S3RE_CALL(kPlayerConstruct, LobbyClient_CPlayer_Construct)(local, nullptr);
+    reinterpret_cast<lobby::Player*>(local)->Construct();
     __try {
         stage = 1;
         std::uint32_t i = 0;
@@ -123,15 +121,15 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::
         (reinterpret_cast<lobby::Player*>(AsPointer(result)))->Copy(Address(local));
         resultBuilt = true;
         stage = 0;
-        S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(local, nullptr);
+        reinterpret_cast<lobby::Player*>(local)->Destroy();
         stage = -1;
     } __finally {
         if (AbnormalTermination()) {
             if (stage == 1) {
-                S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(local, nullptr);
+                reinterpret_cast<lobby::Player*>(local)->Destroy();
             }
             if (resultBuilt) {
-                S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(AsPointer(result), nullptr);
+                reinterpret_cast<lobby::Player*>(result)->Destroy();
             }
         }
     }

@@ -93,7 +93,6 @@ std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);
 std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
@@ -316,7 +315,7 @@ void SetPlayerType(std::uintptr_t self, std::uint32_t row, std::uint32_t type) {
 // The common start: the group, the lobby flag; false when the handler does
 // nothing more (the group then destroyed). States 0..2.
 bool Begin(std::uintptr_t self, Frame& frame, volatile int& state, bool& inLobby) {
-    CallThis(S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_Construct), frame.group);
+    reinterpret_cast<lobby::Group*>(frame.group)->Construct();
     state = 0;
     if (static_cast<std::uint8_t>(
             CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), g_gameSettings.address())) == 0) {
@@ -333,7 +332,7 @@ bool Begin(std::uintptr_t self, Frame& frame, volatile int& state, bool& inLobby
         state = 2;
         reinterpret_cast<lobby::Group*>(frame.group)->Assign(current);
         state = 1;
-        CallThis(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), frame.local);
+        reinterpret_cast<lobby::Group*>(frame.local)->Destroy();
     }
     state = 0;
     frame.lock.Unlock();
@@ -445,7 +444,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(std::uintptr_t sel
             reinterpret_cast<DirkPlayer*>(frame.local)->Destruct();
         }
         state = -1;
-        CallThis(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), frame.group);
+        reinterpret_cast<lobby::Group*>(frame.group)->Destroy();
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(frame, state, kRemoveUnwind);
@@ -488,7 +487,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(std::uintptr_t self, 
             reinterpret_cast<DirkPlayer*>(frame.local)->Destruct();
         }
         state = -1;
-        CallThis(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), frame.group);
+        reinterpret_cast<lobby::Group*>(frame.group)->Destroy();
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(frame, state, kCloseUnwind);

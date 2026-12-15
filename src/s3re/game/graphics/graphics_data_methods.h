@@ -13,7 +13,9 @@ namespace s3re::game {
 std::uint32_t __fastcall CGraphicsData_AnimationPointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
 void __fastcall CGraphicsData_Close(s3re::game::gfx::CGraphicsData* self, void* edx);
 std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out, std::uint32_t id);
+void* __fastcall CGraphicsData_Construct(void* self, void* edx);
 void* __fastcall CGraphicsData_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
+void __fastcall CGraphicsData_Destroy(void* self, void* edx);
 std::uint32_t __fastcall CGraphicsData_DetachFromMedium(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
 s3re::msvc6::String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);
 std::uint32_t __fastcall CGraphicsData_GetPixelFormat(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t out);
@@ -43,8 +45,14 @@ __forceinline void CGraphicsData::Close() {
 __forceinline std::uint32_t CGraphicsData::ColorIndexedAnimationPointer(std::uint32_t out, std::uint32_t id) {
     return S3RE_CALL(0x005fab50, s3re::game::CGraphicsData_ColorIndexedAnimationPointer)(this, nullptr, out, id);
 }
+__forceinline void* CGraphicsData::Construct() {
+    return S3RE_CALL(0x005f67c0, s3re::game::CGraphicsData_Construct)(this, nullptr);
+}
 __forceinline void* CGraphicsData::DeletingDestroy(std::uint32_t flags) {
     return S3RE_CALL(0x005f6890, s3re::game::CGraphicsData_DeletingDestroy)(this, nullptr, flags);
+}
+__forceinline void CGraphicsData::Destroy() {
+    return S3RE_CALL(0x005f68b0, s3re::game::CGraphicsData_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CGraphicsData::DetachFromMedium(std::uint32_t otherwise) {
     return S3RE_CALL(0x005fa7c0, s3re::game::CGraphicsData_DetachFromMedium)(this, nullptr, otherwise);

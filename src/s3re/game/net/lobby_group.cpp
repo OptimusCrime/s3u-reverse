@@ -108,6 +108,7 @@
 //   EAX = result. Unwinding: state 0 ~WCValSortedVector (0x458980), state 1
 //   the bare base's destructor (0x423a10), both on result.
 
+#include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
@@ -371,7 +372,7 @@ std::uint32_t DestroyGroup(Group* group, volatile std::int32_t* state) {
     S3RE_CALL(kImagesBareDestroy, watcom::ElementVectorDestructor_5de5e0)(
         reinterpret_cast<watcom::VectorBase*>(group->vector100), nullptr);
     *state = 5;
-    S3RE_CALL(kBlockDestroy, Lobby_MemoryBlock_Destroy)(group->blockF0, nullptr);
+    reinterpret_cast<framework::CMemoryBlock*>(group->blockF0)->Destroy();
     *state = 4;
     VectorAt(group, offsetof(Group, vectorD4))->vtable = vtables::kWCVectorBase_uint;
     S3RE_CALL(kIdsBareDestroy, WCUIntVector_Destroy)(group->vectorD4, nullptr);

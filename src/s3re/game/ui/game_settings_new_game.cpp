@@ -115,7 +115,6 @@ std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t 
 std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, std::uint32_t netPlayer,
                                                        std::uint32_t clan);
 // ui/game_settings_players.cpp
-DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
 std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
                                             std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
                                             std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
@@ -171,7 +170,6 @@ constexpr std::uintptr_t kTeamAssign = 0x004a05c0;          // Dirk::CTeam::oper
 constexpr std::uintptr_t kTeamDestroy = 0x004a04d0;         // ~Dirk::CTeam (verified)
 constexpr std::uintptr_t kTeamResize = 0x00437d00;          // WCValSortedVector<CTeam>::resize (verified)
 constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;         // Dirk::CTeam::AddPlayerId (verified)
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;      // DirkPlayer() (verified)
 constexpr std::uintptr_t kSetupSet = 0x0049f120;            // Dirk::CPlayer::Set (ours, through its hook)
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt (verified)
 constexpr std::uintptr_t kSetupLocalPlayer = 0x00433e50;    // GameSettings::SetupLocalPlayer (verified)
@@ -290,7 +288,7 @@ std::int32_t FindSetupSlot(const NewGameState& s, std::int32_t search, std::int3
 void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t player, std::int32_t& search) {
     GameSettings* self = s.self;
     DirkPlayer setup;
-    CallThis(S3RE_CALL(kSetupConstruct, DirkPlayer_Construct), &setup);
+    setup.Construct();
     std::uint32_t type = kUnset;
     if ((s.multiplayer & 0xff) == 0 || s.setups == nullptr) {
         type = TypeFromCounts(s, party, player);

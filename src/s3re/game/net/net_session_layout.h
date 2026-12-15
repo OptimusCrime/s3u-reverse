@@ -48,8 +48,10 @@ struct NetSession {
     void CloseJoining();
     std::uint32_t CloseSession();
     std::uint32_t CombinedSyncFlags();
+    std::uint32_t Construct();
     std::uint32_t CreateLocalPlayer(const void* name, std::uint32_t clan, std::uint32_t text);
     std::uint32_t CreateRemotePlayer(std::uint32_t id, std::uint32_t data);
+    std::uint32_t Destroy();
     s3re::watcom::VectorBase* GetUsableConnections(s3re::watcom::VectorBase* result);
     std::uint32_t KillPlayer(std::uint32_t target, std::uint32_t reason);
     std::uint32_t OnCreatePlayer(std::uint32_t player);

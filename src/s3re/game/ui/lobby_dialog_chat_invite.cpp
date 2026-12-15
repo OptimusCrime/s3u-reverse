@@ -70,7 +70,6 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
@@ -87,11 +86,9 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::Lobby
                                                                     std::uint32_t a1);
 // net/lobby_client_objects.cpp
 // net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);
 // net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(void* self, void*, std::uint32_t id);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // ui/menu_thread_members.cpp
@@ -120,7 +117,6 @@ constexpr std::uintptr_t kChatDestroy = 0x005dc6f0;      // ~CPrivateChat
 S3RE_CODE_CONSTANT std::uintptr_t kAnswerChat = S3RE_CODE(0x005dd670, LobbyClient_CLobbyClient_AnswerPrivateChat);       // CLobbyClient::AnswerPrivateChat
 constexpr std::uintptr_t kOpenChat = 0x0044aba0;         // LobbyDialog_OpenPrivateChat
 constexpr std::uintptr_t kStringTidy = 0x00402170;       // string::_Tidy
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;    // ~string
 
 constexpr std::size_t kDrawThread = 0xc0;
 constexpr std::size_t kSharedData = 0xc8;
@@ -154,7 +150,7 @@ WatcomVector& Vector(std::uintptr_t self, std::size_t at) { return *reinterpret_
 ChatRequest* Requests(const WatcomVector& v) { return reinterpret_cast<ChatRequest*>(v.data); }
 
 void TidyFree(String* s) { s->TidyFree(); }
-void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
+void Destroy(String* s) { s->Destroy(); }
 
 // Takes the first request out of the vector (0x445422..0x4454a7).
 void TakeFirst(std::uintptr_t self, ChatRequest* request) {
@@ -187,10 +183,10 @@ std::uint32_t FindPlayer(std::uintptr_t self, std::uint32_t id) {
         }
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player);
+            reinterpret_cast<lobby::Player*>(player)->Destroy();
         }
     }
-    CallThis(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player);
+    reinterpret_cast<lobby::Player*>(player)->Destroy();
     return index;
 }
 
@@ -245,10 +241,10 @@ void Answer(std::uintptr_t self, std::uint32_t id, bool yes) {
                      Field(Field(self, kSharedData), kSharedClient), chat, yes ? 1u : 0u);
         } __finally {
             if (AbnormalTermination()) {
-                CallThis(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), chat);
+                reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
             }
         }
-        CallThis(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), chat);
+        reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
     } __finally {
         if (AbnormalTermination()) {
             lock.Unlock();

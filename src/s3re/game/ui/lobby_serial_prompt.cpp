@@ -64,7 +64,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
@@ -232,7 +231,7 @@ String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, String* result) {
         PromptForSerial(owner, &serial);
     }
     result->FromSubstrDefault(static_cast<const String*>(&serial), 0u, kAll);
-    CallThis<std::uint32_t>(S3RE_CALL(kDestroy, msvc6::String_Destroy), &serial);
+    serial.Destroy();
     return result;
 }
 

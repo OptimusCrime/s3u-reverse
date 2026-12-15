@@ -39,6 +39,7 @@
 //   WCVectorBase<CLine> / <CColumn>, then their destructors 0x429480 /
 //   0x4290f0); then the CGroupControl part at this - 0x4e4.
 
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -57,7 +58,6 @@ namespace s3re::msvc6 {
 // msvc6/deleting_destructors.cpp
 std::uint32_t __fastcall CompleteDestructor_41e270(std::uintptr_t self, void*);
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -80,7 +80,6 @@ void NoOp();
 std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);
 void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
 // ui/ui_control_destructors.cpp
 std::uint32_t __fastcall CGroupControl_Destroy(std::uintptr_t self, void*);
 std::uint32_t __fastcall CVScrollBar_Destroy(std::uintptr_t self, void*);
@@ -132,7 +131,7 @@ std::uint32_t DestroyGroupControl(std::uintptr_t self) {
 
 void DestroyButton(std::uintptr_t element) {
     Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - kButtonControlPart);
-    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element);
+    reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
 }
 
 namespace vector_off {  // Watcom vectors
@@ -152,8 +151,9 @@ std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
     if (Field<std::uint32_t>(items, vector_off::kData) != 0) {
         Call0(S3RE_CALL(kNoOp, NoOp), items);
         for (std::int32_t i = 0; i < Field<std::int32_t>(items, vector_off::kFilled); ++i) {
-            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy),
-                  Field<std::uint32_t>(items, vector_off::kData) + static_cast<std::uint32_t>(i) * kStringBytes);
+            reinterpret_cast<msvc6::String*>(Field<std::uint32_t>(items, vector_off::kData) +
+                                             static_cast<std::uint32_t>(i) * kStringBytes)
+                ->Destroy();
         }
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(Field<std::uint32_t>(items, vector_off::kData)));
     }
@@ -163,7 +163,7 @@ std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
         DestroyButton(scrollBar - 0x5c - k * kButtonSpacing);
     }
     Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), scrollBar - 0x23c);
-    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), scrollBar);
+    reinterpret_cast<ui::CScreenElement*>(scrollBar)->Destroy();
     return DestroyGroupControl(self - 0x38c);
 }
 
@@ -176,9 +176,9 @@ std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
     Call0(S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_40a280), items);
     const std::uintptr_t scrollBar = listElement - 0x90;
     Call0(S3RE_CALL(kScrollBarDestroy, CVScrollBar_Destroy), scrollBar);
-    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), scrollBar);
+    reinterpret_cast<ui::CScreenElement*>(scrollBar)->Destroy();
     DestroyGroupControl(listElement - 0x38c);
-    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), listElement);
+    reinterpret_cast<ui::CScreenElement*>(listElement)->Destroy();
     DestroyButton(self - 0x4c4);
     const std::uintptr_t edit = self - 0x5b4;
     auto*& wide = Field<std::uint8_t*>(edit, 0x50);  // the wide text's buffer (count byte before it)
@@ -194,7 +194,7 @@ std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
     Field<std::uint32_t>(edit, 0x54) = 0;
     Field<std::uint32_t>(edit, 0x58) = 0;
     Call0(S3RE_CALL(kControlDestroy, CControl_Destroy), edit + 0x3c);
-    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), edit + 0x70);
+    reinterpret_cast<ui::CScreenElement*>(edit + 0x70)->Destroy();
     return DestroyGroupControl(edit);
 }
 
@@ -212,14 +212,14 @@ std::uint32_t __fastcall CListView_Destroy(std::uintptr_t self, void*) {
     Call0(S3RE_CALL(kListViewClear, CListView_Clear), object);
     const std::uintptr_t rows = self - 0x28;
     Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), rows);
-    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), rows);
+    reinterpret_cast<ui::CScreenElement*>(rows)->Destroy();
     const std::uintptr_t scrollBar = self - 0x110;
     DestroyButton(scrollBar - 0x5c);
     Call0(S3RE_CALL(kImageButtonVbaseDestroy, msvc6::CompleteDestructor_41e270), scrollBar - 0x13c);
     Call0(S3RE_CALL(kImageButtonVbaseDestroy, msvc6::CompleteDestructor_41e270), scrollBar - 0x1bc);
     Call0(S3RE_CALL(kImageButtonVbaseDestroy, msvc6::CompleteDestructor_41e270), scrollBar - 0x23c);
     Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), scrollBar - 0x23c);
-    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), scrollBar);
+    reinterpret_cast<ui::CScreenElement*>(scrollBar)->Destroy();
     const std::uintptr_t cells = self - 0x49c;
     Field<std::uint32_t>(cells, 0) = vtables::kWCSkipListBase_IntScreenElement;
     if (Field<std::uint32_t>(cells, 0x74) != 0) {

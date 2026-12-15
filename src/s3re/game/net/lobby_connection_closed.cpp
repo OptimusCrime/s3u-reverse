@@ -78,11 +78,8 @@ std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);   // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);        // game/framework/framework_small.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);  // game/net/lobby_private_chat.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);     // game/net/lobby_client_objects.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
     void* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
 }  // namespace s3re::game
@@ -266,7 +263,7 @@ void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uin
     f.stage = kPartner;
     (reinterpret_cast<lobby::Player*>(f.player))->Assign(partner);
     f.stage = kPlayer;
-    S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(f.partner, nullptr);
+    reinterpret_cast<lobby::Player*>(f.partner)->Destroy();
     if (static_cast<std::uint8_t>(S3RE_CALL(kPlayerIsSet, Lobby_HasField4_5da3a0)(f.player, nullptr)) == 0) {
         return;
     }
@@ -276,7 +273,7 @@ void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uin
         f.stage = kCloseLocalChat;
         session->ClosePrivateChat(Address(f.chat));
         f.stage = kPlayer;
-        S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy)(f.chat, nullptr);
+        reinterpret_cast<lobby::PrivateChat*>(f.chat)->Destroy();
         return;
     }
     const std::uint32_t list = Address(session->statusList);
@@ -289,13 +286,13 @@ void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uin
     f.stage = kRemoveLocalChat;
     RemoveChat(f, session);
     f.stage = kPlayer;
-    S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy)(f.chat, nullptr);
+    reinterpret_cast<lobby::PrivateChat*>(f.chat)->Destroy();
 }
 
 void Unwind(Frame& f) {
     switch (f.stage) {
         case kText:
-            S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&f.text), nullptr);
+            reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&f.text))->Destroy();
             break;
         case kTextErase:
             reinterpret_cast<msvc6::String*>(&f.text)->TidyFree();
@@ -306,17 +303,17 @@ void Unwind(Frame& f) {
             S3RE_CALL_FOLDED_RET(void(__cdecl*)(std::uint32_t, std::uint32_t))(f.mem, f.mem);
             break;
         case kPartner:
-            S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(f.partner, nullptr);
+            reinterpret_cast<lobby::Player*>(f.partner)->Destroy();
             break;
         case kCloseLocalChat:
         case kRemoveLocalChat:
-            S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy)(f.chat, nullptr);
+            reinterpret_cast<lobby::PrivateChat*>(f.chat)->Destroy();
             break;
         default:
             break;
     }
     if (f.stage != kNone) {
-        S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(f.player, nullptr);
+        reinterpret_cast<lobby::Player*>(f.player)->Destroy();
     }
 }
 
@@ -324,7 +321,7 @@ std::uint32_t Body(Frame& f, LobbySession* session, std::uint32_t address, std::
                    std::uint32_t reason) {
     std::uint32_t eax = 0;
     __try {
-        S3RE_CALL(kPlayerConstruct, LobbyClient_CPlayer_Construct)(f.player, nullptr);
+        reinterpret_cast<lobby::Player*>(f.player)->Construct();
         f.stage = kPlayer;
         using CastFn = std::uint32_t(__cdecl*)(std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t,
                                                std::uint32_t);
@@ -348,7 +345,7 @@ std::uint32_t Body(Frame& f, LobbySession* session, std::uint32_t address, std::
             ChatClosed(f, session, address, byLocal, reason);
         }
         f.stage = kNone;
-        eax = S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy)(f.player, nullptr);
+        eax = reinterpret_cast<lobby::Player*>(f.player)->Destroy();
     } __finally {
         if (AbnormalTermination()) {
             Unwind(f);

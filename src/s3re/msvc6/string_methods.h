@@ -23,6 +23,7 @@ std::int32_t __fastcall String_CompareString(const s3re::msvc6::String* self, vo
 std::int32_t __fastcall String_CompareText(const s3re::msvc6::String* self, void* edx, const char* s);
 void __fastcall String_Copy(s3re::msvc6::String* self, void* edx, std::uint32_t n);
 s3re::msvc6::String* __fastcall String_Default(s3re::msvc6::String* self, void* edx, const std::uint8_t* allocator);
+void __fastcall String_Destroy(s3re::msvc6::String* self, void* edx);
 void __fastcall String_Eos(s3re::msvc6::String* self, void* edx, std::uint32_t n);
 s3re::msvc6::String* __fastcall String_Erase(s3re::msvc6::String* self, void* edx, std::uint32_t pos, std::uint32_t n);
 std::uint32_t __fastcall String_Find(const s3re::msvc6::String* self, void* edx, const char* s, std::uint32_t pos, std::uint32_t n);
@@ -81,6 +82,9 @@ __forceinline void String::Copy(std::uint32_t n) {
 }
 __forceinline s3re::msvc6::String* String::Default(const std::uint8_t* allocator) {
     return S3RE_CALL(0x00407880, String_Default)(this, nullptr, allocator);
+}
+__forceinline void String::Destroy() {
+    return S3RE_CALL(0x00401b60, String_Destroy)(this, nullptr);
 }
 __forceinline void String::Eos(std::uint32_t n) {
     return S3RE_CALL(0x00401f60, String_Eos)(this, nullptr, n);

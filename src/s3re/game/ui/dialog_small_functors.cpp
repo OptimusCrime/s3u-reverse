@@ -94,7 +94,6 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 // net/lobby_client.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_ClosePrivateChat(lobby::LobbyClient* self, void*, std::uint32_t a0);
 // net/lobby_private_chat.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);
 // net/menu_shared_data.cpp
 void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 // net/net_player_setup.cpp
@@ -351,7 +350,7 @@ std::uint32_t __fastcall CLobbyDialog_OnClosePrivateChat(std::uintptr_t self, vo
             Call1(S3RE_CALL(kClosePrivateChat, LobbyClient_CLobbyClient_ClosePrivateChat),
                   As<const MenuSharedStateField>(dialog->shared_data)->lobby_client, chatAddress);
         } __finally {
-            Call0(S3RE_CALL(kPrivateChatDestroy, LobbyClient_CPrivateChat_Destroy), chatAddress);
+            reinterpret_cast<lobby::PrivateChat*>(chatAddress)->Destroy();
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -433,7 +432,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnReadyCell(std::uintptr_t self, void
         static_cast<std::uint8_t>(
             reinterpret_cast<DirkPlayer*>(Call1(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), settings, player))
                 ->Flag54()) != 0;
-    return reinterpret_cast<DirkPlayer*>(Call1(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), settings, player))
+    return reinterpret_cast<DirkPlayer*>(reinterpret_cast<GameSettings*>(settings)->PlayerSetup(player))
         ->SetFlag54(ready ? 0u : 1u);
 }
 

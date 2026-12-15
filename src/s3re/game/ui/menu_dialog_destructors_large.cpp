@@ -75,6 +75,7 @@
 //   operator delete; then the WCExcept vtable), the erased static text at
 //   0x134, the element 0x158, the inlined group control at 0x16c.
 
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "watcom/vector_base.h"
@@ -295,14 +296,14 @@ void DestroyMember(std::uintptr_t self, const Member& m) {
         case Kind::TextView:
             EraseString(element - 0x24);
             Call0(S3RE_CALL(kScrollBarDestroy, CVScrollBar_Destroy), element - 0x80);
-            Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element - 0x80);
+            reinterpret_cast<ui::CScreenElement*>(element - 0x80)->Destroy();
             Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), element - 0x37c);
             break;
         case Kind::Only:
             Call0(m.destructor, element);
             return;
     }
-    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element);
+    reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
 }
 
 template <std::size_t N>
@@ -440,7 +441,7 @@ std::uint32_t __fastcall GameSetupDialog_Destroy(std::uintptr_t self, void*) {
     Dword(self - 0x134) = 0;
     const std::uintptr_t dictionary = self - 0x90;
     Dword(dictionary) = vtables::kWCValSkipListDict_IntString;
-    Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), dictionary + kSkipListString);
+    reinterpret_cast<msvc6::String*>(dictionary + kSkipListString)->Destroy();
     Call0(S3RE_CALL(kSkipListDestroy, watcom::SkipListDestructor_499290), dictionary);
     EraseString(self - 0xa4);
     EraseString(self - 0xb4);
@@ -548,8 +549,9 @@ void DestroySessionList(std::uintptr_t list) {
     if (Dword(list + 8) != 0) {
         Call0(S3RE_CALL(kContainerHook, NoOp), list);
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(Dword(list + 0x10)); ++i) {
-            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy),
-                  Dword(list + 8) + static_cast<std::uint32_t>(i) * kSessionSize + kSessionName);
+            reinterpret_cast<msvc6::String*>(Dword(list + 8) + static_cast<std::uint32_t>(i) * kSessionSize +
+                                             kSessionName)
+                ->Destroy();
         }
         S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(Dword(list + 8));
     }

@@ -45,7 +45,6 @@ std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void*);  // framewor
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 void* __fastcall Win32_CCriticalSection_Construct(void* self, void*);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 
@@ -149,7 +148,7 @@ std::uint32_t __fastcall CEventQueue_Destroy(std::uintptr_t part, void*) {
         GameDebugLog(texts::kQueueMaxQueued, self->peak);
         void* lock = self->lock;
         if (lock != nullptr) {
-            CallAt(CallAddress(S3RE_CALL(kLockDestroy, Win32_CCriticalSection_Destroy)))(Address(lock), nullptr);
+            reinterpret_cast<framework::CCriticalSection*>(lock)->Destroy();
             msvc6::GameOperatorDelete(lock);
         }
         if (self->event != nullptr) {

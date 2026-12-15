@@ -52,8 +52,6 @@ namespace s3re::game {
 std::uint32_t __fastcall DirectX_CGameNetSession_Connect(
     framework::CGameNetSession* self, void*,
     const ::s3re::game::framework::CConnectionShortcut* shortcut);  // game/framework/directx_netsession_game.cpp
-std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self,
-                                                             void*);  // game/framework/directx_netsession.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 std::uintptr_t __fastcall ScalarDeletingDestructor_4639c0(std::uintptr_t self, void*,
@@ -184,9 +182,9 @@ std::uint32_t __fastcall MenuCNetThread_OpenConnection(std::uint32_t self, void*
         MenuSharedData* const shared = Shared(thread);
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
         ClearSessions(shared, [](std::uint32_t entry) {
-            S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
-                reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(entry + kSessionStringOffset)),
-                nullptr);
+            reinterpret_cast<msvc6::String*>(
+                reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(entry + kSessionStringOffset)))
+                ->Destroy();
         });
         ClearPointers(shared);
         Shared(thread)->last_error = 0;
@@ -198,7 +196,7 @@ std::uint32_t __fastcall MenuCNetThread_OpenConnection(std::uint32_t self, void*
     }
     lock.Unlock();
     (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)))->EndNetOperation(0);
-    return S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy)(&shortcut, nullptr);
+    return reinterpret_cast<framework::CConnectionShortcut*>(&shortcut)->Destroy();
 }
 
 // Purpose: Remembers the session the player chose in the multiplayer menu's

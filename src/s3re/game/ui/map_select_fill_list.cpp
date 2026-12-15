@@ -104,8 +104,6 @@ namespace s3re::game {
 std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
                                            std::uint32_t subIndex);
 // fileformats/map_file_io.cpp
-game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
-                                                           std::uint32_t rethrow);
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
@@ -212,7 +210,7 @@ String* Concat(String* result, const String* left, const String* right) {
 }
 
 
-void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
+void Destroy(String* s) { s->Destroy(); }
 void TidyFree(String* s) { s->TidyFree(); }
 
 // The original's EH states (map 0x6786b0, handler 0x63db1e) as nested
@@ -480,7 +478,7 @@ std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*
         CallThis(S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_4993f0), &l.found, kVectorCapacity, kVectorGrow);
         l.found.words[0] = vtables::kWCValSortedVector_String;
         constructed = 2;
-        CallThis(S3RE_CALL(kMapConstruct, CMapFile_Construct), l.mapFile, 0u);
+        reinterpret_cast<fileformats::CMapFile*>(l.mapFile)->Construct(0u);
         constructed = 3;
         CallThis(S3RE_CALL(kLongConstruct, watcom::VectorConstructor_499580), &l.times, kVectorCapacity, kVectorGrow);
         l.times.words[0] = vtables::kWCValOrderedVector_long;
@@ -506,7 +504,7 @@ std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*
                 CallThis(S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980), &l.found);
             }
             if (constructed >= 1) {
-                CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &l.pattern);
+                l.pattern.Destroy();
             }
         }
     }

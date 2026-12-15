@@ -89,7 +89,6 @@ std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std
 ::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
     framework::CLMGeneric* self, void*);                                         // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);         // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -336,7 +335,7 @@ std::uint32_t __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
     const std::uint32_t data = S3RE_CALL(kGetMember4, Folded_GetMember4)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)), nullptr);
     (reinterpret_cast<framework::CPlayer*>(setup->net_player))->SetPlayerData(data, size, 0);
-    return S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
+    return reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }
 
 #if S3RE_WITH_TESTS

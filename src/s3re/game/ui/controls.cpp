@@ -174,7 +174,6 @@ std::uintptr_t __fastcall CScreenGroup_Construct(std::uintptr_t self, void*, con
 void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_GraphicsData();
-std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
 std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
 void* __fastcall CScreenElement_Construct(void* self, void*);
 void* __fastcall CScreenElement_ConstructRect(void* self, void*, const RECT* rect);
@@ -379,7 +378,7 @@ namespace {
 // (the original's EH state 0 tests the "built" flag).
 void DestroyBuiltElement(std::uintptr_t element, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        S3RE_CALL(kElementDestroy, CScreenElement_Destroy)(reinterpret_cast<void*>(element), nullptr);
+        reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
     }
 }
 
@@ -470,7 +469,7 @@ std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void*, RECT rec
                                             std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         Field<std::uint32_t>(self + 4) = vbtables::kCButton;
-        S3RE_CALL(kElementConstruct, CScreenElement_Construct)(reinterpret_cast<void*>(self + kButtonElement), nullptr);
+        reinterpret_cast<ui::CScreenElement*>(self + kButtonElement)->Construct();
     }
     framework::UndoOnUnwind([&] { S3RE_CALL(kControlConstruct, CControl_Construct)(self, nullptr, rect, 0); },
                             [&] { DestroyBuiltElement(self + kButtonElement, mostDerived); });
@@ -505,8 +504,7 @@ std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void*, con
                                                  std::uint32_t hover, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         Field<std::uint32_t>(self + 4) = vbtables::kCImageButton;
-        S3RE_CALL(kElementConstruct, CScreenElement_Construct)(reinterpret_cast<void*>(self + kImageButtonElement),
-                                                               nullptr);
+        reinterpret_cast<ui::CScreenElement*>(self + kImageButtonElement)->Construct();
     }
     framework::UndoOnUnwind([&] { S3RE_CALL(kButtonConstruct, CButton_Construct)(self, nullptr, *rect, toggle, 0); },
                             [&] { DestroyBuiltElement(self + kImageButtonElement, mostDerived); });
@@ -628,8 +626,7 @@ CTextButtonFields* ConstructTextButtonBase(std::uintptr_t self, const RECT* rect
                                            std::uint32_t file, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         Field<std::uint32_t>(self + 4) = vbtables::kCTextButton;
-        S3RE_CALL(kElementConstruct, CScreenElement_Construct)(reinterpret_cast<void*>(self + kTextButtonElement),
-                                                               nullptr);
+        reinterpret_cast<ui::CScreenElement*>(self + kTextButtonElement)->Construct();
     }
     framework::UndoOnUnwind(
         [&] {
@@ -732,8 +729,7 @@ std::uintptr_t __fastcall CAnimatedButton_Construct(std::uintptr_t self, void*, 
                                                     std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         Field<std::uint32_t>(self + 4) = vbtables::kCAnimatedButton;
-        S3RE_CALL(kElementConstruct, CScreenElement_Construct)(reinterpret_cast<void*>(self + kAnimatedButtonElement),
-                                                               nullptr);
+        reinterpret_cast<ui::CScreenElement*>(self + kAnimatedButtonElement)->Construct();
     }
     framework::UndoOnUnwind([&] { S3RE_CALL(kButtonConstruct, CButton_Construct)(self, nullptr, *rect, toggle, 0); },
                             [&] { DestroyBuiltElement(self + kAnimatedButtonElement, mostDerived); });  // state 0
@@ -798,7 +794,7 @@ std::uintptr_t __fastcall CGroupControl_Construct(std::uintptr_t self, void*, RE
 std::uintptr_t __fastcall CScreen_Construct(std::uintptr_t self, void*, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         Field<std::uint32_t>(self + 4) = vbtables::kCScreen;
-        S3RE_CALL(kElementConstruct, CScreenElement_Construct)(reinterpret_cast<void*>(self + kScreenElement), nullptr);
+        reinterpret_cast<ui::CScreenElement*>(self + kScreenElement)->Construct();
     }
     const RECT screen{0, 0, kScreenWidth, kScreenHeight};
     framework::UndoOnUnwind(

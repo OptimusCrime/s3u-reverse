@@ -91,8 +91,6 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CRegistryValueInfo_Destroy(void* self, void* /*edx*/);  // framework/win32_registry.cpp
 std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*,
                                                   const msvc6::String* serial);    // framework/game_config_serial.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* /*edx*/);    // framework/win32_registry.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::config_registry {
@@ -449,15 +447,15 @@ void ReadAll(GameConfig* self, RegistryKey* key) {
 // cleared and marked to be stored again.
 std::uint32_t __fastcall GameConfig_ReadSettings(GameConfig* self, void*) {
     RegistryKey key;
-    CallThis(S3RE_CALL(kKeyConstruct, Win32_CRegistryKey_Construct), &key);
+    reinterpret_cast<framework::CRegistryKey*>(&key)->Construct();
     __try {
         ReadAll(self, &key);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kKeyDestroy, Win32_CRegistryKey_Destroy), &key);
+            reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
         }
     }
-    return CallThis(S3RE_CALL(kKeyDestroy, Win32_CRegistryKey_Destroy), &key);
+    return reinterpret_cast<framework::CRegistryKey*>(&key)->Destroy();
 }
 
 // The hook (S3RE_HOOK_ALWAYS, for --lobby-server) is registered in

@@ -61,7 +61,6 @@ std::uint32_t __fastcall LobbyGroupVector_BareResize(VectorBase* self, void*, st
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -84,7 +83,6 @@ constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
 constexpr std::uintptr_t kVectorError = 0x0059f200;    // NoOp (the library's error hook)
 constexpr std::uintptr_t kGroupsResize = 0x0044d4e0;   // WCValVector<CGroup>::bare_resize
 S3RE_CODE_CONSTANT std::uintptr_t kJoinStateGroup = S3RE_CODE(0x00452160, CLobbyManager_JoinStateGroup); // CLobbyManager::JoinStateGroup
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;  // ~string
 
 constexpr std::size_t kSharedData = 0xc8;
 constexpr std::size_t kSharedManager = 0x164;
@@ -202,7 +200,7 @@ void JoinUnderLock(std::uintptr_t self, std::size_t vectorAt, std::uint32_t kind
                  kind, groups->data + at * kGroupBytes, &s);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &s);
+            s.Destroy();
         }
     }
     DestroyInline(&s);

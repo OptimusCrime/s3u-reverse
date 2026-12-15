@@ -14,8 +14,10 @@ std::uint32_t __fastcall CNetSession_BecomeHost(s3re::game::net::NetSession* sel
 void __fastcall CNetSession_CloseJoining(s3re::game::net::NetSession* self, void* edx);
 std::uint32_t __fastcall CNetSession_CloseSession(s3re::game::net::NetSession* self, void* edx);
 std::uint32_t __fastcall CNetSession_CombinedSyncFlags(s3re::game::net::NetSession* self, void* edx);
+std::uint32_t __fastcall CNetSession_Construct(s3re::game::net::NetSession* self, void* edx);
 std::uint32_t __fastcall CNetSession_CreateLocalPlayer(s3re::game::net::NetSession* self, void* edx, const void* name, std::uint32_t clan, std::uint32_t text);
 std::uint32_t __fastcall CNetSession_CreateRemotePlayer(s3re::game::net::NetSession* self, void* edx, std::uint32_t id, std::uint32_t data);
+std::uint32_t __fastcall CNetSession_Destroy(s3re::game::net::NetSession* self, void* edx);
 s3re::watcom::VectorBase* __fastcall CNetSession_GetUsableConnections(s3re::game::net::NetSession* self, void* edx, s3re::watcom::VectorBase* result);
 std::uint32_t __fastcall CNetSession_KillPlayer(s3re::game::net::NetSession* self, void* edx, std::uint32_t target, std::uint32_t reason);
 std::uint32_t __fastcall CNetSession_OnCreatePlayer(s3re::game::net::NetSession* self, void* edx, std::uint32_t player);
@@ -51,11 +53,17 @@ __forceinline std::uint32_t NetSession::CloseSession() {
 __forceinline std::uint32_t NetSession::CombinedSyncFlags() {
     return S3RE_CALL(0x00471df0, s3re::game::CNetSession_CombinedSyncFlags)(this, nullptr);
 }
+__forceinline std::uint32_t NetSession::Construct() {
+    return S3RE_CALL(0x0046f9c0, s3re::game::CNetSession_Construct)(this, nullptr);
+}
 __forceinline std::uint32_t NetSession::CreateLocalPlayer(const void* name, std::uint32_t clan, std::uint32_t text) {
     return S3RE_CALL(0x00470250, s3re::game::CNetSession_CreateLocalPlayer)(this, nullptr, name, clan, text);
 }
 __forceinline std::uint32_t NetSession::CreateRemotePlayer(std::uint32_t id, std::uint32_t data) {
     return S3RE_CALL(0x00470d50, s3re::game::CNetSession_CreateRemotePlayer)(this, nullptr, id, data);
+}
+__forceinline std::uint32_t NetSession::Destroy() {
+    return S3RE_CALL(0x0046fad0, s3re::game::CNetSession_Destroy)(this, nullptr);
 }
 __forceinline s3re::watcom::VectorBase* NetSession::GetUsableConnections(s3re::watcom::VectorBase* result) {
     return S3RE_CALL(0x0046fca0, s3re::game::CNetSession_GetUsableConnections)(this, nullptr, result);

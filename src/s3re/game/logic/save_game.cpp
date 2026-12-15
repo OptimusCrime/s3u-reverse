@@ -67,7 +67,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const std::uint8_t* chunk);  // fileformats/map_file_io.cpp
 void __fastcall CMapFile_WriteChunkWithTail(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const std::uint8_t* chunk, std::uint32_t tailSize, const std::uint8_t* tail);  // fileformats/map_file_io.cpp
 void __fastcall CMapFile_WriteChunkData(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);  // fileformats/map_file_io.cpp
-fileformats::CMapFile* __fastcall CMapFile_Construct(fileformats::CMapFile* self, void*, std::uint32_t rethrow);  // fileformats/map_file_io.cpp
 std::uint32_t __stdcall AI_SaveGlobals(void* file);  // ai/ai_state.cpp
 
 namespace {
@@ -80,7 +79,6 @@ using WriteChunkWithTailFn = void(__fastcall*)(CMapFile* self, void* edx, std::u
 using WriteChunkDataFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
                                            std::uint32_t bytes, const void* data);
 using AiSaveFn = void(__fastcall*)(std::uint32_t computerPlayer, void* edx, CMapFile* file);
-constexpr std::uintptr_t kConstruct = 0x004a5a70;            // Dirk::CMapFile::CMapFile (verified)
 constexpr std::uintptr_t kWriteChunk = 0x004a6540;           // verified
 constexpr std::uintptr_t kWriteChunkWithTail = 0x004a6600;   // verified
 constexpr std::uintptr_t kWriteChunkData = 0x004a66d0;       // verified
@@ -425,7 +423,7 @@ bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const m
     // The CMapFile lives on the original's stack (constructed with rethrow 0).
     alignas(4) std::uint8_t fileBytes[sizeof(CMapFile)];
     auto* file = reinterpret_cast<CMapFile*>(fileBytes);
-    S3RE_CALL(kConstruct, CMapFile_Construct)(file, nullptr, 0);
+    file->Construct(0);
 
     MakeFolder(texts::kSaveFolder);
     MakeFolder(texts::kSaveMultiFolder);

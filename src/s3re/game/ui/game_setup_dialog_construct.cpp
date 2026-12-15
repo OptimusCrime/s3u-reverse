@@ -151,7 +151,6 @@ std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(std::uintptr_t self, vo
 // ui/game_setup_update_controls.cpp
 std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
 // ui/screen_element.cpp
-void* __fastcall CScreenElement_Construct(void* self, void*);
 // ui/ui_control_constructors.cpp
 std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
@@ -659,7 +658,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         if (mostDerived != 0) {
             Field(self, kElementVbPtr) = vbtables::kCGameSetupDialog;
             Field(self, kGroupVbPtr) = vbtables::kCGameSetupDialog_group;
-            CallThis(S3RE_CALL(kElementConstruct, CScreenElement_Construct), self + kElement);
+            reinterpret_cast<ui::CScreenElement*>(self + kElement)->Construct();
             builtBase = true;
         }
         state = 0;
@@ -974,7 +973,7 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
                 state = kPlayerState;
                 const bool hasId = CallThis(S3RE_CALL(kPlayerId, game::ui::Folded_GetMember8), player) != 0;
                 state = kLockState;
-                CallThis(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), frame.player);
+                reinterpret_cast<lobby::Player*>(frame.player)->Destroy();
                 if (hasId) {
                     add(ElementOf(self, kEvenTeamsButton));
                 }

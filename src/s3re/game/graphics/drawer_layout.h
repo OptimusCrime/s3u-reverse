@@ -149,7 +149,9 @@ struct CDrawer {
     void BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
     std::uint32_t BuildingAnimationSlot(std::uint32_t type);
     void ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
+    void* Construct(void* thread, void* directDraw, std::uint32_t lobby);
     std::uint32_t CreateSurfaces(std::uint32_t flag);
+    std::uint32_t Destroy();
     std::uint32_t DoFlip();
     std::uint32_t DrawFrame(s3re::game::DrawDataView* data, std::uint32_t fullRedraw);
     std::uint32_t DrawGlyphRow(std::uint32_t column, std::uint32_t row, std::uint32_t bits);

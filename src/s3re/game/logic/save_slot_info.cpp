@@ -60,7 +60,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
-fileformats::CMapFile* __fastcall CMapFile_Construct(fileformats::CMapFile* self, void*, std::uint32_t rethrow);  // fileformats/map_file_io.cpp
 void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const std::uint8_t* chunk);  // fileformats/map_file_io.cpp
 
 namespace {
@@ -77,7 +76,6 @@ using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 using LocaltimeFn = void*(__cdecl*)(const std::uint32_t* time);
 using StrftimeFn = std::uint32_t(__cdecl*)(char* buffer, std::uint32_t size, const char* format, const void* time);
 
-constexpr std::uintptr_t kMapFileConstruct = 0x004a5a70;  // Dirk::CMapFile::CMapFile (verified)
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;       // CGraphicsData::TextAddress (verified)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;           // the CRT's sprintf
 constexpr std::uintptr_t kLocaltime = 0x0061f547;         // the CRT's localtime
@@ -203,7 +201,7 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
         CallEraseAndFree(&withPrefix);
     }
     CMapFile file;
-    S3RE_CALL(kMapFileConstruct, CMapFile_Construct)(&file, nullptr, 0);
+    file.Construct(0);
     std::uint8_t valid = 0;
 
     // 0x50b70a..0x50b8b7: the slot's file name; open it.

@@ -79,7 +79,6 @@ std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*
 // ui/load_game_dialog_members.cpp
 std::uint32_t __fastcall LoadGameDialog_FillList(std::uintptr_t self, void*);
 // ui/screen_element.cpp
-void* __fastcall CScreenElement_Construct(void* self, void*);
 // ui/ui_control_constructors.cpp
 std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
@@ -204,7 +203,7 @@ std::uintptr_t __fastcall CLoadGameDialog_Construct(std::uintptr_t self, void*, 
         if (mostDerived != 0) {
             Field(self, kElementVbPtr) = vbtables::kCLoadGameDialog;
             Field(self, kGroupVbPtr) = vbtables::kCLoadGameDialog_group;
-            CallThis(S3RE_CALL(kElementConstruct, CScreenElement_Construct), self + kElement);
+            reinterpret_cast<ui::CScreenElement*>(self + kElement)->Construct();
             builtBase = true;
             state = 0;
         }

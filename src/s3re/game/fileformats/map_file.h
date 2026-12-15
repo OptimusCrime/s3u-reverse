@@ -88,6 +88,7 @@ struct CMapFile {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddChunk(std::uint32_t type, std::uint32_t subIndex, const std::uint8_t* data);
     void Close();
+    s3re::game::fileformats::CMapFile* Construct(std::uint32_t rethrow);
     void Destruct();
     std::uint32_t GetChecksum();
     std::uint8_t* GetChunk(std::uint32_t type, std::uint32_t subIndex);

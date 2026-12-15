@@ -73,6 +73,7 @@ struct DirkPlayer {
     s3re::msvc6::WString* ChatLine(s3re::msvc6::WString* result);
     std::uint32_t Clan() const;
     std::uint32_t Colour() const;
+    s3re::game::DirkPlayer* Construct();
     s3re::game::DirkPlayer* CopyConstruct(const s3re::game::DirkPlayer* from);
     void Destruct();
     std::uint32_t Equal(const s3re::game::DirkPlayer* other) const;

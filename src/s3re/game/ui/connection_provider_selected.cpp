@@ -63,7 +63,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -75,7 +74,6 @@ void NoOp();
 bool __fastcall DirectX_CConnectionShortcut_SameConnection(framework::CConnectionShortcut* self, void*,
                                                            const game::framework::CConnectionShortcut* other);
 game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShortcut* self, void*);
-std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self, void*);
 void* __fastcall DirectX_CConnectionShortcut_Assign(framework::CConnectionShortcut* self, void*,
                                                     const game::framework::CConnectionShortcut* other);
 void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void*);
@@ -111,7 +109,6 @@ constexpr std::uintptr_t kShortcutConstruct = 0x005ba300;    // CConnectionShort
 constexpr std::uintptr_t kShortcutAssign = 0x005ba9c0;       // CConnectionShortcut::operator=
 constexpr std::uintptr_t kShortcutDestroy = 0x005ba7b0;      // CConnectionShortcut::~CConnectionShortcut
 S3RE_CODE_CONSTANT std::uintptr_t kThrowWin32Error = S3RE_CODE(0x00610de0, Win32_ThrowWin32Error);      // Win32::ThrowWin32Error
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;        // ~string
 
 constexpr std::size_t kShared = 0xc0;
 constexpr std::size_t kDrawThread = 0xc4;
@@ -183,10 +180,10 @@ void ResetCurrentShortcut(MenuSharedData& shared) {
         CallThis(S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign), Addr(shared.shortcut), made);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy), Addr(local));
+            reinterpret_cast<framework::CConnectionShortcut*>(local)->Destroy();
         }
     }
-    CallThis(S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy), Addr(local));
+    reinterpret_cast<framework::CConnectionShortcut*>(local)->Destroy();
 }
 
 // location = string(string("")), the text by _Tidy(false) + assign(ptr, n)
@@ -241,7 +238,7 @@ void PulseNetThread(MenuSharedData& shared) {
                 texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error, &location);
         } __finally {
             if (AbnormalTermination() && (flags & 1) != 0) {
-                CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &location);
+                location.Destroy();
             }
         }
     }

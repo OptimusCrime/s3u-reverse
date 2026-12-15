@@ -17,7 +17,9 @@ void __fastcall CDrawer_BlitMessageTexts(s3re::game::CDrawer* self, void* edx, c
 void __fastcall CDrawer_BlitTextRect(s3re::game::CDrawer* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
 std::uint32_t __fastcall CDrawer_BuildingAnimationSlot(s3re::game::CDrawer* self, void* edx, std::uint32_t type);
 void __fastcall CDrawer_ClearTextRect(s3re::game::CDrawer* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
+void* __fastcall CDrawer_Construct(s3re::game::CDrawer* self, void* edx, void* thread, void* directDraw, std::uint32_t lobby);
 std::uint32_t __fastcall CDrawer_CreateSurfaces(s3re::game::CDrawer* self, void* edx, std::uint32_t flag);
+std::uint32_t __fastcall CDrawer_Destroy(s3re::game::CDrawer* self, void* edx);
 std::uint32_t __fastcall CDrawer_DoFlip(s3re::game::CDrawer* self, void* edx);
 std::uint32_t __fastcall CDrawer_DrawFrame(s3re::game::CDrawer* self, void* edx, s3re::game::DrawDataView* data, std::uint32_t fullRedraw);
 std::uint32_t __fastcall CDrawer_DrawGlyphRow(s3re::game::CDrawer* self, void* edx, std::uint32_t column, std::uint32_t row, std::uint32_t bits);
@@ -81,8 +83,14 @@ __forceinline std::uint32_t CDrawer::BuildingAnimationSlot(std::uint32_t type) {
 __forceinline void CDrawer::ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
     return S3RE_CALL(0x004d65e0, CDrawer_ClearTextRect)(this, nullptr, x, y, width, height);
 }
+__forceinline void* CDrawer::Construct(void* thread, void* directDraw, std::uint32_t lobby) {
+    return S3RE_CALL(0x0042c820, CDrawer_Construct)(this, nullptr, thread, directDraw, lobby);
+}
 __forceinline std::uint32_t CDrawer::CreateSurfaces(std::uint32_t flag) {
     return S3RE_CALL(0x0042ca90, CDrawer_CreateSurfaces)(this, nullptr, flag);
+}
+__forceinline std::uint32_t CDrawer::Destroy() {
+    return S3RE_CALL(0x0042ca00, CDrawer_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CDrawer::DoFlip() {
     return S3RE_CALL(0x0042cd70, CDrawer_DoFlip)(this, nullptr);

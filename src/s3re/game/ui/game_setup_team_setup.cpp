@@ -37,7 +37,6 @@ namespace s3re::msvc6 {
 void Crt_OperatorDelete();
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -68,7 +67,6 @@ constexpr std::uintptr_t kReadControls = 0x00488ac0;    // CGameSetupDialog::Rea
 constexpr std::uintptr_t kApplyTeamSetup = 0x0048a150;  // CGameSetupDialog::ApplyTeamSetup
 constexpr std::uintptr_t kUpdateControls = 0x00488dc0;  // CGameSetupDialog::UpdateControls
 constexpr std::uintptr_t kVectorNoOp = 0x0059f200;      // an empty virtual (ret), called directly
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string
 constexpr std::uintptr_t kOrderedVectorDestroy = 0x00409d50;  // WCValOrderedVector<String>::~
 constexpr std::uintptr_t kBareVectorDestroy = 0x00423a10;     // WCBareVectorBase<String>::~
 
@@ -150,7 +148,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(std::uintptr_t sel
         if (vector.buffer != 0) {
             CallThis(S3RE_CALL(kVectorNoOp, NoOp), &vector);
             for (std::uint32_t i = 0; static_cast<std::int32_t>(i) < static_cast<std::int32_t>(vector.count); ++i) {
-                CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), vector.buffer + i * kStringBytes);
+                reinterpret_cast<msvc6::String*>(vector.buffer + i * kStringBytes)->Destroy();
             }
             CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), vector.buffer);
         }

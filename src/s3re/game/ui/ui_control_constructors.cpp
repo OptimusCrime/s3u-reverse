@@ -84,6 +84,7 @@
 //   the element's background (+4) = -1; the up and down buttons' listeners
 //   (+0xf0, +0x170) = the callback, their elements added to the group.
 
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
@@ -124,7 +125,6 @@ std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void*, con
 std::uintptr_t __fastcall CScreenGroup_Construct(std::uintptr_t self, void*, const RECT* rect,
                                                  std::uint32_t mostDerived);
 // ui/screen_element.cpp
-void* __fastcall CScreenElement_Construct(void* self, void*);
 // ui/ui_control_constructors.cpp
 std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t,
                                                 std::uint32_t mostDerived);
@@ -187,7 +187,7 @@ LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>
 void BuildVirtualBase(std::uintptr_t self, std::uint32_t vbtable, std::uint32_t groupVbtable, std::int32_t element) {
     Field<std::uint32_t>(self, off::kElementVbPtr) = vbtable;
     Field<std::uint32_t>(self, kGroupPartVbPtr) = groupVbtable;
-    S3RE_CALL(kElementConstruct, CScreenElement_Construct)(reinterpret_cast<void*>(self + element), nullptr);
+    reinterpret_cast<ui::CScreenElement*>(self + element)->Construct();
 }
 
 void StoreVtables(std::uintptr_t self, std::uint32_t own, std::uint32_t group, std::uint32_t element,

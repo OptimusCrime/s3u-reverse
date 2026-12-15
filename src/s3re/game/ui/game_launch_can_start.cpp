@@ -64,7 +64,6 @@ std::uint32_t __fastcall DirkPlayer_Value58(DirkPlayer* self, void*);
 std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
 // ui/game_settings_players.cpp
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);
-DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 
 namespace {
@@ -151,7 +150,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, voi
     __try {
         alignas(4) std::uint8_t player[kPlayerBytes];
         const std::uintptr_t playerAt = reinterpret_cast<std::uintptr_t>(player);
-        CallThis(S3RE_CALL(kPlayerConstruct, DirkPlayer_Construct), playerAt);
+        reinterpret_cast<DirkPlayer*>(playerAt)->Construct();
         __try {
             if ((CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), Settings()) & 0xff) == 0) {
                 ok = false;

@@ -10,9 +10,11 @@
 
 namespace s3re::game {
 
+std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(void* self, void* edx, const void* data, std::uint32_t size, std::int32_t maxSize);
 std::uint32_t __fastcall Lobby_CLMGeneric_CopyConstruct(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(s3re::game::framework::CLMGeneric* self, void* edx, const void* other);
 std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(s3re::game::framework::CLMGeneric* self, void* edx);
 std::uint32_t* __fastcall Lobby_CLMGeneric_GetHeader(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t* out);
@@ -33,6 +35,9 @@ std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(s3re::game::framework::CLM
 
 namespace s3re::game::framework {
 
+__forceinline std::uint32_t CLMGeneric::Construct(std::uint32_t id) {
+    return S3RE_CALL(0x00601e80, s3re::game::Lobby_CLMGeneric_Construct)(this, nullptr, id);
+}
 __forceinline std::uint32_t CLMGeneric::ConstructEmpty() {
     return S3RE_CALL(0x00601e40, s3re::game::Lobby_CLMGeneric_ConstructEmpty)(this, nullptr);
 }
@@ -41,6 +46,9 @@ __forceinline std::uint32_t CLMGeneric::ConstructFromData(const void* data, std:
 }
 __forceinline std::uint32_t CLMGeneric::CopyConstruct(std::uint32_t other) {
     return S3RE_CALL(0x006045a0, s3re::game::Lobby_CLMGeneric_CopyConstruct)(this, nullptr, other);
+}
+__forceinline std::uint32_t CLMGeneric::Destroy() {
+    return S3RE_CALL(0x00602190, s3re::game::Lobby_CLMGeneric_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CLMGeneric::Equal(const void* other) {
     return S3RE_CALL(0x006027d0, s3re::game::Lobby_CLMGeneric_Equal)(this, nullptr, other);

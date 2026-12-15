@@ -14,6 +14,7 @@ std::uint32_t __fastcall CNetThread_BroadcastCorrectExecuteTo(s3re::game::net::N
 std::uint32_t __fastcall CNetThread_BundleNetDataClient(s3re::game::net::NetThread* self, void* edx, std::uint32_t arg2, std::uint32_t arg3);
 std::uint32_t __fastcall CNetThread_BundleNetDataServer(s3re::game::net::NetThread* self, void* edx, std::uint32_t id, const std::uint8_t* message, std::uint32_t withStatus, const std::uint8_t* status);
 std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(s3re::game::net::NetThread* self, void* edx);
+std::uint32_t __fastcall CNetThread_Construct(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CNetThread_Crc32(s3re::game::net::NetThread* self, void* edx, std::uint32_t data, std::int32_t dwords);
 std::uint32_t __fastcall CNetThread_FillPingInfo(s3re::game::net::NetThread* self, void* edx, std::uint32_t messageAddress);
 std::uint32_t __fastcall CNetThread_InitCrcTable(s3re::game::net::NetThread* self, void* edx);
@@ -55,6 +56,9 @@ __forceinline std::uint32_t NetThread::BundleNetDataServer(std::uint32_t id, con
 }
 __forceinline std::uint32_t NetThread::CheckPlayersOverdue() {
     return S3RE_CALL(0x0046bd40, s3re::game::CNetThread_CheckPlayersOverdue)(this, nullptr);
+}
+__forceinline std::uint32_t NetThread::Construct() {
+    return S3RE_CALL(0x0046a0d0, s3re::game::CNetThread_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr);
 }
 __forceinline std::uint32_t NetThread::Crc32(std::uint32_t data, std::int32_t dwords) {
     return S3RE_CALL(0x0046dbd0, s3re::game::CNetThread_Crc32)(this, nullptr, data, dwords);

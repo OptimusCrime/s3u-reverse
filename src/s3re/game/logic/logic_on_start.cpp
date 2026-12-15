@@ -120,7 +120,6 @@ std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::ui
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);  // net/lobby_group.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);  // net/lobby_group.cpp
 std::uint8_t* __fastcall CMapFile_GetChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex);  // fileformats/map_file.cpp
 std::uint32_t __fastcall CGameData_GenerateRandomMap(CGameData* world, void*, std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry);  // mapgen/world_create.cpp
 void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
@@ -129,7 +128,6 @@ void __fastcall CGameData_LoadMap(CGameData* world, void*, fileformats::CMapFile
 std::uint8_t __fastcall GameSettings_GoodsObjective(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*, std::uint32_t node);  // framework/framework_small.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(void* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
-DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);  // ui/game_settings_players.cpp
 std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 
 namespace {
@@ -140,7 +138,6 @@ using msvc6::WString;
 
 // --- callees -------------------------------------------------------------
 constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;     // DirectX::CGameThread::OnStart
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;        // Dirk::CPlayer::CPlayer
 constexpr std::uintptr_t kSetupAssign = 0x0049edf0;           // Dirk::CPlayer::operator=
 constexpr std::uintptr_t kSetupType = 0x0049f350;             // +0x5c
 constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;            // +0x10
@@ -173,7 +170,6 @@ constexpr std::uintptr_t kNoOp = 0x0059f200;                  // (the Watcom exc
 constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;     // Win32::CMessagedThread::PostThreadMessage
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kLobbyGetGroup = 0x00452390;         // lobby client: (result group*, 0)
-constexpr std::uintptr_t kGroupDestruct = 0x005dac50;         // LobbyClient::CGroup::~CGroup
 constexpr std::uintptr_t kMemberLobbyId = 0x00618250;         // the member's +4
 constexpr std::uintptr_t kMembersResize = 0x0044d0d0;         // the members vector's resize(n)
 
@@ -575,8 +571,8 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
             }
             reinterpret_cast<const GameSettings*>(Settings())->Option2A();
         },
-        [&] { Call(CallAddress(S3RE_CALL(kGroupDestruct, LobbyClient_CGroup_Destroy)), &group); });
-    Call(CallAddress(S3RE_CALL(kGroupDestruct, LobbyClient_CGroup_Destroy)), &group);
+        [&] { reinterpret_cast<lobby::Group*>(&group)->Destroy(); });
+    reinterpret_cast<lobby::Group*>(&group)->Destroy();
 }
 
 // 3b, 0x53d0af..0x53d5a3: per player slot of a map.
@@ -766,7 +762,7 @@ S3RE_HOOK(0x0053c9e0, CLogicThread_OnStart, OnStartFn, Original_CLogicThread_OnS
 // computer players, starts the 64 ms tick timer and the music.
 void __fastcall CLogicThread_OnStart(CLogicThread* self, void* /*edx*/) {
     DirkPlayer setup;
-    Call(CallAddress(S3RE_CALL(kSetupConstruct, DirkPlayer_Construct)), &setup);
+    setup.Construct();
     framework::UndoOnUnwind(  // state 0
         [&] {
             ResetGameState(self);

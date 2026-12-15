@@ -20,10 +20,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
-    void* self, void*, std::uint32_t key, std::uint32_t messageId);         // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMOpenConnection_Construct(void* self, void* edx,
                                                            std::uint32_t value);  // game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(void* self, void* edx);  // game/net/protocol_messages.cpp
@@ -46,9 +42,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kBlockConstruct = 0x00601370;        // CLMMessageBlock(key, messageId)
-constexpr std::uintptr_t kBlockDestroy = 0x006014b0;          // ~CLMMessageBlock
-constexpr std::uintptr_t kGenericDestroy = 0x00602190;        // ~CLMGeneric
 constexpr std::uintptr_t kOpenConnection = 0x00603b60;        // CLMOpenConnection(nonce)
 constexpr std::uintptr_t kCloseConnection = 0x00603b40;       // CLMCloseConnection()
 constexpr std::uintptr_t kAcknowledge = 0x00603560;           // CLMAcknowledgeMessages()
@@ -64,15 +57,15 @@ using Block = framework::CLMMessageBlock;
 
 struct Message {
     Generic object{};
-    ~Message() { S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&object, nullptr); }
+    ~Message() { object.Destroy(); }
 };
 
 struct BlockObject {
     Block object{};
     explicit BlockObject(std::uint32_t messageId) {
-        S3RE_CALL(kBlockConstruct, Lobby_CLMMessageBlock_Construct)(&object, nullptr, 0, messageId);
+        object.Construct(0, messageId);
     }
-    ~BlockObject() { S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy)(&object, nullptr); }
+    ~BlockObject() { object.Destroy(); }
     void Append(Message& m) {
         object.AppendMessage(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Addr(&m.object))));
     }

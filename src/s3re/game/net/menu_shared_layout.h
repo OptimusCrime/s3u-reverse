@@ -66,6 +66,7 @@ struct MenuSharedData {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t BeginNetOperation(std::uint32_t keep);
     std::uint32_t ConnectToLobby();
+    std::uint32_t Destroy();
     void DisconnectFromLobby();
     std::uint32_t EndNetOperation(std::uint32_t keep);
     void* GetLock();

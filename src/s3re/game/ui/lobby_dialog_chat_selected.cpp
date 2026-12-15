@@ -46,7 +46,6 @@ namespace s3re::msvc6 {
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
-void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -70,7 +69,6 @@ constexpr std::uintptr_t kConcatLeft = 0x00408e50;     // string_concat_cstr_lef
 constexpr std::uintptr_t kConcatRight = 0x00401c70;    // string_concat_cstr (fastcall: self, string; text)
 S3RE_CODE_CONSTANT std::uintptr_t kSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);        // CEditControl::SetText
 constexpr std::uintptr_t kSelectLine = 0x00425090;     // CListView::SelectLine
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;  // ~string
 
 constexpr std::size_t kPlayers = 0x5dfc;       // WCValOrderedVector<CPlayer> (data +8)
 constexpr std::size_t kChatEdit = 0x2a5c;      // CEditControl
@@ -95,7 +93,7 @@ void DestroyInline(String* s) {
     }
 }
 
-void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
+void Destroy(String* s) { s->Destroy(); }
 
 // "/whisper " + name + ":" into the chat edit control (0x4447f4..0x44494e).
 void PutWhisper(std::uintptr_t self, String* name) {

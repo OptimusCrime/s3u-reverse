@@ -171,7 +171,6 @@ std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* /*
                                                             std::uint32_t lParam);  // framework/win32_app_start.cpp
 std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
 void __fastcall DrawData_Destroy(DrawDataView* self, void*);                     // framework/console_thread_members.cpp
-std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*);   // net/menu_shared_destroy.cpp
 void __fastcall CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, std::uint32_t session,
                                               std::uint32_t toNetQueue, std::uint32_t fromNetQueue,
                                               std::uint32_t gameCounter);  // net/net_thread_base.cpp
@@ -195,7 +194,6 @@ void* __fastcall Win32_CSemaphore_Construct(void* self, void* /*edx*/);         
 std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* /*edx*/, std::uint32_t security,
                                                  std::uint32_t initial, std::uint32_t maximum,
                                                  std::uint32_t name);            // framework/win32_synchronize.cpp
-std::uint32_t __fastcall CNetThread_Construct(std::uintptr_t self, void*);       // net/net_thread_construct.cpp
 std::uint32_t __fastcall CNetBounceThread_Construct(std::uint32_t self, void*);  // net/net_bounce_thread.cpp
 void* __fastcall CDrawThread_Construct(void* self, void* /*edx*/);               // graphics/draw_thread_steps.cpp
 std::uint32_t __fastcall CDrawThread_Setup(void* self, void* /*edx*/, void* slot, void* producer, void* frameDone,
@@ -408,7 +406,7 @@ void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
 void __fastcall CConsoleThread_LeaveMenus(ConsoleThreadFields* self, void*) {
     S3RE_CALL_AS(kAppShutdown, DirectX_CGameAppDraw_Shutdown, MemberFn0)(AddressOf(self), nullptr);
     if (self->menu_shared != 0) {
-        S3RE_CALL_AS(kMenuSharedDestroy, CMenuSharedData_Destroy, MemberFn0)(self->menu_shared, nullptr);
+        reinterpret_cast<MenuSharedData*>(self->menu_shared)->Destroy();
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->menu_shared)));
     }
     self->menu_shared = 0;
@@ -587,7 +585,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     const bool multiplayer = (g_gameSettings.get().IsMultiplayer() & 0xff) != 0;
     if (multiplayer) {
         self->net_a0 = NewObject(kNetThreadBytes, [](std::uintptr_t b) {
-            return S3RE_CALL_AS(kNetThreadConstruct, CNetThread_Construct, MemberFn0)(b, nullptr);
+            return reinterpret_cast<net::NetThread*>(b)->Construct();
         });
     } else {
         self->net_a0 = NewObject(kBounceThreadBytes, [](std::uintptr_t b) {

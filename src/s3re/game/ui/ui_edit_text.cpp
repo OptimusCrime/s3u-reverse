@@ -92,7 +92,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void Crt_OperatorDelete();
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 // msvc6/wstring.cpp
 WString* __cdecl WString_Concat(WString* result, const WString* left, const WString* right);
 void __fastcall WString_Tidy(WString* self, void*, std::uint32_t built);
@@ -295,7 +294,6 @@ std::uint32_t Refresh(std::uintptr_t self) {
 }
 
 constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;    // WideToNarrowString (ours; ECX = result, EDX = wide)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string (ours)
 
 
 // ScrollToCursor's fields (from the control's start).
@@ -351,7 +349,7 @@ struct UnwindDestroy {
     }
 };
 
-void DestroyNarrow(msvc6::String* s) { S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(s, nullptr); }
+void DestroyNarrow(msvc6::String* s) { s->Destroy(); }
 
 // How many characters of text[first..] fit the width (0x4197c8..0x41998d).
 std::int32_t FittingChars(HDC dc, std::uintptr_t control, std::int32_t width, std::uint32_t first,

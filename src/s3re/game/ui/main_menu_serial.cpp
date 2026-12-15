@@ -51,7 +51,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
@@ -75,7 +74,6 @@ constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextA
 constexpr std::uintptr_t kInputBox = 0x00496f20;         // Menus::CDrawThread input box
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;   // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kTidy = 0x00402170;             // string::_Tidy(built)
-constexpr std::uintptr_t kDestroy = 0x00401b60;          // ~string
 
 constexpr std::uint32_t kTextPrompt = 0x90004;   // raw-ok: a text id ("Please enter your ... serial number")
 constexpr std::uint32_t kTextInvalid = 0x90017;  // raw-ok: a text id
@@ -193,7 +191,7 @@ std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void* /
         result = CheckSerial(menu, &serial);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&serial, nullptr);
+            serial.Destroy();
         }
     }
     const std::uint32_t eax = Free(&serial);

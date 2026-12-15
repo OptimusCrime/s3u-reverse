@@ -40,7 +40,6 @@ std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
 void NoOp();                                                                // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
                                           std::uint32_t node);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);   // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -126,7 +125,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySess
     if (own != 0) {
         (reinterpret_cast<lobby::Player*>(result))->Copy(own);
     } else {
-        S3RE_CALL(kPlayerConstruct, LobbyClient_CPlayer_Construct)(Pointer(result), nullptr);
+        reinterpret_cast<lobby::Player*>(result)->Construct();
     }
     return result;
 }

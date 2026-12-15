@@ -44,7 +44,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -70,7 +69,6 @@ constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
 S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);        // CEditControl::GetText
 constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;  // ~string
 
 constexpr std::size_t kShared = 0xc0;
 constexpr std::size_t kGraphics = 0xc4;
@@ -110,7 +108,7 @@ void StoreName(std::uintptr_t self) {
                                    g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
+            text.Destroy();
         }
     }
     __try {

@@ -11,8 +11,10 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall DirectX_CGameNetSession_Close(s3re::game::framework::CGameNetSession* self, void* edx);
+void* __fastcall DirectX_CGameNetSession_Construct(void* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall DirectX_CGameNetSession_CreateRemotePlayer(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t id, std::uint32_t name);
 void __fastcall DirectX_CGameNetSession_DPClose(s3re::game::framework::CGameNetSession* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameNetSession_Destroy(void* self, void* edx);
 std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t* desc, std::uint32_t flags);
 s3re::watcom::VectorBase* __fastcall DirectX_CGameNetSession_GetConnections(s3re::game::framework::CGameNetSession* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(s3re::game::framework::CGameNetSession* self, void* edx, std::uint32_t id);
@@ -37,11 +39,17 @@ namespace s3re::game::framework {
 __forceinline std::uint32_t CGameNetSession::Close() {
     return S3RE_CALL(0x005bb790, s3re::game::DirectX_CGameNetSession_Close)(this, nullptr);
 }
+__forceinline void* CGameNetSession::Construct(std::uint32_t value) {
+    return S3RE_CALL(0x005bb410, s3re::game::DirectX_CGameNetSession_Construct)(this, nullptr, value);
+}
 __forceinline std::uint32_t CGameNetSession::CreateRemotePlayer(std::uint32_t id, std::uint32_t name) {
     return S3RE_CALL(0x005bc8e0, s3re::game::DirectX_CGameNetSession_CreateRemotePlayer)(this, nullptr, id, name);
 }
 __forceinline void CGameNetSession::DPClose() {
     return S3RE_CALL(0x005bb950, s3re::game::DirectX_CGameNetSession_DPClose)(this, nullptr);
+}
+__forceinline std::uint32_t CGameNetSession::Destroy() {
+    return S3RE_CALL(0x005bb520, s3re::game::DirectX_CGameNetSession_Destroy)(this, nullptr);
 }
 __forceinline std::uint8_t CGameNetSession::FindSession(std::uint32_t* desc, std::uint32_t flags) {
     return S3RE_CALL(0x005bbed0, s3re::game::DirectX_CGameNetSession_FindSession)(this, nullptr, desc, flags);

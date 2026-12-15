@@ -59,7 +59,6 @@ void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
@@ -75,8 +74,6 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // fileformats/map_file_io.cpp
-game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
-                                                           std::uint32_t rethrow);
 // fileformats/map_party_setup.cpp
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
@@ -102,7 +99,6 @@ constexpr std::uintptr_t kCompareChars = 0x0040a0e0;        // string::compare(c
 constexpr std::uintptr_t kErase = 0x00407b10;               // string::erase(pos, n)
 constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(built)
 constexpr std::uintptr_t kTidyUnwind = 0x00401d20;          // string::_Tidy(true) (unwinding)
-constexpr std::uintptr_t kDestroy = 0x00401b60;             // ~string
 constexpr std::uintptr_t kCheckSerialNumber = 0x00476920;   // CMainMenu::CheckSerialNumber
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
@@ -182,7 +178,7 @@ bool CdPresent(const MainMenuTutorial* menu) {
         present = got->CompareText(texts::kEmpty.c_str()) != 0;
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&cd), nullptr);
+            reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&cd))->Destroy();
         }
     }
     EraseAndFree(&cd);
@@ -196,8 +192,8 @@ void* NewMapFile() {
     }
     void* map = nullptr;
     __try {
-        map = S3RE_CALL(kMapFileCtor, CMapFile_Construct)(reinterpret_cast<game::fileformats::CMapFile*>(block),
-                                                          nullptr, 0);
+        map = reinterpret_cast<fileformats::CMapFile*>(reinterpret_cast<game::fileformats::CMapFile*>(block))
+                  ->Construct(0);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(block);
@@ -218,13 +214,13 @@ void OpenTutorialMap(void* map) {
             reinterpret_cast<game::fileformats::CMapFile*>(map)->Open(full, kOpenMode);
         } __finally {
             if (AbnormalTermination()) {
-                S3RE_CALL(kDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&path), nullptr);
+                reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&path))->Destroy();
             }
         }
         EraseAndFree(&path);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(&folder), nullptr);
+            reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(&folder))->Destroy();
         }
     }
     EraseAndFree(&folder);

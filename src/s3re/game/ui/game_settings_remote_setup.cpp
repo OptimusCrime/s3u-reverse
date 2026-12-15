@@ -102,7 +102,6 @@ String* __fastcall String_ConcatChars(String* self, const String* left, const ch
 String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -122,8 +121,6 @@ std::uint32_t __fastcall CMapFile_AddChunk(game::fileformats::CMapFile* self, vo
 std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
                                            std::uint32_t subIndex);
 // fileformats/map_file_io.cpp
-game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
-                                                           std::uint32_t rethrow);
 void __fastcall CMapFile_Close(game::fileformats::CMapFile* self, void*);
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
@@ -162,7 +159,6 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOf
 constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;      // Dirk::CPlayer::CPlayer
 constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;       // Dirk::CPlayer::~CPlayer
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // ~string (unwinding)
 constexpr std::uintptr_t kIntSortedDestroy = 0x004143b0;    // ~WCValSortedVector<int> (unwinding)
 constexpr std::uintptr_t kVectorBaseDestroy = 0x00423a10;   // the vectors' empty base destructor (unwinding)
 
@@ -236,7 +232,7 @@ std::uint32_t Npos() {
 
 // The unwind actions of the EH map 0x66efb0.
 void TidyFreeOnUnwind(String* s) { s->TidyFree(); }
-void DestroyOnUnwind(String* s) { CallThis<void>(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
+void DestroyOnUnwind(String* s) { s->Destroy(); }
 
 // `body`, with the complete string `s` destroyed while an exception from it
 // unwinds.
@@ -486,7 +482,7 @@ std::uint32_t __fastcall GameSettings_RemoteSetup(
                     if (block != nullptr) {
                         framework::UndoOnUnwind(  // state 2
                             [&] {
-                                file = CallThis<CMapFile*>(S3RE_CALL(kMapFileConstruct, CMapFile_Construct), block, 0);
+                                file = reinterpret_cast<fileformats::CMapFile*>(block)->Construct(0);
                             },
                             [&] { msvc6::GameOperatorDelete(block); });
                     }

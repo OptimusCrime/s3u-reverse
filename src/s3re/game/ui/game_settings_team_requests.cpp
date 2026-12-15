@@ -105,7 +105,6 @@ std::uint32_t __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlay
 // ui/game_settings.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
-DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
 // ui/game_settings_vectors.cpp
 std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
 std::int32_t __fastcall TeamVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
@@ -329,7 +328,7 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
     } else {
         // No free slot: the player waits in the team.
         alignas(4) std::uint8_t waiting[sizeof(DirkPlayer)];
-        Call0(S3RE_CALL(kSetupConstruct, DirkPlayer_Construct), Word(waiting));
+        reinterpret_cast<DirkPlayer*>(waiting)->Construct();
         framework::UndoOnUnwind(  // state 6
             [&] {
                 Call1(S3RE_CALL(kTakePlayer, DirkPlayer_TakePlayer), Word(waiting), Setup(player));
@@ -464,7 +463,7 @@ std::uint32_t Resolver::Run() {
 // Steps 1 to 6 with the unused setup (states 3 and 4).
 void Resolver::RunWithSetup() {
     alignas(4) std::uint8_t unused[sizeof(DirkPlayer)];  // made and destroyed, never used
-    Call0(S3RE_CALL(kSetupConstruct, DirkPlayer_Construct), Word(unused));
+    reinterpret_cast<DirkPlayer*>(unused)->Construct();
     framework::UndoOnUnwind(  // state 4
         [&] {
             WalkTeamIds();

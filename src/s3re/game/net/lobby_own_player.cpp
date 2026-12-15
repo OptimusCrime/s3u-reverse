@@ -187,10 +187,10 @@ std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, std::uint32_t me
         if (h.kind == Kind::Message14) {
             if ((flags & kSecondString) != 0) {
                 flags = flags & ~kSecondString;
-                Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &first);
+                first.Destroy();
             }
             if ((flags & kFirstString) != 0) {
-                Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &second);
+                second.Destroy();
             }
         } else {
             if ((flags & kSecondString) != 0) {
@@ -199,7 +199,7 @@ std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, std::uint32_t me
                 EraseAndFree(c, &second);
             }
             if ((flags & kFirstString) != 0) {
-                Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &first);
+                first.Destroy();
             }
         }
         if (session->ownPlayer == 0) {

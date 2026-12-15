@@ -90,6 +90,7 @@
 //   listener (+0x180) = the arrow callback; the field's and the arrow's
 //   elements added to the group.
 
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/wstring.h"
@@ -128,7 +129,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/directx_draw.cpp
-void* __fastcall DirectX_COffscreenSurface_Construct(void* self, void*);
 // framework/wide_strings.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 // framework/win32_errors.cpp
@@ -146,7 +146,6 @@ std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void*, con
 // ui/screen_element.cpp
 std::uint32_t __cdecl Dialog_Surface();
 std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
-void* __fastcall CScreenElement_Construct(void* self, void*);
 // ui/ui_control_constructors.cpp
 std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t,
                                                 std::uint32_t mostDerived);
@@ -165,7 +164,6 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 using msvc6::String;
 
-constexpr std::uintptr_t kElementConstruct = 0x00415610;       // CScreenElement::CScreenElement() (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kElementConstructRect = S3RE_CODE(0x00415660, CScreenElement_ConstructRect);   // CScreenElement::CScreenElement(rect) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);         // CScreenElement::~CScreenElement (ours)
 constexpr std::uintptr_t kControlConstruct = 0x00417fe0;       // CControl::CControl (ours)
@@ -194,7 +192,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kGroupAddChild = S3RE_CODE(0x00416f10, CScreen
 S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004168d0, Dialog_GetLineHeight);             // Dialog::GetLineHeight (ours)
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;           // fastcall (ECX = wide string out, EDX = text)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (ours)
-constexpr std::uintptr_t kOffscreenConstruct = 0x005bfab0;     // DirectX::COffscreenSurface::COffscreenSurface (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kSetDirectDraw = S3RE_CODE(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw);          // DirectX::CSimpleSurface::SetDirectDraw (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDrawerAddSurface = S3RE_CODE(0x005b7000, DirectX_CGameDrawer_AddSurface);       // DirectX::CGameDrawer::AddSurface (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDrawerRemoveSurface = S3RE_CODE(0x005b70c0, DirectX_CGameDrawer_RemoveSurface);    // DirectX::CGameDrawer::RemoveSurface (ours)
@@ -230,7 +227,7 @@ void Destroy(std::uintptr_t destructor, std::uintptr_t object) { CallAt<Thiscall
 void BuildVirtualBase(std::uintptr_t self, std::uint32_t vbtable, std::uint32_t groupVbtable, std::int32_t element) {
     Field<std::uint32_t>(self, off::kElementVbPtr) = vbtable;
     Field<std::uint32_t>(self, kGroupPartVbPtr) = groupVbtable;
-    S3RE_CALL(kElementConstruct, CScreenElement_Construct)(reinterpret_cast<void*>(self + element), nullptr);
+    reinterpret_cast<ui::CScreenElement*>(self + element)->Construct();
 }
 
 // The element's vtable and the vtordisp before it (vbtable[1] - (class size - 4)).
@@ -406,8 +403,7 @@ std::uintptr_t __fastcall CStaticSurface_Construct(std::uintptr_t self, void*, c
         state = kSurfaceAllocated;
         const std::uint32_t surface =
             block != nullptr
-                ? reinterpret_cast<std::uint32_t>(S3RE_CALL(kOffscreenConstruct, DirectX_COffscreenSurface_Construct)(
-                      reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(block)), nullptr))
+                ? reinterpret_cast<std::uint32_t>(reinterpret_cast<framework::COffscreenSurface*>(block)->Construct())
                 : 0;
         state = kSurfaceBase;
         Field<std::uint32_t>(self, kStaticSurface) = surface;
@@ -458,7 +454,7 @@ std::uint32_t __fastcall CStaticSurface_Destroy(std::uintptr_t self, void*) {
             Destroy(kElementDestroy, self);
         }
     }
-    return S3RE_CALL(kElementDestroy, CScreenElement_Destroy)(reinterpret_cast<void*>(self), nullptr);
+    return reinterpret_cast<ui::CScreenElement*>(self)->Destroy();
 }
 
 // Purpose: Builds a one-line text field (the player name and chat inputs):

@@ -42,7 +42,6 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framewor
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -114,10 +113,10 @@ void SendBuilt(LobbySession* session, void* message, std::uint32_t built) {
                                                                      session->connectionArg, Pointer(built), 0);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
+            reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
         }
     }
-    S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
+    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }
 
 // `build` fills the message's arguments (its id reads happen there, after

@@ -205,7 +205,7 @@ void RemoveFirstItem(std::uintptr_t vector) {
             ->AssignSubstr(reinterpret_cast<const msvc6::String*>(at + kStringBytes), 0, msvc6::detail::Npos());
     }
     const std::uint32_t last = Field<std::uint32_t>(vector, off::kVectorData) + (length - 1) * kStringBytes;
-    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(last), nullptr);
+    reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(last))->Destroy();
     --length;
     --Field<std::uint32_t>(vector, off::kVectorFilled);
 }
@@ -316,7 +316,7 @@ std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uin
     empty.allocator = static_cast<std::uint8_t>(items);
     BuildString(&empty, texts::kEmpty.c_str());
     CallAt(kEditSetText)(self + dropdown::kEdit, nullptr, Address(&empty));
-    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(Address(&empty)), nullptr);
+    reinterpret_cast<msvc6::String*>(reinterpret_cast<msvc6::String*>(Address(&empty)))->Destroy();
     const std::uint32_t height = CallAt(kGetLineHeight)(VirtualBase(self, off::kElementVbPtr), nullptr, kLineHeightFont);
     Field<std::uint32_t>(self, dropdown::kListHeight) = height * kEmptyListLines;
     return height;

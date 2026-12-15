@@ -37,7 +37,7 @@ void __fastcall CGameData_Destroy(CGameData* self, void*) {
 
 // Purpose: The compiler-generated "delete this world" entry of its vtable.
 CGameData* __fastcall CGameData_DeletingDestroy(CGameData* self, void*, std::uint32_t flags) {
-    S3RE_CALL(0x004fce80, CGameData_Destroy)(self, nullptr);
+    self->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

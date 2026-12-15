@@ -74,8 +74,10 @@ struct Player {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Assign(std::uint32_t other);
+    std::uint32_t Construct();
     std::uint32_t ConstructWithId(std::uint32_t id);
     std::uint32_t Copy(std::uint32_t other);
+    std::uint32_t Destroy();
     std::uint32_t GetAddress();
     std::uint32_t GetName(std::uint32_t result);
     std::uint32_t GetUnk50();
@@ -112,8 +114,10 @@ struct Group {
     std::uint32_t Assign(std::uint32_t other);
     std::uint32_t AssignVectorD4(std::uint32_t other);
     std::uint32_t Clear();
+    std::uint32_t Construct();
     std::uint32_t ConstructFull(std::uint32_t id, std::uint32_t unk28, std::uint32_t name, std::uint32_t text, std::uint32_t unk2c, std::uint32_t entry, std::uint32_t data, std::uint32_t size);
     std::uint32_t Copy(std::uint32_t other);
+    std::uint32_t Destroy();
     s3re::msvc6::String* GetAddressText(s3re::msvc6::String* result);
     std::uint32_t GetBlock54(std::uint32_t result);
     std::uint32_t GetBlock84(std::uint32_t result);
@@ -152,7 +156,9 @@ struct ChatMessage {
     std::uint32_t unk1c;   // +0x1c
 
     // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Construct();
     std::uint32_t ConstructFull(std::uint32_t unk04, std::uint32_t unk08, const s3re::msvc6::String* text, std::uint32_t unk1c);
+    std::uint32_t Destroy();
     std::uint32_t Equal(std::uint32_t other);
     std::uint32_t GetUnk1c();
     // </generated methods>
@@ -172,9 +178,11 @@ struct PrivateChat {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Assign(std::uint32_t other);
+    std::uint32_t Construct();
     std::uint32_t ConstructFrom(std::uint32_t group, std::uint32_t partner, std::uint32_t value178, std::uint32_t flag175);
     std::uint32_t ConstructWithId(std::uint32_t id);
     std::uint32_t Copy(std::uint32_t other);
+    std::uint32_t Destroy();
     std::uint32_t Equal(std::uint32_t other);
     std::uint32_t GetPartner();
     std::uint32_t GetUnk178Address();
@@ -204,6 +212,7 @@ struct LobbyClient {
     std::uint8_t unkB1;       // +0xb1 cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
 
     // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Destroy();
     std::uint32_t GetGroups(std::uint32_t result);
     std::uint32_t IsLoggedIn();
     std::uint32_t Logout();
@@ -269,6 +278,7 @@ struct LobbySession {
     std::uint32_t ClosePrivateChat(std::uint32_t key);
     std::uint32_t CreateGameGroup(std::uint32_t parent, std::uint32_t a2, std::uint32_t a3, std::uint32_t flags, std::uint32_t a5, std::uint32_t a6, std::uint32_t guid, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13, std::uint32_t a14);
     std::uint32_t CreateGroup(std::uint32_t group, std::uint32_t parent);
+    std::uint32_t Destroy();
     std::uint32_t GetMember11c();
     std::uint32_t GetOwnPlayer(std::uint32_t result);
     std::uint32_t GetPatchInfos(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t files, std::uint32_t versions, std::uint32_t ids, std::uint32_t dword);

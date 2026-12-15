@@ -46,7 +46,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
@@ -77,7 +76,6 @@ constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAd
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kSetText = 0x0041b810;         // CTextButton::SetText
 constexpr std::uintptr_t kTidy = 0x00402170;            // string::_Tidy(built)
-constexpr std::uintptr_t kDestroy = 0x00401b60;         // ~string
 
 constexpr std::uint32_t kTextMessageSet = 0x90172;  // raw-ok: a text id
 constexpr std::uint32_t kTextLabelSet = 0x90170;  // raw-ok: a text id
@@ -161,7 +159,7 @@ std::uint32_t __fastcall MainMenu_OnOptionButton(std::uintptr_t self, void* /*ed
             ->ShowMessageBox(reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&message, nullptr);
+            message.Destroy();
         }
     }
     Free(&message);
@@ -171,7 +169,7 @@ std::uint32_t __fastcall MainMenu_OnOptionButton(std::uintptr_t self, void* /*ed
         S3RE_CALL(kSetText, CTextButton_SetText)(reinterpret_cast<std::uintptr_t>(button), nullptr, &label);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&label, nullptr);
+            label.Destroy();
         }
     }
     return Free(&label);

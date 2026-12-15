@@ -51,6 +51,7 @@ struct CMemorySoundFile {
     std::uint32_t mode;       // +0x34 1 copy, 2 16 -> 8 bit, 4 16 -> 8 bit and half the rate
 
     // <generated methods: python tools/class_methods.py gen>
+    void* Construct(const void* format, const void* data, std::uint32_t bytes, std::uint32_t mode);
     std::uint32_t GetFormat(void* format, std::uint32_t* bytes);
     void* Read(std::uint32_t count, void* dest);
     void Rewind();
@@ -89,6 +90,8 @@ struct CSoundEffect {
     std::uint32_t lastPurge;      // +0xbc timeGetTime of the last duplicate purge
 
     // <generated methods: python tools/class_methods.py gen>
+    void* Construct();
+    std::uint32_t Destroy();
     void Load(void* file, std::uint32_t unused);
     std::int32_t Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
     std::uint32_t PurgeStoppedDuplicates();

@@ -175,7 +175,6 @@ std::uint32_t __fastcall MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, 
 std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
 // ui/menu_thread_screens.cpp
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
 std::uint32_t __fastcall CScreenElement_DrawClipped(ui::CScreenElement* self, void*, std::uint32_t surface, const RECT* clip);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnLButtonDown();
@@ -461,7 +460,7 @@ void StartGameIfCD(std::uintptr_t self, std::uint32_t cd) {
 std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags) {
     const std::uintptr_t thread = part - kHandlePart;
     Call0(S3RE_CALL(kDrawThreadDestroy, MenusDrawThread_Destroy), thread + kHandlePart);
-    Call0(S3RE_CALL(kScreenElementDestroy, CScreenElement_Destroy), thread + kElementPart);
+    reinterpret_cast<ui::CScreenElement*>(thread + kElementPart)->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(thread));
     }

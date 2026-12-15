@@ -95,7 +95,6 @@ namespace s3re::game {
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);                        // framework/folded_getters.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);     // framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall DirectX_CPlayer_Destroy(void* self, void* /*edx*/);  // framework/directx_play.cpp
 std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* /*edx*/);   // framework/framework_small.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
@@ -134,7 +133,6 @@ using framework::CPlayer;
 using framework::DirectPlayName;
 
 constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;   // DirectX::ThrowIfDPFailed (hr, where) stdcall
-constexpr std::uintptr_t kPlayerDestroy = 0x005c0d20;     // DirectX::CPlayer::~CPlayer
 constexpr std::uintptr_t kPlayerDestroyThunk = 0x005bd9e0;  // jmp ~CPlayer
 constexpr std::uintptr_t kLocalClear = 0x005c1350;        // CLocalPlayer::Clear
 constexpr std::uintptr_t kLocalDestroy = 0x005c1220;      // ~CLocalPlayer
@@ -142,7 +140,6 @@ constexpr std::uintptr_t kLocalHasMessages = 0x005c1440;  // CLocalPlayer::HasMe
 constexpr std::uintptr_t kRemoteSet = 0x005c1530;         // CRemotePlayer::Set
 constexpr std::uintptr_t kWaitableConstruct = 0x0060bf50;  // Win32::CWaitable::CWaitable(handle, owned)
 constexpr std::uintptr_t kWaitableDestroy = 0x0060bfe0;   // Win32::CWin32Waitable::~CWin32Waitable (this = +4)
-constexpr std::uintptr_t kEventConstruct = 0x0060c510;    // Win32::CEvent::CEvent
 constexpr std::uintptr_t kGetMember4 = 0x00618250;        // Folded_GetMember4: [ECX + 4]
 constexpr std::uintptr_t kAssignOrEmpty = 0x00413d70;     // std::string::assign_cstr_or_empty
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
@@ -238,7 +235,7 @@ int UnwindPlayer(void* self, bool waitable) {
     if (waitable) {
         S3RE_CALL_AS(kWaitableDestroy, Win32_CWin32Waitable_Destroy, ThisFn)(&AsLocal(self)->waitable.handle, nullptr);
     }
-    S3RE_CALL_AS(kPlayerDestroy, DirectX_CPlayer_Destroy, ThisFn)(self, nullptr);
+    reinterpret_cast<framework::CPlayer*>(self)->Destroy();
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -251,7 +248,7 @@ void CreateMessageEvent(CLocalPlayer* local) {
     if (event != nullptr) {
         // (the original's frame would free the block if the constructor threw; it doesn't throw)
         event = reinterpret_cast<void*>(
-            static_cast<std::uintptr_t>(S3RE_CALL_AS(kEventConstruct, Win32_CEvent_Construct, ThisFn)(event, nullptr)));
+            static_cast<std::uintptr_t>(reinterpret_cast<framework::CEvent*>(event)->Construct()));
     }
     local->messageEvent = event;
     if (event == nullptr) {
@@ -328,7 +325,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Destroy(void* self, void*) {
             UnwindPlayer(self, false);
         }
     }
-    return S3RE_CALL_AS(kPlayerDestroy, DirectX_CPlayer_Destroy, ThisFn)(self, nullptr);
+    return reinterpret_cast<framework::CPlayer*>(self)->Destroy();
 }
 
 // Purpose: creates the local player in the session with no flags.

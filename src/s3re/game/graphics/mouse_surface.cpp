@@ -39,9 +39,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall Win32_CCriticalSection_Construct(void* self, void*);  // framework/win32_synchronize.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall DirectX_CSurface_Destroy(void* self, void*);  // graphics/directx_surface.cpp
 
 namespace {
 
@@ -313,7 +310,7 @@ S3RE_HOOK(0x00468fe0, CMouseSurface_Construct, MouseThisFn, Original_CMouseSurfa
 std::uint32_t __fastcall CMouseSurface_Construct(void* self, void* /*edx*/) {
     MouseSurfaceView* const surface = AsMouse(self);
     S3RE_CALL(kOverlayConstruct, DirectX_COverlaySurface_Construct)(self, nullptr);
-    S3RE_CALL(kSectionConstruct, Win32_CCriticalSection_Construct)(surface->lock, nullptr);
+    reinterpret_cast<framework::CCriticalSection*>(surface->lock)->Construct();
     surface->target = nullptr;
     surface->hotspot_x = 0;
     surface->hotspot_y = 0;
@@ -328,8 +325,8 @@ S3RE_HOOK(0x00469070, CMouseSurface_Destroy, MouseThisFn, Original_CMouseSurface
 
 // Purpose: destructor of the cursor surface.
 std::uint32_t __fastcall CMouseSurface_Destroy(void* self, void* /*edx*/) {
-    S3RE_CALL(kSectionDestroy, Win32_CCriticalSection_Destroy)(AsMouse(self)->lock, nullptr);
-    return S3RE_CALL(kSurfaceDestroy, DirectX_CSurface_Destroy)(self, nullptr);
+    reinterpret_cast<framework::CCriticalSection*>(AsMouse(self)->lock)->Destroy();
+    return reinterpret_cast<framework::CSurface*>(self)->Destroy();
 }
 
 S3RE_HOOK(0x004690c0, CMouseSurface_Create, MouseCreateFn, Original_CMouseSurface_Create, CMouseSurface_Create);

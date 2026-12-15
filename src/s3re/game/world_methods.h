@@ -55,6 +55,7 @@ std::uint32_t __fastcall CGameData_ClearPlayerListLengths(s3re::game::CGameData*
 std::uint32_t __fastcall CGameData_ClearSettlerJob(s3re::game::CGameData* self, void* edx, std::uint32_t settler);
 std::uint32_t __fastcall CGameData_ClearSightSlice(s3re::game::CGameData* self, void* edx, std::uint32_t first);
 void __fastcall CGameData_ClearTileOwner(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
+s3re::game::CGameData* __fastcall CGameData_Construct(s3re::game::CGameData* self, void* edx);
 std::uint32_t __fastcall CGameData_CountAreaSettlersOfClass0(s3re::game::CGameData* self, void* edx, std::uint32_t area);
 std::uint32_t __fastcall CGameData_CountAreaSettlersOfType(s3re::game::CGameData* self, void* edx, std::uint32_t area, std::uint32_t type);
 std::uint32_t __fastcall CGameData_CountBuildings(s3re::game::CGameData* self, void* edx, std::uint32_t player, std::uint32_t type);
@@ -72,6 +73,7 @@ std::uint32_t __fastcall CGameData_CrushBuilding(s3re::game::CGameData* self, vo
 void __fastcall CGameData_DecayTraffic(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_DecideNgoOutcome(s3re::game::CGameData* self, void* edx);
 s3re::game::CGameData* __fastcall CGameData_DeletingDestroy(s3re::game::CGameData* self, void* edx, std::uint32_t flags);
+void __fastcall CGameData_Destroy(s3re::game::CGameData* self, void* edx);
 std::uint32_t __fastcall CGameData_DestroyBuildingAt(s3re::game::CGameData* self, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall CGameData_DispatchPileCarrier(s3re::game::CGameData* self, void* edx, std::uint32_t number);
 std::uint32_t __fastcall CGameData_DropGoodNear(s3re::game::CGameData* self, void* edx, std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y);
@@ -427,6 +429,9 @@ __forceinline std::uint32_t CGameData::ClearSightSlice(std::uint32_t first) {
 __forceinline void CGameData::ClearTileOwner(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x0051b640, CGameData_ClearTileOwner)(this, nullptr, x, y);
 }
+__forceinline s3re::game::CGameData* CGameData::Construct() {
+    return S3RE_CALL(0x004fc990, CGameData_Construct)(this, nullptr);
+}
 __forceinline std::uint32_t CGameData::CountAreaSettlersOfClass0(std::uint32_t area) {
     return S3RE_CALL(0x0050e750, CGameData_CountAreaSettlersOfClass0)(this, nullptr, area);
 }
@@ -477,6 +482,9 @@ __forceinline std::uint32_t CGameData::DecideNgoOutcome() {
 }
 __forceinline s3re::game::CGameData* CGameData::DeletingDestroy(std::uint32_t flags) {
     return S3RE_CALL(0x004fce60, CGameData_DeletingDestroy)(this, nullptr, flags);
+}
+__forceinline void CGameData::Destroy() {
+    return S3RE_CALL(0x004fce80, CGameData_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::DestroyBuildingAt(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x004d97b0, CGameData_DestroyBuildingAt)(this, nullptr, x, y);

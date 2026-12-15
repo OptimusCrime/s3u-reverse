@@ -19,9 +19,10 @@ For each class in CLASSES:
   function. The struct's header includes it at its end (layout.h: through
   game/world.h).
 
-Functions without a method (constructors and destructors,
-parameters of types not listed in TYPES, functions that use EDX, have
-several addresses or are wrapped by tooling) are listed by `skipped`.
+Constructors and destructors are methods too (Construct, Destroy): our code
+calls them where the original does. Functions without a method (parameters
+of types not listed in TYPES, functions that use EDX, have several
+addresses or are wrapped by tooling) are listed by `skipped`.
 
 Usage: python tools/class_methods.py gen|check|skipped   (check: part of
 `inventory.py check`)
@@ -178,10 +179,12 @@ END = "    // </generated methods>\n"
 
 DEFINITION = re.compile(r"^([\w:]+[\w:\s\*&]*?)\s*__fastcall\s+(\w+)\(([^;{}]*?)\)\s*\{", re.M)
 HOOK = re.compile(r"\bS3RE_HOOK(?:_UNVERIFIED)?\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
-# Constructors and destructors stay functions.
-RESERVED = {"Construct", "Destroy", "EmptyHighByteAllocator"}
-# Named after a class, but `this` is something else (CheckGroupTargets: a player number).
-NOT_METHODS = {"AI_Army_CheckGroupTargets"}
+RESERVED = {"EmptyHighByteAllocator"}
+# Named after a class, but `this` is something else: CheckGroupTargets takes a
+# player number, these destructors the address of their second base.
+NOT_METHODS = {"AI_Army_CheckGroupTargets", "CControl_Destroy", "CUpDown_Destroy", "CButton_Destroy",
+               "CScreenGroup_Destroy", "CLogicThread_Destroy", "CNetThread_Destroy",
+               "Win32_CWin32Waitable_Destroy", "Win32_CThread_Destroy"}
 # Methods with another name than their function's (windows.h has a macro CompareString).
 RENAMED = {"CompareString": "Compare"}
 # The same for one function, constructors and destructors included.

@@ -31,6 +31,7 @@
 //   at this-0x37c.
 // The inlined ~string is the one of 0x401b60 (split, erase, release).
 
+#include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -61,7 +62,6 @@ std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);
 std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);
 void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
 
@@ -96,13 +96,13 @@ std::uint32_t DestroyGroupControl(std::uintptr_t self) {
 // An embedded button: ~CButton, then its element's destructor.
 void DestroyButton(std::uintptr_t element) {
     Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - kButtonControlPart);
-    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element);
+    reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
 }
 
 // An embedded CStaticText: its text's ~string, then the element's.
 void DestroyLabel(std::uintptr_t label) {
     msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(label + kLabelText), nullptr);
-    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), label);
+    reinterpret_cast<ui::CScreenElement*>(label)->Destroy();
 }
 
 // ~CVScrollBar's body (0x41f02e..0x41f0cc).
@@ -185,7 +185,7 @@ std::uint32_t __fastcall CTextView_Destroy(std::uintptr_t self, void* /*edx*/) {
     msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(self - 0x24), nullptr);
     const std::uintptr_t scrollBar = self - 0x80;
     DestroyScrollBar(scrollBar);
-    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), scrollBar);
+    reinterpret_cast<ui::CScreenElement*>(scrollBar)->Destroy();
     return DestroyGroupControl(self - 0x37c);
 }
 

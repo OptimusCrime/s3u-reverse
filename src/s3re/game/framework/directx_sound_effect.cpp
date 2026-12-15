@@ -170,7 +170,6 @@ constexpr std::uintptr_t kIterDestroy = 0x00499620;     // ~WCIterExcept
 constexpr std::uintptr_t kDictIndex = 0x005c3600;       // operator[]
 constexpr std::uintptr_t kNoOp = 0x0059f200;            // the containers' empty error hook
 constexpr std::uintptr_t kEffectBufferConstruct = 0x005c28b0;
-constexpr std::uintptr_t kBufferDestroy = 0x005c1fe0;   // ~CDirectSoundBuffer
 S3RE_CODE_CONSTANT std::uintptr_t kBufferValueDestroy = S3RE_CODE(0x005c3730, SoundEffectList_DestroyBufferAt4);  // the thunk to ~CDirectSoundBuffer(block + 4)
 constexpr std::uintptr_t kSecondaryCreate = 0x005c2220;
 constexpr std::uintptr_t kDuplicateInto = 0x005c2a60;
@@ -253,7 +252,7 @@ void* BufferInterface(const void* buffer) {
 }
 
 void DestroyBuffer(void* buffer) {
-    S3RE_CALL_AS(kBufferDestroy, DirectX_CDirectSoundBuffer_Destroy, ThisFn)(buffer, nullptr);
+    reinterpret_cast<framework::CDirectSoundBuffer*>(buffer)->Destroy();
 }
 
 bool IsPlaying(void* buffer) {

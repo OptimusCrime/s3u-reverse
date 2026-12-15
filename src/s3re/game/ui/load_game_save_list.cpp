@@ -97,8 +97,6 @@ namespace s3re::game {
 std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
                                            std::uint32_t subIndex);
 // fileformats/map_file_io.cpp
-game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
-                                                           std::uint32_t rethrow);
 // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/ui_dialog_setters.cpp
@@ -375,7 +373,7 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, v
         JoinInto(&pattern, &joinedPattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
         __try {
             EraseThenTidy(&joinedPattern);
-            CallThis(S3RE_CALL(kMapFileConstruct, CMapFile_Construct), mapFileAt, 0u);
+            reinterpret_cast<fileformats::CMapFile*>(mapFileAt)->Construct(0u);
             __try {
                 auto* names = reinterpret_cast<VectorBase*>(self + kNames);
                 CallThis(S3RE_CALL(kNamesResize, watcom::StringVector_Resize), names, 0u);

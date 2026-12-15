@@ -102,6 +102,7 @@ struct NetThread {
     std::uint32_t BundleNetDataClient(std::uint32_t arg2, std::uint32_t arg3);
     std::uint32_t BundleNetDataServer(std::uint32_t id, const std::uint8_t* message, std::uint32_t withStatus, const std::uint8_t* status);
     std::uint32_t CheckPlayersOverdue();
+    std::uint32_t Construct();
     std::uint32_t Crc32(std::uint32_t data, std::int32_t dwords);
     std::uint32_t FillPingInfo(std::uint32_t messageAddress);
     std::uint32_t InitCrcTable();

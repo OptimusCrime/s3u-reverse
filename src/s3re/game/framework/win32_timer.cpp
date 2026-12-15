@@ -80,7 +80,6 @@ void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int3
 void* __fastcall Win32_CWaitable_Construct(void* self, void* /*edx*/, std::uint32_t handle,
                                            std::uint32_t b);                 // framework/win32_classes.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);    // framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                   // framework/win32_errors.cpp
 std::uint32_t __fastcall Win32_CTimer_Stop(framework::CTimer* self, void*);  // framework/win32_timer.cpp
@@ -253,7 +252,7 @@ void ConstructBody(CTimer* self, std::uint32_t resolution) {
     std::uint32_t event = 0;
     if (block != nullptr) {
         __try {  // the block freed if CEvent's constructor throws (EH state 6)
-            event = S3RE_CALL_AS(kEventConstruct, Win32_CEvent_Construct, MemberFn)(block, nullptr);
+            event = reinterpret_cast<framework::CEvent*>(block)->Construct();
         } __finally {
             if (AbnormalTermination()) {
                 msvc6::GameOperatorDelete(block);

@@ -52,7 +52,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -60,7 +59,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/directx_play.cpp
 // net/lobby_memory_block.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);
 // net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword12(void* self, void*);
 std::uint32_t __fastcall Lobby_ReadMessageDword4(void* self, void*);
@@ -91,8 +89,6 @@ constexpr std::uintptr_t kReadMessageDword8 = 0x005eb180;
 constexpr std::uintptr_t kPlayerdataValue5 = 0x0049cbe0;
 constexpr std::uintptr_t kPlayerdataClanPack = 0x0049cc00;
 constexpr std::uintptr_t kPlayerdataText = 0x0049cc20;       // (string* result)
-constexpr std::uintptr_t kGenericDestroy = 0x00602190;       // Lobby::CLMGeneric::~CLMGeneric
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;
 constexpr std::uint32_t kSlotGetPlayerData = 0x08;           // the network player's slot 2
 constexpr std::uint32_t kDataBytes = 0x400;
 constexpr std::size_t kMessageBytes = 0x18;                  // the CLMPlayerdata local
@@ -120,7 +116,7 @@ void AssignText(String* to, String* local) {
         // The original's unwind action: runs while the exception unwinds,
         // after the inner frames (e.g. a failed check's strings).
         if (AbnormalTermination()) {
-            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), local);
+            local->Destroy();
         }
     }
 }
@@ -146,7 +142,7 @@ void CopyFields(DirkPlayer* setup, void* message) {
         msvc6::String_Tidy(&local, nullptr, 1);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy), message);
+            reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
         }
     }
 }
@@ -165,7 +161,7 @@ std::uint32_t ReadInto(DirkPlayer* setup) {
     S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(reinterpret_cast<std::uintptr_t>(message), nullptr,
                                                                      Ptr(data), size);
     CopyFields(setup, message);
-    return Call0(S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy), message);
+    return reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }
 
 }  // namespace

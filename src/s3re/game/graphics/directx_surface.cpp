@@ -66,7 +66,6 @@ void __cdecl JmpThunk_54be60();                                             // m
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall DirectX_COffscreenSurface_Construct(void* self, void* edx);           // framework/directx_draw.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 }  // namespace s3re::game
 
@@ -819,7 +818,6 @@ S3RE_TEST(DirectXSurfaceDestroy_ComparisonDetectsWrongImplementation) {
 
 namespace {
 
-constexpr std::uintptr_t kOffscreenSurfaceConstruct = 0x005bfab0;  // DirectX::COffscreenSurface::COffscreenSurface
 constexpr std::uintptr_t kLandscapeBaseDestroy = 0x0054be60;       // jmp CSurface::~CSurface
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;           // fastcall (expression, file; line)
 constexpr std::uintptr_t kOperatorNewAddress = 0x0061efb9;
@@ -853,7 +851,7 @@ using LandscapeConstructFn = void*(__fastcall*)(void* self, void* edx, void* gra
 // Purpose: Creates the landscape surface (the off-screen surface the map's
 // terrain is drawn into) and allocates its pattern and palette tables.
 void* __fastcall CLandscapeSurface_Construct(void* self, void* /*edx*/, void* graphics) {
-    S3RE_CALL(kOffscreenSurfaceConstruct, DirectX_COffscreenSurface_Construct)(self, nullptr);
+    reinterpret_cast<framework::COffscreenSurface*>(self)->Construct();
     BaseGuard guard{self};
     CLandscapeSurface* const landscape = AsLandscape(self);
     landscape->width = 0;

@@ -73,7 +73,6 @@
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(
     void* self, void*, std::uint32_t value);                           // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(void* self, void*,
                                                         std::uint32_t key);  // game/net/protocol_index.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(void* self, void*);     // game/net/protocol_player_state.cpp
@@ -84,8 +83,6 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void*,
                                                         std::uint32_t key);    // game/net/protocol_index.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(
     void* self, void*, std::uint32_t value);  // game/net/protocol_index.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
-    void* self, void*, std::uint32_t key, std::uint32_t messageId);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct IsvSList;
@@ -178,7 +175,6 @@ constexpr std::uintptr_t kPlayerUpdate_606050 = 0x00606050;
 constexpr std::uintptr_t kPlayerReceive_605d90 = 0x00605d90;
 constexpr std::uintptr_t kHasPlayer = 0x00608ee0;
 constexpr std::uintptr_t kSkipListRemove = 0x0060be20;
-constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;
 S3RE_CODE_CONSTANT std::uintptr_t kReallocate_60a1d0 = S3RE_CODE(0x0060a1d0, LobbyMessageVector_BareResize);
 S3RE_CODE_CONSTANT std::uintptr_t kReallocate_60a820 = S3RE_CODE(0x0060a820, LobbyPlayerIndexVector_BareResize);
 constexpr std::uintptr_t kIsvListBaseBfind = 0x0060b4b0;
@@ -375,7 +371,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(void* sel
     CLMGeneric message;
     S3RE_CALL(kAdjustTimeoutConstruct, Lobby_CLMAdjustConnectionTimeout_Construct)(&message, nullptr, value);
     S3RE_CALL(kPlayerSend, Lobby_CPlayerProtocol_Send)(self, nullptr, Address(&message));
-    return S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&message, nullptr);
+    return message.Destroy();
 }
 
 // --- CPlayerIndex -------------------------------------------------------------
@@ -489,8 +485,7 @@ S3RE_HOOK(0x00609f00, Lobby_MessageBlockNode_Construct, ThisFn, Original_Lobby_M
 // Purpose: Constructor of a skip-list node holding a message block (the
 // key at +0 is left as it is).
 std::uint32_t __fastcall Lobby_MessageBlockNode_Construct(void* self, void* /*edx*/) {
-    S3RE_CALL(kMessageBlockConstruct, Lobby_CLMMessageBlock_Construct)(static_cast<std::uint8_t*>(self) + 4,
-                                                                       nullptr, 0, 0);
+    reinterpret_cast<framework::CLMMessageBlock*>(static_cast<std::uint8_t*>(self) + 4)->Construct(0, 0);
     return Address(self);
 }
 

@@ -65,7 +65,6 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
 std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
-void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
@@ -113,7 +112,6 @@ constexpr std::uintptr_t kCompareChars = 0x0040a0e0;     // string::compare_cstr
 S3RE_CODE_CONSTANT std::uintptr_t kPromptForCd = S3RE_CODE(0x00497040, CDrawThread_PromptForCD);      // Menus::CDrawThread::PromptForCD
 constexpr std::uintptr_t kPulse = 0x0047fc80;            // Win32::CEvent::Pulse
 constexpr std::uintptr_t kPostCommand = 0x00416140;      // CScreenElement::PostCommand
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;    // ~string
 constexpr std::uintptr_t kStringTidy = 0x00402170;       // string::_Tidy
 
 constexpr std::size_t kShared = 0xc0;
@@ -162,7 +160,7 @@ void UseThenFree(String* text, F&& body) {
         body();
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), text);
+            text->Destroy();
         }
     }
     __try {

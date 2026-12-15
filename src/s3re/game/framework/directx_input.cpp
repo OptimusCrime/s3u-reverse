@@ -122,7 +122,6 @@ std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(void* self, void* /*
 std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);    // framework/win32_thread_destructors.cpp
 void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);            // framework/win32_classes.cpp
 std::uint8_t* __cdecl DirectX_GetApplication();                              // framework/directx_gamebase.cpp
-std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
@@ -178,7 +177,6 @@ constexpr std::uintptr_t kObjectConstruct = 0x00610320;    // Win32::CObject::CO
 constexpr std::uintptr_t kObjectDestroy = 0x00610330;      // Win32::CObject::~CObject
 constexpr std::uintptr_t kWaitableConstruct = 0x0060bf50;  // Win32::CWaitable::CWaitable(a, b) ret 8
 constexpr std::uintptr_t kWaitableDestroy = 0x0060bfe0;    // Win32::CWin32Waitable::~CWin32Waitable (on +4)
-constexpr std::uintptr_t kEventConstruct = 0x0060c510;     // Win32::CEvent::CEvent
 constexpr std::uintptr_t kGetMember4 = 0x00618250;         // Folded_GetMember4: [ecx+4]
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory(ECX text, EDX file, line)
 constexpr std::uintptr_t kExceptionConstruct = 0x005b9160;  // CDirectInputException::CDirectInputException
@@ -732,7 +730,7 @@ std::uint32_t __fastcall DirectX_CDIMouse_Construct(void* self, void* /*edx*/) {
     void* event = msvc6::GameOperatorNew(kEventBytes);
     if (event != nullptr) {
         event = reinterpret_cast<void*>(
-            static_cast<std::uintptr_t>(S3RE_CALL_AS(kEventConstruct, Win32_CEvent_Construct, ThisFn)(event, nullptr)));
+            static_cast<std::uintptr_t>(reinterpret_cast<framework::CEvent*>(event)->Construct()));
     }
     mouse->event = static_cast<std::uint8_t*>(event);
     if (event == nullptr) {

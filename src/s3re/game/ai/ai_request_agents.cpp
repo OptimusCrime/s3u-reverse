@@ -69,7 +69,6 @@ std::uint32_t __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, vo
 std::uint32_t __fastcall HOUSE_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
 void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);  // ai/ai_request_notes.cpp
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y);  // ai/ai_request_notes.cpp
-ai::WrappedPos* __fastcall AI_WrappedPos_Construct(ai::WrappedPos* self, void* edx);  // ai/ai_wrapped_pos.cpp
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
@@ -587,8 +586,7 @@ std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(void* self, void* /*edx*/,
     void* ground = NewNote(kGroundRequestNoteBytes);
     if (ground != nullptr) {
         *static_cast<std::uint32_t*>(ground) = vtables::kBlackBoardNote;  // the base constructor, inlined
-        S3RE_CALL(kWrappedPosConstruct, AI_WrappedPos_Construct)(&static_cast<HouseGroundRequestNote*>(ground)->spiral,
-                                                                 nullptr);
+        reinterpret_cast<ai::WrappedPos*>(&static_cast<HouseGroundRequestNote*>(ground)->spiral)->Construct();
         *static_cast<std::uint32_t*>(ground) = vtables::kHouseGroundRequestNote;
         S3RE_CALL(kGroundRequestInit, HOUSE_GROUND_REQUEST_NOTE_Init)(ground, nullptr, note->building_type, note->x,
                                                                       note->y, note->value22);

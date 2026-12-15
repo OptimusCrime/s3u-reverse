@@ -10,6 +10,7 @@
 
 namespace s3re::game {
 
+std::uint32_t __fastcall CStaticText_Destroy(void* self, void* edx);
 std::uint32_t __fastcall CStaticText_SetColor(s3re::game::ui::CStaticText* self, void* edx, std::uint32_t colour);
 std::uint32_t __fastcall CStaticText_SetFontType(s3re::game::ui::CStaticText* self, void* edx, std::uint32_t fontType);
 std::uint32_t __fastcall CStaticText_SetFormat(s3re::game::ui::CStaticText* self, void* edx, std::uint32_t format);
@@ -20,6 +21,9 @@ std::uint32_t __fastcall CStaticText_SetTextId(s3re::game::ui::CStaticText* self
 
 namespace s3re::game::ui {
 
+__forceinline std::uint32_t CStaticText::Destroy() {
+    return S3RE_CALL(0x0041c580, s3re::game::CStaticText_Destroy)(this, nullptr);
+}
 __forceinline std::uint32_t CStaticText::SetColor(std::uint32_t colour) {
     return S3RE_CALL(0x0041ca30, s3re::game::CStaticText_SetColor)(this, nullptr, colour);
 }

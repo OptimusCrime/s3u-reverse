@@ -53,8 +53,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t toggle,
                                             std::uint32_t mostDerived);
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
-void* __fastcall CScreenElement_Construct(void* self, void*);
 // ui/ui_control_constructors.cpp
 std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
@@ -125,7 +123,7 @@ void Unwind(std::uintptr_t self, int state, bool builtBase) {
         Call0(S3RE_CALL(kDialogDestroy, CDialog_Destroy), self + kDialogEnd);
     }
     if (state >= 0 && builtBase) {
-        Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), self + kElement);
+        reinterpret_cast<ui::CScreenElement*>(self + kElement)->Destroy();
     }
 }
 
@@ -150,7 +148,7 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
         if (mostDerived != 0) {
             Field(self, kElementVbPtr) = vbtables::kCCampaignEndDialog;
             Field(self, kGroupVbPtr) = vbtables::kCCampaignEndDialog_group;
-            Call0(S3RE_CALL(kElementConstruct, CScreenElement_Construct), self + kElement);
+            reinterpret_cast<ui::CScreenElement*>(self + kElement)->Construct();
             builtBase = true;
             state = 0;
         }

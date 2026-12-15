@@ -51,8 +51,6 @@ std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* /*edx*/);    /
 void* __fastcall Win32_CCriticalSection_Construct(void* self, void* /*edx*/);  // framework/win32_synchronize.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* /*edx*/, std::uint32_t a,
-                                                 std::uint32_t b);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall Win32_GetTimeout(std::uint32_t kind);                  // framework/win32_app_members.cpp
 std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags);  // framework/win32_detach_module.cpp
@@ -63,7 +61,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kThreadConstruct = 0x0060df70;   // Win32::CThread::CThread(a, b)
 constexpr std::uintptr_t kThreadPartDestruct = 0x0060dff0;  // the CThread part's destructor (on this + 4)
 constexpr std::uintptr_t kEventConstruct = 0x0060c510;    // Win32::CEvent::CEvent
 constexpr std::uintptr_t kSectionConstruct = 0x0060d650;  // Win32::CCriticalSection::CCriticalSection
@@ -234,7 +231,7 @@ void ConstructGameThreadParts(GameThreadFields* thread) {
 // and the critical section that guards the requests.
 void* __fastcall DirectX_CGameThread_Construct(void* self, void* /*edx*/) {
     auto* const thread = static_cast<GameThreadFields*>(self);
-    S3RE_CALL_AS(kThreadConstruct, Win32_CThread_Construct, Arg2Fn)(self, nullptr, 0, 0);
+    reinterpret_cast<framework::CThread*>(self)->Construct(0, 0);
     __try {
         ConstructGameThreadParts(thread);
     } __finally {

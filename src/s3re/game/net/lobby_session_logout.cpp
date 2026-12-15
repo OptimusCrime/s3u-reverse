@@ -151,7 +151,6 @@ void __cdecl Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(void* self, void*,
                                                             std::uint32_t index);  // game/net/protocol_players.cpp
 void* __fastcall Lobby_CLMGetTextMessage_Construct(void* self, void*,
@@ -381,7 +380,7 @@ void SendLogout(LobbySession* session) {
             S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
         }
     }
-    S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
+    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     S3RE_CALL(kProtocolClose, Lobby_CLobbyProtocol_Update_608ea0)(AsPointer(session->connection), nullptr,
                                                                   session->connectionArg);
 }
@@ -495,7 +494,7 @@ void RequestText(LobbySession* session, std::uint32_t id) {
             S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
         }
     }
-    S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
+    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }
 
 // WCValVector<String>::operator= inlined.
@@ -670,7 +669,7 @@ void SendAddPlayer(LobbySession* session, std::uint32_t group, std::uint32_t a2,
             S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
         }
     }
-    S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
+    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }
 
 void JoinUnderSection(LobbySession* session, std::uint32_t group, std::uint32_t a2) {
@@ -741,7 +740,7 @@ void SendAddGroup(LobbySession* session, const GameGroupArgs& g, GroupEntryValue
         }
     }
     *stage = GroupStage::Copy;
-    S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
+    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }
 
 // The EH map's unwinding from `stage` on.
@@ -921,7 +920,7 @@ void SendLogon(LobbySession* session, std::uint32_t sender, const std::uint32_t*
             S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
         }
     }
-    S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
+    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }
 
 void LogonUnderSection(LobbySession* session, std::uint32_t addresses, const std::uint32_t* a) {

@@ -59,8 +59,6 @@
 namespace s3re::game {
 void* __fastcall Lobby_CSocketAddress_Construct(void* self, void*, std::uint32_t address,
                                                 std::uint32_t port);  // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void*,
-                                                    std::uint32_t id);  // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall LobbyClient_CHelperThread_Destroy(void* self,
                                                            void*);  // game/net/lobby_helper_thread_lifetime.cpp
 std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
@@ -186,7 +184,7 @@ S3RE_HOOK(0x005e16f0, Lobby_CLMGetLobbyServerList_Construct, Obj0Fn, Original_Lo
 // Purpose: constructor of the lobby message that asks for the list of
 // lobby servers.
 std::uint32_t __fastcall Lobby_CLMGetLobbyServerList_Construct(void* self, void* /*edx*/) {
-    S3RE_CALL(kCLMGenericConstruct, Lobby_CLMGeneric_Construct)(self, nullptr, kGetLobbyServerListId);
+    reinterpret_cast<framework::CLMGeneric*>(self)->Construct(kGetLobbyServerListId);
     At(self, 0) = vtables::kCLMGetLobbyServerList;
     return Word(self);
 }

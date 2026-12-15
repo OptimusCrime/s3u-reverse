@@ -171,9 +171,9 @@ std::uint32_t __fastcall GetServersBody(std::uint32_t message, std::uint8_t* fra
         list.vtable = vtables::kWCValOrderedVector_CServerData;
         Call(S3RE_CALL(kServersBareDestroy, watcom::ElementVectorDestructor_5df7a0), &list);
         c.Retarget(kStringDestroy);  // the name is left
-        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &pair.address);
+        pair.address.Destroy();
         c.Pop();
-        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &pair.name);
+        pair.name.Destroy();
     });
     return Address(result);
 }

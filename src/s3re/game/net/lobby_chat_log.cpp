@@ -90,8 +90,6 @@ std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self,
                                                             void*);  // game/net/lobby_client_records.cpp
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);     // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);       // game/framework/folded_getters.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);         // game/net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);  // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
                                                      std::uint32_t result);  // game/net/lobby_player_records.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
@@ -238,9 +236,9 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
         }
     }
     c.Pop();
-    Call(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group);
+    reinterpret_cast<lobby::Group*>(group)->Destroy();
     c.Pop();
-    Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), entry + kEntryHostOffset);
+    reinterpret_cast<msvc6::String*>(entry + kEntryHostOffset)->Destroy();
     EraseAndFree(c, &second);
     EraseAndFree(c, &first);
     return index;
@@ -297,7 +295,7 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
         }
     }
     c.Pop();
-    Call(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player);
+    reinterpret_cast<lobby::Player*>(player)->Destroy();
     if (static_cast<std::int32_t>(at) >= 0) {
         auto* const list = static_cast<VectorBase*>(Pointer(PlayersOf(session, index)));
         const std::uint32_t checked =
@@ -448,7 +446,7 @@ void AddStatusLine(Cleanups& c, LobbySession* session, std::uint32_t group, cons
     c.Push(kChatDestroy, chat);
     session->AddChatMessage(made);
     c.Pop();
-    Call(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), chat);
+    reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
 }
 
 std::uint32_t BacklogAt(LobbySession* session, std::uint32_t i) {

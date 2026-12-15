@@ -33,6 +33,7 @@
 //   inlined), the critical section (0x60d660). Called by the static
 //   destructor of g_gameSettings.
 
+#include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"
@@ -84,9 +85,7 @@ namespace s3re::game {
 std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*, std::uint32_t capacity);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/win32_synchronize.cpp
-void* __fastcall Win32_CCriticalSection_Construct(void* self, void*);
 // framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Destroy(void* self, void*);
 // ui/game_settings_lifetime.cpp
 void __fastcall GameSettings_Reset(GameSettings* self, void*);
 // ui/game_settings_vectors.cpp
@@ -96,8 +95,6 @@ std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void*, std:
 namespace {
 
 using DeletingDestructorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-constexpr std::uintptr_t kCriticalSectionConstruct = 0x0060d650;  // Win32::CCriticalSection::CCriticalSection
-constexpr std::uintptr_t kCriticalSectionDestruct = 0x0060d660;   // Win32::CCriticalSection::~CCriticalSection
 constexpr std::uintptr_t kTeamVectorConstruct = 0x00437c90;       // WCBareVectorBase<Dirk::CTeam>(capacity)
 constexpr std::uintptr_t kPlayerVectorConstruct = 0x004377a0;     // WCBareVectorBase<Dirk::CPlayer>(capacity)
 constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;        // WCBareVectorBase<int>(capacity)
@@ -180,7 +177,7 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
 
 // Purpose: Builds the global game settings object at program start.
 GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
-    S3RE_CALL(kCriticalSectionConstruct, Win32_CCriticalSection_Construct)(self->lock, nullptr);
+    reinterpret_cast<framework::CCriticalSection*>(self->lock)->Construct();
     framework::MakeEmpty(&self->string18, kFrameAllocator);
     self->map_name.allocator = kFrameAllocator;
     msvc6::detail::Clear(&self->map_name);
@@ -222,7 +219,7 @@ void __fastcall GameSettings_Destruct(GameSettings* self, void*) {
         });
     framework::EraseAndFree(&self->map_name);
     framework::EraseAndFree(&self->string18);
-    S3RE_CALL(kCriticalSectionDestruct, Win32_CCriticalSection_Destroy)(self->lock, nullptr);
+    reinterpret_cast<framework::CCriticalSection*>(self->lock)->Destroy();
 }
 
 using ConstructFn = GameSettings*(__fastcall*)(GameSettings* self, void* edx);

@@ -47,6 +47,7 @@ struct String {
     std::int32_t CompareText(const char* s) const;
     void Copy(std::uint32_t n);
     s3re::msvc6::String* Default(const std::uint8_t* allocator);
+    void Destroy();
     void Eos(std::uint32_t n);
     s3re::msvc6::String* Erase(std::uint32_t pos, std::uint32_t n);
     std::uint32_t Find(const char* s, std::uint32_t pos, std::uint32_t n) const;

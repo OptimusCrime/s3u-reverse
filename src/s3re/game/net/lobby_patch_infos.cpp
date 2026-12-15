@@ -87,7 +87,6 @@ void* __fastcall Lobby_CLMCheckFileVersion_Construct(void* self, void*, std::uin
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);  // game/framework/win32_locks.cpp
 }  // namespace s3re::game
@@ -254,7 +253,7 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
         c.Push(kMessageUnwind, request);
         Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), session->connection, sender, made, 0);
         c.Pop();
-        Call(S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy), request);
+        reinterpret_cast<framework::CLMGeneric*>(request)->Destroy();
     }
 }
 

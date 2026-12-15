@@ -254,7 +254,7 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sen
     const std::uint32_t index =
         Call(S3RE_CALL(kChatsIndex, watcom::SortedVector_Index_5dfca0), ChatsOf(session), Address(key));
     c.Pop();
-    Call(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), key);
+    reinterpret_cast<lobby::PrivateChat*>(key)->Destroy();
     if (index == kNotFound) {
         Assert(kFromChars, texts::kIndexFound, kFromChars, kThrowSyncError, firstLine);
     }

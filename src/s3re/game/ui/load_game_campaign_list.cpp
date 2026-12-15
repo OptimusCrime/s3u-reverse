@@ -43,7 +43,6 @@ void __cdecl Crt_sprintf();
 // msvc6/crt_heap.cpp
 void Crt_OperatorDelete();
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -87,7 +86,6 @@ constexpr std::uintptr_t kHasAmazons = 0x00413bd0;      // GameConfig::HasAmazon
 constexpr std::uintptr_t kMissionUnlocked = 0x00413ee0; // GameConfig::HasCampaignId (ours): mission i unlocked
 S3RE_CODE_CONSTANT std::uintptr_t kVectorInsert = S3RE_CODE(0x00428d10, WordVectorInsertAt);    // watcom::PtrVector::insertAt (ours)
 constexpr std::uintptr_t kSprintf = 0x0061f27e;         // the CRT's sprintf
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string (ours)
 
 constexpr std::size_t kGraphics = 0xc4;
 constexpr std::size_t kMissionVector = 0x100;
@@ -158,7 +156,7 @@ void AddMission(std::uintptr_t self, std::int32_t row, std::int32_t* mission) {
         CallThis(S3RE_CALL(kListSetCell, CListView_SetCellText), self + kListView, row, 0u, &text);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
+            text.Destroy();
         }
     }
     __try {

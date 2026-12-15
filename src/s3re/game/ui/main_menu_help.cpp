@@ -142,7 +142,7 @@ std::uint32_t __fastcall MainMenu_OnHelpButton(std::uintptr_t self, void*, std::
         SetFromFolder(&page, texts::kTipsPage.c_str());
         String temporary;
         Take(&viewer, Concat(&temporary, texts::kTipsViewer.c_str()));
-        S3RE_CALL(kDestroy, msvc6::String_Destroy)(&temporary, nullptr);
+        temporary.Destroy();
     }
     ShellInfo info{};
     info.size = kInfoBytes;
@@ -158,8 +158,8 @@ std::uint32_t __fastcall MainMenu_OnHelpButton(std::uintptr_t self, void*, std::
         S3RE_CALL_AS(kSpawnl, msvc6::HostCrt_Spawnl, SpawnlFn)(kSpawnNoWait, program, program,
                                                                msvc6::detail::CStr(&page), nullptr);
     }
-    S3RE_CALL(kDestroy, msvc6::String_Destroy)(&viewer, nullptr);
-    S3RE_CALL(kDestroy, msvc6::String_Destroy)(&page, nullptr);
+    viewer.Destroy();
+    page.Destroy();
     return S3RE_CALL_AS(kDestroy, msvc6::String_Destroy, DestroyFn)(&folder, nullptr);
 }
 

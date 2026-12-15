@@ -99,7 +99,7 @@ void DestroyMembersAfterThrow(CGameDrawer* drawer) {
     Call(S3RE_CALL(kDeviceVectorDestroy, watcom::ElementVectorDestructor_5b7ac0), &drawer->devices);
     Call(S3RE_CALL(kPaletteListDestroy, watcom::SListDestructor_5b7a30), &drawer->palettes);
     Call(S3RE_CALL(kSurfaceListDestroy, watcom::SListDestructor_5b79c0), &drawer->surfaces);
-    Call(S3RE_CALL(kDirectDrawDestroy, DirectX_CDirectDraw_Destroy), drawer);
+    reinterpret_cast<framework::CDirectDraw*>(drawer)->Destroy();
 }
 
 void ShutdownIfConnected(CGameDrawer* drawer) {
@@ -171,7 +171,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(framework::CGameDraw
     DestroyDevices(drawer->devices);
     DestroyPalettes(drawer->palettes);
     DestroySurfaces(drawer->surfaces);
-    return Call(S3RE_CALL(kDirectDrawDestroy, DirectX_CDirectDraw_Destroy), drawer);
+    return reinterpret_cast<framework::CDirectDraw*>(drawer)->Destroy();
 }
 
 #if S3RE_WITH_TESTS

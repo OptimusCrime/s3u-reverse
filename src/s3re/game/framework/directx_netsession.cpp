@@ -109,9 +109,7 @@ struct DirectPlayName {
     const char* longName;    // +0x0c lpszLongNameA
 };
 
-constexpr std::uintptr_t kShortcutDestroy = 0x005ba7b0;       // ~CConnectionShortcut
 constexpr std::uintptr_t kShortcutDestroyThunk = 0x00460110;  // jmp ~CConnectionShortcut
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;         // std::string::~string
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (never returns)
 
 constexpr std::uint32_t kLineConstructor = 57;
@@ -160,8 +158,8 @@ void CopyConnection(CConnectionShortcut* shortcut, const void* data, std::uint32
 // exception unwinds (a __finally: after the inner frames, as the original's
 // unwind actions).
 int UnwindNames(CConnectionShortcut* shortcut) {
-    S3RE_CALL_AS(kStringDestroy, msvc6::String_Destroy, ThisFn)(&shortcut->longName, nullptr);
-    S3RE_CALL_AS(kStringDestroy, msvc6::String_Destroy, ThisFn)(&shortcut->shortName, nullptr);
+    shortcut->longName.Destroy();
+    shortcut->shortName.Destroy();
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -200,7 +198,7 @@ void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void*) {
 
 // Purpose: destroys a connection record and frees it when asked.
 void* __fastcall DirectX_CConnectionShortcut_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags) {
-    S3RE_CALL_AS(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy, ThisFn)(self, nullptr);
+    reinterpret_cast<framework::CConnectionShortcut*>(self)->Destroy();
     if ((flags & 1) != 0) {
         DeleteBlock(self);
     }

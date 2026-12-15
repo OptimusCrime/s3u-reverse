@@ -54,14 +54,11 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);    // game/net/lobby_player_records.cpp
 void* __fastcall Lobby_CGroupInfo_Construct(void* self, void*);             // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     void* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void*,
                                                      std::uint32_t address);  // game/net/lobby_udp_senders.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void*,
@@ -141,11 +138,11 @@ void TakePartner(Cleanups& c, LobbySession* session, std::uint32_t group, std::u
         local->Assign(players->data + found * kPlayerBytes);
         return;
     }
-    Call(S3RE_CALL(kPlayerDefault, LobbyClient_CPlayer_Construct), temporary);
+    temporary->Construct();
     c.Push(kPlayerDestroy, temporary);
     local->Assign(Address(temporary));
     c.Pop();
-    Call(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), temporary);
+    temporary->Destroy();
 }
 
 void SendOpenMessage(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32_t peer,
@@ -168,7 +165,7 @@ void SendOpenMessage(Cleanups& c, std::uint8_t* frame, LobbySession* session, st
     c.Push(kMessageUnwind, message);
     Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), session->connection, peer, made, 0);
     c.Pop();
-    Call(S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy), message);
+    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     c.Pop();
     auto* const host = reinterpret_cast<String*>(info + kInfoHostOffset);
     c.Push(kStringDestroy, host);
@@ -201,7 +198,7 @@ std::uint32_t __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* f
     Cleanups c;
     std::uint32_t eax = 0;
     Guarded(c, [&] {
-        Call(S3RE_CALL(kPlayerDefault, LobbyClient_CPlayer_Construct), local);
+        local->Construct();
         c.Push(kPlayerDestroy, local);
         if (static_cast<std::uint8_t>(
                 reinterpret_cast<lobby::LobbySession*>(session)->IsConnectionLost()) == 0) {
@@ -220,12 +217,12 @@ std::uint32_t __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* f
             auto* const chats = reinterpret_cast<VectorBase*>(session->privateChats);
             Call(S3RE_CALL(kChatsInsertAt, watcom::PrivateChatVector_InsertAt), chats, chats->length, made);
             c.Pop();
-            Call(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), chat);
+            reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
             c.Pop();
             reinterpret_cast<framework::CCriticalSection*>(session->lock)->Leave();
         }
         c.Pop();
-        eax = Call(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), local);
+        eax = local->Destroy();
     });
     return eax;
 }

@@ -48,7 +48,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
@@ -91,7 +90,6 @@ constexpr std::uintptr_t kTeamOf = 0x0049f590;              // GetMemberDword14 
 constexpr std::uintptr_t kSetReady = 0x0049f610;            // Dirk::CPlayer::SetFlag54
 constexpr std::uintptr_t kRequestParty = 0x0049f5a0;        // Dirk::CPlayer::RequestParty
 constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(built)
-constexpr std::uintptr_t kDestroy = 0x00401b60;             // ~string (unwinding)
 
 constexpr std::uint32_t kStateSetup = 4;  // the shared data's states in which teams can change
 constexpr std::uint32_t kStateSetupToo = 5;
@@ -159,13 +157,13 @@ std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, con
                                                                          g_stringNpos.get());
                 } __finally {
                     if (AbnormalTermination()) {
-                        S3RE_CALL(kDestroy, msvc6::String_Destroy)(&copy, nullptr);
+                        copy.Destroy();
                     }
                 }
                 Tidy(&copy, 1);
             } __finally {
                 if (AbnormalTermination()) {
-                    S3RE_CALL(kDestroy, msvc6::String_Destroy)(&first, nullptr);
+                    first.Destroy();
                 }
             }
             Tidy(&first, 1);
@@ -175,7 +173,7 @@ std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, con
         message.Erase(0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&message, nullptr);
+            message.Destroy();
         }
     }
     return Tidy(&message, 1);

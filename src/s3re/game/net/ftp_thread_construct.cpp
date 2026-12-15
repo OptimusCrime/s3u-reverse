@@ -32,6 +32,7 @@
 // constructor (ours: 0; they're never read). The strings and vectors
 // aren't destroyed when a callee throws (no unwinding; known difference).
 
+#include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/tables.h"
@@ -55,8 +56,6 @@
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 namespace s3re::game {
-std::uint32_t __fastcall Win32_CThread_Construct(void* self, void*, std::uint32_t a,
-                                                 std::uint32_t b);  // game/framework/framework_helpers.cpp
 void* __fastcall Win32_CMessageQueue_Construct(void* self, void*,
                                                std::uint32_t window);  // game/framework/win32_classes.cpp
 void* __fastcall Win32_CMessagedThread_Construct(
@@ -167,8 +166,7 @@ void ConstructBases(std::uint32_t self, std::uint32_t owner, std::uint32_t mostD
     auto* const ftp = reinterpret_cast<FtpThreadView*>(static_cast<std::uintptr_t>(self));
     if (mostDerived != 0) {
         ftp->vbptr = vbtables::kCFTPThread;
-        S3RE_CALL(kThreadCtor, Win32_CThread_Construct)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + 0xa8)), nullptr, 0, 0);
+        reinterpret_cast<framework::CThread*>(self + 0xa8)->Construct(0, 0);
         S3RE_CALL(kMessageQueueCtor, Win32_CMessageQueue_Construct)(
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + 0xd0)), nullptr, 0);
     }

@@ -12,9 +12,11 @@ namespace s3re::game {
 
 std::uint32_t __fastcall Win32_CRegistryKey_Assign(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Win32_CRegistryKey_Close(s3re::game::framework::CRegistryKey* self, void* edx);
+std::uint32_t __fastcall Win32_CRegistryKey_Construct(void* self, void* edx);
 std::uint32_t __fastcall Win32_CRegistryKey_Copy(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall Win32_CRegistryKey_Create(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t parent, std::uint32_t subKey, std::uint32_t keyClass, std::uint32_t options, std::uint32_t sam, std::uint32_t security, std::uint32_t disposition);
 std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t subKey);
+std::uint32_t __fastcall Win32_CRegistryKey_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t index, std::uint32_t name, std::uint32_t nameLength, std::uint32_t keyClass, std::uint32_t classLength, std::uint32_t lastWrite);
 std::uint32_t __fastcall Win32_CRegistryKey_EnumValue(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t index, std::uint32_t name, std::uint32_t nameLength, std::uint32_t type, std::uint32_t data, std::uint32_t dataSize);
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(s3re::game::framework::CRegistryKey* self, void* edx, std::uint32_t result, std::uint32_t index);
@@ -40,6 +42,9 @@ __forceinline std::uint32_t CRegistryKey::Assign(std::uint32_t other) {
 __forceinline std::uint32_t CRegistryKey::Close() {
     return S3RE_CALL(0x00616b20, s3re::game::Win32_CRegistryKey_Close)(this, nullptr);
 }
+__forceinline std::uint32_t CRegistryKey::Construct() {
+    return S3RE_CALL(0x00616430, s3re::game::Win32_CRegistryKey_Construct)(this, nullptr);
+}
 __forceinline std::uint32_t CRegistryKey::Copy(std::uint32_t other) {
     return S3RE_CALL(0x00616460, s3re::game::Win32_CRegistryKey_Copy)(this, nullptr, other);
 }
@@ -48,6 +53,9 @@ __forceinline std::uint32_t CRegistryKey::Create(std::uint32_t parent, std::uint
 }
 __forceinline std::uint32_t CRegistryKey::DeleteSubKey(std::uint32_t subKey) {
     return S3RE_CALL(0x006166e0, s3re::game::Win32_CRegistryKey_DeleteSubKey)(this, nullptr, subKey);
+}
+__forceinline std::uint32_t CRegistryKey::Destroy() {
+    return S3RE_CALL(0x00616490, s3re::game::Win32_CRegistryKey_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CRegistryKey::EnumKey(std::uint32_t index, std::uint32_t name, std::uint32_t nameLength, std::uint32_t keyClass, std::uint32_t classLength, std::uint32_t lastWrite) {
     return S3RE_CALL(0x00616f90, s3re::game::Win32_CRegistryKey_EnumKey)(this, nullptr, index, name, nameLength, keyClass, classLength, lastWrite);

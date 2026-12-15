@@ -17,6 +17,7 @@ std::uint32_t __fastcall DirkPlayer_Byte60(s3re::game::DirkPlayer* self, void* e
 s3re::msvc6::WString* __fastcall DirkPlayer_ChatLine(s3re::game::DirkPlayer* self, void* edx, s3re::msvc6::WString* result);
 std::uint32_t __fastcall DirkPlayer_Clan(const s3re::game::DirkPlayer* self, void* edx);
 std::uint32_t __fastcall DirkPlayer_Colour(const s3re::game::DirkPlayer* self, void* edx);
+s3re::game::DirkPlayer* __fastcall DirkPlayer_Construct(s3re::game::DirkPlayer* self, void* edx);
 s3re::game::DirkPlayer* __fastcall DirkPlayer_CopyConstruct(s3re::game::DirkPlayer* self, void* edx, const s3re::game::DirkPlayer* from);
 void __fastcall DirkPlayer_Destruct(void* self, void* edx);
 std::uint32_t __fastcall DirkPlayer_Equal(const s3re::game::DirkPlayer* self, void* edx, const s3re::game::DirkPlayer* other);
@@ -65,6 +66,9 @@ __forceinline std::uint32_t DirkPlayer::Clan() const {
 }
 __forceinline std::uint32_t DirkPlayer::Colour() const {
     return S3RE_CALL(0x0049fec0, DirkPlayer_Colour)(this, nullptr);
+}
+__forceinline s3re::game::DirkPlayer* DirkPlayer::Construct() {
+    return S3RE_CALL(0x0049e8f0, DirkPlayer_Construct)(this, nullptr);
 }
 __forceinline s3re::game::DirkPlayer* DirkPlayer::CopyConstruct(const s3re::game::DirkPlayer* from) {
     return S3RE_CALL(0x0049eaf0, DirkPlayer_CopyConstruct)(this, nullptr, from);

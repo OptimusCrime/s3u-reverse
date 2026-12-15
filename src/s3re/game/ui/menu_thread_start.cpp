@@ -42,6 +42,8 @@
 // Known differences: the original's EH state around the timer link's
 // constructor (0x473270, which cannot throw) is not reproduced.
 
+#include "game/graphics/gfx_layout.h"
+#include "game/sound/sound_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -102,12 +104,10 @@ std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/gfx_loader.cpp
-void* __fastcall CGraphicsData_Construct(void* self, void*);
 // net/net_player_setup.cpp
 // net/net_small.cpp
 std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source);
 // sound/sound_data.cpp
-void* __fastcall CSoundData_Construct(void* self, void*);
 // ui/game_stats_dialog_construct.cpp
 std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
                                                      std::uint32_t mostDerived);
@@ -337,12 +337,12 @@ std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/
     S3RE_CALL(kSrand, msvc6::Crt_srand)(S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(0)));
     self->resources = NewObject(kGraphicsDataBytes, [](std::uint32_t block) {
         return reinterpret_cast<std::uint32_t>(
-            S3RE_CALL(kGraphicsDataConstruct, CGraphicsData_Construct)(reinterpret_cast<void*>(block), nullptr));
+            reinterpret_cast<gfx::CGraphicsData*>(block)->Construct());
     });
     VerifyNotNull(self->resources, texts::kGraphicsDataNotNull, kLineGraphicsData);
     self->unk0f8 = NewObject(kSoundDataBytes, [](std::uint32_t block) {
         return reinterpret_cast<std::uint32_t>(
-            S3RE_CALL(kSoundDataConstruct, CSoundData_Construct)(reinterpret_cast<void*>(block), nullptr));
+            reinterpret_cast<sound::CSoundData*>(block)->Construct());
     });
     VerifyNotNull(self->unk0f8, texts::kSoundDataNotNull, kLineSoundData);
     Call0(S3RE_CALL(kGameDrawThreadOnStart, DirectX_CGameDrawThread_OnStart), thread);

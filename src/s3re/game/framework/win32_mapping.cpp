@@ -93,7 +93,6 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const char* name,
                                                std::uint32_t mostDerived);     // framework/win32_describe.cpp
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* /*edx*/);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CWin32Handle_Destroy(void* self, void*);        // framework/win32_thread_destructors.cpp
 
 // win32_classes.cpp
 void* __fastcall Win32_CWin32Handle_Construct(void* self, void* edx, std::uint32_t handle, std::uint32_t b);
@@ -107,8 +106,6 @@ using framework::WCPtrOrderedVector;
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kCFileNotFoundConstruct = 0x00611db0;
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-constexpr std::uintptr_t kCWin32HandleDestroy = 0x0060beb0;
-constexpr std::uintptr_t kMappingDestroy = 0x0061a460;
 
 constexpr std::uint32_t kInvalidHandle = 0xffffffff;  // INVALID_HANDLE_VALUE
 constexpr std::uint32_t kInvalidSize = 0xffffffff;    // INVALID_FILE_SIZE / INVALID_SET_FILE_POINTER
@@ -378,7 +375,7 @@ std::uint32_t __fastcall Win32_CFileMapping_Destroy(void* self, void* /*edx*/) {
     views->length = 0;
     views->vtable = vtables::kMappingViewVectorBase;
     views->vtable = vtables::kMappingViewVectorRoot;
-    return S3RE_CALL_AS(kCWin32HandleDestroy, Win32_CWin32Handle_Destroy, MemberFn)(self, nullptr);
+    return reinterpret_cast<framework::CWin32Handle*>(self)->Destroy();
 }
 
 S3RE_HOOK(0x0061a440, Win32_CFileMapping_DeletingDestroy, MappingDeletingFn,
@@ -386,7 +383,7 @@ S3RE_HOOK(0x0061a440, Win32_CFileMapping_DeletingDestroy, MappingDeletingFn,
 
 // Purpose: the compiler-generated "delete this mapping" entry of its vtable.
 void* __fastcall Win32_CFileMapping_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
-    S3RE_CALL_AS(kMappingDestroy, Win32_CFileMapping_Destroy, MemberFn)(self, nullptr);
+    reinterpret_cast<framework::CFileMapping*>(self)->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

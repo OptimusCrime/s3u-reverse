@@ -25,6 +25,7 @@
 // comes from a never-written frame byte in the original (ours 0); never
 // read (the empty allocator).
 
+#include "game/net/lobby_client_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -51,8 +52,6 @@ SLink* __fastcall WCIsvSListBase_Next(IsvSList* self, void*, SLink* link,
 SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);  // watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);        // game/net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);          // game/net/lobby_group.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
 std::uint32_t __fastcall CLobbyManager_ChangeState(std::uintptr_t self, void*, std::uint32_t state,
@@ -215,10 +214,10 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
             reinterpret_cast<msvc6::String*>(&chars)->Tidy(1);
 
             alignas(4) std::uint8_t group[kGroupBytes];
-            const std::uint32_t made = S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_Construct)(group, nullptr);
+            const std::uint32_t made = reinterpret_cast<lobby::Group*>(group)->Construct();
             S3RE_CALL(kChangeState, game::ui::CLobbyManager_ChangeState)(shared->lobby_manager, nullptr, kNoState,
                                                                          made, Word(&text));
-            S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(group, nullptr);
+            reinterpret_cast<lobby::Group*>(group)->Destroy();
 
             // 0x461ea2: the string's inlined destructor.
             reinterpret_cast<msvc6::String*>(&text)->Split();

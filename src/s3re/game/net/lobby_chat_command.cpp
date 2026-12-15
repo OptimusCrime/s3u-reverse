@@ -38,6 +38,7 @@
 // match flag), +0x12 (also the "found" flag), +0x13, +0x27 and +0x6b.
 // Unwinding (EH map 0x683a00, 140 states) mirrored with Cleanups.
 
+#include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
@@ -63,7 +64,6 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);  // game/net/lobby_group.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);    // game/net/lobby_group.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);             // game/framework/folded_getters.cpp
 std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
     void* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
@@ -216,7 +216,7 @@ private:
     }
     void Destroy(String* s) {
         c_.Pop();
-        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s);
+        s->Destroy();
     }
     void Free(const Whisper& w, String* s) {
         if (w.plain) {
@@ -263,11 +263,11 @@ void Command::FindLocalGroup() {
         }
     }
     std::uint8_t* const empty = frame_ + kEmptyGroupAt;
-    Call(S3RE_CALL(kGroupDefault, LobbyClient_CGroup_Construct), empty);
+    reinterpret_cast<lobby::Group*>(empty)->Construct();
     c_.Push(kGroupDestroy, empty);
     reinterpret_cast<lobby::Group*>(local)->Assign(Address(empty));
     c_.Pop();
-    Call(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), empty);
+    reinterpret_cast<lobby::Group*>(empty)->Destroy();
 }
 
 // Whether the text's first `length` characters, upper-cased, are `command`.
@@ -301,7 +301,7 @@ void Command::AddLine(std::uint32_t line) {
     c_.Push(kChatDestroy, chat);
     session_->AddChatMessage(made);
     c_.Pop();
-    Call(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), chat);
+    reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
 }
 
 // target = string(source, pos, n) through a temporary.
@@ -390,7 +390,7 @@ void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
     Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), session_->connection, address, made,
          kSendDirect);
     c_.Pop();
-    Call(S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy), message);
+    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     String* const first = At(w.lineFirst);
     String* const second = At(w.lineSecond);
     String* const third = At(w.lineThird);
