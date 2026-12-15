@@ -731,7 +731,7 @@ def generated_stubs(stubs, inventory, callees):
     image = Image()
 
     def d(address):
-        # A data address: our copy of S3.EXE's .data in the direct build (game/global_access.h).
+        # A data address: where our program has it in the direct build (game/global_access.h).
         return f"S3RE_DATA(0x{address:x})"
     for s in sorted(stubs.values(), key=lambda s: s.address):
         row = inventory.get(s.address)

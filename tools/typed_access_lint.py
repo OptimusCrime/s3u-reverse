@@ -37,7 +37,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "src" / "s3re"
 ALLOWED = {"game/layout.h", "game/raw.h"}
-GLOBAL_HEADERS = {"game/globals.h", "game/tables.h", "game/texts.h", "game/vtables.h"}
+# (msvc6/class_data.*: generated, arrays named after their address there.)
+GLOBAL_HEADERS = {"game/globals.h", "game/tables.h", "game/texts.h", "game/vtables.h",
+                  "msvc6/class_data.h", "msvc6/class_data.cpp"}
 
 WORLD_BEGIN, WORLD_END = 0x2D000, 0x153A128
 IMAGE_BEGIN, IMAGE_END = 0x400000, 0x7ED000

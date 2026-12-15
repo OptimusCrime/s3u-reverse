@@ -5,10 +5,10 @@
 //   data  compiler structure              580
 //   data  function                       3733
 //   data  global                           29
-//   data  in text                        1212
+//   data  in text                        1213
 //   data  inside a function (left)        262
 //   data  string                          683
-//   data  unexplained (left)               25
+//   data  unexplained (left)               24
 //   rdata compiler structure             6833
 //   rdata function                       3325
 //   rdata in text                          54

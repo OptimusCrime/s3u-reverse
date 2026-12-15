@@ -44,6 +44,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
+#include "game/tables.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -128,8 +129,8 @@ constexpr std::uint32_t kGetCapsGuaranteed = 1;        // DPGETCAPS_GUARANTEED
 constexpr std::uint32_t kCapsGuaranteedSupported = 0x40;  // DPCAPS_GUARANTEEDSUPPORTED
 
 // dplay.h's service provider GUIDs (S3.EXE's copies).
-const std::uintptr_t kGuidModem = S3RE_DATA(0x0065b518);   // raw-ok: DPSPGUID_MODEM (code constant of 0x46fd38)
-const std::uintptr_t kGuidSerial = S3RE_DATA(0x0065b508);  // raw-ok: DPSPGUID_SERIAL (code constant of 0x46fd66)
+const std::uintptr_t kGuidModem = g_dpspGuidModem.address();   // DPSPGUID_MODEM (code constant of 0x46fd38)
+const std::uintptr_t kGuidSerial = g_dpspGuidSerial.address();  // DPSPGUID_SERIAL (code constant of 0x46fd66)
 
 #pragma pack(push, 1)
 struct DpCaps {  // DPCAPS

@@ -428,9 +428,35 @@ Remove the fixed addresses one kind at a time, each with a lint in
    build. Such calls are `S3RE_CALL_TOOLED(address, wrapper, type)`
    (`game/call.h`) now, and `call_lint.py` refuses the plain form.
 
-What is left of stage 3: the constant tables and texts that are still
-places in the copies, the data file as a format of our own instead of S3.EXE's
-sections, then 64-bit. Phase 2 (a portable layer
+10. **Texts and constant tables of our own (2026-12-15).** The 1,771
+   texts are in our source: `S3RE_TEXT(kName, 0x..., "the text")`
+   (`game/texts.h`; `tools/game_texts.py check` compares each with S3.EXE,
+   part of `inventory.py check`). Three stay out of the source and are read
+   from the game (`S3RE_TEXT_FROM_GAME`: the patch server's address and
+   logon). The 206 constant tables are `S3RE_CONSTANT(g_x, 0x..., type)`:
+   storage of our own, **filled from the user's game at startup** (user
+   decision: the game's numbers stay out of the repo), in
+   `host/game_constants.cpp` (generated). Each has a margin with the
+   original's neighbouring bytes, because the original reads some tables
+   outside their bounds (`g_chartGoods` from index 1, libpng's gamma shift
+   9 of 8, the serial check). Overlapping tables don't compile unless one
+   is declared a part of the other.
+11. **No copy of S3.EXE's sections (2026-12-15).** The RTTI, virtual-base
+   tables and throw infos are generated like the vtables
+   (`tools/class_data.py` -> `msvc6/class_data.cpp`, 2,934 structures).
+   Strings that only tables point to (map lists, error names, day names)
+   get storage when the host relocates the tables' pointers
+   (`host/data_relocation.cpp`). `g_ourData` and `g_ourRdata` are gone: an
+   address nothing of ours covers now faults in the reserved range.
+12. **A data file of our own (2026-12-15).** s3re.exe writes and reads
+   `s3re_data.dat` (same folder and layout as `s3re_image.dat`, which
+   s3re_host.exe keeps using): the PE headers and only the ranges our
+   variables, tables and strings are filled from (`UsedRanges`,
+   `host/our_data.h`). A stamp over those ranges makes a file from another
+   version of our program be made again. After startup only the headers
+   stay in memory (the game uses them as its module handle).
+
+What is left of stage 3: 64-bit. Phase 2 (a portable layer
 instead of DirectX, macOS) starts from there.
 
 ### Stage 4: idiomatic C++ (user decision, 2026-12-14)

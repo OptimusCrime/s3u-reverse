@@ -338,6 +338,12 @@ void WriteImageDataIfAsked() {
     }
     std::vector<std::uint8_t> ranges;
     AppendRange(ranges, kPreferredBase, nt->OptionalHeader.SizeOfHeaders);
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    header.contents = ContentsStamp();
+    for (const OriginalRange& range : UsedRanges()) {
+        AppendRange(ranges, range.address, range.bytes);
+    }
+#endif
     const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(nt);
     for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++section) {
         const std::uintptr_t start = kPreferredBase + section->VirtualAddress;
@@ -348,11 +354,15 @@ void WriteImageDataIfAsked() {
                                                             section->Misc.VirtualSize, 0, 0);
             continue;
         }
+#if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
         AppendRange(ranges, start, section->Misc.VirtualSize);
+#endif
     }
+#if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
     for (const KeptRange& k : KeptCodeRanges()) {
         AppendRange(ranges, k.address, k.bytes);
     }
+#endif
     for (std::size_t at = 0; at < ranges.size();) {
         ImageDataRange range;
         std::memcpy(&range, ranges.data() + at, sizeof(range));
@@ -399,29 +409,20 @@ std::uintptr_t CodeTarget(std::uintptr_t address) {
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 namespace {
 
-// The direct build after its jump table is known: the pointers in our copies
-// of S3.EXE's data, and the host's image block closed but for the headers,
-// which the game reads as its module's.
+// The direct build after its jump table is known: the pointers in our data,
+// the data file if it is to be made, and the host's image block given back
+// but for the headers, which the game reads as its module's.
 void StartWithoutImage() {
-    WriteImageDataIfAsked();
     AddVectoredExceptionHandler(1, OnBreakpoint);
     PatchImports();
     RelocateOurData();
-    // The mouse object formats' GUID pointers (the other words are sizes
-    // and flags).
-    std::uint32_t words[game::kCodeDataBytes / 4];
-    std::memcpy(words, game::g_ourCodeData, sizeof(words));
-    for (std::uint32_t& word : words) {
-        word = static_cast<std::uint32_t>(game::VariableAddress(word));
-    }
-    std::memcpy(game::g_ourCodeData, words, sizeof(words));
-    DWORD old = 0;
+    WriteImageDataIfAsked();
     const bool closed = ImageBase() != kPreferredBase &&
-                        VirtualProtect(reinterpret_cast<void*>(ImageBase() + (kCodeStart - kPreferredBase)),
-                                       kImageBytes - (kCodeStart - kPreferredBase), PAGE_NOACCESS, &old) != 0;
+                        VirtualFree(reinterpret_cast<void*>(ImageBase() + (kCodeStart - kPreferredBase)),
+                                    kImageBytes - (kCodeStart - kPreferredBase), MEM_DECOMMIT) != 0;
     S3RE_LOG("host: direct build: %u functions, none at S3.EXE's addresses; its image block at 0x%08x %s",
              static_cast<unsigned>(g_functions.size()), static_cast<unsigned>(ImageBase()),
-             closed ? "closed (headers kept)" : "NOT closed");
+             closed ? "freed (headers kept)" : "NOT freed");
 }
 
 }  // namespace

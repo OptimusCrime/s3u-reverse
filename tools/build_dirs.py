@@ -18,7 +18,7 @@ def original_bin_dir(build):
     has no hooks and can't run inside S3.EXE, so it is the normal build of
     the same configuration there."""
     preset, _, config = build.rpartition("/")
-    return os.path.join(ROOT, "build", "x86" if preset == "x86-direct" else preset or "x86", "bin", config)
+    return os.path.join(ROOT, "build", "x86" if preset.startswith("x86-direct") else preset or "x86", "bin", config)
 
 
 def launchers(build):

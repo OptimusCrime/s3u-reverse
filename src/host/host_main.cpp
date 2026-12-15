@@ -45,6 +45,7 @@
 #include "host/cd_audio.h"
 #include "launcher/game_build.h"
 #include "s3re/host/image_data.h"
+#include "s3re/host/our_data.h"
 #include "s3re/host/reserve_range.h"
 
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
@@ -58,6 +59,14 @@ namespace {
 
 constexpr std::uintptr_t kImageBase = 0x00400000;
 constexpr std::uintptr_t kImageEnd = 0x007ed000;  // SizeOfImage 0x3ed000
+
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+constexpr const wchar_t* kDataFileName = s3re::host::kGameDataFileName;
+std::uint32_t ExpectedContents() { return s3re::host::ContentsStamp(); }
+#else
+constexpr const wchar_t* kDataFileName = s3re::host::kImageDataFileName;
+std::uint32_t ExpectedContents() { return 0; }
+#endif
 
 #if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
 // The reserved range (see 1. above). Uninitialized, so it costs nothing in
@@ -182,7 +191,7 @@ std::wstring ImageDataPath(const std::wstring& selfDir) {
     if (!configured.empty()) {
         return configured;
     }
-    const std::wstring besideHost = selfDir + L"\\" + s3re::host::kImageDataFileName;
+    const std::wstring besideHost = selfDir + L"\\" + kDataFileName;
     if (GetFileAttributesW(besideHost.c_str()) != INVALID_FILE_ATTRIBUTES) {
         return besideHost;
     }
@@ -192,7 +201,7 @@ std::wstring ImageDataPath(const std::wstring& selfDir) {
     }
     const std::wstring folder = localAppData + L"\\s3re";
     CreateDirectoryW(folder.c_str(), nullptr);  // fails harmlessly when it exists
-    return folder + L"\\" + s3re::host::kImageDataFileName;
+    return folder + L"\\" + kDataFileName;
 }
 
 // Started by hand (no S3RE_HOST_IMAGE from s3re_launcher --host): the game
@@ -250,7 +259,8 @@ bool LoadImageData(const std::wstring& path, const std::string& expectedSha256) 
     ImageDataHeader header;
     std::memcpy(&header, file.data(), sizeof(header));
     if (std::memcmp(header.magic, s3re::host::kImageDataMagic, sizeof(header.magic)) != 0 ||
-        header.version != s3re::host::kImageDataVersion || expectedSha256.size() != sizeof(header.sha256) ||
+        header.version != s3re::host::kImageDataVersion || header.contents != ExpectedContents() ||
+        expectedSha256.size() != sizeof(header.sha256) ||
         std::memcmp(header.sha256, expectedSha256.data(), sizeof(header.sha256)) != 0) {
         Log("s3re_host: %ls is not image data of the expected S3.EXE; made again", path.c_str());
         return false;

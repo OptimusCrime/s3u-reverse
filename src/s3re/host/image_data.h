@@ -12,6 +12,11 @@
 // The file is made on the user's machine from their copy and is never
 // committed (ground rules).
 //
+// The direct build (s3re.exe) has a file of its own with the same layout,
+// kGameDataFileName: instead of whole sections only what our program keeps
+// of S3.EXE (variables that don't start at zero, constant tables, strings
+// only tables point to; host/our_data.h, UsedRanges), and the headers.
+//
 // Layout: ImageDataHeader, then `ranges` times { ImageDataRange, bytes }.
 
 #include <cstdint>
@@ -19,8 +24,11 @@
 namespace s3re::host {
 
 inline constexpr char kImageDataMagic[16] = "s3re image data";
-inline constexpr std::uint32_t kImageDataVersion = 1;
+inline constexpr std::uint32_t kImageDataVersion = 2;
 inline constexpr const wchar_t* kImageDataFileName = L"s3re_image.dat";
+// The direct build's file; its version changes with what it holds (a file
+// of another version is made again from S3.EXE).
+inline constexpr const wchar_t* kGameDataFileName = L"s3re_data.dat";
 
 #pragma pack(push, 1)
 struct ImageDataHeader {
@@ -31,6 +39,7 @@ struct ImageDataHeader {
     std::uint32_t codeSize;      // its VirtualSize (ChecksumModuleCode's block size)
     std::uint64_t codeChecksum;  // ChecksumBlock(code, codeSize, 0, 0)
     std::uint32_t ranges;
+    std::uint32_t contents;  // the direct build: ContentsStamp (host/our_data.h), otherwise 0
 };
 
 struct ImageDataRange {

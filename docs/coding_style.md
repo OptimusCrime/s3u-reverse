@@ -258,8 +258,10 @@ Moved here from `CLAUDE.md` on 2026-11-24 (a summary stays there).
   is declared once, typed, in `game/globals.h` (variables, e.g.
   `S3RE_GLOBAL(g_gameTick, 0x7dfd48, std::uint32_t);` for a variable, then
   `python tools/game_variables.py gen`; a Windows function S3.EXE imports:
-  `S3RE_IMPORT(g_importSleep, 0x6550dc, SleepImport);`; constants and `T[]`:
-  `inline constexpr GameGlobal<const std::uint32_t> kX{0x...};`; give a
+  `S3RE_IMPORT(g_importSleep, 0x6550dc, SleepImport);`; a constant
+  table, also `T[]`: `S3RE_CONSTANT(g_x, 0x..., const std::uint32_t[4]);`,
+  then the same gen; a text: `S3RE_TEXT(kX, 0x..., "...");`, then
+  `python tools/game_texts.py gen`); give a
   variable the size of the whole object, the direct build has no slack),
   `game/tables.h` (constant tables), `game/texts.h` (strings, `GameText`,
   passed to `GameDebugLog`) or `game/vtables.h` (vtables, vbtables, throw

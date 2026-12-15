@@ -8,6 +8,7 @@
 #include "game/layout.h"
 #include "game/settlers/settler_groups.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/tables.h"
 #include "host/our_data.h"
 
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
@@ -24,6 +25,8 @@ constinit const GameVariable<CrtInitFn[5]> g_crtCInitializers{0x695974};  // raw
 constinit const GameVariable<CrtInitFn[2]> g_crtPreTerminators{0x69598c};  // raw-ok
 constinit const GameVariable<CrtInitFn[2]> g_crtTerminators{0x695998};  // raw-ok
 constinit const GameVariable<std::int32_t> g_versionNumber{0x6970f0};  // raw-ok
+constinit const GameVariable<std::uint32_t> g_damageDivisor{0x730eec};  // raw-ok
+constinit const GameVariable<std::uint32_t> g_objectAgeStart{0x730efc};  // raw-ok
 constinit const GameVariable<std::int32_t> g_displayMode{0x730f08};  // raw-ok
 constinit const GameVariable<std::int32_t> g_displayWidth{0x730f0c};  // raw-ok
 constinit const GameVariable<std::int32_t> g_displayHeight{0x730f10};  // raw-ok
@@ -49,12 +52,14 @@ constinit const GameVariable<std::int32_t> g_minimapShowBuildings{0x730f5c};  //
 constinit const GameVariable<std::int32_t> g_minimapShowSettlers{0x730f60};  // raw-ok
 constinit const GameVariable<std::int32_t> g_gameOutcome{0x730f64};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiMarkBuildingTypesPending{0x7312ac};  // raw-ok
+constinit const GameVariable<ai::AiPlayerSetup[4]> g_aiPlayerSetups{0x731488};  // raw-ok
 constinit const GameVariable<std::int32_t> g_protectCdCookie{0x735b1c};  // raw-ok
 constinit const GameVariable<std::uint8_t[0x68000]> g_protectCdImage{0x735b58};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_protectCdImageSize{0x79db58};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_protectCdExportOffset{0x79db68};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_soundDuplicateCounter{0x7a0c00};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_cpuidUsable{0x7a12ac};  // raw-ok
+constinit const GameVariable<const char*> g_cpuName{0x7a12b0};  // raw-ok
 constinit const GameVariable<std::int32_t> g_skipListRandomBitsLeft{0x7a4030};  // raw-ok
 constinit const GameVariable<std::uint32_t[4]> g_crtNlgDestination{0x7a5760};  // raw-ok
 constinit const GameVariable<CrtInitFn> g_crtFpInit{0x7a5778};  // raw-ok
@@ -74,6 +79,10 @@ constinit const GameVariable<CrtFloatAssignFn> g_crtFloatAssign{0x7a5d2c};  // r
 constinit const GameVariable<CrtTextFixFn> g_crtForceDecimalPoint{0x7a5d30};  // raw-ok
 constinit const GameVariable<CrtPositiveFn> g_crtPositive{0x7a5d34};  // raw-ok
 constinit const GameVariable<CrtFloatConvertFn> g_crtLongDoubleConvert{0x7a5d38};  // raw-ok
+constinit const GameVariable<const char*> g_crtNullString{0x7a5e00};  // raw-ok
+constinit const GameVariable<const std::uint16_t*> g_crtWideNullString{0x7a5e04};  // raw-ok
+constinit const GameVariable<const std::uint16_t*> g_pctype{0x7a5f80};  // raw-ok
+constinit const GameVariable<const std::uint16_t*> g_crtPwctype{0x7a5f84};  // raw-ok
 constinit const GameVariable<std::int32_t> g_crtTimezone{0x7a618c};  // raw-ok
 constinit const GameVariable<std::int32_t> g_crtDaylight{0x7a6190};  // raw-ok
 constinit const GameVariable<std::int32_t> g_crtDstBias{0x7a6194};  // raw-ok
@@ -345,6 +354,8 @@ static_assert(0x695974 + sizeof(decltype(g_crtCInitializers.get())) <= 0x69598c,
 static_assert(0x69598c + sizeof(decltype(g_crtPreTerminators.get())) <= 0x695998, "g_crtPreTerminators overlaps g_crtTerminators");  // raw-ok
 static_assert(0x695998 + sizeof(decltype(g_crtTerminators.get())) <= 0x6970f0, "g_crtTerminators overlaps g_versionNumber");  // raw-ok
 static_assert(0x6970f0 + sizeof(decltype(g_versionNumber.get())) <= 0x6970f8, "g_versionNumber overlaps g_applicationGuid");  // raw-ok
+static_assert(0x730eec + sizeof(decltype(g_damageDivisor.get())) <= 0x730ef0, "g_damageDivisor overlaps g_goodType0B");  // raw-ok
+static_assert(0x730efc + sizeof(decltype(g_objectAgeStart.get())) <= 0x730f00, "g_objectAgeStart overlaps g_residenceUnit");  // raw-ok
 static_assert(0x730f08 + sizeof(decltype(g_displayMode.get())) <= 0x730f0c, "g_displayMode overlaps g_displayWidth");  // raw-ok
 static_assert(0x730f0c + sizeof(decltype(g_displayWidth.get())) <= 0x730f10, "g_displayWidth overlaps g_displayHeight");  // raw-ok
 static_assert(0x730f10 + sizeof(decltype(g_displayHeight.get())) <= 0x730f14, "g_displayHeight overlaps g_displayBitsPerPixel");  // raw-ok
@@ -370,12 +381,14 @@ static_assert(0x730f5c + sizeof(decltype(g_minimapShowBuildings.get())) <= 0x730
 static_assert(0x730f60 + sizeof(decltype(g_minimapShowSettlers.get())) <= 0x730f64, "g_minimapShowSettlers overlaps g_gameOutcome");  // raw-ok
 static_assert(0x730f64 + sizeof(decltype(g_gameOutcome.get())) <= 0x7312ac, "g_gameOutcome overlaps g_aiMarkBuildingTypesPending");  // raw-ok
 static_assert(0x7312ac + sizeof(decltype(g_aiMarkBuildingTypesPending.get())) <= 0x7312b0, "g_aiMarkBuildingTypesPending overlaps g_aiAgentKinds");  // raw-ok
+static_assert(0x731488 + sizeof(decltype(g_aiPlayerSetups.get())) <= 0x731a88, "g_aiPlayerSetups overlaps g_aiSameTypeDistance");  // raw-ok
 static_assert(0x735b1c + sizeof(decltype(g_protectCdCookie.get())) <= 0x735b58, "g_protectCdCookie overlaps g_protectCdImage");  // raw-ok
 static_assert(0x735b58 + sizeof(decltype(g_protectCdImage.get())) <= 0x79db58, "g_protectCdImage overlaps g_protectCdImageSize");  // raw-ok
 static_assert(0x79db58 + sizeof(decltype(g_protectCdImageSize.get())) <= 0x79db68, "g_protectCdImageSize overlaps g_protectCdExportOffset");  // raw-ok
 static_assert(0x79db68 + sizeof(decltype(g_protectCdExportOffset.get())) <= 0x79e6f0, "g_protectCdExportOffset overlaps g_directXTimeouts");  // raw-ok
 static_assert(0x7a0c00 + sizeof(decltype(g_soundDuplicateCounter.get())) <= 0x7a12ac, "g_soundDuplicateCounter overlaps g_cpuidUsable");  // raw-ok
 static_assert(0x7a12ac + sizeof(decltype(g_cpuidUsable.get())) <= 0x7a12b0, "g_cpuidUsable overlaps g_cpuName");  // raw-ok
+static_assert(0x7a12b0 + sizeof(decltype(g_cpuName.get())) <= 0x7a2b58, "g_cpuName overlaps g_ditherMasks");  // raw-ok
 static_assert(0x7a4030 + sizeof(decltype(g_skipListRandomBitsLeft.get())) <= 0x7a42b4, "g_skipListRandomBitsLeft overlaps g_win32Timeouts");  // raw-ok
 static_assert(0x7a5760 + sizeof(decltype(g_crtNlgDestination.get())) <= 0x7a5778, "g_crtNlgDestination overlaps g_crtFpInit");  // raw-ok
 static_assert(0x7a5778 + sizeof(decltype(g_crtFpInit.get())) <= 0x7a5808, "g_crtFpInit overlaps g_mbCurMax");  // raw-ok
@@ -395,6 +408,10 @@ static_assert(0x7a5d2c + sizeof(decltype(g_crtFloatAssign.get())) <= 0x7a5d30, "
 static_assert(0x7a5d30 + sizeof(decltype(g_crtForceDecimalPoint.get())) <= 0x7a5d34, "g_crtForceDecimalPoint overlaps g_crtPositive");  // raw-ok
 static_assert(0x7a5d34 + sizeof(decltype(g_crtPositive.get())) <= 0x7a5d38, "g_crtPositive overlaps g_crtLongDoubleConvert");  // raw-ok
 static_assert(0x7a5d38 + sizeof(decltype(g_crtLongDoubleConvert.get())) <= 0x7a5e00, "g_crtLongDoubleConvert overlaps g_crtNullString");  // raw-ok
+static_assert(0x7a5e00 + sizeof(decltype(g_crtNullString.get())) <= 0x7a5e04, "g_crtNullString overlaps g_crtWideNullString");  // raw-ok
+static_assert(0x7a5e04 + sizeof(decltype(g_crtWideNullString.get())) <= 0x7a5e08, "g_crtWideNullString overlaps g_crtOsErrors");  // raw-ok
+static_assert(0x7a5f80 + sizeof(decltype(g_pctype.get())) <= 0x7a5f84, "g_pctype overlaps g_crtPwctype");  // raw-ok
+static_assert(0x7a5f84 + sizeof(decltype(g_crtPwctype.get())) <= 0x7a5f88, "g_crtPwctype overlaps g_crtCtypeC");  // raw-ok
 static_assert(0x7a618c + sizeof(decltype(g_crtTimezone.get())) <= 0x7a6190, "g_crtTimezone overlaps g_crtDaylight");  // raw-ok
 static_assert(0x7a6190 + sizeof(decltype(g_crtDaylight.get())) <= 0x7a6194, "g_crtDaylight overlaps g_crtDstBias");  // raw-ok
 static_assert(0x7a6194 + sizeof(decltype(g_crtDstBias.get())) <= 0x7a6218, "g_crtDstBias overlaps g_crtTzName");  // raw-ok
@@ -658,6 +675,8 @@ static_assert(0x7a7c10 >= 0x7a7af0 && 0x7a7c10 + sizeof(std::int32_t) <= 0x7a7af
 static_assert(0x7a7c14 >= 0x7a7af0 && 0x7a7c14 + sizeof(std::int32_t) <= 0x7a7af0 + sizeof(decltype(g_config.get())), "g_cdUnk14 is not inside g_config");  // raw-ok
 static_assert(0x7a7c1c >= 0x7a7af0 && 0x7a7c1c + sizeof(std::int32_t) <= 0x7a7af0 + sizeof(decltype(g_config.get())), "g_cdUnk1c is not inside g_config");  // raw-ok
 static_assert(0x7a7c20 >= 0x7a7af0 && 0x7a7c20 + sizeof(std::int32_t) <= 0x7a7af0 + sizeof(decltype(g_config.get())), "g_cdUnk20 is not inside g_config");  // raw-ok
+static_assert(0x65a8c8 >= 0x65a8c8 && 0x65a8c8 + sizeof(const std::uint8_t[5]) <= 0x65a8c8 + sizeof(decltype(g_aiWantedStonecutters.get())), "g_aiWantedGoldMines is not inside g_aiWantedStonecutters");  // raw-ok
+static_assert(0x65a8d2 >= 0x65a8c8 && 0x65a8d2 + sizeof(const std::uint8_t[5]) <= 0x65a8c8 + sizeof(decltype(g_aiWantedStonecutters.get())), "g_aiWantedWeaponsmiths is not inside g_aiWantedStonecutters");  // raw-ok
 
 const GameVariableRow* GameVariables(std::size_t* count) {
     static const GameVariableRow rows[] = {
@@ -671,6 +690,8 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         RowOf("g_crtPreTerminators", g_crtPreTerminators),
         RowOf("g_crtTerminators", g_crtTerminators),
         RowOf("g_versionNumber", g_versionNumber),
+        RowOf("g_damageDivisor", g_damageDivisor),
+        RowOf("g_objectAgeStart", g_objectAgeStart),
         RowOf("g_displayMode", g_displayMode),
         RowOf("g_displayWidth", g_displayWidth),
         RowOf("g_displayHeight", g_displayHeight),
@@ -696,12 +717,14 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         RowOf("g_minimapShowSettlers", g_minimapShowSettlers),
         RowOf("g_gameOutcome", g_gameOutcome),
         RowOf("g_aiMarkBuildingTypesPending", g_aiMarkBuildingTypesPending),
+        RowOf("g_aiPlayerSetups", g_aiPlayerSetups),
         RowOf("g_protectCdCookie", g_protectCdCookie),
         RowOf("g_protectCdImage", g_protectCdImage),
         RowOf("g_protectCdImageSize", g_protectCdImageSize),
         RowOf("g_protectCdExportOffset", g_protectCdExportOffset),
         RowOf("g_soundDuplicateCounter", g_soundDuplicateCounter),
         RowOf("g_cpuidUsable", g_cpuidUsable),
+        RowOf("g_cpuName", g_cpuName),
         RowOf("g_skipListRandomBitsLeft", g_skipListRandomBitsLeft),
         RowOf("g_crtNlgDestination", g_crtNlgDestination),
         RowOf("g_crtFpInit", g_crtFpInit),
@@ -721,6 +744,10 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         RowOf("g_crtForceDecimalPoint", g_crtForceDecimalPoint),
         RowOf("g_crtPositive", g_crtPositive),
         RowOf("g_crtLongDoubleConvert", g_crtLongDoubleConvert),
+        RowOf("g_crtNullString", g_crtNullString),
+        RowOf("g_crtWideNullString", g_crtWideNullString),
+        RowOf("g_pctype", g_pctype),
+        RowOf("g_crtPwctype", g_crtPwctype),
         RowOf("g_crtTimezone", g_crtTimezone),
         RowOf("g_crtDaylight", g_crtDaylight),
         RowOf("g_crtDstBias", g_crtDstBias),

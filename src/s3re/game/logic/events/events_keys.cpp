@@ -190,7 +190,7 @@ void ChatEnter(Run& run) {
         WString* widened = S3RE_CALL_AS(kNarrowToWide, game::NarrowToWideString, WidenFn)(&wide, lobbyName);
         WString prompt{};
         using ConcatFn = WString*(__cdecl*)(WString*, WString*, const void*);
-        WString* joined = S3RE_CALL_AS(kConcatWcs, msvc6::WString_ConcatWcs, ConcatFn)(&prompt, widened, &texts::kChatPromptSuffix.get());
+        WString* joined = S3RE_CALL_AS(kConcatWcs, msvc6::WString_ConcatWcs, ConcatFn)(&prompt, widened, texts::kChatPromptSuffix.c_str());
         CallOn<kWStringAssignSubstr>(chat, U(joined), 0, g_wstringNpos.get());
         CallOn<kWStringTidy>(&prompt, 1);
         CallOn<kWStringTidy>(&wide, 1);

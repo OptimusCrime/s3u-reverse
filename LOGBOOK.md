@@ -16,11 +16,10 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 **Stage 3: the direct build uses no S3.EXE address any more
 (2026-12-15).** 0x400000..0x7ed000 is inaccessible while the game runs;
 replay, savegame, random map and menus are identical to the original
-(`docs/standalone_plan.md`, stage 3 step 6). **Next:** the rest of stage
-3: the constant tables and texts that are still places in the copies of
-S3.EXE's sections (the variables are all real ones since step 8), the
-data file as a format of our own,
-lobby and fault checks on the direct build; then Stage 4 (idiomatic C++). Whole-game coverage is 92.45%
+(`docs/standalone_plan.md`, stage 3 steps 6 to 12). Variables, tables, texts, class data and imports
+are all our own; only the numbers of the tables come from the user's
+game, through `s3re_data.dat`. **Next:** Stage 4 (idiomatic C++), then
+64-bit. Whole-game coverage is 92.45%
 (round done 2026-12-14; what is left is mostly dead in practice).
 
 **Session 72 (2026-12-11): whole-game coverage 74.5% -> 91.3%** of the
@@ -194,6 +193,9 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - **Windows functions (step 9):** the 157 import slots are variables filled
   with s3re.exe's own imports (`S3RE_IMPORT`); S3.EXE's import table is
   not resolved any more. `check_lobby.py --host`.
+- **Texts, tables, class data, data file (steps 10 to 12):** both copies of
+  S3.EXE's data sections are gone (`S3RE_TEXT`, `S3RE_CONSTANT`,
+  `tools/game_texts.py`, `tools/class_data.py`, `s3re_data.dat`).
 - **First lobby runs of s3re.exe:** 13 calls skipped our tooling's wrappers
   (no `--lobby-server`: the game tried its default lobby server); fixed
   with `S3RE_CALL_TOOLED`, checked by `call_lint.py`. Lobby features, patch

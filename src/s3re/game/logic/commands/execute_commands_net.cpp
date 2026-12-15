@@ -314,7 +314,7 @@ std::uint32_t BigEndian32(Run& run, std::size_t at) {
 
 void ReportDesync(Run& run, std::uint32_t kind) {
     struct Part {
-        const GameText* wide;
+        const GameWideText* wide;
         const GameText* log;
     };
     static const Part kParts[kSyncKinds] = {

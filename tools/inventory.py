@@ -275,6 +275,11 @@ def check() -> int:
     if not code_addresses.up_to_date():
         errors.append("src/s3re/game/code_addresses.h is out of date: python tools/code_addresses.py gen")
 
+    import class_data  # msvc6/class_data.cpp from game/vtables.h
+    if not class_data.up_to_date():
+        errors.append("src/s3re/msvc6/class_data.cpp is out of date: python tools/class_data.py gen")
+    import game_texts  # game/texts.h against S3.EXE
+    errors.extend(game_texts.findings())
     import game_variables  # the direct build's variables (S3RE_GLOBAL, game/global_access.h)
     if not game_variables.up_to_date():
         errors.append("src/s3re/host/game_variables.cpp is out of date: python tools/game_variables.py gen")

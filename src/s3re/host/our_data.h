@@ -2,8 +2,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
-// Our copies of S3.EXE's .data and .rdata (host/our_data.cpp, game/global_access.h).
+// The direct build's data (host/our_data.cpp, game/global_access.h).
 
 namespace s3re::host {
 
@@ -12,11 +13,27 @@ namespace s3re::host {
 // build a block at any address, which the host passes in S3RE_HOST_BLOCK.
 std::uintptr_t ImageBase();
 
-// Direct build: copies S3.EXE's .data, .rdata and the data in its code
-// section from the image block (imports resolved by the host) into
-// g_ourData, g_ourRdata and g_ourCodeData and returns true. Otherwise does
-// nothing.
+// Direct build: fills our variables, constants and the texts that are not
+// in our source (game/global_access.h) from the image block, and the
+// Windows functions (FillGameImports). Returns whether it did: the injected
+// build does nothing.
 bool CopyOurData();
+
+struct OriginalRange {
+    std::uintptr_t address;  // in S3.EXE
+    std::size_t bytes;
+};
+
+// Direct build: the parts of S3.EXE's data that our variables, constants
+// and strings are filled from, by address and without overlaps: what the
+// data file holds (host/image_data.h). Complete once RelocateOurData has
+// found the strings.
+std::vector<OriginalRange> UsedRanges();
+
+// Direct build: changes when a variable, a constant or a text of the game
+// is added, moved or resized: a data file with another stamp may lack
+// something.
+std::uint32_t ContentsStamp();
 
 // Direct build: host/game_imports.cpp, generated.
 void FillGameImports();
@@ -32,6 +49,18 @@ void CheckVariables();
 namespace s3re::game {
 struct GameVariableRow;
 const GameVariableRow* GameVariables(std::size_t* count);
+// Direct build: all texts, sorted by original address (host/game_texts.cpp,
+// generated).
+// Direct build: all constants, sorted by original address
+// (host/game_constants.cpp, generated).
+struct GameConstantRow;
+const GameConstantRow* GameConstants(std::size_t* count);
+struct GameTextRow;
+const GameTextRow* GameTexts(std::size_t* count);
+// Direct build: gives a string of S3.EXE that only a table of ours points
+// to storage of its own, and returns that.
+std::uintptr_t AddTableString(std::uintptr_t address, const char* text);
+std::vector<host::OriginalRange> TableStrings();
 }  // namespace s3re::game
 
 namespace s3re::host {

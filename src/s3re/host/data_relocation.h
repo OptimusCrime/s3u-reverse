@@ -1,6 +1,6 @@
 #pragma once
 
-// The pointers stored in our copies of S3.EXE's data (standalone stage 3,
+// The pointers stored in our variables and constant tables (standalone stage 3,
 // step 5; host/data_relocation.cpp, tools/data_pointers.py).
 
 #include <cstddef>
@@ -12,10 +12,9 @@ namespace s3re::host {
 // (generated: host/data_pointers.cpp).
 const std::uint32_t* DataPointers(std::size_t* count);
 
-// Direct build, after InstallJumps: rewrites those words in our copies
-// (g_ourData, g_ourRdata): a data address to our copy of it, a code address
-// to the function the host's jump there goes to; our vtable copies' RTTI
-// locators too. Otherwise does nothing.
+// Direct build, after InstallJumps: rewrites those words in our variables
+// and constant tables: a data address to what we have for it, a code address
+// to our function. Otherwise does nothing.
 void RelocateOurData();
 
 }  // namespace s3re::host

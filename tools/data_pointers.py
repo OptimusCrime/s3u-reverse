@@ -145,7 +145,7 @@ def pointer_free_ranges(image, functions):
             if not is_pointer_table(image, functions, address, size):
                 ranges.append((address, address + size))
     with open(os.path.join(ROOT, "src", "s3re", "game", "texts.h"), encoding="utf-8") as f:
-        for m in re.finditer(r"GameText (k\w+)\{(0x[0-9a-fA-F]+)\}", f.read()):
+        for m in re.finditer(r"^S3RE_(?:WIDE_)?TEXT(?:_FROM_GAME)?\((k\w+),\s*(0x[0-9a-fA-F]+),", f.read(), re.M):
             address = int(m.group(2), 16)
             if not in_data(address):
                 continue

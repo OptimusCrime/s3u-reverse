@@ -13,7 +13,9 @@ set(S3RE_SOURCES
     # host's C runtime functions
     host/host_mode.cpp
     host/our_data.cpp
+    host/game_constants.cpp
     host/game_imports.cpp
+    host/game_texts.cpp
     host/game_variables.cpp
     host/data_relocation.cpp
     host/data_pointers.cpp
@@ -47,6 +49,7 @@ set(S3RE_SOURCES
     msvc6/import_thunks.cpp
     msvc6/thunks.cpp
     msvc6/thunks_adjustor.cpp
+    msvc6/class_data.cpp
     msvc6/vtable_tables.cpp
     msvc6/vtable_tables_tests.cpp
     msvc6/thunks_vtordisp.cpp

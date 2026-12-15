@@ -309,9 +309,9 @@ S3RE_GLOBAL(g_gameOutcome, 0x730f64, std::int32_t);
 // Was g_strengthDivisor.
 S3RE_GLOBAL(g_activePlayerCount, 0x7acfa4, std::uint32_t);
 // First landscape object that ages (0xd8 in the image), see UpdateEnvironment.
-inline constexpr GameGlobal<std::uint32_t> g_objectAgeStart{0x730efc};
+S3RE_GLOBAL(g_objectAgeStart, 0x730efc, std::uint32_t);
 // Divisor of soldier damage (256 in the image), UpdateSoldier.
-inline constexpr GameGlobal<std::uint32_t> g_damageDivisor{0x730eec};
+S3RE_GLOBAL(g_damageDivisor, 0x730eec, std::uint32_t);
 // The building whose menu the UI shows (ExecuteCommands refreshes the
 // building menu, 4, when a command changes it; DestroyBuilding clears it);
 // also read by UpdateSettlers (job 0x50) and 0x4a99e8, 0x520415. Was
@@ -319,7 +319,7 @@ inline constexpr GameGlobal<std::uint32_t> g_damageDivisor{0x730eec};
 S3RE_GLOBAL(g_selectedBuilding, 0x7dfd6c, std::int32_t);
 // A byte in .data read by UpdateSettlers (carrier job 0x4f) and 0x42f7a1;
 // meaning still to be named.
-inline constexpr GameGlobal<const std::uint8_t> g_byte730ef8{0x730ef8};
+S3RE_CONSTANT(g_byte730ef8, 0x730ef8, const std::uint8_t);
 // The player info table (names, ranks and the statistics shown after a game;
 // the savegame's chunk 1). Was also declared as g_playerTallies 0x7acfd4 (+0x2c
 // into it, now PlayerStatistics::meals on).
@@ -397,7 +397,7 @@ S3RE_GLOBAL(g_savedGameName, 0x7a8f38, msvc6::String);
 S3RE_GLOBAL(g_versionNumber, 0x6970f0, std::int32_t);
 // The game's DirectPlay application GUID (the sessions' guidApplication;
 // CNetSession::OpenGame 0x46ff80).
-inline constexpr GameGlobal<const std::uint32_t[4]> g_applicationGuid{0x6970f8};
+S3RE_CONSTANT(g_applicationGuid, 0x6970f8, const std::uint32_t[4]);
 // Two build values (CConsoleThread::OnStart from 0x60eff0), saved in chunk 0.
 S3RE_GLOBAL(g_buildInfo, 0x7a8000, std::uint32_t[2]);
 
@@ -489,7 +489,7 @@ S3RE_GLOBAL(g_aiPlayerNumber, 0x7e2eb8, std::uint8_t);
 S3RE_GLOBAL(g_aiPlayerSetup, 0x7e2eb4, ai::AiPlayerSetup*);
 S3RE_GLOBAL(g_aiPlayerData, 0x7e2eb0, ai::AiPlayerData*);
 // The settings table g_aiPlayerSetup points into (0x180-byte entries).
-inline constexpr GameGlobal<ai::AiPlayerSetup[]> g_aiPlayerSetups{0x731488};
+S3RE_GLOBAL(g_aiPlayerSetups, 0x731488, ai::AiPlayerSetup[4]);
 // The map size as the AI sees it (copied from the world by 0x551b80).
 S3RE_GLOBAL(g_aiMapSizeY, 0x7e3412, std::uint16_t);
 S3RE_GLOBAL(g_aiMapSizeX, 0x7e3414, std::uint16_t);
@@ -540,7 +540,7 @@ S3RE_GLOBAL(g_aiResidenceSlopes, 0x7e1380, float[4]);
 // Per building type, the tool its worker needs and the worker's settler type
 // (a constant table in .rdata; AiToolAndWorker; AI::OrderMissingTools
 // 0x59bf70, CheckWorkerOrTool 0x57abc0; the type is not range-checked).
-inline constexpr GameGlobal<const ai::AiToolAndWorker[57]> g_aiBuildingToolAndWorker{0x732804};
+S3RE_CONSTANT(g_aiBuildingToolAndWorker, 0x732804, const ai::AiToolAndWorker[57]);
 // The same slopes per race and stage for the stonecutter (0x568420) and
 // woodcutter (0x567e00) conditions: [3 - race][3 - stage] the slope of the
 // wanted cutters, [7 - race][3 - stage] that of the wanted stock (set by
@@ -1048,7 +1048,7 @@ S3RE_GLOBAL(g_cpuIsPentiumPro, 0x7e8c18, std::uint32_t); // 1: family 6 model 1
 S3RE_GLOBAL(g_cpuIsPentiumII, 0x7e8c1c, std::uint32_t);  // 1: family 6 model 3
 S3RE_GLOBAL(g_cpuHasMmx, 0x7e8c20, std::uint32_t);       // Cpu_HasMmx's result
 S3RE_GLOBAL(g_cpuidUsable, 0x7a12ac, std::uint32_t);     // 1 at start; 0 when cpuid faulted (see Cpu_HasMmx)
-inline constexpr GameGlobal<const char*> g_cpuName{0x7a12b0};           // "Unknown CPU" (0x7a12b4) or a name Cpu_Detect set
+S3RE_GLOBAL(g_cpuName, 0x7a12b0, const char*);           // "Unknown CPU" (0x7a12b4) or a name Cpu_Detect set
 // CDrawer::InitSurfaces (0x42e430).
 S3RE_GLOBAL(g_landscapeExtraWidth, 0x730f44, std::int32_t);   // 32: the landscape surface is this much wider than the view
 S3RE_GLOBAL(g_landscapeExtraHeight, 0x730f48, std::int32_t);  // 102: and this much higher
@@ -1099,7 +1099,7 @@ S3RE_IMPORT(g_importLoadCursorA, 0x6552b8, LoadCursorAImport);        // USER32.
 S3RE_GLOBAL(g_mbCurMax, 0x7a5808, std::int32_t);
 // The CRT's _pctype: the character-class table (C locale: 0x7a5f8a, so that
 // index -1, EOF, works), read by isdigit / isspace / atol (libs-r11).
-inline constexpr GameGlobal<const std::uint16_t*> g_pctype{0x7a5f80};
+S3RE_GLOBAL(g_pctype, 0x7a5f80, const std::uint16_t*);
 using GetCursorPosImport = std::int32_t(__stdcall*)(void* point);     // POINT*
 using ClipCursorImport = std::int32_t(__stdcall*)(const void* rect);  // const RECT* or null
 S3RE_IMPORT(g_importGetCursorPos, 0x6552c4, GetCursorPosImport);  // USER32.dll
@@ -1273,8 +1273,8 @@ using CrtTextFixFn = void(__cdecl*)(char* buffer);
 S3RE_GLOBAL(g_crtFloatConvert, 0x7a5d24, CrtFloatConvertFn);
 S3RE_GLOBAL(g_crtCropZeros, 0x7a5d28, CrtTextFixFn);
 S3RE_GLOBAL(g_crtForceDecimalPoint, 0x7a5d30, CrtTextFixFn);
-inline constexpr GameGlobal<const char*> g_crtNullString{0x7a5e00};                // "(null)" 0x65df84
-inline constexpr GameGlobal<const std::uint16_t*> g_crtWideNullString{0x7a5e04};  // L"(null)" 0x65df74
+S3RE_GLOBAL(g_crtNullString, 0x7a5e00, const char*);                // "(null)" 0x65df84
+S3RE_GLOBAL(g_crtWideNullString, 0x7a5e04, const std::uint16_t*);  // L"(null)" 0x65df74
 // libs-r13: the scanf engine's (msvc6/crt_input.cpp). The CRT's floating
 // point assignment pointer (_cfltcvt_tab[2], set at start-up to _fassign
 // 0x62469c) and the locale's decimal point character.
@@ -1300,7 +1300,7 @@ struct CxxExceptionRecordTemplate {
     std::uint32_t parameters[3];   // +0x14 magic, object, throw info
 };
 static_assert(sizeof(CxxExceptionRecordTemplate) == 32);
-inline constexpr GameGlobal<const CxxExceptionRecordTemplate> g_cxxExceptionTemplate{0x65db90};
+S3RE_CONSTANT(g_cxxExceptionTemplate, 0x65db90, const CxxExceptionRecordTemplate);
 // --- netdialogs-r17 ---
 // Menus::PlayBriefingAudio / StopBriefingAudio's MCI command strings.
 using MciSendStringAImport = std::uint32_t(__stdcall*)(const char* command, char* returnString,
@@ -1409,8 +1409,8 @@ S3RE_GLOBAL(g_crtCodePage, 0x7e9574, std::uint32_t);
 struct CrtLongDouble12 {
     std::uint8_t bytes[12];
 };
-inline constexpr GameGlobal<const CrtLongDouble12[29]> g_crtPowersOfTen{0x7a6ff8};
-inline constexpr GameGlobal<const CrtLongDouble12[29]> g_crtNegativePowersOfTen{0x7a7158};
+S3RE_CONSTANT(g_crtPowersOfTen, 0x7a6ff8, const CrtLongDouble12[29]);
+S3RE_CONSTANT(g_crtNegativePowersOfTen, 0x7a7158, const CrtLongDouble12[29]);
 // _ld12cvt 0x62b441's format descriptors (FpFormatDescriptor) for double
 // (_ld12tod) and float (_ld12tof).
 struct CrtFloatFormat {
@@ -1421,8 +1421,8 @@ struct CrtFloatFormat {
     std::int32_t formatWidth;
     std::int32_t bias;
 };
-inline constexpr GameGlobal<const CrtFloatFormat> g_crtDoubleFormat{0x7a6c90};
-inline constexpr GameGlobal<const CrtFloatFormat> g_crtFloatFormat{0x7a6ca8};
+S3RE_CONSTANT(g_crtDoubleFormat, 0x7a6c90, const CrtFloatFormat);
+S3RE_CONSTANT(g_crtFloatFormat, 0x7a6ca8, const CrtFloatFormat);
 // _NLG_Destination: the record _NLG_Notify 0x61ef52 fills for debuggers
 // (magic 0x19930520, the target, the frame, the code).
 S3RE_GLOBAL(g_crtNlgDestination, 0x7a5760, std::uint32_t[4]);
@@ -1447,7 +1447,7 @@ struct CrtLocaleId {  // LC_ID
 };
 static_assert(sizeof(CrtLocaleId) == 6);
 S3RE_GLOBAL(g_crtLcId, 0x7e957c, CrtLocaleId[6]);              // __lc_id
-inline constexpr GameGlobal<const std::uint16_t*> g_crtPwctype{0x7a5f84};     // _pwctype
+S3RE_GLOBAL(g_crtPwctype, 0x7a5f84, const std::uint16_t*);     // _pwctype
 S3RE_GLOBAL(g_crtDecimalPointLength, 0x7a5810, std::int32_t);  // __decimal_point_length
 S3RE_GLOBAL(g_crtLcTimeCurrent, 0x7a5978, void*);  // __lc_time_curr (initially the C names 0x7a5980)
 S3RE_GLOBAL(g_crtLcTimeC, 0x7a5980, std::uint8_t[0xac]);  // __lc_time_c: the C locale's names
