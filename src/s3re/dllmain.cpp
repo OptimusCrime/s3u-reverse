@@ -112,6 +112,7 @@ void StartProgram() {
 // the program's counterpart of DLL_PROCESS_DETACH.
 extern "C" void NTAPI S3reOnProcessEnd(void*, DWORD reason, void*) {
     if (reason == DLL_PROCESS_DETACH && g_started) {
+        s3re::host::CheckVariables();
         Shutdown();
     }
 }

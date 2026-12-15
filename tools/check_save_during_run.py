@@ -45,6 +45,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_dirs  # noqa: E402
 import check_random_map  # noqa: E402
 import check_save  # noqa: E402
 import check_spells  # noqa: E402
@@ -104,6 +105,7 @@ def main():
     parser.add_argument("--no-coverage-log", action="store_true")
     args = parser.parse_args()
 
+    coverage_log = not args.original_twice and not args.no_coverage_log and not args.host
     bin_dir = build_dirs.bin_dir(args.build)
     launcher = os.path.join(bin_dir, "s3re_launcher.exe")
     if not os.path.exists(launcher):
@@ -127,23 +129,25 @@ def main():
         game = re.sub(r"[^A-Za-z0-9_-]+", "_", os.path.splitext(args.source)[0])
         source_name = args.source
     runs = ([("original-1", ["--original"]), ("original-2", ["--original"])] if args.original_twice
-            else [("original", ["--original"]), ("ours", [])])
+            else [("original", ["--original"]), ("ours", ["--host"] if args.host else [])])
 
     ok = True
     try:
         # 1. Play and save.
         traces, logs, folders = [], [], []
         for label, mode in runs:
+            # The direct build (--build x86-direct/...) can't run the original.
+            (launcher, run_dir) = build_dirs.launchers(args.build)[1 if "--original" in mode else 0]
             folder = os.path.join(work, f"{game}-{label}")
             shutil.rmtree(folder, ignore_errors=True)
             os.makedirs(folder)
             extra = mode + ["--fast", "--save-at", str(args.save_at), "--save-dir", folder]
             if args.random_map:
                 extra += ["--computers", str(args.computers), "--goods", "high"]
-                trace, log = check_random_map.run_game(launcher, bin_dir, args.random_map, args.seed,
+                trace, log = check_random_map.run_game(launcher, run_dir, args.random_map, args.seed,
                                                        args.ticks, None, extra, label)
             else:
-                trace, log = check_save.run_game(launcher, bin_dir, save, args.ticks, extra, label)
+                trace, log = check_save.run_game(launcher, run_dir, save, args.ticks, extra, label)
             if trace is None:
                 return 2
             copy = os.path.join(work, f"{game}-{label}.tsv")
@@ -179,7 +183,7 @@ def main():
                 print(f"    {line}")
             same_files = same_files and file_ok
         ok = same and same_results and same_files
-        if ok and not args.original_twice and not args.no_coverage_log:
+        if ok and coverage_log:
             path = check_spells.write_coverage_log(
                 logs[1], f"save-during-run_{game}.log", f"save-during-run:{source_name}", args.seed
                 if args.random_map else "", last - first + 1,
@@ -193,7 +197,8 @@ def main():
         if all(slot in f for f in files):
             load_traces, load_logs = [], []
             for (label, mode), f in zip(runs, files):
-                trace, log = check_save.run_game(launcher, bin_dir, f[slot], args.load_ticks,
+                (launcher, run_dir) = build_dirs.launchers(args.build)[1 if "--original" in mode else 0]
+                trace, log = check_save.run_game(launcher, run_dir, f[slot], args.load_ticks,
                                                  mode + ["--fast"], f"load back {label}")
                 if trace is None:
                     return 2
@@ -207,7 +212,7 @@ def main():
             if not same_load:
                 print(report)
             ok = ok and same_load
-            if same_load and not args.original_twice and not args.no_coverage_log:
+            if same_load and coverage_log:
                 path = check_spells.write_coverage_log(
                     load_logs[1], f"save-load-back_{game}.log", f"save-load-back:{source_name}",
                     "", llast - lfirst + 1,

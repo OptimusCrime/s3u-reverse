@@ -42,6 +42,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_dirs  # noqa: E402
 import check_random_map  # noqa: E402
 import command_log  # noqa: E402
 import game_lock  # noqa: E402
@@ -185,7 +186,9 @@ def main():
             if args.computer_race:
                 stem += f"-vs-{args.computer_race}"
         traces, logs, recordings = [], [], []
-        for label, mode in (("original", ["--original"]), ("ours", [])):
+        for label, mode in (("original", ["--original"]), ("ours", ["--host"] if args.host else [])):
+            # The direct build (--build x86-direct/...) can't run the original.
+            (launcher, run_dir) = build_dirs.launchers(args.build)[1 if "--original" in mode else 0]
             recording = os.path.join(work, f"{stem}-{label}.s3rec")
             if os.path.exists(recording):
                 os.remove(recording)
@@ -195,13 +198,13 @@ def main():
             extra = mode + ["--fast", "--trace-skip-local-view", "--spell-test", str(args.spell_tick),
                             "--record-commands", recording]
             if args.map:
-                trace, log = run_on_map(launcher, bin_dir, args.map, args.seed, args.ticks, extra,
+                trace, log = run_on_map(launcher, run_dir, args.map, args.seed, args.ticks, extra,
                                         f"{map_stem} {label}")
             else:
                 extra += ["--computers", str(args.computers), "--race", race, "--goods", "high"]
                 if args.computer_race:
                     extra += ["--computer-race", args.computer_race]
-                trace, log = check_random_map.run_game(launcher, bin_dir, random_map, args.seed,
+                trace, log = check_random_map.run_game(launcher, run_dir, random_map, args.seed,
                                                        args.ticks, None, extra, f"{race} {label}")
             if trace is None:
                 return 2
@@ -240,7 +243,7 @@ def main():
         missing = [n.replace("CGameData_", "") for n in SPELL_FUNCTIONS if not calls.get(n)]
         if missing:
             print("    not called: " + ", ".join(missing))
-        if ok and not args.no_coverage_log and calls:
+        if ok and not args.no_coverage_log and not args.host and calls:
             if args.map:
                 source = f"spells:{args.map} seed {args.seed}"
                 name = f"spells_{map_stem}-seed{args.seed}.log"

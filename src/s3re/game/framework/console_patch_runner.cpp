@@ -227,14 +227,14 @@ void Assign(String* target, const String* source) {
     __assume(0);
 }
 
-const String* ValueName(const GameGlobal<String>& name) { return &name.get(); }
+const String* ValueName(const String& name) { return &name; }
 
 // The by-value string argument of SetString (the callee destroys it).
-void SetString(const RegistryKey* key, const GameGlobal<String>& name, const String& value) {
+void SetString(const RegistryKey* key, const String& name, const String& value) {
     using Fn = std::uint32_t(__fastcall*)(const void*, void*, const String*, String, std::uint32_t);
     S3RE_CALL_AS(kSetString, Win32_CRegistryKey_SetString, Fn)(key, nullptr, ValueName(name), value, 0);
 }
-void SetText(const RegistryKey* key, const GameGlobal<String>& name, const char* text) {
+void SetText(const RegistryKey* key, const String& name, const char* text) {
     String value{};
     CallThis(S3RE_CALL(kFromTextN, msvc6::String_FromChars), &value, Word(text), 0xFFFFFFFFu);
     SetString(key, name, value);
@@ -253,7 +253,7 @@ int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
 // target = key's value `name` (QueryString's result in a temporary that
 // is assigned, then erased and freed; ~string when the assignment throws,
 // _Tidy_free while it is erased: the original's unwind actions).
-void ReadString(const RegistryKey* key, const GameGlobal<String>& name, String* target) {
+void ReadString(const RegistryKey* key, const String& name, String* target) {
     String temp{};
     CallThis(S3RE_CALL(kQueryString, Win32_CRegistryKey_QueryString), key, Word(&temp), Word(ValueName(name)));
     __try {

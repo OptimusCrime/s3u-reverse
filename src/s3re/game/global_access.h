@@ -19,7 +19,21 @@
 // dynamic initializer), so it works in code the emulator runs, which
 // never runs the DLL's startup code.
 //
-// Our own variables (standalone stage 3, step 4): with S3RE_DIRECT_CALLS
+// Real variables (standalone stage 3, step 8): most are declared as
+//
+//   S3RE_GLOBAL(g_gameTick, 0x7dfd48, std::uint32_t);
+//
+// which is the same in the injected build; in the direct build (s3re.exe)
+// it is a variable of our own, `g_gameTick`, with its own storage, defined
+// in the generated host/game_variables.cpp (`python tools/game_variables.py
+// gen` after adding one) and filled with the original's initial value at
+// startup. Constants, import slots and arrays of unknown length (`T[]`) stay
+// GameGlobals: places in our copy of S3.EXE's sections, as follows.
+// (Constants on purpose: they are the game's data, read from the user's
+// file, and the original reads past the end of some tables, e.g. the serial
+// check's 0x655554.)
+//
+// Our copy of the sections (step 4): with S3RE_DIRECT_CALLS
 // (the direct build, run only by the host) every address inside S3.EXE's
 // .data names the same offset in g_ourData, our copy of that section,
 // which the host fills from S3.EXE's image data before anything else runs
@@ -77,7 +91,15 @@ inline bool InOurData(std::uintptr_t address) {
            address - reinterpret_cast<std::uintptr_t>(g_ourCodeData) < kCodeDataBytes;
 }
 #define S3RE_DATA_CONSTEXPR
+
+// Where the object at S3.EXE's `address` is: in one of our variables
+// (S3RE_GLOBAL), or else in the copies. Looks it up: for startup code and
+// the generated stubs.
+std::uintptr_t VariableAddress(std::uintptr_t address);  // host/our_data.cpp
 #else
+constexpr std::uintptr_t VariableAddress(std::uintptr_t address) {
+    return address;
+}
 constexpr std::uintptr_t OurDataAddress(std::uintptr_t address) {
     return address;
 }
@@ -89,7 +111,7 @@ inline bool InOurData(std::uintptr_t) {
 
 // A raw data address of S3.EXE in our code (the generated stubs): ours in
 // the direct build, see above.
-#define S3RE_DATA(address) (::s3re::game::OurDataAddress(address))
+#define S3RE_DATA(address) (::s3re::game::VariableAddress(address))
 
 template <typename T>
 class GameGlobal {
@@ -155,6 +177,97 @@ public:
 private:
     std::uintptr_t address_;
 };
+
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+
+// After each variable: bytes nobody may touch, checked when the game ends
+// (host/our_data.cpp), because a global whose type here is smaller than the
+// object the original keeps there would be written past its end.
+inline constexpr std::size_t kRedZoneBytes = 32;
+inline constexpr std::uint8_t kRedZoneByte = 0xFD;
+
+// A variable of ours that replaces the one at `address` in S3.EXE, used
+// like a GameGlobal. (Declared `extern const` with mutable storage, so that
+// T may be incomplete where it is only passed on.)
+template <typename T>
+class GameVariable {
+public:
+    explicit constexpr GameVariable(std::uintptr_t address) : address_(address) {}
+    GameVariable(const GameVariable&) = delete;
+    GameVariable& operator=(const GameVariable&) = delete;
+
+    T& get() const { return *reinterpret_cast<T*>(storage_.bytes); }
+    operator T&() const { return get(); }
+    T* operator&() const { return reinterpret_cast<T*>(storage_.bytes); }
+    std::uintptr_t address() const { return reinterpret_cast<std::uintptr_t>(storage_.bytes); }
+    // The address of the original's variable.
+    constexpr std::uintptr_t original() const { return address_; }
+
+    // Member access: a struct global, or a global that holds a pointer.
+    auto operator->() const {
+        if constexpr (std::is_pointer_v<T>) {
+            return get();
+        } else {
+            return &get();
+        }
+    }
+
+    // Element access: array globals and pointer globals.
+    template <typename I>
+    decltype(auto) operator[](I index) const {
+        return get()[index];
+    }
+
+    T& operator=(const std::remove_cv_t<T>& value) const { return get() = value; }
+    template <typename U>
+    T& operator+=(const U& value) const {
+        return get() += value;
+    }
+    template <typename U>
+    T& operator-=(const U& value) const {
+        return get() -= value;
+    }
+    template <typename U>
+    T& operator|=(const U& value) const {
+        return get() |= value;
+    }
+    template <typename U>
+    T& operator&=(const U& value) const {
+        return get() &= value;
+    }
+    template <typename U>
+    T& operator^=(const U& value) const {
+        return get() ^= value;
+    }
+    T& operator++() const { return ++get(); }
+    T& operator--() const { return --get(); }
+    auto operator++(int) const { return get()++; }  // (auto: T may be an array type)
+    auto operator--(int) const { return get()--; }
+
+private:
+    struct Storage {
+        alignas(8) std::uint8_t bytes[sizeof(T) + kRedZoneBytes];
+    };
+    mutable Storage storage_{};
+    std::uintptr_t address_;
+};
+
+// One row per variable, sorted by address (host/game_variables.cpp).
+struct GameVariableRow {
+    const char* name;
+    std::uintptr_t address;
+    std::uint8_t* storage;
+    std::size_t bytes;
+};
+template <typename T>
+GameVariableRow RowOf(const char* name, const GameVariable<T>& variable) {
+    return {name, variable.original(), reinterpret_cast<std::uint8_t*>(variable.address()), sizeof(T)};
+}
+
+#define S3RE_GLOBAL(name, address, ...) extern const GameVariable<__VA_ARGS__> name
+#else
+#define S3RE_GLOBAL(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
+#endif
 
 // A string in S3.EXE's data (DebugLog formats, texts, file names). Only
 // its address matters: the game passes these pointers around, and our

@@ -275,6 +275,10 @@ def check() -> int:
     if not code_addresses.up_to_date():
         errors.append("src/s3re/game/code_addresses.h is out of date: python tools/code_addresses.py gen")
 
+    import game_variables  # the direct build's variables (S3RE_GLOBAL, game/global_access.h)
+    if not game_variables.up_to_date():
+        errors.append("src/s3re/host/game_variables.cpp is out of date: python tools/game_variables.py gen")
+
     import original_capture_lint  # tables that copy Original_ before the hooks are installed
     errors.extend(original_capture_lint.findings())
 

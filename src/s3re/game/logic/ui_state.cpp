@@ -362,12 +362,12 @@ struct ThreadPair {
 template <typename T>
 class GlobalOverride {
 public:
-    explicit GlobalOverride(const GameGlobal<T>& global) : global_(global), saved_(global) {}
+    explicit GlobalOverride(T& global) : global_(global), saved_(global) {}
     ~GlobalOverride() { global_ = saved_; }
     void Set(std::uint32_t value) { global_ = static_cast<T>(value); }
 
 private:
-    const GameGlobal<T>& global_;
+    T& global_;
     T saved_;
 };
 
@@ -387,9 +387,9 @@ std::uint32_t InterestingValue(test::Context& ctx) {
 void CompareUiQuery(test::Context& ctx, WorldValueFn original, WorldValueFn candidate,
                     int cases) {
     test::WorldPair worlds(ctx, kUiWorld);
-    GlobalOverride width(g_screenWidth);
-    GlobalOverride height(g_screenHeight);
-    GlobalOverride outcome(g_gameOutcome);
+    GlobalOverride width(g_screenWidth.get());
+    GlobalOverride height(g_screenHeight.get());
+    GlobalOverride outcome(g_gameOutcome.get());
     for (int i = 0; i < cases; ++i) {
         for (const std::size_t field :
              {offsetof(CGameData, ui_selection_mode), offsetof(CGameData, ui_selection_param1),
@@ -470,8 +470,8 @@ std::uint32_t __fastcall WrongClampCamera(CGameData* world, void* edx) {
 
 S3RE_TEST(CGameData_CenterCameraOnTile_MatchesOriginal) {
     test::WorldPair worlds(ctx, offsetof(CGameData, tiles) + 400 * kTileRowBytes);
-    GlobalOverride width(g_screenWidth);
-    GlobalOverride height(g_screenHeight);
+    GlobalOverride width(g_screenWidth.get());
+    GlobalOverride height(g_screenHeight.get());
     for (int i = 0; i < 5000; ++i) {
         const std::uint32_t size = ctx.rng().Chance(1, 2) ? 384 : InterestingValue(ctx);
         worlds.Both([&](CGameData* w) { w->map_size = size; });
@@ -492,8 +492,8 @@ S3RE_TEST(CGameData_CenterCameraOnTile_MatchesOriginal) {
 
 S3RE_TEST(CGameData_CenterCameraOnLocalPlayer_MatchesOriginal) {
     test::WorldPair worlds(ctx, offsetof(CGameData, players) + 21 * sizeof(layout::Player));
-    GlobalOverride width(g_screenWidth);
-    GlobalOverride height(g_screenHeight);
+    GlobalOverride width(g_screenWidth.get());
+    GlobalOverride height(g_screenHeight.get());
     for (int i = 0; i < 3000; ++i) {
         const std::uint32_t size = ctx.rng().Chance(1, 2) ? 384 : InterestingValue(ctx);
         worlds.Both([&](CGameData* w) { w->map_size = size; });

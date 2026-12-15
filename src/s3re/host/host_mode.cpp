@@ -412,7 +412,7 @@ void StartWithoutImage() {
     std::uint32_t words[game::kCodeDataBytes / 4];
     std::memcpy(words, game::g_ourCodeData, sizeof(words));
     for (std::uint32_t& word : words) {
-        word = static_cast<std::uint32_t>(game::OurDataAddress(word));
+        word = static_cast<std::uint32_t>(game::VariableAddress(word));
     }
     std::memcpy(game::g_ourCodeData, words, sizeof(words));
     DWORD old = 0;

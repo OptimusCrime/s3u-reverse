@@ -327,7 +327,7 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
   `re/structs.md`, never into offset constants in `.cpp` files; the only
   raw helper is `RawAt` (`game/raw.h`). Every S3.EXE data address is
   declared once, typed, in `game/globals.h` / `tables.h` / `texts.h` /
-  `vtables.h` (`GameGlobal`) and recorded in `re/globals.csv`.
+  `vtables.h` (variables `S3RE_GLOBAL`, constants `GameGlobal`) and recorded in `re/globals.csv`.
   `tools/typed_access_lint.py` (part of `inventory.py check`) enforces it;
   a justified exception carries `raw-ok` in a comment.
 - **The simulation's random number generator** is `CGameData::Random`

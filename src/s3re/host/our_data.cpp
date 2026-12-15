@@ -7,9 +7,11 @@
 #include "host/our_data.h"
 
 #include "game/global_access.h"
+#include "log.h"
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -19,6 +21,20 @@ namespace s3re::game {
 alignas(4096) std::uint8_t g_ourData[kDataBytes];
 alignas(4096) std::uint8_t g_ourRdata[kRdataBytes];
 alignas(16) std::uint8_t g_ourCodeData[kCodeDataBytes];
+
+std::uintptr_t VariableAddress(std::uintptr_t address) {
+    std::size_t count = 0;
+    const GameVariableRow* const rows = GameVariables(&count);
+    const GameVariableRow* const next = std::upper_bound(
+        rows, rows + count, address, [](std::uintptr_t a, const GameVariableRow& row) { return a < row.address; });
+    if (next != rows) {
+        const GameVariableRow& row = next[-1];
+        if (address - row.address < row.bytes) {
+            return reinterpret_cast<std::uintptr_t>(row.storage) + (address - row.address);
+        }
+    }
+    return OurDataAddress(address);
+}
 #endif
 
 }  // namespace s3re::game
@@ -59,9 +75,44 @@ bool CopyOurData() {
     CopyFromImage(game::g_ourData, game::kDataBegin, game::kDataBytes);
     CopyFromImage(game::g_ourRdata, game::kRdataBegin, game::kRdataBytes);
     CopyFromImage(game::g_ourCodeData, game::kCodeDataBegin, game::kCodeDataBytes);
+    // The variables get their initial values; their places in the copies are
+    // overwritten, so that code that still uses one shows.
+    std::size_t count = 0;
+    const game::GameVariableRow* const rows = game::GameVariables(&count);
+    for (std::size_t k = 0; k < count; ++k) {
+        std::memcpy(rows[k].storage, reinterpret_cast<const void*>(game::OurDataAddress(rows[k].address)),
+                    rows[k].bytes);
+        std::memset(rows[k].storage + rows[k].bytes, game::kRedZoneByte, game::kRedZoneBytes);
+    }
+    constexpr int kStaleByte = 0xDD;
+    for (std::size_t k = 0; k < count; ++k) {
+        std::memset(reinterpret_cast<void*>(game::OurDataAddress(rows[k].address)), kStaleByte, rows[k].bytes);
+    }
+    S3RE_LOG("host: %u variables of our own filled with S3.EXE's initial values", static_cast<unsigned>(count));
     return true;
 #else
     return false;
+#endif
+}
+
+void CheckVariables() {
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    std::size_t count = 0;
+    const game::GameVariableRow* const rows = game::GameVariables(&count);
+    unsigned damaged = 0;
+    for (std::size_t k = 0; k < count; ++k) {
+        const std::uint8_t* const zone = rows[k].storage + rows[k].bytes;
+        for (std::size_t i = 0; i < game::kRedZoneBytes; ++i) {
+            if (zone[i] != game::kRedZoneByte) {
+                S3RE_LOG("host: VARIABLE TOO SMALL: %s (0x%x, %u bytes) was written past its end, at +0x%x",
+                         rows[k].name, static_cast<unsigned>(rows[k].address), static_cast<unsigned>(rows[k].bytes),
+                         static_cast<unsigned>(rows[k].bytes + i));
+                ++damaged;
+                break;
+            }
+        }
+    }
+    S3RE_LOG("host: %u variables checked, %u written past their end", static_cast<unsigned>(count), damaged);
 #endif
 }
 

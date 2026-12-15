@@ -37,7 +37,7 @@ bool InCode(std::uintptr_t address) {
 }
 
 bool InImageData(std::uintptr_t address) {
-    return game::OurDataAddress(address) != address;
+    return game::VariableAddress(address) != address;
 }
 
 unsigned g_locators = 0;
@@ -46,7 +46,7 @@ void RelocateLocator(const game::vtables::OurVtable& vtable) {
     auto* const locator = const_cast<std::uintptr_t*>(&vtable.table[0]);
     DWORD old = 0;
     VirtualProtect(locator, sizeof(*locator), PAGE_READWRITE, &old);
-    *locator = game::OurDataAddress(*locator);
+    *locator = game::VariableAddress(*locator);
     VirtualProtect(locator, sizeof(*locator), old, &old);
     ++g_locators;
 }
@@ -61,10 +61,10 @@ void RelocateOurData() {
     unsigned kept = 0;
     unsigned unexpected = 0;
     for (std::size_t k = 0; k < count; ++k) {
-        auto* const word = reinterpret_cast<std::uint32_t*>(game::OurDataAddress(words[k]));
+        auto* const word = reinterpret_cast<std::uint32_t*>(game::VariableAddress(words[k]));
         const std::uint32_t value = *word;
         if (InImageData(value)) {
-            *word = static_cast<std::uint32_t>(game::OurDataAddress(value));
+            *word = static_cast<std::uint32_t>(game::VariableAddress(value));
             ++toData;
         } else if (InCode(value)) {
             const std::uintptr_t target = CodeTarget(value);

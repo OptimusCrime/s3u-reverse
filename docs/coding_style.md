@@ -256,7 +256,10 @@ Moved here from `CLAUDE.md` on 2026-11-24 (a summary stays there).
   in a comment.
   **Globals (2026-11-22):** every S3.EXE data address (0x63a000..0x7ed000)
   is declared once, typed, in `game/globals.h` (variables, e.g.
-  `inline constexpr GameGlobal<std::uint32_t> g_gameTick{0x7dfd48};`),
+  `S3RE_GLOBAL(g_gameTick, 0x7dfd48, std::uint32_t);` for a variable, then
+  `python tools/game_variables.py gen`; constants, import slots and `T[]`:
+  `inline constexpr GameGlobal<const std::uint32_t> kX{0x...};`; give a
+  variable the size of the whole object, the direct build has no slack),
   `game/tables.h` (constant tables), `game/texts.h` (strings, `GameText`,
   passed to `GameDebugLog`) or `game/vtables.h` (vtables, vbtables, throw
   info), and recorded in `re/globals.csv`. `GameGlobal`

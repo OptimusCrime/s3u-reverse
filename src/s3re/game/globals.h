@@ -13,6 +13,7 @@
 // fields.
 
 #include "game/global_access.h"
+#include "game/ui/game_settings_layout.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -20,7 +21,6 @@
 
 namespace s3re::game {
 
-struct GameSettings;  // game_settings_layout.h
 struct CGameData;
 struct SettlerGroups;
 
@@ -247,67 +247,67 @@ static_assert(sizeof(HitArea) == 10);
 // ------------------------------------------------------------ simulation
 // Simulation tick counter, copied from CLogicThread+0x70 at the end of each
 // CLogicThread::Step; read by other threads too.
-inline constexpr GameGlobal<volatile std::uint32_t> g_gameTick{0x7dfd48};
+S3RE_GLOBAL(g_gameTick, 0x7dfd48, volatile std::uint32_t);
 // Non-zero: UpdateEnvironment returns at once, Step skips the game-end check.
-inline constexpr GameGlobal<std::uint8_t> g_worldUpdateDisabled{0x7deb55};
+S3RE_GLOBAL(g_worldUpdateDisabled, 0x7deb55, std::uint8_t);
 // Steps still to catch up (CLogicThread::Step); the single-player F12 key
 // adds 882 (ProcessEvents 0x525cd2, the game's own fast-forward).
-inline constexpr GameGlobal<volatile std::uint32_t> g_stepCountdown{0x7dfd2c};
+S3RE_GLOBAL(g_stepCountdown, 0x7dfd2c, volatile std::uint32_t);
 // Set while CLogicThread::Step catches up (fog of war and minimap skipped).
-inline constexpr GameGlobal<std::int32_t> g_fastForwarding{0x7dfd30};
+S3RE_GLOBAL(g_fastForwarding, 0x7dfd30, std::int32_t);
 // CLogicThread::Step does one-time setup when this is 250, then sets it to
 // 0 (the display mode change 0x4c7490 sets it to 250).
-inline constexpr GameGlobal<std::uint32_t> g_logicStartState{0x7dfd44};
+S3RE_GLOBAL(g_logicStartState, 0x7dfd44, std::uint32_t);
 // Non-zero while the whole map is shown (reveal spell, CLogicThread).
-inline constexpr GameGlobal<std::int32_t> g_revealMap{0x7dfd84};
+S3RE_GLOBAL(g_revealMap, 0x7dfd84, std::int32_t);
 // Number of the running campaign mission, 0 outside campaigns.
-inline constexpr GameGlobal<std::int32_t> g_campaignMission{0x7dfdb0};
+S3RE_GLOBAL(g_campaignMission, 0x7dfdb0, std::int32_t);
 // Non-zero: the build menu shows each building's costs (CDrawer::DrawPanel
 // 0x4b4d00); set elsewhere, not traced.
-inline constexpr GameGlobal<std::uint8_t> g_showBuildCosts{0x7deb49};
+S3RE_GLOBAL(g_showBuildCosts, 0x7deb49, std::uint8_t);
 // The goods shown in the four input slots of the side panel's building
 // menu and their columns (cells); written by CDrawer::DrawPanel 0x4b4d00,
 // probably read by the panel's click handling.
-inline constexpr GameGlobal<std::int32_t[4]> g_panelInputGoods{0x7dfd88};
-inline constexpr GameGlobal<std::int32_t[4]> g_panelInputColumns{0x7dfd98};
+S3RE_GLOBAL(g_panelInputGoods, 0x7dfd88, std::int32_t[4]);
+S3RE_GLOBAL(g_panelInputColumns, 0x7dfd98, std::int32_t[4]);
 // Non-zero: CLogicThread::Step skips the world updates; ExecuteCommands
 // (0xf4 SyncCheck) counts it up after a checksum mismatch, so a desync
 // stops the simulation.
-inline constexpr GameGlobal<std::uint16_t> g_simulationPaused{0x7ace62};
+S3RE_GLOBAL(g_simulationPaused, 0x7ace62, std::uint16_t);
 // Lockstep checks (ExecuteCommands 0xf4): per player seven checksum words
 // (world, economy, trade, -, pile, settler, buildings) and, at [7], the
 // step stamp they belong to.
-inline constexpr GameGlobal<std::uint32_t[20][8]> g_syncChecksums{0x7deb58};
+S3RE_GLOBAL(g_syncChecksums, 0x7deb58, std::uint32_t[128][8]);  // 20 rows used; CGameData's constructor clears all 0x1000 bytes
 // RNG a-words of past ticks (CLogicThread::Step stores one every 256
 // ticks); ExecuteCommands 0xfb compares another player's word with it.
 inline constexpr GameGlobal<std::uint16_t[]> g_syncRandomHistory{0x7dfb58};
 // Set to 0 by ExecuteCommands 0xf8 after a committed multiplayer save
 // (meaning unknown).
-inline constexpr GameGlobal<std::int32_t> g_global7deb50{0x7deb50};
+S3RE_GLOBAL(g_global7deb50, 0x7deb50, std::int32_t);
 // Game tick of the last committed multiplayer save (ExecuteCommands 0xf8).
-inline constexpr GameGlobal<std::uint32_t> g_lastSaveTick{0x7dfd50};
+S3RE_GLOBAL(g_lastSaveTick, 0x7dfd50, std::uint32_t);
 // The statically linked CRT's small-block heap state (__sbh_* globals of
 // malloc/free, code 0x6284d2..0x628b6f); tests skip it when they compare
 // S3.EXE's globals around code that allocates.
-inline constexpr GameGlobal<std::uint8_t[0x1c]> g_crtSmallBlockHeap{0x7e9728};
+S3RE_GLOBAL(g_crtSmallBlockHeap, 0x7e9728, std::uint8_t[0x1c]);
 // The CRT time()'s cache (0x61f6a7): +0 the last result, +8 the SYSTEMTIME
 // of GetLocalTime it came from; depends on the clock, so tests skip it.
-inline constexpr GameGlobal<std::uint8_t[0x18]> g_crtTimeCache{0x7e93b0};
+S3RE_GLOBAL(g_crtTimeCache, 0x7e93b0, std::uint8_t[0x18]);
 // The application object (DirectX::CGameApp; returned by 0x53ba50).
-inline constexpr GameGlobal<std::uint8_t*> g_app{0x7e9168};
+S3RE_GLOBAL(g_app, 0x7e9168, std::uint8_t*);
 // 1 when the command line has "-debug" (set by the parser 0x405e50); picks the
 // debug column of App::WaitTime 0x40d0e0 (game/framework/wait_times.cpp).
-inline constexpr GameGlobal<std::uint32_t> g_debugSwitch{0x7e916c};
+S3RE_GLOBAL(g_debugSwitch, 0x7e916c, std::uint32_t);
 // The game's main window (DirectX::CGameMainWindow; set by its constructor
 // 0x5b5cf0).
-inline constexpr GameGlobal<std::uint8_t*> g_gameMainWindow{0x7e8be8};
+S3RE_GLOBAL(g_gameMainWindow, 0x7e8be8, std::uint8_t*);
 // Outcome of the current game: -1 while undecided, then set by the game-end
 // check 0x511c50 (1 or 0 by the mission's goals).
-inline constexpr GameGlobal<std::int32_t> g_gameOutcome{0x730f64};
+S3RE_GLOBAL(g_gameOutcome, 0x730f64, std::int32_t);
 // The number of active players (counted by InitPlayerInfo 0x4fd0d0, saved in
 // chunk 1); UpdateEnvironment divides the soldier strength 0x600 by value + 4.
 // Was g_strengthDivisor.
-inline constexpr GameGlobal<std::uint32_t> g_activePlayerCount{0x7acfa4};
+S3RE_GLOBAL(g_activePlayerCount, 0x7acfa4, std::uint32_t);
 // First landscape object that ages (0xd8 in the image), see UpdateEnvironment.
 inline constexpr GameGlobal<std::uint32_t> g_objectAgeStart{0x730efc};
 // Divisor of soldier damage (256 in the image), UpdateSoldier.
@@ -316,142 +316,142 @@ inline constexpr GameGlobal<std::uint32_t> g_damageDivisor{0x730eec};
 // building menu, 4, when a command changes it; DestroyBuilding clears it);
 // also read by UpdateSettlers (job 0x50) and 0x4a99e8, 0x520415. Was
 // g_global7dfd6c.
-inline constexpr GameGlobal<std::int32_t> g_selectedBuilding{0x7dfd6c};
+S3RE_GLOBAL(g_selectedBuilding, 0x7dfd6c, std::int32_t);
 // A byte in .data read by UpdateSettlers (carrier job 0x4f) and 0x42f7a1;
 // meaning still to be named.
 inline constexpr GameGlobal<const std::uint8_t> g_byte730ef8{0x730ef8};
 // The player info table (names, ranks and the statistics shown after a game;
 // the savegame's chunk 1). Was also declared as g_playerTallies 0x7acfd4 (+0x2c
 // into it, now PlayerStatistics::meals on).
-inline constexpr GameGlobal<PlayerInfo[20]> g_playerInfo{0x7acfa8};
+S3RE_GLOBAL(g_playerInfo, 0x7acfa8, PlayerInfo[20]);
 // The game tick at the last update of the draw data (0x5230e0 stores
 // g_gameTick before calling 0x51f0e0); saved in chunk 1.
-inline constexpr GameGlobal<std::uint32_t> g_lastDrawnTick{0x7dfd4c};
+S3RE_GLOBAL(g_lastDrawnTick, 0x7dfd4c, std::uint32_t);
 // Set to 1 when the loaded victory conditions protect players for a time
 // (LoadMap 0x4fe503, LoadSaveGame 0x509738; also 0x4ffc6c), cleared by
 // CLogicThread::OnStart 0x53caa3; read by 0x4b3f95 and 0x5260f1.
-inline constexpr GameGlobal<std::uint8_t> g_victoryProtectActive{0x7deb54};
+S3RE_GLOBAL(g_victoryProtectActive, 0x7deb54, std::uint8_t);
 // Cursor 0..127 into the 128 pile claims at world+0x1195dd4 (pile_claims).
-inline constexpr GameGlobal<std::uint16_t> g_pileClaimsCursor{0x7ace60};
+S3RE_GLOBAL(g_pileClaimsCursor, 0x7ace60, std::uint16_t);
 // The ten settler groups (probably the player's selection groups).
-inline constexpr GameGlobal<SettlerGroups> g_settlerGroups{0x7ad620};
+S3RE_GLOBAL(g_settlerGroups, 0x7ad620, SettlerGroups);
 // Per settler group: set to 1 when the group's list changed (ProcessEvents
 // 0x5257f3 and ExecuteCommands 0x10 set it, the group UI 0x52ecd0 reads and
 // clears it).
-inline constexpr GameGlobal<std::int32_t[10]> g_settlerGroupChanged{0x7ad5f8};
+S3RE_GLOBAL(g_settlerGroupChanged, 0x7ad5f8, std::int32_t[10]);
 // The settler group the UI shows (index into g_settlerGroups); ExecuteCommands
 // 0x10 sets it to 0 when the local player's carriers become units.
-inline constexpr GameGlobal<std::int32_t> g_currentSettlerGroup{0x7dfd68};
+S3RE_GLOBAL(g_currentSettlerGroup, 0x7dfd68, std::int32_t);
 // The hit areas of the drawn objects (CDrawer::AddHitArea 0x4d8240,
 // CGameData::PickHitArea 0x4ff0a0): two interleaved halves of 10,000
 // entries (entry 2 * i + half); the draw thread fills half 1 -
 // g_hitAreaReadHalf while the UI reads half g_hitAreaReadHalf (0x4b3f4b
 // swaps them after a frame).
-inline constexpr GameGlobal<HitArea[20000]> g_hitAreas{0x7ade08};
-inline constexpr GameGlobal<std::int32_t> g_hitAreaReadCount{0x7dfd5c};   // entries in the half the UI reads
-inline constexpr GameGlobal<std::int32_t> g_hitAreaDrawCount{0x7dfd60};   // entries drawn so far (at most 10000)
-inline constexpr GameGlobal<std::int32_t> g_hitAreaReadHalf{0x7dfd64};    // 0 or 1
+S3RE_GLOBAL(g_hitAreas, 0x7ade08, HitArea[20000]);
+S3RE_GLOBAL(g_hitAreaReadCount, 0x7dfd5c, std::int32_t);   // entries in the half the UI reads
+S3RE_GLOBAL(g_hitAreaDrawCount, 0x7dfd60, std::int32_t);   // entries drawn so far (at most 10000)
+S3RE_GLOBAL(g_hitAreaReadHalf, 0x7dfd64, std::int32_t);    // 0 or 1
 // Cleared by CGameData::FinishInitialising (0x4fce90), meaning unknown
 // (0x7dfd34..0x7dfd3c are also set by 0x4b26c0 and ProcessEvents).
-inline constexpr GameGlobal<std::int32_t> g_dragSelecting{0x7dfd34};
-inline constexpr GameGlobal<std::int32_t> g_lastMouseX{0x7dfd38};
-inline constexpr GameGlobal<std::int32_t> g_lastMouseY{0x7dfd3c};
-inline constexpr GameGlobal<std::int32_t> g_unk7dfd40{0x7dfd40};
+S3RE_GLOBAL(g_dragSelecting, 0x7dfd34, std::int32_t);
+S3RE_GLOBAL(g_lastMouseX, 0x7dfd38, std::int32_t);
+S3RE_GLOBAL(g_lastMouseY, 0x7dfd3c, std::int32_t);
+S3RE_GLOBAL(g_unk7dfd40, 0x7dfd40, std::int32_t);
 // Set by CGameData::CGameData 0x4fc990 (meaning unknown): 0x7dfd70..0x7dfd7c
 // = 0, 0x730f4c = 1, 0x730f50 = 3, 0x7deb4c = 0.
-inline constexpr GameGlobal<std::int32_t> g_rightDownTime{0x7dfd70};
-inline constexpr GameGlobal<std::int32_t> g_unk7dfd74{0x7dfd74};
-inline constexpr GameGlobal<std::int32_t> g_unk7dfd78{0x7dfd78};
-inline constexpr GameGlobal<std::int32_t> g_unk7dfd7c{0x7dfd7c};
-inline constexpr GameGlobal<std::int32_t> g_unk730f4c{0x730f4c};
-inline constexpr GameGlobal<std::int32_t> g_unk730f50{0x730f50};
-inline constexpr GameGlobal<std::int32_t> g_unk7deb4c{0x7deb4c};
+S3RE_GLOBAL(g_rightDownTime, 0x7dfd70, std::int32_t);
+S3RE_GLOBAL(g_unk7dfd74, 0x7dfd74, std::int32_t);
+S3RE_GLOBAL(g_unk7dfd78, 0x7dfd78, std::int32_t);
+S3RE_GLOBAL(g_unk7dfd7c, 0x7dfd7c, std::int32_t);
+S3RE_GLOBAL(g_unk730f4c, 0x730f4c, std::int32_t);
+S3RE_GLOBAL(g_unk730f50, 0x730f50, std::int32_t);
+S3RE_GLOBAL(g_unk7deb4c, 0x7deb4c, std::int32_t);
 // The pathfinder's progress marker (pathing.h, PathPhase).
-inline constexpr GameGlobal<volatile std::uint32_t> g_pathPhase{0x7a9d98};
+S3RE_GLOBAL(g_pathPhase, 0x7a9d98, volatile std::uint32_t);
 // Logged with g_pathPhase by CDrawThread's "DRAW: Kein Daten %i %i"
 // (0x42c746, 0x42c7e0); no code writes it by address (meaning unknown).
-inline constexpr GameGlobal<std::int32_t> g_unk7dfd28{0x7dfd28};
+S3RE_GLOBAL(g_unk7dfd28, 0x7dfd28, std::int32_t);
 
 // ------------------------------------------------------------ settings
 // The settings of the current game.
-inline constexpr GameGlobal<GameSettings> g_gameSettings{0x7a7a18};
+S3RE_GLOBAL(g_gameSettings, 0x7a7a18, GameSettings);
 // The configuration from the registry.
 // The installed CD (3 the mission CD, 4 Gold Edition CD 1, 5 Gold CD 2,
 // anything else the original CD); written by 0x493af0 / 0x4976ad, chooses
 // the music track table (CLogicThread::PlayNextMusicTrack).
-inline constexpr GameGlobal<std::int32_t> g_installedCd{0x7a7c18};
+S3RE_GLOBAL(g_installedCd, 0x7a7c18, std::int32_t);
 // The game's draw thread (DirectX::CGameDrawThread; RequestFullRedraw
 // 0x5b6730); null before it exists.
-inline constexpr GameGlobal<void*> g_drawThread{0x7e8bec};
+S3RE_GLOBAL(g_drawThread, 0x7e8bec, void*);
 // The CD audio player (Win32::CCDAudio, Play 0x615ea0 / Stop 0x615f70).
-inline constexpr GameGlobal<std::uint8_t[0x10]> g_cdAudio{0x7a7a00};
-inline constexpr GameGlobal<GameConfig> g_config{0x7a7af0};
+S3RE_GLOBAL(g_cdAudio, 0x7a7a00, std::uint8_t[0x18]);
+S3RE_GLOBAL(g_config, 0x7a7af0, GameConfig);
 // The folder the game's files are found in (a prefix of "Save\" and
 // "Save\Multi"; empty or ending in a backslash). CLogicThread::SaveGame
 // builds its paths from it; the tests point it at a temporary folder.
-inline constexpr GameGlobal<msvc6::String> g_gameFolder{0x7a7c80};
+S3RE_GLOBAL(g_gameFolder, 0x7a7c80, msvc6::String);
 // "Saved Game" (a static string, StaticInit_7a8f38 0x45eea0): the map name
 // of a loaded game in a lobby game's description (CreateSession 0x4611e0).
-inline constexpr GameGlobal<msvc6::String> g_savedGameName{0x7a8f38};
+S3RE_GLOBAL(g_savedGameName, 0x7a8f38, msvc6::String);
 // The game's version x100 (0xa0: 1.60), written as the savegame version.
-inline constexpr GameGlobal<std::int32_t> g_versionNumber{0x6970f0};
+S3RE_GLOBAL(g_versionNumber, 0x6970f0, std::int32_t);
 // The game's DirectPlay application GUID (the sessions' guidApplication;
 // CNetSession::OpenGame 0x46ff80).
 inline constexpr GameGlobal<const std::uint32_t[4]> g_applicationGuid{0x6970f8};
 // Two build values (CConsoleThread::OnStart from 0x60eff0), saved in chunk 0.
-inline constexpr GameGlobal<std::uint32_t[2]> g_buildInfo{0x7a8000};
+S3RE_GLOBAL(g_buildInfo, 0x7a8000, std::uint32_t[2]);
 
 // ------------------------------------------------------------ graphics and minimap
 // The loaded graphics (gfx::CGraphicsData, game/graphics/gfx_layout.h).
-inline constexpr GameGlobal<gfx::CGraphicsData*> g_gfxData{0x7a8010};
+S3RE_GLOBAL(g_gfxData, 0x7a8010, gfx::CGraphicsData*);
 // Dirk::Globals::lpGraphicsDataLock (re/ui_classes.md): a Win32::CSemaphore
 // (created in 0x405630); CDrawer::ReleaseSurfaces 0x42caa0 waits on it
 // (slot 0, Wait(5000, 1)) before closing the graphics data.
-inline constexpr GameGlobal<void*> g_graphicsDataLock{0x7a800c};
+S3RE_GLOBAL(g_graphicsDataLock, 0x7a800c, void*);
 // A byte CConsoleThread::EnterGame passes to CDrawThread::Setup (read only
 // there; no code writes it).
-inline constexpr GameGlobal<std::uint8_t> g_drawSetupByte{0x7a8008};
+S3RE_GLOBAL(g_drawSetupByte, 0x7a8008, std::uint8_t);
 // Dirk::Globals::lpMouseTypeChanged: a Win32::CEvent* CConsoleThread::OnStart
 // creates and OnExit 0x404b10 deletes.
-inline constexpr GameGlobal<void*> g_mouseTypeChanged{0x7a7c90};
+S3RE_GLOBAL(g_mouseTypeChanged, 0x7a7c90, void*);
 // The screen's pixel format (shifts at 0x7dfba0, scales at 0x7dfbac).
-inline constexpr GameGlobal<PixelFormat> g_pixelFormat{0x7dfba0};
+S3RE_GLOBAL(g_pixelFormat, 0x7dfba0, PixelFormat);
 // The landscape surface's colour masks (CLandscapeSurface::Create 0x54bec0).
-inline constexpr GameGlobal<PixelMasks> g_pixelMasks{0x7dfbb8};
+S3RE_GLOBAL(g_pixelMasks, 0x7dfbb8, PixelMasks);
 // Width and height of the game view in pixels.
-inline constexpr GameGlobal<std::uint32_t> g_screenWidth{0x730f18};
-inline constexpr GameGlobal<std::uint32_t> g_screenHeight{0x730f1c};
+S3RE_GLOBAL(g_screenWidth, 0x730f18, std::uint32_t);
+S3RE_GLOBAL(g_screenHeight, 0x730f1c, std::uint32_t);
 // Origin added to drawing positions (Render helpers, graphics_helpers.cpp).
-inline constexpr GameGlobal<std::uint32_t> g_drawOriginX{0x730f3c};
-inline constexpr GameGlobal<std::uint32_t> g_drawOriginY{0x730f40};
+S3RE_GLOBAL(g_drawOriginX, 0x730f3c, std::uint32_t);
+S3RE_GLOBAL(g_drawOriginY, 0x730f40, std::uint32_t);
 // The 16-bit shading masks (ShadeMasks) and the shadow state.
-inline constexpr GameGlobal<ShadeMasks> g_shadeMasks{0x7e8dd8};
-inline constexpr GameGlobal<ShadowSpanState> g_shadowSpan{0x7e8e08};
+S3RE_GLOBAL(g_shadeMasks, 0x7e8dd8, ShadeMasks);
+S3RE_GLOBAL(g_shadowSpan, 0x7e8e08, ShadowSpanState);
 // The span functions the 16-bit sprite blitters call, picked by brightness
 // (SelectBrightnessSpans 0x5fb4c0 from g_shadeSpans / g_maskedSpans).
-inline constexpr GameGlobal<std::uint32_t> g_maskedSpan{0x7e8c70};
-inline constexpr GameGlobal<std::uint32_t> g_shadeSpan{0x7e8c74};
+S3RE_GLOBAL(g_maskedSpan, 0x7e8c70, std::uint32_t);
+S3RE_GLOBAL(g_shadeSpan, 0x7e8c74, std::uint32_t);
 // Minimap: width (and height) in pixels, colour mode, what it shows, and
 // which of its 64 slices were recomputed.
-inline constexpr GameGlobal<std::int32_t> g_minimapWidth{0x730f28};
-inline constexpr GameGlobal<std::int32_t> g_minimapMode{0x730f58};
-inline constexpr GameGlobal<std::int32_t> g_minimapShowBuildings{0x730f5c};
-inline constexpr GameGlobal<std::int32_t> g_minimapShowSettlers{0x730f60};
-inline constexpr GameGlobal<std::int32_t[64]> g_minimapSliceDirty{0x7ad4f8};
+S3RE_GLOBAL(g_minimapWidth, 0x730f28, std::int32_t);
+S3RE_GLOBAL(g_minimapMode, 0x730f58, std::int32_t);
+S3RE_GLOBAL(g_minimapShowBuildings, 0x730f5c, std::int32_t);
+S3RE_GLOBAL(g_minimapShowSettlers, 0x730f60, std::int32_t);
+S3RE_GLOBAL(g_minimapSliceDirty, 0x7ad4f8, std::int32_t[64]);
 // The screen layout of the display mode, set by Render::SetScreenLayout
 // (0x4c6d70) for mode 0/1/2 (640x480, 800x600, 1024x768); the values per
 // mode are in screen_layout.cpp. Names from that function and a few uses.
-inline constexpr GameGlobal<std::int32_t> g_displayMode{0x730f08};       // 1, 2, 3 (451 uses)
-inline constexpr GameGlobal<std::int32_t> g_displayWidth{0x730f0c};      // 640, 800, 1024
-inline constexpr GameGlobal<std::int32_t> g_displayHeight{0x730f10};     // 480, 600, 768
-inline constexpr GameGlobal<std::int32_t> g_displayBitsPerPixel{0x730f14};  // 16 (SetConfiguredDisplayMode)
-inline constexpr GameGlobal<std::int32_t> g_layout730f20{0x730f20};      // 437, 540, 697
-inline constexpr GameGlobal<std::int32_t> g_sidebarWidth{0x730f24};      // 136, 176, 216 (display - view width)
-inline constexpr GameGlobal<std::int32_t> g_minimapLeft{0x730f2c};       // 5, 8, 6: x of the minimap's origin
-inline constexpr GameGlobal<std::int32_t> g_minimapTop{0x730f30};        // 10, 5, 8: y of the minimap's origin
-inline constexpr GameGlobal<std::int32_t> g_minimapBottom{0x730f34};     // 142, 170, 224: the minimap's bottom edge
-inline constexpr GameGlobal<std::int32_t> g_uiCellSize{0x730f38};        // 3, 4, 5 (CDrawer::DrawStatisticsBar)
-inline constexpr GameGlobal<std::int32_t> g_layout7dfd58{0x7dfd58};      // 0 in every mode
+S3RE_GLOBAL(g_displayMode, 0x730f08, std::int32_t);       // 1, 2, 3 (451 uses)
+S3RE_GLOBAL(g_displayWidth, 0x730f0c, std::int32_t);      // 640, 800, 1024
+S3RE_GLOBAL(g_displayHeight, 0x730f10, std::int32_t);     // 480, 600, 768
+S3RE_GLOBAL(g_displayBitsPerPixel, 0x730f14, std::int32_t);  // 16 (SetConfiguredDisplayMode)
+S3RE_GLOBAL(g_layout730f20, 0x730f20, std::int32_t);      // 437, 540, 697
+S3RE_GLOBAL(g_sidebarWidth, 0x730f24, std::int32_t);      // 136, 176, 216 (display - view width)
+S3RE_GLOBAL(g_minimapLeft, 0x730f2c, std::int32_t);       // 5, 8, 6: x of the minimap's origin
+S3RE_GLOBAL(g_minimapTop, 0x730f30, std::int32_t);        // 10, 5, 8: y of the minimap's origin
+S3RE_GLOBAL(g_minimapBottom, 0x730f34, std::int32_t);     // 142, 170, 224: the minimap's bottom edge
+S3RE_GLOBAL(g_uiCellSize, 0x730f38, std::int32_t);        // 3, 4, 5 (CDrawer::DrawStatisticsBar)
+S3RE_GLOBAL(g_layout7dfd58, 0x7dfd58, std::int32_t);      // 0 in every mode
 // Per player the index of its colour in g_playerColours.
 inline constexpr GameGlobal<std::uint16_t[]> g_playerColourIndex{0x7ace64};
 // Player colours as three channels.
@@ -461,15 +461,15 @@ inline constexpr GameGlobal<ColourChannels[]> g_playerColours{0x7ace90};
 // The dialog system's drawing resources, filled by Dialog::Init (0x416190),
 // freed by Dialog::Shutdown (0x416760); read through the Dialog_* getters in
 // screen_element.cpp.
-inline constexpr GameGlobal<std::uint32_t[8]> g_dialogPixelFormat{0x7a8020};  // the GDI surface's DDPIXELFORMAT
-inline constexpr GameGlobal<std::uint32_t[14]> g_dialogColors{0x7a8064};      // colour table
+S3RE_GLOBAL(g_dialogPixelFormat, 0x7a8020, std::uint32_t[8]);  // the GDI surface's DDPIXELFORMAT
+S3RE_GLOBAL(g_dialogColors, 0x7a8064, std::uint32_t[14]);      // colour table
 inline constexpr GameGlobal<std::uint32_t[]> g_dialogFonts{0x7a809c};         // font table (HFONTs)
-inline constexpr GameGlobal<std::uint32_t> g_dialogGraphicsData{0x7a8238};    // CGraphicsData* (texts, GUI images)
-inline constexpr GameGlobal<std::uint32_t> g_dialogSurface{0x7a823c};         // the DirectDraw surface used for GDI
-inline constexpr GameGlobal<std::uint32_t> g_dialogPen{0x7a8240};             // HPEN (cursor and frames)
+S3RE_GLOBAL(g_dialogGraphicsData, 0x7a8238, std::uint32_t);    // CGraphicsData* (texts, GUI images)
+S3RE_GLOBAL(g_dialogSurface, 0x7a823c, std::uint32_t);         // the DirectDraw surface used for GDI
+S3RE_GLOBAL(g_dialogPen, 0x7a8240, std::uint32_t);             // HPEN (cursor and frames)
 // wip/dialog-r9: the HFONTs Dialog::Init 0x416190 created, a Watcom
 // pointer vector (watcom::VectorBase layout) that Dialog::Shutdown deletes.
-inline constexpr GameGlobal<std::uint32_t[7]> g_dialogFontHandles{0x7a8048};
+S3RE_GLOBAL(g_dialogFontHandles, 0x7a8048, std::uint32_t[7]);
 }  // namespace s3re::game
 namespace s3re::game::credits {
 struct TextStyle;
@@ -477,65 +477,65 @@ struct TextStyle;
 namespace s3re::game {
 // The credits text's font cache (libs-r11): a list of TextStyles with their
 // HFONTs (ui/credits_text.h; FontCache::Add 0x5a1df0, ~FontCache 0x5a1a60).
-inline constexpr GameGlobal<credits::TextStyle*> g_creditsFontCache{0x7e8630};
+S3RE_GLOBAL(g_creditsFontCache, 0x7e8630, credits::TextStyle*);
 
 // ------------------------------------------------------------ computer players
 // The AI code reaches the game through globals set before each player's
 // turn (AI_SetCurrentPlayer 0x551a30 and 0x551b80).
-inline constexpr GameGlobal<CGameData*> g_aiWorld{0x7e3408};
-inline constexpr GameGlobal<ai::ComputerPlayer*> g_aiPlayer{0x7e3130};
-inline constexpr GameGlobal<std::uint8_t> g_aiPlayerNumber{0x7e2eb8};
-inline constexpr GameGlobal<ai::AiPlayerSetup*> g_aiPlayerSetup{0x7e2eb4};
-inline constexpr GameGlobal<ai::AiPlayerData*> g_aiPlayerData{0x7e2eb0};
+S3RE_GLOBAL(g_aiWorld, 0x7e3408, CGameData*);
+S3RE_GLOBAL(g_aiPlayer, 0x7e3130, ai::ComputerPlayer*);
+S3RE_GLOBAL(g_aiPlayerNumber, 0x7e2eb8, std::uint8_t);
+S3RE_GLOBAL(g_aiPlayerSetup, 0x7e2eb4, ai::AiPlayerSetup*);
+S3RE_GLOBAL(g_aiPlayerData, 0x7e2eb0, ai::AiPlayerData*);
 // The settings table g_aiPlayerSetup points into (0x180-byte entries).
 inline constexpr GameGlobal<ai::AiPlayerSetup[]> g_aiPlayerSetups{0x731488};
 // The map size as the AI sees it (copied from the world by 0x551b80).
-inline constexpr GameGlobal<std::uint16_t> g_aiMapSizeY{0x7e3412};
-inline constexpr GameGlobal<std::uint16_t> g_aiMapSizeX{0x7e3414};
+S3RE_GLOBAL(g_aiMapSizeY, 0x7e3412, std::uint16_t);
+S3RE_GLOBAL(g_aiMapSizeX, 0x7e3414, std::uint16_t);
 // A second copy of the AI's world pointer (0x58fa7b).
-inline constexpr GameGlobal<CGameData*> g_aiMapWorld{0x7e7b60};
+S3RE_GLOBAL(g_aiMapWorld, 0x7e7b60, CGameData*);
 // The shared land evaluation object: reference count and instance.
-inline constexpr GameGlobal<std::uint32_t> g_aiEvaLandRefCount{0x7e0568};
-inline constexpr GameGlobal<ai::AiLandEvaluation*> g_aiEvaLand{0x7e056c};
+S3RE_GLOBAL(g_aiEvaLandRefCount, 0x7e0568, std::uint32_t);
+S3RE_GLOBAL(g_aiEvaLand, 0x7e056c, ai::AiLandEvaluation*);
 // The CEvaLand in use (the same object as g_aiEvaLand): set to `this` at the
 // end of CEvaLand::Init (0x553ea0), cleared by AI_CEvaLand_Destroy and by
 // CComputerPlayer::InitAiGlobals (0x551b80); the AI code reads the land grid
 // and the per-player area lists through it.
-inline constexpr GameGlobal<std::uint32_t> g_aiLandEvaluation{0x7e3134};
+S3RE_GLOBAL(g_aiLandEvaluation, 0x7e3134, std::uint32_t);
 // The nil node shared by every AI::SiteTree (MSVC6 _Tree::_Nil; black, made
 // by the first tree, freed with the last) and the number of trees using it.
-inline constexpr GameGlobal<ai::SiteTreeNode*> g_aiSiteTreeNil{0x7e0570};
-inline constexpr GameGlobal<std::uint32_t> g_aiSiteTreeNilRefs{0x7e0574};
+S3RE_GLOBAL(g_aiSiteTreeNil, 0x7e0570, ai::SiteTreeNode*);
+S3RE_GLOBAL(g_aiSiteTreeNilRefs, 0x7e0574, std::uint32_t);
 // The nil node and its reference count of the farm, rice farm and vineyard
 // finders' std::map<u8, position, greater<u8>> (a second MSVC6 _Tree
 // instance; library code 0x59cb70.., ai_work_area_finders.cpp).
-inline constexpr GameGlobal<ai::SiteTreeNode*> g_aiFieldMapNil{0x7e80a8};
-inline constexpr GameGlobal<std::uint32_t> g_aiFieldMapNilRefs{0x7e80ac};
+S3RE_GLOBAL(g_aiFieldMapNil, 0x7e80a8, ai::SiteTreeNode*);
+S3RE_GLOBAL(g_aiFieldMapNilRefs, 0x7e80ac, std::uint32_t);
 // 1 until the first computer player's set-up (0x550a30) has run
 // AI::MarkBuildingTypesInLandGrid (0x5723a0); set by InitAiGlobals.
-inline constexpr GameGlobal<std::uint32_t> g_aiMarkBuildingTypesPending{0x7312ac};
+S3RE_GLOBAL(g_aiMarkBuildingTypesPending, 0x7312ac, std::uint32_t);
 // AI::CountPlayersTakingPart at the set-up (InitAiGlobals; no reader found).
-inline constexpr GameGlobal<std::uint32_t> g_aiPlayersTakingPart{0x7e02f0};
+S3RE_GLOBAL(g_aiPlayersTakingPart, 0x7e02f0, std::uint32_t);
 // Cleared by InitAiGlobals; no other access found.
-inline constexpr GameGlobal<std::uint32_t> g_aiUnk7e340c{0x7e340c};
+S3RE_GLOBAL(g_aiUnk7e340c, 0x7e340c, std::uint32_t);
 // Per player a std::vector<u32> of the settler ids of its catapults (filled
 // by AI::Census::CountSettlers 0x55b880, read by AI::Army::AttackEnemyCatapults
 // 0x593180; emptied by AI_ResetAgentData). Was g_aiAgentVectors.
-inline constexpr GameGlobal<ai::AiVector[20]> g_aiCatapultVectors{0x7e7a24};
+S3RE_GLOBAL(g_aiCatapultVectors, 0x7e7a24, ai::AiVector[20]);
 // Per player a std::vector of {hunter settler, target settler} pairs (the
 // 16-byte vector objects start at 0x7e3688; like g_aiCatapultVectors this
 // array starts at the first vector's begin pointer). AI::Army::Reset
 // (0x591e00) empties them.
-inline constexpr GameGlobal<ai::AiVector[20]> g_aiHunterVectors{0x7e368c};
+S3RE_GLOBAL(g_aiHunterVectors, 0x7e368c, ai::AiVector[20]);
 // Per population stage, the extra buildings wanted per settler (floats
 // set by static initializers, 0x566xxx: (wanted[s + 1] - wanted[s]) /
 // (stages[s + 1] - stages[s])). Stored in reverse: stage s at [3 - s].
-inline constexpr GameGlobal<float[4]> g_aiWantedWeaponsmithSlopes{0x7e1290};
-inline constexpr GameGlobal<float[4]> g_aiWantedGoldMineSlopes{0x7e12b0};
+S3RE_GLOBAL(g_aiWantedWeaponsmithSlopes, 0x7e1290, float[4]);
+S3RE_GLOBAL(g_aiWantedGoldMineSlopes, 0x7e12b0, float[4]);
 // The extra carriers wanted per settler for the residences condition
 // (0x568890; static initializers 0x566130.., 0.5, 0.5, 0.375, 0.2 from
 // g_aiWantedCarriers), stored in reverse like the tables above.
-inline constexpr GameGlobal<float[4]> g_aiResidenceSlopes{0x7e1380};
+S3RE_GLOBAL(g_aiResidenceSlopes, 0x7e1380, float[4]);
 // Per building type, the tool its worker needs and the worker's settler type
 // (a constant table in .rdata; AiToolAndWorker; AI::OrderMissingTools
 // 0x59bf70, CheckWorkerOrTool 0x57abc0; the type is not range-checked).
@@ -545,57 +545,57 @@ inline constexpr GameGlobal<const ai::AiToolAndWorker[57]> g_aiBuildingToolAndWo
 // wanted cutters, [7 - race][3 - stage] that of the wanted stock (set by
 // static initializers; g_aiWantedWeaponsmithSlopes / GoldMineSlopes are
 // rows 2 and 0 of the stonecutters' table).
-inline constexpr GameGlobal<float[8][4]> g_aiStonecutterSlopes{0x7e1280};
-inline constexpr GameGlobal<float[8][4]> g_aiWoodcutterSlopes{0x7e1300};
+S3RE_GLOBAL(g_aiStonecutterSlopes, 0x7e1280, float[8][4]);
+S3RE_GLOBAL(g_aiWoodcutterSlopes, 0x7e1300, float[8][4]);
 // Rainer\CompMapWorkerAgent.cpp's global objects (ai_layout.h) and a
 // per-player array cleared with the army state (0x593f50; meaning unknown).
-inline constexpr GameGlobal<ai::AiGroupOrders> g_aiGroupOrders{0x7e37d0};
-inline constexpr GameGlobal<ai::AiArmyState> g_aiArmyState{0x7e58c8};
+S3RE_GLOBAL(g_aiGroupOrders, 0x7e37d0, ai::AiGroupOrders);
+S3RE_GLOBAL(g_aiArmyState, 0x7e58c8, ai::AiArmyState);
 // The message queue (MessageQueue*) the military AI's commands go to: the
 // current computer player's, set by AI::RunMilitary 0x58f990.
-inline constexpr GameGlobal<std::uint32_t> g_aiMilitaryQueue{0x7e37c8};
+S3RE_GLOBAL(g_aiMilitaryQueue, 0x7e37c8, std::uint32_t);
 // The thiscall `this` of the military AI's enemy counts near a tile (0x58a2c0,
 // 0x58a610, ...); dword +0 is a MapOffset search limit (0x595050 sets 5000
 // or 500).
-inline constexpr GameGlobal<std::uint32_t> g_aiEnemySearch{0x7e5de4};
+S3RE_GLOBAL(g_aiEnemySearch, 0x7e5de4, std::uint32_t);
 // The military AI's command sender (the thiscall `this` of 0x590990..
 // 0x590c80): battle-spell slots and the command buffer (ai_layout.h).
-inline constexpr GameGlobal<ai::AiCommandSender> g_aiCommandSender{0x7e5de8};
+S3RE_GLOBAL(g_aiCommandSender, 0x7e5de8, ai::AiCommandSender);
 // The computer players' census (savegame chunk 0x16; AI_ResetAgentData,
 // the AI_Census functions).
-inline constexpr GameGlobal<ai::AiAgentData> g_aiCensus{0x7e5ef8};
+S3RE_GLOBAL(g_aiCensus, 0x7e5ef8, ai::AiAgentData);
 // AI::Census::CountSettlers 0x55b880: the step 0..8 of its slice state
 // machine and the last settler id counted so far.
-inline constexpr GameGlobal<std::uint32_t> g_aiCensusStep{0x7e06e0};
-inline constexpr GameGlobal<std::uint32_t> g_aiCensusCursor{0x7e0578};
+S3RE_GLOBAL(g_aiCensusStep, 0x7e06e0, std::uint32_t);
+S3RE_GLOBAL(g_aiCensusCursor, 0x7e0578, std::uint32_t);
 // AI::RunMilitary 0x58f990: per player the steps since the last
 // AttackEnemyCatapults 0x593180 (runs above 50; was g_aiPerPlayer7e79d0).
-inline constexpr GameGlobal<std::uint32_t[20]> g_aiCatapultHuntSteps{0x7e79d0};
+S3RE_GLOBAL(g_aiCatapultHuntSteps, 0x7e79d0, std::uint32_t[20]);
 // AI::RunMilitary: 1 asks the upkeep to run RebuildAssignedSettlers at once
 // (AI::LoadState 0x596380 sets it); 1 also skips the next reset request
 // (g_aiSkipMilitaryReset).
-inline constexpr GameGlobal<std::uint8_t> g_aiRebuildSettlersPending{0x7e7cc8};
+S3RE_GLOBAL(g_aiRebuildSettlersPending, 0x7e7cc8, std::uint8_t);
 // 1 asks T_ATTACK_AGENT::Run 0x55ec10 to pass the reset request to
 // AI::RunMilitary (set by the CComputerPlayer constructor 0x550900, cleared
 // after each Run).
-inline constexpr GameGlobal<std::uint8_t> g_aiMilitaryResetRequest{0x7e3410};
-inline constexpr GameGlobal<std::uint8_t> g_aiSkipMilitaryReset{0x7e7cc9};
+S3RE_GLOBAL(g_aiMilitaryResetRequest, 0x7e3410, std::uint8_t);
+S3RE_GLOBAL(g_aiSkipMilitaryReset, 0x7e7cc9, std::uint8_t);
 // Cleared by RunMilitary's reset (no other access found).
-inline constexpr GameGlobal<std::uint32_t> g_aiUnk7e7ccc{0x7e7ccc};
-inline constexpr GameGlobal<std::uint32_t> g_aiUnk7e7cd0{0x7e7cd0};
+S3RE_GLOBAL(g_aiUnk7e7ccc, 0x7e7ccc, std::uint32_t);
+S3RE_GLOBAL(g_aiUnk7e7cd0, 0x7e7cd0, std::uint32_t);
 // std::bitset<4000> of buildings (Rainer\CompMapWorkerAgent.cpp): a computer
 // player's military building whose bit is set has a garrison or one on the
 // way (set by AI::RunMilitary 0x58f990, read by
 // AI::FirstUnassignedMilitaryBuilding 0x58ae90; cleared by
 // AI::ProcessWorldEvents 0x590da0). Index checks call _Xran 0x58b520.
-inline constexpr GameGlobal<std::uint32_t[125]> g_aiGarrisonedBuildings{0x7e77dc};
+S3RE_GLOBAL(g_aiGarrisonedBuildings, 0x7e77dc, std::uint32_t[125]);
 
 // ------------------------------------------------------------ Watcom skip lists
 // WCSkipNonTempBase::base_random_level (0x60bca0) draws node levels two bits
 // at a time from a cached CRT rand() value; every skip-list insert (e.g.
 // CMapFile's chunk cache) consumes them.
-inline constexpr GameGlobal<std::uint32_t> g_skipListRandomBits{0x7e8e24};
-inline constexpr GameGlobal<std::int32_t> g_skipListRandomBitsLeft{0x7a4030};
+S3RE_GLOBAL(g_skipListRandomBits, 0x7e8e24, std::uint32_t);
+S3RE_GLOBAL(g_skipListRandomBitsLeft, 0x7a4030, std::int32_t);
 
 // ------------------------------------------------------------ imports
 // S3.EXE's import address table slots (called through by the original;
@@ -643,7 +643,7 @@ inline constexpr GameGlobal<LocalFreeImport> g_importLocalFree{0x6551e8};
 inline constexpr GameGlobal<MciGetErrorStringAImport> g_importMciGetErrorStringA{0x655354};  // from _INMM.dll
 // CMCIException::Describe copies this word (zero) to the start of its
 // 1024-byte text buffer (the compiler's `char text[1024] = ""`).
-inline constexpr GameGlobal<std::uint16_t> g_emptyTextWord{0x7e9178};
+S3RE_GLOBAL(g_emptyTextWord, 0x7e9178, std::uint16_t);
 // The synchronization objects and windows of the framework
 // (win32_synchronize.cpp).
 using HandleCallImport = int(__stdcall*)(void* handle);  // SetEvent, ResetEvent, PulseEvent, DestroyWindow
@@ -772,18 +772,18 @@ using LoadLibraryAImport = void*(__stdcall*)(const char* name);
 using GetProcAddressImport = void*(__stdcall*)(void* module, const char* name);
 inline constexpr GameGlobal<LoadLibraryAImport> g_importLoadLibraryA{0x65519c};
 inline constexpr GameGlobal<GetProcAddressImport> g_importGetProcAddress{0x6551b4};
-inline constexpr GameGlobal<void*> g_directSound{0x7e8c0c};
+S3RE_GLOBAL(g_directSound, 0x7e8c0c, void*);
 // Win32::priv::CWininetLoader (framework/win32_wininet_loader.cpp): loaded
 // once per process (first constructor), failed when a step was missing; the
 // six wininet.dll entry points the lobby's Internet code calls through.
-inline constexpr GameGlobal<std::uint8_t> g_wininetLoadTried{0x7e9218};
-inline constexpr GameGlobal<std::uint8_t> g_wininetLoadFailed{0x7e9219};
-inline constexpr GameGlobal<void*> g_wininetInternetCloseHandle{0x7e921c};
-inline constexpr GameGlobal<void*> g_wininetInternetSetStatusCallback{0x7e9208};
-inline constexpr GameGlobal<void*> g_wininetInternetOpenA{0x7e920c};
-inline constexpr GameGlobal<void*> g_wininetInternetConnectA{0x7e9214};
-inline constexpr GameGlobal<void*> g_wininetInternetGetLastResponseInfoA{0x7e9204};
-inline constexpr GameGlobal<void*> g_wininetFtpGetFileA{0x7e9210};
+S3RE_GLOBAL(g_wininetLoadTried, 0x7e9218, std::uint8_t);
+S3RE_GLOBAL(g_wininetLoadFailed, 0x7e9219, std::uint8_t);
+S3RE_GLOBAL(g_wininetInternetCloseHandle, 0x7e921c, void*);
+S3RE_GLOBAL(g_wininetInternetSetStatusCallback, 0x7e9208, void*);
+S3RE_GLOBAL(g_wininetInternetOpenA, 0x7e920c, void*);
+S3RE_GLOBAL(g_wininetInternetConnectA, 0x7e9214, void*);
+S3RE_GLOBAL(g_wininetInternetGetLastResponseInfoA, 0x7e9204, void*);
+S3RE_GLOBAL(g_wininetFtpGetFileA, 0x7e9210, void*);
 // The wrappers of those entry points (framework/win32_internet.cpp) set
 // ERROR_MOD_NOT_FOUND (126) when wininet.dll is missing.
 using SetLastErrorImport = void(__stdcall*)(std::uint32_t error);
@@ -794,15 +794,15 @@ inline constexpr GameGlobal<SetLastErrorImport> g_importSetLastError{0x6551f0};
 // bind, getsockname, htonl, htons, inet_addr, ntohs, inet_ntoa,
 // WSAGetLastError, gethostbyname, WSAStartup, WSACleanup, closesocket,
 // shutdown, sendto, recvfrom, select), that the lobby's wrappers call.
-inline constexpr GameGlobal<std::uint8_t> g_winsockLoadTried{0x7e8c28};
-inline constexpr GameGlobal<std::uint8_t> g_winsockLoadFailed{0x7e8c29};
-inline constexpr GameGlobal<void*[17]> g_winsockEntryPoints{0x7e8c2c};
+S3RE_GLOBAL(g_winsockLoadTried, 0x7e8c28, std::uint8_t);
+S3RE_GLOBAL(g_winsockLoadFailed, 0x7e8c29, std::uint8_t);
+S3RE_GLOBAL(g_winsockEntryPoints, 0x7e8c2c, void*[17]);
 // DirectX::CSoundEffect::Play (0x5c2fc0): the next key of a duplicate buffer.
-inline constexpr GameGlobal<std::uint32_t> g_soundDuplicateCounter{0x7a0c00};
+S3RE_GLOBAL(g_soundDuplicateCounter, 0x7a0c00, std::uint32_t);
 
 // Win32::DetachMemory (0x61ab60): the page size, read once with
 // GetSystemInfo (dwPageSize) and kept (0 until the first call).
-inline constexpr GameGlobal<std::uint32_t> g_detachPageSize{0x7e9220};
+S3RE_GLOBAL(g_detachPageSize, 0x7e9220, std::uint32_t);
 
 // ---- wip/ddraw-render: the DirectDraw wrappers (game/framework/directx_draw*.cpp)
 using SetRectImport = int(__stdcall*)(void* rect, std::int32_t left, std::int32_t top, std::int32_t right,
@@ -816,10 +816,10 @@ inline constexpr GameGlobal<SendMessageAImport> g_importSendMessageA{0x6552f4}; 
 inline constexpr GameGlobal<CoCreateInstanceImport> g_importCoCreateInstance{0x655384};  // ole32.dll
 // The DirectX::CGameDrawer (in the game the CDrawer); set by its
 // constructor 0x5b6c80, cleared by the destructor.
-inline constexpr GameGlobal<void*> g_drawer{0x7e8bf0};
+S3RE_GLOBAL(g_drawer, 0x7e8bf0, void*);
 // The primary surface's RECT (0, 0, width, height), copied by
 // CGameDrawer::SetPrimarySurface 0x5b7040, zeroed when it goes.
-inline constexpr GameGlobal<std::int32_t[4]> g_primarySurfaceRect{0x7e8bf8};
+S3RE_GLOBAL(g_primarySurfaceRect, 0x7e8bf8, std::int32_t[4]);
 // wip/ui-gdi batch: GDI32 imports of the UI text code (CControl::ShowTooltip
 // 0x418550 measures the tooltip text; test/fake_gdi.h fakes them).
 using SelectObjectImport = void*(__stdcall*)(void* dc, void* object);
@@ -907,24 +907,24 @@ inline constexpr GameGlobal<CriticalSectionImport> g_importEnterCriticalSection{
 inline constexpr GameGlobal<CriticalSectionImport> g_importLeaveCriticalSection{0x655128};  // KERNEL32.dll
 // wip/ui-gdi batch: the dropdown whose list is open (CDropdown::OnArrowClicked
 // 0x422590 sets it; OnFocusChanged and Draw close other open lists).
-inline constexpr GameGlobal<std::uint32_t> g_openDropdown{0x7a8244};
+S3RE_GLOBAL(g_openDropdown, 0x7a8244, std::uint32_t);
 
 // wip/images-r4 batch: the C runtime's stderr (&_iob[2]), where libpng's
 // default error and warning handlers print (png_error 0x5a9e20).
 struct CrtFile {
     std::uint8_t opaque[0x20];  // MSVC 6 FILE
 };
-inline constexpr GameGlobal<CrtFile> g_crtStderr{0x7a5a90};
+S3RE_GLOBAL(g_crtStderr, 0x7a5a90, CrtFile);
 // PaintLib's trace file name (operator new copy; ~CPicDecoder frees it).
-inline constexpr GameGlobal<char*> g_paintlibTraceFile{0x7e8bbc};
+S3RE_GLOBAL(g_paintlibTraceFile, 0x7e8bbc, char*);
 // PaintLib's trace level: messages are traced from level 0 up (libs-r13).
-inline constexpr GameGlobal<std::int32_t> g_paintlibTraceLevel{0x7e8bb8};
+S3RE_GLOBAL(g_paintlibTraceLevel, 0x7e8bb8, std::int32_t);
 
 // stubs-r5 batch: the C runtime's atexit table (__onexitbegin/__onexitend,
 // grown by _onexit 0x61e794; exit() runs it backwards). The in-process
 // tests of the static-initializer stubs take back the entries they add.
-inline constexpr GameGlobal<std::uintptr_t*> g_onexitEnd{0x7eaac0};
-inline constexpr GameGlobal<std::uintptr_t*> g_onexitBegin{0x7eaac4};
+S3RE_GLOBAL(g_onexitEnd, 0x7eaac0, std::uintptr_t*);
+S3RE_GLOBAL(g_onexitBegin, 0x7eaac4, std::uintptr_t*);
 
 
 // wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
@@ -932,32 +932,32 @@ inline constexpr GameGlobal<std::uintptr_t*> g_onexitBegin{0x7eaac4};
 // 0x53ca52): 0 = scroll by dragging with the right button, 1 = at the
 // screen edges (ProcessEvents' EdgeScroll; RightUp then allows longer
 // clicks).
-inline constexpr GameGlobal<std::int32_t> g_scrollMode{0x7dfd80};
+S3RE_GLOBAL(g_scrollMode, 0x7dfd80, std::int32_t);
 // The scroll speed: GameConfig::Dword7C * 4 (OnStart 0x53ca64); keys and
 // drags move the camera by it.
-inline constexpr GameGlobal<std::int32_t> g_scrollSpeed{0x7acf84};
+S3RE_GLOBAL(g_scrollSpeed, 0x7acf84, std::int32_t);
 // Where the drag selection started (the map click, ProcessEvents 0x533980).
-inline constexpr GameGlobal<std::int32_t> g_dragStartX{0x7dfb9c};
-inline constexpr GameGlobal<std::int32_t> g_dragStartY{0x7dfb98};
+S3RE_GLOBAL(g_dragStartX, 0x7dfb9c, std::int32_t);
+S3RE_GLOBAL(g_dragStartY, 0x7dfb98, std::int32_t);
 // The cheat input: g_cheatKeys counts the keys of the sequence typed so far
 // (O I U J K: 1..5); at K (5) g_cheatMode becomes 9 and the next keys go to
 // the cheat handler (F7 ends it).
-inline constexpr GameGlobal<std::int32_t> g_cheatMode{0x7dfda8};
-inline constexpr GameGlobal<std::int32_t> g_cheatKeys{0x7dfdac};
+S3RE_GLOBAL(g_cheatMode, 0x7dfda8, std::int32_t);
+S3RE_GLOBAL(g_cheatKeys, 0x7dfdac, std::int32_t);
 // 1 from OnStart (0x53ca78): a building placed from the build menu ends the
 // placement (ProcessEvents 0x533109); name from that use.
-inline constexpr GameGlobal<std::int32_t> g_placeOneBuilding{0x730f54};
+S3RE_GLOBAL(g_placeOneBuilding, 0x730f54, std::int32_t);
 // The -record / -play command-line options (CConsoleThread::OnStart):
 // commands go to / also come from Siedler3.evt. ProcessEvents sends
 // scrolls as commands while recording and ignores map input while playing.
-inline constexpr GameGlobal<std::uint8_t> g_optionRecord{0x7a800a};
-inline constexpr GameGlobal<std::uint8_t> g_optionPlay{0x7a800b};
+S3RE_GLOBAL(g_optionRecord, 0x7a800a, std::uint8_t);
+S3RE_GLOBAL(g_optionPlay, 0x7a800b, std::uint8_t);
 // Set by the -netmon command-line option (App_sub_405e50 0x405f7b); copied to
 // CNetBounceThread +0x58, which then logs the events it records or replays.
-inline constexpr GameGlobal<std::uint8_t> g_optionNetMon{0x7a8009};
+S3RE_GLOBAL(g_optionNetMon, 0x7a8009, std::uint8_t);
 // Set by the -demo command-line option (App_sub_405e50 0x406052); the main
 // window then hides the system cursor (CSiedlerMainWindow::Create).
-inline constexpr GameGlobal<std::uint8_t> g_optionDemo{0x7a8018};
+S3RE_GLOBAL(g_optionDemo, 0x7a8018, std::uint8_t);
 // --- events-r8 part A (build menu, settler menus) ---
 // (end of the part)
 //
@@ -975,8 +975,8 @@ inline constexpr GameGlobal<std::uint8_t> g_optionDemo{0x7a8018};
 // --- console-r9 ---
 // CSiedlerMainWindow::WindowProc 0x45c820: how deep window procedures are
 // nested (incremented around the dispatch) and the message being handled.
-inline constexpr GameGlobal<std::uint32_t> g_windowProcDepth{0x7a8dd0};
-inline constexpr GameGlobal<std::uint32_t> g_windowProcMessage{0x7a8dd4};
+S3RE_GLOBAL(g_windowProcDepth, 0x7a8dd0, std::uint32_t);
+S3RE_GLOBAL(g_windowProcMessage, 0x7a8dd4, std::uint32_t);
 // (end of the part)
 
 // --- logic-r9 ---
@@ -986,14 +986,14 @@ using MoveFileAImport = int(__stdcall*)(const char* existing, const char* target
 inline constexpr GameGlobal<DeleteFileAImport> g_importDeleteFileA{0x6550a0};  // KERNEL32.dll
 inline constexpr GameGlobal<MoveFileAImport> g_importMoveFileA{0x6550c0};      // KERNEL32.dll
 // CLogicThread::OnStart (0x53c9e0).
-inline constexpr GameGlobal<std::int32_t> g_configDword80{0x7acf80};  // GameConfig::Dword80 at game start (read by PrepareDrawData 0x52233d)
-inline constexpr GameGlobal<std::uint8_t> g_flag7deb48{0x7deb48};     // 1 at game start (no other use found)
-inline constexpr GameGlobal<void*> g_soundData{0x7a8014};             // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
+S3RE_GLOBAL(g_configDword80, 0x7acf80, std::int32_t);  // GameConfig::Dword80 at game start (read by PrepareDrawData 0x52233d)
+S3RE_GLOBAL(g_flag7deb48, 0x7deb48, std::uint8_t);     // 1 at game start (no other use found)
+S3RE_GLOBAL(g_soundData, 0x7a8014, void*);             // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
 // CD numbers (the menu's -map start sets all of them to -1, 0x493ae6):
-inline constexpr GameGlobal<std::int32_t> g_cdTriedFirst{0x7a7c10};   // OnStart waits up to 5 s for this CD
-inline constexpr GameGlobal<std::int32_t> g_cdUnk14{0x7a7c14};        // OnMainMenuResult code 10: (this & g_cdUnk1c) | g_cdUnk20 is the CD asked for
-inline constexpr GameGlobal<std::int32_t> g_cdUnk1c{0x7a7c1c};        // or-ed with g_cdTriedFirst: 1 "insert CD 2", 2 "the Mission CD"
-inline constexpr GameGlobal<std::int32_t> g_cdUnk20{0x7a7c20};        // and-ed with g_installedCd: 0 "insert CD 1"
+S3RE_GLOBAL(g_cdTriedFirst, 0x7a7c10, std::int32_t);   // OnStart waits up to 5 s for this CD
+S3RE_GLOBAL(g_cdUnk14, 0x7a7c14, std::int32_t);        // OnMainMenuResult code 10: (this & g_cdUnk1c) | g_cdUnk20 is the CD asked for
+S3RE_GLOBAL(g_cdUnk1c, 0x7a7c1c, std::int32_t);        // or-ed with g_cdTriedFirst: 1 "insert CD 2", 2 "the Mission CD"
+S3RE_GLOBAL(g_cdUnk20, 0x7a7c20, std::int32_t);        // and-ed with g_installedCd: 0 "insert CD 1"
 // (end of logic-r9)
 
 // --- libs-r10 ---
@@ -1022,7 +1022,7 @@ inline constexpr GameGlobal<GetSystemTimeAsFileTimeImport> g_importGetSystemTime
 inline constexpr GameGlobal<GetUserNameAImport> g_importGetUserNameA{0x65500c};  // ADVAPI32.dll
 inline constexpr GameGlobal<GlobalMemoryStatusImport> g_importGlobalMemoryStatus{0x655218};  // KERNEL32.dll
 // Set by RecordExceptionInfo 0x61b990: the report is written only once.
-inline constexpr GameGlobal<std::uint32_t> g_crashReportWritten{0x7e9224};
+S3RE_GLOBAL(g_crashReportWritten, 0x7e9224, std::uint32_t);
 // (end of libs-r10)
 // --- drawer-r10 ---
 // DirectX::CGameThread::OnStart / CApplication::OnStart (0x5b6160 / 0x5b8d40):
@@ -1042,17 +1042,17 @@ using GetCurrentThreadIdImport = std::uint32_t(__stdcall*)();
 inline constexpr GameGlobal<GetCurrentThreadIdImport> g_importGetCurrentThreadId{0x65526c};  // KERNEL32.dll
 // Cpu_Detect / Cpu_HasMmx (0x5c3810 / 0x5c3970): what was found about the
 // CPU (written only; SurfaceCopy_SelectFastest reads g_cpuHasMmx).
-inline constexpr GameGlobal<std::uint32_t> g_cpuSignature{0x7e8c10};    // cpuid(1) EAX & 0x3fff, 0 without cpuid
-inline constexpr GameGlobal<std::uint32_t> g_cpuIsPentium{0x7e8c14};    // 1: family 5
-inline constexpr GameGlobal<std::uint32_t> g_cpuIsPentiumPro{0x7e8c18}; // 1: family 6 model 1
-inline constexpr GameGlobal<std::uint32_t> g_cpuIsPentiumII{0x7e8c1c};  // 1: family 6 model 3
-inline constexpr GameGlobal<std::uint32_t> g_cpuHasMmx{0x7e8c20};       // Cpu_HasMmx's result
-inline constexpr GameGlobal<std::uint32_t> g_cpuidUsable{0x7a12ac};     // 1 at start; 0 when cpuid faulted (see Cpu_HasMmx)
+S3RE_GLOBAL(g_cpuSignature, 0x7e8c10, std::uint32_t);    // cpuid(1) EAX & 0x3fff, 0 without cpuid
+S3RE_GLOBAL(g_cpuIsPentium, 0x7e8c14, std::uint32_t);    // 1: family 5
+S3RE_GLOBAL(g_cpuIsPentiumPro, 0x7e8c18, std::uint32_t); // 1: family 6 model 1
+S3RE_GLOBAL(g_cpuIsPentiumII, 0x7e8c1c, std::uint32_t);  // 1: family 6 model 3
+S3RE_GLOBAL(g_cpuHasMmx, 0x7e8c20, std::uint32_t);       // Cpu_HasMmx's result
+S3RE_GLOBAL(g_cpuidUsable, 0x7a12ac, std::uint32_t);     // 1 at start; 0 when cpuid faulted (see Cpu_HasMmx)
 inline constexpr GameGlobal<const char*> g_cpuName{0x7a12b0};           // "Unknown CPU" (0x7a12b4) or a name Cpu_Detect set
 // CDrawer::InitSurfaces (0x42e430).
-inline constexpr GameGlobal<std::int32_t> g_landscapeExtraWidth{0x730f44};   // 32: the landscape surface is this much wider than the view
-inline constexpr GameGlobal<std::int32_t> g_landscapeExtraHeight{0x730f48};  // 102: and this much higher
-inline constexpr GameGlobal<std::uint32_t> g_gfxGroupSet{0x7a7ff8};          // CGraphicsData::Open's groupSet (set by 0x40ee3b / 0x40ef2e)
+S3RE_GLOBAL(g_landscapeExtraWidth, 0x730f44, std::int32_t);   // 32: the landscape surface is this much wider than the view
+S3RE_GLOBAL(g_landscapeExtraHeight, 0x730f48, std::int32_t);  // 102: and this much higher
+S3RE_GLOBAL(g_gfxGroupSet, 0x7a7ff8, std::uint32_t);          // CGraphicsData::Open's groupSet (set by 0x40ee3b / 0x40ef2e)
 // (end of drawer-r10)
 // --- console-r10 ---
 // Win32::CTimer (win32_timer.cpp), CMessageQueue::ProcessMessage, CCDAudio::
@@ -1096,7 +1096,7 @@ inline constexpr GameGlobal<MoveWindowImport> g_importMoveWindow{0x6552c8};     
 using LoadCursorAImport = void*(__stdcall*)(void* instance, const char* name);
 inline constexpr GameGlobal<LoadCursorAImport> g_importLoadCursorA{0x6552b8};        // USER32.dll
 // The CRT's __mb_cur_max (1 for single-byte code pages; CSiedlerMainWindow::OnChar).
-inline constexpr GameGlobal<std::int32_t> g_mbCurMax{0x7a5808};
+S3RE_GLOBAL(g_mbCurMax, 0x7a5808, std::int32_t);
 // The CRT's _pctype: the character-class table (C locale: 0x7a5f8a, so that
 // index -1, EOF, works), read by isdigit / isspace / atol (libs-r11).
 inline constexpr GameGlobal<const std::uint16_t*> g_pctype{0x7a5f80};
@@ -1135,79 +1135,79 @@ inline constexpr GameGlobal<SetWindowLongAImport> g_importSetWindowLongA{0x65533
 // bytes (the class's own cbWndExtra, set by CWindow::CreateEx), and the
 // window being created (attached by the window procedure on its first
 // message, then cleared).
-inline constexpr GameGlobal<std::int32_t> g_windowObjectOffset{0x7e9170};
-inline constexpr GameGlobal<void*> g_windowBeingCreated{0x7e9174};
+S3RE_GLOBAL(g_windowObjectOffset, 0x7e9170, std::int32_t);
+S3RE_GLOBAL(g_windowBeingCreated, 0x7e9174, void*);
 using GetCurrentThreadImport = void*(__stdcall*)();
 inline constexpr GameGlobal<GetCurrentThreadImport> g_importGetCurrentThread{0x6551e4};  // KERNEL32.dll
 // DirectX::CGameApp::StopThreads runs (its re-entry guard).
-inline constexpr GameGlobal<std::uint8_t> g_stoppingThreads{0x7e8c08};
+S3RE_GLOBAL(g_stoppingThreads, 0x7e8c08, std::uint8_t);
 // (end of framework-r11)
 
 // console-r12: the registry names of the configuration (std::strings built
 // by static initializers; Dirk\ConsoleInit.cpp).
 // The settings key: the base key 0x7a7fc8 + "\General" (initializer 0x40bb40).
-inline constexpr GameGlobal<msvc6::String> g_settingsKeyPath{0x7a7fb8};
+S3RE_GLOBAL(g_settingsKeyPath, 0x7a7fb8, msvc6::String);
 // The value the serial number is stored in (initializer 0x40bf60; S3.EXE's
 // GOG patch renamed it, so that it is never found there).
-inline constexpr GameGlobal<msvc6::String> g_serialValueName{0x7a7f88};
+S3RE_GLOBAL(g_serialValueName, 0x7a7f88, msvc6::String);
 // A CLSID key under HKEY_CLASSES_ROOT that keeps the serial's seed and the
 // campaign progress (initializer 0x40ca00).
-inline constexpr GameGlobal<msvc6::String> g_clsidKeyPath{0x7a7d68};
+S3RE_GLOBAL(g_clsidKeyPath, 0x7a7d68, msvc6::String);
 // "Seed": the serial's keystream seed in that key (initializer 0x40ca50).
-inline constexpr GameGlobal<msvc6::String> g_seedValueName{0x7a7d58};
+S3RE_GLOBAL(g_seedValueName, 0x7a7d58, msvc6::String);
 // r20-part4: "S3Qota1.DAT" (static initializer 0x473390, Dirk\Net.cpp), the
 // marker file handed to ProtectCD_RunEmbeddedCheck by PromptForCD 0x497040.
-inline constexpr GameGlobal<msvc6::String> g_amazonsCdMarker{0x7a9808};
+S3RE_GLOBAL(g_amazonsCdMarker, 0x7a9808, msvc6::String);
 // The random maps' folder name "Random" (static std::string of Dirk/Net.cpp,
 // initialized by 0x473da0); CMapSelectDialog::UpdateMapTypeTabs 0x482d00
 // copies it into the dialog's folder on the random-map tab (r20-part4).
-inline constexpr GameGlobal<msvc6::String> g_randomMapFolder{0x7a96a8};
+S3RE_GLOBAL(g_randomMapFolder, 0x7a96a8, msvc6::String);
 // The registry value names of the settings (GameConfig::ReadCampaigns
 // 0x410370, GameConfig::WriteSettings 0x40f4a0).
-inline constexpr GameGlobal<msvc6::String> g_campaignsValueName{0x7a7ce8};        // "Campaigns"
-inline constexpr GameGlobal<msvc6::String> g_campaignsPlusValueName{0x7a7cd8};    // "CampaignsPlus"
-inline constexpr GameGlobal<msvc6::String> g_playerNameValueName{0x7a7f78};       // "Playername"
-inline constexpr GameGlobal<msvc6::String> g_clanFlagValueName{0x7a7cb8};         // "ClanFlag"
-inline constexpr GameGlobal<msvc6::String> g_waitVBlankValueName{0x7a7f48};       // "WaitVBlank"
-inline constexpr GameGlobal<msvc6::String> g_resolutionValueName{0x7a7e48};       // "Resolution"
-inline constexpr GameGlobal<msvc6::String> g_introValueName{0x7a7dc8};            // "Intro"
-inline constexpr GameGlobal<msvc6::String> g_gdiMouseValueName{0x7a7e58};         // "GDIMouse"
-inline constexpr GameGlobal<msvc6::String> g_gameZoneSelectionValueName{0x7a7da8};  // "GameZoneSelection"
-inline constexpr GameGlobal<msvc6::String> g_firstLogonValueName{0x7a7d98};       // "FirstLogon"
-inline constexpr GameGlobal<msvc6::String> g_fontValueName{0x7a7d88};             // "Font"
-inline constexpr GameGlobal<msvc6::String> g_fontSizeValueName{0x7a7d78};         // "FontSize"
-inline constexpr GameGlobal<msvc6::String> g_bannerIdValueName{0x7a7d48};         // "BannerId"
-inline constexpr GameGlobal<msvc6::String> g_bannerSubIdValueName{0x7a7d38};      // "BannerSubId"
-inline constexpr GameGlobal<msvc6::String> g_newbieValueName{0x7a7ca8};           // "Newbie"
+S3RE_GLOBAL(g_campaignsValueName, 0x7a7ce8, msvc6::String);        // "Campaigns"
+S3RE_GLOBAL(g_campaignsPlusValueName, 0x7a7cd8, msvc6::String);    // "CampaignsPlus"
+S3RE_GLOBAL(g_playerNameValueName, 0x7a7f78, msvc6::String);       // "Playername"
+S3RE_GLOBAL(g_clanFlagValueName, 0x7a7cb8, msvc6::String);         // "ClanFlag"
+S3RE_GLOBAL(g_waitVBlankValueName, 0x7a7f48, msvc6::String);       // "WaitVBlank"
+S3RE_GLOBAL(g_resolutionValueName, 0x7a7e48, msvc6::String);       // "Resolution"
+S3RE_GLOBAL(g_introValueName, 0x7a7dc8, msvc6::String);            // "Intro"
+S3RE_GLOBAL(g_gdiMouseValueName, 0x7a7e58, msvc6::String);         // "GDIMouse"
+S3RE_GLOBAL(g_gameZoneSelectionValueName, 0x7a7da8, msvc6::String);  // "GameZoneSelection"
+S3RE_GLOBAL(g_firstLogonValueName, 0x7a7d98, msvc6::String);       // "FirstLogon"
+S3RE_GLOBAL(g_fontValueName, 0x7a7d88, msvc6::String);             // "Font"
+S3RE_GLOBAL(g_fontSizeValueName, 0x7a7d78, msvc6::String);         // "FontSize"
+S3RE_GLOBAL(g_bannerIdValueName, 0x7a7d48, msvc6::String);         // "BannerId"
+S3RE_GLOBAL(g_bannerSubIdValueName, 0x7a7d38, msvc6::String);      // "BannerSubId"
+S3RE_GLOBAL(g_newbieValueName, 0x7a7ca8, msvc6::String);           // "Newbie"
 // r20-part1: the other value names GameConfig::ReadSettings 0x40d700 reads.
-inline constexpr GameGlobal<msvc6::String> g_noAlphaValueName{0x7a7f58};          // "NoAlpha"
-inline constexpr GameGlobal<msvc6::String> g_noFlipValueName{0x7a7f68};           // "NoFlip"
-inline constexpr GameGlobal<msvc6::String> g_systemBackBufferValueName{0x7a7e68}; // "SystemBackBuffer"
-inline constexpr GameGlobal<msvc6::String> g_fogSpeedValueName{0x7a7e38};         // "FogSpeed"
-inline constexpr GameGlobal<msvc6::String> g_scrollModeValueName{0x7a7e28};       // "ScrollMode"
-inline constexpr GameGlobal<msvc6::String> g_scrollSpeedValueName{0x7a7e18};      // "ScrollSpeed"
-inline constexpr GameGlobal<msvc6::String> g_buildHelpValueName{0x7a7e08};        // "BuildHelp"
-inline constexpr GameGlobal<msvc6::String> g_soundFormatValueName{0x7a7df8};      // "SoundFormat"
-inline constexpr GameGlobal<msvc6::String> g_cdAudioValueName{0x7a7de8};          // "CDAudio"
-inline constexpr GameGlobal<msvc6::String> g_videoFormatValueName{0x7a7dd8};      // "VideoFormat"
-inline constexpr GameGlobal<msvc6::String> g_messageLevelValueName{0x7a7db8};     // "MessageLevel"
-inline constexpr GameGlobal<msvc6::String> g_missionValueName{0x7a7d28};          // "Mission"
-inline constexpr GameGlobal<msvc6::String> g_plusValueName{0x7a7d18};             // "Plus"
-inline constexpr GameGlobal<msvc6::String> g_goldValueName{0x7a7d08};             // "Gold"
-inline constexpr GameGlobal<msvc6::String> g_tipsAndTricksValueName{0x7a7cc8};    // "Tips&Tricks"
-inline constexpr GameGlobal<msvc6::String> g_languageValueName{0x7a7cf8};         // "Language"
+S3RE_GLOBAL(g_noAlphaValueName, 0x7a7f58, msvc6::String);          // "NoAlpha"
+S3RE_GLOBAL(g_noFlipValueName, 0x7a7f68, msvc6::String);           // "NoFlip"
+S3RE_GLOBAL(g_systemBackBufferValueName, 0x7a7e68, msvc6::String); // "SystemBackBuffer"
+S3RE_GLOBAL(g_fogSpeedValueName, 0x7a7e38, msvc6::String);         // "FogSpeed"
+S3RE_GLOBAL(g_scrollModeValueName, 0x7a7e28, msvc6::String);       // "ScrollMode"
+S3RE_GLOBAL(g_scrollSpeedValueName, 0x7a7e18, msvc6::String);      // "ScrollSpeed"
+S3RE_GLOBAL(g_buildHelpValueName, 0x7a7e08, msvc6::String);        // "BuildHelp"
+S3RE_GLOBAL(g_soundFormatValueName, 0x7a7df8, msvc6::String);      // "SoundFormat"
+S3RE_GLOBAL(g_cdAudioValueName, 0x7a7de8, msvc6::String);          // "CDAudio"
+S3RE_GLOBAL(g_videoFormatValueName, 0x7a7dd8, msvc6::String);      // "VideoFormat"
+S3RE_GLOBAL(g_messageLevelValueName, 0x7a7db8, msvc6::String);     // "MessageLevel"
+S3RE_GLOBAL(g_missionValueName, 0x7a7d28, msvc6::String);          // "Mission"
+S3RE_GLOBAL(g_plusValueName, 0x7a7d18, msvc6::String);             // "Plus"
+S3RE_GLOBAL(g_goldValueName, 0x7a7d08, msvc6::String);             // "Gold"
+S3RE_GLOBAL(g_tipsAndTricksValueName, 0x7a7cc8, msvc6::String);    // "Tips&Tricks"
+S3RE_GLOBAL(g_languageValueName, 0x7a7cf8, msvc6::String);         // "Language"
 // The lobby's index server list key: the base key 0x7a7fc8 + "\Index Server"
 // (initializer 0x40bca0); its values' names are "host:port" entries.
-inline constexpr GameGlobal<msvc6::String> g_indexServerKeyPath{0x7a7fa8};
+S3RE_GLOBAL(g_indexServerKeyPath, 0x7a7fa8, msvc6::String);
 // The index server used when that key lists none.
-inline constexpr GameGlobal<msvc6::String> g_defaultIndexServer{0x7a7c98};  // "siedler3svr.bluebyte.de:3344"
+S3RE_GLOBAL(g_defaultIndexServer, 0x7a7c98, msvc6::String);  // "siedler3svr.bluebyte.de:3344"
 // The key the CD callback window's procedure looks its CCDAudio up with
 // (an HWND; the skip-list dictionary 0x7e9180 takes it by address).
-inline constexpr GameGlobal<std::uint32_t> g_cdAudioWindowKey{0x7e91f8};
+S3RE_GLOBAL(g_cdAudioWindowKey, 0x7e91f8, std::uint32_t);
 // (end of console-r12)
 // framework-r12: MSVCIRT's ios::basefield (a static const long: dec | oct |
 // hex; the inlined "<< hex" of CStructuredException::Describe).
-inline constexpr GameGlobal<std::int32_t> g_iosBasefield{0x65da24};
+S3RE_GLOBAL(g_iosBasefield, 0x65da24, std::int32_t);
 using MessageBoxAImport = int(__stdcall*)(void* window, const char* text, const char* caption, std::uint32_t type);
 inline constexpr GameGlobal<MessageBoxAImport> g_importMessageBoxA{0x655320};  // USER32.dll (the error boxes)
 using GetSystemTimeImport = void(__stdcall*)(void* systemTime);  // SYSTEMTIME*
@@ -1223,49 +1223,49 @@ inline constexpr GameGlobal<GetTempPathAImport> g_importGetTempPathA{0x6551a8}; 
 inline constexpr GameGlobal<GetTempFileNameAImport> g_importGetTempFileNameA{0x6551a4};  // KERNEL32
 inline constexpr GameGlobal<FreeLibraryImport> g_importFreeLibrary{0x655198};            // KERNEL32
 // Set by ProtectCD_RunEmbeddedCheck: 1 on Windows NT (platform id 2).
-inline constexpr GameGlobal<std::uint8_t> g_isWindowsNT{0x7e8bc0};
+S3RE_GLOBAL(g_isWindowsNT, 0x7e8bc0, std::uint8_t);
 // The copy protection's cookie: -1 until the first check, then (day of the
 // week + 1) * 253; returned when the check passes.
-inline constexpr GameGlobal<std::int32_t> g_protectCdCookie{0x735b1c};
+S3RE_GLOBAL(g_protectCdCookie, 0x735b1c, std::int32_t);
 // The embedded ProtectCD.dll image (0x68000 bytes), its size, and the RVA
 // of the export the check calls (_Z8799@8, 0x49c0).
-inline constexpr GameGlobal<std::uint8_t> g_protectCdImage{0x735b58};
-inline constexpr GameGlobal<std::uint32_t> g_protectCdImageSize{0x79db58};
-inline constexpr GameGlobal<std::uint32_t> g_protectCdExportOffset{0x79db68};
+S3RE_GLOBAL(g_protectCdImage, 0x735b58, std::uint8_t[0x68000]);
+S3RE_GLOBAL(g_protectCdImageSize, 0x79db58, std::uint32_t);
+S3RE_GLOBAL(g_protectCdExportOffset, 0x79db68, std::uint32_t);
 // MSVCIRT's cerr (an ostream_withassign; CThread::HandleUnhandledException
 // writes the report there when nobody is told).
-inline constexpr GameGlobal<std::uint8_t> g_cerr{0x7e92d0};
+S3RE_GLOBAL(g_cerr, 0x7e92d0, std::uint8_t[0x58]);
 // (end of framework-r12)
 // libs-r12: the C runtime's _newmode (set by _set_new_mode; malloc passes it
 // to _nh_malloc: non-zero calls the new handler when the heap is full).
-inline constexpr GameGlobal<std::int32_t> g_crtNewMode{0x7e95cc};
+S3RE_GLOBAL(g_crtNewMode, 0x7e95cc, std::int32_t);
 // r20-part1: MSVCIRT's filebuf::openprot (a static const int, the default
 // protection GameConfig::ParseCommandLine 0x410da0 passes to ofstream::open).
-inline constexpr GameGlobal<std::int32_t> g_filebufOpenprot{0x65da4c};
+S3RE_GLOBAL(g_filebufOpenprot, 0x65da4c, std::int32_t);
 // r20-part1: the name of the application mutex CConsoleThread::OnStart
 // 0x40b3f0 creates (a static std::string "MutexSiedler3", initializer 0x40b3b0).
-inline constexpr GameGlobal<msvc6::String> g_appMutexName{0x7a7870};
+S3RE_GLOBAL(g_appMutexName, 0x7a7870, msvc6::String);
 // libs-r12: the printf engine's (msvc6/crt_output.cpp). The CRT's floating
 // point conversion pointers (set at start-up to _cfltcvt 0x62498c,
 // _cropzeros 0x624636, _forcdecpt 0x6245dc) and its "(null)" texts.
 using CrtFloatConvertFn = void(__cdecl*)(double* value, char* buffer, std::int32_t format, std::int32_t precision,
                                          std::int32_t capitalExponent);
 using CrtTextFixFn = void(__cdecl*)(char* buffer);
-inline constexpr GameGlobal<CrtFloatConvertFn> g_crtFloatConvert{0x7a5d24};
-inline constexpr GameGlobal<CrtTextFixFn> g_crtCropZeros{0x7a5d28};
-inline constexpr GameGlobal<CrtTextFixFn> g_crtForceDecimalPoint{0x7a5d30};
+S3RE_GLOBAL(g_crtFloatConvert, 0x7a5d24, CrtFloatConvertFn);
+S3RE_GLOBAL(g_crtCropZeros, 0x7a5d28, CrtTextFixFn);
+S3RE_GLOBAL(g_crtForceDecimalPoint, 0x7a5d30, CrtTextFixFn);
 inline constexpr GameGlobal<const char*> g_crtNullString{0x7a5e00};                // "(null)" 0x65df84
 inline constexpr GameGlobal<const std::uint16_t*> g_crtWideNullString{0x7a5e04};  // L"(null)" 0x65df74
 // libs-r13: the scanf engine's (msvc6/crt_input.cpp). The CRT's floating
 // point assignment pointer (_cfltcvt_tab[2], set at start-up to _fassign
 // 0x62469c) and the locale's decimal point character.
 using CrtFloatAssignFn = void*(__cdecl*)(std::int32_t isDouble, void* target, char* number);
-inline constexpr GameGlobal<CrtFloatAssignFn> g_crtFloatAssign{0x7a5d2c};
-inline constexpr GameGlobal<char> g_crtDecimalPoint{0x7a580c};  // '.' in the C locale
+S3RE_GLOBAL(g_crtFloatAssign, 0x7a5d2c, CrtFloatAssignFn);
+S3RE_GLOBAL(g_crtDecimalPoint, 0x7a580c, char);  // '.' in the C locale
 // libs-r13: _mbsnbicoll's locale (msvc6/crt_float.cpp): the multi-byte code
 // page and its locale id.
-inline constexpr GameGlobal<std::uint32_t> g_crtMbCodePage{0x7e9744};
-inline constexpr GameGlobal<std::uint32_t> g_crtMbLocaleId{0x7e9964};
+S3RE_GLOBAL(g_crtMbCodePage, 0x7e9744, std::uint32_t);
+S3RE_GLOBAL(g_crtMbLocaleId, 0x7e9964, std::uint32_t);
 // libs-r13: _CxxThrowException (msvc6/crt_support.cpp): RaiseException and
 // the exception record it starts from (code 0xe06d7363 "msc", flags
 // EXCEPTION_NONCONTINUABLE, three parameters, the first 0x19930520).
@@ -1297,44 +1297,44 @@ using ShellExecuteExAImport = int(__stdcall*)(void* info);
 inline constexpr GameGlobal<ShellExecuteExAImport> g_importShellExecuteExA{0x6552a4};  // SHELL32.dll
 
 // The command line options of CConsoleThread::ParseCommandLine 0x405e50 (r18-part1).
-inline constexpr GameGlobal<std::uint8_t> g_optionNoPatch{0x7a8019};  // "-nopatch": registry patches not run
-inline constexpr GameGlobal<std::uint8_t> g_cout{0x7e9230};           // MSVCIRT's cout (an ostream_withassign)
+S3RE_GLOBAL(g_optionNoPatch, 0x7a8019, std::uint8_t);  // "-nopatch": registry patches not run
+S3RE_GLOBAL(g_cout, 0x7e9230, std::uint8_t[0x58]);           // MSVCIRT's cout (an ostream_withassign)
 // The map type directories of CMapSelectDialog (static strings; r19-part5).
-inline constexpr GameGlobal<msvc6::String> g_mapDirSingle{0x7a9688};      // "Single" (map type 1)
-inline constexpr GameGlobal<msvc6::String> g_mapDirMulti{0x7a9678};       // "Multi" (2)
-inline constexpr GameGlobal<msvc6::String> g_mapDirUser{0x7a9668};        // "User" (3)
-inline constexpr GameGlobal<msvc6::String> g_mapDirSavedMulti{0x7a9658};  // "Save\Multi" (4)
+S3RE_GLOBAL(g_mapDirSingle, 0x7a9688, msvc6::String);      // "Single" (map type 1)
+S3RE_GLOBAL(g_mapDirMulti, 0x7a9678, msvc6::String);       // "Multi" (2)
+S3RE_GLOBAL(g_mapDirUser, 0x7a9668, msvc6::String);        // "User" (3)
+S3RE_GLOBAL(g_mapDirSavedMulti, 0x7a9658, msvc6::String);  // "Save\Multi" (4)
 
 // The static string "Tutorial\t1.map" (initialized by 0x473f80; r19-part4).
-inline constexpr GameGlobal<msvc6::String> g_tutorialMapName{0x7a9648};
+S3RE_GLOBAL(g_tutorialMapName, 0x7a9648, msvc6::String);
 // r19-part1: the value names of the patch entries (std::string globals built
 // at startup; CConsoleThread::DeleteDonePatchKeys 0x408f10).
-inline constexpr GameGlobal<msvc6::String> g_patchDoneValueName{0x7a7788};   // a dword: 0 until handled
-inline constexpr GameGlobal<msvc6::String> g_patchFileValueName{0x7a7798};   // a string: the patch's file
-inline constexpr GameGlobal<msvc6::String> g_patchValue7a7758Name{0x7a7758}; // a dword (read and dropped)
+S3RE_GLOBAL(g_patchDoneValueName, 0x7a7788, msvc6::String);   // a dword: 0 until handled
+S3RE_GLOBAL(g_patchFileValueName, 0x7a7798, msvc6::String);   // a string: the patch's file
+S3RE_GLOBAL(g_patchValue7a7758Name, 0x7a7758, msvc6::String); // a dword (read and dropped)
 
 // r20-part1: GameSettings::RemoteSetup 0x4322e0 compares the map name with "\\" + it.
-inline constexpr GameGlobal<msvc6::String> g_randomMapName{0x7a8680};  // "Random" (StaticInit_7a8680 0x4316f0)
+S3RE_GLOBAL(g_randomMapName, 0x7a8680, msvc6::String);  // "Random" (StaticInit_7a8680 0x4316f0)
 
 // r20-part1: the patch runner 0x407c30 and InstallMissionCDGraphics 0x409270
 // (console_patch_runner.cpp, console_mission_cd.cpp). More std::string
 // globals built at startup next to the patch value names (StaticInit stubs
 // 0x4040c0..0x4042f0), and KERNEL32 imports.
-inline constexpr GameGlobal<msvc6::String> g_convertGfxArgument{0x7a7708};  // "gfx" (FileConvert's mode argument)
-inline constexpr GameGlobal<msvc6::String> g_fileConvertExeName{0x7a7718};  // "fileconvert.exe"
-inline constexpr GameGlobal<msvc6::String> g_s3ExeName{0x7a7728};           // "s3.exe"
-inline constexpr GameGlobal<msvc6::String> g_updateExeName{0x7a7738};       // "update.exe"
-inline constexpr GameGlobal<msvc6::String> g_patchConvertValueName{0x7a7748};  // "Convert" (a string value of the patch key)
-inline constexpr GameGlobal<msvc6::String> g_patchKeyNameValueName{0x7a7768};  // "KeyName" (a string value)
-inline constexpr GameGlobal<msvc6::String> g_patchInPatchValueName{0x7a7778};  // "InPatch" (a dword value)
-inline constexpr GameGlobal<msvc6::String> g_patchesKeyPath{0x7a7808};  // the registry path of the patch key (+ "\Patches")
+S3RE_GLOBAL(g_convertGfxArgument, 0x7a7708, msvc6::String);  // "gfx" (FileConvert's mode argument)
+S3RE_GLOBAL(g_fileConvertExeName, 0x7a7718, msvc6::String);  // "fileconvert.exe"
+S3RE_GLOBAL(g_s3ExeName, 0x7a7728, msvc6::String);           // "s3.exe"
+S3RE_GLOBAL(g_updateExeName, 0x7a7738, msvc6::String);       // "update.exe"
+S3RE_GLOBAL(g_patchConvertValueName, 0x7a7748, msvc6::String);  // "Convert" (a string value of the patch key)
+S3RE_GLOBAL(g_patchKeyNameValueName, 0x7a7768, msvc6::String);  // "KeyName" (a string value)
+S3RE_GLOBAL(g_patchInPatchValueName, 0x7a7778, msvc6::String);  // "InPatch" (a dword value)
+S3RE_GLOBAL(g_patchesKeyPath, 0x7a7808, msvc6::String);  // the registry path of the patch key (+ "\Patches")
 // r21-part1: Dirk\MenuNetThread.cpp's own copies (CFTPThread::Main 0x465520
 // records a downloaded patch in the registry).
-inline constexpr GameGlobal<msvc6::String> g_ftpPatchesKeyPath{0x7a91b8};      // the registry path + "\Patches"
-inline constexpr GameGlobal<msvc6::String> g_ftpPatchIdValueName{0x7a9158};    // "PatchId" (a dword value)
-inline constexpr GameGlobal<msvc6::String> g_ftpFileNameValueName{0x7a9148};   // "FileName" (a string value)
-inline constexpr GameGlobal<msvc6::String> g_ftpInstalledValueName{0x7a9138};  // "Installed" (a dword value)
-inline constexpr GameGlobal<msvc6::String> g_ftpVersionValueName{0x7a9108};    // "Version" (a dword value)
+S3RE_GLOBAL(g_ftpPatchesKeyPath, 0x7a91b8, msvc6::String);      // the registry path + "\Patches"
+S3RE_GLOBAL(g_ftpPatchIdValueName, 0x7a9158, msvc6::String);    // "PatchId" (a dword value)
+S3RE_GLOBAL(g_ftpFileNameValueName, 0x7a9148, msvc6::String);   // "FileName" (a string value)
+S3RE_GLOBAL(g_ftpInstalledValueName, 0x7a9138, msvc6::String);  // "Installed" (a dword value)
+S3RE_GLOBAL(g_ftpVersionValueName, 0x7a9108, msvc6::String);    // "Version" (a dword value)
 using CopyFileAImport = int(__stdcall*)(const char* existing, const char* target, int failIfExists);
 using SetFileAttributesAImport = int(__stdcall*)(const char* name, std::uint32_t attributes);
 using GetCurrentProcessImport = void*(__stdcall*)();
@@ -1348,42 +1348,42 @@ inline constexpr GameGlobal<DuplicateHandleImport> g_importDuplicateHandle{0x655
 // the first CStructuredException a thread's body let through (passed to
 // HandleUnhandledException; destroyed at exit by the stub 0x60e480), and
 // its guard (bit 0: constructed).
-inline constexpr GameGlobal<std::uint8_t> g_caughtStructuredGuard{0x7e8e28};
-inline constexpr GameGlobal<framework::CStructuredException> g_caughtStructuredException{0x7e8e30};
+S3RE_GLOBAL(g_caughtStructuredGuard, 0x7e8e28, std::uint8_t);
+S3RE_GLOBAL(g_caughtStructuredException, 0x7e8e30, framework::CStructuredException);
 
 // host (host/host_mode.cpp): the C runtime's start-up and exit tables,
 // which WinMainCRTStartup 0x621bc6 and doexit 0x61f0b9 walk with _initterm
 // 0x61f170 (s3re_host.exe walks them itself).
 using CrtInitFn = void(__cdecl*)();
-inline constexpr GameGlobal<CrtInitFn> g_crtFpInit{0x7a5778};                 // _FPinit 0x61ef6a
-inline constexpr GameGlobal<CrtInitFn[5]> g_crtCInitializers{0x695974};      // __xi_a..__xi_z
-inline constexpr GameGlobal<CrtInitFn[3676]> g_crtCppInitializers{0x692000};  // __xc_a..__xc_z
-inline constexpr GameGlobal<CrtInitFn[2]> g_crtPreTerminators{0x69598c};     // __xp_a..__xp_z
-inline constexpr GameGlobal<CrtInitFn[2]> g_crtTerminators{0x695998};        // __xt_a..__xt_z
+S3RE_GLOBAL(g_crtFpInit, 0x7a5778, CrtInitFn);                 // _FPinit 0x61ef6a
+S3RE_GLOBAL(g_crtCInitializers, 0x695974, CrtInitFn[5]);      // __xi_a..__xi_z
+S3RE_GLOBAL(g_crtCppInitializers, 0x692000, CrtInitFn[3676]);  // __xc_a..__xc_z
+S3RE_GLOBAL(g_crtPreTerminators, 0x69598c, CrtInitFn[2]);     // __xp_a..__xp_z
+S3RE_GLOBAL(g_crtTerminators, 0x695998, CrtInitFn[2]);        // __xt_a..__xt_z
 
 // host-ios: the old iostream library's statics (MSVCIRT; msvc6/host_crt_iostream.cpp).
 struct CrtCriticalSection {
     std::uint8_t opaque[0x18];  // a 32-bit CRITICAL_SECTION
 };
-inline constexpr GameGlobal<CrtFile> g_crtStdout{0x7a5a70};                 // &_iob[1]
-inline constexpr GameGlobal<std::uint8_t> g_coutIostreamInit{0x7e9228};     // cout's Iostream_init object
-inline constexpr GameGlobal<CrtCriticalSection> g_iosStaticLock{0x7e9288};  // ios::x_lockc
-inline constexpr GameGlobal<std::int32_t> g_iosStaticLockUsers{0x7e92c0};   // ios::fLockcInit
-inline constexpr GameGlobal<std::uint8_t> g_cerrIostreamInit{0x7e92c8};     // cerr's Iostream_init object
-inline constexpr GameGlobal<std::int32_t> g_filebufShNone{0x65da50};        // filebuf::sh_none (0x800)
-inline constexpr GameGlobal<std::int32_t> g_filebufShRead{0x65da54};        // filebuf::sh_read (0xa00)
-inline constexpr GameGlobal<std::int32_t> g_filebufShWrite{0x65da58};       // filebuf::sh_write (0xc00)
+S3RE_GLOBAL(g_crtStdout, 0x7a5a70, CrtFile);                 // &_iob[1]
+S3RE_GLOBAL(g_coutIostreamInit, 0x7e9228, std::uint8_t);     // cout's Iostream_init object
+S3RE_GLOBAL(g_iosStaticLock, 0x7e9288, CrtCriticalSection);  // ios::x_lockc
+S3RE_GLOBAL(g_iosStaticLockUsers, 0x7e92c0, std::int32_t);   // ios::fLockcInit
+S3RE_GLOBAL(g_cerrIostreamInit, 0x7e92c8, std::uint8_t);     // cerr's Iostream_init object
+S3RE_GLOBAL(g_filebufShNone, 0x65da50, std::int32_t);        // filebuf::sh_none (0x800)
+S3RE_GLOBAL(g_filebufShRead, 0x65da54, std::int32_t);        // filebuf::sh_read (0xa00)
+S3RE_GLOBAL(g_filebufShWrite, 0x65da58, std::int32_t);       // filebuf::sh_write (0xc00)
 
 // host-crt (msvc6/host_crt_float.cpp, host_crt_eh.cpp): the C runtime data
 // the host versions of its floating point and exception code read or set.
 // _cfltcvt_tab[4] (_positive 0x624684) and [5] (_cldcvt, also _cfltcvt);
 // _adjust_fdiv (1 when the Pentium FDIV bug needs the slow divide).
 using CrtPositiveFn = std::int32_t(__cdecl*)(const double* value);
-inline constexpr GameGlobal<CrtPositiveFn> g_crtPositive{0x7a5d34};
-inline constexpr GameGlobal<CrtFloatConvertFn> g_crtLongDoubleConvert{0x7a5d38};
-inline constexpr GameGlobal<std::int32_t> g_crtAdjustFdiv{0x7e9348};
+S3RE_GLOBAL(g_crtPositive, 0x7a5d34, CrtPositiveFn);
+S3RE_GLOBAL(g_crtLongDoubleConvert, 0x7a5d38, CrtFloatConvertFn);
+S3RE_GLOBAL(g_crtAdjustFdiv, 0x7e9348, std::int32_t);
 // __lc_codepage: the C locale's ANSI code page (__crtCompareStringA).
-inline constexpr GameGlobal<std::uint32_t> g_crtCodePage{0x7e9574};
+S3RE_GLOBAL(g_crtCodePage, 0x7e9574, std::uint32_t);
 // The 12-byte long doubles of __multtenpow12 0x62e952: 10^1..10^7,
 // 10^8..10^56, 10^64..10^448, 10^512..10^3584, 10^4096 (_pow10pos) and the
 // same negative powers (_pow10neg).
@@ -1406,7 +1406,7 @@ inline constexpr GameGlobal<const CrtFloatFormat> g_crtDoubleFormat{0x7a6c90};
 inline constexpr GameGlobal<const CrtFloatFormat> g_crtFloatFormat{0x7a6ca8};
 // _NLG_Destination: the record _NLG_Notify 0x61ef52 fills for debuggers
 // (magic 0x19930520, the target, the frame, the code).
-inline constexpr GameGlobal<std::uint32_t[4]> g_crtNlgDestination{0x7a5760};
+S3RE_GLOBAL(g_crtNlgDestination, 0x7a5760, std::uint32_t[4]);
 
 
 // wip/host-crt: static data of the MSVC 6 C runtime that the host versions
@@ -1416,28 +1416,28 @@ inline constexpr GameGlobal<std::uint32_t[4]> g_crtNlgDestination{0x7a5760};
 // and by the host's own mbtowc, _isctype, _Strftime ...), the multi-byte
 // tables _setmbcp 0x625ed2 fills, and the error-report settings.
 using CrtNewHandler = std::int32_t(__cdecl*)(std::uint32_t size);
-inline constexpr GameGlobal<CrtNewHandler> g_crtNewHandler{0x7e95d0};  // _pnhHeap (never set by the game)
+S3RE_GLOBAL(g_crtNewHandler, 0x7e95d0, CrtNewHandler);  // _pnhHeap (never set by the game)
 // __lc_handle: per category (LC_ALL, LC_COLLATE, LC_CTYPE, LC_MONETARY,
 // LC_NUMERIC, LC_TIME) the locale's language id, 0 in the C locale.
-inline constexpr GameGlobal<std::uint32_t[6]> g_crtLcHandle{0x7e955c};
-inline constexpr GameGlobal<std::uint32_t> g_crtLcCollateCodePage{0x7e9578};  // __lc_collate_cp
+S3RE_GLOBAL(g_crtLcHandle, 0x7e955c, std::uint32_t[6]);
+S3RE_GLOBAL(g_crtLcCollateCodePage, 0x7e9578, std::uint32_t);  // __lc_collate_cp
 struct CrtLocaleId {  // LC_ID
     std::uint16_t language;
     std::uint16_t country;
     std::uint16_t codePage;
 };
 static_assert(sizeof(CrtLocaleId) == 6);
-inline constexpr GameGlobal<CrtLocaleId[6]> g_crtLcId{0x7e957c};              // __lc_id
+S3RE_GLOBAL(g_crtLcId, 0x7e957c, CrtLocaleId[6]);              // __lc_id
 inline constexpr GameGlobal<const std::uint16_t*> g_crtPwctype{0x7a5f84};     // _pwctype
-inline constexpr GameGlobal<std::int32_t> g_crtDecimalPointLength{0x7a5810};  // __decimal_point_length
-inline constexpr GameGlobal<void*> g_crtLcTimeCurrent{0x7a5978};  // __lc_time_curr (initially the C names 0x7a5980)
-inline constexpr GameGlobal<std::uint8_t[0xac]> g_crtLcTimeC{0x7a5980};  // __lc_time_c: the C locale's names
-inline constexpr GameGlobal<std::uint8_t[257]> g_crtMbCtype{0x7e9860};     // _mbctype (entry 0 for EOF)
-inline constexpr GameGlobal<std::uint8_t[256]> g_crtMbCaseMap{0x7e9760};   // _mbcasemap
-inline constexpr GameGlobal<std::int32_t> g_crtIsMbCodePage{0x7e975c};     // __ismbcodepage
-inline constexpr GameGlobal<std::uint32_t[3]> g_crtMbUlInfo{0x7e9750};     // __mbulinfo
-inline constexpr GameGlobal<std::int32_t> g_crtAppType{0x7e93dc};          // __app_type (0: unknown)
-inline constexpr GameGlobal<std::int32_t> g_crtErrorMode{0x7a5a34};        // __error_mode (2: message box)
+S3RE_GLOBAL(g_crtDecimalPointLength, 0x7a5810, std::int32_t);  // __decimal_point_length
+S3RE_GLOBAL(g_crtLcTimeCurrent, 0x7a5978, void*);  // __lc_time_curr (initially the C names 0x7a5980)
+S3RE_GLOBAL(g_crtLcTimeC, 0x7a5980, std::uint8_t[0xac]);  // __lc_time_c: the C locale's names
+S3RE_GLOBAL(g_crtMbCtype, 0x7e9860, std::uint8_t[257]);     // _mbctype (entry 0 for EOF)
+S3RE_GLOBAL(g_crtMbCaseMap, 0x7e9760, std::uint8_t[256]);   // _mbcasemap
+S3RE_GLOBAL(g_crtIsMbCodePage, 0x7e975c, std::int32_t);     // __ismbcodepage
+S3RE_GLOBAL(g_crtMbUlInfo, 0x7e9750, std::uint32_t[3]);     // __mbulinfo
+S3RE_GLOBAL(g_crtAppType, 0x7e93dc, std::int32_t);          // __app_type (0: unknown)
+S3RE_GLOBAL(g_crtErrorMode, 0x7a5a34, std::int32_t);        // __error_mode (2: message box)
 // __lc_category: per category its name ("LC_ALL", "LC_COLLATE", ...), the
 // current locale name and its init function (0x61d9b2, __init_ctype
 // 0x627065, __init_monetary 0x626e2a, __init_numeric 0x626c1e,
@@ -1449,16 +1449,16 @@ struct CrtLocaleCategory {
     void* init;
 };
 static_assert(sizeof(CrtLocaleCategory) == 12);
-inline constexpr GameGlobal<CrtLocaleCategory[6]> g_crtLcCategories{0x7a5930};
+S3RE_GLOBAL(g_crtLcCategories, 0x7a5930, CrtLocaleCategory[6]);
 using CrtExitFn = void(__cdecl*)(std::int32_t code);
-inline constexpr GameGlobal<CrtExitFn> g_crtExitRoutine{0x7a5a30};  // _aexit_rtn: _exit 0x61f0a8
+S3RE_GLOBAL(g_crtExitRoutine, 0x7a5a30, CrtExitFn);  // _aexit_rtn: _exit 0x61f0a8
 // &_iob[1] (stdout): libpng's fprintf targets besides stderr; the host
 // writes both to today's stdout / stderr.
 // The time zone __tzset 0x625744 sets (read by %Z / %z of _Strftime; the
 // host fills them from today's _tzset): _tzname (pointers to two 64-byte
 // static buffers), _timezone (seconds west of UTC), _daylight, _dstbias.
-inline constexpr GameGlobal<char* [2]> g_crtTzName{0x7a6218};
-inline constexpr GameGlobal<std::int32_t> g_crtTimezone{0x7a618c};
-inline constexpr GameGlobal<std::int32_t> g_crtDaylight{0x7a6190};
-inline constexpr GameGlobal<std::int32_t> g_crtDstBias{0x7a6194};
+S3RE_GLOBAL(g_crtTzName, 0x7a6218, char* [2]);
+S3RE_GLOBAL(g_crtTimezone, 0x7a618c, std::int32_t);
+S3RE_GLOBAL(g_crtDaylight, 0x7a6190, std::int32_t);
+S3RE_GLOBAL(g_crtDstBias, 0x7a6194, std::int32_t);
 }  // namespace s3re::game

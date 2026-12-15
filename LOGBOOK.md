@@ -17,8 +17,9 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 (2026-12-15).** 0x400000..0x7ed000 is inaccessible while the game runs;
 replay, savegame, random map and menus are identical to the original
 (`docs/standalone_plan.md`, stage 3 step 6). **Next:** the rest of stage
-3: real C++ variables and tables instead of offsets into the copies of
-S3.EXE's sections (`standalone_deps.py`: texts vs variables first),
+3: the variables and tables that are still places in the copies of S3.EXE's
+sections (311 variables are real ones since step 8; next the `T[]`
+arrays and those only the compiler stubs know),
 lobby and fault checks on the direct build; then Stage 4 (idiomatic C++). Whole-game coverage is 92.45%
 (round done 2026-12-14; what is left is mostly dead in practice).
 
@@ -179,6 +180,15 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   reference template parameter (`S3RE_CODE_PARAM`).
 - The direct build is one program, `s3re.exe` (step 7); a LAN game on the
   direct build is identical to the original's.
+- **Real variables (step 8):** 311 `S3RE_GLOBAL`s have storage of their
+  own in the direct build, with red zones. Five declarations were too
+  small for the original's object (g_syncChecksums, g_cdAudio, g_cout,
+  g_cerr, g_protectCdImage). Constants stay in the copies: the serial
+  check reads past the end of its table, like the original.
+- `check_spells.py` / `check_save_during_run.py --host`; both identical
+  to the original on the direct build.
+- Full `--test` (Debug): 2282/2282, on the build before the LAN tooling
+  and launcher edits and before step 8.
 - The LAN tooling read the menu data's one-byte busy flag as four bytes
   (the guest could wait forever on uninitialized padding); original-mode
   tooling version 37.
