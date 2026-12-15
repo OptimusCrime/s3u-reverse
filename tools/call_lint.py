@@ -34,9 +34,12 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 
-CALL_RE = re.compile(r"S3RE_(?:CALL(?:_AS)?|CODE)\(\s*([^,()]+?)\s*,\s*([A-Za-z_][\w:]*)\s*[,)]")
-REGISTRATION_RE = re.compile(r"\b(S3RE_(?!CODE\b|CALL\b|CALL_AS\b)[A-Z0-9_]+)\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
+CALL_RE = re.compile(r"S3RE_(?:CALL(?:_AS|_TOOLED)?|CODE)\(\s*([^,()]+?)\s*,\s*([A-Za-z_][\w:]*)\s*[,)]")
+REGISTRATION_RE = re.compile(r"\b(S3RE_(?!CODE\b|CALL\b|CALL_AS\b|CALL_TOOLED\b)[A-Z0-9_]+)\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
 CONSTANT_RE = re.compile(r"\b(k[A-Z]\w*)\s*=\s*(?:S3RE_CODE\(\s*)?(0x[0-9a-fA-F]+)\b")
+# An empty function the linker shares between DebugLog and others: a call under
+# another name is no DebugLog.
+FOLDED_NO_OP = 0x00428720
 IDENT_RE = re.compile(r"[A-Za-z_]\w*")
 # Calls of an original by address that are left: a cast of a literal or a
 # k-constant to a function type, immediately called.
@@ -74,13 +77,21 @@ def scan():
     return texts, registered, constants, sites
 
 
-def check(texts, registered, constants):
+def wrappers(sites):
+    """The replacements registered with S3RE_HOOK_ALWAYS (our tooling around the function)."""
+    return {idents[-1] for macro, idents, _path in sites if macro.endswith("_ALWAYS")}
+
+
+def check(texts, registered, constants, sites):
     """(number of S3RE_CALL sites, list of errors)."""
     errors = []
     calls = 0
     for path, text in sorted(texts.items()):
         if path.endswith(os.path.join("game", "call.h")):
             continue
+        own = collections.defaultdict(set)  # this file's constants
+        for m in CONSTANT_RE.finditer(text):
+            own[m.group(1)].add(int(m.group(2), 16))
         for m in CALL_RE.finditer(text):
             calls += 1
             line = text.count("\n", 0, m.start()) + 1
@@ -98,13 +109,20 @@ def check(texts, registered, constants):
                 hint = f" (registered there: {', '.join(names)})" if names else " (no registration at that address)"
                 errors.append(f"{where}: S3RE_CALL({address_text}, {m.group(2)}): {function} is not registered "
                               f"for that address{hint}")
+                continue
+            # A constant of this name here, else of any file (then all must be wrapped).
+            wrapped = [wrappers(sites.get(a, ())) for a in (own.get(address_text) or addresses)
+                       if a != FOLDED_NO_OP]
+            wrapper = set().union(*wrapped) if wrapped and all(wrapped) else set()
+            if wrapper and function not in wrapper:
+                errors.append(f"{where}: {function} skips our tooling in the direct build: call its wrapper "
+                              f"{', '.join(sorted(wrapper))} (S3RE_CALL_TOOLED, game/call.h)")
     return calls, errors
 
 
 def findings():
     """The errors, for inventory.py check."""
-    texts, registered, constants, _sites = scan()
-    return check(texts, registered, constants)[1]
+    return check(*scan())[1]
 
 
 def main():
@@ -125,7 +143,7 @@ def main():
                 print("  (no registration)")
         return 0
 
-    calls, errors = check(texts, registered, constants)
+    calls, errors = check(texts, registered, constants, sites)
     for e in errors:
         print(e)
     if not args.quiet:

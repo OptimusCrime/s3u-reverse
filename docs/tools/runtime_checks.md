@@ -110,8 +110,9 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   `direct-release`) is one program, `s3re.exe`, which `--host` starts
   there instead of s3re_host.exe, with S3.EXE's address range
   inaccessible; the checks take the original's side from the normal build
-  (`build/x86/bin/Release`, so build that too). `check_menus.py` and
-  `check_scripted.py` take `--host` as well (2026-12-15).
+  (`build/x86/bin/Release`, so build that too). `check_menus.py`,
+  `check_scripted.py` and `check_lobby.py` take `--host` as well
+  (2026-12-15).
 - **Leaving out single replacements:** `--skip-hooks NAME[,NAME...]` (hook
   names as in the "hooked NAME" lines of s3re.log) installs everything
   except those, so the original runs there: to find which replacement makes

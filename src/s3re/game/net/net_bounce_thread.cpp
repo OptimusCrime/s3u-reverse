@@ -257,7 +257,7 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
     thread->count -= 1;  // the step message itself is replaced
     Append(thread, acknowledge);
     Append(thread, thread->execute_step + kAckStepAhead);
-    S3RE_CALL(kQueuePush, MessageQueue_Push)(
+    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
         reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)), nullptr,
         reinterpret_cast<const std::uint32_t*>(thread->messages), thread->count, kPushFlag);
     thread->count = 0;

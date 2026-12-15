@@ -191,6 +191,13 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - The direct build no longer constructs the 3,493 static objects nothing
   uses (`tools/unused_statics.py`): 182 C++ initializers instead of 3,675.
 - Our copy of .data ends at its last constant: no variable is left in it.
+- **Windows functions (step 9):** the 157 import slots are variables filled
+  with s3re.exe's own imports (`S3RE_IMPORT`); S3.EXE's import table is
+  not resolved any more. `check_lobby.py --host`.
+- **First lobby runs of s3re.exe:** 13 calls skipped our tooling's wrappers
+  (no `--lobby-server`: the game tried its default lobby server); fixed
+  with `S3RE_CALL_TOOLED`, checked by `call_lint.py`. Lobby features, patch
+  download, lobby game, faults and focus loss: identical to the original.
 - `check_spells.py` / `check_save_during_run.py --host`; both identical
   to the original on the direct build.
 - Full `--test` (Debug): 2282/2282, on the build before the LAN tooling

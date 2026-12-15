@@ -13,6 +13,7 @@ set(S3RE_SOURCES
     # host's C runtime functions
     host/host_mode.cpp
     host/our_data.cpp
+    host/game_imports.cpp
     host/game_variables.cpp
     host/data_relocation.cpp
     host/data_pointers.cpp
@@ -945,7 +946,7 @@ if(S3RE_DIRECT_CALLS)
     set_source_files_properties(../host/host_main.cpp PROPERTIES COMPILE_DEFINITIONS
         "UNICODE;_UNICODE;S3RE_DEFAULT_GAME_DIR=L\"${S3RE_GAME_DIR}\"")
     target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/wd4505>)
-    target_link_libraries(s3re PRIVATE bcrypt winmm stb_vorbis)
+    target_link_libraries(s3re PRIVATE bcrypt winmm rpcrt4 stb_vorbis)
     # The options of s3re_host.exe (src/host/CMakeLists.txt says why), but
     # for the base: away from S3.EXE's range, which stays inaccessible.
     target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /SAFESEH:NO /MANIFESTUAC:NO)

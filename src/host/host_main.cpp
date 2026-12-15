@@ -312,6 +312,16 @@ bool MapImage(const std::vector<std::uint8_t>& file) {
     return true;
 }
 
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+// The game calls Windows through our own program's imports
+// (s3re/host/game_imports.cpp); only the CD music needs setting up.
+bool ResolveImports(const std::wstring& gameDir) {
+    s3re::host_exe::CdAudioSetup(gameDir, &Log);
+    s3re::host_exe::CdAudioSetLoggedTarget(&s3re::host_exe::CdAudioSendCommand);
+    Log("s3re_host: CD music from MUSIC\\TrackNN.ogg (our cdaudio device)");
+    return true;
+}
+#else
 // Fills S3.EXE's import address table, as the loader would.
 bool ResolveImports(const std::wstring& gameDir) {
     const bool gogInmm = Environment(L"S3RE_GOG_INMM") == L"1";
@@ -367,6 +377,7 @@ bool ResolveImports(const std::wstring& gameDir) {
     }
     return true;
 }
+#endif
 
 }  // namespace
 

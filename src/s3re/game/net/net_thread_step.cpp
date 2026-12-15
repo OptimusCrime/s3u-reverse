@@ -374,7 +374,7 @@ void DispatchPacket(std::uintptr_t self, const std::uint8_t* packet, std::uint32
                     reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)));
                 break;
             case NetMessage::Announce:
-                S3RE_CALL(kOnNetAnnounce, CNetThread_OnNetAnnounce)(
+                S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
                     reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr,
                     reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)));
                 break;
@@ -466,7 +466,7 @@ std::uint32_t __fastcall CNetThread_ReportBadPacket(std::uintptr_t self, void*, 
         return index;
     }
     thread->bad_packet_times[index] = thread->now;
-    return S3RE_CALL_AS(kQueuePush, MessageQueue_Push, Member3)(thread->from_net_queue, nullptr, Address(message),
+    return S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(thread->from_net_queue, nullptr, Address(message),
                                                                 sizeof(message) / 4, 0);
 }
 

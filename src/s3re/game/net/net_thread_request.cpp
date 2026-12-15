@@ -142,7 +142,7 @@ void Announce(NetThread* self, RequestView* view, const std::uint8_t* message) {
     }
     S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(&view->pending),
                                                      nullptr, pos, Word(&pending));
-    S3RE_CALL(kOnNetAnnounce, CNetThread_OnNetAnnounce)(
+    S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
         reinterpret_cast<net::NetThread*>(self), nullptr,
         reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(packet)));
     self->step_changed = 1;

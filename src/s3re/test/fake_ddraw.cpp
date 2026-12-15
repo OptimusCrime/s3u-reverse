@@ -383,8 +383,8 @@ void __stdcall FakeSleep(std::uint32_t milliseconds) {
     Log({kImportTag | 0x16, milliseconds});
 }
 
-template <typename T>
-void PatchImport(const GameGlobal<T>& slot, const void* fake) {
+template <typename Slot>
+void PatchImport(const Slot& slot, const void* fake) {
     PatchBytes(slot.address(), &fake, sizeof(fake));
 }
 

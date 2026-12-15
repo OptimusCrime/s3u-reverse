@@ -29,8 +29,8 @@
 // gen` after adding one) and filled with the original's initial value at
 // startup. A name for a part of another variable is declared
 // S3RE_GLOBAL_PART(name, address, whole, type) and shares its storage (the
-// generated file does not compile if two variables overlap). Constants,
-// import slots and arrays of unknown length (`T[]`) stay
+// generated file does not compile if two variables overlap). Import slots
+// are S3RE_IMPORT(name, address, type). Constants and arrays of unknown length (`T[]`) stay
 // GameGlobals: places in our copy of S3.EXE's sections, as follows.
 // (Constants on purpose: they are the game's data, read from the user's
 // file, and the original reads past the end of some tables, e.g. the serial
@@ -334,10 +334,16 @@ public:
 };
 
 #define S3RE_GLOBAL(name, address, ...) extern const GameVariable<__VA_ARGS__> name
+// A Windows function the game calls through S3.EXE's import table, named
+// g_import + its name: here a variable with the address of the function our
+// own program imports (host/game_imports.cpp, generated), so that the host
+// and the tooling can still put another function there.
+#define S3RE_IMPORT(name, address, ...) extern const GameVariable<__VA_ARGS__> name
 #define S3RE_GLOBAL_PART(name, address, whole, ...) \
     inline constexpr GameVariablePart<__VA_ARGS__, whole, address> name{}
 #else
 #define S3RE_GLOBAL(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
+#define S3RE_IMPORT(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
 #define S3RE_GLOBAL_PART(name, address, whole, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
 #endif
 

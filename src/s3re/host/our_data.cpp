@@ -83,6 +83,12 @@ bool CopyOurData() {
     CopyFromImage(game::g_ourData, game::kDataBegin, game::kDataBytes);
     CopyFromImage(game::g_ourRdata, game::kRdataBegin, game::kRdataBytes);
     CopyFromImage(game::g_ourCodeData, game::kCodeDataBegin, game::kCodeDataBytes);
+    // S3.EXE's import slots (the start of .rdata): the game calls Windows
+    // through g_import... variables instead.
+    constexpr std::size_t kImportSlotBytes = 0x38c;  // up to 0x655384 and the closing zero (raw-ok)
+    constexpr int kUnusedSlotByte = 0xDD;
+    std::memset(game::g_ourRdata, kUnusedSlotByte, kImportSlotBytes);
+    FillGameImports();
     // The variables get their initial values; their places in the copies are
     // overwritten, so that code that still uses one shows.
     std::size_t count = 0;

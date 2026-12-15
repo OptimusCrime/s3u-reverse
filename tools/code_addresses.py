@@ -19,7 +19,7 @@ import sys
 import call_lint
 
 HEADER = os.path.join(call_lint.SRC, "s3re", "game", "code_addresses.h")
-USE_RE = re.compile(r"\bS3RE_CODE\(\s*(0x[0-9a-fA-F]+)\s*,")
+USE_RE = re.compile(r"\bS3RE_(?:CODE|CALL_TOOLED)\(\s*(0x[0-9a-fA-F]+)\s*,")
 
 
 def generate():

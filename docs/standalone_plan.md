@@ -377,7 +377,7 @@ Remove the fixed addresses one kind at a time, each with a lint in
      stays in the closed range (a fault, not a silent read). Still places
      in the copies: constants and constant tables (on purpose: the game's
      data, and the original reads past the end of some, e.g. the serial
-     check's 0x655554) and import slots.
+     check's 0x655554); the import slots went with step 9.
    - A type smaller than the real object would now overwrite a
      neighbour. Each variable is followed by a red zone, checked when the
      game ends: s3re.log says "N variables checked, 0 written past their
@@ -407,6 +407,26 @@ Remove the fixed addresses one kind at a time, each with a lint in
      state of this step): replay (3,000 ticks), the 8-player computer game
      (vulcan8, 6,000 ticks), savegame, random map (1,000 each), Roman
      spells, saving during a run, all 11 menu scripts, a LAN game (600).
+
+9. **Windows functions as our own imports (2026-12-15).** The 157
+   functions the game calls through S3.EXE's import table are declared
+   `S3RE_IMPORT(g_importX, 0x..., type)`: a GameGlobal in the injected
+   build, in the direct build a variable filled at startup with the
+   function s3re.exe itself imports (`host/game_imports.cpp`, generated
+   by `tools/game_variables.py gen` from the names). They stay variables
+   because the host (GetModuleHandleA, ...) and the tooling (faults, FTP
+   redirect, registry guard) put their own functions there.
+   mciSendCommandA is our CD player (`host/cd_audio.cpp`); GOG's
+   `_INMM.dll` (S3RE_GOG_INMM=1) only works in s3re_host.exe now. The
+   other 62 slots belong to the C runtime we replaced. s3re.exe no longer
+   resolves S3.EXE's import table, and the old slots are filled with 0xDD.
+
+   First lobby, fault and focus-loss runs of s3re.exe (2026-12-15), all
+   identical to the original. The lobby runs failed at first: 13 calls
+   named the plain function where our tooling wraps it
+   (S3RE_HOOK_ALWAYS), so `--lobby-server` did nothing in the direct
+   build. Such calls are `S3RE_CALL_TOOLED(address, wrapper, type)`
+   (`game/call.h`) now, and `call_lint.py` refuses the plain form.
 
 What is left of stage 3: the constant tables and texts that are still
 places in the copies, the data file as a format of our own instead of S3.EXE's

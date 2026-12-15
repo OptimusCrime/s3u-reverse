@@ -232,7 +232,7 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self, void
                     message[1] = static_cast<std::uint8_t>(list[i]);
                     const std::uint32_t elapsed = now - thread->player_times[list[i]];
                     std::memcpy(message + 4, &elapsed, 4);
-                    S3RE_CALL(kQueuePush, MessageQueue_Push)(
+                    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
                         reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)),
                         nullptr, reinterpret_cast<const std::uint32_t*>(message), kMessageDwords, 0);
                     thread->reported[list[i]] = now;

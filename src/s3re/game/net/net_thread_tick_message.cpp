@@ -94,7 +94,7 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 std::uint32_t Push(std::uint32_t queue, std::uint32_t data, std::uint32_t dwords, std::uint32_t flag) {
-    return S3RE_CALL_AS(kQueuePush, MessageQueue_Push, Member3)(queue, nullptr, data, dwords, flag);
+    return S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(queue, nullptr, data, dwords, flag);
 }
 
 // The map entry of `key` (find, else insert); null when both fail.

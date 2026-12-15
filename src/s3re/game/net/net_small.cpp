@@ -423,8 +423,8 @@ std::uint32_t __fastcall CNetThread_MarkPlayerAndUpdate(std::uintptr_t self, voi
 // Purpose: Hands a packet to the logic thread's message queue.
 std::uint32_t __fastcall CNetThread_PassToLogic(std::uintptr_t self, void*, std::uint32_t packet, std::uint32_t) {
     const std::uint32_t dwords = As<std::uint8_t>(packet)[2] >> 2;
-    return S3RE_CALL_AS(kMessageQueuePush, MessageQueue_Push, Member3)(As<NetThread>(self)->from_net_queue,
-                                                                       nullptr, packet, dwords, 1);
+    return S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(
+        As<NetThread>(self)->from_net_queue, nullptr, packet, dwords, 1);
 }
 
 // Purpose: Builds the CRC-32 lookup table the thread checks packets with.

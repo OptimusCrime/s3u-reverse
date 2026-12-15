@@ -25,6 +25,13 @@
 // type is not the one they are called with (naked functions declared
 // without parameters, variadic thunks).
 //
+//   S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, PushFn)(queue, ...)
+//
+// calls a function that our tooling wraps (S3RE_HOOK_ALWAYS) through its
+// wrapper, which needs no declaration here (as S3RE_CODE below). An
+// S3RE_CALL of the plain function would skip the tooling in the direct
+// build only; call_lint.py refuses that.
+//
 // An original function's address used as a value (a destructor on a cleanup
 // stack, a callback, a table of functions):
 //
@@ -70,6 +77,7 @@
     (reinterpret_cast<decltype(&function)>(static_cast<std::uintptr_t>(address)))
 #define S3RE_CALL_AS(address, function, FnType) (reinterpret_cast<FnType>(static_cast<std::uintptr_t>(address)))
 #endif
+#define S3RE_CALL_TOOLED(address, wrapper, ...) (reinterpret_cast<__VA_ARGS__>(S3RE_CODE(address, wrapper)))
 
 namespace s3re {
 

@@ -372,7 +372,7 @@ void LogVersion() {
 std::uint32_t __fastcall CConsoleThread_OnStart(std::uint8_t* base, void*) {
     auto* thread = reinterpret_cast<ConsoleThreadStart*>(base - offsetof(ConsoleThreadStart, thread));
     CreateSynchronization(thread);
-    CallThis(S3RE_CALL(kReadSettings, config_registry::GameConfig_ReadSettings), &g_config.get());
+    CallThis(S3RE_CALL_TOOLED(0x0040d700, GameConfig_ReadSettingsWithTooling, decltype(&config_registry::GameConfig_ReadSettings)), &g_config.get());
     SetGameFolder();
     ParseCommandLines(thread);
     BuildTestRunText();

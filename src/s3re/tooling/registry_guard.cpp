@@ -73,12 +73,12 @@ std::int32_t __stdcall GuardCreateKey(std::uint32_t key, const char* subKey, std
 }
 
 template <typename T>
-T SwapImport(const game::GameGlobal<T>& slot, T value) {
+T SwapImport(T& slot, T value) {
     DWORD old = 0;
-    VirtualProtect(&slot.get(), sizeof(value), PAGE_READWRITE, &old);
-    const T previous = slot.get();
-    slot.get() = value;
-    VirtualProtect(&slot.get(), sizeof(value), old, &old);
+    VirtualProtect(&slot, sizeof(value), PAGE_READWRITE, &old);
+    const T previous = slot;
+    slot = value;
+    VirtualProtect(&slot, sizeof(value), old, &old);
     return previous;
 }
 

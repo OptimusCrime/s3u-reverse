@@ -120,7 +120,7 @@ class Widths:
     CONSTANT = re.compile(r"\bconstexpr\s+" + TYPE_NAME + r"\s+(\w+)\s*(?:=|\{)\s*(0x[0-9a-fA-F]+|\d+)\b")
     STRUCT = re.compile(r"\b(?:struct|class)\s+(?:alignas\(\d+\)\s+)?(\w+)\s*(?:final\s*)?(?::[^{;]*)?\{")
     GLOBAL = re.compile(r"GameGlobal<\s*(?:const\s+)?(?P<t1>(?:\w+::)*\w+)[^>]*>\s+(?P<n1>\w+)\s*\{"
-                        r"|S3RE_GLOBAL\((?P<n2>\w+),\s*\w+,\s*(?:const\s+)?(?P<t2>(?:\w+::)*\w+)")
+                        r"|S3RE_(?:GLOBAL|IMPORT)\((?P<n2>\w+),\s*\w+,\s*(?:const\s+)?(?P<t2>(?:\w+::)*\w+)")
 
     def __init__(self, files: dict[str, list[str]]):
         self.enums: dict[str, int] = {}

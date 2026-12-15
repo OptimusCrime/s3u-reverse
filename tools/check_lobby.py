@@ -91,6 +91,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_dirs  # noqa: E402
 import game_lock  # noqa: E402
 import whole_game  # noqa: E402
 
@@ -236,10 +237,13 @@ def run_mode(mode, args, out, index_port, lobby_port):
         time.sleep(1)
         if server.poll() is not None:
             sys.exit(f"check_lobby: the server did not start (exit {server.returncode})")
-        bindir = os.path.join(ROOT, "build", "x86", "bin", args.build)
-        launcher = [os.path.join(bindir, "s3re_launcher.exe")]
+        # The direct build (--build x86-direct/...) can't run the original.
+        program, bindir = build_dirs.launchers(args.build)[1 if mode == "original" else 0]
+        launcher = [program]
         if mode == "original":
             launcher.append("--original")
+        elif args.host:
+            launcher.append("--host")
         launcher += ["--lobby-server", f"{args.server_host}:{index_port}", "--lobby-logon", args.name,
                      "--exit-after-seconds", str(args.seconds)]
         if args.password:
@@ -408,6 +412,8 @@ def record_calls(out, args):
 
 
 def main():
+    # Log lines may hold characters the console has no code for.
+    sys.stdout.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--name", default="s3retest", help="logon name (default s3retest)")
     parser.add_argument("--chat", default="Hello from s3re", help="chat line to send")
@@ -417,6 +423,8 @@ def main():
                         help="after the chat, click New Game in the channel and host a game "
                              "(the game setup and waiting room as with --lan-host)")
     parser.add_argument("--build", default="Debug")
+    parser.add_argument("--host", action="store_true",
+                        help="our run with none of S3.EXE's code (s3re_launcher --host); implies --no-record")
     parser.add_argument("--only", choices=["original", "ours"], help="run one side only (no comparison)")
     parser.add_argument("--out", help="output folder")
     parser.add_argument("--no-go-build", action="store_true")
@@ -451,6 +459,8 @@ def main():
     parser.add_argument("--screen-dump", action="store_true",
                         help="FTP runs: also write the banner surface as BMP files (screens-<mode>/)")
     args = parser.parse_args()
+    if args.host:
+        args.no_record = True
     if args.logon_plan:
         args.registry_guard = True
     if args.all_banners:

@@ -313,7 +313,7 @@ void StartGame(void* settings, void* map, std::int32_t mission, std::uint8_t* li
         assigned = true;  // state 9 -> 12: the unwinding changes from _Tidy to ~string
         const std::uint32_t race = S3RE_CALL(kHasAmazons, GameConfig_HasAmazons)(
             reinterpret_cast<const game::GameConfig*>(&g_config.get()), nullptr);
-        S3RE_CALL(kNewGame, GameSettings_NewGame)(static_cast<GameSettings*>(settings), nullptr, 0, 0, 0,
+        S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(static_cast<GameSettings*>(settings), nullptr, 0, 0, 0,
                                                   reinterpret_cast<watcom::VectorBase*>(listA),
                                                   reinterpret_cast<watcom::VectorBase*>(listB),
                                                   static_cast<fileformats::CMapFile*>(map), &name, 0, 0, 0, race, 0,

@@ -18,6 +18,9 @@ std::uintptr_t ImageBase();
 // nothing.
 bool CopyOurData();
 
+// Direct build: host/game_imports.cpp, generated.
+void FillGameImports();
+
 // Direct build: logs every variable whose red zone (game/global_access.h)
 // was written to; called when the program ends.
 void CheckVariables();
