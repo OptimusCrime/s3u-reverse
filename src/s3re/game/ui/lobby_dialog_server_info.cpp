@@ -31,6 +31,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/framework/app_thread.h"
 #include "game/call.h"
+#include "game/net/ftp_thread_layout.h"
 #include "msvc6/string.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -57,9 +58,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* edx, const void* x);  // framework/string_members.cpp
 // framework/win32_thread_members.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void* edx, void* parent);
-// net/ftp_thread_construct.cpp
-std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void* edx, const msvc6::String* url,
-                                                  std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived);
 std::uint32_t __fastcall Lobby_CImageDescription_Equal(const void* self, void*, const void* other);  // net/lobby_socket_address.cpp
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
@@ -186,11 +184,11 @@ void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
         return;
     }
     void* memory = S3RE_CALL(si::kOperatorNew, msvc6::Crt_OperatorNew)(si::kThreadBytes);
-    const Dword thread =
-        memory != nullptr ? S3RE_CALL(si::kFtpThread, CFTPThread_ConstructFile)(
-                                static_cast<std::uint32_t>(Addr(memory)), nullptr, &a.banner.name, 0, 1, 1) : 0;
-    self->download = reinterpret_cast<menus::CFTPThread*>(static_cast<std::uintptr_t>(thread));
-    if (thread == 0) {
+    self->download = memory != nullptr
+                         ? S3RE_CALL(si::kFtpThread, CFTPThread_ConstructFile)(static_cast<menus::CFTPThread*>(memory),
+                                                                               nullptr, &a.banner.name, 0, 1, 1)
+                         : nullptr;
+    if (self->download == nullptr) {
         S3RE_CALL(si::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpFtpThread.c_str(), texts::kLobbyDialogsFile.c_str(), si::kOutOfMemoryLine);
     }

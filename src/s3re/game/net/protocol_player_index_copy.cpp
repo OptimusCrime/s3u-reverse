@@ -103,24 +103,14 @@ namespace {
 
 #pragma pack(push, 1)
 using lobby_protocol::PlayerIndex;
+using lobby_protocol::PlayerProtocol;
 #pragma pack(pop)
 
-constexpr std::uint32_t kProtocolSize = 0x2ac;
+constexpr std::uint32_t kProtocolSize = sizeof(PlayerProtocol);
 constexpr std::int32_t kLineProtocol = 1573;
 constexpr std::int32_t kLineAssignProtocol = 1620;
 
 // Member offsets of CPlayerProtocol.
-constexpr std::uint32_t kMessages = 0x04;
-constexpr std::uint32_t kBlocks = 0x20;
-constexpr std::uint32_t kBlocksInner = 0x98;  // kBlocks + 0x78
-constexpr std::uint32_t kRefs = 0xc0;
-constexpr std::uint32_t kRefsInner = 0x138;  // kRefs + 0x78
-constexpr std::uint32_t kSorted1 = 0x140;
-constexpr std::uint32_t kSorted2 = 0x15c;
-constexpr std::uint32_t kDwords = 0x178;
-constexpr std::uint32_t kAcks = 0x1a4;
-
-// The member constructors and copies.
 constexpr std::uintptr_t kMessagesConstruct = 0x00609e50;
 constexpr std::uintptr_t kMessagesCopy = 0x0060a350;
 constexpr std::uintptr_t kBlocksConstruct = 0x00609ed0;
@@ -152,84 +142,74 @@ using Fn3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint
                                        std::uint32_t c);
 
 
-std::uint32_t Dword(std::uintptr_t at) {
-    std::uint32_t v;
-    std::memcpy(&v, reinterpret_cast<const void*>(at), 4);
-    return v;
+std::uint32_t Address(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-void CopyBytes(std::uintptr_t to, std::uintptr_t from, std::size_t n) {
-    std::memcpy(reinterpret_cast<void*>(to), reinterpret_cast<const void*>(from), n);
-}
-
-void PutVtable(std::uintptr_t at, std::uint32_t vtable) {
-    std::memcpy(reinterpret_cast<void*>(at), &vtable, 4);
-}
-
-// The unwinding from `state` (the original's state numbers) to -1.
-void Unwind(int state, std::uintptr_t block) {
+void Unwind(int state, PlayerProtocol* block) {
     while (state >= 0) {
         switch (state) {
-            case 0: msvc6::GameOperatorDelete(reinterpret_cast<void*>(block)); state = -1; break;
+            case 0: msvc6::GameOperatorDelete(block); state = -1; break;
             case 1:
                 S3RE_CALL(kUnwindMessagesBase, watcom::ElementVectorDestructor_60a630)(
-                    reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kMessages)),
+                    &block->sendQueue,
                     nullptr);
                 state = 0;
                 break;
             case 2:
                 S3RE_CALL(kUnwindMessages, watcom::ElementVectorDestructor_609940)(
-                    reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kMessages)),
+                    &block->sendQueue,
                     nullptr);
                 state = 0;
                 break;
             case 3:
-                S3RE_CALL(kUnwindBlocksBase, watcom::SkipListDestructor_609bb0)(block + kBlocks, nullptr);
+                S3RE_CALL(kUnwindBlocksBase, watcom::SkipListDestructor_609bb0)(Address(&block->sentBlocks), nullptr);
                 state = 2;
                 break;
             case 4:
-                S3RE_CALL_AS(kUnwindBlocksInner, Lobby_DestroyMessageBlockAt4, Fn0)(block + kBlocksInner, nullptr);
+                S3RE_CALL_AS(kUnwindBlocksInner, Lobby_DestroyMessageBlockAt4, Fn0)(Address(&block->sentBlocks.key),
+                                                                                    nullptr);
                 state = 3;
                 break;
             case 5:
-                S3RE_CALL(kUnwindBlocks, watcom::SkipListDestructor_609aa0)(block + kBlocks, nullptr);
+                S3RE_CALL(kUnwindBlocks, watcom::SkipListDestructor_609aa0)(Address(&block->sentBlocks), nullptr);
                 state = 2;
                 break;
             case 6:
-                S3RE_CALL(kUnwindRefsBase, watcom::SkipListDestructor_4a6c40)(block + kRefs, nullptr);
+                S3RE_CALL(kUnwindRefsBase, watcom::SkipListDestructor_4a6c40)(Address(&block->sends), nullptr);
                 state = 5;
                 break;
             case 7:
-                S3RE_CALL_FOLDED_RET(Fn0)(block + kRefsInner, nullptr);
+                S3RE_CALL_FOLDED_RET(Fn0)(Address(&block->sends.key), nullptr);
                 state = 6;
                 break;
             case 8:
-                S3RE_CALL(kUnwindRefs, watcom::SkipListDestructor_4a6a40)(block + kRefs, nullptr);
+                S3RE_CALL(kUnwindRefs, watcom::SkipListDestructor_4a6a40)(Address(&block->sends), nullptr);
                 state = 5;
                 break;
             case 9:
                 S3RE_CALL(kUnwindSortedBase, watcom::VectorDestructor_5de2d0)(
-                    reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kSorted1)), nullptr);
+                    &block->acknowledgedAhead, nullptr);
                 state = 8;
                 break;
             case 10:
                 S3RE_CALL(kUnwindSorted, watcom::VectorDestructor_457a10)(
-                    reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kSorted1)), nullptr);
+                    &block->acknowledgedAhead, nullptr);
                 state = 8;
                 break;
             case 11:
                 S3RE_CALL(kUnwindSortedBase, watcom::VectorDestructor_5de2d0)(
-                    reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kSorted2)), nullptr);
+                    &block->receivedAhead, nullptr);
                 state = 10;
                 break;
             case 12:
                 S3RE_CALL(kUnwindSorted, watcom::VectorDestructor_457a10)(
-                    reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kSorted2)), nullptr);
+                    &block->receivedAhead, nullptr);
                 state = 10;
                 break;
             default:
                 S3RE_CALL(kUnwindSorted, watcom::VectorDestructor_457a10)(
-                    reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kDwords)), nullptr);
+                    &block->pending, nullptr);
                 state = 12;
                 break;  // 13
         }
@@ -237,70 +217,72 @@ void Unwind(int state, std::uintptr_t block) {
 }
 
 // The inlined CPlayerProtocol copy constructor on `block` from `p`.
-void CopyProtocol(std::uintptr_t block, std::uintptr_t p) {
+void CopyProtocol(PlayerProtocol* block, const PlayerProtocol* p) {
     int state = 0;
     bool done = false;
     __try {
         S3RE_CALL(kMessagesConstruct, watcom::VectorConstructor_609e50)(
-            reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kMessages)), nullptr, 0, 0);
+            &block->sendQueue, nullptr, 0, 0);
         state = 1;
-        PutVtable(block + kMessages, vtables::kWCValOrderedVector_CLMGeneric);
+        block->sendQueue.vtable = vtables::kWCValOrderedVector_CLMGeneric;
         S3RE_CALL(kMessagesCopy, Lobby_MessageVector_CopyContents_60a350)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(block + kMessages)), nullptr,
-            static_cast<std::uint32_t>(p + kMessages));
+            &block->sendQueue, nullptr,
+            Address(&p->sendQueue));
         state = 2;
         S3RE_CALL(kBlocksConstruct, watcom::SkipListConstructor_609ed0)(
-            reinterpret_cast<watcom::SkipNonTempBase*>(static_cast<std::uintptr_t>(block + kBlocks)), nullptr,
-            Dword(p + 0x88), Dword(p + 0x84), 0);
+            &block->sentBlocks, nullptr,
+            p->sentBlocks.probability, p->sentBlocks.levels, 0);
         state = 3;
         S3RE_CALL(kBlocksInnerConstruct, Lobby_MessageBlockNode_Construct)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(block + kBlocksInner)), nullptr);
+            &block->sentBlocks.key, nullptr);
         state = 4;
-        PutVtable(block + kBlocks, vtables::kWCValSkipListDict_UIntMessageBlock);
+        block->sentBlocks.vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
         S3RE_CALL(kDictCopy, watcom::WCSkipNonTempBase_BaseAssign)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(block + kBlocks)), nullptr,
-            static_cast<std::uint32_t>(p + kBlocks));
+            &block->sentBlocks, nullptr,
+            Address(&p->sentBlocks));
         state = 5;
         S3RE_CALL(kRefsConstruct, watcom::SkipListConstructor_609f20)(
-            reinterpret_cast<watcom::SkipNonTempBase*>(static_cast<std::uintptr_t>(block + kRefs)), nullptr,
-            Dword(p + 0x128), Dword(p + 0x124), 0);
+            &block->sends, nullptr,
+            p->sends.probability, p->sends.levels, 0);
         state = 7;
-        PutVtable(block + kRefs, vtables::kReferenceDict);
+        block->sends.vtable = vtables::kReferenceDict;
         S3RE_CALL(kDictCopy, watcom::WCSkipNonTempBase_BaseAssign)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(block + kRefs)), nullptr,
-            static_cast<std::uint32_t>(p + kRefs));
+            &block->sends, nullptr,
+            Address(&p->sends));
         state = 8;
         S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_609f50)(
-            reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kSorted1)), nullptr, 0, 0);
+            &block->acknowledgedAhead, nullptr, 0, 0);
         state = 9;
-        PutVtable(block + kSorted1, vtables::kWCValSortedVector_uint);
+        block->acknowledgedAhead.vtable = vtables::kWCValSortedVector_uint;
         S3RE_CALL(kSortedAssign, watcom::DwordVector_Assign)(
-            reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kSorted1)), nullptr,
-            reinterpret_cast<const watcom::VectorBase*>(
-                static_cast<std::uintptr_t>(static_cast<std::uint32_t>(p + kSorted1))));
+            &block->acknowledgedAhead, nullptr,
+            &p->acknowledgedAhead);
         state = 10;
         S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_609f50)(
-            reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kSorted2)), nullptr, 0, 0);
+            &block->receivedAhead, nullptr, 0, 0);
         state = 11;
-        PutVtable(block + kSorted2, vtables::kWCValSortedVector_uint);
+        block->receivedAhead.vtable = vtables::kWCValSortedVector_uint;
         S3RE_CALL(kSortedAssign, watcom::DwordVector_Assign)(
-            reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kSorted2)), nullptr,
-            reinterpret_cast<const watcom::VectorBase*>(
-                static_cast<std::uintptr_t>(static_cast<std::uint32_t>(p + kSorted2))));
+            &block->receivedAhead, nullptr,
+            &p->receivedAhead);
         state = 12;
         S3RE_CALL(kDwordsCopy, watcom::VectorCopy_5f3cc0)(
-            reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(block + kDwords)), nullptr,
-            reinterpret_cast<const watcom::VectorBase*>(
-                static_cast<std::uintptr_t>(static_cast<std::uint32_t>(p + kDwords))));
+            &block->pending, nullptr,
+            &p->pending);
         state = 13;
-        CopyBytes(block + 0x194, p + 0x194, 12);
-        CopyBytes(block + 0x1a0, p + 0x1a0, 1);
-        S3RE_CALL(kAcksCopy, watcom::SkipDictCopy_609a20)(block + kAcks, nullptr,
-                                                          static_cast<std::uint32_t>(p + kAcks));
-        CopyBytes(block + 0x244, p + 0x244, 0x29c - 0x244);
-        CopyBytes(block + 0x29c, p + 0x29c, 1);
-        CopyBytes(block + 0x2a0, p + 0x2a0, 12);
-        PutVtable(block, vtables::kCPlayerProtocol);
+        block->nextReceived = p->nextReceived;
+        block->acknowledgedInOrder = p->acknowledgedInOrder;
+        block->acknowledged = p->acknowledged;
+        block->closeRequested = p->closeRequested;
+        S3RE_CALL(kAcksCopy, watcom::SkipDictCopy_609a20)(Address(&block->blocks), nullptr, Address(&p->blocks));
+        // The plain fields from pendingBlocks to sentBytes.
+        constexpr std::size_t kPlainBytes = offsetof(PlayerProtocol, unk29c) - offsetof(PlayerProtocol, pendingBlocks);
+        std::memcpy(&block->pendingBlocks, &p->pendingBlocks, kPlainBytes);
+        block->unk29c = p->unk29c;
+        block->randomId = p->randomId;
+        block->unk2a4 = p->unk2a4;
+        block->timeout = p->timeout;
+        block->vtable = vtables::kCPlayerProtocol;
         done = true;
     } __finally {
         if (!done) {
@@ -327,7 +309,8 @@ void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void* /*edx*/, const voi
     }
     void* const block = msvc6::GameOperatorNew(kProtocolSize);
     if (block != nullptr) {
-        CopyProtocol(reinterpret_cast<std::uintptr_t>(block), other->protocol);
+        CopyProtocol(static_cast<PlayerProtocol*>(block),
+                     reinterpret_cast<const PlayerProtocol*>(static_cast<std::uintptr_t>(other->protocol)));
     }
     self->protocol = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
     if (block == nullptr) {
@@ -346,7 +329,7 @@ void* __fastcall Lobby_CPlayerIndex_Assign(void* selfPtr, void* /*edx*/, const v
     const auto* other = static_cast<const PlayerIndex*>(otherPtr);
     self->key = other->key;
     if (self->protocol != 0) {
-        const auto* vtable = reinterpret_cast<const DeletingFn*>(static_cast<std::uintptr_t>(Dword(self->protocol)));
+        const auto* vtable = *reinterpret_cast<const DeletingFn* const*>(static_cast<std::uintptr_t>(self->protocol));
         vtable[0](self->protocol, nullptr, 1);
     }
     if (other->protocol == 0) {
@@ -354,7 +337,8 @@ void* __fastcall Lobby_CPlayerIndex_Assign(void* selfPtr, void* /*edx*/, const v
     }
     void* const block = msvc6::GameOperatorNew(kProtocolSize);
     if (block != nullptr) {
-        CopyProtocol(reinterpret_cast<std::uintptr_t>(block), other->protocol);
+        CopyProtocol(static_cast<PlayerProtocol*>(block),
+                     reinterpret_cast<const PlayerProtocol*>(static_cast<std::uintptr_t>(other->protocol)));
     }
     self->protocol = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
     if (block == nullptr) {

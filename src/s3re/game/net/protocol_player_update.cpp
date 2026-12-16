@@ -141,7 +141,6 @@ constexpr std::uint32_t kResendGrow = 5;
 constexpr std::uint32_t kBlockBytes = 0x24;        // CLMMessageBlock
 constexpr std::uint32_t kMessageBytes = 0x14;      // CLMGeneric
 constexpr std::uint32_t kNodeKeyOffset = 0x28;     // a sent block's key, before its node
-constexpr std::uint32_t kCountKeyOffset = 0x78;    // the counting skip list's key slot
 constexpr std::uint32_t kCountEntryOffset = 4;     // the count, before the found entry
 constexpr std::uint32_t kFirstBlockKey = 1;
 constexpr std::int32_t kStateOpening = 1;
@@ -157,8 +156,8 @@ using DeleteFn = std::uint32_t(__cdecl*)(std::uint32_t block);
 // The counting skip list's entry for the block's first message id (found
 // or inserted), counted up.
 void CountResend(PlayerProtocol* p, std::uint32_t block) {
-    const std::uint32_t list = Address(p->sends.list);
-    auto* const key = reinterpret_cast<std::uint32_t*>(p->sends.list + kCountKeyOffset);
+    const std::uint32_t list = Address(&p->sends);
+    std::uint32_t* const key = &p->sends.key;
     *key = reinterpret_cast<framework::CLMMessageBlock*>(block)->FirstMessageId();
     std::uint32_t entry = Call(S3RE_CALL(kCountFind, watcom::WCSkipNonTempBase_BaseFind), list, Address(key));
     if (entry == 0) {
@@ -198,7 +197,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /
     std::uint32_t eax = 0;
     Guarded(c, [&] {
         Call(S3RE_CALL(kIteratorConstruct, watcom::SkipListIterConstructor_609fd0), &it,
-             Address(p->sentBlocks.list));
+             Address(&p->sentBlocks));
         it.vtable = vtables::kWCValSkipListDictIter_MessageBlock;
         c.Push(kIteratorUnwind, &it);
         Call(S3RE_CALL(kResendConstruct, watcom::VectorConstructor_609ff0), &resend, kResendCapacity, kResendGrow);

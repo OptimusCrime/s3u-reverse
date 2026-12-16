@@ -6,6 +6,7 @@
 #include "game/class_types.h"
 #include "game/framework/netsession_layout.h"
 #include "msvc6/string.h"
+#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -24,14 +25,30 @@ namespace s3re::game::net {
 inline constexpr std::size_t kSessionNameBytes = 0x400;
 
 #pragma pack(push, 1)
-// WCValSkipListDict<unsigned long, CNetSession::CSyncInfo>
-struct SyncInfoDictionary {
-    std::uint32_t vtable;
-    std::uint8_t unk004[0x74 - 0x04];  // (+0x70 its header)
-    std::uint32_t unk074;  // +0x74 when set, the destructor calls the error hook first
-    std::uint32_t key;     // +0x78 the key the lookups take
-    std::uint32_t unk07c;
-    std::uint32_t unk080;
+// CNetSession::CSyncInfo
+struct SyncInfo {
+    std::uint32_t flags;
+    std::uint32_t unk04;
+};
+// WCValSkipListDict<unsigned long, CNetSession::CSyncInfo>; with entries the
+// destructor calls the error hook first.
+struct SyncInfoDictionary : watcom::SkipNonTempBase {
+    std::uint32_t key;  // +0x78 the key the lookups take
+    SyncInfo info;      // +0x7c
+};
+static_assert(sizeof(SyncInfoDictionary) == 0x84);
+// A node; the links lead from `next` to `next`.
+struct SyncInfoNode {
+    std::uint32_t key;
+    SyncInfo info;
+    std::uint32_t next;  // the address of the next node's `next` (0: the last)
+
+    static const SyncInfoNode* FromLink(std::uint32_t link) {
+        return link == 0 ? nullptr
+                         : reinterpret_cast<const SyncInfoNode*>(static_cast<std::uintptr_t>(link) -
+                                                                 offsetof(SyncInfoNode, next));
+    }
+    const SyncInfoNode* Next() const { return FromLink(next); }
 };
 struct NetSession {
     framework::CGameNetSession game;  // +0x00 the base class

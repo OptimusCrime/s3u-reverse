@@ -3,6 +3,7 @@
 // Menus::priv::CFTPThread: the thread that fetches a file by FTP: the
 // game's patches, or the lobby's banner (net/ftp_thread_*.cpp).
 
+#include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
@@ -64,4 +65,30 @@ static_assert(offsetof(CFTPThread, status) == 0x94);
 static_assert(sizeof(CFTPThread) == 0xa4);
 #pragma pack(pop)
 
+// The whole object when it is the most derived one: the virtual bases.
+#pragma pack(push, 1)
+struct CFTPThreadObject : CFTPThread {
+    std::uint32_t vtordisp;           // +0xa4
+    framework::CThread thread;        // +0xa8
+    std::uint32_t message_queue[1];   // +0xd0 Win32::CMessageQueue (its first dword, the vtable)
+};
+#pragma pack(pop)
+static_assert(offsetof(CFTPThreadObject, thread) == 0xa8);
+static_assert(offsetof(CFTPThreadObject, message_queue) == 0xd0);
+
 }  // namespace s3re::game::menus
+
+namespace s3re::game {
+
+// The download thread for a list of files on one server (url: its folder),
+// and for one file given by its full address. `mostDerived` builds the
+// virtual bases too.
+menus::CFTPThread* __fastcall CFTPThread_ConstructFiles(menus::CFTPThread* self, void* edx, const msvc6::String* url,
+                                                        const watcom::VectorBase* files,
+                                                        const watcom::VectorBase* sizes, std::uint32_t owner,
+                                                        std::uint32_t mostDerived);
+menus::CFTPThread* __fastcall CFTPThread_ConstructFile(menus::CFTPThread* self, void* edx, const msvc6::String* url,
+                                                       std::uint32_t value, std::uint32_t owner,
+                                                       std::uint32_t mostDerived);
+
+}  // namespace s3re::game

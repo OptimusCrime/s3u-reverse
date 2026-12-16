@@ -88,10 +88,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 void NoOp();  // ai/ai_constant_slots.cpp
 // framework/win32_thread_members.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void* edx, void* parent);
-// net/ftp_thread_construct.cpp
-std::uint32_t __fastcall CFTPThread_ConstructFiles(std::uint32_t self, void* edx, const msvc6::String* url,
-                                                   std::uint32_t files, std::uint32_t sizes, std::uint32_t owner,
-                                                   std::uint32_t mostDerived);
 std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);  // ui/ui_control_destructors.cpp
 }  // namespace s3re::game
 
@@ -209,6 +205,16 @@ String* StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize) {
 
 const char* CStr(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
 
+// The constructors return `this` as a pointer or as an address.
+template <typename Object>
+Object* AsObject(Object* object) {
+    return object;
+}
+template <typename Object>
+Object* AsObject(std::uint32_t address) {
+    return build::As<Object>(address);
+}
+
 // operator new(bytes), then `construct(block)` unless it is null; the block
 // is freed when the constructor throws (the original's unwind states).
 template <typename Object, typename Construct>
@@ -220,7 +226,7 @@ Object* NewObject(std::uint32_t bytes, Construct construct) {
     Object* object = nullptr;
     bool built = false;
     __try {
-        object = build::As<Object>(construct(static_cast<Object*>(block)));
+        object = AsObject<Object>(construct(static_cast<Object*>(block)));
         built = true;
     } __finally {
         if (!built) {  // an exception: unwind states 3 / 5 / 6
@@ -245,8 +251,7 @@ void StartDownloadLocked(CDownloadDialog* dialog) {
     dialog->thread = NewObject<menus::CFTPThread>(dld::kFtpThreadBytes, [shared](menus::CFTPThread* block) {
         const String* const server = StringAt(&shared->patch_servers, 0, Resize::Inline);
         return S3RE_CALL(dld::kFtpThreadConstruct, CFTPThread_ConstructFiles)(
-            build::Address(block), nullptr, server, build::Address(&shared->patch_files),
-            build::Address(&shared->patch_versions), 0, 1);
+block, nullptr, server, &shared->patch_files, &shared->patch_versions, 0, 1);
     });
     if (dialog->thread == nullptr) {
         S3RE_CALL(dld::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpFtp, texts::kLobbyDialogsFile,

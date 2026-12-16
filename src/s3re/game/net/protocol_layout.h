@@ -3,6 +3,8 @@
 // which holds every player's connection, and Lobby::priv::CPlayerProtocol,
 // one player's connection. Constructors: protocol_lifetime.cpp.
 
+#include "game/framework/framework_layout.h"
+#include "watcom/skip_list.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -11,23 +13,31 @@
 namespace s3re::game::lobby_protocol {
 
 #pragma pack(push, 1)
-// A WCValSkipListDict up to the key of its last lookup; the value of the
-// last lookup follows.
-struct SkipDict {
-    std::uint8_t list[0x74];  // +0x00 the WCSkipNonTempBase (vtable first)
-    std::uint32_t count;      // +0x74 entries
-    std::uint32_t key;        // +0x78
+// A WCValSkipListDict<unsigned int, T> up to the key of its last lookup;
+// the value of the last lookup follows.
+struct SkipDict : watcom::SkipNonTempBase {
+    std::uint32_t key;  // +0x78
 };
 static_assert(sizeof(SkipDict) == 0x7c);
+
+// WCValSkipListDict<unsigned int, int>.
+struct CountDict : SkipDict {
+    std::uint32_t value;  // +0x7c
+};
+static_assert(sizeof(CountDict) == 0x80);
+
+// WCValSkipListDict<unsigned int, CLMMessageBlock>.
+struct BlockDict : SkipDict {
+    framework::CLMMessageBlock block;  // +0x7c
+};
+static_assert(sizeof(BlockDict) == 0xa0);
 
 // Lobby::priv::CPlayerProtocol (0x2ac bytes).
 struct PlayerProtocol {
     std::uint32_t vtable;                // +0x000
     watcom::VectorBase sendQueue;        // +0x004 WCValOrderedVector<CLMGeneric> (length at +0x18)
-    SkipDict sentBlocks;                 // +0x020 <uint, CLMMessageBlock>: sent, not acknowledged
-    std::uint8_t sentLookup[0x24];       // +0x09c its CLMMessageBlock
-    SkipDict sends;                      // +0x0c0 <uint, int>: how often each block was sent
-    std::uint32_t sendsLookup;           // +0x13c its value
+    BlockDict sentBlocks;                // +0x020 sent, not acknowledged
+    CountDict sends;                     // +0x0c0 how often each block was sent
     watcom::VectorBase acknowledgedAhead;  // +0x140 ids acknowledged ahead of +0x198, sorted
     watcom::VectorBase receivedAhead;      // +0x15c ids received ahead of sequence, sorted
     watcom::VectorBase pending;          // +0x178 the ids waiting for an acknowledgement (length +0x18c)
@@ -36,9 +46,7 @@ struct PlayerProtocol {
     std::uint32_t acknowledged;          // +0x19c
     std::uint8_t closeRequested;         // +0x1a0 set by ReceiveBlock's flag
     std::uint8_t unknown1a1[3];          // +0x1a1
-    std::uint8_t blocks[0x74];           // +0x1a4 WCValSkipListDict<uint, CLMMessageBlock> (head at +0x70 of it)
-    std::uint32_t blockCount;            // +0x218 the dictionary's +0x74 (probably its entry count)
-    std::uint8_t blocksNode[0x28];       // +0x21c its node
+    BlockDict blocks;                    // +0x1a4 received ahead of their turn, held back
     std::uint32_t pendingBlocks;         // +0x244 the highest id of a block held back
     std::uint32_t sinceStamp;            // +0x248
     std::uint32_t unk24c;                // +0x24c
@@ -101,7 +109,8 @@ static_assert(offsetof(PlayerProtocol, key) == 0x280);
 static_assert(offsetof(PlayerProtocol, nextReceived) == 0x194);
 static_assert(offsetof(PlayerProtocol, closeRequested) == 0x1a0);
 static_assert(offsetof(PlayerProtocol, blocks) == 0x1a4);
-static_assert(offsetof(PlayerProtocol, blockCount) == 0x218);
+static_assert(offsetof(PlayerProtocol, blocks) == 0x1a4);
+static_assert(offsetof(PlayerProtocol, pendingBlocks) == 0x244);
 static_assert(offsetof(PlayerProtocol, pendingBlocks) == 0x244);
 static_assert(offsetof(PlayerProtocol, timer) == 0x254);
 static_assert(offsetof(PlayerProtocol, timeout) == 0x2a8);

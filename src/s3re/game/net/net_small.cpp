@@ -123,6 +123,7 @@
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/call.h"
+#include "game/net/net_bounce_thread_layout.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_drawer.h"
@@ -219,20 +220,9 @@ constexpr std::uint8_t kMessageKillPlayer = 5;     // the KillPlayer message's f
 constexpr std::uint8_t kKillPlayerSize = 8;        // its third byte and its size
 constexpr std::uint32_t kSendGuaranteed = 1;       // the send slot's second argument (probably a flag)
 
-#pragma pack(push, 1)
-// CNetBounceThread (the single-player echo thread): the fields used here.
-struct BounceThread {
-    std::uint8_t unk000[0x54];
-    std::uint32_t event_file;  // +0x54 the CEventFile
-    std::uint8_t unk058;
-    std::uint8_t recording;    // +0x59
-    std::uint8_t playing;      // +0x5a
-    std::uint8_t unk05b[0x6c - 0x5b];
-    std::uint32_t step;        // +0x6c
-};
-static_assert(offsetof(BounceThread, recording) == 0x59);
-static_assert(offsetof(BounceThread, step) == 0x6c);
+using net::BounceThread;
 
+#pragma pack(push, 1)
 // A Watcom pointer vector as these helpers use it.
 struct PtrVector {
     std::uint32_t vtable;    // +0x00
@@ -364,7 +354,7 @@ std::uint32_t __fastcall CNetThread_OnExit(net::NetThread* self, void*) {
 std::uint32_t __fastcall CNetBounceThread_OnExit(std::uintptr_t self, void*) {
     const std::uint32_t result = reinterpret_cast<framework::CGameThread*>(self)->OnExit();
     const BounceThread* const thread = As<BounceThread>(self);
-    FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->step + kBounceHeaderExtra);
+    FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->execute_step + kBounceHeaderExtra);
     return result;
 }
 
@@ -1174,7 +1164,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 std::uint32_t __fastcall WrongBounceOnExit(std::uintptr_t self, void*) {
     const std::uint32_t result = Call0(kGameThreadOnExit, self);
     const BounceThread* const thread = As<BounceThread>(self);
-    FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->step);
+    FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->execute_step);
     return result;
 }
 // Wrong: the CRC without the final inversion.

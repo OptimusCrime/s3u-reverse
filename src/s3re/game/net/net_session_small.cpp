@@ -65,6 +65,7 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
+#include "game/net/net_bounce_thread_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
@@ -128,22 +129,31 @@ constexpr std::uint32_t kHandlePart = 4;
 
 #pragma pack(push, 1)
 static_assert(offsetof(framework::SessionDescription, max_players) == 0x28);
+// A player's "max execute to" message.
+struct MaxExecuteToMessage {
+    std::uint8_t header[4];
+    std::uint32_t execute_to;  // +0x04
+    std::uint32_t step;        // +0x08
+};
+// DPNAME
+struct DirectPlayName {
+    std::uint32_t size;
+    std::uint32_t flags;
+    const char* shortName;
+    const char* longName;
+};
 // DPLCONNECTION (the part used).
 struct ConnectionSettings {
     std::uint32_t size;          // +0x00
     std::uint32_t flags;         // +0x04
     std::uint32_t session_desc;  // +0x08 a framework::SessionDescription
-    std::uint32_t player_name;   // +0x0c a DPNAME {size, flags, short name, long name}
+    const DirectPlayName* player_name;  // +0x0c
 };
 // The members of CNetSession used here.
 #pragma pack(pop)
-constexpr std::uint32_t kSkipListHeader = 0x70;
 
 // A skip list node's fields before its level-0 link.
-constexpr std::uint32_t kSyncKey = 0x0c;    // node - 0xc
-constexpr std::uint32_t kSyncFlags = 0x08;  // node - 8
 constexpr std::uint32_t kNodeElement = 8;   // the block starts 8 bytes before the link
-constexpr std::uint32_t kListDeallocator = 0x60;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
@@ -155,9 +165,6 @@ using DeleteFn = std::uint32_t(__cdecl*)(std::uint32_t block);
 
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t& DwordAt(std::uint32_t address) {
-    return *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));  // raw-ok: records the game hands over
 }
 std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
@@ -175,14 +182,15 @@ net::NetSession* AsSession(std::uintptr_t self) {
 // player may run, and its current step (lockstep pacing in multiplayer).
 std::uint32_t __fastcall CNetThread_OnMaxExecuteTo(net::NetThread* self, void*, std::uint32_t message,
                                                    std::uint32_t player) {
-    const std::uint32_t executeTo = DwordAt(message + 4);
-    const std::uint32_t step = DwordAt(message + 8);
+    const auto* const limits = reinterpret_cast<const MaxExecuteToMessage*>(static_cast<std::uintptr_t>(message));
+    const std::uint32_t executeTo = limits->execute_to;
+    const std::uint32_t step = limits->step;
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetMaxExecuteToReceived, executeTo, step);
     }
     self->max_execute_received[player] = 1;
-    self->max_execute_to[player] = DwordAt(message + 4);
-    self->player_steps[player] = DwordAt(message + 8);
+    self->max_execute_to[player] = limits->execute_to;
+    self->player_steps[player] = limits->step;
     return self->BroadcastCorrectExecuteTo();
 }
 
@@ -216,12 +224,14 @@ std::uint32_t __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, st
 // Purpose: Destroys the single-player bounce thread (its helper object,
 // then the shared net thread base).
 std::uint32_t __fastcall CNetBounceThread_Destroy(std::uintptr_t part, void*) {
-    DwordAt(static_cast<std::uint32_t>(part - kHandlePart)) = vtables::kCNetBounceThread;
-    DwordAt(static_cast<std::uint32_t>(part)) = vtables::kCNetBounceThread_sub4;
-    const std::uint32_t owned = DwordAt(static_cast<std::uint32_t>(part + 0x50));
+    auto* const thread = reinterpret_cast<net::BounceThread*>(part - kHandlePart);
+    thread->vtable = vtables::kCNetBounceThread;
+    thread->handle_vtable = vtables::kCNetBounceThread_sub4;
+    const std::uint32_t owned = thread->event_file;
     if (owned != 0) {
-        const std::uint32_t destructor = DwordAt(DwordAt(owned));
-        Call1(destructor, owned, 1);
+        // Its first virtual function: the deleting destructor.
+        using Slots = Member1 const*;
+        (*reinterpret_cast<const Slots*>(static_cast<std::uintptr_t>(owned)))[0](owned, nullptr, 1);
     }
     return S3RE_CALL(kNetThreadBaseDestroy, CNetThreadBase_Destroy)(part, nullptr);
 }
@@ -251,10 +261,10 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* sel
     net::NetSession* const session = self;
     (&session->short_name)
         ->AssignTextOrEmpty(
-            reinterpret_cast<const char*>(static_cast<std::uintptr_t>(DwordAt(settings->player_name + 8))));
+            settings->player_name->shortName);
     (&session->long_name)
         ->AssignTextOrEmpty(
-            reinterpret_cast<const char*>(static_cast<std::uintptr_t>(DwordAt(settings->player_name + 12))));
+            settings->player_name->longName);
     auto* const desc =
         reinterpret_cast<framework::SessionDescription*>(static_cast<std::uintptr_t>(settings->session_desc));
     desc->flags = kSessionFlagsLobby;
@@ -284,19 +294,21 @@ std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void*,
     if (session->closed != 0) {
         return 0;
     }
-    const std::uint32_t id = DwordAt(player + 8);
+    const std::uint32_t id = reinterpret_cast<const framework::CPlayer*>(static_cast<std::uintptr_t>(player))->id;
     if (id == session->local_player->id) {
         return 0;
     }
     if (static_cast<std::uint8_t>(g_gameSettings->FirstSetupHasParty()) == 0) {
         return 0;
     }
-    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(DwordAt(player + 8));
+    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(
+        reinterpret_cast<const framework::CPlayer*>(static_cast<std::uintptr_t>(player))->id);
     if (index != 0xFFFFFFFFu) {
         g_gameSettings->UpdatePlayerFromNet(index);
         return 0;
     }
-    GameDebugLog(texts::kNetSetPlayerDataNoNetId, DwordAt(player + 8));
+    GameDebugLog(texts::kNetSetPlayerDataNoNetId,
+                 reinterpret_cast<const framework::CPlayer*>(static_cast<std::uintptr_t>(player))->id);
     return 0;
 }
 
@@ -321,10 +333,11 @@ std::uint32_t __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, v
 // line per entry).
 std::uint32_t __fastcall CNetSession_CombinedSyncFlags(net::NetSession* self, void*) {
     std::uint32_t flags = 0;
-    std::uint32_t node = DwordAt(Address(&self->sync_list) + kSkipListHeader);
-    for (node = DwordAt(node); node != 0; node = DwordAt(node)) {
-        GameDebugLog(texts::kNetSyncEntry, DwordAt(node - kSyncKey), DwordAt(node - kSyncFlags));
-        flags |= DwordAt(node - kSyncFlags);
+    const std::uint32_t first =
+        *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(self->sync_list.header));
+    for (const net::SyncInfoNode* node = net::SyncInfoNode::FromLink(first); node != nullptr; node = node->Next()) {
+        GameDebugLog(texts::kNetSyncEntry, node->key, node->info.flags);
+        flags |= node->info.flags;
     }
     return flags;
 }
@@ -338,7 +351,7 @@ std::uint32_t __fastcall SkipListUInt_DestroyNode(std::uintptr_t self, void*, st
     }
     const std::uint32_t block = node - kNodeElement;
     S3RE_CALL_FOLDED_RET(Member0)(block, nullptr);
-    const std::uint32_t deallocator = DwordAt(static_cast<std::uint32_t>(self + kListDeallocator));
+    const std::uint32_t deallocator = reinterpret_cast<const watcom::SkipNonTempBase*>(self)->deallocate;
     if (deallocator != 0) {
         return reinterpret_cast<FastFn>(deallocator)(block, level * 4 + 12);
     }
@@ -374,6 +387,18 @@ S3RE_HOOK(0x004a8f10, SkipListUInt_DestroyNode, Member2, Original_SkipListUInt_D
 // ---------------------------------------------------------------------------
 
 namespace {
+
+std::uint32_t& DwordAt(std::uint32_t address) {
+    return *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));  // raw-ok: test records
+}
+
+constexpr std::uint32_t kListDeallocator = 0x60;
+
+constexpr std::uint32_t kSyncFlags = 0x08;  // node - 8
+
+constexpr std::uint32_t kSyncKey = 0x0c;    // node - 0xc
+
+constexpr std::uint32_t kSkipListHeader = 0x70;
 
 constexpr std::uint32_t kSendSlot = 4;               // DirectX::CLocalPlayer: send
 
@@ -466,7 +491,8 @@ std::uint32_t __fastcall GetConnectionStub(std::uint32_t self, void*, std::uint3
     settings->size = 0x11;
     settings->flags = 0x22;
     settings->session_desc = BufferAddress(kOther);
-    settings->player_name = BufferAddress(kOther + 0x80);
+    settings->player_name =
+        reinterpret_cast<const DirectPlayName*>(static_cast<std::uintptr_t>(BufferAddress(kOther + 0x80)));
     const std::uint32_t args[2] = {id, DwordAt(size)};
     return kit::Record(kGetConnectionSettings, self, args, 2, false);
 }

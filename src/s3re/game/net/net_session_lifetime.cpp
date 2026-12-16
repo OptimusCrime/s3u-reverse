@@ -144,8 +144,8 @@ std::uint32_t __fastcall CNetSession_Construct(net::NetSession* self, void*) {
     S3RE_CALL_AS(kSkipNonTempConstruct, watcom::WCSkipNonTempBase_Construct, Member3)(
         reinterpret_cast<std::uintptr_t>(&self->sync_list), nullptr, kSkipListProbability, kSkipListLevels,
         kSkipListDuplicates);
-    self->sync_list.unk07c = 0;
-    self->sync_list.unk080 = 0;
+    self->sync_list.info.flags = 0;
+    self->sync_list.info.unk04 = 0;
     self->sync_list.vtable = vtables::kWCValSkipListDict_ULongSyncInfo;
     self->game.play.vtable = vtables::kCNetSession;
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
@@ -167,7 +167,7 @@ std::uint32_t __fastcall CNetSession_Destroy(net::NetSession* self, void*) {
     net::SyncInfoDictionary* const sync = &self->sync_list;
     const std::uintptr_t syncAddress = reinterpret_cast<std::uintptr_t>(sync);
     sync->vtable = vtables::kWCSkipListBase_ULongSyncInfo;
-    if (sync->unk074 != 0) {
+    if (sync->count != 0) {
         Call0(kErrorHook, syncAddress);
     }
     Call0(kSkipListClear, syncAddress);
@@ -388,9 +388,9 @@ std::uint32_t __fastcall WrongDestroy(net::NetSession* self, void* edx) {
 
 // Wrong: leaves the dictionary's +0x80 alone.
 std::uint32_t __fastcall WrongConstruct(net::NetSession* self, void* edx) {
-    const std::uint32_t keep = self->sync_list.unk080;
+    const std::uint32_t keep = self->sync_list.info.unk04;
     const std::uint32_t eax = CNetSession_Construct(self, edx);
-    self->sync_list.unk080 = keep;
+    self->sync_list.info.unk04 = keep;
     return eax;
 }
 

@@ -110,13 +110,6 @@ constexpr std::int32_t kThreadBaseOffset = 0xa8;  // the vtordisp: vbtable entry
 
 using menus::CFTPThread;
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -125,37 +118,30 @@ const char* CStrOrNull(const String& s) { return s.ptr != nullptr ? s.ptr : g_st
 
 // The slash after "ftp://host": find("/", from, 1).
 std::uint32_t FindSlash(const String* s, std::uint32_t from) {
-    return (reinterpret_cast<const msvc6::String*>(s))
-        ->Find(reinterpret_cast<const char*>(texts::kSlash.c_str()), from,
-               static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
+    return s->Find(texts::kSlash.c_str(), from, static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
 }
 
 // target = substr; then the temporary emptied (erase) and released.
 void AssignPiece(String* target, const String* source, std::uint32_t pos, std::uint32_t n, const void* allocator) {
     String piece{};
-    (reinterpret_cast<msvc6::String*>(&piece))
-        ->FromSubstr(reinterpret_cast<const msvc6::String*>(source), pos, n,
+    piece.FromSubstr(source, pos, n,
                      reinterpret_cast<const std::uint8_t*>(allocator));
     msvc6::String_AssignSubstr(target, nullptr, &piece, 0, kNpos);
-    (reinterpret_cast<msvc6::String*>(&piece))->Erase(0, kNpos);
+    piece.Erase(0, kNpos);
     msvc6::String_Tidy(&piece, nullptr, 1);
 }
 
 // The bases and the members up to +0x6c (both constructors).
-void ConstructBases(std::uint32_t self, std::uint32_t owner, std::uint32_t mostDerived, std::uint8_t allocator) {
-    auto* const ftp = reinterpret_cast<CFTPThread*>(static_cast<std::uintptr_t>(self));
+void ConstructBases(CFTPThread* ftp, std::uint32_t owner, std::uint32_t mostDerived, std::uint8_t allocator) {
     if (mostDerived != 0) {
+        auto* const object = static_cast<menus::CFTPThreadObject*>(ftp);
         ftp->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCFTPThread));
-        reinterpret_cast<framework::CThread*>(self + 0xa8)->Construct(0, 0);
-        S3RE_CALL(kMessageQueueCtor, Win32_CMessageQueue_Construct)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + 0xd0)), nullptr, 0);
+        object->thread.Construct(0, 0);
+        S3RE_CALL(kMessageQueueCtor, Win32_CMessageQueue_Construct)(&object->message_queue, nullptr, 0);
     }
-    S3RE_CALL(kMessagedThreadCtor, Win32_CMessagedThread_Construct)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, 0, 0, 0);
-    S3RE_CALL(kInternetCtor, Win32_CInternetConnection_Construct)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + 8)), nullptr);
-    S3RE_CALL(kFtpSessionCtor, Win32_CFTPSession_Construct)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + 0x18)), nullptr, 0);
+    S3RE_CALL(kMessagedThreadCtor, Win32_CMessagedThread_Construct)(ftp, nullptr, 0, 0, 0);
+    S3RE_CALL(kInternetCtor, Win32_CInternetConnection_Construct)(&ftp->connection, nullptr);
+    S3RE_CALL(kFtpSessionCtor, Win32_CFTPSession_Construct)(&ftp->session, nullptr, 0);
     ftp->owner = owner;
     ftp->host.allocator = allocator;
     msvc6::String_Tidy(&ftp->host, nullptr, 0);
@@ -170,11 +156,9 @@ void ConstructBases(std::uint32_t self, std::uint32_t owner, std::uint32_t mostD
 void SetStatusText(CFTPThread* ftp, const void* allocator1, const void* allocator2) {
     String text{};
     String copy{};
-    (reinterpret_cast<msvc6::String*>(&text))
-        ->FromText(reinterpret_cast<const char*>(texts::kFtpNoProblems.c_str()),
+    text.FromText(texts::kFtpNoProblems.c_str(),
                    reinterpret_cast<const std::uint8_t*>(allocator1));
-    (reinterpret_cast<msvc6::String*>(&copy))
-        ->FromSubstr(reinterpret_cast<const msvc6::String*>(&text), 0, kNpos,
+    copy.FromSubstr(&text, 0, kNpos,
                      reinterpret_cast<const std::uint8_t*>(allocator2));
     msvc6::String_AssignSubstr(&ftp->status, nullptr, &copy, 0, kNpos);
     msvc6::String_Tidy(&copy, nullptr, 1);
@@ -182,11 +166,10 @@ void SetStatusText(CFTPThread* ftp, const void* allocator1, const void* allocato
 }
 
 // The vtables of the virtual bases, through the vbtable.
-void SetBaseVtables(std::uint32_t self) {
-    const std::int32_t* const vbtable =
-        reinterpret_cast<const CFTPThread*>(static_cast<std::uintptr_t>(self))->vbptr;
-    const auto at = [self](std::int32_t offset) {
-        return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(self + static_cast<std::uint32_t>(offset)));
+void SetBaseVtables(CFTPThread* ftp) {
+    const std::int32_t* const vbtable = ftp->vbptr;
+    const auto at = [ftp](std::int32_t offset) {
+        return reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(ftp) + offset);
     };
     *at(vbtable[1]) = vtables::kCFTPThread_thread;
     *at(vbtable[1] + 4) = vtables::kCFTPThread_waitable;
@@ -204,16 +187,8 @@ void SplitUrl(CFTPThread* ftp, const String* url, const void* allocator) {
 
 }  // namespace
 
-using FtpThreadFilesFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const String* url,
-                                                    std::uint32_t files, std::uint32_t sizes, std::uint32_t owner,
-                                                    std::uint32_t mostDerived);
-using FtpThreadFileFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const String* url,
-                                                   std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived);
-std::uint32_t __fastcall CFTPThread_ConstructFiles(std::uint32_t self, void* edx, const String* url,
-                                                   std::uint32_t files, std::uint32_t sizes, std::uint32_t owner,
-                                                   std::uint32_t mostDerived);
-std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void* edx, const String* url, std::uint32_t value,
-                                                  std::uint32_t owner, std::uint32_t mostDerived);
+using FtpThreadFilesFn = decltype(&CFTPThread_ConstructFiles);
+using FtpThreadFileFn = decltype(&CFTPThread_ConstructFile);
 
 S3RE_HOOK(0x00464a10, CFTPThread_ConstructFiles, FtpThreadFilesFn, Original_CFTPThread_ConstructFiles,
           CFTPThread_ConstructFiles);
@@ -223,50 +198,46 @@ S3RE_HOOK(0x00464df0, CFTPThread_ConstructFile, FtpThreadFileFn, Original_CFTPTh
 // Purpose: Sets up the lobby's FTP download thread for a list of files on
 // one server (the download dialog): splits the ftp:// address into host
 // and directory and remembers the file names and their sizes.
-std::uint32_t __fastcall CFTPThread_ConstructFiles(std::uint32_t self, void*, const String* url, std::uint32_t files,
-                                                   std::uint32_t sizes, std::uint32_t owner,
-                                                   std::uint32_t mostDerived) {
-    auto* const ftp = reinterpret_cast<CFTPThread*>(static_cast<std::uintptr_t>(self));
+CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const String* url, const VectorBase* files,
+                                                 const VectorBase* sizes, std::uint32_t owner,
+                                                 std::uint32_t mostDerived) {
     // The members' allocator bytes: the low byte of `url` (the argument's slot).
     const auto allocator = static_cast<std::uint8_t>(Word(url));
-    ConstructBases(self, owner, mostDerived, allocator);
+    ConstructBases(ftp, owner, mostDerived, allocator);
     S3RE_CALL(kUIntVectorCtor, watcom::VectorConstructor_466110)(
         &ftp->versions, nullptr, 0, 0);
     ftp->versions.vtable = vtables::kUIntVector;
     S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
-        &ftp->versions, nullptr,
-        reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(sizes)));
+        &ftp->versions, nullptr, sizes);
     ftp->progress = 0;
     ftp->done = 0;
     ftp->error = 0;
     ftp->status.allocator = allocator;
     msvc6::String_Tidy(&ftp->status, nullptr, 0);
     SetStatusText(ftp, &mostDerived, &owner);
-    SetBaseVtables(self);
+    SetBaseVtables(ftp);
     String unused{};  // an unused local string
     unused.allocator = allocator;
     msvc6::String_Tidy(&unused, nullptr, 0);
     SplitUrl(ftp, url, &url);
-    const auto* const list = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(files));
-    for (std::uint32_t i = 0; i < list->length; ++i) {
+    for (std::uint32_t i = 0; i < files->length; ++i) {
         const std::uint32_t index = S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(
-            reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(files)), nullptr, i);
+            const_cast<VectorBase*>(files), nullptr, i);
         S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
             reinterpret_cast<watcom::PtrVector*>(&ftp->files), nullptr, ftp->files.length,
             reinterpret_cast<const msvc6::String*>(
-                static_cast<std::uintptr_t>(list->data + index * sizeof(String))));
+                static_cast<std::uintptr_t>(files->data + index * sizeof(String))));
     }
     msvc6::String_Destroy(&unused, nullptr);
-    return self;
+    return ftp;
 }
 
 // Purpose: Sets up the lobby's FTP download thread for one file given by
 // its full ftp:// address (the lobby banner): host, directory and file
 // name are split off the address.
-std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, const String* url, std::uint32_t value,
-                                                  std::uint32_t owner, std::uint32_t mostDerived) {
-    auto* const ftp = reinterpret_cast<CFTPThread*>(static_cast<std::uintptr_t>(self));
-    ConstructBases(self, owner, mostDerived, static_cast<std::uint8_t>(Word(url)));
+CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const String* url, std::uint32_t value,
+                                                std::uint32_t owner, std::uint32_t mostDerived) {
+    ConstructBases(ftp, owner, mostDerived, static_cast<std::uint8_t>(Word(url)));
     S3RE_CALL(kUIntVectorCtor, watcom::VectorConstructor_466110)(
         &ftp->versions, nullptr, kVectorCapacity, kVectorGrow);
     ftp->versions.vtable = vtables::kUIntVector;
@@ -276,21 +247,19 @@ std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, con
     ftp->status.Default(reinterpret_cast<const std::uint8_t*>(&mostDerived));
     const std::uint8_t uninitialized[2] = {};  // the temporaries' allocators (uninitialized in the original)
     SetStatusText(ftp, &owner, &uninitialized[0]);
-    SetBaseVtables(self);
+    SetBaseVtables(ftp);
     String directory{};
     String file{};
-    (reinterpret_cast<msvc6::String*>(&directory))->Default(reinterpret_cast<const std::uint8_t*>(&uninitialized[0]));
-    (reinterpret_cast<msvc6::String*>(&file))->Default(reinterpret_cast<const std::uint8_t*>(&uninitialized[1]));
+    directory.Default(reinterpret_cast<const std::uint8_t*>(&uninitialized[0]));
+    file.Default(reinterpret_cast<const std::uint8_t*>(&uninitialized[1]));
     S3RE_CALL(kPtrVectorInsertAt, watcom::WordVectorInsertAt)(&ftp->versions, nullptr, ftp->versions.length,
                                                               Word(&value));
     SplitUrl(ftp, url, &url);
     // The file: what follows the path's last slash.
     msvc6::String_AssignSubstr(&file, nullptr, &ftp->path, 0, kNpos);
-    while ((reinterpret_cast<const msvc6::String*>(&file))
-               ->Find(reinterpret_cast<const char*>(texts::kSlash.c_str()), 0,
+    while (file.Find(texts::kSlash.c_str(), 0,
                       static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str()))) != kNpos) {
-        const std::uint32_t slash = (reinterpret_cast<const msvc6::String*>(&file))
-                                        ->Find(reinterpret_cast<const char*>(texts::kSlash.c_str()), 0,
+        const std::uint32_t slash = file.Find(texts::kSlash.c_str(), 0,
                                                static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
         AssignPiece(&file, &file, slash + 1, kNpos, &url);
     }
@@ -299,14 +268,14 @@ std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, con
     GameDebugLog(texts::kFtpStartDownloading, CStrOrNull(*url));
     S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
         reinterpret_cast<watcom::PtrVector*>(&ftp->files), nullptr, ftp->files.length,
-        reinterpret_cast<const msvc6::String*>(&file));
+        &file);
     const auto* const first = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
         ftp->files.data + S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(
                               &ftp->files, nullptr, 0) *
                               sizeof(String)));
     GameDebugLog(texts::kFtpThreeStrings, CStrOrNull(ftp->host), CStrOrNull(ftp->path), CStrOrNull(*first));
     // `file` destroyed: erase, then _Tidy(true) inlined.
-    (reinterpret_cast<msvc6::String*>(&file))->Erase(0, kNpos);
+    file.Erase(0, kNpos);
     if (file.ptr != nullptr) {
         auto* const count = reinterpret_cast<std::uint8_t*>(file.ptr - 1);
         if (*count == 0 || *count == 0xff) {
@@ -318,9 +287,9 @@ std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, con
     file.ptr = nullptr;
     file.len = 0;
     file.res = 0;
-    (reinterpret_cast<msvc6::String*>(&directory))->Erase(0, kNpos);
+    directory.Erase(0, kNpos);
     msvc6::String_Tidy(&directory, nullptr, 1);
-    return self;
+    return ftp;
 }
 
 #if S3RE_WITH_TESTS
@@ -443,8 +412,10 @@ int CompareFtp(test::Context& ctx, const char* name, bool withFiles, Fn original
 int CompareFiles(test::Context& ctx, FtpThreadFilesFn ours, int cases) {
     return CompareFtp(ctx, "CFTPThread(files)", true, Original_CFTPThread_ConstructFiles, ours,
                       [](FtpThreadFilesFn fn, std::uint32_t, std::uint32_t owner, std::uint32_t mostDerived) {
-                          return fn(SceneAt(kThis), nullptr, reinterpret_cast<const String*>(ScenePtr(kUrl)),
-                                    SceneAt(kFiles), SceneAt(kSizes), owner, mostDerived);
+                          return Word(fn(reinterpret_cast<CFTPThread*>(ScenePtr(kThis)), nullptr,
+                                         reinterpret_cast<const String*>(ScenePtr(kUrl)),
+                                         reinterpret_cast<const VectorBase*>(ScenePtr(kFiles)),
+                                         reinterpret_cast<const VectorBase*>(ScenePtr(kSizes)), owner, mostDerived));
                       },
                       cases);
 }
@@ -452,23 +423,23 @@ int CompareFiles(test::Context& ctx, FtpThreadFilesFn ours, int cases) {
 int CompareFile(test::Context& ctx, FtpThreadFileFn ours, int cases) {
     return CompareFtp(ctx, "CFTPThread(file)", false, Original_CFTPThread_ConstructFile, ours,
                       [](FtpThreadFileFn fn, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived) {
-                          return fn(SceneAt(kThis), nullptr, reinterpret_cast<const String*>(ScenePtr(kUrl)), value,
-                                    owner, mostDerived);
+                          return Word(fn(reinterpret_cast<CFTPThread*>(ScenePtr(kThis)), nullptr,
+                                         reinterpret_cast<const String*>(ScenePtr(kUrl)), value, owner, mostDerived));
                       },
                       cases);
 }
 
 // Wrong: the progress not cleared / the owner not stored.
-std::uint32_t __fastcall WrongFiles(std::uint32_t self, void* edx, const String* url, std::uint32_t files,
-                                    std::uint32_t sizes, std::uint32_t owner, std::uint32_t mostDerived) {
-    const std::uint32_t eax = CFTPThread_ConstructFiles(self, edx, url, files, sizes, owner, mostDerived);
-    reinterpret_cast<CFTPThread*>(static_cast<std::uintptr_t>(self))->progress = 1;
+CFTPThread* __fastcall WrongFiles(CFTPThread* self, void* edx, const String* url, const VectorBase* files,
+                                  const VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived) {
+    CFTPThread* const eax = CFTPThread_ConstructFiles(self, edx, url, files, sizes, owner, mostDerived);
+    self->progress = 1;
     return eax;
 }
-std::uint32_t __fastcall WrongFile(std::uint32_t self, void* edx, const String* url, std::uint32_t value,
+CFTPThread* __fastcall WrongFile(CFTPThread* self, void* edx, const String* url, std::uint32_t value,
                                    std::uint32_t owner, std::uint32_t mostDerived) {
-    const std::uint32_t eax = CFTPThread_ConstructFile(self, edx, url, value, owner, mostDerived);
-    reinterpret_cast<CFTPThread*>(static_cast<std::uintptr_t>(self))->owner = ~owner;
+    CFTPThread* const eax = CFTPThread_ConstructFile(self, edx, url, value, owner, mostDerived);
+    self->owner = ~owner;
     return eax;
 }
 

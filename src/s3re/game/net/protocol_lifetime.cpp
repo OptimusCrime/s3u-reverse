@@ -311,14 +311,14 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, 
     std::uint32_t vtable = vtables::kWCValOrderedVector_CLMGeneric;
     p->sendQueue.vtable = vtable;
     S3RE_CALL(kBlockDictConstruct, watcom::SkipListConstructor_609ed0)(
-        reinterpret_cast<watcom::SkipNonTempBase*>(p->sentBlocks.list), nullptr, kSkipListArgA, kSkipListArgB, 0);
-    reinterpret_cast<framework::CLMMessageBlock*>(p->sentLookup)->Construct(0, 0);
+        &p->sentBlocks, nullptr, kSkipListArgA, kSkipListArgB, 0);
+    p->sentBlocks.block.Construct(0, 0);
     vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
-    std::memcpy(p->sentBlocks.list, &vtable, 4);
+    p->sentBlocks.vtable = vtable;
     S3RE_CALL(kReferenceDictConstruct, watcom::SkipListConstructor_609f20)(
-        reinterpret_cast<watcom::SkipNonTempBase*>(p->sends.list), nullptr, kSkipListArgA, kSkipListArgB, 0);
+        &p->sends, nullptr, kSkipListArgA, kSkipListArgB, 0);
     vtable = vtables::kReferenceDict;
-    std::memcpy(p->sends.list, &vtable, 4);
+    p->sends.vtable = vtable;
     vtable = vtables::kWCValSortedVector_uint;
     S3RE_CALL(kSortedVectorConstruct, watcom::VectorConstructor_609f50)(
         &p->acknowledgedAhead, nullptr, kListCapacity, kListGrow);
@@ -334,10 +334,10 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, 
     p->acknowledged = 0;
     p->closeRequested = 0;
     S3RE_CALL(kBlockDictConstruct, watcom::SkipListConstructor_609ed0)(
-        reinterpret_cast<watcom::SkipNonTempBase*>(p->blocks), nullptr, kSkipListArgA, kSkipListArgB, 0);
-    S3RE_CALL(kBlockNodeConstruct, Lobby_MessageBlockNode_Construct)(p->blocksNode, nullptr);
+        &p->blocks, nullptr, kSkipListArgA, kSkipListArgB, 0);
+    S3RE_CALL(kBlockNodeConstruct, Lobby_MessageBlockNode_Construct)(&p->blocks.key, nullptr);
     vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
-    std::memcpy(p->blocks, &vtable, 4);
+    p->blocks.vtable = vtable;
     p->pendingBlocks = 0;
     p->sinceStamp = StampTwice();
     p->unk24c = 0;
@@ -359,7 +359,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, 
     p->timeout = kDefaultTimeout;
     p->vtable = vtables::kCPlayerProtocol;
     // The +4 field of the first five members.
-    std::memcpy(p->sentBlocks.list + 4, &kMemberMark, 4);
+    p->sentBlocks.unk04 = kMemberMark;
     p->pending.unk04 = kMemberMark;
     p->receivedAhead.unk04 = kMemberMark;
     p->acknowledgedAhead.unk04 = kMemberMark;
@@ -373,21 +373,17 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, 
 
 namespace {
 
-void SetVtable(std::uint8_t* member, std::uint32_t vtable) { std::memcpy(member, &vtable, 4); }
-
-// The destructor of a WCValSkipListDict<uint, CLMMessageBlock> member
-// (its block at +0x7c); the empty error hook is left out.
-void DestroyBlockDict(std::uint8_t* dict, bool destroyBase) {
-    constexpr std::size_t kDictBlock = 0x7c;
-    SetVtable(dict, vtables::kWCValSkipListDict_UIntMessageBlock);
-    reinterpret_cast<framework::CLMMessageBlock*>(dict + kDictBlock)->Destroy();
-    SetVtable(dict, vtables::kWCSkipListBase_UIntMessageBlock);
+// The destructor of a dictionary of message blocks; the empty error hook
+// is left out.
+void DestroyBlockDict(lobby_protocol::BlockDict* dict, bool destroyBase) {
+    dict->vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
+    dict->block.Destroy();
+    dict->vtable = vtables::kWCSkipListBase_UIntMessageBlock;
     S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(dict, nullptr);
     if (destroyBase) {
-        S3RE_CALL(kSkipListBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(dict),
-                                                                           nullptr);
+        S3RE_CALL(kSkipListBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&dict->vtable, nullptr);
     } else {
-        SetVtable(dict, vtables::kWCExcept);
+        dict->vtable = vtables::kWCExcept;
     }
 }
 
@@ -402,22 +398,22 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Destroy(void* self, void* edx) {
     S3RE_CALL(kGenericVectorBareResize, watcom::LobbyMessageVector_BareResize)(
         &p->sendQueue, nullptr, 0);
     p->sendQueue.length = 0;
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->sentBlocks.list, nullptr);
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->sends.list, nullptr);
+    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(&p->sentBlocks, nullptr);
+    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(&p->sends, nullptr);
     for (watcom::VectorBase* vector : {&p->acknowledgedAhead, &p->receivedAhead, &p->pending}) {
         reinterpret_cast<watcom::PtrVector*>(vector)->Resize(0);
         vector->length = 0;
     }
-    DestroyBlockDict(p->blocks, false);
+    DestroyBlockDict(&p->blocks, false);
     for (watcom::VectorBase* vector : {&p->pending, &p->receivedAhead, &p->acknowledgedAhead}) {
         vector->vtable = vtables::kWCVectorBase_uint;
         S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(vector, nullptr);
     }
-    SetVtable(p->sends.list, vtables::kReferenceSkipListBase);
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->sends.list, nullptr);
+    p->sends.vtable = vtables::kReferenceSkipListBase;
+    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(&p->sends, nullptr);
     S3RE_CALL(kSkipListBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(
-        reinterpret_cast<std::uint32_t*>(p->sends.list), nullptr);
-    DestroyBlockDict(p->sentBlocks.list, true);
+        &p->sends.vtable, nullptr);
+    DestroyBlockDict(&p->sentBlocks, true);
     p->sendQueue.vtable = vtables::kWCVectorBase_CLMGeneric;
     return S3RE_CALL(kGenericVectorDestroy, watcom::ElementVectorDestructor_60a130)(
         &p->sendQueue, nullptr);

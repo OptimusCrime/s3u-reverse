@@ -423,7 +423,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
         pair.id = FirstMessageId(&out);
         (reinterpret_cast<framework::CLMMessageBlock*>(&pair.block))->Copy(Word(&out));
         stage = 4;
-        S3RE_CALL(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert)(fields->blocks, nullptr, Word(&pair));
+        S3RE_CALL(kDictInsert, watcom::WCSkipNonTempBase_BaseInsert)(&fields->blocks, nullptr, Word(&pair));
         stage = 2;
         pair.block.Destroy();
         fields->pendingBlocks = FirstMessageId(&out);

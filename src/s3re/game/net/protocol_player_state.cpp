@@ -216,8 +216,6 @@ constexpr std::int32_t kStateOpening = 1;          // only the opening message i
 constexpr std::int32_t kStateAnswered = 2;         // (Answer: accepted; the acknowledgement awaited)
 constexpr std::uint32_t kOpeningId = 1;
 constexpr std::uint32_t kNodeKeyOffset = 0x28;     // a dictionary node's key lies before it
-constexpr std::size_t kDictHeadOffset = 0x70;
-constexpr std::size_t kDictRemoveKeyOffset = 0x78;
 constexpr std::uint32_t kGenericSize = 0x14;
 
 using Fn0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
@@ -284,8 +282,8 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProto
     S3RE_CALL(kMessageVectorResize, watcom::LobbyMessageVector_BareResize)(
         &p->sendQueue, nullptr, 0);
     p->sendQueue.length = 0;
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->sentBlocks.list, nullptr);
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->sends.list, nullptr);
+    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(&p->sentBlocks, nullptr);
+    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(&p->sends, nullptr);
     for (watcom::VectorBase* ids : {&p->acknowledgedAhead, &p->receivedAhead, &p->pending}) {
         reinterpret_cast<watcom::PtrVector*>(ids)->Resize(0);
         ids->length = 0;
@@ -294,7 +292,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProto
     p->acknowledgedInOrder = 0;
     p->acknowledged = 0;
     p->closeRequested = 0;
-    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->blocks, nullptr);
+    S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(&p->blocks, nullptr);
     p->pendingBlocks = 0;
     std::uint32_t then;
     S3RE_CALL(kStampConstruct, GfxDword_Construct_609900)(&then, nullptr, p->stamp250);
@@ -601,10 +599,10 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol
     } sent;
     sent.key = p->unk274;
     (reinterpret_cast<framework::CLMMessageBlock*>(sent.block))->Copy(Address(block));
-    S3RE_CALL(kSkipListInsert, watcom::WCSkipNonTempBase_BaseInsert)(p->sentBlocks.list, nullptr, Address(&sent));
+    S3RE_CALL(kSkipListInsert, watcom::WCSkipNonTempBase_BaseInsert)(&p->sentBlocks, nullptr, Address(&sent));
     reinterpret_cast<framework::CLMMessageBlock*>(sent.block)->Destroy();
     const std::uint32_t pending[2] = {p->unk274, 0};
-    S3RE_CALL(kSkipListInsert, watcom::WCSkipNonTempBase_BaseInsert)(p->sends.list, nullptr, Address(pending));
+    S3RE_CALL(kSkipListInsert, watcom::WCSkipNonTempBase_BaseInsert)(&p->sends, nullptr, Address(pending));
     p->sentBytes += S3RE_CALL(kBlockSize601550, Lobby_CLMMessageBlock_GetSize)(reinterpret_cast<framework::CLMMessageBlock*>(block), nullptr);
     return reinterpret_cast<framework::CLMMessageBlock*>(block)->Destroy();
 }
@@ -634,7 +632,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::Play
         return self->TakeInSequence(id);
     }
     if (Al(self->TakeInSequence(id)) != 0) {
-        S3RE_CALL(kDictInsert, Lobby_MessageBlockDict_Insert)(p->blocks, nullptr, Address(&id), block);
+        S3RE_CALL(kDictInsert, Lobby_MessageBlockDict_Insert)(&p->blocks, nullptr, Address(&id), block);
         if (p->pendingBlocks <= id) {
             p->pendingBlocks = id;
         }
@@ -646,14 +644,14 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::Play
 // in sequence (and forgets the held-back state when none is left).
 std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t out) {
     PlayerProtocol* const p = reinterpret_cast<PlayerProtocol*>(self);
-    BlockIterator it{vtables::kWCValSkipListDictIter_MessageBlock, 0, Address(p->blocks), 0, 0};
+    BlockIterator it{vtables::kWCValSkipListDictIter_MessageBlock, 0, Address(&p->blocks), 0, 0};
     std::uint8_t taken = 0;
     if (p->pendingBlocks == 0) {
         return taken;
     }
     // ++it from the start (the dictionary is never null here).
     it.node = reinterpret_cast<const SkipListHead*>(
-                  static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(p->blocks + kDictHeadOffset)))
+                  static_cast<std::uintptr_t>(p->blocks.header))
                   ->first;
     std::uint32_t key = 0;
     if (it.node == 0) {
@@ -668,11 +666,11 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::Pla
                 S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value)(&it, nullptr, Address(value)))));
         reinterpret_cast<framework::CLMMessageBlock*>(value)->Destroy();
         taken = 1;
-        std::uint32_t* const removeKey = reinterpret_cast<std::uint32_t*>(p->blocks + kDictRemoveKeyOffset);
+        std::uint32_t* const removeKey = &p->blocks.key;
         *removeKey = (reinterpret_cast<framework::CLMMessageBlock*>(out))->FirstMessageId();
-        S3RE_CALL(kSkipListRemove, watcom::WCSkipNonTempBase_BaseRemove)(p->blocks, nullptr, Address(removeKey));
+        S3RE_CALL(kSkipListRemove, watcom::WCSkipNonTempBase_BaseRemove)(&p->blocks, nullptr, Address(removeKey));
     }
-    if (p->nextReceived >= p->pendingBlocks && p->blockCount == 0) {
+    if (p->nextReceived >= p->pendingBlocks && p->blocks.count == 0) {
         p->pendingBlocks = 0;
     }
     return taken;
@@ -788,10 +786,9 @@ void Setup(test::Rng& rng, const Op& op) {
     p->pendingBlocks = rng.Chance(1, 3) ? 0 : rng.Below(8);
     p->nextReceived = rng.Below(8);
     if (rng.Chance(1, 2)) {
-        p->blockCount = 0;
+        p->blocks.count = 0;
     }
-    const std::uint32_t head = SceneAt(kHead);
-    std::memcpy(p->blocks + kDictHeadOffset, &head, 4);
+    p->blocks.header = SceneAt(kHead);
     Put32(kHead, rng.Chance(1, 4) ? 0 : SceneAt(kNode + kNodeKeyOffset));
     Put32(kNode, rng.Chance(1, 8) ? rng.Next32() : rng.Below(10));  // the first node's key
     g_args[0] = op.args == 2 ? SceneAt(0x900) : SceneAt(0x980);
