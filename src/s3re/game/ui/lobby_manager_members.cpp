@@ -97,6 +97,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "watcom/ptr_vector.h"
 #include "game/call.h"
+#include "game/net/ftp_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -637,7 +638,6 @@ std::uint32_t __stdcall Lobby_RefreshGroupFromVector(std::uintptr_t vector, std:
 
 namespace dlg {
 constexpr std::int32_t kVbPtr = 0x4;                  // the dialogs' vbptr (CScreenElement virtual base)
-constexpr std::int32_t kVbDisplacement = 0x4;         // the base's entry in the vbtable
 constexpr std::int32_t kLobbyDownloadDialog = 0x5e6c;  // CDownloadDialog*
 constexpr std::int32_t kMainWindowHandle = 0x4;        // CSiedlerMainWindow
 constexpr std::int32_t kMainWindowActive = 0x1c;
@@ -657,13 +657,11 @@ std::uint32_t __fastcall CCreatePlayerDialog_SetNameText(CCreatePlayerDialog* se
 // Purpose: Cancels the download dialog: closes the FTP transfer if it is
 // still open and posts the cancel command to the dialog.
 std::uint32_t __fastcall CDownloadDialog_Cancel(CDownloadDialog* self, void*, std::uint32_t) {
-    const std::uintptr_t ftp = static_cast<std::uintptr_t>(self->thread);
-    if (static_cast<std::uint8_t>(CallThis(callee::kFtpIsClosed, ftp)) == 0) {
-        CallThis(callee::kFtpClose, static_cast<std::uintptr_t>(self->thread));
+    if (static_cast<std::uint8_t>(CallThis(callee::kFtpIsClosed, reinterpret_cast<std::uintptr_t>(self->thread))) ==
+        0) {
+        CallThis(callee::kFtpClose, reinterpret_cast<std::uintptr_t>(self->thread));
     }
-    const std::uintptr_t vbtable = Field<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(self), dlg::kVbPtr);
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self) + dlg::kVbPtr + Field<std::int32_t>(vbtable, dlg::kVbDisplacement);
-    return reinterpret_cast<ui::CScreenElement*>(element)->PostCommand(kCommandCancel, 0u);
+    return self->Element()->PostCommand(kCommandCancel, 0u);
 }
 
 // Purpose: Sets or clears bits in a flag word (only when they change);
@@ -698,28 +696,22 @@ std::uint32_t __stdcall Lobby_SetButtonPressed(std::uint32_t value, std::uint32_
 // closed without error), saves the lobby pair in the game config, deletes
 // the dialog and continues (0x4489d0).
 std::uint32_t __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
-    std::uintptr_t dialog = static_cast<std::uintptr_t>(self->download);
-    if (dialog == 0) {
+    if (self->download == nullptr) {
         return 0;  // EAX untouched (undefined)
     }
-    std::uint32_t eax = CallThis(callee::kFtpIsClosed, dialog);
+    std::uint32_t eax = CallThis(callee::kFtpIsClosed, reinterpret_cast<std::uintptr_t>(self->download));
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = CallThis(callee::kDownloadResult, static_cast<std::uintptr_t>(self->download));
+    eax = CallThis(callee::kDownloadResult, reinterpret_cast<std::uintptr_t>(self->download));
     if (eax != 0) {
         return eax;
     }
     g_config.get().SetLobbyPair148(self->banner_id, self->banner_second);
-    dialog = static_cast<std::uintptr_t>(self->download);
-    if (dialog != 0) {
-        // The scalar deleting destructor through the virtual base.
-        const std::uintptr_t vbtable = Field<std::uintptr_t>(dialog, 0);
-        const std::uintptr_t base = dialog + 4 + Field<std::int32_t>(vbtable, dlg::kVbDisplacement);
-        using DeletingFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
-        (*reinterpret_cast<DeletingFn*>(Field<std::uint32_t>(base, 0)))(base, nullptr, 1);
+    if (self->download != nullptr) {
+        self->download->Delete();
     }
-    self->download = 0;
+    self->download = nullptr;
     return CallThis(callee::kAfterDownload, reinterpret_cast<std::uintptr_t>(self));
 }
 

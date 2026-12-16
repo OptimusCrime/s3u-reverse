@@ -48,56 +48,41 @@ struct CGameSetupDialog : ui::CDialog {
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
     ui::CStaticText title;  // 0x00cc
     ui::CStaticText name_label;  // 0x0110
-    ui::CEditControl name_edit;  // 0x0154
-    std::uint8_t unk01c0[0x24];
+    ui::WithElement<ui::CEditControl> name_edit;  // 0x0154
     ui::CStaticText map_label;  // 0x01e4
-    ui::CImageButton choose_map_button;  // 0x0228
-    std::uint8_t unk0284[0x24];
+    ui::WithElement<ui::CImageButton> choose_map_button;  // 0x0228
     ui::CStaticText folder_label;  // 0x02a8
     ui::CStaticText map_folder_text;  // 0x02ec
     ui::CStaticText map_name_label;  // 0x0330
     ui::CStaticText map_name_text;  // 0x0374
     ui::CStaticText goods_label;  // 0x03b8
     std::uint8_t unk03fc[0x4];
-    CDropdown goods_dropdown;  // 0x0400
-    std::uint8_t unk0a68[0x24];
+    ui::WithElement<CDropdown> goods_dropdown;  // 0x0400
     ui::CStaticText timeout_label;  // 0x0a8c
-    CDropdown timeout_dropdown;  // 0x0ad0
-    std::uint8_t unk1138[0x24];
-    ui::CTextButton fixed_setup_button;  // 0x115c team setup 2, variant 4
-    std::uint8_t unk11cc[0x24];
-    ui::CTextButton duel_button;  // 0x11f0 probably one player against one: team setup 1, variant 0
-    std::uint8_t unk1260[0x24];
-    ui::CTextButton clan_button;  // 0x1284 two teams picked by clan
-    std::uint8_t unk12f4[0x24];
-    ui::CTextButton amazons_button;  // 0x1318
-    std::uint8_t unk1388[0x24];
-    ui::CTextButton goods_objective_button;  // 0x13ac the goods objective ("NGO")
-    std::uint8_t unk141c[0x24];
+    ui::WithElement<CDropdown> timeout_dropdown;  // 0x0ad0
+    ui::WithElement<ui::CTextButton> fixed_setup_button;  // 0x115c team setup 2, variant 4
+    ui::WithElement<ui::CTextButton> duel_button;  // 0x11f0 probably one player against one: team setup 1, variant 0
+    ui::WithElement<ui::CTextButton> clan_button;  // 0x1284 two teams picked by clan
+    ui::WithElement<ui::CTextButton> amazons_button;  // 0x1318
+    ui::WithElement<ui::CTextButton> goods_objective_button;  // 0x13ac the goods objective ("NGO")
     ui::CStaticText teams_label;  // 0x1440
     ui::CStaticText setup_label;  // 0x1484
-    CDropdown team_setup_dropdown;  // 0x14c8
-    std::uint8_t unk1b30[0x28];
-    CDropdown team_variant_dropdown;  // 0x1b58
-    std::uint8_t unk21c0[0x24];
+    ui::WithElement<CDropdown> team_setup_dropdown;  // 0x14c8
+    std::uint8_t unk1b54[0x4];
+    ui::WithElement<CDropdown> team_variant_dropdown;  // 0x1b58
     ui::CStaticText players_label;  // 0x21e4
     ui::CStaticText team_count_label;  // 0x2228
     std::uint8_t unk226c[0x4];
-    CUpDown team_count_updown;  // 0x2270
-    std::uint8_t unk2490[0x24];
+    ui::WithElement<CUpDown> team_count_updown;  // 0x2270
     ui::CStaticText per_team_label;  // 0x24b4
-    CUpDown humans_updown;  // 0x24f8 players per team
-    std::uint8_t unk2718[0x24];
+    ui::WithElement<CUpDown> humans_updown;  // 0x24f8 players per team
     ui::CStaticText computers_label;  // 0x273c
-    CUpDown computers_updown;  // 0x2780 computer players per team
-    std::uint8_t unk29a0[0x24];
+    ui::WithElement<CUpDown> computers_updown;  // 0x2780 computer players per team
     ui::CStaticText team_list_label;  // 0x29c4
-    ui::CListView team_list;  // 0x2a08
-    std::uint8_t unk2f7c[0x48];
-    ui::CTextButton cancel_button;  // 0x2fc4
-    std::uint8_t unk3034[0x24];
-    ui::CTextButton ok_button;  // 0x3058
-    std::uint8_t unk30c8[0x28];
+    ui::WithElement<ui::CListView> team_list;  // 0x2a08
+    ui::WithElement<ui::CTextButton> cancel_button;  // 0x2fc4
+    ui::WithElement<ui::CTextButton> ok_button;  // 0x3058
+    std::uint8_t unk30ec[0x4];
     ui::CFunctor team_setup_functor;  // 0x30f0
     ui::CFunctor choose_map_functor;  // 0x3108
     ui::CFunctor team_count_functor;  // 0x3120
@@ -141,7 +126,6 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint32_t team_setup_count;  // 0x32c8 its entry count
     std::uint32_t team_setups_key;  // 0x32cc
     msvc6::String team_setups_value;  // 0x32d0
-    std::uint8_t unk32e0[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t ApplyTeamSetup();
@@ -184,52 +168,38 @@ static_assert(offsetof(CGameSetupDialog, team_setup_functor) == 0x30f0);
 static_assert(offsetof(CGameSetupDialog, team_count) == 0x31c8);
 static_assert(offsetof(CGameSetupDialog, ngo_minutes) == 0x31e4);
 static_assert(offsetof(CGameSetupDialog, team_setups) == 0x3254);
-static_assert(sizeof(CGameSetupDialog) == 0x32e4);
+static_assert(sizeof(CGameSetupDialog) == 0x32e0);
 
 // CMapSelectDialog: the "other maps" dialog of the game setup.
 struct CMapSelectDialog : ui::CDialog {
     s3re::game::menus::CDrawThread* owner;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    ui::CTextButton tab_random;  // 0x00c8
-    std::uint8_t unk0138[0x24];
-    ui::CTextButton tab_single;  // 0x015c
-    std::uint8_t unk01cc[0x24];
-    ui::CTextButton tab_multi;  // 0x01f0
-    std::uint8_t unk0260[0x24];
-    ui::CTextButton tab_user;  // 0x0284
-    std::uint8_t unk02f4[0x24];
-    ui::CTextButton tab_saved;  // 0x0318
-    std::uint8_t unk0388[0x24];
-    ui::CTextButton cancel_button;  // 0x03ac
-    std::uint8_t unk041c[0x24];
-    ui::CTextButton ok_button;  // 0x0440
-    std::uint8_t unk04b0[0x28];
-    ui::CListBox map_list;  // 0x04d8
-    std::uint8_t unk0910[0x28];
-    ui::CScreenGroup random_page;  // 0x093c
-    std::uint8_t unk09b8[0x24];
+    ui::WithElement<ui::CTextButton> tab_random;  // 0x00c8
+    ui::WithElement<ui::CTextButton> tab_single;  // 0x015c
+    ui::WithElement<ui::CTextButton> tab_multi;  // 0x01f0
+    ui::WithElement<ui::CTextButton> tab_user;  // 0x0284
+    ui::WithElement<ui::CTextButton> tab_saved;  // 0x0318
+    ui::WithElement<ui::CTextButton> cancel_button;  // 0x03ac
+    ui::WithElement<ui::CTextButton> ok_button;  // 0x0440
+    std::uint8_t unk04d4[0x4];
+    ui::WithElement<ui::CListBox> map_list;  // 0x04d8
+    ui::WithElement<ui::CScreenGroup> random_page;  // 0x093c
     ui::CStaticText size_caption;  // 0x09dc
-    CDropdown size_dropdown;  // 0x0a20
-    std::uint8_t unk1088[0x24];
+    ui::WithElement<CDropdown> size_dropdown;  // 0x0a20
     ui::CStaticText detail_caption;  // 0x10ac
-    CDropdown detail_dropdown;  // 0x10f0
-    std::uint8_t unk1758[0x24];
+    ui::WithElement<CDropdown> detail_dropdown;  // 0x10f0
     ui::CStaticText symmetry_caption;  // 0x177c
-    CDropdown symmetry_dropdown;  // 0x17c0
-    std::uint8_t unk1e28[0x24];
+    ui::WithElement<CDropdown> symmetry_dropdown;  // 0x17c0
     ui::CStaticText seed_caption;  // 0x1e4c
-    ui::CEditControl seed_edit;  // 0x1e90
-    std::uint8_t unk1efc[0x24];
-    ui::CScreenGroup saved_page;  // 0x1f20 the saved game's details
-    std::uint8_t unk1f9c[0x24];
+    ui::WithElement<ui::CEditControl> seed_edit;  // 0x1e90
+    ui::WithElement<ui::CScreenGroup> saved_page;  // 0x1f20 the saved game's details
     ui::CStaticText saved_caption1;  // 0x1fc0
     ui::CStaticText saved_text1;  // 0x2004
     ui::CStaticText saved_caption2;  // 0x2048
     ui::CStaticText saved_text2;  // 0x208c
     ui::CStaticText saved_caption3;  // 0x20d0
     std::uint8_t unk2114[0x4];
-    ui::CListBox player_list;  // 0x2118
-    std::uint8_t unk2550[0x28];
+    ui::WithElement<ui::CListBox> player_list;  // 0x2118
     watcom::VectorBase file_names;  // 0x257c of msvc6::String
     watcom::VectorBase shown_names;  // 0x2598 of msvc6::String
     std::uint8_t unk25b4[0x4];
@@ -251,7 +221,7 @@ struct CMapSelectDialog : ui::CDialog {
     std::uint8_t unk2668[0x10];
     fileformats::RandomMapChunk random_chunk;  // 0x2678 the settings of the random-map page
     std::uint8_t use_map2654;  // 0x2690 set by Cancel: hand back map2654, the map before
-    std::uint8_t unk2691[0xb];
+    std::uint8_t unk2691[0x7];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t showSavedTab, std::uint32_t mostDerived);
@@ -286,7 +256,7 @@ static_assert(offsetof(CMapSelectDialog, file_names) == 0x257c);
 static_assert(offsetof(CMapSelectDialog, tab_functor) == 0x25b8);
 static_assert(offsetof(CMapSelectDialog, unk2640) == 0x2640);
 static_assert(offsetof(CMapSelectDialog, random_chunk) == 0x2678);
-static_assert(sizeof(CMapSelectDialog) == 0x269c);
+static_assert(sizeof(CMapSelectDialog) == 0x2698);
 
 // CGameLaunchDialog: the waiting room before a multiplayer game.
 struct CGameLaunchDialog : ui::CDialog {
@@ -297,24 +267,15 @@ struct CGameLaunchDialog : ui::CDialog {
     std::uint8_t hover;  // 0x00cd
     std::uint8_t show_colour;  // 0x00ce
     std::uint8_t unk00cf[0x1];
-    ui::CListView player_list;  // 0x00d0
-    std::uint8_t unk0644[0x48];
-    ui::CImageButton race_button0;  // 0x068c
-    std::uint8_t unk06e8[0x24];
-    ui::CImageButton race_button1;  // 0x070c
-    std::uint8_t unk0768[0x24];
-    ui::CImageButton race_button2;  // 0x078c
-    std::uint8_t unk07e8[0x24];
-    ui::CImageButton race_button3;  // 0x080c
-    std::uint8_t unk0868[0x24];
-    ui::CImageButton race_button4;  // 0x088c
-    std::uint8_t unk08e8[0x24];
-    ui::CTextButton cancel_button;  // 0x090c
-    std::uint8_t unk097c[0x24];
-    ui::CTextButton warp_button;  // 0x09a0
-    std::uint8_t unk0a10[0x24];
-    ui::CTextButton start_button;  // 0x0a34
-    std::uint8_t unk0aa4[0x24];
+    ui::WithElement<ui::CListView> player_list;  // 0x00d0
+    ui::WithElement<ui::CImageButton> race_button0;  // 0x068c
+    ui::WithElement<ui::CImageButton> race_button1;  // 0x070c
+    ui::WithElement<ui::CImageButton> race_button2;  // 0x078c
+    ui::WithElement<ui::CImageButton> race_button3;  // 0x080c
+    ui::WithElement<ui::CImageButton> race_button4;  // 0x088c
+    ui::WithElement<ui::CTextButton> cancel_button;  // 0x090c
+    ui::WithElement<ui::CTextButton> warp_button;  // 0x09a0
+    ui::WithElement<ui::CTextButton> start_button;  // 0x0a34
     ui::CStaticText status_text;  // 0x0ac8
     ui::CStaticText map_text;  // 0x0b0c
     ui::CStaticText goods_text;  // 0x0b50
@@ -331,7 +292,6 @@ struct CGameLaunchDialog : ui::CDialog {
     ui::CFunctor race_functor;  // 0x0cb0
     ui::CFunctor hover_on_functor;  // 0x0cc8
     ui::CFunctor hover_off_functor;  // 0x0ce0
-    std::uint8_t unk0cf8[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CanStartGame();
@@ -363,14 +323,14 @@ static_assert(offsetof(CGameLaunchDialog, cancel_button) == 0x90c);
 static_assert(offsetof(CGameLaunchDialog, warp_button) == 0x9a0);
 static_assert(offsetof(CGameLaunchDialog, start_button) == 0xa34);
 static_assert(offsetof(CGameLaunchDialog, status_text) == 0xac8);
-static_assert(sizeof(CGameLaunchDialog) == 0xcfc);
+static_assert(sizeof(CGameLaunchDialog) == 0xcf8);
 
 // CConnectionDialog: connection types, running games and their players.
 struct CConnectionDialog : ui::CDialog {
     s3re::game::MenuSharedData* shared;  // 0x00c0
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c4 constructor argument 2
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
-    std::uint8_t background[0x24];  // 0x00cc a CStaticImage
+    ui::CStaticImage background;  // 0x00cc
     ui::CStaticText title;  // 0x00f0
     s3re::game::ui::CTextButton* search_button;  // 0x0134
     s3re::game::ui::CTextButton* new_game_button;  // 0x0138
@@ -391,7 +351,7 @@ struct CConnectionDialog : ui::CDialog {
     ui::CFunctor new_game_functor;  // 0x01d0
     ui::CFunctor join_functor;  // 0x01e8
     watcom::VectorBase sessions;  // 0x0200 the running sessions, 0x60 bytes each
-    std::uint8_t unk021c[0x8];
+    std::uint8_t unk021c[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t arg2, std::uint32_t sharedData, std::uint32_t mostDerived);
@@ -403,7 +363,7 @@ struct CConnectionDialog : ui::CDialog {
     std::uint32_t OnSearchGames(std::uint32_t arg2);
     // </generated methods>
 };
-static_assert(sizeof(CConnectionDialog) == 0x224);
+static_assert(sizeof(CConnectionDialog) == 0x220);
 
 // CLoadGameDialog: saved games and campaigns.
 struct CLoadGameDialog : ui::CDialog {
@@ -414,18 +374,14 @@ struct CLoadGameDialog : ui::CDialog {
     watcom::VectorBase indices;  // 0x0100 of int: the campaign numbers
     std::uint8_t campaign_tab;  // 0x011c the campaigns are shown
     std::uint8_t unk011d[0x3];
-    ui::CListView list;  // 0x0120
-    std::uint8_t unk0694[0x48];
-    ui::CTextButton load_button;  // 0x06dc
-    std::uint8_t unk074c[0x24];
+    ui::WithElement<ui::CListView> list;  // 0x0120
+    ui::WithElement<ui::CTextButton> load_button;  // 0x06dc
     ui::CStaticText title;  // 0x0770
-    ui::CTextButton saved_games_button;  // 0x07b4
-    std::uint8_t unk0824[0x24];
-    ui::CTextButton campaigns_button;  // 0x0848
-    std::uint8_t unk08b8[0x28];
+    ui::WithElement<ui::CTextButton> saved_games_button;  // 0x07b4
+    ui::WithElement<ui::CTextButton> campaigns_button;  // 0x0848
+    std::uint8_t unk08dc[0x4];
     ui::CFunctor select_functor;  // 0x08e0
     ui::CFunctor tab_functor;  // 0x08f8
-    std::uint8_t unk0910[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t drawThread, std::uint32_t mostDerived);
@@ -441,7 +397,7 @@ static_assert(offsetof(CLoadGameDialog, load_button) == 0x6dc);
 static_assert(offsetof(CLoadGameDialog, title) == 0x770);
 static_assert(offsetof(CLoadGameDialog, campaigns_button) == 0x848);
 static_assert(offsetof(CLoadGameDialog, select_functor) == 0x8e0);
-static_assert(sizeof(CLoadGameDialog) == 0x914);
+static_assert(sizeof(CLoadGameDialog) == 0x910);
 
 #pragma pack(pop)
 

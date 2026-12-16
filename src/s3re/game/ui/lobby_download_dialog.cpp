@@ -330,7 +330,7 @@ void StartDownloadLocked(std::uintptr_t self) {
             }
         }
     }
-    dialog->thread = thread;
+    dialog->thread = reinterpret_cast<menus::CFTPThread*>(static_cast<std::uintptr_t>(thread));
     if (thread == 0) {
         S3RE_CALL(dld::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpFtp, texts::kLobbyDialogsFile,
                                                                   dld::kOutOfMemoryLine);

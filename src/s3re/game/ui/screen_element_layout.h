@@ -15,6 +15,7 @@
 #include "game/class_types.h"
 #include "game/ui/element_virtuals.h"
 #include "msvc6/string.h"
+#include "watcom/isv_slist.h"
 #include "watcom/ptr_vector.h"
 
 #include <windows.h>
@@ -170,9 +171,10 @@ static_assert(sizeof(CScreenGroup) == 0x7c);
 // part. Its group part's "this" (+0x80 of the CScreenGroup) is 0x18 bytes
 // before its own.
 struct CScreen : CScreenGroup {
-    std::uint8_t unk7c[0x1c];    // 0x7c
+    watcom::IsvSList messages;   // 0x7c queued console messages (WCValSList<MsgConsole>)
+    std::uint32_t unk90;
 };
-static_assert(sizeof(CScreen) == 0x98);
+static_assert(sizeof(CScreen) == 0x94);
 
 // CControl (a UI element with a tooltip; RTTI: virtual base CScreenElement
 // at +0x3c), its non-virtual part. Constructor around 0x418000: vtable
@@ -232,6 +234,15 @@ struct CGroupControl : CControl, CScreenGroup {
     // </generated methods>
 };
 static_assert(sizeof(CGroupControl) == 0xb4);
+
+// A control as a member of another object: the control, then its virtual
+// base, the CScreenElement, after the compiler's displacement correction.
+template <typename Control>
+struct WithElement : Control {
+    std::int32_t vtordisp;
+    CScreenElement own_element;
+};
+static_assert(sizeof(WithElement<CGroupControl>) == 0xd8);
 
 #pragma pack(pop)
 

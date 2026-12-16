@@ -184,7 +184,7 @@ void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
     }
     void* memory = S3RE_CALL(si::kOperatorNew, msvc6::Crt_OperatorNew)(si::kThreadBytes);
     const Dword thread = memory != nullptr ? CallThis(si::kFtpThread, Addr(memory), Addr(&a.banner.name), 0, 1, 1) : 0;
-    self->download = thread;
+    self->download = reinterpret_cast<menus::CFTPThread*>(static_cast<std::uintptr_t>(thread));
     if (thread == 0) {
         S3RE_CALL(si::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpFtpThread.c_str(), texts::kLobbyDialogsFile.c_str(), si::kOutOfMemoryLine);
@@ -194,7 +194,7 @@ void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
         const std::uintptr_t vbptr = app + si::kAppVirtualBase;
         app = vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
     }
-    CallThis(si::kStartThread, self->download, app);
+    CallThis(si::kStartThread, Addr(self->download), app);
     CallThis(si::kAssignBanner, shown, Addr(&a.banner));
 }
 

@@ -31,32 +31,19 @@ namespace s3re::game {
 struct CMainMenu : ui::CDialog {
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    ui::CTextButton tutorial_button;  // 0x00c8
-    std::uint8_t unk0138[0x24];
-    ui::CTextButton campaign_button;  // 0x015c
-    std::uint8_t unk01cc[0x24];
-    ui::CTextButton mission_cd_button;  // 0x01f0 the Mission CD's campaigns (or the Amazons' picture)
-    std::uint8_t unk0260[0x24];
-    ui::CTextButton amazon_campaign_button;  // 0x0284
-    std::uint8_t unk02f4[0x24];
-    ui::CTextButton option_button;  // 0x0318 text id 0x90170/0x90171, checked by the configuration's byte +0x189
-    std::uint8_t unk0388[0x24];
-    ui::CTextButton single_player_button;  // 0x03ac
-    std::uint8_t unk041c[0x24];
-    ui::CTextButton lan_button;  // 0x0440
-    std::uint8_t unk04b0[0x24];
-    ui::CTextButton internet_button;  // 0x04d4
-    std::uint8_t unk0544[0x24];
-    ui::CTextButton help_button;  // 0x0568
-    std::uint8_t unk05d8[0x24];
-    ui::CTextButton tips_button;  // 0x05fc "Tips & Tricks"
-    std::uint8_t unk066c[0x24];
-    ui::CTextButton credits_button;  // 0x0690
-    std::uint8_t unk0700[0x24];
-    ui::CTextButton quit_button;  // 0x0724 result 1
-    std::uint8_t unk0794[0x24];
-    ui::CTextButton load_game_button;  // 0x07b8 result 22
-    std::uint8_t unk0828[0x24];
+    ui::WithElement<ui::CTextButton> tutorial_button;  // 0x00c8
+    ui::WithElement<ui::CTextButton> campaign_button;  // 0x015c
+    ui::WithElement<ui::CTextButton> mission_cd_button;  // 0x01f0 the Mission CD's campaigns (or the Amazons' picture)
+    ui::WithElement<ui::CTextButton> amazon_campaign_button;  // 0x0284
+    ui::WithElement<ui::CTextButton> option_button;  // 0x0318 text id 0x90170/0x90171, checked by the configuration's byte +0x189
+    ui::WithElement<ui::CTextButton> single_player_button;  // 0x03ac
+    ui::WithElement<ui::CTextButton> lan_button;  // 0x0440
+    ui::WithElement<ui::CTextButton> internet_button;  // 0x04d4
+    ui::WithElement<ui::CTextButton> help_button;  // 0x0568
+    ui::WithElement<ui::CTextButton> tips_button;  // 0x05fc "Tips & Tricks"
+    ui::WithElement<ui::CTextButton> credits_button;  // 0x0690
+    ui::WithElement<ui::CTextButton> quit_button;  // 0x0724 result 1
+    ui::WithElement<ui::CTextButton> load_game_button;  // 0x07b8 result 22
     ui::CStaticText version_text;  // 0x084c
     ui::CFunctor tutorial_functor;  // 0x0890
     ui::CFunctor campaign_functor;  // 0x08a8
@@ -99,51 +86,34 @@ static_assert(sizeof(CMainMenu) == 0x968);
 // CNationSelectDialog: the choice of a race or of a campaign, as pictures.
 struct CNationSelectDialog : ui::CDialog {
     std::uint32_t mode;  // 0x00c0 0 a race, 1 and 2 a campaign
-    CButton race_picture0;  // 0x00c4 mode 0
-    std::uint8_t unk0110[0x24];
-    CButton race_picture1;  // 0x0134 mode 0
-    std::uint8_t unk0180[0x24];
-    CButton race_picture2;  // 0x01a4 mode 0
-    std::uint8_t unk01f0[0x24];
-    ui::CTextButton race_button0;  // 0x0214 mode 0
-    std::uint8_t unk0284[0x24];
-    ui::CTextButton race_button1;  // 0x02a8 mode 0
-    std::uint8_t unk0318[0x24];
-    ui::CTextButton race_button2;  // 0x033c mode 0
-    std::uint8_t unk03ac[0x24];
-    ui::CImageButton campaign_button0;  // 0x03d0 mode 1
-    std::uint8_t unk042c[0x24];
-    ui::CImageButton campaign_button1;  // 0x0450 mode 1
-    std::uint8_t unk04ac[0x24];
-    ui::CImageButton campaign_button2;  // 0x04d0 mode 1
-    std::uint8_t unk052c[0x24];
-    ui::CImageButton campaign_button3;  // 0x0550 mode 2
-    std::uint8_t unk05ac[0x24];
-    ui::CImageButton campaign_button4;  // 0x05d0 mode 2
-    std::uint8_t unk062c[0x24];
+    ui::WithElement<CButton> race_picture0;  // 0x00c4 mode 0
+    ui::WithElement<CButton> race_picture1;  // 0x0134 mode 0
+    ui::WithElement<CButton> race_picture2;  // 0x01a4 mode 0
+    ui::WithElement<ui::CTextButton> race_button0;  // 0x0214 mode 0
+    ui::WithElement<ui::CTextButton> race_button1;  // 0x02a8 mode 0
+    ui::WithElement<ui::CTextButton> race_button2;  // 0x033c mode 0
+    ui::WithElement<ui::CImageButton> campaign_button0;  // 0x03d0 mode 1
+    ui::WithElement<ui::CImageButton> campaign_button1;  // 0x0450 mode 1
+    ui::WithElement<ui::CImageButton> campaign_button2;  // 0x04d0 mode 1
+    ui::WithElement<ui::CImageButton> campaign_button3;  // 0x0550 mode 2
+    ui::WithElement<ui::CImageButton> campaign_button4;  // 0x05d0 mode 2
     ui::CStaticText race_label0;  // 0x0650 mode 0
     ui::CStaticText race_label1;  // 0x0694 mode 0
     ui::CStaticText race_label2;  // 0x06d8 mode 0
     ui::CStaticText mission_cd_text0;  // 0x071c mode 1
     ui::CStaticText mission_cd_text1;  // 0x0760 mode 1
     ui::CStaticText mission_cd_text2;  // 0x07a4 mode 1
-    CButton mission_cd_picture0;  // 0x07e8 mode 1
-    std::uint8_t unk0834[0x24];
-    CButton mission_cd_picture1;  // 0x0858 mode 1
-    std::uint8_t unk08a4[0x24];
-    CButton mission_cd_picture2;  // 0x08c8 mode 1
-    std::uint8_t unk0914[0x24];
+    ui::WithElement<CButton> mission_cd_picture0;  // 0x07e8 mode 1
+    ui::WithElement<CButton> mission_cd_picture1;  // 0x0858 mode 1
+    ui::WithElement<CButton> mission_cd_picture2;  // 0x08c8 mode 1
     ui::CStaticText amazon_text0;  // 0x0938 mode 2
     ui::CStaticText amazon_text1;  // 0x097c mode 2
-    CButton amazon_picture0;  // 0x09c0 mode 2
-    std::uint8_t unk0a0c[0x24];
-    CButton amazon_picture1;  // 0x0a30 mode 2
-    std::uint8_t unk0a7c[0x24];
+    ui::WithElement<CButton> amazon_picture0;  // 0x09c0 mode 2
+    ui::WithElement<CButton> amazon_picture1;  // 0x0a30 mode 2
     ui::CStaticText caption0;  // 0x0aa0 mode 0
     ui::CStaticText caption1;  // 0x0ae4 mode 1
     ui::CStaticText caption2;  // 0x0b28 mode 2
-    CButton close_button;  // 0x0b6c the whole screen
-    std::uint8_t unk0bb8[0x24];
+    ui::WithElement<CButton> close_button;  // 0x0b6c the whole screen
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t arg3, std::uint32_t mode, std::uint32_t mostDerived);
@@ -173,15 +143,13 @@ struct CCampaignDialog : ui::CDialog {
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     std::int32_t mission;  // 0x00c8
     std::uint8_t unk00cc[0x4];
-    ui::CTextView briefing_view;  // 0x00d0
-    std::uint8_t unk04fc[0x2c];
-    ui::CTextView goals_view;  // 0x0528 probably the goals
-    std::uint8_t unk0954[0x28];
-    std::uint8_t frame[0x28];  // 0x097c a CStaticFrame
-    ui::CTextButton start_button;  // 0x09a4
-    std::uint8_t unk0a14[0x24];
-    ui::CTextButton back_button;  // 0x0a38 result 1
-    std::uint8_t unk0aa8[0x28];
+    ui::WithElement<ui::CTextView> briefing_view;  // 0x00d0
+    std::uint8_t unk0524[0x4];
+    ui::WithElement<ui::CTextView> goals_view;  // 0x0528 probably the goals
+    ui::CStaticFrame frame;  // 0x097c
+    ui::WithElement<ui::CTextButton> start_button;  // 0x09a4
+    ui::WithElement<ui::CTextButton> back_button;  // 0x0a38 result 1
+    std::uint8_t unk0acc[0x4];
     ui::CFunctor start_functor;  // 0x0ad0
 
     // <generated methods: python tools/class_methods.py gen>
@@ -200,14 +168,12 @@ static_assert(sizeof(CCampaignDialog) == 0xae8);
 struct CBriefingDialog : ui::CDialog {
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    ui::CTextView text_view;  // 0x00c8
-    std::uint8_t unk04f4[0x2c];
-    ui::CTextView title_view;  // 0x0520
-    std::uint8_t unk094c[0x28];
-    ui::CTextButton ok_button;  // 0x0974
-    std::uint8_t unk09e4[0x24];
-    ui::CTextButton back_button;  // 0x0a08
-    std::uint8_t unk0a78[0x28];
+    ui::WithElement<ui::CTextView> text_view;  // 0x00c8
+    std::uint8_t unk051c[0x4];
+    ui::WithElement<ui::CTextView> title_view;  // 0x0520
+    ui::WithElement<ui::CTextButton> ok_button;  // 0x0974
+    ui::WithElement<ui::CTextButton> back_button;  // 0x0a08
+    std::uint8_t unk0a9c[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t drawThread, std::uint32_t text, std::uint32_t title, std::uint32_t mostDerived);
@@ -222,10 +188,9 @@ static_assert(sizeof(CBriefingDialog) == 0xaa0);
 struct CGameStatsDialog : ui::CDialog {
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c0
     ui::CStaticText title;  // 0x00c4
-    ui::CListView list;  // 0x0108
-    std::uint8_t unk067c[0x48];
-    CButton close_button;  // 0x06c4 the whole screen
-    std::uint8_t unk0710[0x28];
+    ui::WithElement<ui::CListView> list;  // 0x0108
+    ui::WithElement<CButton> close_button;  // 0x06c4 the whole screen
+    std::uint8_t unk0734[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t graphicsData, std::uint32_t mostDerived);
@@ -236,9 +201,8 @@ static_assert(sizeof(CGameStatsDialog) == 0x738);
 
 // CCampaignEndDialog: the picture after the last mission.
 struct CCampaignEndDialog : ui::CDialog {
-    std::uint8_t picture[0x24];  // 0x00c0 a CStaticImage
-    CButton close_button;  // 0x00e4 the whole screen
-    std::uint8_t unk0130[0x24];
+    ui::CStaticImage picture;  // 0x00c0
+    ui::WithElement<CButton> close_button;  // 0x00e4 the whole screen
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uint32_t arg2, std::uint32_t arg3, std::int32_t picture, std::uint32_t mostDerived);
@@ -249,8 +213,7 @@ static_assert(sizeof(CCampaignEndDialog) == 0x154);
 // CCreditsDialog: the credits.
 struct CCreditsDialog : ui::CDialog {
     std::uint8_t view[0x74];  // 0x00c0 a Credits::CreditsView
-    CButton close_button;  // 0x0134 the whole screen
-    std::uint8_t unk0180[0x24];
+    ui::WithElement<CButton> close_button;  // 0x0134 the whole screen
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t mostDerived);

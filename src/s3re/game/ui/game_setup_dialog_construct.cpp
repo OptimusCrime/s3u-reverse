@@ -286,7 +286,7 @@ constexpr std::size_t kMapName = offsetof(CGameSetupDialog, map_name);
 constexpr std::size_t kGameName = offsetof(CGameSetupDialog, game_name);
 constexpr std::size_t kTeamSetups = offsetof(CGameSetupDialog, team_setups);
 constexpr std::size_t kElement = 0x32e4;
-constexpr std::int32_t kVtorDispBase = offsetof(CGameSetupDialog, unk32e0);
+constexpr std::int32_t kVtorDispBase = sizeof(CGameSetupDialog);
 constexpr std::size_t kSharedOnline = 0x15c;      // CMenuSharedData::online
 constexpr std::size_t kSharedLobbyClient = 0x160;  // CMenuSharedData's lobby client
 // A control's fields.

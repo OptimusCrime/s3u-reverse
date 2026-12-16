@@ -134,7 +134,7 @@ constexpr std::size_t kTitle = offsetof(CLoadGameDialog, title);
 constexpr std::size_t kSavedGamesButton = offsetof(CLoadGameDialog, saved_games_button);
 constexpr std::size_t kCampaignsButton = offsetof(CLoadGameDialog, campaigns_button);
 constexpr std::size_t kElement = 0x914;
-constexpr std::int32_t kVtorDispBase = offsetof(CLoadGameDialog, unk0910);
+constexpr std::int32_t kVtorDispBase = sizeof(CLoadGameDialog);
 
 constexpr std::uint32_t kBackgroundImage = 0x20012;
 constexpr std::uint32_t kButtonStyle = 0x20001;

@@ -62,9 +62,11 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
+#include "game/ui/dialog_vtables.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
+#include "game/net/menu_shared_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -160,15 +162,9 @@ S3RE_CODE_CONSTANT std::uint32_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyMa
 S3RE_CODE_CONSTANT std::uint32_t kFinish = S3RE_CODE(0x004489d0, CLobbyDialog_LoadBanner);             // Lobby_sub_4489d0
 
 constexpr std::int32_t kElementVbPtr = 0x4;
-constexpr std::int32_t kGroupPart = 0x38;
-constexpr std::int32_t kGroupVbPtr = 0x3c;
 constexpr std::int32_t kElement = 0x60bc;          // the virtual base
 constexpr std::int32_t kVtorDispBase = 0x60b8;     // vtordisp = displacement - this
-constexpr std::int32_t kAction = 0x8;              // CDialog's action functor pointer (probably)
-constexpr std::int32_t kSharedManager = 0x164;     // CMenuSharedData's CLobbyManager*
-constexpr std::int32_t kOptionMask = 0x5e9c;
 constexpr std::int32_t kVbPtr = 4;                 // the controls' vbptr
-constexpr std::int32_t kSlotEnable = 6;            // the element's virtual slot 6 (1): probably enable/show
 constexpr std::uint32_t kBackground = 0x20013;
 constexpr std::uint32_t kWholeString = 0xffffffffu;
 
@@ -181,11 +177,6 @@ constexpr std::int32_t kGamePage = offsetof(CLobbyDialog, game_page);
 constexpr std::int32_t kPrivatePage = offsetof(CLobbyDialog, private_page);
 constexpr std::int32_t kSparePage = 0x48c;
 }  // namespace lobby
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
 
 template <typename R = std::uint32_t, typename... Args>
 R CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
@@ -200,146 +191,17 @@ std::uint32_t Address(const T* p) {
 
 std::uintptr_t Ptr(std::uint32_t value) { return static_cast<std::uintptr_t>(value); }
 
-// The element (virtual base through the vbptr at +4) of the control at
-// `offset`.
-std::uintptr_t Element(std::uintptr_t self, std::int32_t offset) {
-    const std::uintptr_t part = self + offset;
-    if (part == 0) {
-        return 0;
-    }
-    const std::uintptr_t vbptr = part + lobby::kVbPtr;
-    return vbptr + Field<std::int32_t>(Ptr(Field<std::uint32_t>(vbptr, 0)), 4);
-}
-
-// The element's virtual slot 6 (1).
-void Enable(std::uintptr_t self, std::int32_t control) {
-    const std::uintptr_t element = Element(self, control);
-    const auto* vtable = reinterpret_cast<const std::uint32_t*>(Ptr(Field<std::uint32_t>(element, 0)));
-    reinterpret_cast<std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t)>(
-        vtable[lobby::kSlotEnable])(element, nullptr, 1);
-}
-
-// CScreenGroup slot 0 (AddChild) of the page at `page`.
-void AddChild(std::uintptr_t self, std::int32_t page, std::uintptr_t child) {
-    const std::uintptr_t group = self + page;
-    const auto* vtable = reinterpret_cast<const std::uint32_t*>(Ptr(Field<std::uint32_t>(group, 0)));
-    reinterpret_cast<std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t)>(vtable[0])(
-        group, nullptr, static_cast<std::uint32_t>(child));
-}
-
-struct Rect {
-    std::uint32_t left, top, right, bottom;
-};
-
-using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, std::uint32_t background,
+using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
-using EditFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, String text,
+using EditFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, RECT rect, String text,
                                           std::uint32_t mostDerived);
-using ListBoxFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, std::uint32_t a,
+using ListBoxFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, RECT rect, std::uint32_t a,
                                              std::uint32_t b);
-
-enum class Kind : std::uint8_t {
-    Group,           // CScreenGroup(&rect, 1)
-    Image,           // CStaticImage(&rect, a)
-    Surface,         // CStaticSurface(&rect)
-    TextView,        // CTextView(&rect, 0, 1)
-    ListView,        // CListView(&rect, a, b, 1)
-    TextButtonId,    // CTextButton_textId(&rect, a, 0, b, 1)
-    StaticTextId,    // CStaticText_textId(&rect, a, 0x24)
-    ImageButton,     // CImageButton(&rect, a, b, 0, 1, -1, 1)
-    AnimatedButton,  // CAnimatedButton(&rect, 1, 0x20000, 0x20001, -1, -1, 1)
-    Edit,            // CEditControl(rect, string(""), 1)
-    ListBox,         // CListBox(rect, 0, 1)
-    TextButton,      // CTextButton(&rect, &string(text a), 0, 0x20001, 1), inlined erase + _Tidy(1)
-    StaticText,      // CStaticText(&rect, &string(""), 0x24), inlined erase + free
-};
-
-struct Control {
-    Kind kind;
-    std::int32_t offset;
-    std::uint8_t l, t, r, b;  // the rectangle before ScaleBy4
-    std::uint32_t a, b2;      // the kind's values (see Kind)
-};
 
 constexpr std::uint32_t kStyle = 0x20003;
 constexpr std::uint32_t kMenuStyle = 0x2002b;
 constexpr std::uint32_t kAll = 0xffffffffu;
-
-constexpr Control kControls[] = {
-    {Kind::Group, 0xcc, 25, 0, 200, 150, 0, 0},
-    {Kind::Group, 0x16c, 0, 0, 25, 150, 0, 0},
-    {Kind::Group, 0x20c, 25, 0, 200, 150, 0, 0},
-    {Kind::Group, 0x2ac, 25, 0, 200, 150, 0, 0},
-    {Kind::Group, 0x34c, 25, 0, 200, 150, 0, 0},
-    {Kind::Group, 0x3ec, 25, 0, 200, 150, 0, 0},
-    {Kind::Group, 0x48c, 25, 75, 200, 150, 0, 0},
-    {Kind::Image, 0x52c, 25, 0, 200, 150, 0x20015, 0},
-    {Kind::Surface, 0x550, 30, 5, 195, 30, 0, 0},
-    {Kind::TextView, 0x578, 30, 35, 115, 135, 0, 0},
-    {Kind::ListView, 0x9d0, 125, 110, 195, 135, 0, 0x10},
-    {Kind::Image, 0xf8c, 0, 0, 25, 150, 0x20014, 0},
-    {Kind::TextButtonId, 0xfb0, 0, 0, 25, 12, 0x90097, kMenuStyle},
-    {Kind::TextButtonId, 0x1044, 0, 12, 25, 24, 0x90098, kMenuStyle},
-    {Kind::TextButtonId, 0x10d8, 0, 24, 25, 36, 0x90099, kMenuStyle},
-    {Kind::TextButtonId, 0x116c, 0, 36, 25, 48, 0x9009a, kMenuStyle},
-    {Kind::TextButtonId, 0x1200, 0, 138, 25, 150, 0x9009b, 0x2002c},
-    {Kind::Image, 0x1294, 25, 0, 200, 150, 0x20016, 0},
-    {Kind::ListView, 0x12b8, 30, 11, 195, 37, 0, kAll},
-    {Kind::ListView, 0x1878, 30, 50, 195, 135, 0, kAll},
-    {Kind::TextButtonId, 0x1e34, 165, 139, 195, 145, 0x90049, kStyle},
-    {Kind::StaticTextId, 0x1ec8, 30, 5, 80, 11, 0x9004a, 0},
-    {Kind::StaticTextId, 0x1f0c, 30, 44, 80, 50, 0x9004b, 0},
-    {Kind::StaticTextId, 0x1f50, 86, 44, 195, 50, 0x9004c, 0},
-    {Kind::Image, 0x1f94, 25, 0, 200, 150, 0x20017, 0},
-    {Kind::ListView, 0x1fb8, 30, 0, 195, 24, 4, kAll},
-    {Kind::TextButtonId, 0x2574, 5, 139, 30, 145, 0x90056, kStyle},
-    {Kind::TextView, 0x2608, 30, 15, 145, 129, 0, 0},
-    {Kind::Edit, 0x2a5c, 30, 129, 129, 135, 0, 0},
-    {Kind::ImageButton, 0x2aec, 129, 129, 135, 135, 0, 0x20016},
-    {Kind::ListView, 0x2b70, 145, 15, 195, 129, 0, kAll},
-    {Kind::ImageButton, 0x312c, 189, 139, 195, 145, 0, kAll},
-    {Kind::ImageButton, 0x31ac, 169, 139, 175, 145, 0, 0x2001a},
-    {Kind::AnimatedButton, 0x322c, 179, 139, 185, 145, 0, 0},
-    {Kind::StaticTextId, 0x32b4, 5, 5, 195, 11, 0x90087, 0},
-    {Kind::Image, 0x32f8, 1, 2, 3, 4, 0x20001, 0},
-    {Kind::Image, 0x331c, 1, 2, 3, 4, 0x20000, 0},
-    {Kind::TextButton, 0x3340, 145, 129, 161, 135, 0, 0},  // "Help"
-    {Kind::TextButton, 0x33d4, 162, 129, 178, 135, 1, 0},  // "Whisper"
-    {Kind::TextButton, 0x3468, 179, 129, 195, 135, 2, 0},  // "Ignore"
-    {Kind::TextView, 0x3500, 30, 80, 80, 134, 0, 0},
-    {Kind::TextView, 0x3958, 87, 80, 137, 134, 0, 0},
-    {Kind::TextView, 0x3db0, 145, 80, 195, 134, 0, 0},
-    {Kind::Edit, 0x4204, 30, 134, 74, 140, 0, 0},
-    {Kind::Edit, 0x4294, 87, 134, 131, 140, 0, 0},
-    {Kind::Edit, 0x4324, 145, 134, 189, 140, 0, 0},
-    {Kind::ImageButton, 0x43b4, 74, 134, 80, 140, 0, 0x20016},
-    {Kind::ImageButton, 0x4434, 131, 134, 137, 140, 0, 0x20016},
-    {Kind::ImageButton, 0x44b4, 189, 134, 195, 140, 0, 0x20016},
-    {Kind::ImageButton, 0x4534, 25, 75, 31, 81, 0, 0x2001b},
-    {Kind::ImageButton, 0x45b4, 25, 75, 31, 81, 0, 0x2001b},
-    {Kind::ImageButton, 0x4634, 25, 75, 31, 81, 0, 0x2001b},
-    {Kind::Image, 0x46b4, 25, 0, 200, 150, 0x20018, 0},
-    {Kind::ListView, 0x46d8, 30, 22, 195, 135, 4, kAll},
-    {Kind::TextButtonId, 0x4c94, 165, 139, 195, 145, 0x90056, kStyle},
-    {Kind::ImageButton, 0x4d28, 30, 5, 42, 17, 1, 0x20020},
-    {Kind::ImageButton, 0x4da8, 42, 5, 54, 17, 1, 0x20021},
-    {Kind::ImageButton, 0x4e28, 54, 5, 66, 17, 1, 0x20022},
-    {Kind::ImageButton, 0x4ea8, 66, 5, 78, 17, 1, 0x20023},
-    {Kind::ImageButton, 0x4f28, 78, 5, 90, 17, 1, 0x20024},
-    {Kind::ImageButton, 0x4fa8, 90, 5, 102, 17, 1, 0x20025},
-    {Kind::ImageButton, 0x5028, 102, 5, 114, 17, 1, 0x20026},
-    {Kind::ImageButton, 0x50a8, 114, 5, 126, 17, 1, 0x20027},
-    {Kind::ImageButton, 0x5128, 126, 5, 138, 17, 1, 0x20028},
-    {Kind::ImageButton, 0x51a8, 183, 5, 195, 17, 0, 0x2002a},
-    {Kind::ImageButton, 0x5228, 171, 5, 183, 17, 0, 0x20029},
-    {Kind::Image, 0x52a8, 25, 0, 200, 150, 0x20019, 0},
-    {Kind::ListBox, 0x52d0, 30, 5, 80, 35, 0, 0},
-    {Kind::TextView, 0x5738, 30, 40, 195, 135, 0, 0},
-    {Kind::TextButtonId, 0x5b8c, 140, 15, 165, 25, 0x9004e, 0x20002},
-    {Kind::TextButtonId, 0x5c20, 110, 15, 135, 25, 0x9004d, 0x20002},
-    {Kind::TextButtonId, 0x5cb4, 170, 15, 195, 25, 0x9004f, 0x20002},
-    {Kind::StaticText, 0x5d48, 110, 29, 195, 35, 0, 0},
-};
+constexpr std::uint32_t kFont = 0x24;
 
 // ---- the inlined std::string code (allocator bytes: see the header).
 
@@ -453,146 +315,210 @@ void BuildFromGameText(String* s, const char* text, bool inlineFreeCopy) {
     }
 }
 
-const char* Caption(std::uint32_t k) {
-    static constexpr const game::GameText* kTexts[] = {&texts::kLobbyHelp, &texts::kLobbyWhisper, &texts::kLobbyIgnore};
-    return kTexts[k]->c_str();
-}
-
-void ConstructControl(std::uintptr_t self, const Control& c) {
-    Rect local{};
-    const std::uint32_t rect = CallThis(lobby::kScaleRect, self, Address(&local), std::uint32_t{c.l},
-                                        std::uint32_t{c.t}, std::uint32_t{c.r}, std::uint32_t{c.b});
-    const std::uintptr_t control = self + c.offset;
-    switch (c.kind) {
-    case Kind::Group: CallThis(lobby::kGroupConstruct, control, rect, 1u); break;
-    case Kind::Image: CallThis(lobby::kImageConstruct, control, rect, c.a); break;
-    case Kind::Surface: CallThis(lobby::kSurfaceConstruct, control, rect); break;
-    case Kind::TextView: CallThis(lobby::kTextViewConstruct, control, rect, 0u, 1u); break;
-    case Kind::ListView: CallThis(lobby::kListViewConstruct, control, rect, c.a, c.b2, 1u); break;
-    case Kind::TextButtonId: CallThis(lobby::kTextButtonIdConstruct, control, rect, c.a, 0u, c.b2, 1u); break;
-    case Kind::StaticTextId: CallThis(lobby::kStaticTextIdConstruct, control, rect, c.a, 0x24u); break;
-    case Kind::ImageButton:
-        CallThis(lobby::kImageButtonConstruct, control, rect, c.a, c.b2, 0u, 1u, kAll, 1u);
-        break;
-    case Kind::AnimatedButton:
-        CallThis(lobby::kAnimatedButtonConstruct, control, rect, 1u, 0x20000u, 0x20001u, kAll, kAll, 1u);
-        break;
-    case Kind::Edit:
-    case Kind::ListBox:
-    case Kind::TextButton:
-    case Kind::StaticText: break;  // see ConstructSpecial
+// Builds the dialog's controls; a rectangle is given in the menus' 200 x 150
+// grid and scaled by 4.
+struct Builder {
+    const RECT* Scaled(std::uint32_t l, std::uint32_t t, std::uint32_t r, std::uint32_t b) {
+        return reinterpret_cast<const RECT*>(Ptr(CallThis(lobby::kScaleRect, self, Address(&rect), l, t, r, b)));
     }
-}
 
-// The kinds whose ScaleBy4 comes after (or between) other calls.
-void ConstructSpecial(std::uintptr_t self, const Control& c) {
-    Rect local{};
-    auto scale = [&] {
-        return CallThis(lobby::kScaleRect, self, Address(&local), std::uint32_t{c.l}, std::uint32_t{c.t},
-                        std::uint32_t{c.r}, std::uint32_t{c.b});
-    };
-    const std::uintptr_t control = self + c.offset;
-    switch (c.kind) {
-    case Kind::Edit: {
+    void Group(CScreenGroup& group, int l, int t, int r, int b) { group.Construct(Scaled(l, t, r, b), 1); }
+    void Image(CStaticImage& image, int l, int t, int r, int b, std::uint32_t id) {
+        CallThis(lobby::kImageConstruct, reinterpret_cast<std::uintptr_t>(&image), Address(Scaled(l, t, r, b)), id);
+    }
+    void Surface(CStaticSurface& surface, int l, int t, int r, int b) { surface.Construct(Scaled(l, t, r, b)); }
+    void TextView(CTextView& view, int l, int t, int r, int b) { view.Construct(Scaled(l, t, r, b), 0, 1); }
+    void ListView(CListView& list, int l, int t, int r, int b, std::uint32_t flags, std::uint32_t lineHeight) {
+        list.Construct(Scaled(l, t, r, b), flags, lineHeight, 1);
+    }
+    void TextButton(CTextButton& button, int l, int t, int r, int b, std::uint32_t textId, std::uint32_t file) {
+        button.ConstructTextId(Scaled(l, t, r, b), textId, 0, file, 1);
+    }
+    void Text(CStaticText& text, int l, int t, int r, int b, std::uint32_t textId) {
+        text.ConstructTextId(Scaled(l, t, r, b), textId, kFont);
+    }
+    void ImageButton(CImageButton& button, int l, int t, int r, int b, std::uint32_t toggle, std::uint32_t file) {
+        button.Construct(Scaled(l, t, r, b), toggle, file, 0, 1, kAll, 1);
+    }
+    void AnimatedButton(CAnimatedButton& button, int l, int t, int r, int b) {
+        button.Construct(Scaled(l, t, r, b), 1, 0x20000, 0x20001, kAll, kAll, 1);
+    }
+    void Edit(CEditControl& edit, int l, int t, int r, int b) {
         // 0x43ee70..0x43eed7: string("") into the argument, then the rectangle.
         String text;
         std::memset(&text, 0, sizeof(text));  // the allocator byte: see the header
         CallThis(lobby::kStringFromCString, Address(&text), static_cast<std::uint32_t>(texts::kEmpty.address()),
                  kAll);
-        const Rect rect = *reinterpret_cast<const Rect*>(Ptr(scale()));
-        S3RE_CALL_AS(lobby::kEditConstruct, CEditControl_Construct, EditFn)(control, nullptr, rect, text, 1);
-        break;
+        const RECT scaled = *Scaled(l, t, r, b);
+        S3RE_CALL_AS(lobby::kEditConstruct, CEditControl_Construct,
+                     EditFn)(reinterpret_cast<std::uintptr_t>(&edit), nullptr, scaled, text, 1);
     }
-    case Kind::ListBox: {
-        const Rect rect = *reinterpret_cast<const Rect*>(Ptr(scale()));
-        S3RE_CALL_AS(lobby::kListBoxConstruct, CListBox_Construct, ListBoxFn)(control, nullptr, rect, 0, 1);
-        break;
-    }
-    case Kind::TextButton: {
-        // 0x43f0b1..0x43f251 (and the two after it).
+    void ListBox(CListBox& list, int l, int t, int r, int b) { list.Construct(*Scaled(l, t, r, b), 0, 1); }
+    // 0x43f0b1..0x43f251 (and the two after it).
+    void CaptionButton(CTextButton& button, int l, int t, int r, int b, const game::GameText& caption) {
         String text{};
-        BuildFromConstant(&text, Caption(c.a));
-        CallThis(lobby::kTextButtonConstruct, control, scale(), Address(&text), 0u, 0x20001u, 1u);
+        BuildFromConstant(&text, caption.c_str());
+        button.Construct(Scaled(l, t, r, b), &text, 0, 0x20001, 1);
         InlineErase(&text);
         text.Tidy(1u);
-        break;
     }
-    case Kind::StaticText: {
-        // 0x43fd3f..0x43feb4.
+    // 0x43fd3f..0x43feb4.
+    void EmptyText(CStaticText& label, int l, int t, int r, int b) {
         String text{};
         BuildFromConstant(&text, texts::kEmpty.c_str());
-        CallThis(lobby::kStaticTextConstruct, control, scale(), Address(&text), 0x24u);
+        CallThis(lobby::kStaticTextConstruct, reinterpret_cast<std::uintptr_t>(&label), Address(Scaled(l, t, r, b)),
+                 Address(&text), kFont);
         InlineErase(&text);
         InlineFree(&text, false);
-        break;
     }
-    default: ConstructControl(self, c); break;
-    }
+
+    std::uintptr_t self;
+    RECT rect{};
+};
+
+void ConstructControls(CLobbyDialog* dialog) {
+    Builder build{reinterpret_cast<std::uintptr_t>(dialog)};
+    build.Group(dialog->status_page, 25, 0, 200, 150);
+    build.Group(dialog->menu_page, 0, 0, 25, 150);
+    build.Group(dialog->room_page, 25, 0, 200, 150);
+    build.Group(dialog->chat_page, 25, 0, 200, 150);
+    build.Group(dialog->game_page, 25, 0, 200, 150);
+    build.Group(dialog->private_page, 25, 0, 200, 150);
+    build.Group(dialog->spare_page, 25, 75, 200, 150);
+    build.Image(dialog->status_image, 25, 0, 200, 150, 0x20015);
+    build.Surface(dialog->banner, 30, 5, 195, 30);
+    build.TextView(dialog->message_view, 30, 35, 115, 135);
+    build.ListView(dialog->server_list, 125, 110, 195, 135, 0, 0x10);
+    build.Image(dialog->menu_image, 0, 0, 25, 150, 0x20014);
+    build.TextButton(dialog->zone_buttons[0], 0, 0, 25, 12, 0x90097, kMenuStyle);
+    build.TextButton(dialog->zone_buttons[1], 0, 12, 25, 24, 0x90098, kMenuStyle);
+    build.TextButton(dialog->zone_buttons[2], 0, 24, 25, 36, 0x90099, kMenuStyle);
+    build.TextButton(dialog->zone_buttons[3], 0, 36, 25, 48, 0x9009a, kMenuStyle);
+    build.TextButton(dialog->exit_button, 0, 138, 25, 150, 0x9009b, 0x2002c);
+    build.Image(dialog->room_image, 25, 0, 200, 150, 0x20016);
+    build.ListView(dialog->zone_list, 30, 11, 195, 37, 0, kAll);
+    build.ListView(dialog->channel_list, 30, 50, 195, 135, 0, kAll);
+    build.TextButton(dialog->create_group_button, 165, 139, 195, 145, 0x90049, kStyle);
+    build.Text(dialog->zones_caption, 30, 5, 80, 11, 0x9004a);
+    build.Text(dialog->channels_caption, 30, 44, 80, 50, 0x9004b);
+    build.Text(dialog->channel_caption2, 86, 44, 195, 50, 0x9004c);
+    build.Image(dialog->chat_image, 25, 0, 200, 150, 0x20017);
+    build.ListView(dialog->room_game_list, 30, 0, 195, 24, 4, kAll);
+    build.TextButton(dialog->room_message_button, 5, 139, 30, 145, 0x90056, kStyle);
+    build.TextView(dialog->chat_view, 30, 15, 145, 129);
+    build.Edit(dialog->chat_edit, 30, 129, 129, 135);
+    build.ImageButton(dialog->chat_send_button, 129, 129, 135, 135, 0, 0x20016);
+    build.ListView(dialog->player_list, 145, 15, 195, 129, 0, kAll);
+    build.ImageButton(dialog->hidden_button, 189, 139, 195, 145, 0, kAll);
+    build.ImageButton(dialog->private_chat_button, 169, 139, 175, 145, 0, 0x2001a);
+    build.AnimatedButton(dialog->private_button, 179, 139, 185, 145);
+    build.Text(dialog->title, 5, 5, 195, 11, 0x90087);
+    build.Image(dialog->splitter_h, 1, 2, 3, 4, 0x20001);
+    build.Image(dialog->splitter_v, 1, 2, 3, 4, 0x20000);
+    build.CaptionButton(dialog->help_button, 145, 129, 161, 135, texts::kLobbyHelp);
+    build.CaptionButton(dialog->whisper_button, 162, 129, 178, 135, texts::kLobbyWhisper);
+    build.CaptionButton(dialog->ignore_button, 179, 129, 195, 135, texts::kLobbyIgnore);
+    build.TextView(dialog->private_view0, 30, 80, 80, 134);
+    build.TextView(dialog->private_view1, 87, 80, 137, 134);
+    build.TextView(dialog->private_view2, 145, 80, 195, 134);
+    build.Edit(dialog->private_edits[0], 30, 134, 74, 140);
+    build.Edit(dialog->private_edits[1], 87, 134, 131, 140);
+    build.Edit(dialog->private_edits[2], 145, 134, 189, 140);
+    build.ImageButton(dialog->private_send_buttons[0], 74, 134, 80, 140, 0, 0x20016);
+    build.ImageButton(dialog->private_send_buttons[1], 131, 134, 137, 140, 0, 0x20016);
+    build.ImageButton(dialog->private_send_buttons[2], 189, 134, 195, 140, 0, 0x20016);
+    build.ImageButton(dialog->private_close_buttons[0], 25, 75, 31, 81, 0, 0x2001b);
+    build.ImageButton(dialog->private_close_buttons[1], 25, 75, 31, 81, 0, 0x2001b);
+    build.ImageButton(dialog->private_close_buttons[2], 25, 75, 31, 81, 0, 0x2001b);
+    build.Image(dialog->game_image, 25, 0, 200, 150, 0x20018);
+    build.ListView(dialog->game_list, 30, 22, 195, 135, 4, kAll);
+    build.TextButton(dialog->game_message_button, 165, 139, 195, 145, 0x90056, kStyle);
+    build.ImageButton(dialog->filter_buttons[0], 30, 5, 42, 17, 1, 0x20020);
+    build.ImageButton(dialog->filter_buttons[1], 42, 5, 54, 17, 1, 0x20021);
+    build.ImageButton(dialog->filter_buttons[2], 54, 5, 66, 17, 1, 0x20022);
+    build.ImageButton(dialog->filter_buttons[3], 66, 5, 78, 17, 1, 0x20023);
+    build.ImageButton(dialog->filter_buttons[4], 78, 5, 90, 17, 1, 0x20024);
+    build.ImageButton(dialog->filter_buttons[5], 90, 5, 102, 17, 1, 0x20025);
+    build.ImageButton(dialog->filter_buttons[6], 102, 5, 114, 17, 1, 0x20026);
+    build.ImageButton(dialog->filter_buttons[7], 114, 5, 126, 17, 1, 0x20027);
+    build.ImageButton(dialog->filter_buttons[8], 126, 5, 138, 17, 1, 0x20028);
+    build.ImageButton(dialog->none_button, 183, 5, 195, 17, 0, 0x2002a);
+    build.ImageButton(dialog->all_button, 171, 5, 183, 17, 0, 0x20029);
+    build.Image(dialog->private_image, 25, 0, 200, 150, 0x20019);
+    build.ListBox(dialog->group_list, 30, 5, 80, 35);
+    build.TextView(dialog->info_view, 30, 40, 195, 135);
+    build.TextButton(dialog->next_button, 140, 15, 165, 25, 0x9004e, 0x20002);
+    build.TextButton(dialog->previous_button, 110, 15, 135, 25, 0x9004d, 0x20002);
+    build.TextButton(dialog->last_button, 170, 15, 195, 25, 0x9004f, 0x20002);
+    build.EmptyText(dialog->info_caption, 110, 29, 195, 35);
 }
 
 // ---- step 4: the lobby lists (inlined WCValVector constructors).
 
-struct ListSpec {
-    std::int32_t offset;
-    std::uint32_t bytes;      // 10 elements
-    std::uint32_t bareVtable;  // WCBareVectorBase<T>
-    std::uint32_t vtable;      // WCValVector<T>
-};
+constexpr std::uint32_t kListCapacity = 10;
+constexpr std::uint32_t kListGrowStep = 5;
+constexpr std::uint32_t kStatusMessageBytes = 12;
 
-void ConstructList(std::uintptr_t self, const ListSpec& spec) {
-    const std::uintptr_t v = self + spec.offset;
-    Field<std::uint32_t>(v, 4) = 0;
-    Field<std::uint32_t>(v, 0) = spec.bareVtable;
-    Field<std::uint32_t>(v, 0xc) = 10;
-    Field<std::uint32_t>(v, 0x10) = 0;
-    const std::uint32_t data =
-        reinterpret_cast<std::uint32_t>(S3RE_CALL(lobby::kOperatorNew, msvc6::Crt_OperatorNew)(spec.bytes));
-    Field<std::uint32_t>(v, 8) = data;
-    if (data == 0) {
-        Field<std::uint32_t>(v, 0xc) = 0;
+// WCBareVectorBase<T>(10), then WCValVector<T>'s fields and vtable.
+void ConstructList(watcom::PtrVector& list, std::uint32_t& grow, std::uint32_t elementSize, std::uint32_t bareVtable,
+                   std::uint32_t vtable) {
+    list.unknown04 = 0;
+    list.vtable = bareVtable;
+    list.capacity = kListCapacity;
+    list.filled = 0;
+    list.data = static_cast<std::uint32_t*>(
+        S3RE_CALL(lobby::kOperatorNew, msvc6::Crt_OperatorNew)(kListCapacity * elementSize));
+    if (list.data == nullptr) {
+        list.capacity = 0;
     }
-    Field<std::uint32_t>(v, 0x14) = 0;
-    Field<std::uint32_t>(v, 0x18) = 5;
-    Field<std::uint32_t>(v, 0) = spec.vtable;
+    list.length = 0;
+    grow = kListGrowStep;
+    list.vtable = vtable;
 }
 
 // ---- step 5: the member functors {vtable, this, handler, 0, 0}.
-
-struct FunctorSpec {
-    std::int32_t offset;
-    std::uint32_t vtable;
-    std::uint32_t handler;  // a CLobbyDialog member (0x4424a0..0x446270)
-};
 
 const std::uint32_t kFunctorA = vtables::kCLobbyDialog_functor1;
 const std::uint32_t kFunctorB = vtables::kCLobbyDialog_functor2;
 const std::uint32_t kFunctorC = vtables::kCLobbyDialog_functor2b;
 
-const FunctorSpec kFunctors[] = {
-    {0x5ea8, kFunctorA, S3RE_CODE(0x004465e0, CLobbyDialog_OnIdle)}, {0x5ec0, kFunctorA, S3RE_CODE(0x004424a0, LobbyDialog_OnZoneButton)}, {0x5ed8, kFunctorA, S3RE_CODE(0x004427c0, CLobbyDialog_OnExitButton)},
-    {0x5ef0, kFunctorA, S3RE_CODE(0x004427e0, LobbyDialog_OnLeaveButton)}, {0x5f08, kFunctorA, S3RE_CODE(0x00442fb0, LobbyDialog_CreateGroup)}, {0x5f20, kFunctorA, S3RE_CODE(0x00443340, LobbyDialog_ShowLobbyMessage)},
-    {0x5f38, kFunctorA, S3RE_CODE(0x00443de0, CLobbyDialog_OnSendChat)}, {0x5f50, kFunctorA, S3RE_CODE(0x00445f90, CLobbyDialog_OnMoveSelectionButton)}, {0x5f68, kFunctorB, S3RE_CODE(0x00442a30, CLobbyDialog_OnRoomListCell)},
-    {0x5f80, kFunctorB, S3RE_CODE(0x00442c90, LobbyDialog_JoinGroupAt)}, {0x5f98, kFunctorB, S3RE_CODE(0x004435f0, CLobbyDialog_OnJoinGame)}, {0x5fb0, kFunctorC, S3RE_CODE(0x004449a0, CLobbyDialog_OnChatPlayerSelection)},
-    {0x5fc8, kFunctorB, S3RE_CODE(0x004440d0, CLobbyDialog_OnChatPlayerCell)}, {0x5fe0, kFunctorB, S3RE_CODE(0x004447a0, CLobbyDialog_OnChatPlayerSelected)}, {0x5ff8, kFunctorB, S3RE_CODE(0x00445d30, CLobbyDialog_OnGroupListCell)},
-    {0x6010, kFunctorA, S3RE_CODE(0x00444b40, LobbyDialog_OnOptionBox)}, {0x6028, kFunctorA, S3RE_CODE(0x00444f50, CLobbyDialog_OnPrivateChatButton)}, {0x6040, kFunctorA, S3RE_CODE(0x00445700, CLobbyDialog_OnPrivateChatSend)},
-    {0x6058, kFunctorA, S3RE_CODE(0x00443d10, CLobbyDialog_OnEditActivated)}, {0x6070, kFunctorA, S3RE_CODE(0x00445bf0, CLobbyDialog_OnClosePrivateChat)}, {0x6088, kFunctorA, S3RE_CODE(0x004453d0, CLobbyDialog_OnPrivateChatInvite)},
-    {0x60a0, kFunctorA, S3RE_CODE(0x00446270, CLobbyDialog_OnChatCommandButton)},
-};
-
-// A button's action (or a list's handler): the functor's address.
-void SetAction(std::uintptr_t self, std::int32_t field, std::int32_t functor) {
-    Field<std::uint32_t>(self, field) = static_cast<std::uint32_t>(self + functor);
+void BindFunctors(CLobbyDialog* dialog) {
+    dialog->idle_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004465e0, CLobbyDialog_OnIdle));
+    dialog->zone_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004424a0, LobbyDialog_OnZoneButton));
+    dialog->exit_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004427c0, CLobbyDialog_OnExitButton));
+    dialog->leave_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004427e0, LobbyDialog_OnLeaveButton));
+    dialog->create_group_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00442fb0, LobbyDialog_CreateGroup));
+    dialog->show_message_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00443340, LobbyDialog_ShowLobbyMessage));
+    dialog->send_chat_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00443de0, CLobbyDialog_OnSendChat));
+    dialog->move_selection_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00445f90, CLobbyDialog_OnMoveSelectionButton));
+    dialog->room_cell_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x00442a30, CLobbyDialog_OnRoomListCell));
+    dialog->join_group_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x00442c90, LobbyDialog_JoinGroupAt));
+    dialog->join_game_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x004435f0, CLobbyDialog_OnJoinGame));
+    dialog->chat_player_selection_functor.Bind(kFunctorC, dialog,
+                                               S3RE_CODE(0x004449a0, CLobbyDialog_OnChatPlayerSelection));
+    dialog->chat_player_cell_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x004440d0, CLobbyDialog_OnChatPlayerCell));
+    dialog->chat_player_selected_functor.Bind(kFunctorB, dialog,
+                                              S3RE_CODE(0x004447a0, CLobbyDialog_OnChatPlayerSelected));
+    dialog->group_cell_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x00445d30, CLobbyDialog_OnGroupListCell));
+    dialog->option_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00444b40, LobbyDialog_OnOptionBox));
+    dialog->private_chat_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00444f50, CLobbyDialog_OnPrivateChatButton));
+    dialog->private_chat_send_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00445700, CLobbyDialog_OnPrivateChatSend));
+    dialog->edit_activated_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00443d10, CLobbyDialog_OnEditActivated));
+    dialog->close_private_chat_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00445bf0, CLobbyDialog_OnClosePrivateChat));
+    dialog->private_chat_invite_functor.Bind(kFunctorA, dialog,
+                                             S3RE_CODE(0x004453d0, CLobbyDialog_OnPrivateChatInvite));
+    dialog->chat_command_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00446270, CLobbyDialog_OnChatCommandButton));
 }
 
 // The game list's five columns (0x440eac..0x440f58, 0x4413bf..0x441465).
-void AddGameColumns(std::uintptr_t list) {
-    reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(0x900dcu, 0u, 0xc8u, 0x20u, 0u);
-    reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(0x900ddu, 0u, 0xc8u, 0x20u, 0u);
-    reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(0x900deu, 0u, 0x28u, 0x21u, 0u);
-    reinterpret_cast<ui::CListView*>(list)->AddColumnWithTextId(0x900dfu, 0u, 0x50u, 0x21u, 0u);
-    reinterpret_cast<ui::CListView*>(list)->AddColumn(0u, 0x30u, 0u, 0u);
+void AddGameColumns(CListView* list) {
+    list->AddColumnWithTextId(0x900dcu, 0u, 0xc8u, 0x20u, 0u);
+    list->AddColumnWithTextId(0x900ddu, 0u, 0xc8u, 0x20u, 0u);
+    list->AddColumnWithTextId(0x900deu, 0u, 0x28u, 0x21u, 0u);
+    list->AddColumnWithTextId(0x900dfu, 0u, 0x50u, 0x21u, 0u);
+    list->AddColumn(0u, 0x30u, 0u, 0u);
     for (std::uint32_t column = 0; column < 5; ++column) {
-        reinterpret_cast<ui::CListView*>(list)->SetColumnTooltip(column, 0x90110u);
+        list->SetColumnTooltip(column, 0x90110u);
     }
 }
 
@@ -601,12 +527,12 @@ const char* TextOf(std::uintptr_t graphics, std::uint32_t id) {
 }
 
 // Step 6, the status list's texts (0x4404de..0x4408c6).
-void FillStatusList(std::uintptr_t graphics, std::uintptr_t list) {
+void FillStatusList(std::uintptr_t graphics, CListView* list) {
     {
         const char* text = TextOf(graphics, 0x900b4);
         String cell{};
         BuildFromGameText(&cell, text, true);
-        reinterpret_cast<ui::CListView*>(list)->SetCellText(0u, 1u, &cell);
+        list->SetCellText(0u, 1u, &cell);
         InlineEraseOwnSplit(&cell);
         InlineFree(&cell, false);
     }
@@ -614,7 +540,7 @@ void FillStatusList(std::uintptr_t graphics, std::uintptr_t list) {
         const char* text = TextOf(graphics, 0x900b5);
         String cell{};
         BuildFromGameText(&cell, text, false);
-        reinterpret_cast<ui::CListView*>(list)->SetCellText(0u, 2u, &cell);
+        list->SetCellText(0u, 2u, &cell);
         cell.Destroy();
     }
     static constexpr struct {
@@ -624,12 +550,12 @@ void FillStatusList(std::uintptr_t graphics, std::uintptr_t list) {
         const std::uint32_t text = reinterpret_cast<gfx::CGraphicsData*>(graphics)->TextAddress(title.id, kAll);
         String cell{};
         CallThis(lobby::kStringFromCString, Address(&cell), text, kAll);
-        reinterpret_cast<ui::CListView*>(list)->SetCellText(title.row, 0u, &cell);
+        list->SetCellText(title.row, 0u, &cell);
         cell.Destroy();
     }
     static constexpr std::uint32_t kFormatted[][2] = {{0, 1}, {0, 2}, {2, 1}, {2, 2}, {4, 1}, {4, 2}, {5, 1}, {5, 2}};
     for (const auto& cell : kFormatted) {
-        reinterpret_cast<ui::CStaticText*>(reinterpret_cast<ui::CListView*>(list)->GetCellStaticText(cell[0], cell[1]))
+        reinterpret_cast<ui::CStaticText*>(list->GetCellStaticText(cell[0], cell[1]))
             ->SetFormat(0x25u);
     }
 }
@@ -647,15 +573,16 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     using namespace lobby;
     // Step 1.
     if (mostDerived != 0) {
-        Field<std::uint32_t>(self, kElementVbPtr) = vbtables::kCLobbyDialog;
-        Field<std::uint32_t>(self, kGroupVbPtr) = vbtables::kCLobbyDialog_group;
+        dialog->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCLobbyDialog));
+        dialog->CScreenGroup::vbptr =
+            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCLobbyDialog_group));
         reinterpret_cast<ui::CScreenElement*>(self + kElement)->Construct();
     }
     // Step 2 (0x43e855..0x43e8d0).
     std::uint32_t background = 0;  // the original's: the mostDerived argument's slot
     const std::uint32_t image =
         reinterpret_cast<gfx::CGraphicsData*>(graphics)->GuiImagePointer(Address(&background), kBackground);
-    S3RE_CALL_AS(kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, Rect{0, 0, 800, 600},
+    S3RE_CALL_AS(kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, RECT{0, 0, 800, 600},
                                                                 *reinterpret_cast<const std::uint32_t*>(Ptr(image)), 0);
     dialog->menu_thread = reinterpret_cast<s3re::game::menus::CDrawThread*>(static_cast<std::uintptr_t>(owner));
     dialog->graphics = reinterpret_cast<s3re::game::gfx::CGraphicsData*>(
@@ -663,22 +590,21 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     dialog->shared = reinterpret_cast<s3re::game::MenuSharedData*>(static_cast<std::uintptr_t>(shared));
 
     // Step 3.
-    for (const Control& c : kControls) {
-        ConstructSpecial(self, c);
-    }
+    ConstructControls(dialog);
 
     // Step 4 (0x43feb4..0x44013b).
-    static const ListSpec kGroupList = {0, 0xb18, vtables::kWCBareVectorBase_CGroup,
-                                            vtables::kWCValSortedVector_CGroup};
-    for (const std::int32_t offset : {0x5d8c, 0x5da8, 0x5dc4, 0x5de0}) {
-        ListSpec spec = kGroupList;
-        spec.offset = offset;
-        ConstructList(self, spec);
-    }
-    ConstructList(self, {0x5dfc, 0x348, vtables::kWCBareVectorBase_LobbyPlayer,
-                         vtables::kWCValSortedVector_LobbyPlayer});
-    ConstructList(self, {0x5e18, 0xed8, vtables::kWCBareVectorBase_CPrivateChat,
-                         vtables::kWCValOrderedVector_CPrivateChat});
+    const auto groupList = [](watcom::PtrVector& list, std::uint32_t& grow) {
+        ConstructList(list, grow, sizeof(game::lobby::Group), vtables::kWCBareVectorBase_CGroup,
+                      vtables::kWCValSortedVector_CGroup);
+    };
+    groupList(dialog->zones, dialog->zones_grow);
+    groupList(dialog->channels, dialog->channels_grow);
+    groupList(dialog->games, dialog->games_grow);
+    groupList(dialog->groups, dialog->groups_grow);
+    ConstructList(dialog->players, dialog->players_grow, sizeof(game::lobby::Player),
+                  vtables::kWCBareVectorBase_LobbyPlayer, vtables::kWCValSortedVector_LobbyPlayer);
+    ConstructList(dialog->private_chats, dialog->private_chats_grow, sizeof(game::lobby::PrivateChat),
+                  vtables::kWCBareVectorBase_CPrivateChat, vtables::kWCValOrderedVector_CPrivateChat);
     auto* name = &dialog->group_name;  // inlined string(): see the header
     name->ptr = nullptr;
     name->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(&dialog->private_chats));
@@ -689,202 +615,192 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     dialog->shown_offset = 0;
     CallThis(kLobbyInit, reinterpret_cast<std::uintptr_t>(&dialog->banner_id));
     dialog->download = 0;
-    Field<std::uint32_t>(self, 0x5e70) = kAll;
-    Field<std::uint32_t>(self, 0x5e74) = kAll;
-    Field<std::uint32_t>(self, 0x5e78) = kAll;
-    ConstructList(self, {0x5e80, 0x78, vtables::kWCBareVectorBase_CStatusMessage,
-                         vtables::kWCValOrderedVector_CStatusMessage});
+    for (std::uint32_t& id : dialog->slot_ids) {
+        id = kAll;
+    }
+    ConstructList(dialog->messages, dialog->messages_grow, kStatusMessageBytes,
+                  vtables::kWCBareVectorBase_CStatusMessage, vtables::kWCValOrderedVector_CStatusMessage);
     dialog->option_mask = g_config.get().LobbyValue68();
     dialog->default_send_button = 0;
-    Field<std::uint8_t>(self, 0x5ea4) = 0;
+    dialog->leaving = 0;
 
     // Step 5 (0x440120..0x440440).
-    for (const FunctorSpec& f : kFunctors) {
-        reinterpret_cast<ui::CFunctor*>(self + f.offset)->Bind(f.vtable, reinterpret_cast<const void*>(self), f.handler);
-    }
-    Field<std::uint32_t>(self, 0) = vtables::kCLobbyDialog;
-    Field<std::uint32_t>(self, kGroupPart) = vtables::kCLobbyDialog_group;
-    const std::int32_t displacement = Field<std::int32_t>(Ptr(Field<std::uint32_t>(self, kElementVbPtr)), 4);
-    Field<std::uint32_t>(self, kElementVbPtr + displacement) = vtables::kCLobbyDialog_element;
-    const std::int32_t displacement2 = Field<std::int32_t>(Ptr(Field<std::uint32_t>(self, kElementVbPtr)), 4);
-    Field<std::int32_t>(self, displacement2) = displacement2 - kVtorDispBase;
-    SetAction(self, kAction, 0x5ea8);
+    BindFunctors(dialog);
+    StoreOwnVtables(dialog, vtables::kCLobbyDialog, vtables::kCLobbyDialog_group, vtables::kCLobbyDialog_element);
+    dialog->timer_functor = &dialog->idle_functor;
 
     // Step 6: the status page (0x440443..0x4409cd).
-    Enable(self, 0x578);
-    Enable(self, 0x9d0);
-    const std::uintptr_t status = self + 0x9d0;
-    reinterpret_cast<ui::CListView*>(status)->AddColumn(0u, 0x78u, 0x20u, 0u);
-    reinterpret_cast<ui::CListView*>(status)->AddColumn(0u, 0x50u, 0x20u, 0u);
-    reinterpret_cast<ui::CListView*>(status)->AddColumn(0u, 0x50u, 0x20u, 0u);
+    dialog->message_view.Element()->Virtual().SetFlag1F(1);
+    dialog->server_list.Element()->Virtual().SetFlag1F(1);
+    dialog->server_list.AddColumn(0u, 0x78u, 0x20u, 0u);
+    dialog->server_list.AddColumn(0u, 0x50u, 0x20u, 0u);
+    dialog->server_list.AddColumn(0u, 0x50u, 0x20u, 0u);
     for (int k = 0; k < 2; ++k) {
-        reinterpret_cast<ui::CListView*>(status)->AddLine(0x10u, 0u);
-        reinterpret_cast<ui::CListView*>(status)->AddLine(8u, 1u);
+        dialog->server_list.AddLine(0x10u, 0u);
+        dialog->server_list.AddLine(8u, 1u);
     }
-    reinterpret_cast<ui::CListView*>(status)->AddLine(0x10u, 0u);
-    reinterpret_cast<ui::CListView*>(status)->AddLine(0x10u, 0u);
-    FillStatusList(graphics, status);
-    AddChild(self, kStatusPage, self + 0x52c);
-    AddChild(self, kStatusPage, self + 0x550);
-    AddChild(self, kStatusPage, Element(self, 0x578));
-    AddChild(self, kStatusPage, Element(self, 0x9d0));
+    dialog->server_list.AddLine(0x10u, 0u);
+    dialog->server_list.AddLine(0x10u, 0u);
+    FillStatusList(graphics, &dialog->server_list);
+    dialog->status_page.GroupVirtual().AddChild(&dialog->status_image);
+    dialog->status_page.GroupVirtual().AddChild(&dialog->banner);
+    dialog->status_page.GroupVirtual().AddChild(dialog->message_view.Element());
+    dialog->status_page.GroupVirtual().AddChild(dialog->server_list.Element());
 
     // The side menu (0x4409cf..0x440a89).
-    AddChild(self, kMenuPage, self + 0xf8c);
-    for (const std::int32_t button : {0xfb0, 0x1044, 0x10d8, 0x116c, 0x1200}) {
-        AddChild(self, kMenuPage, Element(self, button));
+    dialog->menu_page.GroupVirtual().AddChild(&dialog->menu_image);
+    dialog->menu_page.GroupVirtual().AddChild(dialog->zone_buttons[0].Element());
+    dialog->menu_page.GroupVirtual().AddChild(dialog->zone_buttons[1].Element());
+    dialog->menu_page.GroupVirtual().AddChild(dialog->zone_buttons[2].Element());
+    dialog->menu_page.GroupVirtual().AddChild(dialog->zone_buttons[3].Element());
+    dialog->menu_page.GroupVirtual().AddChild(dialog->exit_button.Element());
+    for (auto& button : dialog->zone_buttons) {
+        button.click_functor = &dialog->zone_functor;
     }
-    for (const std::int32_t action : {0xfe8, 0x107c, 0x1110, 0x11a4}) {
-        SetAction(self, action, 0x5ec0);
-    }
-    SetAction(self, 0x1238, 0x5ed8);
+    dialog->exit_button.click_functor = &dialog->exit_functor;
 
     // The room page (0x440abd..0x440bfe).
-    AddChild(self, kRoomPage, self + 0x1294);
-    AddChild(self, kRoomPage, Element(self, 0x12b8));
-    AddChild(self, kRoomPage, Element(self, 0x1878));
-    AddChild(self, kRoomPage, Element(self, 0x1e34));
-    AddChild(self, kRoomPage, self + 0x1ec8);
-    AddChild(self, kRoomPage, self + 0x1f0c);
-    AddChild(self, kRoomPage, self + 0x1f50);
-    const std::uintptr_t rooms = self + 0x12b8;
-    reinterpret_cast<ui::CListView*>(rooms)->AddColumn(0u, 0xc8u, 0x20u, 0u);
-    reinterpret_cast<ui::CListView*>(rooms)->AddColumn(0u, 0x1ccu, 0x20u, 0u);
-    reinterpret_cast<ui::CControl*>(rooms)->SetTooltipTextId(0x90113u);
-    const std::uintptr_t roomPlayers = self + 0x1878;
-    reinterpret_cast<ui::CListView*>(roomPlayers)->AddColumn(0u, 0xc8u, 0x20u, 0u);
-    reinterpret_cast<ui::CListView*>(roomPlayers)->AddColumn(0u, 0x18u, 0x20u, 0u);
-    reinterpret_cast<ui::CListView*>(roomPlayers)->AddColumn(0u, 0x1b4u, 0x20u, 0u);
-    reinterpret_cast<ui::CControl*>(roomPlayers)->SetTooltipTextId(0x90114u);
-    Enable(self, 0x12b8);
-    Enable(self, 0x1878);
-    SetAction(self, 0x136c, 0x5f68);
-    SetAction(self, 0x192c, 0x5f80);
-    SetAction(self, 0x1e6c, 0x5f08);
+    dialog->room_page.GroupVirtual().AddChild(&dialog->room_image);
+    dialog->room_page.GroupVirtual().AddChild(dialog->zone_list.Element());
+    dialog->room_page.GroupVirtual().AddChild(dialog->channel_list.Element());
+    dialog->room_page.GroupVirtual().AddChild(dialog->create_group_button.Element());
+    dialog->room_page.GroupVirtual().AddChild(&dialog->zones_caption);
+    dialog->room_page.GroupVirtual().AddChild(&dialog->channels_caption);
+    dialog->room_page.GroupVirtual().AddChild(&dialog->channel_caption2);
+    dialog->zone_list.AddColumn(0u, 0xc8u, 0x20u, 0u);
+    dialog->zone_list.AddColumn(0u, 0x1ccu, 0x20u, 0u);
+    dialog->zone_list.SetTooltipTextId(0x90113u);
+    dialog->channel_list.AddColumn(0u, 0xc8u, 0x20u, 0u);
+    dialog->channel_list.AddColumn(0u, 0x18u, 0x20u, 0u);
+    dialog->channel_list.AddColumn(0u, 0x1b4u, 0x20u, 0u);
+    dialog->channel_list.SetTooltipTextId(0x90114u);
+    dialog->zone_list.Element()->Virtual().SetFlag1F(1);
+    dialog->channel_list.Element()->Virtual().SetFlag1F(1);
+    dialog->zone_list.selection_listener = &dialog->room_cell_functor;
+    dialog->channel_list.selection_listener = &dialog->join_group_functor;
+    dialog->create_group_button.click_functor = &dialog->create_group_functor;
 
     // The chat page (0x440c2b..0x440f87).
-    AddChild(self, kChatPage, self + 0x1f94);
-    for (const std::int32_t control : {0x2574, 0x2608, 0x2a5c, 0x2aec, 0x2b70, 0x3340, 0x33d4, 0x3468}) {
-        AddChild(self, kChatPage, Element(self, control));
-    }
-    AddChild(self, kChatPage, self + 0x32b4);
-    Enable(self, 0x2608);
-    Enable(self, 0x2a5c);
-    Enable(self, 0x2b70);
-    Enable(self, 0x1fb8);
+    dialog->chat_page.GroupVirtual().AddChild(&dialog->chat_image);
+    dialog->chat_page.GroupVirtual().AddChild(dialog->room_message_button.Element());
+    dialog->chat_page.GroupVirtual().AddChild(dialog->chat_view.Element());
+    dialog->chat_page.GroupVirtual().AddChild(dialog->chat_edit.Element());
+    dialog->chat_page.GroupVirtual().AddChild(dialog->chat_send_button.Element());
+    dialog->chat_page.GroupVirtual().AddChild(dialog->player_list.Element());
+    dialog->chat_page.GroupVirtual().AddChild(dialog->help_button.Element());
+    dialog->chat_page.GroupVirtual().AddChild(dialog->whisper_button.Element());
+    dialog->chat_page.GroupVirtual().AddChild(dialog->ignore_button.Element());
+    dialog->chat_page.GroupVirtual().AddChild(&dialog->title);
+    dialog->chat_view.Element()->Virtual().SetFlag1F(1);
+    dialog->chat_edit.Element()->Virtual().SetFlag1F(1);
+    dialog->player_list.Element()->Virtual().SetFlag1F(1);
+    dialog->room_game_list.Element()->Virtual().SetFlag1F(1);
     dialog->title.SetFormat(0x25u);
     dialog->title.SetFontType(7u);
     dialog->chat_view.SetMaxLines(100u);
-    Field<std::uint8_t>(self, 0x2aa4) = 1;
-    reinterpret_cast<ui::CEditControl*>(self + 0x2a5c)->SetMaxLength(255u);
-    static constexpr struct {
-        std::int32_t button;
-        const game::GameText* text;
-    } kHelpTexts[] = {{0x3340, &texts::kLobbyHelpTip}, {0x33d4, &texts::kLobbyWhisperTip},
-                      {0x3468, &texts::kLobbyIgnoreTip}};
-    for (const auto& help : kHelpTexts) {
+    dialog->chat_edit.flags[8] = 1;
+    dialog->chat_edit.SetMaxLength(255u);
+    const auto setTooltip = [](CTextButton& button, const game::GameText& tip) {
         String text{};
-        CallThis(kStringFromCString, Address(&text), static_cast<std::uint32_t>(help.text->address()), kAll);
-        CallThis(kSetStringMember, self + help.button, Address(&text));
+        CallThis(kStringFromCString, Address(&text), static_cast<std::uint32_t>(tip.address()), kAll);
+        CallThis(kSetStringMember, reinterpret_cast<std::uintptr_t>(&button), Address(&text));
         text.Destroy();
-    }
-    Enable(self, 0x1fb8);
-    AddGameColumns(reinterpret_cast<std::uintptr_t>(&dialog->room_game_list));
+    };
+    setTooltip(dialog->help_button, texts::kLobbyHelpTip);
+    setTooltip(dialog->whisper_button, texts::kLobbyWhisperTip);
+    setTooltip(dialog->ignore_button, texts::kLobbyIgnoreTip);
+    dialog->room_game_list.Element()->Virtual().SetFlag1F(1);
+    AddGameColumns(&dialog->room_game_list);
     auto* chatPlayers = &dialog->player_list;
     chatPlayers->AddColumn(0u, 0x8cu, 0x20u, 0u);
     chatPlayers->AddColumn(0u, 0x3cu, 0x20u, 0u);
     chatPlayers->SetColumnTooltip(0u, 0x90111u);
-    SetAction(self, 0x25ac, 0x5f20);
-    SetAction(self, 0x206c, 0x5f98);
-    SetAction(self, 0x2a94, 0x6058);
-    SetAction(self, 0x2b24, 0x5f38);
-    reinterpret_cast<ui::CControl*>(self + 0x2aec)->SetTooltipTextId(0x90112u);
-    SetAction(self, 0x2c24, 0x5fc8);
-    SetAction(self, 0x2c28, 0x5fe0);
-    SetAction(self, 0x2c2c, 0x5fb0);
-    SetAction(self, 0x31e4, 0x6028);
-    SetAction(self, 0x3264, 0x6088);
-    SetAction(self, 0x3378, 0x60a0);
-    SetAction(self, 0x340c, 0x60a0);
-    SetAction(self, 0x34a0, 0x60a0);
-    for (const std::int32_t edit : {0x4204, 0x4294, 0x4324}) {
-        reinterpret_cast<ui::CEditControl*>(self + edit)->SetMaxLength(255u);
+    dialog->room_message_button.click_functor = &dialog->show_message_functor;
+    dialog->room_game_list.selection_listener = &dialog->join_game_functor;
+    dialog->chat_edit.change_functor = &dialog->edit_activated_functor;
+    dialog->chat_send_button.click_functor = &dialog->send_chat_functor;
+    dialog->chat_send_button.SetTooltipTextId(0x90112u);
+    dialog->player_list.selection_listener = &dialog->chat_player_cell_functor;
+    dialog->player_list.activate_listener = &dialog->chat_player_selected_functor;
+    dialog->player_list.scroll_listener = &dialog->chat_player_selection_functor;
+    dialog->private_chat_button.click_functor = &dialog->private_chat_functor;
+    dialog->private_button.click_functor = &dialog->private_chat_invite_functor;
+    dialog->help_button.click_functor = &dialog->chat_command_functor;
+    dialog->whisper_button.click_functor = &dialog->chat_command_functor;
+    dialog->ignore_button.click_functor = &dialog->chat_command_functor;
+    for (auto& edit : dialog->private_edits) {
+        edit.SetMaxLength(255u);
     }
 
     // The game page (0x441050..0x4414e0).
-    for (const std::int32_t action : {0x43ec, 0x446c, 0x44ec}) {
-        SetAction(self, action, 0x6040);
+    for (auto& control : dialog->private_send_buttons) {
+        control.click_functor = &dialog->private_chat_send_functor;
     }
-    for (const std::int32_t action : {0x423c, 0x42cc, 0x435c}) {
-        SetAction(self, action, 0x6058);
+    for (auto& control : dialog->private_edits) {
+        control.change_functor = &dialog->edit_activated_functor;
     }
-    AddChild(self, kGamePage, self + 0x46b4);
-    static constexpr std::int32_t kFilters[] = {0x4d28, 0x4da8, 0x4e28, 0x4ea8, 0x4f28,
-                                                0x4fa8, 0x5028, 0x50a8, 0x5128};
-    AddChild(self, kGamePage, Element(self, 0x46d8));
-    AddChild(self, kGamePage, Element(self, 0x4c94));
-    for (const std::int32_t filter : kFilters) {
-        AddChild(self, kGamePage, Element(self, filter));
+    dialog->game_page.GroupVirtual().AddChild(&dialog->game_image);
+    dialog->game_page.GroupVirtual().AddChild(dialog->game_list.Element());
+    dialog->game_page.GroupVirtual().AddChild(dialog->game_message_button.Element());
+    for (auto& filter : dialog->filter_buttons) {
+        dialog->game_page.GroupVirtual().AddChild(filter.Element());
     }
-    AddChild(self, kGamePage, Element(self, 0x5228));
-    AddChild(self, kGamePage, Element(self, 0x51a8));
+    dialog->game_page.GroupVirtual().AddChild(dialog->all_button.Element());
+    dialog->game_page.GroupVirtual().AddChild(dialog->none_button.Element());
     // The filters' checked states: bits 0, 0 (sic: the second filter also
     // reads bit 0), 2, 3, .., 8 of the option mask.
     static constexpr std::uint32_t kFilterBits[] = {0, 0, 2, 3, 4, 5, 6, 7, 8};
-    for (std::size_t k = 0; k < std::size(kFilters); ++k) {
+    for (std::size_t k = 0; k < std::size(kFilterBits); ++k) {
         const bool checked = ((dialog->option_mask >> kFilterBits[k]) & 1) != 0;
-        reinterpret_cast<CButton*>(self + kFilters[k])->SetChecked(static_cast<std::uint32_t>(checked));
+        dialog->filter_buttons[k].SetChecked(static_cast<std::uint32_t>(checked));
     }
-    for (std::size_t k = 0; k < std::size(kFilters); ++k) {
-        reinterpret_cast<ui::CControl*>(self + kFilters[k])->SetTooltipTextId(static_cast<std::uint32_t>(0x90102 + k));
+    for (std::size_t k = 0; k < std::size(kFilterBits); ++k) {
+        dialog->filter_buttons[k].SetTooltipTextId(static_cast<std::uint32_t>(0x90102 + k));
     }
     dialog->all_button.SetTooltipTextId(0x9010bu);
     dialog->none_button.SetTooltipTextId(0x9010cu);
-    AddGameColumns(reinterpret_cast<std::uintptr_t>(&dialog->game_list));
-    Enable(self, 0x46d8);
-    SetAction(self, 0x4ccc, 0x5f20);
-    SetAction(self, 0x478c, 0x5f98);
-    for (const std::int32_t filter : kFilters) {
-        SetAction(self, filter + 0x38, 0x6010);
+    AddGameColumns(&dialog->game_list);
+    dialog->game_list.Element()->Virtual().SetFlag1F(1);
+    dialog->game_message_button.click_functor = &dialog->show_message_functor;
+    dialog->game_list.selection_listener = &dialog->join_game_functor;
+    for (auto& filter : dialog->filter_buttons) {
+        filter.click_functor = &dialog->option_functor;
     }
-    SetAction(self, 0x5260, 0x6010);
-    SetAction(self, 0x51e0, 0x6010);
+    dialog->all_button.click_functor = &dialog->option_functor;
+    dialog->none_button.click_functor = &dialog->option_functor;
 
     // Step 7 (0x4414e6..0x44151b).
     {
-        std::uint32_t lock[2] = {};  // Win32::CLock
-        CallThis(kLockConstruct, Address(lock),
-                 CallThis(kGetLock, Ptr(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->shared)))));
+        framework::CLock lock{};
+        lock.Lock(dialog->shared->GetLock());
         __try {
-            auto* manager = reinterpret_cast<CLobbyManager*>(Field<std::uint32_t>(
-                Ptr(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->shared))), kSharedManager));
-            manager->SetOptionMask(dialog->option_mask);
+            dialog->shared->lobby_manager->SetOptionMask(dialog->option_mask);
         } __finally {
             if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 134
-                reinterpret_cast<framework::CLock*>(lock)->Unlock();
+                lock.Unlock();
             }
         }
-        reinterpret_cast<framework::CLock*>(lock)->Unlock();
+        lock.Unlock();
     }
 
     // The private chat page (0x441520..0x44162e).
-    AddChild(self, kPrivatePage, self + 0x52a8);
-    for (const std::int32_t control : {0x52d0, 0x5738, 0x5c20, 0x5b8c, 0x5cb4}) {
-        AddChild(self, kPrivatePage, Element(self, control));
-    }
-    AddChild(self, kPrivatePage, self + 0x5d48);
-    Enable(self, 0x52d0);
+    dialog->private_page.GroupVirtual().AddChild(&dialog->private_image);
+    dialog->private_page.GroupVirtual().AddChild(dialog->group_list.Element());
+    dialog->private_page.GroupVirtual().AddChild(dialog->info_view.Element());
+    dialog->private_page.GroupVirtual().AddChild(dialog->previous_button.Element());
+    dialog->private_page.GroupVirtual().AddChild(dialog->next_button.Element());
+    dialog->private_page.GroupVirtual().AddChild(dialog->last_button.Element());
+    dialog->private_page.GroupVirtual().AddChild(&dialog->info_caption);
+    dialog->group_list.Element()->Virtual().SetFlag1F(1);
     dialog->group_list.SetTooltipTextId(0x9010fu);
-    Enable(self, 0x5738);
-    for (const std::int32_t action : {0x5c58, 0x5bc4, 0x5cec}) {
-        SetAction(self, action, 0x5f50);
-    }
-    SetAction(self, 0x5384, 0x5ff8);
+    dialog->info_view.Element()->Virtual().SetFlag1F(1);
+    dialog->previous_button.click_functor = &dialog->move_selection_functor;
+    dialog->next_button.click_functor = &dialog->move_selection_functor;
+    dialog->last_button.click_functor = &dialog->move_selection_functor;
+    dialog->group_list.listener = &dialog->group_cell_functor;
 
     // Step 8.
-    CallThis(kGetLobbyPair, static_cast<std::uintptr_t>(g_config.address()),
-             static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&dialog->banner_id)),
-             static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&dialog->banner_second)));
+    g_config.get().GetLobbyPair148(&dialog->banner_id, &dialog->banner_second);
     dialog->LoadBanner();
     return self;
 }
@@ -973,31 +889,32 @@ std::uint32_t __fastcall FakeScale(std::uint32_t self, void*, std::uint32_t out,
                                    std::uint32_t r, std::uint32_t b) {
     const std::uint32_t args[5] = {kit::OnStack(out) ? kit::kStackTag : out, l, t, r, b};
     kit::Record(lobby::kScaleRect, self, args, 5, false);
-    *reinterpret_cast<Rect*>(Ptr(out)) = Rect{l * 4, t * 4, r * 4 + 1, b * 4 + 2};
+    *reinterpret_cast<RECT*>(Ptr(out)) = RECT{
+        static_cast<LONG>(l * 4), static_cast<LONG>(t * 4), static_cast<LONG>(r * 4 + 1), static_cast<LONG>(b * 4 + 2)};
     return out;
 }
 
-std::uint32_t __fastcall FakeDialog(std::uint32_t self, void*, Rect rect, std::uint32_t background,
+std::uint32_t __fastcall FakeDialog(std::uint32_t self, void*, RECT rect, std::uint32_t background,
                                     std::uint32_t mostDerived) {
     const std::uint32_t args[6] = {rect.left, rect.top, rect.right, rect.bottom, background, mostDerived};
     return kit::Record(lobby::kDialogConstruct, self, args, 6, false);
 }
 
-std::uint32_t __fastcall FakeEdit(std::uint32_t self, void*, Rect rect, String text, std::uint32_t mostDerived) {
+std::uint32_t __fastcall FakeEdit(std::uint32_t self, void*, RECT rect, String text, std::uint32_t mostDerived) {
     const std::uint32_t args[6] = {rect.left, rect.top, rect.right, rect.bottom, TextHash(&text), mostDerived};
     const std::uint32_t result = kit::Record(lobby::kEditConstruct, self, args, 6, false);
     CallThis<void>(lobby::kStringDestroy, Address(&text));  // (the callee owns its by-value argument)
     return result;
 }
 
-std::uint32_t __fastcall FakeListBox(std::uint32_t self, void*, Rect rect, std::uint32_t a, std::uint32_t b) {
+std::uint32_t __fastcall FakeListBox(std::uint32_t self, void*, RECT rect, std::uint32_t a, std::uint32_t b) {
     const std::uint32_t args[6] = {rect.left, rect.top, rect.right, rect.bottom, a, b};
     return kit::Record(lobby::kListBoxConstruct, self, args, 6, false);
 }
 
 std::uint32_t __fastcall FakeTextButton(std::uint32_t self, void*, std::uint32_t rect, std::uint32_t text,
                                         std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    const auto* r = reinterpret_cast<const Rect*>(Ptr(rect));
+    const auto* r = reinterpret_cast<const RECT*>(Ptr(rect));
     const std::uint32_t args[8] = {r->left, r->top, r->right, r->bottom,
                                    TextHash(reinterpret_cast<const String*>(Ptr(text))), a, b, c};
     return kit::Record(lobby::kTextButtonConstruct, self, args, 8, false);
@@ -1005,7 +922,7 @@ std::uint32_t __fastcall FakeTextButton(std::uint32_t self, void*, std::uint32_t
 
 std::uint32_t __fastcall FakeStaticText(std::uint32_t self, void*, std::uint32_t rect, std::uint32_t text,
                                         std::uint32_t flags) {
-    const auto* r = reinterpret_cast<const Rect*>(Ptr(rect));
+    const auto* r = reinterpret_cast<const RECT*>(Ptr(rect));
     const std::uint32_t args[6] = {r->left, r->top, r->right, r->bottom,
                                    TextHash(reinterpret_cast<const String*>(Ptr(text))), flags};
     return kit::Record(lobby::kStaticTextConstruct, self, args, 6, false);
@@ -1050,17 +967,26 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     }
     // The controls' vbptrs (their elements 0x54..0x60 bytes in).
     std::size_t table = 1;
-    for (const Control& c : kControls) {
-        switch (c.kind) {
-        case Kind::Group:
-        case Kind::Image:
-        case Kind::Surface:
-        case Kind::StaticTextId:
-        case Kind::StaticText: break;
-        default:
-            VbPtr(b, kThis + c.offset + lobby::kVbPtr, 0x50 + 4 * static_cast<std::int32_t>(r.Below(4)), table++);
-            break;
-        }
+    const auto give = [&](const auto& control) {
+        VbPtr(b, reinterpret_cast<std::uintptr_t>(&control) - reinterpret_cast<std::uintptr_t>(b) + lobby::kVbPtr,
+              0x50 + 4 * static_cast<std::int32_t>(r.Below(4)), table++);
+    };
+    const auto giveAll = [&](const auto&... controls) { (give(controls), ...); };
+    const auto& d = *reinterpret_cast<const CLobbyDialog*>(b + kThis);
+    giveAll(d.message_view, d.server_list, d.exit_button, d.zone_list, d.channel_list, d.create_group_button,
+            d.room_game_list, d.room_message_button, d.chat_view, d.chat_edit, d.chat_send_button, d.player_list,
+            d.hidden_button, d.private_chat_button, d.private_button, d.help_button, d.whisper_button,
+            d.ignore_button, d.private_view0, d.private_view1, d.private_view2, d.game_list, d.game_message_button,
+            d.none_button, d.all_button, d.group_list, d.info_view, d.next_button, d.previous_button,
+            d.last_button);
+    for (const auto& button : d.zone_buttons) {
+        give(button);
+    }
+    for (const auto& button : d.filter_buttons) {
+        give(button);
+    }
+    for (int k = 0; k < 3; ++k) {
+        giveAll(d.private_edits[k], d.private_send_buttons[k], d.private_close_buttons[k]);
     }
     g_failLists = r.Chance(1, 8);
     g_optionMask = r.Next32();
@@ -1168,8 +1094,8 @@ int CompareConstruct(test::Context& ctx, LobbyConstructFn ours, int cases) {
 std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uint32_t owner,
                                          std::uint32_t shared, std::uint32_t mostDerived) {
     CLobbyDialog_Construct(self, edx, graphics, owner, shared, mostDerived);
-    const bool checked = ((Field<std::uint32_t>(self, lobby::kOptionMask) >> 1) & 1) != 0;
-    CallThis(lobby::kSetChecked, self + 0x4da8, static_cast<std::uint32_t>(checked));
+    auto* const dialog = reinterpret_cast<CLobbyDialog*>(self);
+    dialog->filter_buttons[1].SetChecked((dialog->option_mask >> 1) & 1);
     return self;
 }
 

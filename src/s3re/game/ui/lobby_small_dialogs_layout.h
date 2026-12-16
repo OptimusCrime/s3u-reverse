@@ -19,6 +19,7 @@ struct CGraphicsData;
 }
 namespace s3re::game::menus {
 struct CDrawThread;
+struct CFTPThread;
 }
 namespace s3re::game::ui {
 struct CStaticText;
@@ -42,23 +43,17 @@ struct CLogonDialog : ui::CDialog {
     ui::CStaticText title;  // 0x00f0
     ui::CStaticText name_caption;  // 0x0134
     ui::CStaticText password_caption;  // 0x0178
-    ui::CEditControl name_edit;  // 0x01bc
-    std::uint8_t unk0228[0x24];
-    ui::CEditControl password_edit;  // 0x024c
-    std::uint8_t unk02b8[0x24];
-    ui::CTextButton log_on_button;  // 0x02dc
-    std::uint8_t unk034c[0x24];
-    ui::CTextButton button370;  // 0x0370 the default button
-    std::uint8_t unk03e0[0x24];
-    ui::CTextButton cancel_button;  // 0x0404
-    std::uint8_t unk0474[0x24];
-    ui::CTextButton remember_box;  // 0x0498
-    std::uint8_t unk0508[0x28];
+    ui::WithElement<ui::CEditControl> name_edit;  // 0x01bc
+    ui::WithElement<ui::CEditControl> password_edit;  // 0x024c
+    ui::WithElement<ui::CTextButton> log_on_button;  // 0x02dc
+    ui::WithElement<ui::CTextButton> button370;  // 0x0370 the default button
+    ui::WithElement<ui::CTextButton> cancel_button;  // 0x0404
+    ui::WithElement<ui::CTextButton> remember_box;  // 0x0498
+    std::uint8_t unk052c[0x4];
     ui::CFunctor log_on_functor;  // 0x0530
     ui::CFunctor cancel_functor;  // 0x0548
     ui::CFunctor edit_functor;  // 0x0560
     ui::CFunctor poll_functor;  // 0x0578
-    std::uint8_t unk0590[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t drawThread, std::uint32_t sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived);
@@ -74,7 +69,7 @@ static_assert(offsetof(CLogonDialog, button370) == 0x370);
 static_assert(offsetof(CLogonDialog, cancel_button) == 0x404);
 static_assert(offsetof(CLogonDialog, remember_box) == 0x498);
 static_assert(offsetof(CLogonDialog, log_on_functor) == 0x530);
-static_assert(sizeof(CLogonDialog) == 0x594);
+static_assert(sizeof(CLogonDialog) == 0x590);
 
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
 struct CLogonStatusDialog : ui::CDialog {
@@ -91,11 +86,10 @@ struct CLogonStatusDialog : ui::CDialog {
     msvc6::String name;  // 0x00f4
     msvc6::String password;  // 0x0104
     ui::CStaticText status_text;  // 0x0114
-    ui::CTextButton cancel_button;  // 0x0158
-    std::uint8_t unk01c8[0x28];
+    ui::WithElement<ui::CTextButton> cancel_button;  // 0x0158
+    std::uint8_t unk01ec[0x4];
     ui::CFunctor poll_functor;  // 0x01f0
     ui::CFunctor cancel_functor;  // 0x0208
-    std::uint8_t unk0220[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close(std::uint32_t command);
@@ -107,19 +101,18 @@ struct CLogonStatusDialog : ui::CDialog {
 };
 static_assert(offsetof(CLogonStatusDialog, name) == 0xf4);
 static_assert(offsetof(CLogonStatusDialog, poll_functor) == 0x1f0);
-static_assert(sizeof(CLogonStatusDialog) == 0x224);
+static_assert(sizeof(CLogonStatusDialog) == 0x220);
 
 // CDownloadDialog: downloads the patch files the lobby asks for.
 struct CDownloadDialog : ui::CDialog {
     std::uint32_t draw_thread;  // 0x00c0 CDrawThread*
     s3re::game::MenuSharedData* shared;  // 0x00c4
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
-    std::uint32_t thread;  // 0x00cc CFTPThread*
+    s3re::game::menus::CFTPThread* thread;  // 0x00cc
     s3re::game::ui::CStaticText* text;  // 0x00d0
     s3re::game::ui::CTextButton* button;  // 0x00d4
     ui::CFunctor poll_functor;  // 0x00d8
     ui::CFunctor cancel_functor;  // 0x00f0
-    std::uint8_t unk0108[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Cancel(std::uint32_t arg2);
@@ -127,27 +120,22 @@ struct CDownloadDialog : ui::CDialog {
     std::uint32_t OnPoll(std::uint32_t arg2);
     // </generated methods>
 };
-static_assert(sizeof(CDownloadDialog) == 0x10c);
+static_assert(sizeof(CDownloadDialog) == 0x108);
 
 // CCreatePlayerDialog: a new lobby player.
 struct CCreatePlayerDialog : ui::CDialog {
     std::uint32_t owner;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    ui::CEditControl name_edit;  // 0x00c8
-    std::uint8_t unk0134[0x24];
-    ui::CEditControl password_edit;  // 0x0158
-    std::uint8_t unk01c4[0x24];
-    ui::CEditControl repeat_edit;  // 0x01e8
-    std::uint8_t unk0254[0x24];
+    ui::WithElement<ui::CEditControl> name_edit;  // 0x00c8
+    ui::WithElement<ui::CEditControl> password_edit;  // 0x0158
+    ui::WithElement<ui::CEditControl> repeat_edit;  // 0x01e8
     ui::CStaticText name_caption;  // 0x0278
     ui::CStaticText password_caption;  // 0x02bc
     ui::CStaticText repeat_caption;  // 0x0300
-    ui::CTextButton ok_button;  // 0x0344
-    std::uint8_t unk03b4[0x24];
-    ui::CTextButton cancel_button;  // 0x03d8
-    std::uint8_t unk0448[0x28];
+    ui::WithElement<ui::CTextButton> ok_button;  // 0x0344
+    ui::WithElement<ui::CTextButton> cancel_button;  // 0x03d8
+    std::uint8_t unk046c[0x4];
     ui::CFunctor ok_functor;  // 0x0470
-    std::uint8_t unk0488[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t mostDerived);
@@ -161,30 +149,23 @@ static_assert(offsetof(CCreatePlayerDialog, repeat_edit) == 0x1e8);
 static_assert(offsetof(CCreatePlayerDialog, name_caption) == 0x278);
 static_assert(offsetof(CCreatePlayerDialog, cancel_button) == 0x3d8);
 static_assert(offsetof(CCreatePlayerDialog, ok_functor) == 0x470);
-static_assert(sizeof(CCreatePlayerDialog) == 0x48c);
+static_assert(sizeof(CCreatePlayerDialog) == 0x488);
 
 // CCreateGroupDialog: a new room.
 struct CCreateGroupDialog : ui::CDialog {
     std::uint32_t owner;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    ui::CEditControl edit_a;  // 0x00c8
-    std::uint8_t unk0134[0x24];
-    ui::CEditControl edit_b;  // 0x0158
-    std::uint8_t unk01c4[0x24];
-    ui::CEditControl edit_c;  // 0x01e8
-    std::uint8_t unk0254[0x24];
+    ui::WithElement<ui::CEditControl> edit_a;  // 0x00c8
+    ui::WithElement<ui::CEditControl> edit_b;  // 0x0158
+    ui::WithElement<ui::CEditControl> edit_c;  // 0x01e8
     ui::CStaticText caption_a;  // 0x0278
     ui::CStaticText caption_b;  // 0x02bc
     ui::CStaticText caption_c;  // 0x0300
-    ui::CTextButton ok_button;  // 0x0344
-    std::uint8_t unk03b4[0x24];
-    ui::CTextButton cancel_button;  // 0x03d8
-    std::uint8_t unk0448[0x24];
-    ui::CTextButton third_button;  // 0x046c
-    std::uint8_t unk04dc[0x24];
+    ui::WithElement<ui::CTextButton> ok_button;  // 0x0344
+    ui::WithElement<ui::CTextButton> cancel_button;  // 0x03d8
+    ui::WithElement<ui::CTextButton> third_button;  // 0x046c
     ui::CFunctor ok_functor;  // 0x0500
     ui::CFunctor third_functor;  // 0x0518
-    std::uint8_t unk0530[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uintptr_t Construct(std::uintptr_t graphics, std::uint32_t owner, std::uint32_t mostDerived);
@@ -199,7 +180,7 @@ static_assert(offsetof(CCreateGroupDialog, caption_a) == 0x278);
 static_assert(offsetof(CCreateGroupDialog, cancel_button) == 0x3d8);
 static_assert(offsetof(CCreateGroupDialog, third_button) == 0x46c);
 static_assert(offsetof(CCreateGroupDialog, ok_functor) == 0x500);
-static_assert(sizeof(CCreateGroupDialog) == 0x534);
+static_assert(sizeof(CCreateGroupDialog) == 0x530);
 
 #pragma pack(pop)
 

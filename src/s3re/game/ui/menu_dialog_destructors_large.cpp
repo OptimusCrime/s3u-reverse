@@ -78,6 +78,9 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
+#include "game/ui/dialog_destruction.h"
+#include "game/ui/menu_dialogs_layout.h"
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/framework/framework_layout.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
@@ -124,22 +127,19 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 // ui/briefing_audio.cpp
 void __cdecl Menus_StopBriefingAudio();
 // ui/controls.cpp
-std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);
-void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
 // ui/ui_control_destructors.cpp
-std::uint32_t __fastcall CGroupControl_Destroy(std::uintptr_t self, void*);
-std::uint32_t __fastcall CVScrollBar_Destroy(std::uintptr_t self, void*);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
+
+using namespace ui;
 
 namespace {
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using DeleteFn = void(__cdecl*)(std::uint32_t block);
+using DeleteFn = void(__cdecl*)(void* block);
 
 S3RE_CODE_CONSTANT std::uintptr_t kScreenGroupDestroy = S3RE_CODE(0x00416da0, CScreenGroup_Destroy);   // CScreenGroup::~CScreenGroup (ours)
 constexpr std::uintptr_t kControlDestroy = 0x004180a0;       // CControl::~CControl (ours)
@@ -176,14 +176,7 @@ constexpr std::uintptr_t kContainerHook = 0x0059f200;        // the containers' 
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;       // operator delete
 constexpr std::uint32_t kLinePulseEvent = 289;               // Win32\synchronize.ipp, CEvent::Pulse
 
-constexpr std::uintptr_t kGroupControlSize = 0xb8;  // CControl (0x3c) + CScreenGroup (0x80) before the element
-constexpr std::uintptr_t kGroupPartOffset = 0x38;   // the dialog's CScreenGroup part, from its object
-constexpr int kDeletingSlot = 0;
-constexpr std::uintptr_t kSkipListString = 0x7c;    // the dictionary's String member
 
-// CCampaignDialog's fields (this - X).
-constexpr std::uintptr_t kCampaignMission = 0xa24;
-constexpr std::uintptr_t kCampaignAudio = 0xa2c;
 constexpr std::int32_t kFirstCampaignMissions = 24;  // missions 0..23 and 48..71 have briefing audio
 constexpr std::int32_t kSecondCampaignStart = 48;
 
@@ -191,302 +184,224 @@ template <typename F>
 std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-template <typename F>
-std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
-template <typename F>
-std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
-}
-
-std::uint32_t& Dword(std::uintptr_t address) {
-    return *reinterpret_cast<std::uint32_t*>(address);
+void DestroyCampaignMembers(CCampaignDialog* dialog) {
+    EraseTextButton(dialog->back_button);
+    EraseTextButton(dialog->start_button);
+    dialog->frame.CScreenElement::Destroy();
+    EraseTextView(dialog->goals_view);
+    EraseTextView(dialog->briefing_view);
 }
 
-std::int32_t Displacement(std::uintptr_t vbptr) {
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Dword(vbptr)))[1];
+void DestroyMapSelectMembers(CMapSelectDialog* dialog) {
+    DestroyControl(dialog->player_list);
+    DestroyText(dialog->saved_caption3);
+    DestroyText(dialog->saved_text2);
+    DestroyText(dialog->saved_caption2);
+    DestroyText(dialog->saved_text1);
+    DestroyText(dialog->saved_caption1);
+    DestroyControl(dialog->saved_page);
+    DestroyControl(dialog->seed_edit);
+    DestroyText(dialog->seed_caption);
+    DestroyControl(dialog->symmetry_dropdown);
+    DestroyText(dialog->symmetry_caption);
+    DestroyControl(dialog->detail_dropdown);
+    DestroyText(dialog->detail_caption);
+    DestroyControl(dialog->size_dropdown);
+    DestroyText(dialog->size_caption);
+    DestroyControl(dialog->random_page);
+    DestroyControl(dialog->map_list);
+    DestroyControl(dialog->ok_button);
+    DestroyControl(dialog->cancel_button);
+    DestroyControl(dialog->tab_saved);
+    DestroyControl(dialog->tab_user);
+    DestroyControl(dialog->tab_multi);
+    DestroyControl(dialog->tab_single);
+    DestroyComplete(dialog->tab_random);
 }
 
-// The dialog's vtables restored (the object at this - partOffset).
-void RestoreVtables(std::uintptr_t self, std::uintptr_t partOffset, std::uint32_t dialog, std::uint32_t group,
-                    std::uint32_t element) {
-    const std::uintptr_t object = self - partOffset;
-    Dword(object) = dialog;
-    Dword(object + kGroupPartOffset) = group;
-    Dword(object + 4 + Displacement(object + 4)) = element;
-    const std::int32_t displacement = Displacement(object + 4);
-    Dword(object + displacement) = static_cast<std::uint32_t>(displacement + 4 - static_cast<std::int32_t>(partOffset));
+void DestroyGameSetupMembers(CGameSetupDialog* dialog) {
+    DestroyControl(dialog->ok_button);
+    DestroyControl(dialog->cancel_button);
+    DestroyControl(dialog->team_list);
+    DestroyText(dialog->team_list_label);
+    DestroyControl(dialog->computers_updown);
+    DestroyText(dialog->computers_label);
+    DestroyControl(dialog->humans_updown);
+    DestroyText(dialog->per_team_label);
+    DestroyControl(dialog->team_count_updown);
+    DestroyText(dialog->team_count_label);
+    DestroyText(dialog->players_label);
+    DestroyControl(dialog->team_variant_dropdown);
+    DestroyControl(dialog->team_setup_dropdown);
+    DestroyText(dialog->setup_label);
+    DestroyText(dialog->teams_label);
+    DestroyControl(dialog->goods_objective_button);
+    DestroyControl(dialog->amazons_button);
+    DestroyControl(dialog->clan_button);
+    DestroyControl(dialog->duel_button);
+    DestroyControl(dialog->fixed_setup_button);
+    DestroyControl(dialog->timeout_dropdown);
+    DestroyText(dialog->timeout_label);
+    DestroyControl(dialog->goods_dropdown);
+    DestroyText(dialog->goods_label);
+    DestroyText(dialog->map_name_text);
+    DestroyText(dialog->map_name_label);
+    DestroyText(dialog->map_folder_text);
+    DestroyText(dialog->folder_label);
+    DestroyButton(dialog->choose_map_button);
+    dialog->map_label.Destroy();
+    DestroyComplete(dialog->name_edit);
+    dialog->name_label.Destroy();
+    dialog->title.Destroy();
 }
 
-// The inlined CGroupControl part's destructors.
-std::uint32_t DestroyGroupControl(std::uintptr_t part) {
-    Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), part - kGroupControlSize != 0 ? part : 0x80);
-    return Call0(S3RE_CALL(kControlDestroy, CControl_Destroy), part - 0x7c);
+void DestroyMainMenuMembers(CMainMenu* dialog) {
+    EraseText(dialog->version_text);
+    DestroyTextButton(dialog->load_game_button);
+    DestroyTextButton(dialog->quit_button);
+    DestroyControl(dialog->credits_button);
+    DestroyControl(dialog->tips_button);
+    DestroyTextButton(dialog->help_button);
+    DestroyControl(dialog->internet_button);
+    DestroyControl(dialog->lan_button);
+    DestroyControl(dialog->single_player_button);
+    DestroyTextButton(dialog->option_button);
+    DestroyControl(dialog->amazon_campaign_button);
+    DestroyControl(dialog->mission_cd_button);
+    DestroyControl(dialog->campaign_button);
+    DestroyTextButton(dialog->tutorial_button);
 }
 
-// An owned object deleted through its own vtable (slot 0 with 1), when set.
-void DeleteOwned(std::uint32_t object) {
-    if (object != 0) {
-        const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(Dword(object)));
-        reinterpret_cast<Member1>(vtable[kDeletingSlot])(object, nullptr, 1);
-    }
+void DestroyNationSelectMembers(CNationSelectDialog* dialog) {
+    DestroyButton(dialog->close_button);
+    DestroyText(dialog->caption2);
+    DestroyText(dialog->caption1);
+    DestroyText(dialog->caption0);
+    DestroyButton(dialog->amazon_picture1);
+    DestroyButton(dialog->amazon_picture0);
+    DestroyText(dialog->amazon_text1);
+    DestroyText(dialog->amazon_text0);
+    DestroyButton(dialog->mission_cd_picture2);
+    DestroyButton(dialog->mission_cd_picture1);
+    DestroyButton(dialog->mission_cd_picture0);
+    DestroyText(dialog->mission_cd_text2);
+    DestroyText(dialog->mission_cd_text1);
+    DestroyText(dialog->mission_cd_text0);
+    DestroyText(dialog->race_label2);
+    DestroyText(dialog->race_label1);
+    DestroyText(dialog->race_label0);
+    DestroyButton(dialog->campaign_button4);
+    DestroyButton(dialog->campaign_button3);
+    DestroyButton(dialog->campaign_button2);
+    DestroyButton(dialog->campaign_button1);
+    DestroyButton(dialog->campaign_button0);
+    DestroyComplete(dialog->race_button2);
+    DestroyComplete(dialog->race_button1);
+    DestroyComplete(dialog->race_button0);
+    DestroyComplete(dialog->race_picture2);
+    DestroyComplete(dialog->race_picture1);
+    DestroyComplete(dialog->race_picture0);
 }
 
-// Deletes a dialog through its element (vbptr at +4), when set.
-void DeleteThroughElement(std::uint32_t dialog) {
-    if (dialog != 0) {
-        const std::uintptr_t element = dialog + 4 + Displacement(dialog + 4);
-        const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(Dword(element)));
-        reinterpret_cast<Member1>(vtable[kDeletingSlot])(element, nullptr, 1);
-    }
+void DestroyGameLaunchMembers(CGameLaunchDialog* dialog) {
+    EraseText(dialog->objective_text);
+    EraseText(dialog->goods_text);
+    EraseText(dialog->map_text);
+    EraseText(dialog->status_text);
+    DestroyControl(dialog->start_button);
+    DestroyControl(dialog->warp_button);
+    DestroyTextButton(dialog->cancel_button);
+    DestroyButton(dialog->race_button4);
+    DestroyButton(dialog->race_button3);
+    DestroyButton(dialog->race_button2);
+    DestroyButton(dialog->race_button1);
+    DestroyButton(dialog->race_button0);
+    DestroyControl(dialog->player_list);
 }
-
-// A string's erase(0, npos) and _Tidy(1), both called.
-void EraseString(std::uintptr_t address) {
-    reinterpret_cast<msvc6::String*>(address)->Erase(0, msvc6::detail::Npos());
-    reinterpret_cast<msvc6::String*>(address)->Tidy(1);
-}
-
-// The member kinds of the header comment, as a table per dialog.
-enum class Kind : std::uint8_t {
-    StaticText,        // ~string on +0x28, the element
-    ErasedStaticText,  // the string at +0x28 erased, the element
-    TextButton,        // ~string on -0x18, ~CButton on -0x24, the element
-    ErasedTextButton,  // the string at -0x18 erased, ~CButton on -0x24, the element
-    ButtonBelow,       // ~CButton on -0x10, the element
-    ButtonAt,          // ~CButton and ~CScreenElement on the element
-    Control,           // the given destructor and ~CScreenElement on the element
-    TextView,          // erased string -0x24, scroll bar -0x80, ~CGroupControl -0x37c, the element
-    Only,              // the given destructor only
-};
-
-struct Member {
-    Kind kind;
-    std::uintptr_t offset;  // the element at this - offset
-    std::uintptr_t destructor;
-};
-
-void DestroyMember(std::uintptr_t self, const Member& m) {
-    const std::uintptr_t element = self - m.offset;
-    switch (m.kind) {
-        case Kind::StaticText:
-            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), element + 0x28);
-            break;
-        case Kind::ErasedStaticText:
-            EraseString(element + 0x28);
-            break;
-        case Kind::TextButton:
-            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), element - 0x18);
-            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x24);
-            break;
-        case Kind::ErasedTextButton:
-            EraseString(element - 0x18);
-            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x24);
-            break;
-        case Kind::ButtonBelow:
-            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x10);
-            break;
-        case Kind::ButtonAt:
-            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element);
-            break;
-        case Kind::Control:
-            Call0(m.destructor, element);
-            break;
-        case Kind::TextView:
-            EraseString(element - 0x24);
-            Call0(S3RE_CALL(kScrollBarDestroy, CVScrollBar_Destroy), element - 0x80);
-            reinterpret_cast<ui::CScreenElement*>(element - 0x80)->Destroy();
-            Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), element - 0x37c);
-            break;
-        case Kind::Only:
-            Call0(m.destructor, element);
-            return;
-    }
-    reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
-}
-
-template <std::size_t N>
-void DestroyMembers(std::uintptr_t self, const Member (&members)[N]) {
-    for (const Member& m : members) {
-        DestroyMember(self, m);
-    }
-}
-
-constexpr Member Static(std::uintptr_t offset) { return {Kind::StaticText, offset, 0}; }
-constexpr Member ErasedStatic(std::uintptr_t offset) { return {Kind::ErasedStaticText, offset, 0}; }
-constexpr Member TextButton(std::uintptr_t offset) { return {Kind::TextButton, offset, 0}; }
-constexpr Member ErasedTextButton(std::uintptr_t offset) { return {Kind::ErasedTextButton, offset, 0}; }
-constexpr Member ButtonBelow(std::uintptr_t offset) { return {Kind::ButtonBelow, offset, 0}; }
-constexpr Member ButtonAt(std::uintptr_t offset) { return {Kind::ButtonAt, offset, 0}; }
-constexpr Member Control(std::uintptr_t offset, std::uintptr_t destructor) { return {Kind::Control, offset, destructor}; }
-constexpr Member TextView(std::uintptr_t offset) { return {Kind::TextView, offset, 0}; }
-constexpr Member Only(std::uintptr_t offset, std::uintptr_t destructor) { return {Kind::Only, offset, destructor}; }
-
-// ~CMapSelectDialog 0x48180a..0x481ab3, after the vectors.
-S3RE_CODE_CONSTANT Member kMapSelectMembers[] = {
-    Control(0x140, kListBoxDestroy),
-    Static(0x5cc), Static(0x610), Static(0x654), Static(0x698), Static(0x6dc),
-    Control(0x6fc, kScreenGroupDestroy),
-    Control(0x79c, kEditControlDestroy),
-    Static(0x850), Control(0x870, kDropdownDestroy),
-    Static(0xf20), Control(0xf40, kDropdownDestroy),
-    Static(0x15f0), Control(0x1610, kDropdownDestroy),
-    Static(0x1cc0), Control(0x1ce0, kScreenGroupDestroy),
-    Control(0x1d80, kListBoxDestroy),
-    Control(0x21e8, kTextButtonDestroy), Control(0x227c, kTextButtonDestroy), Control(0x2310, kTextButtonDestroy),
-    Control(0x23a4, kTextButtonDestroy), Control(0x2438, kTextButtonDestroy), Control(0x24cc, kTextButtonDestroy),
-    Only(0x25d4, kTextButtonVbase),
-};
-
-// ~CGameSetupDialog 0x486a5c..0x486e7c, after the containers.
-S3RE_CODE_CONSTANT Member kGameSetupMembers[] = {
-    Control(0x218, kTextButtonDestroy), Control(0x2ac, kTextButtonDestroy),
-    Control(0x340, kListViewDestroy),
-    Static(0x920), Control(0x940, kUpDownDestroy),
-    Static(0xba8), Control(0xbc8, kUpDownDestroy),
-    Static(0xe30), Control(0xe50, kUpDownDestroy),
-    Static(0x10bc), Static(0x1100),
-    Control(0x1120, kDropdownDestroy), Control(0x17b0, kDropdownDestroy),
-    Static(0x1e60), Static(0x1ea4),
-    Control(0x1ec4, kTextButtonDestroy), Control(0x1f58, kTextButtonDestroy), Control(0x1fec, kTextButtonDestroy),
-    Control(0x2080, kTextButtonDestroy), Control(0x2114, kTextButtonDestroy),
-    Control(0x21a8, kDropdownDestroy),
-    Static(0x2858), Control(0x2878, kDropdownDestroy),
-    Static(0x2f2c), Static(0x2f70), Static(0x2fb4), Static(0x2ff8), Static(0x303c),
-    ButtonBelow(0x305c),
-    Only(0x3100, kStaticTextDestroy), Only(0x3190, kEditControlVbase),
-    Only(0x31d4, kStaticTextDestroy), Only(0x3218, kStaticTextDestroy),
-};
-
-// ~CMainMenu 0x49a7f0..0x49a9ea.
-S3RE_CODE_CONSTANT Member kMainMenuMembers[] = {
-    ErasedStatic(0x120),
-    TextButton(0x140), TextButton(0x1d4),
-    Control(0x268, kTextButtonDestroy), Control(0x2fc, kTextButtonDestroy),
-    TextButton(0x390),
-    Control(0x424, kTextButtonDestroy), Control(0x4b8, kTextButtonDestroy), Control(0x54c, kTextButtonDestroy),
-    TextButton(0x5e0),
-    Control(0x674, kTextButtonDestroy), Control(0x708, kTextButtonDestroy), Control(0x79c, kTextButtonDestroy),
-    TextButton(0x830),
-};
-
-// ~CNationSelectDialog 0x49ad2a..0x49af1b.
-S3RE_CODE_CONSTANT Member kNationSelectMembers[] = {
-    ButtonAt(0x24),
-    Static(0xb8), Static(0xfc), Static(0x140),
-    ButtonAt(0x160), ButtonAt(0x1d0),
-    Static(0x264), Static(0x2a8),
-    ButtonAt(0x2c8), ButtonAt(0x338), ButtonAt(0x3a8),
-    Static(0x43c), Static(0x480), Static(0x4c4), Static(0x508), Static(0x54c), Static(0x590),
-    ButtonBelow(0x5b0), ButtonBelow(0x630), ButtonBelow(0x6b0), ButtonBelow(0x730), ButtonBelow(0x7b0),
-    Only(0x8a4, kTextButtonVbase), Only(0x938, kTextButtonVbase), Only(0x9cc, kTextButtonVbase),
-    Only(0xa3c, kButtonVbase), Only(0xaac, kButtonVbase), Only(0xb1c, kButtonVbase),
-};
-
-// ~CGameLaunchDialog 0x49bd00..0x49bf00.
-S3RE_CODE_CONSTANT Member kGameLaunchMembers[] = {
-    ErasedStatic(0x168), ErasedStatic(0x1ac), ErasedStatic(0x1f0), ErasedStatic(0x234),
-    Control(0x254, kTextButtonDestroy), Control(0x2e8, kTextButtonDestroy),
-    TextButton(0x37c),
-    ButtonBelow(0x410), ButtonBelow(0x490), ButtonBelow(0x510), ButtonBelow(0x590), ButtonBelow(0x610),
-    Control(0x690, kListViewDestroy),
-};
 
 }  // namespace
 
 // Purpose: Destroys the campaign selection dialog: stops the briefing's
 // audio, then its buttons and text views.
 std::uint32_t __fastcall CCampaignDialog_Destroy(std::uintptr_t self, void*) {
-    RestoreVtables(self, 0xaec, vtables::kCCampaignDialog, vtables::kCCampaignDialog_group,
-                   vtables::kCCampaignDialog_element);
-    const auto mission = [&] { return static_cast<std::int32_t>(Dword(self - kCampaignMission)); };
-    if (mission() >= 0 && mission() < kFirstCampaignMissions) {
-        Call0(S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio), Dword(self - kCampaignAudio));
+    auto* const dialog = ui::ObjectOfDestructor<CCampaignDialog>(self);
+    StoreOwnVtables(dialog, vtables::kCCampaignDialog, vtables::kCCampaignDialog_group, vtables::kCCampaignDialog_element);
+    if (dialog->mission >= 0 && dialog->mission < kFirstCampaignMissions) {
+        Call0(S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio),
+              reinterpret_cast<std::uintptr_t>(dialog->draw_thread));
     }
-    if (mission() >= kSecondCampaignStart && mission() < kSecondCampaignStart + kFirstCampaignMissions) {
-        Call0(S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio), Dword(self - kCampaignAudio));
+    if (dialog->mission >= kSecondCampaignStart && dialog->mission < kSecondCampaignStart + kFirstCampaignMissions) {
+        Call0(S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio),
+              reinterpret_cast<std::uintptr_t>(dialog->draw_thread));
     }
-    S3RE_CODE_CONSTANT Member members[] = {
-        ErasedTextButton(0x40), ErasedTextButton(0xd4), Only(0x170, kElementDestroy), TextView(0x190), TextView(0x5e8),
-    };
-    DestroyMembers(self, members);
-    return DestroyGroupControl(self - 0xa34);
+    DestroyCampaignMembers(dialog);
+    return DestroyGroupAndControl(dialog);
 }
 
 // Purpose: Destroys the map selection dialog: its owned objects, texts,
 // name lists and controls.
 std::uint32_t __fastcall CMapSelectDialog_Destroy(std::uintptr_t self, void*) {
-    RestoreVtables(self, 0x269c, vtables::kCMapSelectDialog, vtables::kCMapSelectDialog_group,
-                   vtables::kCMapSelectDialog_element);
-    DeleteOwned(Dword(self - 0x4c));
-    DeleteOwned(Dword(self - 0x48));
-    EraseString(self - 0x5c);
-    EraseString(self - 0x70);
-    EraseString(self - 0x80);
-    Dword(self - 0x104) = vtables::kWCOrderedVectorBase_String;
-    Call0(S3RE_CALL(kStringVectorDestroyA, watcom::StringVectorDestructor_44cf50), self - 0x104);
-    Dword(self - 0x120) = vtables::kWCValOrderedVector_String;
-    Call0(S3RE_CALL(kStringVectorDestroyB, watcom::StringVectorDestructor_40a280), self - 0x120);
-    DestroyMembers(self, kMapSelectMembers);
-    return Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), self - 0x25e4);
+    auto* const dialog = ui::ObjectOfDestructor<CMapSelectDialog>(self);
+    StoreOwnVtables(dialog, vtables::kCMapSelectDialog, vtables::kCMapSelectDialog_group, vtables::kCMapSelectDialog_element);
+    DeleteOwned(dialog->map_file);
+    DeleteOwned(dialog->map2654);
+    EraseString(dialog->unk2640);
+    EraseString(dialog->map_name);
+    EraseString(dialog->directory);
+    dialog->shown_names.vtable = vtables::kWCOrderedVectorBase_String;
+    S3RE_CALL(kStringVectorDestroyA, watcom::StringVectorDestructor_44cf50)(&dialog->shown_names, nullptr);
+    dialog->file_names.vtable = vtables::kWCValOrderedVector_String;
+    S3RE_CALL(kStringVectorDestroyB, watcom::StringVectorDestructor_40a280)(&dialog->file_names, nullptr);
+    DestroyMapSelectMembers(dialog);
+    return DestroyGroupControl(dialog);
 }
 
 // Purpose: Destroys the game setup dialog: its owned object, the team
 // dictionary, texts and lists, then its controls.
 std::uint32_t __fastcall CGameSetupDialog_Destroy(std::uintptr_t self, void*) {
-    RestoreVtables(self, 0x32e4, vtables::kCGameSetupDialog, vtables::kCGameSetupDialog_group,
-                   vtables::kCGameSetupDialog_element);
-    DeleteOwned(Dword(self - 0x134));
-    Dword(self - 0x134) = 0;
-    const std::uintptr_t dictionary = self - 0x90;
-    Dword(dictionary) = vtables::kWCValSkipListDict_IntString;
-    reinterpret_cast<msvc6::String*>(dictionary + kSkipListString)->Destroy();
+    auto* const dialog = ui::ObjectOfDestructor<CGameSetupDialog>(self);
+    StoreOwnVtables(dialog, vtables::kCGameSetupDialog, vtables::kCGameSetupDialog_group, vtables::kCGameSetupDialog_element);
+    DeleteOwned(dialog->map_file);
+    dialog->map_file = nullptr;
+    // The dictionary of the map's own team setups and its value member.
+    const auto dictionary = reinterpret_cast<std::uintptr_t>(&dialog->team_setups);
+    *reinterpret_cast<std::uint32_t*>(&dialog->team_setups) = vtables::kWCValSkipListDict_IntString;
+    dialog->team_setups_value.Destroy();
     Call0(S3RE_CALL(kSkipListDestroy, watcom::SkipListDestructor_499290), dictionary);
-    EraseString(self - 0xa4);
-    EraseString(self - 0xb4);
-    EraseString(self - 0xc4);
-    for (const std::uintptr_t vector : {self - 0xe0, self - 0xfc}) {
-        Dword(vector) = vtables::kWCValOrderedVector_int;
-        Call0(S3RE_CALL(kIntVectorDestroy, watcom::VectorDestructor_499630), vector);
+    EraseString(dialog->game_name);
+    EraseString(dialog->map_name);
+    EraseString(dialog->map_folder);
+    for (watcom::PtrVector* const vector : {&dialog->computers_per_team, &dialog->humans_per_team}) {
+        vector->vtable = vtables::kWCValOrderedVector_int;
+        Call0(S3RE_CALL(kIntVectorDestroy, watcom::VectorDestructor_499630), reinterpret_cast<std::uintptr_t>(vector));
     }
-    DestroyMembers(self, kGameSetupMembers);
-    return Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), self - 0x322c);
+    DestroyGameSetupMembers(dialog);
+    return DestroyGroupControl(dialog);
 }
 
 // Purpose: Destroys the main menu's buttons and texts.
 std::uint32_t __fastcall CMainMenu_Destroy(std::uintptr_t self, void*) {
-    DestroyMembers(self, kMainMenuMembers);
-    return DestroyGroupControl(self - 0x8b4);
+    auto* const dialog = ui::ObjectOfDestructor<CMainMenu>(self);
+    DestroyMainMenuMembers(dialog);
+    return DestroyGroupAndControl(dialog);
 }
 
 // Purpose: Destroys the nation (race) selection dialog's buttons and texts.
 std::uint32_t __fastcall CNationSelectDialog_Destroy(std::uintptr_t self, void*) {
-    DestroyMembers(self, kNationSelectMembers);
-    return Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), self - 0xb28);
+    auto* const dialog = ui::ObjectOfDestructor<CNationSelectDialog>(self);
+    DestroyNationSelectMembers(dialog);
+    return DestroyGroupControl(dialog);
 }
 
 // Purpose: Destroys the multiplayer game launch dialog's texts, buttons and
 // player list.
 std::uint32_t __fastcall CGameLaunchDialog_Destroy(std::uintptr_t self, void*) {
-    DestroyMembers(self, kGameLaunchMembers);
-    return DestroyGroupControl(self - 0xc44);
+    auto* const dialog = ui::ObjectOfDestructor<CGameLaunchDialog>(self);
+    DestroyGameLaunchMembers(dialog);
+    return DestroyGroupAndControl(dialog);
 }
 
 namespace {
-
-// CConnectionDialog's owned dialogs (deleted through their elements) and
-// objects, in the original's order (this - X).
-constexpr std::uintptr_t kConnectionDialogs[] = {0xd0, 0xd4, 0xe0, 0xf0, 0xdc, 0xd8, 0xec, 0xe8, 0xe4};
-constexpr std::uintptr_t kConnectionObjects[] = {0xc0, 0xc4, 0xc8, 0xcc, 0xbc, 0xb8};
-constexpr std::uintptr_t kConnectionShared = 0x164;  // CMenuSharedData*
-constexpr std::uintptr_t kConnectionSessions = 0x24;  // WCBareVectorBase<CRunningSession>
-constexpr std::uint32_t kSessionSize = 0x60;
-constexpr std::uint32_t kSessionName = 0x50;  // the session's string
-
-MenuSharedData& SharedOf(std::uintptr_t self) {
-    return *reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Dword(self - kConnectionShared)));
-}
 
 // The VERIFY of the inlined CEvent::Pulse failed (see the header).
 void ThrowPulseEventError() {
@@ -513,24 +428,22 @@ void ThrowPulseEventError() {
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
                                                        kLinePulseEvent, error,
                                                        reinterpret_cast<const msvc6::String*>(&message));
-    EraseString(self(&message));  // not reached: ThrowWin32Error throws
+    EraseString(message);  // not reached: ThrowWin32Error throws
 }
 
 // Under the shared data's lock: a dialog closed before joining or hosting
 // sends the net thread back to idle, then wakes it.
-void ReleaseNetThread(std::uintptr_t self) {
+void ReleaseNetThread(CConnectionDialog* dialog) {
     framework::CLock lock{};  // Win32::CLock
-    const std::uint32_t mutex = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<MenuSharedData*>(Dword(self - kConnectionShared))->GetLock()));
-    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(mutex)));
+    lock.Lock(dialog->shared->GetLock());
     __try {
-        MenuSharedData& shared = SharedOf(self);
+        MenuSharedData& shared = *dialog->shared;
         if (shared.net_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected) &&
             shared.requested_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
             shared.requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         }
-        const std::uint32_t event = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(SharedOf(self).net_to_event));
-        void* const handle = reinterpret_cast<void*>(static_cast<std::uintptr_t>(Dword(event + 8)));
-        if (g_importPulseEvent.get()(handle) == 0) {
+        const std::uint32_t handle = dialog->shared->net_to_event->waitable.handle.handle;
+        if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(handle))) == 0) {
             ThrowPulseEventError();
         }
     } __finally {
@@ -544,18 +457,18 @@ void ReleaseNetThread(std::uintptr_t self) {
 }
 
 // The session list's destructor, inlined.
-void DestroySessionList(std::uintptr_t list) {
-    Dword(list) = vtables::kWCBareVectorBase_CRunningSession;
-    if (Dword(list + 8) != 0) {
-        Call0(S3RE_CALL(kContainerHook, NoOp), list);
-        for (std::int32_t i = 0; i < static_cast<std::int32_t>(Dword(list + 0x10)); ++i) {
-            reinterpret_cast<msvc6::String*>(Dword(list + 8) + static_cast<std::uint32_t>(i) * kSessionSize +
-                                             kSessionName)
-                ->Destroy();
+void DestroySessionList(watcom::VectorBase* list) {
+    list->vtable = vtables::kWCBareVectorBase_CRunningSession;
+    if (list->data != 0) {
+        Call0(S3RE_CALL(kContainerHook, NoOp), reinterpret_cast<std::uintptr_t>(list));
+        auto* const sessions = reinterpret_cast<RunningSessionArg*>(list->data);
+        for (std::int32_t i = 0; i < static_cast<std::int32_t>(list->filled); ++i) {
+            sessions[i].name.Destroy();
         }
-        S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(Dword(list + 8));
+        S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(list->data)));
     }
-    Dword(list) = vtables::kWCExcept;
+    list->vtable = vtables::kWCExcept;
 }
 
 }  // namespace
@@ -564,19 +477,27 @@ void DestroySessionList(std::uintptr_t list) {
 // owned objects, sends the net thread back to idle unless a game is being
 // joined or hosted, then frees the session list and its controls.
 std::uint32_t __fastcall CConnectionDialog_Destroy(std::uintptr_t self, void*) {
-    RestoreVtables(self, 0x224, vtables::kCConnectionDialog, vtables::kCConnectionDialog_group,
-                   vtables::kCConnectionDialog_element);
-    for (const std::uintptr_t offset : kConnectionDialogs) {
-        DeleteThroughElement(Dword(self - offset));
+    auto* const dialog = ui::ObjectOfDestructor<CConnectionDialog>(self);
+    StoreOwnVtables(dialog, vtables::kCConnectionDialog, vtables::kCConnectionDialog_group, vtables::kCConnectionDialog_element);
+    DeleteControl(dialog->address_edit);
+    DeleteControl(dialog->name_edit);
+    DeleteControl(dialog->provider_list);
+    DeleteControl(dialog->search_button);
+    DeleteControl(dialog->game_list);
+    DeleteControl(dialog->player_list);
+    DeleteControl(dialog->new_game_button);
+    DeleteControl(dialog->join_button);
+    DeleteControl(dialog->cancel_button);
+    for (int k = 3; k >= 0; --k) {
+        DeleteOwned(dialog->captions[k]);
     }
-    for (const std::uintptr_t offset : kConnectionObjects) {
-        DeleteOwned(Dword(self - offset));
-    }
-    ReleaseNetThread(self);
-    DestroySessionList(self - kConnectionSessions);
-    S3RE_CODE_CONSTANT Member members[] = {ErasedStatic(0x134), Only(0x158, kElementDestroy)};
-    DestroyMembers(self, members);
-    return DestroyGroupControl(self - 0x16c);
+    DeleteOwned(dialog->address_label);
+    DeleteOwned(dialog->status_text);
+    ReleaseNetThread(dialog);
+    DestroySessionList(&dialog->sessions);
+    EraseText(dialog->title);
+    dialog->background.CScreenElement::Destroy();
+    return DestroyGroupAndControl(dialog);
 }
 
 S3RE_HOOK(0x0047d7a0, CConnectionDialog_Destroy, Member0, Original_CConnectionDialog_Destroy, CConnectionDialog_Destroy);
@@ -607,9 +528,19 @@ constexpr std::size_t kOwnedA = 0x3a00;  // owned objects (fake vtable)
 constexpr std::size_t kOwnedB = 0x3a40;
 constexpr std::size_t kOwnedC = 0x3a80;
 
+// Where a member of a dialog lies in the buffer when the dialog's
+// destructor gets kBigThis.
+template <typename Dialog, typename T>
+std::size_t Member(T Dialog::*member) {
+    Dialog* const dialog = ObjectOfDestructor<Dialog>(kBigThis);
+    return reinterpret_cast<std::size_t>(&(dialog->*member));
+}
+
 void Setup(test::Rng& r, std::uint8_t* b) {
     std::size_t slot = 0;
-    for (const std::size_t part : {std::size_t{0xaec}, std::size_t{0x269c}, std::size_t{0x32e4}}) {
+    for (const std::size_t part : {DestructorThis(static_cast<CCampaignDialog*>(nullptr)),
+                                   DestructorThis(static_cast<CMapSelectDialog*>(nullptr)),
+                                   DestructorThis(static_cast<CGameSetupDialog*>(nullptr))}) {
         kit::VbPtr(b, kBigThis - part + 4, static_cast<std::int32_t>(part) + 0x40, slot++);
     }
     for (const std::size_t object : {kOwnedA, kOwnedB, kOwnedC}) {
@@ -622,12 +553,12 @@ void Setup(test::Rng& r, std::uint8_t* b) {
             kit::Link(b, at, target);
         }
     };
-    maybe(kBigThis - 0x4c, kOwnedA);
-    maybe(kBigThis - 0x48, kOwnedB);
-    maybe(kBigThis - 0x134, kOwnedC);
+    maybe(Member(&CMapSelectDialog::map_file), kOwnedA);
+    maybe(Member(&CMapSelectDialog::map2654), kOwnedB);
+    maybe(Member(&CGameSetupDialog::map_file), kOwnedC);
     // The campaign's mission: around both audio ranges' edges.
     static constexpr std::int32_t kMissions[] = {-1, 0, 5, 23, 24, 30, 47, 48, 60, 71, 72, 100};
-    kit::Put(b, kBigThis - kCampaignMission, static_cast<std::uint32_t>(kMissions[r.Below(12)]));
+    kit::Put(b, Member(&CCampaignDialog::mission), static_cast<std::uint32_t>(kMissions[r.Below(12)]));
 }
 
 // ~CConnectionDialog: the element part at kBigThis, the object at - 0x224;
@@ -653,7 +584,7 @@ std::uint32_t __stdcall FakeGetLastError() {
 }
 
 void SetupConnection(test::Rng& r, std::uint8_t* b) {
-    kit::VbPtr(b, kBigThis - 0x224 + 4, 0x224 + 0x40, 0);
+    kit::VbPtr(b, reinterpret_cast<std::size_t>(ObjectOfDestructor<CConnectionDialog>(kBigThis)) + 4, 0x224 + 0x40, 0);
     const auto maybe = [&](std::size_t at, std::size_t target) {
         if (r.Chance(1, 4)) {
             kit::Put(b, at, 0);
@@ -662,23 +593,35 @@ void SetupConnection(test::Rng& r, std::uint8_t* b) {
         }
     };
     std::size_t k = 0;
-    for (const std::uintptr_t offset : kConnectionDialogs) {
-        const std::size_t dialog = 0x3600 + 0x40 * k;
-        kit::VbPtr(b, dialog + 4, 0x20, 1 + k);
-        maybe(kBigThis - offset, dialog);
+    const auto control = [&](std::size_t member) {
+        const std::size_t at = 0x3600 + 0x40 * k;
+        kit::VbPtr(b, at + 4, 0x20, 1 + k);
+        maybe(member, at);
         ++k;
-    }
+    };
+    using D = CConnectionDialog;
+    control(Member(&D::address_edit));
+    control(Member(&D::name_edit));
+    control(Member(&D::provider_list));
+    control(Member(&D::search_button));
+    control(Member(&D::game_list));
+    control(Member(&D::player_list));
+    control(Member(&D::new_game_button));
+    control(Member(&D::join_button));
+    control(Member(&D::cancel_button));
     k = 0;
-    for (const std::uintptr_t offset : kConnectionObjects) {
+    const std::size_t captions = Member(&D::captions);
+    for (const std::size_t member : {captions + 12, captions + 8, captions + 4, captions, Member(&D::address_label),
+                                     Member(&D::status_text)}) {
         const std::size_t object = 0x3880 + 0x10 * k++;
         kit::FakeObject(b, object);
-        maybe(kBigThis - offset, object);
+        maybe(member, object);
     }
-    kit::Link(b, kBigThis - kConnectionShared, kShared);
+    kit::Link(b, Member(&D::shared), kShared);
     kit::Link(b, kShared, kEvent);
     kit::Put(b, kShared + 8, r.Below(7));
     kit::Put(b, kShared + 0xc, r.Below(7));
-    const std::size_t list = kBigThis - kConnectionSessions;
+    const std::size_t list = Member(&D::sessions);
     maybe(list + 8, kSessions);
     kit::Put(b, list + 0x10, static_cast<std::uint32_t>(r.Range(-1, 4)));
     g_pulseResult = r.Chance(1, 3) ? 0 : 1;
@@ -758,43 +701,45 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 
 // Deliberately wrong versions for the self-check.
 std::uint32_t __fastcall WrongConnection(std::uintptr_t self, void* edx) {
-    SharedOf(self).requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);  // always back to idle
+    // Always back to idle.
+    ObjectOfDestructor<CConnectionDialog>(self)->shared->requested_state =
+        static_cast<std::int32_t>(MenuNetState::kIdle);
     return CConnectionDialog_Destroy(self, edx);
 }
-std::uint32_t __fastcall WrongCampaign(std::uintptr_t self, void*) {
-    RestoreVtables(self, 0xaec, vtables::kCCampaignDialog, vtables::kCCampaignDialog_group,
-                   vtables::kCCampaignDialog_element);
-    const auto mission = static_cast<std::int32_t>(Dword(self - kCampaignMission));
-    if (mission >= 0 && mission < kFirstCampaignMissions) {  // the second campaign's audio not stopped
-        Call0(kStopBriefingAudio, Dword(self - kCampaignAudio));
+std::uint32_t __fastcall WrongCampaign(std::uintptr_t self, void* edx) {
+    auto* const dialog = ObjectOfDestructor<CCampaignDialog>(self);
+    if (dialog->mission >= kSecondCampaignStart) {  // the second campaign's audio not stopped
+        const std::int32_t mission = dialog->mission;
+        dialog->mission = kFirstCampaignMissions;
+        const std::uint32_t result = CCampaignDialog_Destroy(self, edx);
+        dialog->mission = mission;
+        return result;
     }
-    constexpr Member members[] = {
-        ErasedTextButton(0x40), ErasedTextButton(0xd4), Only(0x170, kElementDestroy), TextView(0x190), TextView(0x5e8),
-    };
-    DestroyMembers(self, members);
-    return DestroyGroupControl(self - 0xa34);
+    return CCampaignDialog_Destroy(self, edx);
 }
 std::uint32_t __fastcall WrongMapSelect(std::uintptr_t self, void* edx) {
-    Dword(self - 0x48) = 0;  // the second object leaked
+    ObjectOfDestructor<CMapSelectDialog>(self)->map2654 = 0;  // the second object leaked
     return CMapSelectDialog_Destroy(self, edx);
 }
 std::uint32_t __fastcall WrongGameSetup(std::uintptr_t self, void* edx) {
     const std::uint32_t result = CGameSetupDialog_Destroy(self, edx);
-    Dword(self - 0xe0) = vtables::kWCValSkipListDict_IntString;  // a wrong vtable left behind
+    // A wrong vtable left behind.
+    ObjectOfDestructor<CGameSetupDialog>(self)->computers_per_team.vtable = vtables::kWCValSkipListDict_IntString;
     return result;
 }
 std::uint32_t __fastcall WrongMainMenu(std::uintptr_t self, void*) {
-    DestroyMembers(self, kMainMenuMembers);
-    return Call0(kGroupControlDestroy, self - 0x8b4);  // the called group destructor
+    auto* const dialog = ObjectOfDestructor<CMainMenu>(self);
+    DestroyMainMenuMembers(dialog);
+    return DestroyGroupControl(dialog);  // the called group destructor
 }
 std::uint32_t __fastcall WrongNationSelect(std::uintptr_t self, void*) {
-    DestroyMembers(self, kNationSelectMembers);
-    return Call0(kGroupControlDestroy, self - 0xb24);  // off by 4
+    auto* const dialog = ObjectOfDestructor<CNationSelectDialog>(self);
+    DestroyNationSelectMembers(dialog);
+    return DestroyGroupAndControl(dialog);  // the inlined group destructor
 }
-std::uint32_t __fastcall WrongGameLaunch(std::uintptr_t self, void*) {
-    constexpr Member members[] = {Static(0x168)};  // not erased
-    DestroyMembers(self, members);
-    return CGameLaunchDialog_Destroy(self, nullptr);
+std::uint32_t __fastcall WrongGameLaunch(std::uintptr_t self, void* edx) {
+    DestroyText(ObjectOfDestructor<CGameLaunchDialog>(self)->objective_text);  // destroyed twice
+    return CGameLaunchDialog_Destroy(self, edx);
 }
 
 }  // namespace

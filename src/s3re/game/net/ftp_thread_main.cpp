@@ -65,6 +65,7 @@
 // over stack garbage); all are destroyed without being read.
 
 #include "game/call.h"
+#include "game/net/ftp_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
@@ -192,36 +193,9 @@ static_assert(sizeof(RegistryKey) == 8);
 
 // Win32::CInternetHandle (CFTPSession by value): 0x14 bytes, +0x10 copied
 // by hand after operator=.
-struct InternetHandle {
-    std::uint32_t words[4];
-    std::uint32_t unk10;
-};
-static_assert(sizeof(InternetHandle) == 0x14);
+using menus::InternetHandle;
 
-#pragma pack(push, 1)
-struct FtpThreadView {
-    std::uint32_t vbptr;              // +0x00
-    std::uint8_t unk004[4];
-    std::uint8_t connection[0x10];    // +0x08 Win32::CInternetConnection
-    InternetHandle session;           // +0x18 Win32::CFTPSession
-    std::uint32_t owner;              // +0x2c (0: patches; otherwise the lobby banner)
-    String host;                      // +0x30
-    String path;                      // +0x40
-    VectorBase files;                 // +0x50 WCValOrderedVector<String>
-    VectorBase versions;              // +0x6c the files' versions (registered with patches)
-    std::uint32_t progress;           // +0x88
-    std::uint8_t done;                // +0x8c
-    std::uint8_t unk08d[3];
-    std::uint32_t error;              // +0x90 the caught error's code
-    String status;                    // +0x94
-};
-#pragma pack(pop)
-static_assert(offsetof(FtpThreadView, session) == 0x18);
-static_assert(offsetof(FtpThreadView, owner) == 0x2c);
-static_assert(offsetof(FtpThreadView, files) == 0x50);
-static_assert(offsetof(FtpThreadView, versions) == 0x6c);
-static_assert(offsetof(FtpThreadView, done) == 0x8c);
-static_assert(offsetof(FtpThreadView, status) == 0x94);
+using menus::CFTPThread;
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
@@ -266,7 +240,7 @@ void Erase(String* s) { msvc6::String_Erase(s, nullptr, 0, Npos()); }
 
 // The locals of the frame (the original's EBP offsets in the comments).
 struct Frame {
-    FtpThreadView* thread;
+    CFTPThread* thread;
     RegistryKey patches;          // -0x48
     RegistryKey patch;            // -0x60
     String folder;                // -0x58
@@ -420,7 +394,7 @@ void BuildFolder(Frame& f, const GameText& name, int built) {
 
 // 0x4659a6..0x465a43: session = FTPConnect(...) through a temporary.
 void Connect(Frame& f, const char* user, const char* password, int assigning) {
-    FtpThreadView* const t = f.thread;
+    CFTPThread* const t = f.thread;
     CallThis(S3RE_CALL(kFtpConnect, Win32_CInternetConnection_FTPConnect), t->connection, Word(&f.connected),
              Word(CStr(&t->host)), kFtpPort, Word(user), Word(password), 0);
     f.state = assigning;
@@ -430,7 +404,7 @@ void Connect(Frame& f, const char* user, const char* password, int assigning) {
     CallThis(S3RE_CALL(kHandleDestroy, Win32_CInternetHandle_Destroy), &f.connected);
 }
 
-const String* FileName(FtpThreadView* t, std::uint32_t index) {
+const String* FileName(CFTPThread* t, std::uint32_t index) {
     const std::uint32_t at =
         CallThis(S3RE_CALL(kStringIndex, WCValOrderedVector_String_IndexCheck), &t->files, index);
     return reinterpret_cast<const String*>(static_cast<std::uintptr_t>(t->files.data)) + at;
@@ -438,7 +412,7 @@ const String* FileName(FtpThreadView* t, std::uint32_t index) {
 
 // 0x465b06..0x465cbf: the log text, built and dropped (states 27..39).
 void BuildLogText(Frame& f, std::uint32_t index) {
-    FtpThreadView* const t = f.thread;
+    CFTPThread* const t = f.thread;
     const String* const name = FileName(t, index);
     CallConcat(S3RE_CALL(kConcatCharsLeft, msvc6::String_ConcatCharsLeft), &f.log1, texts::kFtpFtpingFrom.c_str(),
                &t->path);
@@ -468,7 +442,7 @@ void BuildLogText(Frame& f, std::uint32_t index) {
 
 // 0x465cc4..0x465db1: the download (states 40..45).
 void Download(Frame& f, std::uint32_t index) {
-    FtpThreadView* const t = f.thread;
+    CFTPThread* const t = f.thread;
     CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &f.copy, &f.folder, texts::kBackslash.c_str());
     f.state = 40;
     CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &f.fromText, &f.copy, &f.file);
@@ -545,7 +519,7 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
     S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(reinterpret_cast<framework::CRegistryKey*>(&f.patch), nullptr,
                                                         Word(&g_ftpFileNameValueName.get()), value, 0);
     reinterpret_cast<framework::CRegistryKey*>(&f.patch)->SetDword(Word(&g_ftpInstalledValueName.get()), 0);
-    FtpThreadView* const t = f.thread;
+    CFTPThread* const t = f.thread;
     const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&t->versions)->Index(index);
     const std::uint32_t version = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(t->versions.data))[at];
     reinterpret_cast<framework::CRegistryKey*>(&f.patch)->SetDword(Word(&g_ftpVersionValueName.get()), version);
@@ -555,7 +529,7 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
 
 // 0x4655a2..0x465f2d: the try block's body.
 void Body(Frame& f) {
-    FtpThreadView* const t = f.thread;
+    CFTPThread* const t = f.thread;
     f.state = kTryState;
     GameDebugLog(texts::kFtpRunEntered);
     char saved[kPathBytes];
@@ -613,7 +587,7 @@ void Body(Frame& f) {
 // 0x465fee..0x46610c: the catch block (states 48..54); the message
 // temporary is `copy`.
 void OnError(Frame& f, void* caught) {
-    FtpThreadView* const t = f.thread;
+    CFTPThread* const t = f.thread;
     const auto error = reinterpret_cast<std::uintptr_t>(caught);
     String* const message = &f.copy;
     int state = 48;
@@ -668,9 +642,9 @@ void TryBody(Frame& f) {
 
 // With the locals made (state 3).
 void RunWithLocals(Frame& f) {
-    FtpThreadView* const t = f.thread;
+    CFTPThread* const t = f.thread;
     const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(t);
-    const auto displacement = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(t->vbptr))[1];
+    const std::int32_t displacement = t->vbptr[1];
     reinterpret_cast<framework::CThread*>(base + static_cast<std::uintptr_t>(displacement))
         ->SetPriority(kThreadPriorityAboveNormal);
     TryBody(f);
@@ -694,7 +668,7 @@ void RunWithLocals(Frame& f) {
 // leaves the error and status text for the dialog showing the download.
 std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*) {
     Frame f{};
-    f.thread = reinterpret_cast<FtpThreadView*>(reinterpret_cast<std::uintptr_t>(threadPart) - kThreadPart);
+    f.thread = reinterpret_cast<CFTPThread*>(reinterpret_cast<std::uintptr_t>(threadPart) - kThreadPart);
     f.state = -1;
     reinterpret_cast<framework::CRegistryKey*>(&f.patches)->Construct();
     __try {
@@ -992,8 +966,8 @@ void Prepare(test::Rng& fill) {
     scene::Put32(kExceptionVtable + 4, Word(reinterpret_cast<const void*>(&FakeDescribe)));
     scene::PutString(fill, kException + 0x1c, kMessageText, fill.Chance(1, 2) ? 0 : 1 + fill.Below(20), 0);
     scene::PutString(fill, kFolderOffset, kFolderText, fill.Chance(1, 4) ? 0xFFFFFFFFu : 1 + fill.Below(30), 0);
-    auto* t = reinterpret_cast<FtpThreadView*>(scene::ScenePtr(kThread));
-    t->vbptr = scene::SceneAt(kVbTable);
+    auto* t = reinterpret_cast<CFTPThread*>(scene::ScenePtr(kThread));
+    t->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(scene::SceneAt(kVbTable)));
     t->owner = fill.Chance(1, 2) ? 0 : fill.Next32() | 1;
     if (fill.Chance(1, 2)) {  // the patch server
         const char* const server = texts::kFtpPatchServer.c_str();
@@ -1005,20 +979,20 @@ void Prepare(test::Rng& fill) {
         t->host.len = length;
         t->host.res = length;
     } else {
-        scene::PutString(fill, kThread + offsetof(FtpThreadView, host), kHostText,
+        scene::PutString(fill, kThread + offsetof(CFTPThread, host), kHostText,
                          fill.Chance(1, 8) ? 0xFFFFFFFFu : fill.Below(20), 0);
     }
-    scene::PutString(fill, kThread + offsetof(FtpThreadView, path), kPathText,
+    scene::PutString(fill, kThread + offsetof(CFTPThread, path), kPathText,
                      fill.Chance(1, 8) ? 0xFFFFFFFFu : fill.Below(30), 0);
-    scene::PutString(fill, kThread + offsetof(FtpThreadView, status), kStatusText,
+    scene::PutString(fill, kThread + offsetof(CFTPThread, status), kStatusText,
                      fill.Chance(1, 4) ? 0xFFFFFFFFu : fill.Below(30), 0);
     const std::uint32_t files = fill.Below(kMaxFiles + 1);
-    PutVector(fill, kThread + offsetof(FtpThreadView, files), kFiles, files);
+    PutVector(fill, kThread + offsetof(CFTPThread, files), kFiles, files);
     for (std::uint32_t k = 0; k < kMaxFiles; ++k) {
         scene::PutString(fill, kFiles + 16 * k, kFileTexts + 0x40 * k, fill.Chance(1, 8) ? 0xFFFFFFFFu : fill.Below(30),
                          fill.Chance(1, 4) ? static_cast<std::uint8_t>(1 + fill.Below(3)) : 0);
     }
-    PutVector(fill, kThread + offsetof(FtpThreadView, versions), kVersions,
+    PutVector(fill, kThread + offsetof(CFTPThread, versions), kVersions,
               fill.Chance(1, 8) && files > 1 ? files - 1 : files);
 }
 
@@ -1078,7 +1052,7 @@ void FtpMainCompare(test::Context& ctx, FtpMainFn ours, int cases) {
 // Wrong: the error code not stored (+0x90 keeps its old value) after the
 // run; detected through cases with a caught error.
 std::uint32_t __fastcall WrongMain(void* threadPart, void* edx) {
-    auto* t = reinterpret_cast<FtpThreadView*>(reinterpret_cast<std::uintptr_t>(threadPart) - kThreadPart);
+    auto* t = reinterpret_cast<CFTPThread*>(reinterpret_cast<std::uintptr_t>(threadPart) - kThreadPart);
     const std::uint32_t before = t->error;
     const std::uint32_t result = CFTPThread_Main(threadPart, edx);
     t->error = before;

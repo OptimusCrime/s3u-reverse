@@ -1,0 +1,67 @@
+#pragma once
+
+// Menus::priv::CFTPThread: the thread that fetches a file by FTP: the
+// game's patches, or the lobby's banner (net/ftp_thread_*.cpp).
+
+#include "msvc6/string.h"
+#include "watcom/vector_base.h"
+
+#include <cstddef>
+#include <cstdint>
+
+namespace s3re::game::menus {
+
+// A Win32::CInternetHandle and the field a derived class adds.
+struct InternetHandle {
+    std::uint32_t words[4];
+    std::uint32_t unk10;
+};
+static_assert(sizeof(InternetHandle) == 0x14);
+
+// Win32::CThread's first virtual function, and that of the CWin32Waitable
+// part 4 bytes after it, which deletes the thread.
+struct ThreadVirtuals {
+    virtual std::uint32_t Stop(std::uint32_t timeout, std::uint32_t kill) = 0;
+};
+struct ThreadHandleVirtuals {
+    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;
+};
+
+#pragma pack(push, 1)
+struct CFTPThread {
+    const std::int32_t* vbptr;       // +0x00 its vbtable leads to the Win32::CThread virtual base
+    std::uint8_t unk004[4];
+    std::uint8_t connection[0x10];   // +0x08 Win32::CInternetConnection
+    InternetHandle session;          // +0x18 Win32::CFTPSession
+    std::uint32_t owner;             // +0x2c (0: patches; otherwise the lobby banner)
+    msvc6::String host;              // +0x30
+    msvc6::String path;              // +0x40
+    watcom::VectorBase files;        // +0x50 WCValOrderedVector<String>
+    watcom::VectorBase versions;     // +0x6c the files' versions (registered with patches)
+    std::uint32_t progress;          // +0x88
+    std::uint8_t done;               // +0x8c
+    std::uint8_t unk08d[3];
+    std::uint32_t error;             // +0x90 the caught error's code
+    msvc6::String status;            // +0x94
+
+    // Stops the thread: waits up to `timeout` ms, then ends it if `kill`.
+    void Stop(std::uint32_t timeout, std::uint32_t kill) {
+        reinterpret_cast<ThreadVirtuals*>(ThreadPart())->Stop(timeout, kill);
+    }
+    void Delete() { reinterpret_cast<ThreadHandleVirtuals*>(ThreadPart() + 4)->DeletingDestructor(1); }
+
+private:
+    std::uintptr_t ThreadPart() {
+        return reinterpret_cast<std::uintptr_t>(this) + static_cast<std::uintptr_t>(static_cast<std::intptr_t>(vbptr[1]));
+    }
+};
+static_assert(offsetof(CFTPThread, owner) == 0x2c);
+static_assert(offsetof(CFTPThread, files) == 0x50);
+static_assert(offsetof(CFTPThread, versions) == 0x6c);
+static_assert(offsetof(CFTPThread, progress) == 0x88);
+static_assert(offsetof(CFTPThread, done) == 0x8c);
+static_assert(offsetof(CFTPThread, status) == 0x94);
+static_assert(sizeof(CFTPThread) == 0xa4);
+#pragma pack(pop)
+
+}  // namespace s3re::game::menus

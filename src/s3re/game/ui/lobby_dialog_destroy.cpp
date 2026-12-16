@@ -42,6 +42,9 @@
 // rest (the original's unwind would).
 
 #include "game/call.h"
+#include "game/net/ftp_thread_layout.h"
+#include "game/ui/dialog_destruction.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "watcom/vector_base.h"
@@ -89,12 +92,11 @@ namespace s3re::game {
 // net/net_small.cpp
 std::uint32_t __fastcall Menu_FtpCloseHandle(std::uintptr_t self, void*);
 // ui/controls.cpp
-std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);
-void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
 // ui/ui_group_members.cpp
-std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
+
+using namespace ui;
 
 namespace {
 
@@ -133,25 +135,7 @@ constexpr std::uintptr_t kLockDestroy = 0x0060da20;          // Win32::CLock::~C
 constexpr std::uintptr_t kSetLobbyLogin = 0x00412380;        // GameConfig::SetLobbyLogin
 constexpr std::uintptr_t kFtpCloseHandle = 0x004653d0;       // Menu_FtpCloseHandle
 
-constexpr std::uintptr_t kObjectOffset = 0x60bc;     // the object's start below "this"
-constexpr std::uintptr_t kGroupPartOffset = 0x38;    // its CScreenGroup part
-constexpr std::uintptr_t kGroupPart = 0x6084;        // = kObjectOffset - kGroupPartOffset
-constexpr std::uintptr_t kGroupControl = 0x6004;     // the CGroupControl part's element
-constexpr std::uintptr_t kGroupControlSize = 0xb8;   // CControl (0x3c) + CScreenGroup (0x80) before it
-constexpr std::uintptr_t kSharedData = 0x5ff4;       // CMenuSharedData*
-constexpr std::uintptr_t kLoggedOn = 0x218;          // a byte
-constexpr std::uintptr_t kTransfer = 0x250;          // an object with a vbptr at +0
 constexpr std::uint32_t kStopTimeout = 5000;
-constexpr std::uintptr_t kSubDialogs[] = {0x5ff0, 0x5f50, 0x5eb0, 0x5e10, 0x5d70, 0x5cd0};
-
-// The lists emptied in step 2 and destroyed in step 6.
-constexpr std::uintptr_t kGroupLists[] = {0x330, 0x314, 0x2f8, 0x2dc};
-constexpr std::uintptr_t kPlayerList = 0x2c0;
-constexpr std::uintptr_t kChatList = 0x2a4;
-constexpr std::uintptr_t kStatusMessages = 0x23c;
-constexpr std::uintptr_t kString260 = 0x260;
-constexpr std::uintptr_t kString284 = 0x284;
-constexpr std::uint32_t kVectorLength = 0x14;
 
 template <typename F>
 std::uint32_t Call0(F function, std::uintptr_t self) {
@@ -166,120 +150,78 @@ std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint3
     return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
 }
 
-std::uint32_t& Dword(std::uintptr_t address) {  // raw-ok: members below a virtual base's "this", see the header
-    return *reinterpret_cast<std::uint32_t*>(address);
-}
-
-std::int32_t Displacement(std::uintptr_t vbptr) {
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Dword(vbptr)))[1];
-}
-
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-void EraseString(std::uintptr_t address) {
-    reinterpret_cast<msvc6::String*>(address)->Erase(0, msvc6::detail::Npos());
-    reinterpret_cast<msvc6::String*>(address)->Tidy(1);
-}
-
-// The member kinds (each followed by ~CScreenElement on the element unless
-// said otherwise; the element at this - offset).
-enum class Kind : std::uint8_t {
-    StaticText,        // ~string on +0x28
-    ErasedStaticText,  // the string at +0x28 erased
-    TextButton,        // ~string on -0x18, ~CButton on -0x24
-    ButtonBelow,       // ~CButton on -0x10
-    ButtonBelow18,     // ~CButton on -0x18
-    Control,           // the given destructor on the element
-    Only,              // the given destructor only
-};
-
-struct Member {
-    Kind kind;
-    std::uintptr_t offset;
-    std::uintptr_t destructor;
-};
-
-constexpr Member Static(std::uintptr_t offset) { return {Kind::StaticText, offset, 0}; }
-constexpr Member ErasedStatic(std::uintptr_t offset) { return {Kind::ErasedStaticText, offset, 0}; }
-constexpr Member TextButton(std::uintptr_t offset) { return {Kind::TextButton, offset, 0}; }
-constexpr Member ButtonBelow(std::uintptr_t offset) { return {Kind::ButtonBelow, offset, 0}; }
-constexpr Member ButtonBelow18(std::uintptr_t offset) { return {Kind::ButtonBelow18, offset, 0}; }
-constexpr Member Control(std::uintptr_t offset, std::uintptr_t destructor) {
-    return {Kind::Control, offset, destructor};
-}
-constexpr Member ElementOnly(std::uintptr_t offset) { return {Kind::Only, offset, kElementDestroy}; }
-constexpr Member Only(std::uintptr_t offset, std::uintptr_t destructor) { return {Kind::Only, offset, destructor}; }
-constexpr Member TB(std::uintptr_t offset) { return Control(offset, kTextButtonDestroy); }
-constexpr Member ListView(std::uintptr_t offset) { return Control(offset, kListViewDestroy); }
-constexpr Member TextView(std::uintptr_t offset) { return Control(offset, kTextViewDestroy); }
-constexpr Member Edit(std::uintptr_t offset) { return Control(offset, kEditControlDestroy); }
-constexpr Member Group(std::uintptr_t offset) { return Control(offset, kScreenGroupDestroy); }
-
-// 0x441cd9..0x442446, in the original's order.
-S3RE_CODE_CONSTANT Member kLobbyMembers[] = {
-    Static(0x374), TB(0x394), TB(0x428), TB(0x4bc), TextView(0x550), Control(0x9a8, kListBoxDestroy),
-    ElementOnly(0xe14),
-    ButtonBelow(0xe34), ButtonBelow(0xeb4), ButtonBelow(0xf34), ButtonBelow(0xfb4), ButtonBelow(0x1034),
-    ButtonBelow(0x10b4), ButtonBelow(0x1134), ButtonBelow(0x11b4), ButtonBelow(0x1234), ButtonBelow(0x12b4),
-    ButtonBelow(0x1334),
-    TB(0x13b4), ListView(0x1448), ElementOnly(0x1a08),
-    ButtonBelow(0x1a28), ButtonBelow(0x1aa8), ButtonBelow(0x1b28), ButtonBelow(0x1ba8), ButtonBelow(0x1c28),
-    ButtonBelow(0x1ca8),
-    Edit(0x1d28), Edit(0x1db8), Edit(0x1e48),
-    TextView(0x1ed8), TextView(0x2330), TextView(0x2788),
-    TB(0x2be0), TB(0x2c74), TB(0x2d08),
-    ElementOnly(0x2da0), ElementOnly(0x2dc4),
-    ErasedStatic(0x2e08), ButtonBelow18(0x2e28), ButtonBelow(0x2eb0), ButtonBelow(0x2f30),
-    ListView(0x2fb0), ButtonBelow(0x3570), Edit(0x35f0), TextView(0x3680),
-    TB(0x3ad4), ListView(0x3b68), ElementOnly(0x4128),
-    ErasedStatic(0x416c), ErasedStatic(0x41b0), Static(0x41f4),
-    TB(0x4214), ListView(0x42a8), ListView(0x4868), ElementOnly(0x4e28),
-    TextButton(0x4e48), TB(0x4edc), TB(0x4f70), TB(0x5004), TB(0x5098),
-    ElementOnly(0x5130), ListView(0x5150), TextView(0x5710),
-    Only(0x5b6c, kStaticSurfaceDestroy), ElementOnly(0x5b90),
-    Group(0x5bb0), Group(0x5c50), Group(0x5cf0), Group(0x5d90), Group(0x5e30), Group(0x5ed0), Group(0x5f70),
-};
-
-void DestroyMember(std::uintptr_t self, const Member& m) {
-    const std::uintptr_t element = self - m.offset;
-    switch (m.kind) {
-        case Kind::StaticText:
-            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), element + 0x28);
-            break;
-        case Kind::ErasedStaticText:
-            EraseString(element + 0x28);
-            break;
-        case Kind::TextButton:
-            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), element - 0x18);
-            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x24);
-            break;
-        case Kind::ButtonBelow:
-            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x10);
-            break;
-        case Kind::ButtonBelow18:
-            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x18);
-            break;
-        case Kind::Control:
-            Call0(m.destructor, element);
-            break;
-        case Kind::Only:
-            Call0(m.destructor, element);
-            return;
+// The members, last to first.
+void DestroyMembers(CLobbyDialog* dialog) {
+    DestroyText(dialog->info_caption);
+    DestroyControl(dialog->last_button);
+    DestroyControl(dialog->previous_button);
+    DestroyControl(dialog->next_button);
+    DestroyControl(dialog->info_view);
+    DestroyControl(dialog->group_list);
+    dialog->private_image.CScreenElement::Destroy();
+    DestroyButton(dialog->all_button);
+    DestroyButton(dialog->none_button);
+    for (int k = 8; k >= 0; --k) {
+        DestroyButton(dialog->filter_buttons[k]);
     }
-    reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
-}
-
-// Step 1.
-void RestoreVtables(std::uintptr_t self) {
-    const std::uintptr_t object = self - kObjectOffset;
-    Dword(object) = vtables::kCLobbyDialog;
-    Dword(object + kGroupPartOffset) = vtables::kCLobbyDialog_group;
-    Dword(object + 4 + Displacement(object + 4)) = vtables::kCLobbyDialog_element;
-    const std::int32_t displacement = Displacement(object + 4);
-    Dword(object + displacement) =
-        static_cast<std::uint32_t>(displacement + 4 - static_cast<std::int32_t>(kObjectOffset));
+    DestroyControl(dialog->game_message_button);
+    DestroyControl(dialog->game_list);
+    dialog->game_image.CScreenElement::Destroy();
+    for (int k = 2; k >= 0; --k) {
+        DestroyButton(dialog->private_close_buttons[k]);
+    }
+    for (int k = 2; k >= 0; --k) {
+        DestroyButton(dialog->private_send_buttons[k]);
+    }
+    for (int k = 2; k >= 0; --k) {
+        DestroyControl(dialog->private_edits[k]);
+    }
+    DestroyControl(dialog->private_view2);
+    DestroyControl(dialog->private_view1);
+    DestroyControl(dialog->private_view0);
+    DestroyControl(dialog->ignore_button);
+    DestroyControl(dialog->whisper_button);
+    DestroyControl(dialog->help_button);
+    dialog->splitter_v.CScreenElement::Destroy();
+    dialog->splitter_h.CScreenElement::Destroy();
+    EraseText(dialog->title);
+    DestroyButton(dialog->private_button);
+    DestroyButton(dialog->private_chat_button);
+    DestroyButton(dialog->hidden_button);
+    DestroyControl(dialog->player_list);
+    DestroyButton(dialog->chat_send_button);
+    DestroyControl(dialog->chat_edit);
+    DestroyControl(dialog->chat_view);
+    DestroyControl(dialog->room_message_button);
+    DestroyControl(dialog->room_game_list);
+    dialog->chat_image.CScreenElement::Destroy();
+    EraseText(dialog->channel_caption2);
+    EraseText(dialog->channels_caption);
+    DestroyText(dialog->zones_caption);
+    DestroyControl(dialog->create_group_button);
+    DestroyControl(dialog->channel_list);
+    DestroyControl(dialog->zone_list);
+    dialog->room_image.CScreenElement::Destroy();
+    DestroyTextButton(dialog->exit_button);
+    for (int k = 3; k >= 0; --k) {
+        DestroyControl(dialog->zone_buttons[k]);
+    }
+    dialog->menu_image.CScreenElement::Destroy();
+    DestroyControl(dialog->server_list);
+    DestroyControl(dialog->message_view);
+    dialog->banner.Destroy();
+    dialog->status_image.CScreenElement::Destroy();
+    DestroyControl(dialog->spare_page);
+    DestroyControl(dialog->private_page);
+    DestroyControl(dialog->game_page);
+    DestroyControl(dialog->chat_page);
+    DestroyControl(dialog->room_page);
+    DestroyControl(dialog->menu_page);
+    DestroyControl(dialog->status_page);
 }
 
 // Step 4's empty strings (0x441a65..0x441b51): made from "" like the
@@ -301,11 +243,11 @@ void MakeEmptyString(msvc6::String* s, std::uint8_t* allocatorA, std::uint8_t* a
 }
 
 // Step 4 (0x441a32..0x441bbb).
-void ClearLobbyLogin(std::uintptr_t self) {
+void ClearLobbyLogin(CLobbyDialog* dialog) {
     framework::CLock lock{};  // Win32::CLock
-    lock.Lock(reinterpret_cast<MenuSharedData*>(Dword(self - kSharedData))->GetLock());
+    lock.Lock(dialog->shared->GetLock());
     __try {
-        reinterpret_cast<MenuSharedData*>(Dword(self - kSharedData))->DisconnectFromLobby();
+        dialog->shared->DisconnectFromLobby();
         // The allocator bytes: two uninitialized bytes of the original's frame
         // (the strings are freed again); ours 0.
         std::uint8_t allocators[2] = {};
@@ -316,8 +258,8 @@ void ClearLobbyLogin(std::uintptr_t self) {
         (reinterpret_cast<game::GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))
             ->SetLobbyLogin(0, reinterpret_cast<const msvc6::String*>(Address(&b)),
                             reinterpret_cast<const msvc6::String*>(Address(&a)), 0);
-        EraseString(Address(&b));
-        EraseString(Address(&a));
+        EraseString(b);
+        EraseString(a);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 83
             lock.Unlock();
@@ -327,23 +269,29 @@ void ClearLobbyLogin(std::uintptr_t self) {
 }
 
 // Step 5 (0x441bc0..0x441c04).
-void CloseTransfer(std::uintptr_t self) {
-    using SlotFn1 = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
-    using SlotFn2 = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t, std::uint32_t);
-    if (Dword(self - kTransfer) == 0) {
+std::uintptr_t At(const watcom::PtrVector& vector) { return reinterpret_cast<std::uintptr_t>(&vector); }
+
+void EmptyLists(CLobbyDialog* dialog) {
+    for (watcom::PtrVector* const groups : {&dialog->zones, &dialog->channels, &dialog->games, &dialog->groups}) {
+        Call1(S3RE_CALL(kGroupResize, watcom::LobbyGroupVector_BareResize), At(*groups), 0);
+        groups->length = 0;
+    }
+    Call1(S3RE_CALL(kPlayerResize, watcom::LobbyPlayerVector_BareResize), At(dialog->players), 0);
+    dialog->players.length = 0;
+    Call1(S3RE_CALL(kChatResize, watcom::LobbyPrivateChatVector_BareResize), At(dialog->private_chats), 0);
+    dialog->private_chats.length = 0;
+}
+
+void CloseTransfer(CLobbyDialog* dialog) {
+    if (dialog->download == nullptr) {
         return;
     }
-    Call0(S3RE_CALL(kFtpCloseHandle, Menu_FtpCloseHandle), Dword(self - kTransfer));
-    {
-        const std::uintptr_t transfer = Dword(self - kTransfer);
-        const std::uintptr_t base = transfer + Displacement(transfer);
-        (*reinterpret_cast<SlotFn2*>(static_cast<std::uintptr_t>(Dword(base))))(base, nullptr, kStopTimeout, 1);
+    Call0(S3RE_CALL(kFtpCloseHandle, Menu_FtpCloseHandle), reinterpret_cast<std::uintptr_t>(dialog->download));
+    dialog->download->Stop(kStopTimeout, 1);
+    if (dialog->download != nullptr) {
+        dialog->download->Delete();
     }
-    if (const std::uintptr_t transfer = Dword(self - kTransfer); transfer != 0) {
-        const std::uintptr_t base = transfer + 4 + Displacement(transfer);
-        (*reinterpret_cast<SlotFn1*>(static_cast<std::uintptr_t>(Dword(base))))(base, nullptr, 1);
-    }
-    Dword(self - kTransfer) = 0;
+    dialog->download = nullptr;
 }
 
 }  // namespace
@@ -355,45 +303,33 @@ S3RE_HOOK(0x00441850, CLobbyDialog_Destroy, Member0, Original_CLobbyDialog_Destr
 // its sub-dialogs, logs off the lobby (clearing the stored login) when
 // logged on, closes a running transfer, then destroys its controls.
 std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
-    RestoreVtables(self);
-    for (const std::uintptr_t list : kGroupLists) {
-        Call1(S3RE_CALL(kGroupResize, watcom::LobbyGroupVector_BareResize), self - list, 0);
-        Dword(self - list + kVectorLength) = 0;
+    auto* const dialog = ObjectOfDestructor<CLobbyDialog>(self);
+    StoreOwnVtables(dialog, vtables::kCLobbyDialog, vtables::kCLobbyDialog_group, vtables::kCLobbyDialog_element);
+    EmptyLists(dialog);
+    for (auto* const page : {&dialog->status_page, &dialog->menu_page, &dialog->room_page, &dialog->chat_page,
+                             &dialog->game_page, &dialog->private_page}) {
+        dialog->ShowChild(0, page->Element());
     }
-    Call1(S3RE_CALL(kPlayerResize, watcom::LobbyPlayerVector_BareResize), self - kPlayerList, 0);
-    Dword(self - kPlayerList + kVectorLength) = 0;
-    Call1(S3RE_CALL(kChatResize, watcom::LobbyPrivateChatVector_BareResize), self - kChatList, 0);
-    Dword(self - kChatList + kVectorLength) = 0;
-    for (const std::uintptr_t offset : kSubDialogs) {
-        const std::uintptr_t dialog = self - offset;
-        const std::uintptr_t element = dialog + 4 + Displacement(dialog + 4);  // (dialog is never 0)
-        reinterpret_cast<ui::CScreenGroup*>(self - kGroupPart)
-            ->ShowChild(0, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(element)));
+    if (dialog->leaving != 0) {
+        ClearLobbyLogin(dialog);
     }
-    if (*reinterpret_cast<const std::uint8_t*>(self - kLoggedOn) != 0) {
-        ClearLobbyLogin(self);
-    }
-    CloseTransfer(self);
+    CloseTransfer(dialog);
 
     // Step 6.
-    Dword(self - kStatusMessages) = vtables::kWCOrderedVectorBase_CStatusMessage;
-    Call0(S3RE_CALL(kStatusVectorDestroy, watcom::VectorDestructor_44e240), self - kStatusMessages);
-    reinterpret_cast<msvc6::String*>(self - kString260)->Destroy();
-    EraseString(self - kString284);
-    Dword(self - kChatList) = vtables::kWCOrderedVectorBase_CPrivateChat;
-    Call0(S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44db90), self - kChatList);
-    Dword(self - kPlayerList) = vtables::kWCSortedVectorBase_LobbyCPlayer;
-    Call0(S3RE_CALL(kPlayerVectorDestroy, watcom::ElementVectorDestructor_44d290), self - kPlayerList);
-    for (auto it = std::rbegin(kGroupLists); it != std::rend(kGroupLists); ++it) {
-        Dword(self - *it) = vtables::kWCSortedVectorBase_CGroup;
-        Call0(S3RE_CALL(kGroupVectorDestroy, watcom::ElementVectorDestructor_44d690), self - *it);
+    dialog->messages.vtable = vtables::kWCOrderedVectorBase_CStatusMessage;
+    Call0(S3RE_CALL(kStatusVectorDestroy, watcom::VectorDestructor_44e240), At(dialog->messages));
+    dialog->banner_name.Destroy();
+    EraseString(dialog->group_name);
+    dialog->private_chats.vtable = vtables::kWCOrderedVectorBase_CPrivateChat;
+    Call0(S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44db90), At(dialog->private_chats));
+    dialog->players.vtable = vtables::kWCSortedVectorBase_LobbyCPlayer;
+    Call0(S3RE_CALL(kPlayerVectorDestroy, watcom::ElementVectorDestructor_44d290), At(dialog->players));
+    for (watcom::PtrVector* const groups : {&dialog->groups, &dialog->games, &dialog->channels, &dialog->zones}) {
+        groups->vtable = vtables::kWCSortedVectorBase_CGroup;
+        Call0(S3RE_CALL(kGroupVectorDestroy, watcom::ElementVectorDestructor_44d690), At(*groups));
     }
-    for (const Member& m : kLobbyMembers) {
-        DestroyMember(self, m);
-    }
-    const std::uintptr_t part = self - kGroupControl;
-    Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), part - kGroupControlSize != 0 ? part : 0x80);
-    return Call0(S3RE_CALL(kControlDestroy, CControl_Destroy), part - 0x7c);
+    DestroyMembers(dialog);
+    return DestroyGroupAndControl(dialog);
 }
 
 #if S3RE_WITH_TESTS
@@ -429,18 +365,23 @@ void VbPtr(std::uint8_t* b, std::size_t at, std::int32_t displacement, std::size
 
 void Setup(test::Rng& r, std::uint8_t* b) {
     // The object's vbptr: the element at kElementArea.
-    const std::size_t object = kThis - kObjectOffset;
+    const CLobbyDialog* const d = ObjectOfDestructor<CLobbyDialog>(kThis);
+    const auto at = [](const auto& member) { return reinterpret_cast<std::size_t>(&member); };
+    const auto object = reinterpret_cast<std::size_t>(d);
     VbPtr(b, object + 4, static_cast<std::int32_t>(kElementArea - object - 4), 0);
-    for (std::size_t k = 0; k < std::size(kSubDialogs); ++k) {
-        const std::size_t dialog = kThis - kSubDialogs[k];
+    std::size_t k = 0;
+    for (const auto* page :
+         {&d->status_page, &d->menu_page, &d->room_page, &d->chat_page, &d->game_page, &d->private_page}) {
+        const std::size_t dialog = at(*page);
         VbPtr(b, dialog + 4, static_cast<std::int32_t>(kSubElements + 0x10 * k - dialog - 4), 1 + k);
+        ++k;
     }
-    kit::Link(b, kThis - kSharedData, kShared);
-    b[kThis - kLoggedOn] = r.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + r.Below(255));
+    kit::Link(b, at(d->shared), kShared);
+    b[at(d->leaving)] = r.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + r.Below(255));
     if (r.Chance(1, 3)) {
-        kit::Put(b, kThis - kTransfer, 0);
+        kit::Put(b, at(d->download), 0);
     } else {
-        kit::Link(b, kThis - kTransfer, kTransferObject);
+        kit::Link(b, at(d->download), kTransferObject);
         const std::int32_t displacement = 0x20;
         VbPtr(b, kTransferObject, displacement, 8);
         kit::Link(b, kTransferObject + displacement, kTransferTables);
@@ -514,47 +455,14 @@ int Compare(test::Context& ctx, Fn ours, int cases) {
 
 // Wrong: the login cleared also when not logged on.
 std::uint32_t __fastcall WrongDestroy(std::uintptr_t self, void* edx) {
-    *reinterpret_cast<std::uint8_t*>(self - kLoggedOn) = 1;
+    ObjectOfDestructor<CLobbyDialog>(self)->leaving = 1;
     return CLobbyDialog_Destroy(self, edx);
 }
 
-// Wrong: one control's destructor on the wrong element.
-std::uint32_t __fastcall WrongDestroy2(std::uintptr_t self, void*) {
-    RestoreVtables(self);
-    for (const std::uintptr_t list : kGroupLists) {
-        Call1(kGroupResize, self - list, 0);
-        Dword(self - list + kVectorLength) = 0;
-    }
-    Call1(kPlayerResize, self - kPlayerList, 0);
-    Dword(self - kPlayerList + kVectorLength) = 0;
-    Call1(kChatResize, self - kChatList, 0);
-    Dword(self - kChatList + kVectorLength) = 0;
-    for (const std::uintptr_t offset : kSubDialogs) {
-        const std::uintptr_t dialog = self - offset;
-        Call2(kShowChild, self - kGroupPart, 0, static_cast<std::uint32_t>(dialog + 4 + Displacement(dialog + 4)));
-    }
-    if (*reinterpret_cast<const std::uint8_t*>(self - kLoggedOn) != 0) {
-        ClearLobbyLogin(self);
-    }
-    CloseTransfer(self);
-    Dword(self - kStatusMessages) = vtables::kWCOrderedVectorBase_CStatusMessage;
-    Call0(kStatusVectorDestroy, self - kStatusMessages);
-    Call0(kStringDestroy, self - kString260);
-    EraseString(self - kString284);
-    Dword(self - kChatList) = vtables::kWCOrderedVectorBase_CPrivateChat;
-    Call0(kChatVectorDestroy, self - kChatList);
-    Dword(self - kPlayerList) = vtables::kWCSortedVectorBase_LobbyCPlayer;
-    Call0(kPlayerVectorDestroy, self - kPlayerList);
-    for (auto it = std::rbegin(kGroupLists); it != std::rend(kGroupLists); ++it) {
-        Dword(self - *it) = vtables::kWCSortedVectorBase_CGroup;
-        Call0(kGroupVectorDestroy, self - *it);
-    }
-    for (const Member& m : kLobbyMembers) {
-        DestroyMember(self, m.kind == Kind::ButtonBelow18 ? ButtonBelow(m.offset) : m);
-    }
-    const std::uintptr_t part = self - kGroupControl;
-    Call0(kScreenGroupDestroy, part);
-    return Call0(kControlDestroy, part - 0x7c);
+// Wrong: one control destroyed twice.
+std::uint32_t __fastcall WrongDestroy2(std::uintptr_t self, void* edx) {
+    DestroyButton(ObjectOfDestructor<CLobbyDialog>(self)->private_button);
+    return CLobbyDialog_Destroy(self, edx);
 }
 
 }  // namespace

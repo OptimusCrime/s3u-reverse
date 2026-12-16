@@ -34,6 +34,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
+#include "game/ui/dialog_destruction.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -43,6 +44,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 #include <vector>
 
 namespace s3re::watcom {
@@ -59,12 +61,8 @@ namespace s3re::game {
 void NoOp();
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);
-// ui/controls.cpp
-std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);
-void __fastcall CControl_Destroy(std::uintptr_t self, void*);
-// ui/screen_element.cpp
-// ui/ui_group_members.cpp
-std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
+
+using namespace ui;
 
 namespace {
 
@@ -78,40 +76,17 @@ constexpr std::uintptr_t kNoOp = 0x0059f200;                  // the containers'
 constexpr std::uintptr_t kClearAndDestroy = 0x0060b560;       // WCIsvSListBase::clearAndDestroy (ours)
 constexpr std::uintptr_t kIsvListDestroy = 0x0060b5a0;        // WCIsvListBase::~WCIsvListBase (ours)
 
-constexpr std::ptrdiff_t kGroupControlSize = 0xb8;  // CControl (0x3c) + CScreenGroup (0x80) before the element
-constexpr std::ptrdiff_t kButtonSpacing = 0x80;     // the scroll bar's buttons follow each other
-constexpr std::ptrdiff_t kButtonControlPart = 0x10;  // ~CButton gets the element - 0x10
-constexpr std::ptrdiff_t kLabelText = 0x28;          // CStaticText's text member
-
 template <typename F>
 std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Thiscall0>(function)(self, nullptr);
 }
 
-// The CGroupControl part's destructors (0x41e22d..0x41e256 and its copies).
-std::uint32_t DestroyGroupControl(std::uintptr_t self) {
-    Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), self - kGroupControlSize != 0 ? self : 0x80);
-    return Call0(S3RE_CALL(kControlDestroy, CControl_Destroy), self - 0x7c);
-}
-
-// An embedded button: ~CButton, then its element's destructor.
-void DestroyButton(std::uintptr_t element) {
-    Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - kButtonControlPart);
-    reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
-}
-
-// An embedded CStaticText: its text's ~string, then the element's.
-void DestroyLabel(std::uintptr_t label) {
-    msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(label + kLabelText), nullptr);
-    reinterpret_cast<ui::CScreenElement*>(label)->Destroy();
-}
-
 // ~CVScrollBar's body (0x41f02e..0x41f0cc).
-std::uint32_t DestroyScrollBar(std::uintptr_t self) {
-    for (int k = 0; k < 4; ++k) {
-        DestroyButton(self - 0x5c - k * kButtonSpacing);
+std::uint32_t DestroyScrollBar(CVScrollBar* bar) {
+    for (std::size_t k = std::size(bar->buttons); k-- > 0;) {
+        DestroyButton(bar->buttons[k].button);
     }
-    return DestroyGroupControl(self - 0x23c);
+    return DestroyGroupAndControl(bar);
 }
 
 }  // namespace
@@ -137,57 +112,60 @@ S3RE_HOOK(0x0042a380, CTextView_Destroy, DestroyFn, Original_CTextView_Destroy, 
 // Purpose: Destructor of a control that contains other elements (buttons
 // of a scroll bar, a list's rows...).
 std::uint32_t __fastcall CGroupControl_Destroy(std::uintptr_t self, void* /*edx*/) {
-    return DestroyGroupControl(self);
+    return DestroyGroupAndControl(ObjectOfDestructor<CGroupControl>(self));
 }
 
 // Purpose: Destructor of a dialog window of the menus.
 std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void* /*edx*/) {
-    return DestroyGroupControl(self - 0xc);
+    return DestroyGroupAndControl(ObjectOfDestructor<CDialog>(self));
 }
 
 // Purpose: Destructor of a whole menu screen: its queued messages, then the
 // container.
 std::uint32_t __fastcall CScreen_Destroy(std::uintptr_t self, void* /*edx*/) {
-    const std::uintptr_t messages = self - 0x1c;
-    auto& vtable = *reinterpret_cast<std::uint32_t*>(messages);
-    vtable = vtables::kWCValListBase_MsgConsole;
-    if (*reinterpret_cast<const std::uint32_t*>(messages + 8) != 0) {
-        Call0(S3RE_CALL(kNoOp, NoOp), messages);
-        Call0(S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), messages);
+    auto* const screen = ObjectOfDestructor<CScreen>(self);
+    watcom::IsvSList& messages = screen->messages;
+    const auto list = reinterpret_cast<std::uintptr_t>(&messages);
+    messages.vtable = vtables::kWCValListBase_MsgConsole;
+    if (messages.last != nullptr) {
+        Call0(S3RE_CALL(kNoOp, NoOp), list);
+        Call0(S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), list);
     }
-    vtable = vtables::kWCIsvSListBase_MsgConsole;
-    Call0(S3RE_CALL(kIsvListDestroy, WCIsvListBase_Destroy), messages);
-    return Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), self - 0x18);
+    messages.vtable = vtables::kWCIsvSListBase_MsgConsole;
+    Call0(S3RE_CALL(kIsvListDestroy, WCIsvListBase_Destroy), list);
+    return S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy)(DestructorThis<CScreenGroup>(screen), nullptr);
 }
 
 // Purpose: Destructor of a scroll bar: its four buttons, then the control.
 std::uint32_t __fastcall CVScrollBar_Destroy(std::uintptr_t self, void* /*edx*/) {
-    return DestroyScrollBar(self);
+    return DestroyScrollBar(ObjectOfDestructor<CVScrollBar>(self));
 }
 
 // Purpose: Destructor of a progress bar: its number label, then the control.
 std::uint32_t __fastcall CProgressBar_Destroy(std::uintptr_t self, void* /*edx*/) {
-    DestroyLabel(self - 0x58);
-    return DestroyGroupControl(self - 0x54);
+    auto* const bar = ObjectOfDestructor<CProgressBar>(self);
+    DestroyText(bar->text);
+    return DestroyGroupAndControl(bar);
 }
 
 // Purpose: Destructor of a number spinner: its two buttons and its label,
 // then the control.
 std::uint32_t __fastcall CUpDown_Destroy(std::uintptr_t self, void* /*edx*/) {
-    DestroyButton(self - 0x48);
-    DestroyButton(self - 0xc8);
-    DestroyLabel(self - 0x16c);
-    return DestroyGroupControl(self - 0x16c);
+    auto* const spinner = ObjectOfDestructor<CUpDown>(self);
+    DestroyButton(spinner->down);
+    DestroyButton(spinner->up);
+    DestroyText(spinner->text);
+    return DestroyGroupAndControl(spinner);
 }
 
 // Purpose: Destructor of a multi-line text view: its text, its scroll bar,
 // then the control.
 std::uint32_t __fastcall CTextView_Destroy(std::uintptr_t self, void* /*edx*/) {
-    msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(self - 0x24), nullptr);
-    const std::uintptr_t scrollBar = self - 0x80;
-    DestroyScrollBar(scrollBar);
-    reinterpret_cast<ui::CScreenElement*>(scrollBar)->Destroy();
-    return DestroyGroupControl(self - 0x37c);
+    auto* const view = ObjectOfDestructor<CTextView>(self);
+    view->text.Destroy();
+    DestroyScrollBar(&view->scroll_bar);
+    view->scroll_bar.own_element.Destroy();
+    return DestroyGroupAndControl(view);
 }
 
 #if S3RE_WITH_TESTS
@@ -206,6 +184,12 @@ namespace {
 
 constexpr std::size_t kBytes = 0x800;
 constexpr std::size_t kThis = 0x600;
+
+// A string member relative to the "this" of its class's destructor.
+template <typename Control>
+std::ptrdiff_t StringAt(std::size_t offset) {
+    return static_cast<std::ptrdiff_t>(offset) - static_cast<std::ptrdiff_t>(sizeof(Control) + sizeof(std::int32_t));
+}
 
 struct Case {
     const char* name;
@@ -307,9 +291,9 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         {"~CDialog", Original_CDialog_Destroy, ours.dialog, {0, 0}},
         {"~CScreen", Original_CScreen_Destroy, ours.screen, {0, 0}},
         {"~CVScrollBar", Original_CVScrollBar_Destroy, ours.scrollBar, {0, 0}},
-        {"~CProgressBar", Original_CProgressBar_Destroy, ours.progressBar, {-0x58 + kLabelText, 0}},
-        {"~CUpDown", Original_CUpDown_Destroy, ours.upDown, {-0x16c + kLabelText, 0}},
-        {"~CTextView", Original_CTextView_Destroy, ours.textView, {-0x24, 0}},
+        {"~CProgressBar", Original_CProgressBar_Destroy, ours.progressBar, {StringAt<CProgressBar>(offsetof(CProgressBar, text) + offsetof(CStaticText, text)), 0}},
+        {"~CUpDown", Original_CUpDown_Destroy, ours.upDown, {StringAt<CUpDown>(offsetof(CUpDown, text) + offsetof(CStaticText, text)), 0}},
+        {"~CTextView", Original_CTextView_Destroy, ours.textView, {StringAt<CTextView>(offsetof(CTextView, text)), 0}},
     };
     for (const Case& c : all) {
         CompareDestructor(ctx, c, cases);
@@ -318,17 +302,19 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 // Wrong: the scroll bar's buttons destroyed in the opposite order.
 std::uint32_t __fastcall WrongScrollBarDestroy(std::uintptr_t self, void*) {
-    for (int k = 3; k >= 0; --k) {
-        DestroyButton(self - 0x5c - k * kButtonSpacing);
+    auto* const bar = ObjectOfDestructor<CVScrollBar>(self);
+    for (CVScrollBar::Button& entry : bar->buttons) {
+        DestroyButton(entry.button);
     }
-    return DestroyGroupControl(self - 0x23c);
+    return DestroyGroupAndControl(bar);
 }
 
 // Wrong: the label's text released without the split (forgotten).
 std::uint32_t __fastcall WrongProgressBarDestroy(std::uintptr_t self, void*) {
-    msvc6::detail::Clear(reinterpret_cast<msvc6::String*>(self - 0x58 + kLabelText));
-    Call0(kElementDestroy, self - 0x58);
-    return DestroyGroupControl(self - 0x54);
+    auto* const bar = ObjectOfDestructor<CProgressBar>(self);
+    msvc6::detail::Clear(&bar->text.text);
+    bar->text.CScreenElement::Destroy();
+    return DestroyGroupAndControl(bar);
 }
 
 }  // namespace

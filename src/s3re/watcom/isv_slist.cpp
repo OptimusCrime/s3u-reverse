@@ -30,6 +30,7 @@
 //   T* const* value) ret 4: an 8-byte link from the list's allocator (+0x10)
 //   or operator new; next = 0, data = *value. EAX = the link (0 if none).
 
+#include "watcom/isv_slist.h"
 #include "game/call.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -43,17 +44,6 @@
 namespace s3re::watcom {
 
 #pragma pack(push, 1)
-struct SLink {
-    SLink* next;      // +0x00
-    std::uint32_t data;  // +0x04 a WCPtrSList's pointer
-};
-struct IsvSList {
-    std::uint32_t vtable;  // +0x00 slot 1 (0x04) destroys a link
-    std::uint32_t unk04;
-    SLink* last;           // +0x08 the last link (its next is the first); 0: empty
-    std::int32_t count;    // +0x0c
-    void* allocator;       // +0x10 WCPtrSList: link allocator (fastcall size), or 0
-};
 struct IsvSListIter {
     std::uint32_t vtable;  // +0x00
     std::uint32_t unk04;
@@ -62,8 +52,6 @@ struct IsvSListIter {
     std::uint32_t state;   // +0x10 bit 1: past the end
 };
 #pragma pack(pop)
-static_assert(sizeof(SLink) == 8);
-static_assert(sizeof(IsvSList) == 0x14);
 static_assert(sizeof(IsvSListIter) == 0x14);
 
 constexpr std::uint32_t kPastEnd = 2;

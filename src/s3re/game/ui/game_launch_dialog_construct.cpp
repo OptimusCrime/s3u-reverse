@@ -189,7 +189,7 @@ constexpr std::size_t kFunctorChat = offsetof(CGameLaunchDialog, chat_functor);
 constexpr std::size_t kFunctorRemove = offsetof(CGameLaunchDialog, remove_functor);
 constexpr std::size_t kFunctorClose = offsetof(CGameLaunchDialog, close_slot_functor);
 constexpr std::size_t kElement = 0xcfc;
-constexpr std::int32_t kVtorDispBase = offsetof(CGameLaunchDialog, unk0cf8);
+constexpr std::int32_t kVtorDispBase = sizeof(CGameLaunchDialog);
 constexpr std::size_t kSharedLobbyFlag = 0x15c;  // CMenuSharedData's lobby flag
 // A button's functor fields.
 constexpr std::size_t kButtonClick = 0x38;
